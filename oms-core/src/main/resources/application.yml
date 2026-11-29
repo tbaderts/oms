@@ -169,6 +169,24 @@ management:
     web:
       exposure:
         include: health,info,prometheus,metrics,projections
+  # @Observed on the command processors becomes a span and a timer (SPEC-0082). The orchestrator's
+  # pipeline and task observations and the outbox publish observation are programmatic.
+  observations:
+    annotations:
+      enabled: true
+  # Histogram buckets for the processing timers, so Mimir gets _bucket series and dashboards can
+  # show p50/p95/p99 per pipeline, task and topic (SPEC-0082). The default bucket range (1 ms to
+  # 30 s) is kept: these keys match by prefix, so a maximum-expected-value here would also apply to
+  # the observations' long-task timers (oms.pipeline.active, …), whose minimum is 2 minutes.
+  metrics:
+    distribution:
+      percentiles-histogram:
+        "[oms.pipeline]": true
+        "[oms.task]": true
+        "[oms.outbox.publish]": true
+        "[oms.order-create-processor.process]": true
+        "[oms.execution-processor.process]": true
+        "[oms.order-lifecycle-processor.process]": true
   # Traces, metrics and logs go to the OTLP endpoint (the Alloy agent) only when
   # OTLP_EXPORT_ENABLED=true; without it nothing is exported (SPEC-0033).
   opentelemetry:

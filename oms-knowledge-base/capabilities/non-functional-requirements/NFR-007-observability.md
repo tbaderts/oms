@@ -5,14 +5,14 @@ title: "Observable command processing"
 description: "Command processing exposes metrics and traces, and logs are structured."
 tags: [non-functional, observability]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-11-29T10:00:00Z"
 id: "NFR-007"
 priority: "should"
 implementation: "partial"
 capability: "/capabilities/order-sla-monitoring.md"
 category: "observability"
 metric: "Flows with metrics and traces"
-target: "Every service reports traces, metrics and logs over OTLP, with trace context across Kafka; commands traced (@Observed), outbox gauges, SLA timers; Grafana LGTM stack (Grafana, Loki, Tempo, Mimir) with the Alloy telemetry agent in docker-compose"
+target: "Every service reports traces, metrics and logs over OTLP, with trace context across Kafka; in oms-core every command traced below its entry span through processor, pipeline and task spans, with errors on spans and pipeline, task and outbox-publish timers (SPEC-0082), outbox gauges, SLA timers; Grafana LGTM stack (Grafana, Loki, Tempo, Mimir) with the Alloy telemetry agent in docker-compose"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-02T13:40:00Z" }
 sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/OutboxRelay.java"
@@ -28,6 +28,8 @@ sources:
   - resource: "repo:oms-core/src/main/resources/logback-spring.xml"
   - resource: "repo:oms-core/src/main/java/org/example/oms/config/OpenTelemetryLogging.java"
   - resource: "repo:oms-core/src/test/java/org/example/oms/integration/OtlpExportIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/PipelineTracingIntegrationTest.java"
+  - resource: "repo:oms-core/src/main/java/org/example/common/orchestration/TaskOrchestrator.java"
   - resource: "repo:oms-exchange-simulator/src/main/java/org/example/simulator/engine/ExchangeEngine.java"
   - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/config/KafkaConfig.java"
 ---
@@ -35,7 +37,7 @@ sources:
 
 | Category | Metric | Target |
 |---|---|---|
-| observability | Flows with metrics and traces | Every service reports traces, metrics and logs over OTLP to the Alloy agent, with trace context across Kafka; commands traced (@Observed), outbox gauges, SLA timers; Grafana LGTM stack (Grafana :3000 with provisioned Mimir/Loki/Tempo datasources and trace→log/metric links, Mimir :9009, Loki :3100, Tempo 3 :3200) fed by Alloy (OTLP :4317/:4318; stdout of the infrastructure containers), all in docker-compose (SPEC-0031, SPEC-0032, SPEC-0033) |
+| observability | Flows with metrics and traces | Every service reports traces, metrics and logs over OTLP to the Alloy agent, with trace context across Kafka; in oms-core every command traced below its entry span through processor, pipeline and task spans, with errors on spans and pipeline, task and outbox-publish timers (SPEC-0082), outbox gauges, SLA timers; Grafana LGTM stack (Grafana :3000 with provisioned Mimir/Loki/Tempo datasources and trace→log/metric links, Mimir :9009, Loki :3100, Tempo 3 :3200) fed by Alloy (OTLP :4317/:4318; stdout of the infrastructure containers), all in docker-compose (SPEC-0031, SPEC-0032, SPEC-0033) |
 
 ## How the services report (SPEC-0033)
 
@@ -87,6 +89,29 @@ which the simulator and the streaming service continue.
 from the order's publication. The relay sends from a scheduled thread, and the outbox row does not
 store the trace context.
 
+## Processing inside oms-core (SPEC-0082)
+
+- **Spans below the entry span.** Below the HTTP server span or the Kafka consumer span, each
+  command has:
+  - the processor's `@Observed` span (annotation observations are on);
+  - a `pipeline <name>` span from `TaskOrchestrator`;
+  - one `task <name>` span per task.
+- **Ids on spans.** The pipeline span carries `oms.order_id`, `oms.correlation_id` and
+  `oms.command_type`.
+- **Errors.** A failed task is an ERROR span with an `exception` event, and so is its pipeline.
+- **The outbox publish span.** `outbox publish <topic>` wraps the Kafka producer span and carries
+  the row's ids, including its new `correlation_id` column. Searching Tempo by
+  `span.oms.correlation_id` finds both halves of a flow.
+- **Timers.** `oms.pipeline`, `oms.task` and `oms.outbox.publish`, plus the processor timers,
+  have histogram buckets. They are tagged by pipeline, task, topic, outcome and error, never by
+  an id.
+- **Dashboard.** "OMS Pipeline" (`oms-pipeline`) shows them, with the connection pool,
+  repository latency, publish path and trace tables. See
+  [Observability](../../infrastructure/observability.md).
+- **Still to cover:** the other services (oms-streaming-service, oms-exchange-simulator,
+  oms-price-service) are not yet instrumented this way. Their entry spans exist; nothing sits
+  below them.
+
 ## Dashboards and the Grafana MCP server (SPEC-0038)
 
 - **Dashboards as code.** "OMS Overview" (`oms-overview`) and "OMS Services" (`oms-services`) are
@@ -109,7 +134,12 @@ Partial:
     metrics and log records reach an OTLP endpoint with the service's resource. In oms-core and
     the streaming service the consumer span is in the Kafka producer's trace, and oms-core's log
     records carry the MDC;
-  - each service's `TelemetryConfigurationTest`.
+  - each service's `TelemetryConfigurationTest`;
+  - oms-core's processing spans and timers (SPEC-0082):
+    - `TaskOrchestratorObservationTest`: nesting, outcome, error and timers;
+    - `PipelineTracingIntegrationTest`: the span tree under the HTTP and Kafka entry spans, error
+      spans, the outbox publish span with the correlation id, and the guard against id-like
+      metric tags.
 - **Not verified automatically:** the outbox gauges.
 - **Verified by `oms-core/scripts/lgtm-smoke-test.ps1`** (SPEC-0032, SPEC-0033):
   - the LGTM transport: compose services and image pins, readiness, Grafana datasources, OTLP
@@ -120,7 +150,10 @@ Partial:
     - a Tempo trace spanning oms-core and the simulator;
     - infrastructure stdout in Loki;
     - both dashboards provisioned, every Mimir query in them returning data, and the Grafana MCP
-      server answering and finding them (SPEC-0038).
+      server answering and finding them (SPEC-0038);
+    - pipeline spans below both entry spans in Tempo, a flow found by correlation id, the
+      pipeline and task series in Mimir, the `oms-pipeline` dashboard, and
+      `dashboard-panel-check.ps1` over all three dashboards (SPEC-0082).
 
 Policy P-15 governs logging.
 

@@ -1,0 +1,183 @@
+---
+type: workflow
+title: Spec-Driven Development Workflow
+description: How changes to the OMS are proposed, designed, planned, implemented and verified through spec tickets in specs/. Covers the gates enforced by specs/tools/spec.mjs, the architecture policies P-01 to P-19 and their machine rules, Claude Code skills and hooks, the spec-gates CI job, and the OKF knowledge base that records what was built.
+tags: [workflow, spec-driven-development, policies, gates, claude-code, knowledge-base, ci]
+verified:
+  - by: openwiki/0.5.1
+    at: 2026-11-28T15:24:01.330Z
+sources:
+  - id: openwiki-source-1fe463fcf07912e5cdbb5a91
+    resource: repo://.claude/settings.json
+  - id: openwiki-source-869419d728d2df2e5f02aac5
+    resource: repo://.github/workflows/spec-gates.yml
+  - id: openwiki-source-8ca78e5d4d9c6d1486ac7479
+    resource: repo://oms-knowledge-base/index.md
+  - id: openwiki-source-2d80bf6ec21955352d958b4f
+    resource: repo://specs/config.json
+  - id: openwiki-source-cdeae249cb9a83b1860fc918
+    resource: repo://specs/policies/architecture-policies.md
+  - id: openwiki-source-d16d2853950721acd60b5268
+    resource: repo://specs/policies/rules.json
+  - id: openwiki-source-041a906960c3a2419b4580ad
+    resource: repo://specs/README.md
+  - id: openwiki-source-4398e303333347f49ba55f02
+    resource: repo://specs/tools/settings-hooks.json
+  - id: openwiki-source-f4789cae8e61ac7f6a84f98f
+    resource: repo://specs/tools/spec.mjs
+generated: { by: "claude-code", at: "2026-11-28T15:24:01.330Z" }
+---
+
+# Spec-Driven Development Workflow
+
+Non-trivial changes go through a **spec ticket**. The process is defined in `specs/README.md` and run
+by one dependency-free Node script, `specs/tools/spec.mjs`:
+
+```text
+ticket (goal) → proposal → design → plan → implement → verify → done → archive
+                 why+ACs    how+policy  tasks     test-first  evidence
+```
+
+Each arrow is a **gate** the CLI checks. By default a human approves only the **proposal**, which is
+where *what* gets built is decided. Everything after that is checked by evidence.
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `specs/changes/SPEC-NNNN-slug/` | Active tickets: `ticket.md`, `proposal.md`, `design.md`, `tasks.md`, `verification.md`, `evidence/` |
+| `specs/archive/` | Finished or withdrawn tickets: the decision record |
+| `specs/templates/` | Document templates |
+| `specs/policies/architecture-policies.md` | Policies **P-01…P-19** |
+| `specs/policies/rules.json` | Machine-checkable rules behind the policies |
+| `specs/config.json` | Approvals, autopilot limits, git behaviour, per-module verify commands and contract impacts |
+| `.claude/skills/spec-*/SKILL.md` | The agent's playbook for each stage |
+| `.claude/agents/spec-reviewer.md` | Read-only independent reviewer used at verify |
+
+Ticket ids in code comments (`SPEC-0047`, …) refer to these folders. That is how to find out *why*
+something is the way it is. Archived tickets are in `specs/archive`, and older active ones remain in
+`specs/changes`.
+
+## Gates
+
+| Document | Gate requires |
+|---|---|
+| `ticket.md` | A stated goal. Frontmatter holds status, modules and approvals. The body ends with an audit log |
+| `proposal.md` | All sections filled, at least one `**AC-n**`, no `[open]` questions, modules set |
+| `design.md` | Every AC in the Test Strategy. **Every policy ruled** `comply`, `n/a` or `exception` with a justification |
+| `tasks.md` | Every task has a `verify:` line. Every AC is covered by a task |
+| implementation | All tasks ticked. The policy check on the diff passes |
+| `verification.md` | Every AC PASS with evidence, every policy reviewed, a fresh passing `evidence/last-run.json`, and `Verdict: GOAL MET` |
+
+Any remaining `<!-- FILL … -->` marker fails every gate. A design that declares a policy
+`exception` **always** needs human approval.
+
+### What "done" means
+
+Four independent pieces of evidence are required:
+
+1. **Machine evidence.** `spec verify` runs the policy rules plus the build and tests of every
+   affected module. That includes consumers of a changed contract, from `impacts` in `config.json`;
+   see [Testing Strategy](../testing/testing-strategy.md). The result is stored with a **content
+   fingerprint** of those modules, and any later change makes it stale.
+2. **Traceability.** Each AC is traced from proposal, to design test strategy, to task, to a cited
+   passing test.
+3. **Independent review** by the `spec-reviewer` agent, which has fresh context, read-only tools, and
+   a brief to find reasons the ticket is *not* done.
+4. **Goal assessment** against the requester's original words in `ticket.md`.
+
+## CLI
+
+```bash
+node specs/tools/spec.mjs help
+node specs/tools/spec.mjs list [--all] [--json]
+node specs/tools/spec.mjs status SPEC-0080 [--json]
+node specs/tools/spec.mjs gate SPEC-0080 [stage] [--json] [--draft <file> < text]
+node specs/tools/spec.mjs check [--all]          # policy rules on the change (or whole repo)
+node specs/tools/spec.mjs verify SPEC-0080       # machine evidence
+node specs/tools/spec.mjs ci --base origin/main  # what CI runs
+```
+
+Other commands are `new`, `advance`, `reopen`, `block`/`unblock`, `wait`, `autopilot`, `set`,
+`note`, `archive`, and the human-only `approve` and `withdraw`. **Agents never run `approve` or
+`withdraw`.** A withdrawn ticket keeps its stage and reason and moves to the archive at once.
+
+## Policies
+
+`architecture-policies.md` groups the rules:
+
+| Group | Policies |
+|---|---|
+| Contracts | P-01 contracts only in oms-contracts, P-02 spec before code with generated models, P-03 never edit generated code, P-04 compatible evolution |
+| Event sourcing and data | P-05 every change in the event log, P-06 Kafka only through the outbox, P-07 schema changes as new Liquibase changesets, P-08 explicit concurrency and idempotency |
+| Structure | P-09 commands and queries separate, P-10 transitions through state machine and task pipeline, P-11 layering and conventions, P-12 Jackson 3 only, P-13 errors and validation per the framework |
+| Quality | P-14 test first with every AC proven, P-15 observability, P-16 security, P-17 simplicity and dependencies, P-18 modules build standalone, P-19 documentation follows behaviour |
+
+`rules.json` automates some of them with rule types `forbid-path`, `forbid-pattern` (added lines
+only), `immutable` (for example, applied changelogs), `warn-on-change` and `require-change`. For
+example, R01 forbids `*/src/main/{openapi,avro}` outside oms-contracts, and R02 forbids hand-written
+classes in the generated model packages.
+
+`spec check` only examines the diff from the base branch, so existing debt does not block a ticket.
+`spec check --all` audits everything. It reports the Jackson 2 `ObjectMapper` in `JsonHelper` and
+`ddl-auto: create-drop` in `application-dev.yml`.
+
+The wiki pages for each subsystem describe how these policies show up in code. Examples are the
+outbox for P-06, the event log for P-05 and P-08, and the pipelines for P-10.
+
+## Claude Code integration
+
+- **Skills:** `/spec-new`, `/spec-propose`, `/spec-design`, `/spec-plan`, `/spec-implement`,
+  `/spec-verify`, `/spec-archive`, and `/spec-run` for autopilot to done, stopping at approval gates.
+- **Hooks.** The README describes a PreToolUse hook and a Stop hook:
+  - The PreToolUse hook blocks edits to generated code, stray contract folders, `ticket.md` and
+    `evidence/`. It blocks agent `approve` and `withdraw`, and on autopilot it blocks code edits before
+    the plan gate.
+  - The Stop hook keeps an autopilot agent working until the ticket is done, awaiting approval or
+    blocked.
+
+  The reference registration is `specs/tools/settings-hooks.json`. It must be **copied or merged into
+  `.claude/settings.json`** to take effect. The checked-in `.claude/settings.json` currently holds only
+  a permission entry and no hooks, so the hooks are active only where someone has merged them into
+  their own settings. The hooks are guardrails against drift, not a security boundary.
+- `config.json` sets `git.branchPerTicket: false` and `git.commitPerTask: false`. Work happens on
+  `main`, and commits happen only after the maintainer reviews the diff.
+
+## CI
+
+`.github/workflows/spec-gates.yml` runs `node specs/tools/spec.mjs ci --base origin/<base>`, which
+applies the policy rules to the diff and re-checks the gates active tickets have passed. It triggers
+**on pull requests only**. The repository currently works directly on `main` without PRs, so this
+job does not run on normal pushes.
+
+`.github/workflows/openwiki-update.yml` is a separate scheduled job that refreshes this wiki. It is
+not part of the spec workflow.
+
+## The knowledge base
+
+`oms-knowledge-base/` is the project's long-lived documentation. It is an **Open Knowledge Format
+v0.2** bundle; start at `oms-knowledge-base/index.md`. Its sections are:
+
+- capabilities and requirements;
+- domain model and concepts;
+- core framework;
+- architecture: context, concepts, ADRs, patterns, technical debt;
+- infrastructure, UI, tools, and delivery (including the team manifesto).
+
+Policy P-19 and the `/spec-archive` skill require the knowledge base to be updated when behaviour
+changes. Conformance is checked with:
+
+```bash
+node tools/okf-check/okf-check.mjs oms-knowledge-base
+```
+
+A moved document keeps its old path in `aliases`. Superseded documents live in `archive/`.
+
+AI assistants read the knowledge base through the **knowledge server** (`kb-server`, MCP
+`http://localhost:8091/mcp`, registered as `knowledge` in `.mcp.json`), which lives in its own
+repository, `knowledge-server`. Its retrieval quality for this knowledge base is measured with
+`tools/retrieval-evals/oms-golden-queries.yaml`. See
+[Mission Control and Developer Tools](../tools/mission-control-and-dev-tools.md).
+
+This OpenWiki is generated from source and complements the knowledge base. The knowledge base holds
+intent, requirements and decisions. The wiki describes how the code currently behaves.

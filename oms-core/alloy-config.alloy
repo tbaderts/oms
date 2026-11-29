@@ -75,7 +75,7 @@ discovery.relabel "compose" {
 	// would put every line in Loki twice.
 	rule {
 		source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
-		regex         = "oms-core|streaming-service|exchange-simulator|mcp-server"
+		regex         = "oms-core|streaming-service|exchange-simulator"
 		action        = "drop"
 	}
 

@@ -5,7 +5,7 @@ title: "KB Explorer"
 description: "kb-explorer, from the knowledge-server repository: a React web UI for browsing and searching the knowledge repositories that kb-server serves."
 tags: [component, react, knowledge-base, ui]
 status: draft
-updated: "2026-11-28T12:00:00Z"
+updated: "2026-11-29T08:00:00Z"
 component: "kb-explorer"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -33,7 +33,8 @@ Capability: [Knowledge Services](../capabilities/knowledge-services.md).
 
 ## Repositories
 
-kb-server can serve several knowledge repositories; for OMS it serves `oms-knowledge-base`.
+kb-server can serve several knowledge repositories; for OMS it serves `oms-knowledge-base` and
+`openwiki`, the generated code wiki ([Knowledge Server](knowledge-server.md)).
 - **The Folders view** has a section per repository when there is more than one. An unavailable
   repository, whose directory was not found, is shown disabled. With a single repository the tree
   looks as before.

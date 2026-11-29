@@ -1,0 +1,182 @@
+---
+type: system
+title: Transactional Outbox and Kafka Publishing
+description: How oms-core gets committed state changes onto Kafka without loss or reordering. Covers outbox rows staged in the command transaction, the single leader relay that drains them per aggregate, nudges, pointer rows, retry, parking and dead-lettering, topic keys, and topic provisioning.
+tags: [oms-core, outbox, kafka, ordering, reliability, leadership, spec-0026, spec-0047, spec-0048]
+verified:
+  - by: openwiki/0.5.1
+    at: 2026-11-28T15:24:01.330Z
+sources:
+  - id: openwiki-source-723505ddf3dbf836be2f5c16
+    resource: repo://oms-core/src/main/java/org/example/oms/config/KafkaTopicProvisioner.java
+  - id: openwiki-source-3e5843aef579d3d3760cadae
+    resource: repo://oms-core/src/main/java/org/example/oms/model/OutboxMessage.java
+  - id: openwiki-source-2b43ff161bbea998801413a8
+    resource: repo://oms-core/src/main/java/org/example/oms/repository/OutboxRepository.java
+  - id: openwiki-source-95d1e1a66358a584981cf13e
+    resource: repo://oms-core/src/main/java/org/example/oms/service/OrderEventAppender.java
+  - id: openwiki-source-e2b4f170f15aff4a49e61d7a
+    resource: repo://oms-core/src/main/java/org/example/oms/service/OutboxNudge.java
+  - id: openwiki-source-adfd4eef259e2a5ee3337bf2
+    resource: repo://oms-core/src/main/java/org/example/oms/service/OutboxPayloads.java
+  - id: openwiki-source-99641957c48c609157b831d6
+    resource: repo://oms-core/src/main/java/org/example/oms/service/OutboxRelay.java
+  - id: openwiki-source-d39741f92723b09cca47f09a
+    resource: repo://oms-core/src/main/resources/application.yml
+generated: { by: "claude-code", at: "2026-11-28T15:24:01.330Z" }
+---
+
+# Transactional Outbox and Kafka Publishing
+
+oms-core never sends to Kafka from the command path. Every state change writes an **`outbox` row in
+the same transaction** as the change. `OutboxRelay` publishes those rows afterwards. That gives two
+guarantees:
+
+- A rolled-back command publishes nothing.
+- A committed change is eventually published, in per-order order.
+
+The broker stays off the request path: a Kafka outage delays publication but never fails a command.
+
+## Topics and keys
+
+| Topic (property) | Record | Staged by |
+|---|---|---|
+| `oms_orders` (`kafka.order-topic`) | `OrderMessage`: the order after each change | every `OrderEventAppender` append |
+| `oms_executions` (`kafka.execution-topic`) | `Execution`: the fill as the venue reported it | `appendExecutionEvent` |
+| `oms_order_executions` (`kafka.order-execution-topic`) | `OrderExecution`: one record per fill or reversal, with the order it changed | the order-execution projection and `appendExecutionLifecycleEvent` |
+| `commands` (`kafka.command-topic`) | inbound only | — |
+
+The **Kafka key** of every record for an order is its **root order id**
+(`OrderEventAppender.partitionKey`). Today every order is its own root, so the key is the order id.
+All records of one order tree therefore land on one partition of each topic and are consumed in commit
+order.
+
+## Staging
+
+`OrderEventAppender` is the only writer of outbox rows. See
+[Event Log, Versioning and Replay](event-log-and-versioning.md). A row has:
+
+- `aggregate_type`: `ORDER`, `EXECUTION`, `PROJECTION`, or the legacy `ORDER_EXECUTION`.
+- `aggregate_id`: the Kafka key.
+- `topic`, `order_id`, `aggregate_version` (the event version), and `exec_id` for executions.
+- Bookkeeping: `attempts`, `next_attempt_at`, `parked_at` and `dead_letter_topic`.
+
+**Pointer rows (SPEC-0047).** `ORDER` and `EXECUTION` rows carry **no payload**. When publishing,
+`OutboxPayloads` builds the record from what the change already stored:
+
+- The order snapshot in `order_events`, looked up by `(order_id, version)`.
+- The execution in `executions`, looked up by `(order_id, exec_id)`.
+
+The order is serialized once per change instead of three times. A missing target is a definitive
+failure, never a race, because the target committed in the same transaction as the row. `PROJECTION`
+rows, and rows staged before SPEC-0047, carry an Avro payload, its schema full name and a writer
+schema id.
+
+## The relay
+
+`OutboxRelay` exists only when `kafka.enabled=true`.
+
+### When it drains
+
+- **Nudge.** `OutboxNudge.afterCommit()` registers one after-commit hook per transaction that staged
+  rows, and calls `relay.nudge()`. Nudges coalesce on a single-threaded executor, so one drain covers
+  any number of them. Nothing happens on rollback.
+- **Poll.** `@Scheduled(fixedDelay = kafka.outbox.poll-interval-ms)`, default 200 ms. This is the
+  fallback for commits on other instances, crashes between commit and nudge, and rows waiting out a
+  back-off.
+- A drain keeps going while batches come back full (`kafka.outbox.batch-size`, 100) and still publish
+  something.
+
+### Single drainer
+
+Ordering holds because exactly one relay drains (SPEC-0048):
+
+- Only the instance holding the `OUTBOX_RELAY` leadership role drains. See
+  [Persistence, Partitioning and Archiving](persistence-and-archiving.md).
+- Leadership is re-checked **before every batch**.
+- Within an instance, drains are serialized by a lock. A drain requested while one is running sets a
+  flag, and the running drain loops once more.
+- On shutdown the relay is a `SmartLifecycle` with a higher phase than `Leadership`. It stops
+  draining and waits up to `drain-timeout-ms` for in-flight sends **before** the leadership lock is
+  released, so a successor never overlaps it.
+
+### Claiming
+
+`OutboxRepository.claimPending` is a `PESSIMISTIC_WRITE` (`SELECT … FOR UPDATE`) query ordered by
+`id`. It:
+
+- **Waits** for rows another transaction holds rather than skipping them. During a leader handover,
+  skipping would let the new leader publish an aggregate's later rows first.
+- **Holds an aggregate** (topic + key) when any of its rows is parked, or is waiting out its back-off
+  (`next_attempt_at` in the future). Its later rows wait behind it.
+- Publishes one order's rows in **version order** even when pooled ids are out of order. If an
+  inversion exists, only the order's lowest pending version is claimable until it clears.
+
+### Sending
+
+The claimed batch is grouped by aggregate:
+
+- Aggregates are independent. Each aggregate's chain runs on its own **virtual thread**, so one slow
+  or failing order does not delay the others (SPEC-0026).
+- Within an aggregate, a row is sent only after the previous one was **acknowledged**. The first
+  failure stops that aggregate for the rest of the drain.
+- An aggregate with a send still unsettled from an earlier drain is skipped, so a resend can never
+  overtake it.
+- `MessagePublisher` sends with `KafkaTemplate.send(topic, aggregateId, record)`. The producer runs
+  with `acks=all`, idempotence on, `max.in.flight=5` and `max.block.ms=10s`.
+
+The drain waits up to `kafka.outbox.drain-timeout-ms` (30 s). Then, in the claiming transaction:
+
+| Row outcome | Effect |
+|---|---|
+| Acknowledged | Row **deleted** |
+| Not settled in time, or never sent | Untouched. No attempt is counted. Sent again next drain, in order |
+| Broker or registry unreachable (Kafka `RetriableException` or I/O anywhere in the chain) | No attempt counted. Retried every drain, so an outage only delays |
+| Not retryable (`ErrorClassifier`) | Dead-lettered at once |
+| Other failure | `attempts++`, `next_attempt_at = now + back-off` (error policy). Dead-lettered once `retry-for` has passed or `kafka.outbox.max-attempts` (50) is reached |
+
+### Dead-lettering and parking
+
+`OutboxDeadLetterPublisher` writes the message to `<topic>.oms-core.DLT`. See
+[Kafka Error Policy and Dead Letters](../integrations/kafka-error-policy-and-dead-letters.md).
+
+A dead-lettered row is **not deleted**. It is **parked** (`parked_at`, `dead_letter_topic`), and the
+rest of its aggregate stays held behind it, so nothing is published out of order. A row whose DLT
+refused it is parked too. If the broker is unreachable even for the DLT, the row simply waits. Parked
+rows need an operator. The read-only admin API under `/api/query/admin/outbox/*` lists them.
+
+## Metrics
+
+| Metric | Meaning |
+|---|---|
+| `oms.outbox.pending` | Rows in the outbox |
+| `oms.outbox.stuck` | Parked rows needing attention |
+| `oms.outbox.oldest.age` (s) | Age of the oldest unparked row, i.e. publication lag |
+| `oms.outbox.drains` | Batches claimed by this instance. Stays 0 on a follower |
+
+## Topic provisioning
+
+`KafkaTopicProvisioner` creates oms-core's four topics when they are missing, with
+`kafka.topics.partitions` (6) and `replication-factor` (1). It also reports the command topic's real
+partition count, which becomes the command listener's concurrency. It **never resizes** an existing
+topic, because adding partitions moves keys and would break per-order ordering. It only warns, and
+resizing is a manual operator step: drain, resize, restart. That is why it does not use Spring's
+`NewTopic` beans: `KafkaAdmin` would raise the partition count.
+
+## Running without Kafka
+
+With `KAFKA_ENABLED=false`, the default for host-native runs, there is no relay, listener or
+decoder. Commands still commit, events are recorded and outbox rows accumulate. They are published
+once a relay runs against the same database.
+
+## Tests
+
+In `oms-core/src/test/java/org/example/oms/integration`:
+
+- `PointerOutboxIntegrationTest`, `OutboxClaimIntegrationTest`.
+- `OutboxHoldIntegrationTest`, `OutboxHoldTwoInstanceIntegrationTest`.
+- `OutboxNudgeIntegrationTest`.
+- `OutboxDeadLetterIntegrationTest`, `OutboxInspectorIntegrationTest`.
+- `KafkaTopicProvisionerIntegrationTest`, `OrderExecutionPublicationIntegrationTest`.
+
+The unit test `model/OutboxMessageRetryWindowTest` covers the retry window.

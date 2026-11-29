@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:28aa175ec4e11899b09a784ba5941c8f3b2943482c3298065a609fd91ada0f3e",
+  "claims": [
+    {
+      "id": "claim_f78ed4e4abed49999ea48ab8084531ff",
+      "statement": "TaskOrchestrator runs a pipeline's tasks in sequence, records SKIPPED for conditional tasks whose shouldExecute is false, converts every exception thrown by a task into a FAILED result rather than propagating it, and stops at the first failure when stopOnFailure is set.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/common/orchestration/TaskOrchestrator.java#L88-L162",
+          "version": "repo-lines-v1:sha256:7750c5d2f453b20a7dd36f2d97a4c849abd518b506c15519ae67532cd64bc19e:eyJzZWxlY3RlZExpbmVDb3VudCI6NzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0NTliZWJiYWI2ZmM3ZmZlZDE3ODNkNzQ1ZWFkZTE3N2YwYTQ1OTMzZTYxYmZlNTBmYmRjNmQyZDA1MmFjZWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0MTlhNmRjYzA0ZTIxM2EzYzdhNzdhNDU2YjAxZTc2ZDFlZjc4Y2QwMGJiZWMxZDhmODE0NThmZTkzZWRjNTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNhMDU0ZTEzZDNhN2IxZmJkNmUxM2I1MTU2ZWNmMzVkYzJjMTQ2YWI0MjMwNjU0Nzk5MTc4MzM4NzBlNGUwYjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_4e1e3d874c4b4357beae7709fc0cdd52",
+      "statement": "TaskPipeline defaults to stopOnFailure true and, when sortByOrder is enabled, sorts tasks by their getOrder value, lower first.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/common/orchestration/Task.java",
+          "version": "repo-file-v1:sha256:af48b5b2dc92f1e76920720a0843468e3ce60baadf50865de1bb0efdef29d1ed"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/common/orchestration/TaskPipeline.java#L19-L120",
+          "version": "repo-lines-v1:sha256:687307db229ea2964f31420cdb0250ddab781499ae453e10a5bb9ac54dad1dcf:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAyLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJkYWQxZTRlZmM5ZmJlZWQwMDFmNTVlMzkxODhhODMyZTZmMTBjMjliZWFjMDE0MWQ5OTJjNGQ4ZDc3ZGU3MjZmIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJjN2MwYmVhMzNhMGFjZDQxZWRmZDJkZTIxNjIyNjQyOTQyYmYxMTgzZTI1MTdlMjYwNjY5MzdjMmEyZmNkZWMwIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIwN2Q3YmY0NTU2ODE2OWQ0YmYxNWFiNGE3OTFlZWQ0ZjE1ZGNmMDNlNjhlYTNjZDNiMTgzZWFhMGU0MDNiYTgzIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIwNmYzMWFhYTA1NGRjY2E2OTU1ZTk4OTcxYjY1ZmU3MjQ1YjVlNmY5OWM3YTAyZGM5MDI0NTBkMzQxZGY3Y2RjIn0"
+        }
+      ]
+    },
+    {
+      "id": "claim_857a602f16324b9482f2aa1494640c3e",
+      "statement": "Command processors mark the transaction rollback-only when their pipeline fails, so a refused command leaves no rows behind.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/command/OrderCreateCommandProcessor.java#L78-L87",
+          "version": "repo-lines-v1:sha256:00d3d494b2bfc7b6d8209a30c724bb82b2ec416799b21e5b6628e9b98380aff5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQzOTIyNmY5NWE1ZDYyOGE3OTQ1N2Y5NGU2NjFiNzYzMzIxYzg1YzYwYjM0YTU1ODNkN2QyMzY0NjE0MjVhOWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZhNDViOTZhNGY5MWQ5ZWJiNzI2NjE1MmU1NDBjNzFhZWY5ZjA1ZmExN2EwOWNlODNlMDIzMWExZjZkNDM2MjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMwYzUzNjNlMGMxMDE2MTZhYmQwODAxODJjZDBlMzMyN2MzMTE5NDYwNWMxMGEyZTQzMzhhZDVhMmFhYzRjN2UifQ"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/execution/ExecutionCommandProcessor.java#L90-L102",
+          "version": "repo-lines-v1:sha256:67c8dcef4017c1156a0eb458aa2e3089af161863be178efcf00c43f34f4d7164:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyNDI2M2RjNDNmMDMyMTYyZTM0YzQwMjFkMDhmZjVlZTAxNGFlZmQyOTlhNmMzNjgxMTQ0ODdlNWMyMTZhOGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZhNDViOTZhNGY5MWQ5ZWJiNzI2NjE1MmU1NDBjNzFhZWY5ZjA1ZmExN2EwOWNlODNlMDIzMWExZjZkNDM2MjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMwYzUzNjNlMGMxMDE2MTZhYmQwODAxODJjZDBlMzMyN2MzMTE5NDYwNWMxMGEyZTQzMzhhZDVhMmFhYzRjN2UifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_bc47d9482daf497ab972318568b9f56a",
+      "statement": "The lifecycle and execution processors rethrow any ConcurrencyFailureException found in a failed task's cause chain so it becomes a REST 409 or Kafka retry instead of an acknowledged refusal.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/PipelineResults.java",
+          "version": "repo-file-v1:sha256:32377355f22dcbb11a925d9aa1a2c95ea03f993ec326507021e5456406db2f85"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/lifecycle/OrderLifecycleCommandProcessor.java#L140-L150",
+          "version": "repo-lines-v1:sha256:3fae95fdf9ea28199d4870e415024ba1d38e287567485a0e107e71f41377a451:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA2MjhmZjI0NDAyMGNmOWI2NTNjMzQ4NTdjMWEwNzk3MGNkNmQyMGJiNjIwZWYyNDc0MTdhYWNlYTdkZTAwMTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU4MjcxMDhmMWQ2YTA1OWRlNTk5YWI0NmRkMjBkMDEwZWZlYmNkODJmMDQ1ZWJmYzhiMmE5NjdkNTc2YWMzMzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcyZTY1ZWY3YTgwMWI0YzEyOGUzMDdjMDNlNmM2YTIxZWJjYmI3Nzc3MzJjNjgxZmYwMjUxYjk4YmU4NTBmNmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNjNmE5NjFiZjJjYmMyNThiZDRiNDExYWJkOGM0Y2FmZTJlOTM3YTUxMWExZTdiOGFhMTk3Yjc3YjI1OWI0MzcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ae24aae089b440d4a743ae6548807a52",
+      "statement": "A failed pipeline counts as a duplicate when the context was marked duplicate or a DuplicateCommandException appears in a task's cause chain.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/PipelineResults.java",
+          "version": "repo-file-v1:sha256:32377355f22dcbb11a925d9aa1a2c95ea03f993ec326507021e5456406db2f85"
+        }
+      ]
+    },
+    {
+      "id": "claim_1133107e07bc4c43905a81477b142492",
+      "statement": "StateMachine is an immutable, thread-safe validator over a StateMachineConfig of initial, terminal states and allowed transitions, supporting single transitions and sequences.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/common/state/StateMachine.java#L1-L60",
+          "version": "repo-lines-v1:sha256:17827f94b3ee935ad26bb5a1b3dd0d6faff3074c766c848b8f035f05aeaba2f2:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY0YTZkYmQxNDkyNjdlYTc1YjhlYmUwYzI5Y2Q5YWY5YTQ5YjIyY2U4YWExMzY2NmZmMWVlNzUwOTJmZDkwNjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlYjcwMjU3NTkzZGEwNmY2ODJhM2RkZGE1NGE5ZDI2MGQ0ZmM1MTRmNjQ1MjM3ZjVjYTc0YjA4ZjhkYTYxYTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA5NDBlZThhYWMzNDgwYzQ2NWNhNjEyNGI4OTI1NzBhNGVkYWRjZTY2MzU2YjVhN2MyMDQwODJiYmMxODI0NTYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1b988714a4164d039390ef1996f1d851",
+      "statement": "The cancel state machine runs over a Node enum adding NONE, allowing NONE/REJ/CXL/PMOD→PCXL, PCXL→REJ and NONE/PCXL→CXL.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/common/state/CancelStateMachineConfig.java",
+          "version": "repo-file-v1:sha256:fe49b8051821043bd435f4fa4978f5cdb62c957100f910684717ec590f43e9b8"
+        }
+      ]
+    },
+    {
+      "id": "claim_0e77d2ae8a5243619e29d7930e80a5f3",
+      "statement": "The execution status machine allows APPLIED→BUSTED or CORRECTED and CORRECTED→BUSTED, with BUSTED terminal.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/common/state/ExecutionStatusMachineConfig.java",
+          "version": "repo-file-v1:sha256:9794763acbd2c78074fd92423014337644c25a66fc52ae1768e9dc8051b62c29"
+        }
+      ]
+    },
+    {
+      "id": "claim_d48b82ed69e041fc8eed0e6e0519af45",
+      "statement": "OrderStateMachines is the single place processors obtain an order's state machine, currently always the product configuration, and is the seam for per-leg configurations.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/common/state/OrderStateMachines.java",
+          "version": "repo-file-v1:sha256:3ae9a3eefcc11c3f54c6201246639d5fdb2eec6a3e751b7fc32996ce918a75e5"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.5.1",
+    "at": "2026-11-28T15:24:01.330Z"
+  }
+}

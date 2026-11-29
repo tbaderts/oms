@@ -81,6 +81,14 @@ public class OutboxMessage {
     @Column(name = "exec_id")
     private String execId;
 
+    /**
+     * The correlation id of the command that staged the row, carried onto the relay's publish span
+     * so a business flow can be found across the outbox (SPEC-0082). Null on projection rows and on
+     * rows staged before SPEC-0082.
+     */
+    @Column(name = "correlation_id")
+    private String correlationId;
+
     @Column(nullable = false)
     private String topic;
 

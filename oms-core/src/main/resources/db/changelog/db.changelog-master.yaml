@@ -39,3 +39,5 @@ databaseChangeLog:
       file: db/changelog/019-execution-instrument.yaml
   - include:
       file: db/changelog/020-outbox-dead-letter.yaml
+  - include:
+      file: db/changelog/021-outbox-correlation-id.yaml

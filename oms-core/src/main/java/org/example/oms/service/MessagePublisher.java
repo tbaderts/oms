@@ -11,12 +11,14 @@ import org.example.oms.mapper.OrderExecutionMessageMapper;
 import org.example.oms.mapper.OrderMessageMapper;
 import org.example.oms.mapper.OutboxRecordMapper;
 import org.example.oms.model.OutboxMessage;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.support.SendResult;
 import org.springframework.stereotype.Component;
 
-import io.micrometer.observation.annotation.Observed;
+import io.micrometer.observation.Observation;
+import io.micrometer.observation.ObservationRegistry;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -37,14 +39,33 @@ public class MessagePublisher implements DeadLetterSender {
     private final OrderExecutionMessageMapper orderExecutionMessageMapper;
     private final AvroPayloadCodec payloadCodec;
     private final OutboxRecordMapper records;
+    private final ObservationRegistry observationRegistry;
 
+    /** Observation, timer and span-name prefix of one outbox row's send (SPEC-0082). */
+    public static final String PUBLISH_OBSERVATION = "oms.outbox.publish";
+
+    /** Without observations, for tests that build the publisher by hand. */
+    public MessagePublisher(
+            KafkaTemplate<String, Object> kafkaTemplate,
+            KafkaTemplate<String, byte[]> deadLetterTemplate,
+            OrderMessageMapper orderMessageMapper,
+            ExecutionMessageMapper executionMessageMapper,
+            OrderExecutionMessageMapper orderExecutionMessageMapper,
+            AvroPayloadCodec payloadCodec) {
+        this(kafkaTemplate, deadLetterTemplate, orderMessageMapper, executionMessageMapper,
+                orderExecutionMessageMapper, payloadCodec, ObservationRegistry.NOOP);
+    }
+
+    @Autowired
     public MessagePublisher(
             KafkaTemplate<String, Object> kafkaTemplate,
             @Qualifier("deadLetterTemplate") KafkaTemplate<String, byte[]> deadLetterTemplate,
             OrderMessageMapper orderMessageMapper,
             ExecutionMessageMapper executionMessageMapper,
             OrderExecutionMessageMapper orderExecutionMessageMapper,
-            AvroPayloadCodec payloadCodec) {
+            AvroPayloadCodec payloadCodec,
+            ObservationRegistry observationRegistry) {
+        this.observationRegistry = observationRegistry;
         this.kafkaTemplate = kafkaTemplate;
         this.deadLetterTemplate = deadLetterTemplate;
         this.orderMessageMapper = orderMessageMapper;
@@ -74,12 +95,36 @@ public class MessagePublisher implements DeadLetterSender {
      * Sends a row's record, already built, without waiting for the broker. The relay builds records
      * through {@link OutboxPayloads} before sending (SPEC-0047), since a pointer row's record is read
      * from the database.
+     *
+     * <p>Each send is an {@value #PUBLISH_OBSERVATION} observation (SPEC-0082): a span named {@code
+     * outbox publish <topic>} with the template's producer span inside it, carrying the row's order,
+     * correlation and aggregate ids, and a timer tagged with the topic and aggregate type. It ends
+     * when the broker answers; a rejected send is recorded as its error.
      */
-    @Observed(name = "oms.message-publisher.publish")
     public CompletableFuture<SendResult<String, Object>> publishAsync(OutboxMessage message, Object record) {
-        return kafkaTemplate
-                .send(message.getTopic(), message.getAggregateId(), record)
+        Observation observation = Observation.createNotStarted(PUBLISH_OBSERVATION, observationRegistry)
+                .contextualName("outbox publish " + message.getTopic())
+                .lowCardinalityKeyValue("topic", message.getTopic())
+                .lowCardinalityKeyValue("oms.aggregate_type", String.valueOf(message.getAggregateType()));
+        putIfPresent(observation, "oms.order_id", message.getOrderId());
+        putIfPresent(observation, "oms.correlation_id", message.getCorrelationId());
+        putIfPresent(observation, "oms.aggregate_id", message.getAggregateId());
+        observation.start();
+
+        CompletableFuture<SendResult<String, Object>> sent;
+        try (Observation.Scope scope = observation.openScope()) {
+            sent = kafkaTemplate.send(message.getTopic(), message.getAggregateId(), record);
+        } catch (RuntimeException e) {
+            observation.error(e);
+            observation.stop();
+            throw e;
+        }
+        return sent
                 .whenComplete((result, failure) -> {
+                    if (failure != null) {
+                        observation.error(failure);
+                    }
+                    observation.stop();
                     if (failure == null) {
                         RecordMetadata metadata = result.getRecordMetadata();
                         log.info(
@@ -91,6 +136,12 @@ public class MessagePublisher implements DeadLetterSender {
                                 metadata.offset());
                     }
                 });
+    }
+
+    private static void putIfPresent(Observation observation, String key, String value) {
+        if (value != null) {
+            observation.highCardinalityKeyValue(key, value);
+        }
     }
 
     /**

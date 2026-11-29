@@ -1,0 +1,126 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:61c8278d35f98c2d1d8793fc11be02a5360d2fca0d7466536a27fc2bfc299e82",
+  "claims": [
+    {
+      "id": "claim_0e7c63c6cebb47cda51ce90774344118",
+      "statement": "Order search treats every request parameter other than page, size and sort as a filter, where field=value means equals and field__op=value applies like, gt, gte, lt, lte or between, with unknown fields ignored and logged.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/api/QueryController.java",
+          "version": "repo-file-v1:sha256:8ed11c1b22883f17f28572cb4e5a8bcf5c309857969e5141d92f086e33b4f4d7"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/OrderSpecifications.java#L15-L75",
+          "version": "repo-lines-v1:sha256:dcc0dcf323c7f3a39e18abdbb503f699245f77bd80406a0cb3431ac4f6026750:eyJzZWxlY3RlZExpbmVDb3VudCI6NjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhkYjMzOWMxN2Q0Y2M1NGU3MGM0ZmNmZWNiNjExYmI5ZTdkMzYzZjI1YjE4ZTA5MjNhMWQzMDZjYzk1OTI0ZTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ1ZmIwZTdkODFhNWU2YTBjOWM0OTk0ZmUyZWIzZDQ0ZDllZTk1MGFhMzE5Njc2NDQ5ZWZmOGY5YzRlY2Y3YjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhlY2EyNjg1MGE2Nzk2NmMyZWNmODkyNGY4ZDgwMTk3ODA3YzZkMTBmZGYzZTgxMmIxYzg2NWU5MGNlNjc4YjQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_879851bf19c544aab647184076b8da55",
+      "statement": "String order fields support eq and like, numeric and date-time fields (including SLA timestamps) support comparisons and between, and enum fields side, ordType, state and cancelState support only eq.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/OrderSpecifications.java#L52-L75",
+          "version": "repo-lines-v1:sha256:eaea5a191b51494a03940b0d2c141e446607b72848d77dea1e01ad750d913bcc:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlYTI2ZGEzMWI4OGZiMzg4Mzg2OTlmY2ZmNGFlMDdiMzVlYWJmMWQyODA4MThlZjMwMWE3NmRkMGI0YWZiMDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhkYjMzOWMxN2Q0Y2M1NGU3MGM0ZmNmZWNiNjExYmI5ZTdkMzYzZjI1YjE4ZTA5MjNhMWQzMDZjYzk1OTI0ZTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMwZTE0NjEyYWIzZDg1MTVjZjUyODdlYmE0MTk5MTY1OGRhOTE3YjkxMjM2Nzg4YWJlMWE3MzJkOTVlYjQ4ZDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhlY2EyNjg1MGE2Nzk2NmMyZWNmODkyNGY4ZDgwMTk3ODA3YzZkMTBmZGYzZTgxMmIxYzg2NWU5MGNlNjc4YjQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_70084ece92474afb974b8585b58498f1",
+      "statement": "Search pages default to size 50 with a maximum of 500, sort accepts semicolon-separated field,direction pairs, and the default order is id descending.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/OrderQueryService.java#L61-L80",
+          "version": "repo-lines-v1:sha256:d3252bef21584125349b496ea92ca79d275304e192795956b8a6b78cfec5cceb:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiNzdhMzEyZmZlZDJkYjE2ZmZlNzQwOWYyZmIzZjdlNWViMDE3MGFkNjc3OWU4OTc3YmQ4MThlMzliMjc5YzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZiMzQ1NTgyNTQzNWZlN2VlMTQ4MTg4ODg2ZjI5ODM4MGVkZjY4ODE5YTdhMDM1MjI1MjQzMWNkOWMzYzY2MjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc0YWNjN2IzYmFkMDhlMDQ1ZDJjZWU4MzEzYmRlZGVmYjg2NjFlZjdlZDFkNTI1YjBjNTQ4MzIwN2JiMmIwYjcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5122327bbc0c4db581112c3cfc5d5ad6",
+      "statement": "Each searched order carries the order row's own event version, written in the same transaction as its state, so a version always matches the state shown.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/OrderQueryService.java",
+          "version": "repo-file-v1:sha256:2a7ef069c5a27eee58101e7c2c286348b9d46adc97b117997fd635ba00846323"
+        }
+      ]
+    },
+    {
+      "id": "claim_56743b937b634b71b14f373bfc91b15c",
+      "statement": "Execution search uses the same field__op language, ignoring unknown fields, blank values and malformed numbers or times, while a nonexistent enum value matches nothing.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/ExecutionSpecifications.java",
+          "version": "repo-file-v1:sha256:aa7b4c489e9d69fb9f442bb8736597f2d1c34c5de3d2e7658cbfbe7f8dedc3a3"
+        }
+      ]
+    },
+    {
+      "id": "claim_adf5f3c3852647ea889190b405090157",
+      "statement": "/api/query/executions serves fills with the order as of each fill from the order-execution projection, while /api/query/executions/search searches stored fills.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/api/ExecutionViewController.java",
+          "version": "repo-file-v1:sha256:1786d2abd19e80d9b8162c326b817924cf961a600947c0ed3b986713e7f29a25"
+        }
+      ]
+    },
+    {
+      "id": "claim_3df9114bb18e4c9183b2b1b9a356fdfa",
+      "statement": "MetamodelService reflects over the Order and Execution entities to describe field types, filter operations and UI configuration, served under /api/v1/metamodel.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/api/MetamodelController.java",
+          "version": "repo-file-v1:sha256:2243dfd7a2a1a791890153958cf6ef9d1bddd7fcabd58c0eeb5aacf19965c2f7"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/MetamodelService.java#L1-L125",
+          "version": "repo-lines-v1:sha256:c39f000632702c9b67906961da5a63e601d9ccf75e9f6e4a77cbc7fa6678b054:eyJzZWxlY3RlZExpbmVDb3VudCI6MTI1LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI0MDEwMWYzN2U0ZDZmYzUxODNiMTUwY2QxNmI2NDllMzc2Njg3M2NhMzhiNzExZmQ5NDcyZDZlMGM3Y2E0MjA4IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJiMzk3NTA0N2QxNThmNDZhZDE0NjhhY2VkMDE4MmNkZmFhN2NlNWMzY2Q3M2VlODgwMGE3OGZjMDRlZDIwYmExIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MCwicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJiMjg2NzE0NWI0YTQ0NTRhYjJlZjI5YTBlNDhiYmM3ODFkM2NkMWNhYjBiMmU5OGE1MzA3Yjc1MDRhNmY1Zjc0In0"
+        }
+      ]
+    },
+    {
+      "id": "claim_5ecfbca76cdc476aa7db1b4d4532b264",
+      "statement": "Projections run for every applied fill inside the command transaction via ProjectTask, and a projection named X stores its rows in table X_projection.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/projection/Projection.java",
+          "version": "repo-file-v1:sha256:2e8ffbb8dd88d853d85201986cf018f5daea95d6cd23be492f2afd13bb9aaf75"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/execution/tasks/ProjectTask.java",
+          "version": "repo-file-v1:sha256:fd6f76fc50cee24725d55789997dfd29fee91edbc327daf73bcc6eb7fd0b463b"
+        }
+      ]
+    },
+    {
+      "id": "claim_4b0d5377144f4aa88fad05b7efbc08d1",
+      "statement": "OrderExecutionProjection writes one row per fill with the order as of that fill and stages the identical OrderExecution record for publication, built from one record so they cannot disagree.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/projection/OrderExecutionProjection.java",
+          "version": "repo-file-v1:sha256:dc3fcb364c9bfc2cbfc41d25236c5eb2aa801fbad934103a7cb4019df19a899d"
+        }
+      ]
+    },
+    {
+      "id": "claim_91efd4305f694f6a9e4ffb985e97df3e",
+      "statement": "ProjectionRebuilder re-runs a projection for every applied fill from the event snapshot and executions row, upserting rows in place and deleting unreproduced ones, in one transaction that locks the projection table and stages nothing; it is triggered by POST /actuator/projections/{name}/rebuild.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/projection/ProjectionRebuilder.java",
+          "version": "repo-file-v1:sha256:3cd06158184e755c11fa91cbd7e4a8c6b72281646410c56bd164c03827c6f0b1"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/projection/ProjectionsEndpoint.java",
+          "version": "repo-file-v1:sha256:677a1429af7d21ddb00c3797321f49cc9fc1aa697edecfa4a6d0011c7436776b"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.5.1",
+    "at": "2026-11-28T15:24:01.330Z"
+  }
+}

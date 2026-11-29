@@ -182,6 +182,8 @@ public class OrderEventAppender {
                         .aggregateType(OutboxMessage.AggregateType.ORDER)
                         .aggregateId(partitionKey(order))
                         .orderId(order.getOrderId())
+                        // For the relay's publish span (SPEC-0082).
+                        .correlationId(command != null ? command.getCorrelationId() : null)
                         .topic(orderTopic)
                         .aggregateVersion(version)
                         .createdAt(Instant.now())
@@ -226,6 +228,7 @@ public class OrderEventAppender {
                         .aggregateId(partitionKey(order))
                         .orderId(order.getOrderId())
                         .execId(execution.getExecId())
+                        .correlationId(command != null ? command.getCorrelationId() : null)
                         .topic(executionTopic)
                         .aggregateVersion(version)
                         .createdAt(Instant.now())

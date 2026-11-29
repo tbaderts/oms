@@ -1,5 +1,13 @@
 # Knowledge Base Log
 
+## 2026-11-29
+
+kb-server now serves a second knowledge repository next to this one: `openwiki`, the generated
+code wiki at the repository root, written for people. Search spans both, every hit names its
+repository, and the KB explorer browses both. This knowledge base stays the source for
+specifications, requirements and decisions. See
+[Knowledge Server](tools/knowledge-server.md#running-it-for-oms).
+
 ## 2026-11-28
 
 The knowledge server and the KB explorer moved out of this repository into the general-purpose

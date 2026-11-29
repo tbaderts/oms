@@ -16,8 +16,8 @@
   .\gradlew.bat clean build
 - Fast build (skip tests / create jar):
   .\gradlew.bat bootJar -x test
-- Knowledge server (MCP tools over `oms-knowledge-base`), from its checkout next to this one:
-  docker compose -f ..\knowledge-server\docker-compose.yml up -d   # with KB_REPO_NAME=oms-knowledge-base, KB_REPO_PATH=../oms/oms-knowledge-base
+- Knowledge server (MCP tools over `oms-knowledge-base` and `openwiki`), from its checkout next to this one:
+  docker compose -f ..\knowledge-server\docker-compose.yml up -d   # with KB_REPO_NAME=oms-knowledge-base, KB_REPO_PATH=../oms/oms-knowledge-base, KB_REPO2_NAME=openwiki, KB_REPO2_PATH=../oms/openwiki
   MCP at http://localhost:8091/mcp (registered as `knowledge` in `.vscode/mcp.json`), UI at http://localhost:8097.
 - Semantic search (optional): the knowledge server keeps its own Lucene index and embeds with Ollama on the host (`mxbai-embed-large` by default); without Ollama it falls back to keyword search. No vector database is needed.
 

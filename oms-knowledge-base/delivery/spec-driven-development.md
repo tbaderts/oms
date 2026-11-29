@@ -37,7 +37,9 @@ machine-checkable part is `specs/policies/rules.json`. Only humans approve (`spe
 - Claude Code skills drive each stage: `/spec-new`, `/spec-propose`, `/spec-design`, `/spec-plan`,
   `/spec-implement`, `/spec-verify`, `/spec-archive`, and `/spec-run` for autopilot.
 - Autopilot runs stage after stage and stops at human gates or when blocked; hooks stop it from
-  editing code before the plan passes, editing generated code or policies, or approving.
+  editing code before the plan passes, editing generated code or policies, or approving. The hooks
+  are registered in the repository's `.claude/settings.json`, so every Claude Code session in the
+  repository runs them (SPEC-0081).
 - The [knowledge server](../tools/knowledge-server.md) gives agents the specifications and
   capabilities to design against; designs cite the [capabilities](../capabilities/index.md) and
   update the knowledge base in the same ticket (policy P-19).

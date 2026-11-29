@@ -1,0 +1,14 @@
+{
+  "ranAt": "2026-11-28T14:56:15.647Z",
+  "result": "pass",
+  "modules": [
+    "oms-knowledge-base"
+  ],
+  "fingerprint": "b8155e9f5869daf6",
+  "policy": {
+    "errors": [],
+    "warnings": [],
+    "scope": "changes since main (merge-base c0e936eb)"
+  },
+  "commands": []
+}

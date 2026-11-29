@@ -170,7 +170,7 @@ written `KS/` below. Server tests run with `cd KS/kb-server && ./gradlew test --
 
 ### I. Verify
 
-- [ ] **T-30** Run spec verify
+- [x] **T-30** Run spec verify
   - verify: `node specs/tools/spec.mjs verify SPEC-0080` exits 0
 
 ## Notes
@@ -271,3 +271,9 @@ written `KS/` below. Server tests run with `cd KS/kb-server && ./gradlew test --
   `ARCHITECTURE-REVIEW.md` (2026-08-15), and the `point_in_time` assessment
   `architecture-review-2026-10-30.md`. Rewriting them would falsify history, so the proposal is
   reopened to scope AC-8 to live documents.
+- **Verify round 1 (reviewer findings).** `oms-core/scripts/lgtm-smoke-test.ps1` still listed the
+  removed compose service `mcp-server` in `$AppServices`, so `docker compose up` would fail. Removed
+  it; `docker compose --dry-run up -d` with the new list exits 0. Also dropped `mcp-server` from the
+  `oms-core/alloy-config.alloy` drop regex, re-keyed `chat.mcp.serverSampling` in
+  `.vscode/settings.json` to the `knowledge` server, and reworded the provenance comment in
+  `tools/retrieval-evals/oms-golden-queries.yaml`.

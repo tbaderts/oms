@@ -1,4 +1,4 @@
-# OMS golden query set for the kb-server retrieval eval (moved from oms-mcp-server in SPEC-0080).
+# OMS golden query set for the kb-server retrieval eval (moved here from the OMS knowledge-server module in SPEC-0080).
 # Run from a knowledge-server checkout next to this repository:
 #   cd ../knowledge-server/kb-server
 #   ./gradlew test --tests '*RetrievalEvalTest' \

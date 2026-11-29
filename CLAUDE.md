@@ -257,8 +257,13 @@ general-purpose: `oms-knowledge-base` is one knowledge repository it is configur
 ```bash
 git clone https://github.com/tbaderts/knowledge-server ../knowledge-server   # once
 cd ../knowledge-server
-KB_REPO_NAME=oms-knowledge-base KB_REPO_PATH=../oms/oms-knowledge-base docker compose up -d --build
+KB_REPO_NAME=oms-knowledge-base KB_REPO_PATH=../oms/oms-knowledge-base \
+KB_REPO2_NAME=openwiki KB_REPO2_PATH=../oms/openwiki docker compose up -d --build
 ```
+(or put the four `KB_REPO*` values in `../knowledge-server/.env`).
+- It serves two knowledge repositories: `oms-knowledge-base` (specs and decisions, written for agents
+  and the spec workflow) and `openwiki` (the generated code wiki, for humans). Search spans both,
+  and the `repository` filter selects one.
 - MCP endpoint `http://localhost:8091/mcp`, registered as `knowledge` in `.mcp.json` and
   `.vscode/mcp.json`; UI `http://localhost:8097`.
 - Document paths keep the `oms-knowledge-base/` prefix, so citations and links are unchanged.
@@ -350,13 +355,22 @@ LGTM observability stack from the root `docker-compose.yml` (SPEC-0031, SPEC-003
 - Everything is labelled `service_name` (`oms-core`, `oms-exchange-simulator`, …): Loki streams,
   Tempo traces and Mimir series (also `job="oms/<service>"`). Nothing scrapes
   `/actuator/prometheus` any more.
-- Dashboards (SPEC-0038): "OMS Overview" (`oms-overview`) and "OMS Services" (`oms-services`) in
-  the OMS folder, provisioned read-only from `oms-core/grafana/dashboards/*.json`. oms-core's
-  order-flow metrics: `oms_order_events{event}`, `oms_orders_by_state{state}`,
-  `oms_executions_quantity_*{side}`.
+- Dashboards (SPEC-0038, SPEC-0082): "OMS Overview" (`oms-overview`), "OMS Services"
+  (`oms-services`) and "OMS Pipeline" (`oms-pipeline`) in the OMS folder, provisioned read-only
+  from `oms-core/grafana/dashboards/*.json`.
+  - oms-core's order-flow metrics: `oms_order_events{event}`, `oms_orders_by_state{state}`,
+    `oms_executions_quantity_*{side}`.
+  - Processing metrics: `oms_pipeline_*{oms_pipeline,outcome}`, `oms_task_*{oms_task,outcome,error}`
+    and `oms_outbox_publish_*{topic}`, in milliseconds.
+  - Traces: below each command's entry span there are processor, `pipeline <name>` and
+    `task <name>` spans. Find a flow with `{ span.oms.correlation_id = "<id>" }`.
 - Grafana MCP server: compose service `grafana-mcp` on `http://localhost:8096/mcp`, registered in
   `.mcp.json` as `grafana`. It can search and query Grafana and draft dashboards. Keep a drafted
   dashboard by exporting its JSON into `oms-core/grafana/dashboards/`.
+  - Its `search_tempo_traces` returns nothing. Search traces with `grafana_api_request` on
+    `/api/datasources/proxy/uid/oms-tempo/api/search` instead.
+- Panel check: `powershell -File oms-core/scripts/dashboard-panel-check.ps1` runs every dashboard
+  query (exit 0 = no errors and no unexpected empty panel).
 - Mimir: `http://localhost:9009` (Prometheus API under `/prometheus`)
 - Loki: `http://localhost:3100`
 - Tempo: `http://localhost:3200` (API only; OTLP arrives in-network from Alloy)
@@ -379,8 +393,6 @@ For project-specific questions, refer to:
 
 ## OpenWiki
 
-This repository uses OpenWiki for recurring code documentation. Start with `openwiki/quickstart.md`, then follow its links to architecture, workflows, domain concepts, operations, integrations, testing guidance, and source maps.
-
-The scheduled OpenWiki GitHub Actions workflow refreshes the repository wiki. Do not hand-edit generated OpenWiki pages unless explicitly asked; prefer updating source code/docs and letting OpenWiki regenerate.
+See [AGENTS.md](AGENTS.md) for OpenWiki agent instructions.
 
 <!-- OPENWIKI:END -->

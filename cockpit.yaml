@@ -10,6 +10,9 @@ project:
 
 knowledgeBase:
   root: oms-knowledge-base
+  # The generated code wiki, shown as openwiki/ next to the knowledge base; kb-server serves it as
+  # the repository `openwiki`, so KB chat citations open here too.
+  additionalRoots: [openwiki]
   checkScript: tools/okf-check/okf-check.mjs
   # Storyboard steps may link to the transitions of this state diagram.
   stateDiagramDoc: domain/model/order-state.md

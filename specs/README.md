@@ -159,9 +159,13 @@ You choose how much autonomy to give in `specs/config.json`:
 The hooks are guardrails against an agent drifting, not a security boundary. A determined shell
 command can still change files.
 
-`specs/tools/settings-hooks.json` is the reference registration (it also allows
-`node specs/tools/spec.mjs` without permission prompts). Copy it to `.claude/settings.json` to
-enable the hooks, merging with any settings already there.
+The hooks are registered in the committed `.claude/settings.json` (SPEC-0081), so every clone and
+session gets them. Claude Code reads hook settings when a session starts, so a session that was
+already running may need a review in `/hooks` or a restart. `specs/tools/settings-hooks.json` is the
+reference copy of that registration. It also allows `node specs/tools/spec.mjs` without permission
+prompts. Keep the two files in step. `node --test tools/spec-hooks/check-hooks.test.mjs` fails if
+they differ. It also runs the registered commands through Git Bash to check that they deny and allow
+as described above.
 
 ## Policies
 

@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:1e9e68b29d6b7eaee161f0312e346586341b3a01d14c94a3b704ea24c5ac2cc0",
+  "claims": [
+    {
+      "id": "claim_a0329a7794c44699b2bf5d99e502f669",
+      "statement": "oms-price-service is the only holder of the Alpha Vantage key and the only caller of the provider, serving the market-data API on port 8098.",
+      "evidence": [
+        {
+          "resource": "repo://oms-price-service/README.md#L1-L15",
+          "version": "repo-lines-v1:sha256:8de26d075278f57bbc03b07592ffd74bad447dfff6c7a78a3da80f2105827650:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUwZmViMDZmMzQ0YzQ5N2RlZjk1YWNmYzNhOTAxZDJlODc0YmEyZWE4MmEyOGM3MTQ0Y2RiYzFjNWUwOWZiNmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNjYjk0ODE5ZGY0YjVjYjY4ZDNkZjQyNmZjM2ViZGYwM2NhMmJkZGE1ZmIzYjQ1NWY4NzE2YTk0ZDE1OTY0NDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdiNjdiODllMGViODdiZWZmY2I1MDdhNTY4MTBmNDdmYzVjZGJmNTA3NGU0MjY1MzI1YmZlMmU1Y2E5YjliNjMifQ"
+        },
+        {
+          "resource": "repo://oms-price-service/src/main/resources/application.yml#L6-L6",
+          "version": "repo-lines-v1:sha256:c9273a5ffb3139b93e4e3e97275fb12841ed10fd7b836f6f4e5b6e056fb2914a:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzkyNzNhNWZmYjMxMzliOTNlNGUzZTk3Mjc1ZmIxMjg0MWVkMTBmZDdiODM2ZjZmNGU1YjZlMDU2ZmIyOTE0YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzkyNzNhNWZmYjMxMzliOTNlNGUzZTk3Mjc1ZmIxMjg0MWVkMTBmZDdiODM2ZjZmNGU1YjZlMDU2ZmIyOTE0YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWM2YmE5MDU4MGVmM2UzMTk3ZTA1NjVkNjVhODMyOTdjZTYwM2Y4ODc0YzMwMWI0MDlhYzRmYzYzNjRiZTA4YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjJmNGJlZGMwYzFhMmQ0NmU4MTk3OGM0YTZiZjQ1NTg5M2ZmMWQwNWVkZWMwNGY2YTNlMGNmMjRhNWMyZGY0OSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_f863c768b4e94cdba3ebbf5cfc3f7e21",
+      "statement": "The market-data API exposes /api/market-data/instruments and /api/market-data/quotes/{symbol}, and quotes report a source of ALPHA_VANTAGE, END_OF_DAY or REFERENCE_DATA, with provider failures downgraded to end-of-day answers with a notice rather than failing.",
+      "evidence": [
+        {
+          "resource": "repo://oms-contracts/src/main/openapi/oms-marketdata-api.yml#L10-L82",
+          "version": "repo-lines-v1:sha256:5acfaf4f5ed31aa6ad72447cd6dc25ffea2a43e731a7267d466fcaeb6e3757f8:eyJzZWxlY3RlZExpbmVDb3VudCI6NzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQwNmM4ZDQ0MjVkYTliYzgwZDM2YWIzNTcxZGRhOWI2ZmUyMzJkNDhhYmMyNTIwZGZlMTEwNTUwOGRjYWZhOWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYwNTE4ZWI2MGVkZTAyNGEyMWFjNDcxYWU3YTc0MTFiNjYwM2E5YmQ4NGM1ZWRlZGM4MWQ0ZjUyNDYzOThmZDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE0ZjM2ZDRmY2JlY2Q5NzMzZmJlYjgxZTY2MTNlMGYxNWE0N2Y4NzY5OGUyZmIyZjA2ZjQwYWQxNjgyNGZhZDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI0NTI2ZWI0ZmI4ZWIzNjY0ODMzMDlmZTRkNWRkZjVjNjY4YjY4ZjZkZmQ5MDk3MzIzZmRjM2EyMDYxM2Y4NWYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5fd3040c23b9445ba4bacae04f52080c",
+      "statement": "Quotes come from a cache of live answers (15 minutes), else the provider when configured and within budget, else the end-of-day store; live quotes are written to the store and end-of-day answers are not cached; concurrent misses for one symbol cost one request.",
+      "evidence": [
+        {
+          "resource": "repo://oms-price-service/src/main/java/org/example/price/service/PriceService.java",
+          "version": "repo-file-v1:sha256:536a65bb1e9d09c06eb1feb847f1b9cb02bb92da0dfb24013a22287426687659"
+        },
+        {
+          "resource": "repo://oms-price-service/src/main/resources/application.yml#L18-L25",
+          "version": "repo-lines-v1:sha256:7c789f90c42532c39e2705722921ec4251088397de2a5813e007f0176453884a:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmZjMDZjY2Y2NTI1ZDVkY2QzM2U0OThiOTJhMzNiODEwNWRkYzUzMmIzNDIwYTdiNGY5YzNmNzdjMGE5MDMzZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTM3Y2Y2MDc3YmMyMGFiNDQ3NTZiMDJiZjU4MzgyYmU2M2NjMGMyYzBmNjQ3ZDc1NGU4Njg3N2Y4YWM1OTM2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2UyNWM5MWFlOTgwZmRiZjMzZWYwZmFhODQ4YWEwZGY4Y2MyYmZiMTMyZGU5YWFhNWY2Y2FiMzIzYzBkYzZiZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGNiNzA0ODBkYmU0ZDA3NWY0ODhhNjliZDFlOGY2MGI5MzFhZmE0OWIxMmJlN2M2YjA3NTViM2YwZTFjMWI1YyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_903b61b4d9b14a559182773b387fe7d5",
+      "statement": "RequestBudget caps provider requests at 25 per day and 5 per sliding minute by default, resets daily in a configurable zone, treats a provider rate-limit as exhausting the day, and can persist usage across restarts.",
+      "evidence": [
+        {
+          "resource": "repo://oms-price-service/src/main/java/org/example/price/budget/RequestBudget.java",
+          "version": "repo-file-v1:sha256:011b48f9b49e1a5cd55bfcc0f6f0c445dbb9df69d7bff8faa153406782828813"
+        },
+        {
+          "resource": "repo://oms-price-service/src/main/resources/application.yml#L18-L20",
+          "version": "repo-lines-v1:sha256:ab29957dd66215f6ca9fdc82bce0b845b76f0992aa8bd0ab1fcd1c92e34ed420:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmZjMDZjY2Y2NTI1ZDVkY2QzM2U0OThiOTJhMzNiODEwNWRkYzUzMmIzNDIwYTdiNGY5YzNmNzdjMGE5MDMzZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmYwMGQzNGMyZTU0MzhhZjVhMzBlMTUyZmRlMjlhY2IyNzI0M2I2NTViZTY5ODE1ZDNjNDg4MGEyYWVhODc5ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2UyNWM5MWFlOTgwZmRiZjMzZWYwZmFhODQ4YWEwZGY4Y2MyYmZiMTMyZGU5YWFhNWY2Y2FiMzIzYzBkYzZiZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzE3Y2I1ZGZhY2I5NGM0YWJiMDEwM2RjZjEwMDM1NmEyNWRiNDU3ZTU3MDMwM2I2YzlkN2QyNDE3NzkyNGE3OCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_3dd59147969a42d7a73fb7f84c358802",
+      "statement": "AlphaVantageProvider uses LISTING_STATUS and GLOBAL_QUOTE, never logs or forwards the API key, and treats HTTP errors, timeouts and HTTP-200 rate-limit notes as provider unavailability.",
+      "evidence": [
+        {
+          "resource": "repo://oms-price-service/src/main/java/org/example/price/provider/AlphaVantageProvider.java",
+          "version": "repo-file-v1:sha256:11566dec85561736a615cd77db6e955f397468d7695c4aedb04a1fee84491f44"
+        }
+      ]
+    },
+    {
+      "id": "claim_f46dac8fe80342ffbf699b21014e2d1c",
+      "statement": "EndOfDayStore merges seed, operator file and learned closes, where seed never wins, the most recent date wins between files and learned closes, and learned closes win ties; malformed rows are skipped.",
+      "evidence": [
+        {
+          "resource": "repo://oms-price-service/src/main/java/org/example/price/eod/EndOfDayStore.java",
+          "version": "repo-file-v1:sha256:a5ef2df95c8fc9abcd0dd81cf0539eb3ac4db4c3cbda2cebf67befbb722cdac9"
+        }
+      ]
+    },
+    {
+      "id": "claim_5912ed0b77a048f780e946b7b56c3c50",
+      "statement": "Instrument search answers from a local instruments.csv, or a classpath seed before the first download, refreshed by one LISTING_STATUS request when older than a day.",
+      "evidence": [
+        {
+          "resource": "repo://oms-price-service/src/main/java/org/example/price/reference/InstrumentCatalog.java",
+          "version": "repo-file-v1:sha256:119cd898c9ad80d1f49dea57f916552d5913455e7b9603b772b1c794f1ab652f"
+        },
+        {
+          "resource": "repo://oms-price-service/src/main/java/org/example/price/reference/ReferenceDataRefresher.java",
+          "version": "repo-file-v1:sha256:ec31a6c9dd125ff4cdc67510b6bb0a9ca5237ab7017eb7851d1cf02f3a8cba93"
+        }
+      ]
+    },
+    {
+      "id": "claim_a3d73203e1324a10946d377db0cae894",
+      "statement": "The stooq-eod tool converts manually downloaded Stooq archives into the price service's end-of-day CSV format without contacting Stooq.",
+      "evidence": [
+        {
+          "resource": "repo://tools/stooq-eod/README.md#L1-L20",
+          "version": "repo-lines-v1:sha256:39debebca800b0881cdc6005189934f862ab84b3675ee81b5e333f17d76f4f64:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyMGQ0Yjc1N2I2MmY3ZGQyNDIzNjQ0MzFkZDgzMmEwY2NjNzhlMDRkNzBkMDdjMGU3ZTRhYzA5ZTg2NzdhZWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4NjY0MzBjMjE0Yjg0ODY4YWNhODE3ODYzY2UwY2M0NjBlOTNjNTU1MWRiNjhiZTQ1ZDNhNjhjOGM3Yzc2MDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhiMDQ0MDI5ZGNlZDk2ODFmNDkwMTVjZTA2NzBhNjhjZDQ1N2M1MDlhYTNmNmY1ODJmMTU2NWQ3OGE4MDQ4ODYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_63ce5a7d8dd9483ba0b88f595d0618b4",
+      "statement": "PriceMetrics counts oms.price.requests by kind, source and outcome and exposes the remaining daily budget as oms.price.provider.budget.remaining.",
+      "evidence": [
+        {
+          "resource": "repo://oms-price-service/src/main/java/org/example/price/service/PriceMetrics.java#L20-L30",
+          "version": "repo-lines-v1:sha256:2e2c4ef114095b9e1258d3b6833d1696a407b7dd742f5da37230f34e408bf2fa:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBhYWVmMWEzYTA2ZTY4OTA3MDhmMmY5YmJkYjdmYzJiMWM1OWQwNjBmZTA4MDIzMTJhNDRlZmJjYTVjZDgzOGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNkZGY3ZTU3MmNlZTc0NDEyYTU4MTcyNzhkMWQ3NzFlMTQyOTUxOTRiZTQxNjliNWJhZDliMDkyYjQ2MDczY2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.5.1",
+    "at": "2026-11-28T15:24:01.330Z"
+  }
+}

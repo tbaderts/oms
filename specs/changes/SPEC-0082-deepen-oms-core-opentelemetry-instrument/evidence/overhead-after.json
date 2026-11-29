@@ -1,0 +1,13 @@
+﻿{
+    "orders":  500,
+    "failures":  0,
+    "windowStartUtc":  "2026-11-29T10:32:24.4279402+00:00",
+    "windowEndUtc":  "2026-11-29T10:32:53.3153674+00:00",
+    "windowSeconds":  69,
+    "metricSamples":  489,
+    "p99Ms":  1.366,
+    "httpP50Ms":  57.472,
+    "httpP95Ms":  64.95,
+    "httpP99Ms":  73.881,
+    "query":  "histogram_quantile(0.99, sum by (le) (increase(oms_order_oms_processing_time_bucket{service_name=\"oms-core\"}[69s])))"
+}

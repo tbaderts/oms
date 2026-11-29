@@ -2,6 +2,8 @@ package org.example.oms.model;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.HashMap;
+import java.util.Map;
 
 import org.example.common.model.Execution;
 import org.example.common.model.Order;
@@ -137,5 +139,38 @@ public class OrderTaskContext extends TaskContext {
      */
     public boolean hasExecution() {
         return execution != null;
+    }
+
+    /**
+     * The command type, as {@code oms.command_type}: the {@code commandType} metadata the processor
+     * set, else the command's class name. A bounded set, so it is safe as a metric tag (SPEC-0082).
+     */
+    @Override
+    public Map<String, String> lowCardinalityObservationKeys() {
+        String commandType = this.<String>getMetadata("commandType")
+                .orElse(command != null ? command.getClass().getSimpleName() : null);
+        return commandType == null ? Map.of() : Map.of("oms.command_type", commandType);
+    }
+
+    /**
+     * The order and correlation ids, as {@code oms.order_id} and {@code oms.correlation_id}: span
+     * attributes only (SPEC-0082). The order id is the order's, else the one generated in this run,
+     * else the execution's.
+     */
+    @Override
+    public Map<String, String> highCardinalityObservationKeys() {
+        Map<String, String> keys = new HashMap<>();
+        String orderId = order != null && order.getOrderId() != null
+                ? order.getOrderId()
+                : generatedOrderId != null
+                        ? generatedOrderId
+                        : execution != null ? execution.getOrderId() : null;
+        if (orderId != null) {
+            keys.put("oms.order_id", orderId);
+        }
+        if (command != null && command.getCorrelationId() != null) {
+            keys.put("oms.correlation_id", command.getCorrelationId());
+        }
+        return keys;
     }
 }

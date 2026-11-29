@@ -5,7 +5,7 @@ title: "Outbox Message"
 description: "A message staged in the outbox table in the same transaction as a state change, later published to Kafka by the outbox relay."
 tags: [outbox, kafka, entity]
 status: draft
-updated: "2026-11-25T20:00:00Z"
+updated: "2026-11-29T10:00:00Z"
 entity: "OutboxMessage"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -13,6 +13,7 @@ sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/OutboxRelay.java"
   - resource: "repo:oms-core/src/main/resources/db/changelog/003-event-sourcing-and-outbox.yaml"
   - resource: "repo:oms-core/src/main/resources/db/changelog/020-outbox-dead-letter.yaml"
+  - resource: "repo:oms-core/src/main/resources/db/changelog/021-outbox-correlation-id.yaml"
   - resource: "repo:oms-core/src/test/java/org/example/oms/service/OutboxRelayTest.java"
 ---
 # Outbox Message
@@ -30,6 +31,7 @@ change and the message exist, or neither does.
 | `aggregateId` | The Kafka key: the order's `rootOrderId`, or its own `orderId` when it has none |
 | `aggregateVersion` | The event-log version that produced the message (`eventId` / `orderVersion` on the wire); equal to the order's `txNr` at staging (SPEC-0027) |
 | `orderId`, `execId` | The order the message is about and, for `EXECUTION`, the execution (SPEC-0047). `ORDER` and `EXECUTION` rows are **pointers**: the relay reads the record back at publish time, the order from `order_events` by `(order_id, version)` and the execution from `executions` by `(order_id, execid)`. Null on rows staged before SPEC-0047 |
+| `correlationId` | The correlation id of the command that staged an `ORDER` or `EXECUTION` row (changelog 021, SPEC-0082). The relay's `outbox publish <topic>` span carries it as `oms.correlation_id`, so one business flow can be found across the outbox in Tempo. Not part of any payload. Null on `PROJECTION` rows, on commands without a correlation id, and on rows staged before SPEC-0082 |
 | `topic` | Target topic (`oms_orders`, `oms_executions` or `oms_order_executions`) |
 | `orderPayload`, `executionPayload` | Only on rows staged before SPEC-0047 (`EXECUTION` and `ORDER_EXECUTION` rows carry both), which still publish from them. Rows staged since are pointers and leave both empty, so a fill serializes the order once, in `order_events` |
 | `payloadType`, `payload` | For `PROJECTION` rows: the Avro record's schema full name and its binary encoding |

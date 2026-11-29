@@ -4,7 +4,8 @@
   "description": "What the OMS does with orders, and the pipeline that carries it (SPEC-0038).",
   "tags": [
     "oms",
-    "spec-0038"
+    "spec-0038",
+    "spec-0082"
   ],
   "editable": false,
   "graphTooltip": 1,
@@ -22,7 +23,13 @@
   "annotations": {
     "list": []
   },
-  "links": [],
+  "links": [
+    {
+      "title": "OMS Pipeline",
+      "type": "link",
+      "url": "/d/oms-pipeline"
+    }
+  ],
   "panels": [
     {
       "id": 1,
@@ -599,6 +606,231 @@
           },
           "expr": "{service_name=\"oms-core\"} | severity_text=~\"WARN|ERROR\"",
           "queryType": "range"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "stat",
+      "title": "Leadership held",
+      "description": "oms.leadership.held: 1 when this instance holds the role (SPEC-0048).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "oms-mimir"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 40,
+        "w": 6,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "max by (role) (oms_leadership_held{service_name=\"oms-core\"})",
+          "instant": false,
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "Event log gaps and inconsistencies",
+      "description": "EventLogReconciler: missing versions and state mismatches found in order_events.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "oms-mimir"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 40,
+        "w": 9,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "sum(increase(oms_event_log_gaps{service_name=\"oms-core\"}[$__rate_interval])) or on() vector(0)",
+          "legendFormat": "gaps",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "sum(increase(oms_event_log_inconsistent{service_name=\"oms-core\"}[$__rate_interval])) or on() vector(0)",
+          "legendFormat": "inconsistent",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "type": "timeseries",
+      "title": "Command log write failures",
+      "description": "oms.command_log.write_failures: commands not recorded in command_log.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "oms-mimir"
+      },
+      "gridPos": {
+        "x": 15,
+        "y": 40,
+        "w": 9,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "sum(increase(oms_command_log_write_failures{service_name=\"oms-core\"}[$__rate_interval])) or on() vector(0)",
+          "legendFormat": "failures",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "type": "timeseries",
+      "title": "Retention",
+      "description": "RetentionJob: closed orders eligible for archiving and archived.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "oms-mimir"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 47,
+        "w": 12,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "sum(oms_retention_eligible{service_name=\"oms-core\"})",
+          "legendFormat": "eligible",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "sum(increase(oms_retention_archived{service_name=\"oms-core\"}[$__rate_interval])) or on() vector(0)",
+          "legendFormat": "archived",
+          "range": true
         }
       ]
     }

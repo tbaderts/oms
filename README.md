@@ -65,6 +65,7 @@ java -jar build/libs/oms-streaming-service-0.0.1-SNAPSHOT.jar
 # Run the knowledge server (MCP + UI) from its checkout next to this one
 cd ..\knowledge-server
 $env:KB_REPO_NAME = "oms-knowledge-base"; $env:KB_REPO_PATH = "../oms/oms-knowledge-base"
+$env:KB_REPO2_NAME = "openwiki"; $env:KB_REPO2_PATH = "../oms/openwiki"
 docker compose up -d --build
 
 # Run UI (development)

@@ -1,0 +1,33 @@
+databaseChangeLog:
+  # ---------------------------------------------------------------------------
+  # SPEC-0082: the correlation id of the command that staged an outbox row, so
+  # the relay's publish span carries it (span attribute oms.correlation_id) and
+  # one business flow can be found across the outbox in Tempo.
+  #
+  # Nullable, no backfill: projection rows have no command, and rows staged
+  # before this change publish without it. Nothing but the span reads it.
+  #
+  # No context: the replica is migrated with this changelog too (SPEC-0052).
+  # ---------------------------------------------------------------------------
+  - changeSet:
+      id: 021-tag-before-outbox-correlation-id
+      author: oms
+      changes:
+        - tagDatabase:
+            tag: before-021-outbox-correlation-id
+  - changeSet:
+      id: 021-outbox-correlation-id-column
+      author: oms
+      changes:
+        - addColumn:
+            tableName: outbox
+            columns:
+              - column:
+                  name: correlation_id
+                  type: varchar(255)
+      rollback:
+        - dropColumn:
+            tableName: outbox
+            columns:
+              - column:
+                  name: correlation_id

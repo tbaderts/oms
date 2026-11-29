@@ -5,7 +5,7 @@ title: "Knowledge Server (MCP)"
 description: "kb-server, from the knowledge-server repository: a general-purpose MCP server that serves this knowledge base to AI assistants with search, read and overview tools."
 tags: [component, mcp, spring-ai, knowledge-base, search]
 status: draft
-updated: "2026-11-28T12:00:00Z"
+updated: "2026-11-29T08:00:00Z"
 component: "kb-server"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
@@ -38,8 +38,15 @@ repository:
 ```bash
 git clone https://github.com/tbaderts/knowledge-server ../knowledge-server   # once
 cd ../knowledge-server
-KB_REPO_NAME=oms-knowledge-base KB_REPO_PATH=../oms/oms-knowledge-base docker compose up -d --build
+KB_REPO_NAME=oms-knowledge-base KB_REPO_PATH=../oms/oms-knowledge-base \
+KB_REPO2_NAME=openwiki KB_REPO2_PATH=../oms/openwiki docker compose up -d --build
 ```
+
+- **Two repositories.** It serves this knowledge base and `openwiki`, the generated code wiki at
+  the repository root (written for people, refreshed by the scheduled OpenWiki workflow). Search
+  spans both and labels every hit with its repository; `repository: oms-knowledge-base` or
+  `repository: openwiki` narrows it. Specifications, requirements and decisions live here, so the
+  spec workflow cites this knowledge base. openwiki pages describe the code as it is.
 
 - **Endpoints.** MCP is at `http://localhost:8091/mcp` and the UI at `http://localhost:8097`.
 - **Registration.** `.mcp.json` and `.vscode/mcp.json` register the server as `knowledge`.

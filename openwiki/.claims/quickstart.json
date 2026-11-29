@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:df6af956b66d58c010e764c8b36de60e9a50844f7c1b8ca31d95889ea7b92cdd",
+  "claims": [
+    {
+      "id": "claim_98d6fea2e89b4daf827ffd3a2fc254e5",
+      "statement": "The repository is a Gradle composite of oms-contracts, oms-core, oms-streaming-service, oms-exchange-simulator, oms-ui and oms-price-service, with root buildAll, testAll, cleanAll and bootJarAll tasks.",
+      "evidence": [
+        {
+          "resource": "repo://build.gradle#L1-L52",
+          "version": "repo-lines-v1:sha256:19bac63940dfb46ebc6b55ea4970e6d0e8a604983c263368b056d13a6d6eb615:eyJzZWxlY3RlZExpbmVDb3VudCI6NTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0MDQwMTAzMTViZGJiMGZlYTBmZDZmZjAyMTRkOGJjOTIxY2UyODM2ZDFjYzZiY2I4ODQ5ZjM1NzZjZjVhNjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzYWM5ODVlZTZjMjkyMmExZDc2MzE2MDgxY2YxYmM3M2JiZGNjNDY1MmY5OGU1NDVjY2JhMGRhZjA0ZmZiNDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        },
+        {
+          "resource": "repo://settings.gradle#L1-L11",
+          "version": "repo-lines-v1:sha256:cbde60c608a6640cf33e229fb51246b566b10552861f02d005be48f33a84c067:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRjMGQyOWQzMDgwNDU0MDUxNjNhZWEwNGQ0ZjQ2MWQ4MGFlZmM2N2U5MDdkMGNlZjM0YjQxNGY0NjQ2MWExMGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJhMWUxZmQwOTc1ZWJlMzkwMjY2NjU1MmFkZGYyZTc3ZTg3MDdmZGMwMGFkNmU1Y2IwNDZiZmJkNTQ2NTcxODUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_30cf6e0e074d471e9e2df34efb4063ea",
+      "statement": "A single root docker-compose.yml runs all services together with Kafka, Schema Registry, PostgreSQL primary and replica, and the LGTM observability stack.",
+      "evidence": [
+        {
+          "resource": "repo://docker-compose.yml",
+          "version": "repo-file-v1:sha256:01abcf600732dcf9f392268b961fd106bca5627efe946257e05bb7f3cbc84d39"
+        }
+      ]
+    },
+    {
+      "id": "claim_c73c340685d642008a3ddccb97910c65",
+      "statement": "A newly created order is persisted in state UNACK, recorded as event version 1 and staged in the outbox in one transaction, then accepted to LIVE and filled by commands from the exchange simulator.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/command/OrderCreateCommandProcessor.java#L29-L37",
+          "version": "repo-lines-v1:sha256:7c16490aad58617593cc9963ab39e3a2b4f885ae7400add82ea7532d509243c1:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjIzY2I0YzEzZDY3NzU5ZDU0Zjc2NzFkNDQwMzQ5NzJkMDkwM2EzOWQwOGFmYWU3M2JiOTgxZWI5YWIwZGNmMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjMzZDFiNzM4YzE1YjQ2MDY4ZTAyZDA3MGMwMzU0NzQwYzY3NzNkODI1MWIwYjU3MTg0MjA1ZWRlY2Q3NGM1ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODNjNzc5NTM1NmIxNDNkYmY4YjYxYzE2MWNmMWNlNzcxYTUwYTFlMGMwYTU3MmQzMDEwMGJiZWEyMjZkYjY2MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDdkZjUzMjY3NjkzNWY4Y2VjNGYwMjAzYjFhMDA2YWYzNTllMGQ2YTdiNDI0OTgxYjhkMzNhMDcwNGE0MzU0ZCJ9"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/lifecycle/LifecycleAction.java#L27-L32",
+          "version": "repo-lines-v1:sha256:f841fef2689c3bc0b5f8ce5f20e524221595a210ce2db63674c60d78670f9961:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzljYmJjNjU0NjlkYjFjYTI4NDJlZmQ5N2RmN2VlMmNlNmNjMTU3MTQ4MmQwMWExOGI3OTBhMTBjN2M1MTBmMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDM5ZDg0NDNjM2ZlMjc3OGI2ZmY1ZDM3MTE1YzAzOWRjZjYxMTQ4MWMwZDhlOGNhY2YwYjMwYzFjMzM1MTgxOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGQ2M2FmOTA1Y2U0ZjkzNDRlNjQ4NjgxMTBjY2RhYzllNGNkMzg2NzIyMWNmNGIwMmI3YTA0ZjFlODljNjU1NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2E2OWY5YTEwNmE4MzcwOGFiYzA3NjZiNWFmZDRhMTZmZjYzOTlhMWEyNTA5NTk4NGYzMGJkY2RmY2FiYmMxMyJ9"
+        },
+        {
+          "resource": "repo://oms-exchange-simulator/README.md#L1-L18",
+          "version": "repo-lines-v1:sha256:3199207537c8dd0f3b1324b650a21ad27869324da0ecd8f3b32f7748b2c47a2c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc4MjcxMDIyNGU2YWE3ZjA1YzQ5OTcxZGJkNGY0MWU0ZWU4OTkxZTNhMzc1MzM5ZDNjMDk5ZTMzMmUyYjU4ZjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYwYmMxNTgxOTk5ZjkzM2I5MjE3N2FkYjQ4NzNiZjkyOGNjMjc2NTk4MTU1Mjk0MTFmOTk4YzYxYzdiM2FjZjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ3ZmM0NjM2NjcwYmE4ODE4ZDE2OTJiNjllMThjYjYzNDQxMTQyZDQxODMwNWQ1MDYwOWViMTQ5YjcyNWJlYWMifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.5.1",
+    "at": "2026-11-28T15:24:01.330Z"
+  }
+}

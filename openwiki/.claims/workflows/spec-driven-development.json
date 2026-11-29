@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:96e6b05c98ff9d28d849b0fc0ff608421e935918dbf4064b211661668d1c1468",
+  "claims": [
+    {
+      "id": "claim_13810b2730d44fafac2532d89e3edfd0",
+      "statement": "Spec tickets move through proposal, design, plan, implement and verify stages, each with a gate checked by specs/tools/spec.mjs, and by default only the proposal requires human approval.",
+      "evidence": [
+        {
+          "resource": "repo://specs/README.md#L1-L60",
+          "version": "repo-lines-v1:sha256:701ba41652fca01f97a7c44ab8bc971f6cd6344d57ef4cf686a9be976385d41b:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkY2NkZTQ1NWUyMDBiODQyOWY1OGQyMzczMzMzNTA1ODA2MjIyOTk2ZDdlY2VhZDRjYTNkZmI5ZjA5YzhkYTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI5ZWQ4ZjU1OTU1NGIwNWQ2YTg4MjIwZWNkMGQ3NDlkOTIxNWEzYmM0YjU2MGI1MTIzODhiNzMwYzRmMGJiYTgifQ"
+        },
+        {
+          "resource": "repo://specs/config.json#L10-L16",
+          "version": "repo-lines-v1:sha256:8978b08464df8ee22b0aebab8983042f4493cae6499ec209702c0f6a016b7e62:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2MwNWRhYzE2ZWY4ZWMzN2M0MDI1MzA2NWZmNTc2MWM2NzllZTFhMTYxMGE3NmM5YjViMDkwOWEwMTY2MTY1MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjBjOTQ5ODU1MjZjMWM1N2VmMDBjMDBkM2Y0ZGM5MDYxNTY3N2EwYTM2YThiNzk1ZGZmOWFmZmQ1MGZlOWY1OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjZjMDYzNTdhZmRlZjQzYzlkM2M3YTU2NTEyNWZhYzU3MzI1NzlhM2QxOTgzMDQyMjljYzFjNDFhMTdlM2Y4NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzc2YmRlM2QzY2VkNzdiNjk5ZjZiZmRiM2Q3YjdkNjM5NmJjYTcwNGVlOTcyZDBiYjBjYTFhYjBhYjE0Mzg5OSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_88b9dbbe76234a6daeda5d6f046d33c0",
+      "statement": "Gates require filled sections and ACs for proposals, a ruling on every policy for designs, verify lines and AC coverage for tasks, and for verification every AC passing with evidence, fresh passing machine evidence and a GOAL MET verdict.",
+      "evidence": [
+        {
+          "resource": "repo://specs/README.md#L85-L100",
+          "version": "repo-lines-v1:sha256:66a062a088a986d25642bc87b7ee26fd04b67eb677603861d4899403a73debbe:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxNzc4ZTg5NTgzZWY3YjljYjUwNDY5ZjYzYjkwMjdiNGMwNmQ3YWRmYzI4YmRlZTIzNTE3ODdlNGRjMWUwMmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRjZjhiNWMzOTU2N2I2OTUxZTRhNDM3ZGE2OWRlOGNkMTQyMzY1ZDdiNzdjYWY5OTVlODljYjAyYzYzNjJiODAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJiN2EwZjUwNGJhYTRkZjJhYzVhMTg2YTNhYTEyZjVmYmQxYzA5NTRhMmViZGJmMWU3NjRhZmE3Zjc1OWViYzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgxNmM5NTk1M2E1N2MxYmFkMjZiODk4MzgwNjNhMzYzM2MxMjVkNWNhMTc0YjgxYjg3NWNlZTQyOGM1M2E2OTgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_248da8a756084e5aa98ee05e8a789242",
+      "statement": "spec verify stores machine evidence with a content fingerprint of the affected modules, so later code changes make it stale.",
+      "evidence": [
+        {
+          "resource": "repo://specs/README.md#L100-L115",
+          "version": "repo-lines-v1:sha256:f91a9977864f4b572796bae17446a03c529acd6c67c109db89745654da318ced:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRjZjhiNWMzOTU2N2I2OTUxZTRhNDM3ZGE2OWRlOGNkMTQyMzY1ZDdiNzdjYWY5OTVlODljYjAyYzYzNjJiODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0YTE0ZjAxYWQ1MGRjMTY1ZjI0ZjUyM2ViYThlNzg2OTYyMTgxMDA0MzVmNWJlYWM2M2ExNzMxYTIyZGQ5Y2EiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFjNGZiN2JkNDQxY2M2NmFjNWMwZGE1MzQ1NDQzMmNkNTQyNDZiNjMwN2M2ZTU4MWU2YTc5ZTVmOTk1YjNmNTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ4YTEzMDM2NTA0M2M5NWVhYWU0YTE2NDNjOTI4MTI3ZGExNjQxZTNhNmU3N2NkODJmMTZlOWQxOTI0MmJiMjAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_65616662f73d4ba9a488f15b388d0c49",
+      "statement": "Architecture policies P-01 to P-19 cover contracts, event sourcing and data, application structure and quality, and rules.json automates some with forbid-path, forbid-pattern, immutable, warn-on-change and require-change rules.",
+      "evidence": [
+        {
+          "resource": "repo://specs/policies/architecture-policies.md#L24-L170",
+          "version": "repo-lines-v1:sha256:fdd62e52a9edcdb1fc18b665134849fdbff68e458bae6f16c0a207ec79651825:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQ3LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI0ZTc3OWE3NTZlN2I1ZDMxNTVmNWI3NjE4NWRkMTBiZGFjYzU5NjljOGJkZThmYTc0ZjZjZTExM2FmZTAxNTdjIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIwMWJhNDcxOWM4MGI2ZmU5MTFiMDkxYTdjMDUxMjRiNjRlZWVjZTk2NGUwOWMwNThlZjhmOTgwNWRhY2E1NDZiIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIwMDFmMmVjMTc1OTNjMTA1NGViNDYzNjdkODQ1M2VmMjRhMTczY2U5NmI3MTE3ZDkxZjlhNjhkNDRmZWY4YjAxIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI1YWQyZjdlYzg2MmUzNWNlMDI4ZmJjNjU5MzVmZDEwNjAyZGQ0NWJjYzE0NGVhOWRkNmQwMjUzOTNmNDMxZDk2In0"
+        },
+        {
+          "resource": "repo://specs/policies/rules.json#L1-L20",
+          "version": "repo-lines-v1:sha256:d69c1cb0d9093aa6b959f97ddaf1c5b01659040b8f3cc51363a5a089bd34313d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2ZmIwOGZkYTFhY2I5NTdiNjExNmJkMzc4MTFhMWZlNDFhMDE2MTFjMDYzMWVkYmY3ODZkNjg4OWEyN2E1NWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5Y2E4OTFiZmY3YWMxZjdjZWFhZTQwZWYwNTEwNjZiZTllZmU0N2I0ZTQyODFlODZjMzE5YmUyYzU1ZWJjZTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMwMDQwYmRkZGRkMjUzMTIwZWFlZGRjZDVkZmE5YzdhN2QyMWZiY2YwNWU3MzNjYzE5NmYyNDk3ZWIzNmMwMWIifQ"
+        },
+        {
+          "resource": "repo://specs/tools/spec.mjs#L519-L536",
+          "version": "repo-lines-v1:sha256:e7f6f4a31d8cc28b5bf95898f31949d0d5da916ac3d1a8f9246a689ed1333822:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZjNDI3MDQ4OWIwMjVhNDJhYThjZDUzYzcyYWY0Nzg1NjI1ZTFmMmQwYTc2ZTQ3YzIxYmRkZDJkZDRkMzFkOWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZjZTQwMjFhZTIxMjIyYjE0NDVhZmVjOWZhMzE1OThjN2VmYjk4YmY2MmJlM2I3YTZlNWMxOGRmMTZiZDJlNzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIyNjdhNmE2OTIzOGYzNWE1NWFiMGY3MWIxNjNiZWY1ODhiMWMxODk0YjZkY2FmM2VjZWMzYTU0NDY2MDY1OTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFiMjYxNzFiNWU4ZGE1YjI1YjViYTYzMDgxOTUzNGUzNDQ1NGU4MzFhNDU0NmMzZTBiZWM4YzFlNzE1ZGNjNWQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ecc3ad3f5a334c06ab81fb6a9c88134c",
+      "statement": "The spec hooks are defined in specs/tools/settings-hooks.json and must be merged into .claude/settings.json to take effect; the checked-in .claude/settings.json contains only a permission entry and no hooks.",
+      "evidence": [
+        {
+          "resource": "repo://.claude/settings.json",
+          "version": "repo-file-v1:sha256:9d4e643786c5265fce75104ecf403e88dbb449b13e19c4f9a140d200f8c29551"
+        },
+        {
+          "resource": "repo://specs/README.md#L150-L170",
+          "version": "repo-lines-v1:sha256:34e05746ec18d48e6af08452c276ebeed8f9b84fc7b2dc7c3e100d0617e91678:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIwMWI5OWNiODkzZDJiNDAwOGYxZWNkMGNlOWJiYzdhNjUxM2FkMGNjNDFiYTIyODcxODNjMzFmYjdlYmZkYzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM0MDRmMjg0MmU1ZjM1MWM0YzYyNWQ3NzNjZjE3Y2M2YmRhMDUxZWJiOWI5YzFlM2Y1YmEzMGYxOTU2NDc3YTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM5OTdjNDcwZWM3YWU3NGM5NmY4OWU2MDhkOGVjY2RkNDk3ODI5MjJlMWFmZGNmYTJjMmQ4YzAwYzVkNDJiM2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIzMDJjNGQ2NGRhNmJjZWU3ZDAyZDZjMzkzODQ1NzVmZGIzYjkyYmI1MGI2NDI1MTk5MmMwNTI5YmM1OGI5MmIifQ"
+        },
+        {
+          "resource": "repo://specs/tools/settings-hooks.json",
+          "version": "repo-file-v1:sha256:6394e00f10106a48d0d22ee75022f264db2d2d97688d8c2d8a0f2c8b7c35f61d"
+        }
+      ]
+    },
+    {
+      "id": "claim_42d9ee2353c04c4c9b8161041cf8279b",
+      "statement": "config.json disables branch-per-ticket and commit-per-task.",
+      "evidence": [
+        {
+          "resource": "repo://specs/config.json#L22-L25",
+          "version": "repo-lines-v1:sha256:b5758cb9f3f12b934cb1350cc9a621320a3e8c652fe34bcdfc5c7bde83c89b2e:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjBlYzdlODA0NzE4MTVjNjg3MmIwNDc2MWQ0ZjRjOTMyOTZiYTkzMmE0NzdjMDVjM2QwZWYzOWJiNGQ4OWU1ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjBjOTQ5ODU1MjZjMWM1N2VmMDBjMDBkM2Y0ZGM5MDYxNTY3N2EwYTM2YThiNzk1ZGZmOWFmZmQ1MGZlOWY1OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmE5NWExYjU0MTJmYWZkNjNhNzZlNmI0NjQwYWNhMDJjYWUwY2M0MTllYWVlNGU3MTUxZGNmNTIyMjk2NTMzMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODI2NzYwNGE4NGRlMjdkMTllMWVlOGE0OTJlMDlkZDgzY2M0NmU4NDAyYzkyZDg1MDE2NjliNzZlMzlmNDc2ZiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_3e11a08181e24fcd95d8626c22aba4bd",
+      "statement": "The spec-gates GitHub workflow runs spec.mjs ci against the base branch and triggers only on pull requests.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/spec-gates.yml",
+          "version": "repo-file-v1:sha256:a1d67a641628abc2f6e12e915ed2978d0a29b04623049f260d03222f43cb06a5"
+        }
+      ]
+    },
+    {
+      "id": "claim_d8ff0c25bf484747935cbc22324dcd9a",
+      "statement": "oms-knowledge-base is an Open Knowledge Format 0.2 bundle with sections for capabilities, domain, framework, architecture, infrastructure, UI, tools and delivery.",
+      "evidence": [
+        {
+          "resource": "repo://oms-knowledge-base/index.md#L1-L30",
+          "version": "repo-lines-v1:sha256:9e6450d51a0aee1b96997208aa1fa7032966c2f308633cab98d833a39b8bb0bf:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1MmQ3MTExMDNkNTBhNDM3ODMwYzZmYmNkMDRmYjRiYWI0OWEwZjgyZjZkMjZkMWM3OTFjNmU4NDg4ZGQwOTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIwY2RjZjBhODc1ZTM4MmY4NDRiNDRjYTYzOTVjZThjMGQzMTUxZjE1ZTQ3YmU4NjRjOWU1NThlOGM4NjE4MzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEwMWE0Y2ZiODc1NDViYjUyNThmNzI5ZDE4ZTIwMjIyYjRhNTExMTUyNDI1MjE0YmY3MmE4MGNhMTM0OTgzNzgifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.5.1",
+    "at": "2026-11-28T15:24:01.330Z"
+  }
+}

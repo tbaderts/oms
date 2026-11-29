@@ -119,6 +119,27 @@ public class TaskContext {
         return this;
     }
 
+    /**
+     * Keys the orchestrator adds to its pipeline observation as low-cardinality: they become span
+     * attributes and metric tags, so every value must come from a small, fixed set (a command type,
+     * never an id). Read when the pipeline ends (SPEC-0082).
+     *
+     * @return key to value; empty by default
+     */
+    public Map<String, String> lowCardinalityObservationKeys() {
+        return Map.of();
+    }
+
+    /**
+     * Keys the orchestrator adds to its pipeline observation as high-cardinality: span attributes
+     * only, never metric tags, so ids belong here (SPEC-0082). Read when the pipeline ends.
+     *
+     * @return key to value; empty by default
+     */
+    public Map<String, String> highCardinalityObservationKeys() {
+        return Map.of();
+    }
+
     @Override
     public String toString() {
         return String.format(

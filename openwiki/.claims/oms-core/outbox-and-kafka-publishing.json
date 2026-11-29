@@ -1,0 +1,126 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:cd1a7e823bc2dab16e023e1e8e95d3027c6ae3d63db4498b552aef1fab7e852d",
+  "claims": [
+    {
+      "id": "claim_0a4d92cd7ceb4cba8d6f0be3ccb779e7",
+      "statement": "Every message staged for an order uses its root order id as the Kafka key, so all records of an order tree land on one partition of each topic.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/OrderEventAppender.java#L305-L312",
+          "version": "repo-lines-v1:sha256:8eac3ceb680fe5b5ceccdf47c044866246d00d48e22d05d282ab3ad4540cddaa:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzljYmJjNjU0NjlkYjFjYTI4NDJlZmQ5N2RmN2VlMmNlNmNjMTU3MTQ4MmQwMWExOGI3OTBhMTBjN2M1MTBmMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODkxNjU4ZGQwOTAwMzQxYmFkZWYwNjgzMWJhZThiY2ZjNTFiZTY2OTA1ZDM5NWM5OGM5OGM2NWUwMTBmMjcwYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWIyYzlhMjcyZTgzYzk0ODUxMWFmOGM2NGYxODc1MDEzZWMxZjZkYTE1NTM2OWEzMjQ3MDVkNjIxZjNkNjlmNSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_5a3a49c76fe1401785f4321f5df64ea4",
+      "statement": "ORDER and EXECUTION outbox rows are payload-less pointers whose records are rebuilt at publish time from the order_events snapshot and the executions row, and a missing target is a definitive failure.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/OrderEventAppender.java#L178-L233",
+          "version": "repo-lines-v1:sha256:52ac7e6c4e96b37321576a1b1b2e2b20bf47a55c07062078444f32a0875f2ab9:eyJzZWxlY3RlZExpbmVDb3VudCI6NTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJlYmI2OTU1ODJiMjNjNGVlZjc0MjkzOTM5NjQwNjNmNTM1Yjg3MGVjZmI4NDY5ZTY3MjAwYzI5ZTBlNmRiOWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxNjk0M2NkOGRlZjVlM2E1ZDQ0NzM1ZDY5OTZiZDM5NDUyNWI4OWE3NjBmMjBhOWY4ZDdhNmEzZDY4Mjk2YTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZiYmE0MGIxYTQ4Y2IzYTEzMjFhNzNjODRhMGUxODU0MzViMzBjY2Q0YThlZjkyNGEyZTI3NDc2YmQ0MWU4ZjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkwNmY5NTRkOWFmNTg4NDFkOGI4MWM5YWNmMmQ1MGU2ZTY2OWUwMmZkZTg2MzRlZjk1M2M5NGYxMWE1ZmI1YTcifQ"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/OutboxPayloads.java",
+          "version": "repo-file-v1:sha256:8709ee78e0ff39a6dcbe0cfe0f6c3a1b63f6b4003f9d248570d280a37ffee2db"
+        }
+      ]
+    },
+    {
+      "id": "claim_9a2fd2acadd74b6981ff6afbe603d7ab",
+      "statement": "OutboxRelay exists only when kafka.enabled is true, drains after each committing transaction via OutboxNudge and on a fallback poll (default 200 ms), and only on the instance holding the OUTBOX_RELAY leadership, re-checked before every batch.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/OutboxNudge.java",
+          "version": "repo-file-v1:sha256:e128f68b3ca189a67990ea0a5d3b59352e4996a2df06efed7c09e49be412f9ff"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/OutboxRelay.java#L65-L224",
+          "version": "repo-lines-v1:sha256:6c7d8eda6871f34843937531de18fa1f044de65a81038c3b9edb67555ba4c48d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYwLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJlOGU2ZjAzMTcxYTRkODkyOWNlMTc3MTMyOTVlZmZhM2NkNWM3NzEzYTRhZTZiMjAzY2VlMTQ2M2UyYmQxZjM1IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0ODkzZjQwZTM3ODFlYjg5NmM4MmQwNDZhMDgwNjdhMTFlMzVjZGYyZjFkZmFmMjZmZWE5MGI4ZGI2Njc2NDEzIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI4MjA5YWQxMDQ1YWMxYmY1ZGVkZjUzY2Y0ZTcxNmRmZTczNzY4NGZlNjlhNGFiNmYxYmNkYWUyNDc4NDAyOWY4IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI5Yjg5ZThkN2Q2ZDdkOGRjOGNkNmE4YWRjNzNhYjQzMDgwZTMxMGMzYzZkZDA4NmNmZGY4OTQ0NjhkZWNlZjE2In0"
+        }
+      ]
+    },
+    {
+      "id": "claim_fd542913d86843539b7c15edb6b512ae",
+      "statement": "The relay stops draining and waits for in-flight sends before the leadership lock is released at shutdown, by running at a higher lifecycle phase than Leadership.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/OutboxRelay.java#L226-L270",
+          "version": "repo-lines-v1:sha256:cd0e11aaa26c1a62e62c957513cf4cf3956b7520024f02fefd7eb64245273c53:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1NzZlNjE4NzRiYmMwMTg5NWQ0M2I4MDg2YTliZDJiOWVhYWMyZDI5MDBjNjc1NzJkYjE3ZTczNWZkZTViNWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhjNjM5ZjVjZTRhNmYyZTZmNDkyY2E5NWFlNWU1MmM0N2E1YzllZmRlMjY4MzhjOGVjMjE1MTBhZTgzOGViY2YifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_3849052fd32442ac8b17689039b2b2ed",
+      "statement": "claimPending locks rows in id order, waits for rows held by another transaction instead of skipping them, holds an aggregate whose rows are parked or backing off, and enforces version order for an order's rows when pooled ids are inverted.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/repository/OutboxRepository.java#L20-L57",
+          "version": "repo-lines-v1:sha256:cc271d5e2030e2b7de858ca9e847aef08096a700f7b4deb692d8954c4d2c8aa3:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyYTE4ZDdhNTFkZjU2NzNjMjNlMzVkNjg1YzIyOWIyMGNiYzIxOTFmZTAzZWEwNzQzMTM4ZmE1OGNjNTQ2M2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFjNGQ5OGZiMjBiMWNkMDc2MDJkZWU4Y2Y0NzQyNGUxMmIyYjFlZmNhZTgzMzU1YjRjN2M3MTI2ZmU4OGU1MTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRmNThjNWI0ZTAyYzQ1Yzg0NDRiZGE1MmIxZmEyZjQzZmI4OTAxMWQxMDIxN2NiOWVjNDQ5MjQwNzZkOWM5Y2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE4NGYwZmE0YTlhZTk0ZWM3OGE0YjA5YjRmZTI2OTVjOGQzNTljNDkxMjBlNjFlYzFkZTY3NTdiYWE2NjlmZTMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e2f5821c21a944e98793bbcadc095e97",
+      "statement": "Within an aggregate the relay sends each row only after the previous was acknowledged and stops at the first failure, while different aggregates are sent concurrently on virtual threads.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/OutboxRelay.java#L39-L100",
+          "version": "repo-lines-v1:sha256:64eaae3297bcf5acc66b9dcdfefab91a9f7757ea9c851d951e3df86f2fc52cb1:eyJzZWxlY3RlZExpbmVDb3VudCI6NjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxMGViYWI3NjFlNDI0YjFmNDg3ZjdiY2VkN2I4NzZiMmRlZTRlNzc3OWEyMTFkZTg0OGE1NmQ0NzA3ZGVlYzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMzMjBlMTAxZTM5MzZlYWE3MjUxNDc5ZTFiM2Y2ZjFhNmNlNjE0YzZhZDM4NzRkMmZlMmVhNTkwNWFkMjdmMzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYwNTRjNzdhMmJlMzgxMDFiOGNmMGE1NjAxODE1MDNhMmY3MTAxNzkyOTZlZWQyY2VjMTcyMThkODViNDRmODgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2ad053882d9a4d65b7f9fa61820bc422",
+      "statement": "Acknowledged rows are deleted; unsettled rows and broker/registry-unreachable failures cost no attempt; non-retryable failures are dead-lettered at once; other failures back off and are dead-lettered after the retry window or 50 attempts, and dead-lettered rows are parked rather than deleted, holding their aggregate.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/model/OutboxMessage.java#L130-L170",
+          "version": "repo-lines-v1:sha256:29d419032a1d8b60dfc22d4b8e9d47e2637e3bfcd15af6cc1d648ab2896f4735:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdmMzQzMDFjNzVhYTdhZTJhNDFmZDVmNmEyYTU3MjUwZDk5MzY0ODYwZjlkODZkNGM3MzE4YmU0YjE1MzFjNzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2M2EzMjg5NWYwMDI0ZWE4ZTZiYmNmYzI0MzEyMGJkMTY1NmI2YmNjYWZjOGJlOGE1N2JhNjQ4MzE0MDM4NDQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA3MGE1NTIxZTViYTBkOGRmY2EyOGE0YWYyZjU4OTI0OTFjYzgxNzAyZDE2Y2JkYTU5NDc0NTc2NmJiYjA1MzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIwNzIwMDlmMDZhYTYwMWJhZDk0NzFkODc3YTI3ZGY4ZWQ2ZDYwZmRjOTU0NzlkZDM0M2Q4NjQzODg4MGVkNDYifQ"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/OutboxRelay.java#L39-L75",
+          "version": "repo-lines-v1:sha256:326fe77112b91a1617f079de6da277d700095ec39080d8f5402da579428d3af0:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3MmE0MjkzODJiMmUxNDcxOGUwZTM3YjA1NzBhOGExNzAyOTkxZmNkODQ5OGNkODQwNjBhOGJmNGYwNTAxN2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMzMjBlMTAxZTM5MzZlYWE3MjUxNDc5ZTFiM2Y2ZjFhNmNlNjE0YzZhZDM4NzRkMmZlMmVhNTkwNWFkMjdmMzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdkNWIxNGE2ODFiNzMxZjZiODE4ZTIwYWEwM2NjYWQ0NDMwNTczZTZjM2ExNGY5ZWE2OTAzZGQ0NjU4ZmE0OWIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5c29b1b758894d598f28040804b22961",
+      "statement": "The relay publishes gauges oms.outbox.pending, oms.outbox.stuck (parked rows) and oms.outbox.oldest.age, and the counter oms.outbox.drains.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/OutboxRelay.java#L141-L155",
+          "version": "repo-lines-v1:sha256:15b0a93841068b8d4fcd6578d95a9feeeccead971040d11046b33069971b2846:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ3NGZhODI0ZTRhMTljZmI0ZDI2MTk4MmRiZDNkOTc5MjAzYTlkNDk4MjllMGRjY2QyOGUwOWRkOWRjMDcyNmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAyNDNhMzNmYTFhNzdkYzJkYWRmOWM2Y2IwNmY1N2Y5MzgyOGQ1YWM0ZTlmODY5MTlkYzlhYjg3MzQ0ZWE5MjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVjOGIxYjI1MTY2ODU1OGM0MWM5MTc1ZGRiN2NhNTI0OWJlZGZiMTNmMmY3MWRlZWM4MGYyYWIzMmJkYjdkY2MifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b4e80e32eb8a4eab8655da64a9384fba",
+      "statement": "KafkaTopicProvisioner creates missing topics with the configured partition count, reports the command topic's partition count for listener concurrency, and never resizes an existing topic to preserve per-key ordering.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/config/KafkaTopicProvisioner.java",
+          "version": "repo-file-v1:sha256:3b3f989dda97c9615e80235a86cea4173b0b7f786b22f1ad5c30473891fa3251"
+        },
+        {
+          "resource": "repo://oms-core/src/main/resources/application.yml#L84-L89",
+          "version": "repo-lines-v1:sha256:7353c73cd06a7e3f426d2e98e06757a2c77f4857377af8cd39964a1063aec60e:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmIwNzMxOGIzNzBhMWI0MDk5OTMwMzQ3YjE1YTU4OTI5NWFhOGVmYjlhZWY1Njg4YTRlNmRkOTE3NGIwMjRjOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjdhZTI0NzY0NTBjOGIxZjJiYmViNmU5NDhmMTI5ZWVlZjRhMjk3MGYxNDZkOTc0Y2MxMTcyZTM5MzkzODgwOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWVmYTdlYjFjYjliYzZhZWVmMjQyYjg4M2UwY2IzNDE0NDQzNzEwYzkwYzVjNGM4MmJlMjg1NzI1NDY1MGQxZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTI2Y2UyMjg5YTU2YTg1ZmE5ZWMwODNhYWU0NTk4YWRmYzAxMWRmMTdmODM4ZGNhNjczODRmZDZlZmUxNjgxMSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_2d13cf3e079f4f4484cb911fb3c7fcba",
+      "statement": "The Kafka producer is configured with acks=all, idempotence enabled, max.in.flight 5 and max.block.ms 10 s.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/resources/application.yml#L57-L76",
+          "version": "repo-lines-v1:sha256:8ebb4509026b331044c9cad84d35a4d680cd8316456e7db52da887cfe9bc6088:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkMjA2OTg4YWQzN2VjNzEzMzhhNWVkZGIyMGQyNTMwYWE1MGMyMzg5ZTQ1NWY3YTE0OThiYjcwOWM2ZmU1NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJjZDFkZTRkMDk4MjI2ZDcxZDk3OGE0NWQxMWJmZmUxYWFkYzlhMjBlMWExYzBiOWUyMDY4MTFjZGU0MGUzMGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRlZDA4ZTFlZjAzOTRiNzA2NmU3Y2U1MTM0M2ZkYzQ4Y2U4ZGE5NjJiZWMwY2M5ZDAyYjliNWYzY2QxZWJhMzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNhN2UwOTk5OWJjNWU4NDUyNmM5YjRmNjE3NGIwYjM3NDc2MDRjNDg5MWE1N2EyNTk2OGZmM2M3YTBhZmNlNzQifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.5.1",
+    "at": "2026-11-28T15:24:01.330Z"
+  }
+}

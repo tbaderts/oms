@@ -1,0 +1,158 @@
+---
+type: service
+title: OMS UI
+description: The oms-ui module. A thin Spring Boot shell serves the React admin SPA, a runtime config endpoint and a market-data proxy to the price service. The SPA has metamodel-driven order and execution blotters in history (REST) and live (RSocket) modes, order entry, order history, and outbox and dead-letter operator views.
+tags: [oms-ui, react, frontend, blotter, rsocket, ag-grid, order-entry, metamodel]
+verified:
+  - by: openwiki/0.5.1
+    at: 2026-11-28T15:24:01.330Z
+sources:
+  - id: openwiki-source-27af4f4a9085b6eac555cc04
+    resource: repo://oms-ui/build.gradle
+  - id: openwiki-source-2cafbbc49152c3fa99c35432
+    resource: repo://oms-ui/frontend/src/App.tsx
+  - id: openwiki-source-8fefbab52bc99fa331c5daa2
+    resource: repo://oms-ui/frontend/src/loadHarness/LoadHarness.tsx
+  - id: openwiki-source-85261290d048b1cfdfd1e08e
+    resource: repo://oms-ui/frontend/src/services/ApiClient.ts
+  - id: openwiki-source-a3bc01ad0cc0bf101a482288
+    resource: repo://oms-ui/frontend/src/services/AuthTokenService.ts
+  - id: openwiki-source-6d41b971cce7fff15d05f8d4
+    resource: repo://oms-ui/frontend/src/services/BackendMetamodelApiService.ts
+  - id: openwiki-source-c63a701bffb2b241ee4c623b
+    resource: repo://oms-ui/frontend/src/services/frameScheduler.ts
+  - id: openwiki-source-ef47e0d4e1e99fbf39a83eb2
+    resource: repo://oms-ui/frontend/src/services/OMSApiService.ts
+  - id: openwiki-source-290697d8450d05c31d79a241
+    resource: repo://oms-ui/frontend/src/services/orderTicket.ts
+  - id: openwiki-source-609d8dbf1cc0d8bb4717db66
+    resource: repo://oms-ui/frontend/src/services/rowStore.ts
+  - id: openwiki-source-0407615a3e8acbecd40801a6
+    resource: repo://oms-ui/frontend/src/services/RSocketStreamingService.ts
+  - id: openwiki-source-d58a5eae2ad5e0f85f0e7add
+    resource: repo://oms-ui/README.md
+  - id: openwiki-source-6f42fbc2f06ef6243fee6e24
+    resource: repo://oms-ui/src/main/java/org/example/omsui/controller/ConfigController.java
+  - id: openwiki-source-efd292eff3ef03ed9950b0cc
+    resource: repo://oms-ui/src/main/java/org/example/omsui/marketdata/MarketDataController.java
+generated: { by: "claude-code", at: "2026-11-28T15:24:01.330Z" }
+---
+
+# OMS UI
+
+`oms-ui` (port **8080**) serves the **OMS Admin Tool**, a React 19 + TypeScript single-page app built
+with AG Grid. The Spring Boot side is a **thin shell**: it never proxies business data. The browser
+calls **oms-core** directly over REST and the **streaming service** directly over RSocket/WebSocket.
+
+```text
+browser ──REST──────────────▶ oms-core :8090   (/api/query/*, /api/command/execute, /api/v1/metamodel)
+   │    ──RSocket over WS──▶ streaming-service :7000 (/trade-blotter/stream)
+   └────REST──────────────▶ oms-ui :8080      (/api/config, /api/market-data/* ─▶ price-service :8098)
+```
+
+## Spring Boot shell (`src/main/java/org/example/omsui`)
+
+| Piece | What it does |
+|---|---|
+| `controller/ConfigController` `GET /api/config` | Runtime configuration for the SPA: app name, oms-core base URL, streaming URL, the order-entry session id, and feature flags (`quotes-enabled`, `quote-requests-enabled`, `streaming-enabled`). The same build can be pointed at any environment without rebuilding |
+| `controller/HealthController` `GET /api/health` | Health |
+| `config/WebConfig` | Forwards SPA routes to `index.html` |
+| `marketdata/MarketDataController` (+ `PriceServiceClient`) | Implements the market-data API from `oms-marketdata-api.yml` (instrument lookup and quotes) by forwarding to oms-price-service. Validates parameters locally. Answers **503** when the price service cannot be reached, and order entry then accepts a hand-typed symbol |
+
+Configuration (environment variables): `OMS_API_BASE_URL` (default `http://localhost:8090`),
+`OMS_STREAMING_URL` (`ws://localhost:7000/trade-blotter/stream`), `OMS_UI_STREAMING_ENABLED`
+(true), `OMS_UI_QUOTES_ENABLED` and `OMS_UI_QUOTE_REQUESTS_ENABLED` (false), `OMS_UI_SESSION_ID`
+(`OMS-UI`), and `PRICE_SERVICE_URL` (`http://localhost:8098`). These URLs are what the **browser**
+uses, so in compose they point at host ports. oms-core's CORS allows `http://localhost:8080`.
+
+### Build
+
+`build.gradle` uses the node-gradle plugin, which provisions Node 22 and npm. It runs `npmInstall`
+(`--legacy-peer-deps`), then `buildReact`, then `copyReactBuild` into the static resources, then
+`bootJar`. A single `./gradlew build` therefore produces a jar containing the SPA. The module
+includes oms-contracts for the market-data models. Its Docker image builds the jar inside Docker,
+with oms-contracts as a named build context.
+
+## Frontend (`frontend/src`)
+
+### Tabs
+
+`App.tsx` defines the tabs `orders`, `executions`, `orderEntry`, `outbox` and `deadLetters`. A
+`quotes` and a `quoteRequests` tab sit behind feature flags. Views are mounted the first time they are
+shown and then kept mounted. Switching tabs or modes therefore never re-downloads a snapshot and
+never loses a REST blotter's page, filter or open detail.
+
+### Metamodel-driven blotters
+
+Columns, filter controls and value types come from oms-core's metamodel API (`/api/v1/metamodel`):
+
+- `BackendMetamodelApiService` fetches it, `MetamodelCacheService` caches it, and
+  `MetamodelMappingService` maps it to grid columns. See
+  [Query API, Metamodel and Projections](../oms-core/query-api-and-projections.md).
+- `FilterBuilder` produces conditions in oms-core's `field__op` filter language.
+- `ColumnSelector` chooses columns, persisted by `ColumnConfigService` and `BlotterStateService`.
+- `DetailModal`, `DetailPanel` and `JsonTree` show a row in full.
+- `OrderHistory` shows an order's event log (`/api/query/orders/{id}/events`) and command log
+  (`/api/query/orders/{id}/commands`).
+
+### Two data modes
+
+| Mode | Components | Source |
+|---|---|---|
+| **History (REST)** | `OrderBlotter`, `ExecutionBlotter`, `Blotter` | `OMSApiService` → `/api/query/search` and `/api/query/executions/search`, with server-side paging, sorting and filtering |
+| **Live (streaming, default)** | `StreamingOrderBlotter`, `StreamingExecutionBlotter`, `StreamingBlotter` | `RSocketStreamingService` → the streaming service. A snapshot first, then live events |
+
+Live mode is built for high event rates (SPEC-0057):
+
+- **Request-n flow control.** The client requests events in batches and asks for more only after
+  processing half a batch, so at most one batch is outstanding and a slow blotter back-pressures the
+  server.
+- **`rowStore`** keeps rows outside React state, with O(1) updates. It evicts the least recently
+  updated row beyond a cap and computes one AG Grid add/update/remove delta.
+- **`frameScheduler`** applies all events received since the last frame in a single grid
+  transaction before the next paint.
+- **`streamedFields`** (`config/streamedFields.json`) lists the fields the streaming DTOs carry. A
+  column the stream cannot fill is hidden in live mode but kept for history mode. The streaming
+  service's `StreamedFieldsTest` keeps the list honest.
+
+Filters in live mode are sent to the streaming service as `StreamFilter` conditions (EQ, BETWEEN, …).
+See [Streaming Service](streaming-service.md).
+
+### Order entry (SPEC-0072)
+
+`OrderEntry` and `orderTicket.ts` hold the order ticket. The ticket validates the same rules as
+oms-core's `ValidateOrderTask`: required fields, a positive quantity, a price for LIMIT orders and a
+stopPx for STOP orders. Invalid tickets never leave the browser. The ticket becomes an
+`OrderCreateCmd` with `sessionId = OMS_UI_SESSION_ID`, posted to `/api/command/execute`. oms-core's
+answer (201 with orderId, or a refusal reason) is read back into the form. `MarketDataService` looks up
+instruments and quotes through oms-ui's `/api/market-data/*`.
+
+### Operator views (SPEC-0075)
+
+`OutboxView` and `DeadLetterView` use oms-core's read-only admin API (`/api/query/admin/outbox/*`
+and `/api/query/admin/dead-letters/*`). They show waiting or parked outbox rows and dead-lettered
+records with their decoded value and failure headers. See
+[Kafka Error Policy and Dead Letters](../integrations/kafka-error-policy-and-dead-letters.md).
+
+### Auth
+
+`ApiClient` (Axios) injects an OAuth bearer token from `AuthTokenService`, which keeps it in
+`sessionStorage` and falls back to memory. The token is entered through `AuthorizeModal`. oms-core
+does not enforce authentication today.
+
+## Running and testing
+
+```bash
+cd oms-ui/frontend && npm start          # dev server on :3000 with hot reload
+cd oms-ui && ./gradlew bootRun           # shell on :8080
+cd oms-ui && ./gradlew build             # React + jar
+cd oms-ui/frontend && npm test -- --watchAll=false --ci   # Jest + React Testing Library
+docker compose up -d --build oms-ui      # http://localhost:8080
+```
+
+**Load harness.** Open the app with `?loadHarness&domain=Order&rate=2000&duration=60&keys=10000&maxRows=2000`.
+A real `StreamingBlotter` reads a synthetic stream (`loadHarness/`). The page reports ingest lag,
+frame intervals, long tasks and heap use, and sets `window.__omsLoadResult`. Run it on the production
+build in Chrome.
+
+The `npm audit` warnings come from react-scripts build tooling, and the project accepts that risk.

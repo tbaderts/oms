@@ -1,0 +1,130 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:600ba0aee5820b438dcfebc4946294ff3705d33ca91988a6386cf421638548c0",
+  "claims": [
+    {
+      "id": "claim_6c9cdb9be0c747619d2adc82f2fc3a96",
+      "statement": "The oms-ui Spring Boot backend serves the SPA, a runtime configuration endpoint at /api/config with URLs and feature flags, and a health endpoint, and never proxies business data; the browser calls oms-core and the streaming service directly.",
+      "evidence": [
+        {
+          "resource": "repo://oms-ui/README.md#L1-L25",
+          "version": "repo-lines-v1:sha256:04a50308b58cde8c45fc68fe6f14555b00b93c87cdaf5d10775851520a85b2ae:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRlYTNmZGM4Mjc5Y2Q4YTNhOTg3ZTMzY2QxNmRiYmJlNjU0ZjllM2RhZjg1MzczNTQ3ZDM4NGI2YTVhZTEzZWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlkNjg3ZDM5MDU1ODZjNTRkZGQ4NmYzOGFkMzA1Njk1MGUyNmFkNjMxNTQ5Mjk3NWJhMGQzNDFkOTE0ZjBhODIifQ"
+        },
+        {
+          "resource": "repo://oms-ui/src/main/java/org/example/omsui/controller/ConfigController.java",
+          "version": "repo-file-v1:sha256:7664af80e87ba34a02d97cb8b32e7c5ee6cbe1d2bc4ca99f19e20545302abe2b"
+        }
+      ]
+    },
+    {
+      "id": "claim_f0add56a5bb746d1985608d831913a66",
+      "statement": "oms-ui implements the market-data API by forwarding instrument lookups and quotes to oms-price-service, validating parameters locally, and answers 503 when the price service is unreachable.",
+      "evidence": [
+        {
+          "resource": "repo://oms-ui/README.md#L80-L95",
+          "version": "repo-lines-v1:sha256:8d121bcbe66d136cd03087e8f744b49a7d3bffa1ee6d962676ed1e5daf0a038b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE2MTI5ZTY2MmM4YzAwNDk5MzkyMTk1OTU3Mjk4NGQ3N2FjNzk3MTYzNjUwMDk4YzIwYmZlOTNkODU0ZGEwNjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY5NjAzMjUxZjEzMGFkMWEyYTI4ZjZhZGNhNGI3YmNmNDIzZWJmZjM5ZDIwMjAyOWMyNDlhMjU3OTlhNTg0N2UifQ"
+        },
+        {
+          "resource": "repo://oms-ui/src/main/java/org/example/omsui/marketdata/MarketDataController.java",
+          "version": "repo-file-v1:sha256:fb9f511d189902c83c8af2210c47d75d133dfa3e358047d4d47030cb34e561ac"
+        }
+      ]
+    },
+    {
+      "id": "claim_d709ac2a31aa4db399ccbdbe61991b9f",
+      "statement": "The Gradle build provisions Node 22.20 and runs npmInstall, buildReact and copyReactBuild before processResources so the jar contains the built SPA.",
+      "evidence": [
+        {
+          "resource": "repo://oms-ui/build.gradle#L76-L114",
+          "version": "repo-lines-v1:sha256:15d8f520fb6c230c37c010ff14535e0fdc7b87c8abc97087a1248a7ac85b674b:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIzZjYzZDE4ZTYwNjQ0MzM1Y2Y5ZDcyMGE5YTNiYzM4OTMyMzY5MDNiNTZjOWUxYTFiOTM4YzA4MzI5OTk4ZWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA1OTQ1MDE4NGJmMzM3OGYwNjJjYjYyMTFiMzQ0MTlhODQ1MTNhYzY4N2MzNjBkMzJkMTViMjliMDA4OTlhNmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ3NzFhYjk1YmIwM2JhOWJhYzQ4ZmFmNWU4NjVhM2EwNzJhMjNiYzZkN2Y4ZmI1MGY2ZTEzMTZmYjZkMDc3ZDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhhMDI1YWNjMGY5ZjUyZmFjZWVjZTcyNjUxZGNhYjI0NWY5YzMzMjU2NTJlY2VhOTYyOWZmNGVlMGQ0NTdlYzUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_05ebbfd95ad24c54bf47509c7e4ae14f",
+      "statement": "The UI has orders, executions, order entry, outbox and dead-letter tabs plus flag-gated quote tabs, and keeps views mounted once opened.",
+      "evidence": [
+        {
+          "resource": "repo://oms-ui/frontend/src/App.tsx#L21-L100",
+          "version": "repo-lines-v1:sha256:6912d8231893e08a345d22486d3757ad87e04f4439298e0c0892d7dae6edfcce:eyJzZWxlY3RlZExpbmVDb3VudCI6ODAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI2ZjkwNGY4NzkwYmE0MTFiZmJhODlhOGVhNWFkODkzODhmNTE5ZWEyZWFjMDVjOWNjMTkxMDBkZjE3NWQ1MWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJhMzI3ZTNhZDY1MTg1OGEzZTMwNzQ2YmY1YTAwOTE1NWUwMjQ5NjU3ZjkyMDEyNzdkMjU4YTZiZGZjN2FmNDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBmN2IyYTZmYjM2ZmFjMGQxNjYxMjA1YTkyMTQyMTU3M2JiMzFjODBjYTk2NDc5N2MxYzQ0OTUyNTkzOWRjODMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1f7d7676aaaa43228d398709adcc9b09",
+      "statement": "In history mode the blotters call oms-core's /api/query/search and /api/query/executions/search, order history uses the events and commands endpoints, and operator views use the admin outbox and dead-letter endpoints.",
+      "evidence": [
+        {
+          "resource": "repo://oms-ui/frontend/src/services/OMSApiService.ts#L70-L210",
+          "version": "repo-lines-v1:sha256:935ff3aef14f7821513735506941369cd13e04616778dd1b468f5be6ee25c068:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQxLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI1NzAwMGViMzIxMWE3OTI0Yjg1YzRjNDVjZjJlYjU5NzUxOTllOTQ5NmFmYWFkMzdjNGU5MDRjNmY3ZTc1MDUyIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIyZDlkODdlM2QxNjdiZWI1MTI3YzJkYzNjYTgwNzdjMmRiZGQ2ZTVkOWY1YTdhMWQyMDI5NzJlNGNiYmI2ZmQwIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJjMTYxYjZkY2JhZDM1MzFhOWFkYTg3OTQwNDVlYTA3OGE4ODlmNTg1NTdkMGIwYTkxZmViMTZmZDVlZmI1NTMyIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIxYzcxOWYzZTVlMjk2MzNkYWM3OWU2YjExMmRmNTBiY2MwNjNhZDM3NmY3NmZmYjc5ODY5Mzg2NzYyZjU3ZTQyIn0"
+        }
+      ]
+    },
+    {
+      "id": "claim_ac00da5ab7804fff9cd8ac030c424a2b",
+      "statement": "Blotter columns and filters are built from oms-core's metamodel API.",
+      "evidence": [
+        {
+          "resource": "repo://oms-ui/frontend/src/services/BackendMetamodelApiService.ts#L25-L52",
+          "version": "repo-lines-v1:sha256:2a92ff36ad6afc91c835df67ed53a700167bbe8d25bc4b2bde73dfbf4e294160:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlYjcwMjU3NTkzZGEwNmY2ODJhM2RkZGE1NGE5ZDI2MGQ0ZmM1MTRmNjQ1MjM3ZjVjYTc0YjA4ZjhkYTYxYTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxMzQ1MTgwMTA1YjBjNjZhNzdkYWQ1MWJiMzc5MDFhMzczMmM5NjU0YmE0ZGUzOTgxZjgxZTE4MTc1MjQ4YmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM0OWIxNWZhYjViZDM1NGExOGFiMzUzODIwZDJmZTE4MTBiNTZkZGEyZjcxMWQxYWExMGQ1MmEyNmY1Zjg4ZTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e5a240c72ec548d0880f9df56c115f13",
+      "statement": "Live mode uses request-n batches, a row store with least-recently-updated eviction and AG Grid deltas, and a frame scheduler that applies events once per frame.",
+      "evidence": [
+        {
+          "resource": "repo://oms-ui/frontend/src/services/RSocketStreamingService.ts#L1-L60",
+          "version": "repo-lines-v1:sha256:51b8cefda7508a9933c6fa4af6fa7148c2da6a75a61043f06dd9b16fcec4b983:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE4OGU2YTM1ZDM5NmM1MTRjOWFmYTU0ZDhmYmExOTRhZTYzNDJlMGQ2YTJiODc2N2MyODRkMDBhYTQxODIzN2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5MDhmNjc2Mzk0YjU5Y2YzNzhhMmVjNzhjMmZkMzdlNDBjNzcwM2VlYTk3MjIyMTA1ODQ5NWE0YWM4YmQ5Y2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIzODM0MjQwNGIxZWRmODdjMWUxOTlhYjZmYmQzYzVmNmFiMTE5OGYwZDc0OWU5YzcyMzkzMzdjNjc2NzYyNDAifQ"
+        },
+        {
+          "resource": "repo://oms-ui/frontend/src/services/frameScheduler.ts",
+          "version": "repo-file-v1:sha256:ebc64fddde188c1b8b46d6a3724bf36cd41241f07ac6e74cd000a47f42660cde"
+        },
+        {
+          "resource": "repo://oms-ui/frontend/src/services/rowStore.ts#L1-L30",
+          "version": "repo-lines-v1:sha256:2759bbc39ca70caec97f1323f039b8527de711af1f0d4bb75ebed74e5af2e126:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3YTQzNzY5OTZkZjkxNzQ2NWJhZTkwNmEzMzIzMDY0YTk0OWFhN2IzMjQzZWNlNWQxNzcwMmVkNDY1YzFhMGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUxZTExZTc3ODg5MmU1MWU1OTYyYjA2ZWQ2ZDc5NDAyZDc5NWUwMjNiZjY3ZGY0M2ZkYTZkMDgxNTM1ZmU4MGUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_31abe37bc8da494199e403fd24aaf8c0",
+      "statement": "The order ticket mirrors oms-core's order validation and is converted to an OrderCreateCmd carrying the configured session id.",
+      "evidence": [
+        {
+          "resource": "repo://oms-ui/frontend/src/services/orderTicket.ts#L1-L120",
+          "version": "repo-lines-v1:sha256:93a2c9114febd48b5fc865054d79bc054c4b22db720596c0585c99cd03c75edc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIwLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJiMmY2NmEyZWI3YTQyODA3NTBjNWQyOWVlOTYxMDgwMDcwNDk2ZWMzNzZkZjVkNzcwZTkxN2VhZDMyYzBlMjkxIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJiYmRjMDQxMGEwNmQ3NzI1MGFkYjlmZGM4MDg1ZjE3OGI2NDEzYjY0N2VjMzdhOTk0NDQ0MjdiMDU0MzI5Mjc1IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MCwicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlMGYxMmY5ZjI1MjZkY2M2ZmUwZDBkZDMzYjU0MWJhNjQzMWY3NjJmMGE2NjAzYzQ3ZTAzODg0NmUwYjAzNDcyIn0"
+        }
+      ]
+    },
+    {
+      "id": "claim_b01f57b4e81445c093cc7fac7b0776e2",
+      "statement": "ApiClient injects an OAuth bearer token from AuthTokenService on requests.",
+      "evidence": [
+        {
+          "resource": "repo://oms-ui/frontend/src/services/ApiClient.ts#L25-L35",
+          "version": "repo-lines-v1:sha256:8903e62030ef948841001e58fb347ea330c653fc0248b1c8150f669b76f39732:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlYjcwMjU3NTkzZGEwNmY2ODJhM2RkZGE1NGE5ZDI2MGQ0ZmM1MTRmNjQ1MjM3ZjVjYTc0YjA4ZjhkYTYxYTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMzZjNkNDIyYTRkMzdmOTc4MWFmM2Y5NzIzMGU2MGIxNWY3Nzc0MTFmMTFmNjU3NGFiYzg5NzE4OTE5NWI4NDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc5Y2QwMWYzYzg4ZjM3YTllYzI1ZDU0NzU5NDQ4OTk2MWVmNzRjMmRkMGZlZmI0Mjc4ZTQ3NDIzODI3YmU1ZDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlhNDQ3YjQwZjg4YzA3ZDY3ZTc2ZWJhNTJjZDViZDkxN2VkODg4NjMzNDdhNGIyMDc5YTNjY2RmZjAyZTY2YWIifQ"
+        },
+        {
+          "resource": "repo://oms-ui/frontend/src/services/AuthTokenService.ts",
+          "version": "repo-file-v1:sha256:5b0ba3408561c635712205bea2f1efdb151890abf0af938468c07dfdec5ad6ce"
+        }
+      ]
+    },
+    {
+      "id": "claim_9012718ff892447f9a8af126d695e446",
+      "statement": "A load harness opened with ?loadHarness drives a real streaming blotter with a synthetic stream and reports lag, frame intervals, long tasks and heap.",
+      "evidence": [
+        {
+          "resource": "repo://oms-ui/frontend/src/loadHarness/LoadHarness.tsx#L1-L10",
+          "version": "repo-lines-v1:sha256:ae5c8681f7393df784c8b9095859fdf94b571179a38b6d9ac6484c5b3a571794:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlMGJiNGU4ZGQzNDNmZDdjM2M1M2I2YjA3M2UzYjJhNjc3YzMxMGNkNDFjMGEzZGM5ZmVmNDc4NjM5NGYyODgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM5Y2I3MDE0ZjVmN2QxYjE5ZTEyMzQzMGQ2YTI4OTZiYWE5MTJiNzZhYjQ4YjE1ZjdmZGQzYWY2NDc1OTM4NDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUwYTJjMzQzODFkNDNhOWMyNmMxODA0M2U5MGMwM2M2Mjg5NGQyZWM2ZjM5MTlmYTdkYWNmZDA4ZWQxZmI3ZTEifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.5.1",
+    "at": "2026-11-28T15:24:01.330Z"
+  }
+}

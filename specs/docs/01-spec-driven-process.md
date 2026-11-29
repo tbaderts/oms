@@ -74,7 +74,7 @@ flowchart LR
 | Machine rules | `specs/policies/rules.json` | Regex/path rules behind the policies that can be checked automatically. |
 | Skills | `.claude/skills/spec-*/SKILL.md` | One playbook per stage, plus `spec-run` (autopilot) and `spec-archive`. |
 | Reviewer | `.claude/agents/spec-reviewer.md` | A read-only sub-agent with a brief to find reasons the work is not done. |
-| Hooks | `specs/tools/settings-hooks.json` | Reference registration for the PreToolUse and Stop hooks. |
+| Hooks | `.claude/settings.json` | Registers the PreToolUse and Stop hooks (SPEC-0081). `specs/tools/settings-hooks.json` is the reference copy, and `node --test tools/spec-hooks/check-hooks.test.mjs` checks that the two match. |
 | CI | `.github/workflows/spec-gates.yml` | Re-runs the policy check and every gate a ticket has already passed. |
 
 ---
@@ -316,7 +316,7 @@ this document, and they should be fixed here before the process is copied elsewh
 
 | # | Gap | Effect | Fix |
 |---|---|---|---|
-| G1 | **The hooks are not registered.** `.claude/settings.json` contains only a `curl` permission. `settings-hooks.json` was never merged into it. | None of the PreToolUse blocks or the Stop hook are active. Autopilot does not keep the agent going, and nothing technical stops an agent from running `spec approve`. Only the skill instructions do. | Merge `specs/tools/settings-hooks.json` into `.claude/settings.json`. |
+| G1 | **Resolved by SPEC-0081.** The hooks used not to be registered: `.claude/settings.json` held only a `curl` permission. | Until then, none of the PreToolUse blocks or the Stop hook were active. | `specs/tools/settings-hooks.json` is merged into `.claude/settings.json`. `tools/spec-hooks/check-hooks.test.mjs` checks the registration and the hook behaviour. |
 | G2 | **The CI gate never runs.** `spec-gates.yml` triggers on `pull_request`, but this repository commits straight to `main` with no PRs. | The CI safety net in the README does not exist in practice. | Add `push: branches: [main]` with `--base HEAD~1` (or the push's `before` SHA), or run `spec ci` in a pre-push hook. |
 | G3 | **The diff scope is "uncommitted changes" on trunk.** `spec check` and the reviewer diff against `merge-base main HEAD`. On `main` that is `HEAD`, so they see only uncommitted work. | Work committed mid-ticket escapes the policy check and the reviewer. Uncommitted work from several tickets is reviewed as one diff (the current working tree has changes from several tickets). | Record the start commit in `ticket.md` at `spec new` (e.g. `base: <sha>`) and diff against it, or re-enable `branchPerTicket`. |
 

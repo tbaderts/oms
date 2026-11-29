@@ -20,7 +20,7 @@ Set-Location $RepoRoot
 
 $LgtmServices = @('grafana', 'loki', 'tempo', 'mimir', 'alloy')
 $ObsoleteServices = @('promtail', 'prometheus', 'jaeger')
-$AppServices = @('postgres', 'broker', 'schema-registry', 'alloy', 'oms-core', 'exchange-simulator', 'streaming-service', 'mcp-server')
+$AppServices = @('postgres', 'broker', 'schema-registry', 'alloy', 'oms-core', 'exchange-simulator', 'streaming-service')
 # Minimum image versions (AC-1)
 $MinImages = [ordered]@{
     'alloy'   = @{ Repo = 'grafana/alloy';   Min = '1.21.3' }
@@ -458,11 +458,88 @@ function Check-OtlpLogsAndMetrics {
     Add-Result 'AC-8' 'mimir query returns this run''s spec0032_smoke_total' $metricOk "run_id=$runId"
 }
 
+# ---- SPEC-0082: spans below the entry spans, pipeline metrics, the OMS Pipeline dashboard ----
+function Invoke-TempoSearch {
+    param([string]$TraceQl, [int]$SinceSeconds = 900)
+    $end = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+    $uri = "http://localhost:3200/api/search?q=$([uri]::EscapeDataString($TraceQl))&limit=20&start=$($end - $SinceSeconds)&end=$end"
+    $r = Invoke-RestMethod -Uri $uri -TimeoutSec 15 -ErrorAction Stop
+    @($r.traces)
+}
+
+function Check-PipelineTelemetry {
+    Write-Host '  [S82] oms-core pipeline spans, metrics and dashboard'
+
+    # One order with a correlation id over HTTP; the simulator acks and fills it over Kafka.
+    $correlationId = 'CORR-smoke-' + (New-HexId 12)
+    $orderId = ''
+    try {
+        $order = '{"type":"OrderCreateCmd","version":"1.0.0","correlationId":"' + $correlationId + '","order":{"sessionId":"SES-SMOKE","clOrdId":"CL-smoke-' + (New-HexId 12) + '","symbol":"AAPL","account":"ACC-SMOKE","ordType":"MARKET","orderQty":10,"side":"BUY"}}'
+        $orderId = (Invoke-RestMethod -Uri 'http://localhost:8090/api/command/execute' -Method Post -ContentType 'application/json' `
+            -Body $order -TimeoutSec 10 -ErrorAction Stop).id
+    } catch { }
+    Add-Result 'S82-AC-6' 'order created over HTTP with a correlation id' ($orderId -ne '' -and $null -ne $orderId) "orderId=$orderId correlationId=$correlationId"
+
+    # AC-6: a pipeline span below the HTTP command span, and one below a Kafka consumer span
+    $script:count = 0
+    $httpOk = Wait-Until {
+        $script:count = @(Invoke-TempoSearch '{ name = "http post /api/command/execute" } >> { span.oms.pipeline != nil }').Count
+        $script:count -gt 0
+    } 90 'tempo has a pipeline span below the HTTP command span'
+    Add-Result 'S82-AC-6' 'TraceQL: http command span >> pipeline span' $httpOk "traces=$script:count"
+
+    $kafkaOk = Wait-Until {
+        $script:count = @(Invoke-TempoSearch '{ resource.service.name = "oms-core" && span.messaging.operation = "process" } >> { span.oms.pipeline != nil }').Count
+        $script:count -gt 0
+    } 90 'tempo has a pipeline span below an oms-core Kafka consumer span'
+    Add-Result 'S82-AC-6' 'TraceQL: kafka consumer span >> pipeline span' $kafkaOk "traces=$script:count"
+
+    # AC-5: the correlation id finds the command trace and the outbox publish trace
+    $corrOk = Wait-Until {
+        $script:count = @(Invoke-TempoSearch "{ span.oms.correlation_id = `"$correlationId`" }").Count
+        $script:count -ge 2
+    } 90 "tempo finds >= 2 traces for $correlationId"
+    Add-Result 'S82-AC-5' "TraceQL: span.oms.correlation_id finds command and publish traces" $corrOk "traces=$script:count"
+
+    # AC-5: one of them is the relay's publish trace, with the Kafka producer span inside it
+    $publishOk = Wait-Until {
+        $script:count = @(Invoke-TempoSearch "{ span.oms.correlation_id = `"$correlationId`" } > { kind = producer }").Count
+        $script:count -gt 0
+    } 90 "tempo has the outbox publish span for $correlationId with a producer child"
+    Add-Result 'S82-AC-5' 'TraceQL: correlated outbox publish span > producer span' $publishOk "traces=$script:count"
+
+    # AC-6: the pipeline and task timers reach Mimir
+    foreach ($metric in @('oms_pipeline_count', 'oms_task_count')) {
+        $script:series = 0
+        $ok = Wait-Until {
+            $script:series = @(Invoke-Mimir "$metric{service_name=`"oms-core`"}").Count
+            $script:series -gt 0
+        } 90 "mimir has $metric"
+        Add-Result 'S82-AC-6' "mimir has $metric" $ok "series=$script:series"
+    }
+
+    # AC-6: the OMS Pipeline dashboard is provisioned in folder OMS
+    $encoded = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("admin:$AdminPassword"))
+    $headers = @{ Authorization = "Basic $encoded" }
+    $dashOk = Wait-Until {
+        $resp = Invoke-RestMethod -Uri 'http://localhost:3000/api/search?type=dash-db&query=OMS' -Headers $headers -TimeoutSec 10 -ErrorAction Stop
+        @(@($resp) | Where-Object { $_.folderTitle -eq 'OMS' -and $_.uid -eq 'oms-pipeline' }).Count -eq 1
+    } 60 'grafana lists oms-pipeline in folder OMS'
+    Add-Result 'S82-AC-6' 'dashboard oms-pipeline provisioned in folder OMS' $dashOk
+
+    # AC-7: every panel of the three dashboards runs, and none is unexpectedly empty
+    $env:GF_SECURITY_ADMIN_PASSWORD = $AdminPassword
+    $output = & powershell -NoProfile -File (Join-Path $RepoRoot 'oms-core\scripts\dashboard-panel-check.ps1') 2>&1
+    $code = $LASTEXITCODE
+    $output | ForEach-Object { Write-Host "    $_" }
+    Add-Result 'S82-AC-7' 'dashboard-panel-check.ps1 exits 0' ($code -eq 0) ("exit=$code " + (@($output) | Select-Object -Last 1))
+}
+
 # ---- run all checks ----
 $script:Results = New-Object System.Collections.Generic.List[object]
 $script:ProjectName = $null
 
-Write-Host '== LGTM stack smoke test (SPEC-0032, SPEC-0033, SPEC-0038) =='
+Write-Host '== LGTM stack smoke test (SPEC-0032, SPEC-0033, SPEC-0038, SPEC-0082) =='
 Check-Config
 Remove-ObsoleteContainers
 Wait-StackHealthy
@@ -472,6 +549,7 @@ Check-OtlpLogsAndMetrics
 Check-GrafanaDatasources
 Check-ServiceTelemetry
 Check-Dashboards
+Check-PipelineTelemetry
 
 Write-Host ''
 Write-Host '== summary =='

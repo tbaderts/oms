@@ -5,7 +5,7 @@ title: "Task Orchestration Framework Specification"
 description: "Spring-based framework for composing business logic from ordered, reusable task components."
 tags: [task-orchestration, framework, spring]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-11-29T10:00:00Z"
 ---
 # Task Orchestration Framework Specification
 
@@ -201,10 +201,12 @@ Executes pipelines and manages task lifecycle.
 ```java
 @Component
 public class TaskOrchestrator {
+    public TaskOrchestrator(ObservationRegistry observationRegistry) { ... }
+
     public <T extends TaskContext> PipelineResult execute(
         TaskPipeline<T> pipeline, 
         T context
-    ) { ... }
+    ) { ... }   // one oms.pipeline observation, one oms.task observation per task (SPEC-0082)
 }
 ```
 
@@ -698,34 +700,45 @@ The framework provides automatic logging at key points:
 - Task skip events
 - Task failures
 
-### Metrics
+### Traces and metrics (SPEC-0082)
 
-The `TaskOrchestrator` is annotated with `@Observed` for Micrometer integration:
+`TaskOrchestrator` takes the `ObservationRegistry` and opens two Micrometer observations, which
+become a span each and a timer each:
 
-```java
-@Observed(name = "task.orchestrator.execute")
-public <T extends TaskContext> PipelineResult execute(...)
-```
+| Observation | Span name | Low-cardinality keys (span attributes and metric tags) |
+|---|---|---|
+| `oms.pipeline` | `pipeline <pipeline name>` | `oms.pipeline`, `outcome` (`success`/`failure`), `oms.command_type`, `error` |
+| `oms.task` | `task <task name>`, a child of the pipeline span | `oms.pipeline`, `oms.task`, `outcome` (`success`/`failure`/`skipped`/`warning`), `error` |
 
-**Available Metrics:**
-- `task.orchestrator.execute` - Pipeline execution duration
-- Pipeline success/failure counts
-- Task-level metrics (if tasks are annotated)
+- **Every task reached gets a span**, skipped ones included, with `outcome=skipped`.
+- **A failed task is an error on both observations.** It is recorded from
+  `TaskResult.getException()`. A task that failed with only a message
+  (`TaskResult.failed(name, message)`) is recorded as `TaskOrchestrator.TaskFailureException`
+  carrying that message. That exception is never thrown and has no stack trace. The span gets
+  status ERROR and an `exception` event; the timer gets `error=<exception class>`. The
+  `PipelineResult` is unchanged.
+- **The context supplies keys**, read when the pipeline ends, through two `TaskContext` methods
+  that return an empty map by default:
+  - `lowCardinalityObservationKeys()`, for bounded values only;
+  - `highCardinalityObservationKeys()`, which become span attributes, never metric tags.
+
+  `OrderTaskContext` supplies `oms.command_type` (low), and `oms.order_id` and
+  `oms.correlation_id` (high).
+- **Timers** reach Mimir as `oms_pipeline_*` and `oms_task_*`, with histogram buckets. They are
+  shown on the **OMS Pipeline** dashboard (`oms-pipeline`).
+- **Callers outside Spring** (tests) use the no-arg constructor, which observes nothing.
+
+The command processors around the orchestrator carry `@Observed`
+(`oms.order-create-processor.process`, `oms.execution-processor.process`,
+`oms.order-lifecycle-processor.process`). It is active because
+`management.observations.annotations.enabled` is `true`, so a command's trace reads: entry span
+(HTTP server or Kafka consumer) → processor → pipeline → tasks.
 
 ### Custom Observability
 
-```java
-@Component
-public class MonitoredTask implements Task<OrderTaskContext> {
-    
-    @Observed(name = "task.custom.execute")
-    @Override
-    public TaskResult execute(OrderTaskContext context) {
-        // Task logic with automatic metrics
-        return TaskResult.success(getName());
-    }
-}
-```
+A task needs no annotation to be traced and timed: the orchestrator observes every task. To add
+detail inside a long task, open a child observation in the task. It nests under the task span,
+because the task runs in the task observation's scope.
 
 ## Best Practices
 

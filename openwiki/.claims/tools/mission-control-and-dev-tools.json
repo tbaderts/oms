@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:6b5acafadd9b83e6321c8f33bee178f1b862d10cd27a183b743b922c243d5405",
+  "claims": [
+    {
+      "id": "claim_b0e12f4f71fe4086a870fc586abd0545",
+      "statement": "Mission Control creates orders through oms-core's REST command API at a fixed rate (up to 200 orders/s for up to 600 s), follows them on oms_orders and oms_order_executions, and reports time to OMS ack, market, live, first fill and filled measured from each order's due time.",
+      "evidence": [
+        {
+          "resource": "repo://mission-control/README.md#L1-L45",
+          "version": "repo-lines-v1:sha256:c0ca0d3edf1388c9fdf8595b7c1e5e16d2badc0dca9dadfe6f81de6d21ac1cac:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI1MGExMjkzOTBlZWU2ZWY3MGEzODBjMTMwODVmNjRkYWMxYjdkMWRjMmY0NzgwNjY4ZTNjNzUzMzEwODFjNmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyMjUwZThkNzZjMmQzYWM0ZmVhMjM0MmIzYTAxNTE3NTQwZTNkNTdhZDUwMzI1MzU5MmQyMWI4YjU5YTYzY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVlNGI3ZGQ2NjIwYzBiNGNlNmIwZGQ4YTMzYWEzZTk2OTI4ZDAxZWU3Mzk5ODU5OTIyMzBmN2RlZWIwYmVkNDkifQ"
+        },
+        {
+          "resource": "repo://mission-control/src/server/run/RunEngine.ts",
+          "version": "repo-file-v1:sha256:d92c1542975e53cbed93bff4d9cc7f63f33731ad82ed20e21fe9392440f92e60"
+        }
+      ]
+    },
+    {
+      "id": "claim_3afd34dbef59491d980ff81dd0074caf",
+      "statement": "A run is preflighted: the target host must be allowlisted and oms-core, Kafka and the Schema Registry must answer before any order is sent.",
+      "evidence": [
+        {
+          "resource": "repo://mission-control/README.md#L35-L45",
+          "version": "repo-lines-v1:sha256:a6a6f9e023fe5b6fb28c7470bd1459a8dc1a1cc6587e0b1af35997dd0500301f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyMjUwZThkNzZjMmQzYWM0ZmVhMjM0MmIzYTAxNTE3NTQwZTNkNTdhZDUwMzI1MzU5MmQyMWI4YjU5YTYzY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk0Y2M5ZGYwNTQwMDg3MjRiMTgwZWE3OTMyNTJjNTYxM2JlNmM4OWUyNmJlN2UwMzIxNGMyOGU0ZjZhNzU2NmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVlNGI3ZGQ2NjIwYzBiNGNlNmIwZGQ4YTMzYWEzZTk2OTI4ZDAxZWU3Mzk5ODU5OTIyMzBmN2RlZWIwYmVkNDkifQ"
+        },
+        {
+          "resource": "repo://mission-control/src/server/run/Preflight.ts",
+          "version": "repo-file-v1:sha256:0850ca07e9a746f210ea3dfdb3ed5750401e17d1911750fae7fdde7edf5ba14f"
+        }
+      ]
+    },
+    {
+      "id": "claim_0107c9b255ab4fed9249df8867dd342c",
+      "statement": "Runs below 95% of target rate or with p99 send lateness above 50 ms are flagged generator-limited.",
+      "evidence": [
+        {
+          "resource": "repo://mission-control/README.md#L95-L102",
+          "version": "repo-lines-v1:sha256:bb780b8f9158f005562b7f5407e9c3a09057c92fb7ff88f54aa76cb16c651bfd:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjIyMzk5ZjgyNmIzN2FiMjI1YmMwZjk4N2FlZmIwN2Y1YzNiOTU0NjYyNWFiMTIwNjZiN2RjYjBhNzg1ZWQ3NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzUzZmMzY2RjZDYyZjJhNjM0NWZiMzAzY2ZiZGY3OGY4MzMzYTk0OThkMWVjZDRlNGZkY2Y5NDkzYTYyMGEyZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzUzN2YyNjRlNzhlMTQyYmZlZTY1NGUwNDA1MDg4NjllYTQ3Yzc0NTU3YWJhMDc5ZDVlZjk4YzY4NmFlY2Y2NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_32031168e5c549d5853acfeba03dded7",
+      "statement": "The optional AI investigation uses run summary, slowest orders, oms-core order history and window-limited Mimir and Loki queries, capped at 20 steps, and is off without a provider key.",
+      "evidence": [
+        {
+          "resource": "repo://mission-control/README.md#L48-L62",
+          "version": "repo-lines-v1:sha256:9632a738354abea4378da84a73e7c2e01cb0a8e88d4108e32bb76d73fe36ef79:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmYWQ1NDFlNWU2NjIwZDg0YzczOWRkOGI0YTk4NDgxZTA4MWVhMmY4ZWM4OGRlYTBjMWM1YmFmNTg3ZmViZjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhlYmEwMmI1YzUzYzQ1ZWNiZGI0OGE5N2IyOWEzM2VjN2E3NDRhYzdlM2M0OTBkOWRkODZiNjYwZDkwMjBhOWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA4NTYyNGEzMjYyYjZjMTZmZGNiNDA0ZGU4ZjA4ZDkyY2UzMGUzMDE0ODQ0YmYyNzRjYTM3MDZiMzI2NjY0M2YifQ"
+        },
+        {
+          "resource": "repo://mission-control/src/server/ai/tools.ts",
+          "version": "repo-file-v1:sha256:9fad29b6d0996d3993484cbc20bf3d039edfd720711b0d9a771ff0ed9beebebc"
+        }
+      ]
+    },
+    {
+      "id": "claim_768c4f66bd8041bc93777d439ec759a8",
+      "statement": "The Mission Control server binds to 127.0.0.1 on port 8097 by default and accepts POSTs only as JSON and, when an Origin is present, only from its own UI.",
+      "evidence": [
+        {
+          "resource": "repo://mission-control/README.md#L82-L82",
+          "version": "repo-lines-v1:sha256:4c9a3330d41a91b95b42e6c8236f5d7ef6ea35e374de8bf29a10d3978c875f13:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGM5YTMzMzBkNDFhOTFiOTViNDJlNmM4MjM2ZjVkN2VmNmVhMzVlMzc0ZGU4YmYyOWExMGQzOTc4Yzg3NWYxMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGM5YTMzMzBkNDFhOTFiOTViNDJlNmM4MjM2ZjVkN2VmNmVhMzVlMzc0ZGU4YmYyOWExMGQzOTc4Yzg3NWYxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDFhYTI0ODFkNzlmNjc3ZGQ3NjRkM2M4OWY3MzQ2ZTgxZjkxZGNkZWU5MzhmNDBhNTk4NTA3NWYyZTYxZDY2YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjc4MzliZDI0MGUwMzFiOThmNjMzNTIwN2UwYTliMjk4OWQ5NjE3OTcwNjVjYWM3M2ExNTkzOGU2OTg2OTkxMiJ9"
+        },
+        {
+          "resource": "repo://mission-control/src/server/config.ts#L1-L20",
+          "version": "repo-lines-v1:sha256:a77cdb17a5f48f32a7267aa2e75f5ce41a89a871cf4ec433ee476f57558f92d9:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFhYWM0Njg0MDE5ODE2MTM5YTdmZWI3Y2FjOWI2YTMzOTFhMWUzNDBjZGUxYWNiMWMxZWM1MjIyNjkzYjM1ZjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2ZjViNDBiMTU4NDU3ZDE3ODY0ZjIxNzkwNzg2ZGQ1YTJlY2RiNjRiNjZhNjUxZjc4OGQ0ZTI1Y2QzMzAzZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk0NDExYmIxNWRkOGQyYWI3M2U1NDc1OTQxOTAwMTNiMmRmNzZiMTJiZDg0ZDFmOTA2NmU0NTFhYzRmNjM4ZjAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_32735860e3fe40d2a9318758de6b9a52",
+      "statement": "The api-templates .http files provide order and lifecycle command templates using generated clOrdIds and symbols priced to match the simulator's reference prices.",
+      "evidence": [
+        {
+          "resource": "repo://tools/api-templates/orders.http#L1-L15",
+          "version": "repo-lines-v1:sha256:c674e915d402ea40cca7a8e7557a99af20846be3e71debf6396329b10403b8ff:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0YmM1M2E3N2JhNDBmYTZlZDEzMGRjZGY3ZTRjZTIyMDg3M2RkNTM4ZTc2NThkOTY4NzcxNzcyNGU2OGVkMmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzZGM4NTlkNmIzYzUxNDIwY2EwNjI4MzE4Y2RiZDllZmU0ZjBkN2M2Y2E0ZWI0NmM0NTdmODJkMzkxOWI0YzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZjZTgyNGUzMTI5YTUwYTRkZDhkYzcxMDRmYTdlYzM3ZGJjZjBjODZjMmVlOTA0ZWIzYTRhOWY5YTQ4MTg0NDYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_37b5cdc03c5f44b98d4b09f5ea2f25ff",
+      "statement": "okf-check validates oms-knowledge-base as an Open Knowledge Format bundle, exiting 0 when conformant, 1 on errors and 2 on usage errors, with --json and --fix-indexes options.",
+      "evidence": [
+        {
+          "resource": "repo://tools/okf-check/README.md#L1-L30",
+          "version": "repo-lines-v1:sha256:1ed84eeb918917d405aeac84a9acc1a0ad062e1dbbddc6a67c8462b2a53a7d32:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU0ZWI4NTg1ZTQ0OTFkOGE5NDQ3ODBhYmI2MmM5ODI2OTJiZTFmNmY2ZTdkOGUyYzk0NThiNTZkZmIzNTJjNDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwMzhjODY2YmNlYzM5OWM4NzM2ZGQ1MGFmNDA5MWQwYTRmODc3N2JiZTNiMjIyYzc1NzJjNjNmODFhMGQ1MzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM5ZDRlYmYxYTEwZTE4ZTVlZjM5MDI0ZmY5MjQzMWYzMzgzNWQ2MTY2NTNjZjFmODlmODUwMDQzMzM2ZGFkYzcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1e3bf0fc91d344ddad32fc3ad72fda70",
+      "statement": "The retrieval golden query set defines expected documents per query with baseline floors of recall@5 0.90 and MRR 0.80, run from a knowledge-server checkout.",
+      "evidence": [
+        {
+          "resource": "repo://tools/retrieval-evals/oms-golden-queries.yaml#L1-L12",
+          "version": "repo-lines-v1:sha256:0b9a667533cafc654efd5ec1daeec45f6152d40ee8bb9d8f892bc35ae2957c61:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2MzU0OGUxMWZlMTVlZWNhNDI0MzY1Y2QyNDg5ZDQ1ZTdhNGJlZDA4MWEzY2EyMGJlNjkyMDg1OGY4NmYxYWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU5MDkyNmYwYWY0NGM2Y2U0M2JiNzJlZGMzZmZjY2M4NDU2NGY4MDk0NjM0YjZkYjJjOTNkNTUwZWIxMjBjMzcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_981fc725f502480886e5e85a4422c3f8",
+      "statement": "The streaming service's RSocket mapping path is /trade-blotter/stream, while FILTERED_STREAMING.md examples still use ws://localhost:7000/rsocket.",
+      "evidence": [
+        {
+          "resource": "repo://oms-streaming-service/docs/FILTERED_STREAMING.md#L229-L238",
+          "version": "repo-lines-v1:sha256:299a4ceff82077500a424216ce1cc4bd816a330ea44abec31769ceb4a70ba8a2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFhOGY4MmFlNWZjMzYyZDgzZWYzZGIxODk0YTQ3YmJjMDVmY2VkNGUwZmJhMzcwZDg2M2VhN2ExYmNlOTYwOTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ2Y2VkODU3YWY2ODRjZGYyYjIyNjllM2I5MmY0YjE0MmVjMTg4NDVhMTIxOGZlNTA0ZmFhMzA2M2EyMmY2NGEifQ"
+        },
+        {
+          "resource": "repo://oms-streaming-service/src/main/resources/application.yml#L8-L12",
+          "version": "repo-lines-v1:sha256:3f8d40b37546afabc2bb3466a5eaf99a07351da46151564d408930a2ea92fa27:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTkxZmMyYTgyMTY0YjE2NDFlZGFlMTI1NzExYTFkOTMxZjE2NzU2MGViZDE1MjFlMTAyZDcyM2VlMDM2NTYyOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDYwMGMwYjM0Y2VhOGE1MjcxNTBkODU4ZWY1YjRiOGNjYzJkOTY0NGQyMGE3MmU5MjAwMTgzNDVjYTcwYWRkOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTE0MzNlNWMzMmY4YmZkNDFkZDJmYjRkNWYyMTUzNGU1MGU5MGYyYzk4OWE2OGIzNDUxZjJjNjA2MGI4OWE2NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGVlMWY5M2FjMGRmYTUzMzQ5YWVlMmIyZjg5MjUxNTZiZGI2MDk1ZDRjODBkMjE3OWE4ODc5MjY4NGM0NjliZSJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.5.1",
+    "at": "2026-11-28T15:24:01.330Z"
+  }
+}

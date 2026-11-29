@@ -38,7 +38,8 @@ class GrafanaDashboardsTest extends AbstractFillFlowIntegrationTest {
     private static final Set<String> DATASOURCES = Set.of("oms-mimir", "oms-loki", "oms-tempo");
     private static final Map<String, String> EXPECTED = Map.of(
             "oms-overview.json", "oms-overview",
-            "oms-services.json", "oms-services");
+            "oms-services.json", "oms-services",
+            "oms-pipeline.json", "oms-pipeline"); // SPEC-0082
 
     @Autowired MeterRegistry meterRegistry;
 
@@ -69,6 +70,8 @@ class GrafanaDashboardsTest extends AbstractFillFlowIntegrationTest {
     @Test
     void everyOmsMetricInTheDashboardsExists() throws Exception {
         createLiveOrder(); // the SLA timers and the command counter are created by an order's flow
+        // The relay's publish timer (SPEC-0082) is created by its first send, after the order commits.
+        awaitUntil(() -> meterRegistry.find("oms.outbox.publish").timer() != null, "the outbox publish timer");
 
         Set<String> meters = meterRegistry.getMeters().stream()
                 .map(Meter::getId)
@@ -105,6 +108,9 @@ class GrafanaDashboardsTest extends AbstractFillFlowIntegrationTest {
     private static List<JsonNode> datasources(JsonNode dashboard) {
         List<JsonNode> datasources = new ArrayList<>();
         dashboard.get("panels").forEach(panel -> {
+            if ("row".equals(panel.path("type").asString())) {
+                return; // a row only groups panels and holds no query (SPEC-0082)
+            }
             datasources.add(panel.get("datasource"));
             panel.path("targets").forEach(target -> datasources.add(target.get("datasource")));
         });

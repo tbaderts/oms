@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:8887a43cd26d767ae31e7bbc2f2d89c97f01599844ffa24ff16d0a1d0e865c09",
+  "claims": [
+    {
+      "id": "claim_5a5e2c6e4ee842cca48688d3669fcda0",
+      "statement": "The oms-core, streaming, exchange-simulator and price-service Docker images copy a prebuilt build/libs/*-SNAPSHOT.jar, so the jar must be built before docker compose builds them, while oms-ui builds its jar inside Docker with oms-contracts supplied as an additional build context.",
+      "evidence": [
+        {
+          "resource": "repo://docker-compose.yml#L104-L111",
+          "version": "repo-lines-v1:sha256:003bbf89907472d75757f0d83182d1cf10b6fe95cb7378b48d7571ff15473e7f:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDM0NjNlNTdhZjk3MmU2ODhjZWIxNjM2MmJmYTUxMzZkMDhiM2I5YzcyYjg5N2FlZDE2ZmVlNzU0OGU5MTc1YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzUyNGZjYjNkYjE5ZDM0NjQ4MjcwOTdkNWQwYTRjMDRiNjU3ZThmMzIwODU5M2UwMzA4ZDJlZjA4ZTBhM2Q3YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzNhYmFmNDRiNTljM2E4ODc5YTcyMTQwMzZjZWI0NDQ0ZDQ3Mzc0NzNlMzFlNDI2YzJkNDY5YzJkNzc1NTdmZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODI5NTY4ZmNjMDIzODNkNTEzZWNjMDY1ZTI0MTUyOTJlMDNmMzkyNjI1ZTY3NmZkZDk2MTU1MWQzYWRhMGQ5YyJ9"
+        },
+        {
+          "resource": "repo://oms-core/Dockerfile",
+          "version": "repo-file-v1:sha256:2a3f5a644fc6eb876e443566ce6c25919b4c524e433fba88e20b1e7da51d8ecb"
+        },
+        {
+          "resource": "repo://oms-ui/Dockerfile#L1-L12",
+          "version": "repo-lines-v1:sha256:abd134a50ecc288444036aed969bc9a11c0f489521eca5cfa47d23d12df2aeb4:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQzYjMyYzQxMjhlMjkwMWEwNTAxY2Y5ZjEzYTBiZjQ2ZmNmOTAwNjBjMTdhNDEzNjExOTliYjgwMmU3ZTg1N2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFhNTFiZTViMzQ5ZjQwYTk2ZTUwMzAwNDBkN2Y5ODA0YTk3Yjg3MzE3Y2I1NWVhNjg4MmM5NDE3N2NlNmE0OGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhjZGYwNmNmMGQxYjE3NTk5M2UwZDRjMGYwNjA3OGQ4NTk0YjRiOTY4MzFmOTJlMDU3YjRiMTYyNjU0OGEyMDAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d85273b6361a40e68acc076374a75b1c",
+      "statement": "All Spring services in compose share an OTLP anchor enabling export to http://alloy:4318 with sampling probability 1.0 and deployment environment compose.",
+      "evidence": [
+        {
+          "resource": "repo://docker-compose.yml#L1-L9",
+          "version": "repo-lines-v1:sha256:1cc22467cafe91c58feb11f71c71ac2d0f2719e943d46aa7e9c0479546783dee:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzRmMTUwNTgzMTY0ZjhkNTgyZTRhMjgyYTJkNWY0YTc0NmNiY2UyMTMzZjEwYmE1OThhNDdkOTY4NjQ1OWE2ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmE3M2ZjY2RjOTllYTgzNTk2N2M3ZGVlN2VmYmVkMWYzY2E4NzI2MGQ5MjkzMTg1MGZkZDY2ZGE4Y2IxMmYxZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWE3NDQ3OTRiNjJhNDY2N2JmZWM1ZTYwNmQ0ODYzNjFjY2YwYjU4NjI0Njg1NmZlZThjMTg3MzBjZWIzOGZhNyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_0aeba359a747485f90769c70a3775803",
+      "statement": "Compose loads oms-core/.env and oms-streaming-service/.env and then overrides hostnames for the container network; the price service takes ALPHAVANTAGE_API_KEY from the environment and stores data in the price-data volume.",
+      "evidence": [
+        {
+          "resource": "repo://docker-compose.yml#L11-L60",
+          "version": "repo-lines-v1:sha256:b34e9d5b26c80b6dd5d8cba8bd65f7bbe6f5679dc328d42cc4d0ce384753d3d6:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAzMWExMjYwMjBhMTNmYzljYjNiNWEzOTk4OTA0OTc1NDZhYzQ1ODU0OWI2NDk4NWQ4ZDlhMDI5MTgxNmQwZmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5MTJiZTUwNzM1NDI4Y2Y4MDY1MTM2MjJkNTYyNTljM2MyZmQ2ZmFiZmUyNGRlM2VjM2E3YTU1OTE0YjFhOGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU3M2RjZjFmYWIxYjBhMTg2Zjc5ZWI3ZWY2NDc3OGI4ZWM1YjM5MjI1N2VhNGYwYWQ5NmVlZTE0NThlYmQxNmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFiY2JlMGIxZWQzOTM2MGNhYzcyZmFiMWUwYTI2YWNkN2UyYjljNjM1ZWQ1NmMwNjhjMjM0ODRkMmIwNmM4MTUifQ"
+        },
+        {
+          "resource": "repo://docker-compose.yml#L129-L148",
+          "version": "repo-lines-v1:sha256:d14109c3ce7525202b9b1fedc7623cc94c390c09316b10f8fba547d94c7992ca:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk2ODg1MmE0YTM1OGU2ZGViZDdjOWU0MDVkMDE5ZjZkNzA4NDdiNmE5OTUzODQzNDQ1YzhiMGI1YTFiMWU1OGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5MDU3OTQ2MTNkOTE3ODIzNzJiZWU0Y2UwY2NiOTc3NDMyMTk1ZjI2NGYxNTJiZTcxZGIyNWUwZjA0YTY0OGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMzYWJhZjQ0YjU5YzNhODg3OWE3MjE0MDM2Y2ViNDQ0NGQ0NzM3NDczZTMxZTQyNmMyZDQ2OWMyZDc3NTU3ZmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNlNWFlMDFmZWMxM2JlY2EyYzQ0MjliNTRjYjFiMzI0YTQwMzllNWYzZDgyNDhmMjFhODViZGJmNzcwYTQ3ZjUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_7c9c4efe84df4b07be68d5371c73890e",
+      "statement": "The UI container points the browser at host ports for oms-core (8090) and the streaming WebSocket (7000), and oms-core allows CORS from localhost:8080 and localhost:3000.",
+      "evidence": [
+        {
+          "resource": "repo://docker-compose.yml#L112-L125",
+          "version": "repo-lines-v1:sha256:c4b7119a4f5edb0b2b0e3f08aa6663c94c9aabe0562c14f7e77d3b931c566817:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJmZGQ1NWVmMmFlM2NhNjc0YTRjM2E1NmRhYjM0Zjg5MDhkNzQwNDMyM2RiNTRlYWRkYzRlNGNmMTg5ZThmY2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNhM2Y4YTkwMTA2Yzg1YTkxMWMzOWI5YWY0MTQ0ZTkwMTlkY2ZkODJjYzA5ZDg5ODFkMzMxMzFlOWJjMmIzODUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZhMDkyMTkyNWIwNDIxODQ1NmFkOTNlMzFjMGM1ZjNhM2QwMzZhNWRjYzQ0NWMwMTA0Zjg1ZmU1YjZiNmZjYjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMzYWJhZjQ0YjU5YzNhODg3OWE3MjE0MDM2Y2ViNDQ0NGQ0NzM3NDczZTMxZTQyNmMyZDQ2OWMyZDc3NTU3ZmUifQ"
+        },
+        {
+          "resource": "repo://docker-compose.yml#L36-L38",
+          "version": "repo-lines-v1:sha256:7510f5f15d1404d9c6fdec617244f961e9e659ce3f3303a54e9d59aeb131e009:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2IzNGQzODg4YWQ5OGY2N2IyMjA3MjIxN2IzMGExMjM5NjhhMTkwZjcxNGIyMDJlODE5NTRlZTgzMmY4YjYyYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzUxNTBmYzA2ODQ0MzRkM2ExM2QyM2NhZThjOTE1MGFmMDUyYzJlMzY3MTBjNDRkYjE4Y2YyMWViOWMwZTI1YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjlkMGM5NDg4M2M2Y2U4OWNlOWI2MjVlOGVjNmU2ODc0Y2Y3NDYyNjZjYTkwYTllNmQ5NWM2NTQ3ZDBlZTc5NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTk2YjU5YzQyMzg4OTljOTQ5MTkwNDFmMWIzN2I2YTY1Zjk2MTQ3MzhhNzlkZTRmMTUzODJhZGIxMjVlMzMyYyJ9"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/config/WebConfig.java",
+          "version": "repo-file-v1:sha256:2eaa29c255397c89b65a263850d8d25b1c1c04bb32d50fbe325906901e8bffb4"
+        }
+      ]
+    },
+    {
+      "id": "claim_83437ece3bed42c8a0b84a3c80a2078d",
+      "statement": "Kafka runs as a single Confluent cp-kafka broker in KRaft mode advertising broker:29092 in-network and localhost:9092 on the host.",
+      "evidence": [
+        {
+          "resource": "repo://docker-compose.yml#L151-L177",
+          "version": "repo-lines-v1:sha256:3a69365f66573bc54c50beb8312b56d860b82ae5b7cddabcae22d06809e35497:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRlNGJmZGQ2YmE0MWNkOTc0NGIzMzE1MTZlMDcwMjE0YTg0NTJlODE1ZDQ1YTE5ZTBjZDE1NjhlYTc5MDBjYTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMzYWJhZjQ0YjU5YzNhODg3OWE3MjE0MDM2Y2ViNDQ0NGQ0NzM3NDczZTMxZTQyNmMyZDQ2OWMyZDc3NTU3ZmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFmYWI0N2YxZDM1ZTQ4YTkyY2I4ZWJhZDI4Njc4MjA2NzA2MzZiODdiMGVlOGY0YTBlMzc0MjZlNTVkOWZlMDgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5de2bd927a2c4f179f21cee290fbcdbf",
+      "statement": "The primary PostgreSQL runs with wal_level=logical to feed the archive replica, which runs as a separate postgres-replica service on host port 5433 with database oms_replica.",
+      "evidence": [
+        {
+          "resource": "repo://docker-compose.yml#L217-L252",
+          "version": "repo-lines-v1:sha256:bf385cb57860d2396434c6b086d1710f0a779582ffaf4ee99139e80490a4eb53:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwZjhkYzgzYTlkMTA3NzQxZTUzNjRhZTBjZjZmNDg1OTU3MDIyMDkwMzExMjIwYWFmOTAxOGI4NzcwZmUxNjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1MzFlMjYwMzk4YWQ2MTA5MTRkZmMyOGYwNDhkMzkyNjRiYTdkNTAzMjc4ZGQyZjhiYjFjNGMxNGI0OTlkOTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMzYWJhZjQ0YjU5YzNhODg3OWE3MjE0MDM2Y2ViNDQ0NGQ0NzM3NDczZTMxZTQyNmMyZDQ2OWMyZDc3NTU3ZmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRjZGQyZTAwYjBjYmMzYTJjOTFiZWUzNzFiODU1ODdhY2YxNGZhM2E2MmMyMjUyOTc3OTI0NjQ2MWI1YWU5OTcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f5b96fbad1e04e1fafd0c2ba937ccb71",
+      "statement": "The dev profile disables Liquibase and uses Hibernate create-drop, with full health details and 100% trace sampling.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/resources/application-dev.yml",
+          "version": "repo-file-v1:sha256:e79cb0d2b81ae05f2a5b7854968045b669b91a96d0f76a8a1d7db2b4c7e0d7e3"
+        }
+      ]
+    },
+    {
+      "id": "claim_c0f70fcf8a06464a84f536b98249cc08",
+      "statement": "oms-core configuration is environment-overridable, with defaults including KAFKA_ENABLED false, REPLICA_ENABLED false, end of day at 17:00 America/New_York, retention after 30 days and OTLP export off.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/resources/application.yml",
+          "version": "repo-file-v1:sha256:61a53fb05b5a8c00210ff9101db5153c9abb1035cb3e8cc68ae953c1bebc585f"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.5.1",
+    "at": "2026-11-28T15:24:01.330Z"
+  }
+}

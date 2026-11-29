@@ -4,7 +4,8 @@
   "description": "Runtime health of each OMS service, by service_name (SPEC-0038).",
   "tags": [
     "oms",
-    "spec-0038"
+    "spec-0038",
+    "spec-0082"
   ],
   "editable": false,
   "graphTooltip": 1,
@@ -498,6 +499,114 @@
           "query": "{resource.service.name=\"$service_name\"}",
           "limit": 20,
           "tableType": "traces"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "DB connection pool",
+      "description": "HikariCP active and pending connections; 0 for services without a database.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "oms-mimir"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 34,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "sum(hikaricp_connections_active{service_name=\"$service_name\"}) or on() vector(0)",
+          "legendFormat": "active",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "sum(hikaricp_connections_pending{service_name=\"$service_name\"}) or on() vector(0)",
+          "legendFormat": "pending",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Kafka producer record errors / s",
+      "description": "kafka.producer record errors; 0 for services without a producer.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "oms-mimir"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 34,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "sum(rate(kafka_producer_record_error_total{service_name=\"$service_name\"}[$__rate_interval])) or on() vector(0)",
+          "legendFormat": "errors",
+          "range": true
         }
       ]
     }

@@ -1,0 +1,219 @@
+﻿== LGTM stack smoke test (SPEC-0032, SPEC-0033, SPEC-0038, SPEC-0082) ==
+  [AC-1] compose services, image pins and config files
+    [PASS] AC-1 docker compose config --format json exit=0
+    [PASS] AC-1 services include alloy, mimir, tempo, loki, grafana 
+    [PASS] AC-1 services exclude promtail, prometheus, jaeger 
+    [PASS] AC-1 alloy image pinned >= grafana/alloy:1.21.3 image='grafana/alloy:v1.21.3'
+    [PASS] AC-1 mimir image pinned >= grafana/mimir:3.2.4 image='grafana/mimir:3.2.4'
+    [PASS] AC-1 tempo image pinned >= grafana/tempo:3.1.1 image='grafana/tempo:3.1.1'
+    [PASS] AC-1 loki image pinned >= grafana/loki:3.7.9 image='grafana/loki:3.7.9'
+    [PASS] AC-1 grafana image pinned >= grafana/grafana:13.3.0 image='grafana/grafana:13.3.0'
+    [PASS] AC-1 removed: oms-core\promtail-config.yml 
+    [PASS] AC-1 removed: oms-core\prometheus.yml 
+    [PASS] AC-1 alloy validate exit=0
+    [PASS] AC-1 loki -verify-config exit=0
+    [PASS] AC-1 tempo -config.verify exit=0
+  [AC-2] bringing up grafana loki tempo mimir alloy
+    [PASS] AC-2 docker compose up -d grafana loki tempo mimir alloy exit=0
+    waiting (up to 90s): all five running, none restarting, /ready endpoints 200
+    [PASS] AC-2 all LGTM services running, none restarting (90s probed every 5s) alloy=running grafana=running loki=running mimir=running tempo=running
+    [PASS] AC-2 RestartCount is 0 for all LGTM containers alloy=0 grafana=0 loki=0 mimir=0 tempo=0
+    [PASS] AC-2 GET http://localhost:3100/ready status=200
+    [PASS] AC-2 GET http://localhost:3200/ready status=200
+    [PASS] AC-2 GET http://localhost:9009/ready status=200
+    [PASS] AC-2 GET http://localhost:12345/-/ready status=200
+  [AC-6] host OTLP :4318 -> alloy -> tempo
+    [PASS] AC-6 POST localhost:4318/v1/traces status=200 traceId=3291f7c7bc3a4f67877adc71839c94e6
+    waiting (up to 60s): tempo returns trace 3291f7c7bc3a4f67877adc71839c94e6
+    [PASS] AC-6 tempo GET /api/v2/traces/<traceId> = 200 with the posted span traceId=3291f7c7bc3a4f67877adc71839c94e6
+  [AC-8] OTLP logs -> loki, OTLP metrics -> mimir
+    [PASS] AC-8 POST localhost:4318/v1/logs status=200 body=spec0032-smoke-fcc61b45af06
+    [PASS] AC-8 POST localhost:4318/v1/metrics status=200
+    waiting (up to 90s): loki query_range returns 'spec0032-smoke-fcc61b45af06'
+    [PASS] AC-8 loki query_range returns the OTLP log line body=spec0032-smoke-fcc61b45af06
+    waiting (up to 90s): mimir query spec0032_smoke_total{run_id="e3832745a181"} returns a sample
+    [PASS] AC-8 mimir query returns this run's spec0032_smoke_total run_id=e3832745a181
+  [AC-3] grafana datasources
+    waiting (up to 60s): GET :3000/api/datasources is exactly Mimir/Loki/Tempo with in-network URLs
+    [PASS] AC-3 datasources are exactly Mimir, Loki, Tempo Loki/loki=http://loki:3100 Mimir/prometheus=http://mimir:9009/prometheus Tempo/tempo=http://tempo:3200
+    waiting (up to 60s): Loki health OK
+    [PASS] AC-3 Loki (oms-loki) health OK Data source successfully connected.
+    waiting (up to 60s): Mimir health OK
+    [PASS] AC-3 Mimir (oms-mimir) health OK Successfully queried the Prometheus API.
+    waiting (up to 60s): Tempo health OK
+    [PASS] AC-3 Tempo (oms-tempo) health OK Data source is working
+  [S33-AC-6] oms-core and the exchange simulator report over OTLP
+    [PASS] S33-AC-6 docker compose up -d postgres broker schema-registry alloy oms-core exchange-simulator streaming-service exit=0
+    [PASS] S33-AC-6 oms-core OTLP_EXPORT_ENABLED=true, OTLP_ENDPOINT=http://alloy:4318, no TRACING_URL enabled='true' endpoint='http://alloy:4318' TRACING_URL=''
+    [PASS] S33-AC-6 exchange-simulator OTLP_EXPORT_ENABLED=true, OTLP_ENDPOINT=http://alloy:4318, no TRACING_URL enabled='true' endpoint='http://alloy:4318' TRACING_URL=''
+    waiting (up to 120s): oms-core healthy
+    [PASS] S33-AC-6 oms-core /actuator/health 200 
+    [PASS] S33-AC-6 order created through oms-core orderId=ORD-f2557ca5-6794-4b3f-a894-441471719450
+    waiting (up to 90s): loki has oms-core's log of the ack for ORD-f2557ca5-6794-4b3f-a894-441471719450, with a trace_id
+    [PASS] S33-AC-6 oms-core logs in loki by service_name, with trace_id trace_id=8a28facde50cb1346eac055734ecd972
+    waiting (up to 60s): loki has the simulator's log for ORD-f2557ca5-6794-4b3f-a894-441471719450 in trace 8a28facde50cb1346eac055734ecd972
+    [PASS] S33-AC-6 oms-exchange-simulator logs in loki by service_name, in the same trace trace_id=8a28facde50cb1346eac055734ecd972
+    [PASS] S33-AC-6 no copy of their stdout in loki (compose_service streams empty) streams=0
+    waiting (up to 60s): tempo returns trace 8a28facde50cb1346eac055734ecd972 with spans of both services
+    [PASS] S33-AC-6 tempo trace spans oms-core and oms-exchange-simulator trace_id=8a28facde50cb1346eac055734ecd972
+    waiting (up to 90s): mimir has series with service_name=oms-core
+    [PASS] S33-AC-6 mimir series with service_name=oms-core 
+    waiting (up to 90s): mimir has series with service_name=oms-exchange-simulator
+    [PASS] S33-AC-6 mimir series with service_name=oms-exchange-simulator 
+    waiting (up to 90s): mimir has series with service_name=oms-streaming-service
+    [PASS] S33-AC-6 mimir series with service_name=oms-streaming-service 
+    [PASS] S33-AC-6 no fresh up{job="oms-core"} sample (scrape removed) series=0
+    [PASS] S33-AC-6 marker written to broker container stdout marker=spec0033-log-marker-46c0d970f4bd
+    waiting (up to 90s): loki returns the fresh broker line 'spec0033-log-marker-46c0d970f4bd'
+    [PASS] S33-AC-6 infrastructure container log shipped to loki by alloy marker=spec0033-log-marker-46c0d970f4bd
+  [S38] OMS dashboards and the Grafana MCP server
+    [PASS] S38-AC-4 docker compose up -d grafana grafana-mcp exit=0
+    waiting (up to 60s): grafana lists oms-overview and oms-services in folder OMS
+    [PASS] S38-AC-4 dashboards oms-overview and oms-services provisioned in folder OMS uids=oms-overview,oms-pipeline,oms-services
+    waiting (up to 90s): oms-overview.json 'Order events / s' returns data
+    [PASS] S38-AC-5 oms-overview.json / Order events / s [A] series=13 expr=sum by (event) (rate(oms_order_events{service_name="oms-core"}[1m]))
+    waiting (up to 90s): oms-overview.json 'Orders by state' returns data
+    [PASS] S38-AC-5 oms-overview.json / Orders by state [A] series=8 expr=sum by (state) (oms_orders_by_state{service_name="oms-core"})
+    waiting (up to 90s): oms-overview.json 'Fills / s by side' returns data
+    [PASS] S38-AC-5 oms-overview.json / Fills / s by side [A] series=5 expr=sum by (side) (rate(oms_executions_quantity_count{service_name="oms-core"}[1m]))
+    waiting (up to 90s): oms-overview.json 'Filled quantity / s by side' returns data
+    [PASS] S38-AC-5 oms-overview.json / Filled quantity / s by side [A] series=5 expr=sum by (side) (rate(oms_executions_quantity_sum{service_name="oms-core"}[1m]))
+    waiting (up to 90s): oms-overview.json 'Commands consumed / s' returns data
+    [PASS] S38-AC-5 oms-overview.json / Commands consumed / s [A] series=2 expr=sum by (type, outcome) (rate(oms_commands_consumed{service_name="oms-core"}[1m]))
+    waiting (up to 90s): oms-overview.json 'Order SLA latency p99' returns data
+    [PASS] S38-AC-5 oms-overview.json / Order SLA latency p99 [A] series=1 expr=histogram_quantile(0.99, sum by (le) (rate(oms_order_time_to_ack_bucket{service_name="oms-core"}[1m])))
+    waiting (up to 90s): oms-overview.json 'Order SLA latency p99' returns data
+    [PASS] S38-AC-5 oms-overview.json / Order SLA latency p99 [B] series=1 expr=histogram_quantile(0.99, sum by (le) (rate(oms_order_oms_processing_time_bucket{service_name="oms-core"}[1m])))
+    waiting (up to 90s): oms-overview.json 'Order SLA latency p99' returns data
+    [PASS] S38-AC-5 oms-overview.json / Order SLA latency p99 [C] series=1 expr=histogram_quantile(0.99, sum by (le) (rate(oms_order_market_round_trip_bucket{service_name="oms-core"}[1m])))
+    waiting (up to 90s): oms-overview.json 'Order SLA latency p99' returns data
+    [PASS] S38-AC-5 oms-overview.json / Order SLA latency p99 [D] series=1 expr=histogram_quantile(0.99, sum by (le) (rate(oms_order_time_to_market_bucket{service_name="oms-core"}[1m])))
+    waiting (up to 90s): oms-overview.json 'Outbox pending' returns data
+    [PASS] S38-AC-5 oms-overview.json / Outbox pending [A] series=1 expr=sum(oms_outbox_pending{service_name="oms-core"})
+    waiting (up to 90s): oms-overview.json 'Outbox stuck' returns data
+    [PASS] S38-AC-5 oms-overview.json / Outbox stuck [A] series=1 expr=sum(oms_outbox_stuck{service_name="oms-core"})
+    waiting (up to 90s): oms-overview.json 'Outbox oldest pending age' returns data
+    [PASS] S38-AC-5 oms-overview.json / Outbox oldest pending age [A] series=1 expr=max(oms_outbox_oldest_age{service_name="oms-core"})
+    waiting (up to 90s): oms-overview.json 'End of day (last 24 h)' returns data
+    [PASS] S38-AC-5 oms-overview.json / End of day (last 24 h) [A] series=2 expr=sum by (step) (increase(oms_end_of_day_orders{service_name="oms-core"}[1d]))
+    waiting (up to 90s): oms-overview.json 'End of day (last 24 h)' returns data
+    [PASS] S38-AC-5 oms-overview.json / End of day (last 24 h) [B] series=2 expr=sum by (step) (increase(oms_end_of_day_failures{service_name="oms-core"}[1d]))
+    waiting (up to 90s): oms-overview.json 'Leadership held' returns data
+    [PASS] S38-AC-5 oms-overview.json / Leadership held [A] series=2 expr=max by (role) (oms_leadership_held{service_name="oms-core"})
+    waiting (up to 90s): oms-overview.json 'Event log gaps and inconsistencies' returns data
+    [PASS] S38-AC-5 oms-overview.json / Event log gaps and inconsistencies [A] series=1 expr=sum(increase(oms_event_log_gaps{service_name="oms-core"}[1m]))
+    waiting (up to 90s): oms-overview.json 'Event log gaps and inconsistencies' returns data
+    [PASS] S38-AC-5 oms-overview.json / Event log gaps and inconsistencies [B] series=1 expr=sum(increase(oms_event_log_inconsistent{service_name="oms-core"}[1m]))
+    waiting (up to 90s): oms-overview.json 'Command log write failures' returns data
+    [PASS] S38-AC-5 oms-overview.json / Command log write failures [A] series=1 expr=sum(increase(oms_command_log_write_failures{service_name="oms-core"}[1m]))
+    waiting (up to 90s): oms-overview.json 'Retention' returns data
+    [PASS] S38-AC-5 oms-overview.json / Retention [A] series=1 expr=sum(oms_retention_eligible{service_name="oms-core"})
+    waiting (up to 90s): oms-overview.json 'Retention' returns data
+    [PASS] S38-AC-5 oms-overview.json / Retention [B] series=1 expr=sum(increase(oms_retention_archived{service_name="oms-core"}[1m]))
+    waiting (up to 90s): oms-services.json 'HTTP requests / s' returns data
+    [PASS] S38-AC-5 oms-services.json / HTTP requests / s [A] series=4 expr=sum by (uri) (rate(http_server_requests_count{service_name="oms-core"}[1m]))
+    waiting (up to 90s): oms-services.json 'HTTP server errors / s' returns data
+    [PASS] S38-AC-5 oms-services.json / HTTP server errors / s [A] series=1 expr=sum(rate(http_server_requests_count{service_name="oms-core"}[1m]))
+    waiting (up to 90s): oms-services.json 'HTTP latency p95' returns data
+    [PASS] S38-AC-5 oms-services.json / HTTP latency p95 [A] series=1 expr=histogram_quantile(0.95, sum by (le) (rate(http_server_requests_bucket{service_name="oms-core"}[1m])))
+    waiting (up to 90s): oms-services.json 'JVM memory used' returns data
+    [PASS] S38-AC-5 oms-services.json / JVM memory used [A] series=2 expr=sum by (area) (jvm_memory_used{service_name="oms-core"})
+    waiting (up to 90s): oms-services.json 'CPU usage' returns data
+    [PASS] S38-AC-5 oms-services.json / CPU usage [A] series=1 expr=max(process_cpu_usage{service_name="oms-core"})
+    waiting (up to 90s): oms-services.json 'Live threads' returns data
+    [PASS] S38-AC-5 oms-services.json / Live threads [A] series=1 expr=max(jvm_threads_live{service_name="oms-core"})
+    waiting (up to 90s): oms-services.json 'Kafka records consumed / s' returns data
+    [PASS] S38-AC-5 oms-services.json / Kafka records consumed / s [A] series=1 expr=sum(rate(kafka_consumer_fetch_manager_records_consumed_total{service_name="oms-core"}[1m]))
+    waiting (up to 90s): oms-services.json 'Kafka consumer lag by topic' returns data
+    [PASS] S38-AC-5 oms-services.json / Kafka consumer lag by topic [A] series=1 expr=max by (topic) (kafka_consumer_fetch_manager_records_lag{service_name="oms-core"})
+    waiting (up to 90s): oms-services.json 'DB connection pool' returns data
+    [PASS] S38-AC-5 oms-services.json / DB connection pool [A] series=1 expr=sum(hikaricp_connections_active{service_name="oms-core"})
+    waiting (up to 90s): oms-services.json 'DB connection pool' returns data
+    [PASS] S38-AC-5 oms-services.json / DB connection pool [B] series=1 expr=sum(hikaricp_connections_pending{service_name="oms-core"})
+    waiting (up to 90s): oms-services.json 'Kafka producer record errors / s' returns data
+    [PASS] S38-AC-5 oms-services.json / Kafka producer record errors / s [A] series=1 expr=sum(rate(kafka_producer_record_error_total{service_name="oms-core"}[1m]))
+    waiting (up to 90s): oms_order_events{event=NEW_ORDER} > 0
+    [PASS] S38-AC-5 oms_order_events counts NEW_ORDER 
+    waiting (up to 90s): oms_order_events{event=ACK} > 0
+    [PASS] S38-AC-5 oms_order_events counts ACK 
+    waiting (up to 90s): oms_order_events{event=FILL} > 0
+    [PASS] S38-AC-5 oms_order_events counts FILL 
+    waiting (up to 60s): grafana-mcp answers initialize
+    [PASS] S38-AC-6 MCP initialize on localhost:8096/mcp 
+    [PASS] S38-AC-6 tools/list contains search_dashboards tools=79
+    [PASS] S38-AC-6 search_dashboards("OMS") returns both uids 
+    [PASS] S38-AC-6 .mcp.json registers grafana at http://localhost:8096/mcp 
+  [S82] oms-core pipeline spans, metrics and dashboard
+    [PASS] S82-AC-6 order created over HTTP with a correlation id orderId=ORD-1b2b6d59-b1c9-456b-8539-b1547b85933e correlationId=CORR-smoke-4d5ea81f5090
+    waiting (up to 90s): tempo has a pipeline span below the HTTP command span
+    [PASS] S82-AC-6 TraceQL: http command span >> pipeline span traces=3
+    waiting (up to 90s): tempo has a pipeline span below an oms-core Kafka consumer span
+    [PASS] S82-AC-6 TraceQL: kafka consumer span >> pipeline span traces=3
+    waiting (up to 90s): tempo finds >= 2 traces for CORR-smoke-4d5ea81f5090
+    [PASS] S82-AC-5 TraceQL: span.oms.correlation_id finds command and publish traces traces=2
+    waiting (up to 90s): tempo has the outbox publish span for CORR-smoke-4d5ea81f5090 with a producer child
+    [PASS] S82-AC-5 TraceQL: correlated outbox publish span > producer span traces=1
+    waiting (up to 90s): mimir has oms_pipeline_count
+    [PASS] S82-AC-6 mimir has oms_pipeline_count series=4
+    waiting (up to 90s): mimir has oms_task_count
+    [PASS] S82-AC-6 mimir has oms_task_count series=23
+    waiting (up to 60s): grafana lists oms-pipeline in folder OMS
+    [PASS] S82-AC-6 dashboard oms-pipeline provisioned in folder OMS 
+    == oms-overview (oms-overview.json)
+      PASS   Order events / s (585 values)
+      PASS   Orders by state (8 values)
+      PASS   Fills / s by side (225 values)
+      PASS   Filled quantity / s by side (225 values)
+      PASS   Commands consumed / s (90 values)
+      PASS   Order SLA latency p99 (180 values)
+      PASS   Outbox pending (46 values)
+      PASS   Outbox stuck (46 values)
+      PASS   Outbox oldest pending age (46 values)
+      PASS   End of day (last 24 h) (244 values)
+      EMPTY  oms-core warnings and errors (allowed)
+      PASS   Leadership held (92 values)
+      PASS   Event log gaps and inconsistencies (90 values)
+      PASS   Command log write failures (45 values)
+      PASS   Retention (91 values)
+    == oms-pipeline (oms-pipeline.json)
+      PASS   Commands / s by type and outcome (90 values)
+      PASS   HTTP command requests (135 values)
+      PASS   Kafka listener p95 (45 values)
+      PASS   Pipeline runs / s (180 values)
+      PASS   Pipeline latency p50 / p95 / p99 (405 values)
+      PASS   Pipeline failure ratio (45 values)
+      PASS   Task latency p95 (810 values)
+      PASS   Mean time per task (18 values)
+      PASS   Slowest tasks (p95) (10 values)
+      PASS   Task failures / s (45 values)
+      PASS   Processor latency p95 (135 values)
+      EMPTY  Processor errors / s (allowed)
+      PASS   Outbox publish / s by topic (135 values)
+      PASS   Outbox publish p95 (180 values)
+      PASS   Outbox backlog (138 values)
+      EMPTY  Dead letters / s (allowed)
+      PASS   Producer record errors / s (90 values)
+      PASS   Connection pool (138 values)
+      PASS   Connection acquire p95 (45 values)
+      PASS   Repository p95 (top 10) (450 values)
+      EMPTY  Slow pipelines (> 100 ms) (allowed)
+      EMPTY  Failed pipelines (allowed)
+      PASS   Recent pipelines (5 values)
+    == oms-services (oms-services.json)
+      PASS   HTTP requests / s (180 values)
+      EMPTY  HTTP server errors / s (allowed)
+      PASS   HTTP latency p95 (45 values)
+      PASS   JVM memory used (92 values)
+      PASS   CPU usage (46 values)
+      PASS   Live threads (46 values)
+      PASS   Kafka records consumed / s (45 values)
+      PASS   Kafka consumer lag by topic (46 values)
+      EMPTY  Warnings and errors (allowed)
+      PASS   Recent traces (5 values)
+      PASS   DB connection pool (92 values)
+      PASS   Kafka producer record errors / s (45 values)
+    panels=50 failed=0 unexpected-empty=0
+    [PASS] S82-AC-7 dashboard-panel-check.ps1 exits 0 exit=0 panels=50 failed=0 unexpected-empty=0
+
+== summary ==
+ALL CHECKS PASS

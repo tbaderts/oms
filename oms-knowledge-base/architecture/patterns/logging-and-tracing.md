@@ -4,7 +4,7 @@ title: "Logging and Tracing"
 description: "How a service logs, traces and correlates work in the OMS: the correlation block on every log line, commandId and correlationId in the MDC, OTLP export of traces, logs and metrics to Alloy, and how a trace crosses Kafka and the outbox."
 tags: [pattern, logging, tracing, opentelemetry, correlation, observability]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-11-29T10:00:00Z"
 sources:
   - resource: "repo:oms-core/src/main/resources/application.yml"
   - resource: "repo:oms-core/src/main/resources/logback-spring.xml"
@@ -13,6 +13,9 @@ sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/config/KafkaConsumerConfig.java"
   - resource: "repo:oms-core/src/test/java/org/example/oms/config/LoggingConfigTest.java"
   - resource: "repo:oms-core/src/test/java/org/example/oms/config/TelemetryConfigurationTest.java"
+  - resource: "repo:oms-core/src/main/java/org/example/common/orchestration/TaskOrchestrator.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/service/MessagePublisher.java"
+  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/PipelineTracingIntegrationTest.java"
 ---
 # Logging and Tracing
 
@@ -54,7 +57,38 @@ The log pattern starts with a correlation block (`logging.pattern.correlation`):
 - **The outbox breaks the trace on purpose.** A command's trace ends at commit; the relay publishes
   later, on its own thread, in a new trace. To follow one business flow across it, use the ids that
   travel with the data: `commandId`, `correlationId` and `causationId` (stored on every event,
-  SPEC-0049) rather than the trace id.
+  SPEC-0049) rather than the trace id. In Tempo the publish span carries `oms.correlation_id`
+  (SPEC-0082, below).
+
+## Spans inside oms-core (SPEC-0082)
+
+A command's trace in oms-core reads:
+
+```
+http post /api/command/execute        (or: commands process — the Kafka consumer span)
+└─ OrderCreateCommandProcessor#process  (@Observed on each processor)
+   └─ pipeline OrderCreationPipeline    (TaskOrchestrator: oms.pipeline)
+      ├─ task ValidateOrderTask         (oms.task, one per task reached)
+      ├─ task AssignOrderIdTask
+      └─ …
+```
+
+- **The pipeline span carries the business ids** as attributes: `oms.order_id`,
+  `oms.correlation_id` and `oms.command_type`. It also carries `oms.pipeline` and `outcome`.
+- **Task spans carry** `oms.task` and `outcome` (`success`, `failure`, `skipped`, `warning`).
+- **A failed task marks its span and the pipeline span as ERROR**, with an `exception` event. A
+  failure without an exception is recorded as `TaskOrchestrator.TaskFailureException`.
+- **The relay's send is `outbox publish <topic>`**, with the template's `<topic> send` producer
+  span inside it. It carries `oms.order_id`, `oms.correlation_id` (from the outbox row's
+  `correlation_id`) and `oms.aggregate_id`.
+- **Following one flow across the outbox.** In Tempo, search
+  `{ span.oms.correlation_id = "<id>" }`: it returns the command trace and the publish trace.
+- **Ids go on spans, never on metric tags.** In Micrometer terms, business ids are
+  *high-cardinality* key values, which become span attributes only. Pipeline, task, command type,
+  topic, outcome and error are *low-cardinality*: they are also timer tags. A context adds its own
+  keys through `TaskContext.lowCardinalityObservationKeys()` and
+  `highCardinalityObservationKeys()`. `PipelineTracingIntegrationTest#noIdLikeMetricTags` fails
+  the build on an id-like tag.
 
 ## Do and don't
 

@@ -1,0 +1,136 @@
+---
+type: service
+title: Streaming Service
+description: oms-streaming-service pushes live order and execution blotters to the UI over RSocket on a WebSocket. Each subscription gets a fresh snapshot from oms-core's query API, followed by filtered events from Kafka and deduplicated against the snapshot's versions. The service keeps no order state and applies per-subscriber back-pressure limits.
+tags: [streaming-service, rsocket, websocket, kafka, reactor, blotter, real-time]
+verified:
+  - by: openwiki/0.5.1
+    at: 2026-11-28T15:24:01.330Z
+sources:
+  - id: openwiki-source-0e822ffdfa4520c52a5dfab4
+    resource: repo://oms-streaming-service/src/main/java/org/example/streaming/client/OmsQueryClient.java
+  - id: openwiki-source-180ff3bc3244121353e99b86
+    resource: repo://oms-streaming-service/src/main/java/org/example/streaming/controller/TradeBlotterController.java
+  - id: openwiki-source-fb11bb1f1f87839f22a6db95
+    resource: repo://oms-streaming-service/src/main/java/org/example/streaming/model/StreamFilter.java
+  - id: openwiki-source-cbc5a9683a39769893d7ae61
+    resource: repo://oms-streaming-service/src/main/java/org/example/streaming/service/FilterService.java
+  - id: openwiki-source-f04a20a49a63f359f1fcc0b1
+    resource: repo://oms-streaming-service/src/main/java/org/example/streaming/service/KafkaEventStreamProvider.java
+  - id: openwiki-source-b15618877503b8f612b512d3
+    resource: repo://oms-streaming-service/src/main/resources/application.yml
+  - id: openwiki-source-252b095488a2c4fb61b6765f
+    resource: repo://oms-streaming-service/src/test/java/org/example/streaming/model/StreamedFieldsTest.java
+  - id: openwiki-source-0892134bb62d57ee9fad1932
+    resource: repo://oms-ui/frontend/src/services/streamedFields.ts
+generated: { by: "claude-code", at: "2026-11-28T15:24:01.330Z" }
+---
+
+# Streaming Service
+
+`oms-streaming-service` feeds the UI's **live** blotters:
+
+- HTTP on port **8092**.
+- RSocket over WebSocket on port **7000**, at mapping path `/trade-blotter/stream`.
+
+It is a reactive service built on Reactor Kafka and Spring RSocket. Since SPEC-0071 it **holds no
+orders or executions**. Every snapshot is read from oms-core at the moment a client subscribes.
+
+```text
+             ┌── snapshot (REST) ── oms-core /api/query/search, /api/query/executions/search
+ UI client ──┤
+ (RSocket)   └── live (Kafka) ────── oms_orders (OrderMessage), oms_executions (Execution)
+```
+
+## RSocket routes
+
+`TradeBlotterController`:
+
+| Route | Pattern | Payload |
+|---|---|---|
+| `orders.stream` | request-stream | `StreamFilter` in, `OrderEvent`s out |
+| `executions.stream` | request-stream | `StreamFilter` in, `ExecutionEvent`s out |
+| `health` | request-response | liveness |
+
+HTTP routes are `GET /trade-blotter/metadata[/orders|/executions]`, which returns the field metadata
+of the streamed DTOs, and `GET /trade-blotter/status`.
+
+## A subscription, step by step
+
+`KafkaEventStreamProvider` handles each subscription:
+
+1. **Snapshot**, when the client asks for one. `OmsQueryClient` calls oms-core's
+   `/api/query/search` for orders or `/api/query/executions/search` for executions. The filter is
+   translated into oms-core's query parameters, and the row count is capped by the filter's
+   `snapshotLimit` (no limit if absent, otherwise clamped to a maximum). If oms-core cannot answer,
+   the subscription ends with an error. There is **no cached fallback**.
+2. **Version map.** For each order in the snapshot, the provider remembers its event version
+   (`eventId`, which oms-core fills from the order's `eventVersion`).
+3. **Live events.** These come from hot Reactor sinks fed by the Kafka receivers. Each sink replays
+   its last 100 events to a new subscriber, which covers events published while the snapshot was
+   being read. Events are mapped to DTOs (`OrderMessageMapper`, `ExecutionMessageMapper`) and
+   filtered by `FilterService`.
+4. **Deduplication.** A live event at or below the snapshot's version for that order is dropped,
+   because the snapshot already shows it or something newer. Kafka redeliveries after the snapshot
+   are not filtered. The client upserts rows by key. This only works because oms-core puts the
+   version in the same transaction as the state. See
+   [Query API, Metamodel and Projections](../oms-core/query-api-and-projections.md).
+5. **Back-pressure.** The client requests events in batches (RSocket request-n). For a subscriber
+   that stops requesting, at most `streaming.subscriber.max-pending` (10 000) events are buffered.
+   Past that, its stream **ends with an error** rather than growing server memory.
+
+## Filtering
+
+`StreamFilter` holds a logical operator (AND/OR) and conditions of the form
+`{field, operator, value, value2}`. `FilterService` turns them into predicates with the same operators
+as oms-core's query API:
+
+- EQ;
+- LIKE (case-insensitive substring);
+- GT, GTE, LT, LTE;
+- BETWEEN (inclusive).
+
+Filter criteria are validated. The same filter shapes the snapshot query and the live stream.
+
+## Kafka
+
+| Setting | Value |
+|---|---|
+| Topics | `streaming.kafka.topics.orders` = `${ORDER_TOPIC:oms_orders}`, `.executions` = `${EXECUTION_TOPIC:oms_executions}`. The README's `orders`/`executions` defaults are outdated |
+| Group | `${CONSUMER_GROUP:streaming-service-group}`, `auto-offset-reset: earliest` |
+| Decoding | Values consumed as bytes, decoded by `AvroRecordDecoder` through the Schema Registry |
+| Errors | `RecordErrorPolicy`: retry within the window, then dead-letter to `<topic>.oms-streaming-service.DLT`. An offset is committed only after its record was handled or dead-lettered. See [Kafka Error Policy and Dead Letters](../integrations/kafka-error-policy-and-dead-letters.md) |
+
+`oms_executions` carries fills **as the venue reported them**. The booking-oriented
+`oms_order_executions` is not streamed. See
+[Transactional Outbox and Kafka Publishing](../oms-core/outbox-and-kafka-publishing.md).
+
+**Mock mode.** With `streaming.kafka.enabled=false` (or `KAFKA_ENABLED=false`), no Kafka is needed.
+`TestStreamController` exists for development.
+
+## Configuration
+
+| Property / env | Default |
+|---|---|
+| `SERVER_PORT` | 8092 |
+| `spring.rsocket.server.port` / transport / mapping-path | 7000 / websocket / `/trade-blotter/stream` |
+| `KAFKA_BROKERS`, `SCHEMA_REGISTRY_URL` | localhost:9092, localhost:8081 |
+| `OMS_CORE_URL` (`streaming.oms.base-url`) | http://localhost:8090 (compose: `http://oms-core:8090`) |
+| `streaming.subscriber.max-pending` | 10000 |
+| OTLP | as for every service. See [Observability](../operations/observability.md) |
+
+`oms-streaming-service/.env` (committed) targets host-native runs. Compose overrides it.
+
+## Contract with the UI
+
+The UI's `streamedFields.json` lists the fields these DTOs carry, so the UI knows which blotter
+columns live mode can fill. `StreamedFieldsTest` in this module fails if a listed field is missing
+from the DTOs. See [OMS UI](oms-ui.md).
+
+## Running
+
+```bash
+cd oms-streaming-service
+./gradlew bootRun                                         # needs Kafka, Schema Registry, oms-core
+./gradlew bootRun --args='--streaming.kafka.enabled=false'   # mock mode
+```
