@@ -23,13 +23,18 @@ import lombok.extern.slf4j.Slf4j;
  *   <li>Order quantity must be positive
  *   <li>Limit orders must have a price
  *   <li>Symbol must not be empty
+ *   <li>The parent, if named, is not a client order: market orders are placed from a client order with
+ *       OrderPlaceCmd (SPEC-0022)
  * </ul>
  *
  * @see <a href="file:///oms-knowledge-base/framework/validation-engine.md">Validation Rules - Order Validation Patterns</a>
  */
 @Component
 @Slf4j
+@lombok.RequiredArgsConstructor
 public class ValidateOrderTask implements Task<OrderTaskContext> {
+
+    private final org.example.oms.repository.OrderRepository orderRepository;
 
     @Override
     public TaskResult execute(OrderTaskContext context) throws TaskExecutionException {
@@ -89,6 +94,18 @@ public class ValidateOrderTask implements Task<OrderTaskContext> {
                 && order.getStopPx() == null) {
             context.markValidationFailed("Stop orders must have a stop price");
             return TaskResult.failed(getName(), "Stop orders must have a stop price");
+        }
+
+        // A market order under a client order would bypass the placement check (placeQty at most
+        // orderQty): it is placed with OrderPlaceCmd instead (SPEC-0022).
+        if (order.getParentOrderId() != null
+                && orderRepository.findByOrderId(order.getParentOrderId())
+                        .map(parent -> parent.getLeg() == org.example.common.model.Leg.CLI)
+                        .orElse(false)) {
+            String message = "Order " + order.getParentOrderId()
+                    + " is a client order: place market orders for it with OrderPlaceCmd";
+            context.markValidationFailed(message);
+            return TaskResult.failed(getName(), message);
         }
 
         log.info(

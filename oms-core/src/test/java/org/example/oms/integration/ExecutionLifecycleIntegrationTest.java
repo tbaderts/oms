@@ -148,7 +148,8 @@ class ExecutionLifecycleIntegrationTest {
 
     /**
      * AC-3: busting EX-1 of a filled order is one order event naming EX-1. EX-1 stops counting from
-     * that version, and the order and a trade-cancel OrderExecution are staged under the order's key.
+     * that version, and the order and a trade-cancel record on oms_executions are staged under the order's key. The OrderExecution on
+     * oms_order_executions is the projection's since SPEC-0030 (D2).
      */
     @Test
     void bustRecordsEventStatusAndStagesReversal() {
@@ -183,9 +184,10 @@ class ExecutionLifecycleIntegrationTest {
 
         OutboxMessage order = staged(orderId, 5L, OutboxMessage.AggregateType.ORDER);
         assertEquals("oms_orders", order.getTopic());
-        OrderExecution record = stagedOrderExecution(orderId, 5L);
+        org.example.common.model.msg.Execution record = stagedExecutionRecord(orderId, 5L);
         assertEquals(ex1, record.getExecId());
         assertEquals("H", record.getExecType());
+        assertEquals(ex1, record.getExecRefId(), "names the execution it takes off (SPEC-0030)");
         assertEquals(5L, record.getOrderVersion());
         assertEquals(0, new BigDecimal("60").compareTo(record.getCumQty()));
         assertEquals(0, new BigDecimal("40").compareTo(record.getLeavesQty()));
@@ -193,22 +195,41 @@ class ExecutionLifecycleIntegrationTest {
         assertEquals(orderId, record.getRootOrderId());
     }
 
-    /** AC-4: a correction marks the execution CORRECTED from its version and stages a trade correct (G). */
+    /**
+     * AC-4: a correction marks the execution CORRECTED from its version; since SPEC-0030 the correcting
+     * execution is saved APPLIED with ExecType G and execRefId, and published through a pointer.
+     */
     @Test
     void correctionMarksCorrectedAndStagesG() {
         String orderId = liveOrder("100", null);
         String ex1 = orderId + "-EX-1";
+        String ex1c = ex1 + "-C";
         fill(orderId, ex1, "40", "171.95");
 
-        long version = reverse(orderId, ex1, Event.EXEC_CORRECT, State.LIVE, "0", "100", null);
+        long version = transactionTemplate.execute(tx -> {
+            Order order = orderRepository.findByOrderId(orderId).orElseThrow();
+            Order saved = orderRepository.save(order.toBuilder()
+                    .cumQty(new BigDecimal("30")).leavesQty(new BigDecimal("70")).build());
+            Execution correcting = Execution.builder().orderId(orderId).execId(ex1c)
+                    .lastQty(new BigDecimal("30")).lastPx(new BigDecimal("171")).symbol("AAPL").build();
+            return orderEventAppender.recordExecutionLifecycle(saved, ex1, Event.EXEC_CORRECT, null, correcting).version();
+        });
 
         Execution corrected = execution(orderId, ex1);
         assertEquals(ExecutionStatus.CORRECTED, corrected.getStatus());
         assertEquals(version, corrected.getBustedAtVersion());
         assertEquals(Event.EXEC_CORRECT, lastEvent(orderId).getEvent());
-        OrderExecution record = stagedOrderExecution(orderId, version);
-        assertEquals("G", record.getExecType());
-        assertEquals(ex1, record.getExecId());
+        assertEquals(ex1, lastEvent(orderId).getExecId(), "the event names the execution corrected");
+        Execution correcting = execution(orderId, ex1c);
+        assertEquals(ExecutionStatus.APPLIED, correcting.getStatus());
+        assertEquals("G", correcting.getExecType());
+        assertEquals(ex1, correcting.getExecRefId());
+        assertEquals(version, correcting.getOrderVersion());
+        assertEquals(ex1c, staged(orderId, version, OutboxMessage.AggregateType.EXECUTION).getExecId());
+        org.example.common.model.msg.Execution corrected1 = stagedExecutionRecord(orderId, version);
+        assertEquals(ex1, corrected1.getExecId(), "the corrected execution is published too (SPEC-0030 D10)");
+        assertEquals("G", corrected1.getExecType());
+        assertEquals(ex1, corrected1.getExecRefId(), "naming itself: taken off");
     }
 
     /** AC-4: a whack is recorded like a bust: BUSTED, trade cancel (H). */
@@ -224,7 +245,7 @@ class ExecutionLifecycleIntegrationTest {
         assertEquals(ExecutionStatus.BUSTED, whacked.getStatus());
         assertEquals(version, whacked.getBustedAtVersion());
         assertEquals(Event.EXEC_WHACK, lastEvent(orderId).getEvent());
-        assertEquals("H", stagedOrderExecution(orderId, version).getExecType());
+        assertEquals("H", stagedExecutionRecord(orderId, version).getExecType());
     }
 
     /**
@@ -374,10 +395,19 @@ class ExecutionLifecycleIntegrationTest {
                 }));
     }
 
+    /** A fill's OrderExecution, staged by the projection. */
     OrderExecution stagedOrderExecution(String orderId, long version) {
-        OutboxMessage row = staged(orderId, version, OutboxMessage.AggregateType.PROJECTION);
-        assertEquals("oms_order_executions", row.getTopic());
+        OutboxMessage row = outboxRepository.findAll().stream()
+                .filter(m -> orderId.equals(m.getAggregateId()) && m.getAggregateVersion() == version
+                        && "oms_order_executions".equals(m.getTopic()))
+                .findFirst().orElseThrow();
         return (OrderExecution) payloadCodec.decode(row.getPayloadType(), row.getPayload());
+    }
+
+    org.example.common.model.msg.Execution stagedExecutionRecord(String orderId, long version) {
+        OutboxMessage row = staged(orderId, version, OutboxMessage.AggregateType.PROJECTION);
+        assertEquals("oms_executions", row.getTopic());
+        return (org.example.common.model.msg.Execution) payloadCodec.decode(row.getPayloadType(), row.getPayload());
     }
 
     /** Creates a limit BUY order (version 1) and accepts it (version 2). */

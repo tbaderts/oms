@@ -46,11 +46,86 @@ public interface OrderRepository
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Order> findLockedByOrderId(String orderId);
 
-    /** Every order in the tree under this root (children, grandchildren, …), not the root itself. */
+    /**
+     * Every order in the tree under this root (children, grandchildren, …). Since SPEC-0022 a root
+     * names itself as its root, so the root is in the list too.
+     */
     List<Order> findByRootOrderId(String rootOrderId);
 
     /** The order's direct children. */
     List<Order> findByParentOrderId(String parentOrderId);
+
+    /**
+     * The root of the order's tree, without a lock: its own id when it names none (SPEC-0022). An
+     * order's root never changes once created, so reading it unlocked is safe; {@code TreeLock} then
+     * locks the root before the order.
+     */
+    @Query("select coalesce(o.rootOrderId, o.orderId) from Order o where o.orderId = :orderId")
+    Optional<String> findRootOrderIdByOrderId(@org.springframework.data.repository.query.Param("orderId") String orderId);
+
+    /** How many orders name this one as their parent, for a market order's clOrdId suffix (SPEC-0022). */
+    long countByParentOrderId(String parentOrderId);
+
+    /**
+     * Whether a child of this order still has open quantity: not yet acknowledged, or live (SPEC-0022).
+     * Asked under the tree's root lock.
+     */
+    @Query("select count(o) > 0 from Order o where o.parentOrderId = :parentOrderId "
+            + "and o.state in (org.example.common.model.State.NEW, org.example.common.model.State.UNACK, "
+            + "org.example.common.model.State.LIVE)")
+    boolean existsOpenChild(@org.springframework.data.repository.query.Param("parentOrderId") String parentOrderId);
+
+    /**
+     * The children a client cancel or replace fans out to (SPEC-0023): working, with open quantity, and
+     * no cancel or replace of their own pending. Asked under the tree's root lock.
+     */
+    @Query("select o from Order o where o.parentOrderId = :parentOrderId "
+            + "and o.state in (org.example.common.model.State.NEW, org.example.common.model.State.UNACK, "
+            + "org.example.common.model.State.LIVE) and o.leavesQty > 0 "
+            + "and (o.cancelState is null or o.cancelState not in "
+            + "(org.example.common.model.CancelState.PCXL, org.example.common.model.CancelState.PMOD)) order by o.id")
+    List<Order> findOpenChildren(@org.springframework.data.repository.query.Param("parentOrderId") String parentOrderId);
+
+    /**
+     * The working children with a cancel or replace of their own pending (PCXL or PMOD), oldest first
+     * (SPEC-0023 D9). Asked under the tree's root lock.
+     */
+    @Query("select o.orderId from Order o where o.parentOrderId = :parentOrderId "
+            + "and o.cancelState in (org.example.common.model.CancelState.PCXL, org.example.common.model.CancelState.PMOD) "
+            + "and o.state in (org.example.common.model.State.NEW, org.example.common.model.State.UNACK, "
+            + "org.example.common.model.State.LIVE) order by o.id")
+    List<String> findPendingChildIds(@org.springframework.data.repository.query.Param("parentOrderId") String parentOrderId);
+
+    /**
+     * Whether a child that is still working recorded a refused replace after the given event id
+     * (SPEC-0023 D12): a child filled in full counts as answered, whatever the venue says later.
+     */
+    @Query("select count(e) > 0 from OrderEvent e, Order o where o.orderId = e.orderId "
+            + "and o.parentOrderId = :parentOrderId and e.event = org.example.oms.model.Event.REPLACE_REJ "
+            + "and e.id > :afterEventId and o.state in (org.example.common.model.State.NEW, "
+            + "org.example.common.model.State.UNACK, org.example.common.model.State.LIVE)")
+    boolean existsOpenChildRefusedReplaceSince(
+            @org.springframework.data.repository.query.Param("parentOrderId") String parentOrderId,
+            @org.springframework.data.repository.query.Param("afterEventId") Long afterEventId);
+
+    /**
+     * Whether a child still owes the venue's answer to a request in this cancel state (PCXL or PMOD):
+     * working and in that cancel state (SPEC-0023). Asked under the tree's root lock.
+     */
+    @Query("select count(o) > 0 from Order o where o.parentOrderId = :parentOrderId and o.cancelState = :cancelState "
+            + "and o.state in (org.example.common.model.State.NEW, org.example.common.model.State.UNACK, "
+            + "org.example.common.model.State.LIVE)")
+    boolean existsPendingChild(
+            @org.springframework.data.repository.query.Param("parentOrderId") String parentOrderId,
+            @org.springframework.data.repository.query.Param("cancelState") org.example.common.model.CancelState cancelState);
+
+    /**
+     * The quantity the children's pending replaces would add to what is placed (SPEC-0023): reserved
+     * against the client order's unplaced quantity until the venue answers. Zero when none.
+     */
+    @Query("select coalesce(sum(o.pendingOrderQty - o.orderQty), 0) from Order o where o.parentOrderId = :parentOrderId "
+            + "and o.cancelState = org.example.common.model.CancelState.PMOD and o.pendingOrderQty > o.orderQty")
+    java.math.BigDecimal sumPendingIncreases(@org.springframework.data.repository.query.Param("parentOrderId") String parentOrderId);
 
     boolean existsBySessionIdAndClOrdId(String sessionId, String clOrdId);
 

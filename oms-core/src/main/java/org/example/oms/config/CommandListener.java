@@ -159,6 +159,55 @@ public class CommandListener {
             case org.example.common.model.msg.OrderCloseCmd msgCmd ->
                     commandHeaderMapper.apply(
                             msgCmd.getHeader(), new OrderCloseCmd().orderId(msgCmd.getOrderId()).text(msgCmd.getText()));
+            case org.example.common.model.msg.OrderReplaceRequestCmd msgCmd ->
+                    commandHeaderMapper.apply(
+                            msgCmd.getHeader(),
+                            new org.example.common.model.cmd.OrderReplaceRequestCmd()
+                                    .orderId(msgCmd.getOrderId())
+                                    .orderQty(msgCmd.getOrderQty())
+                                    .price(msgCmd.getPrice()));
+            case org.example.common.model.msg.ExecutionBustCmd msgCmd ->
+                    commandHeaderMapper.apply(
+                            msgCmd.getHeader(),
+                            new org.example.common.model.cmd.ExecutionBustCmd()
+                                    .orderId(msgCmd.getOrderId())
+                                    .executionId(msgCmd.getExecutionId()));
+            case org.example.common.model.msg.ExecutionWhackCmd msgCmd ->
+                    commandHeaderMapper.apply(
+                            msgCmd.getHeader(),
+                            new org.example.common.model.cmd.ExecutionWhackCmd()
+                                    .orderId(msgCmd.getOrderId())
+                                    .executionId(msgCmd.getExecutionId()));
+            case org.example.common.model.msg.ExecutionCorrectCmd msgCmd ->
+                    commandHeaderMapper.apply(
+                            msgCmd.getHeader(),
+                            new org.example.common.model.cmd.ExecutionCorrectCmd()
+                                    .orderId(msgCmd.getOrderId())
+                                    .execRefId(msgCmd.getExecRefId())
+                                    .execId(msgCmd.getExecId())
+                                    .lastQty(msgCmd.getLastQty())
+                                    .lastPx(msgCmd.getLastPx())
+                                    .transactTime(msgCmd.getTransactTime() != null
+                                            ? java.time.OffsetDateTime.ofInstant(msgCmd.getTransactTime(), java.time.ZoneOffset.UTC)
+                                            : null));
+            case org.example.common.model.msg.OrderReplaceCmd msgCmd ->
+                    commandHeaderMapper.apply(
+                            msgCmd.getHeader(),
+                            new org.example.common.model.cmd.OrderReplaceCmd().orderId(msgCmd.getOrderId()).text(msgCmd.getText()));
+            case org.example.common.model.msg.OrderPlaceCmd msgCmd ->
+                    commandHeaderMapper.apply(
+                            msgCmd.getHeader(),
+                            new org.example.common.model.cmd.OrderPlaceCmd()
+                                    .orderId(msgCmd.getOrderId())
+                                    .orderQty(msgCmd.getOrderQty())
+                                    .ordType(msgCmd.getOrdType() != null
+                                            ? org.example.common.model.cmd.OrdType.valueOf(msgCmd.getOrdType().name())
+                                            : null)
+                                    .price(msgCmd.getPrice())
+                                    .timeInForce(msgCmd.getTimeInForce() != null
+                                            ? org.example.common.model.cmd.TimeInForce.valueOf(msgCmd.getTimeInForce().name())
+                                            : null)
+                                    .exDestination(msgCmd.getExDestination()));
             default ->
                     // A command type without a handler is a contract problem, not a transient fault.
                     // Throwing sends it to the DLT with its original bytes rather than dropping it.

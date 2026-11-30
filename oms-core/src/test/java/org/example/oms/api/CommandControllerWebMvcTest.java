@@ -59,8 +59,8 @@ class CommandControllerWebMvcTest {
         void setup() {
                 // The real dispatcher over mocked processors: routing and answers are exercised end to end.
                 CommandController commandController = new CommandController(new CommandDispatcher(
-                                orderCreateCommandProcessor, executionCommandProcessor, orderLifecycleCommandProcessor,
-                                orderMapper, commandLogWriter, org.mockito.Mockito.mock(jakarta.persistence.EntityManager.class)));
+                                orderCreateCommandProcessor, executionCommandProcessor, orderLifecycleCommandProcessor, org.mockito.Mockito.mock(org.example.oms.service.place.OrderPlaceCommandProcessor.class),
+                                orderMapper, commandLogWriter, org.mockito.Mockito.mock(jakarta.persistence.EntityManager.class), org.mockito.Mockito.mock(org.example.oms.service.execution.ExecutionLifecycleCommandProcessor.class)));
                 mockMvc = MockMvcBuilders.standaloneSetup(commandController)
                                 .setControllerAdvice(new GlobalExceptionHandler())
                                 .build();

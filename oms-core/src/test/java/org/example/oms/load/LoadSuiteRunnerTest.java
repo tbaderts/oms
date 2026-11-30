@@ -187,7 +187,7 @@ class LoadSuiteRunnerTest {
 
     private String stateOf(String orderId) throws IOException, InterruptedException {
         HttpResponse<String> response = http.send(
-                HttpRequest.newBuilder(URI.create(baseUrl + "/api/orders/orderId/" + orderId)).GET().build(),
+                HttpRequest.newBuilder(URI.create(baseUrl + "/api/query/orders/" + orderId)).GET().build(),
                 HttpResponse.BodyHandlers.ofString());
         if (response.statusCode() != 200) {
             return null;

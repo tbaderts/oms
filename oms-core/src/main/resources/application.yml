@@ -21,9 +21,11 @@ spring:
   task:
     scheduling:
       pool:
-        # The relay's poll and the event-log reconciler (SPEC-0049) both run on this scheduler; a
-        # second thread keeps a long reconciliation run from delaying the relay's fallback poll.
-        size: 2
+        # The relay's poll, the event-log reconciler (SPEC-0049), partition maintenance and retention
+        # (SPEC-0052) and the replication heartbeat (SPEC-0021) share this scheduler. Four threads keep a
+        # long reconciliation or retention run from delaying the relay's fallback poll or the heartbeat,
+        # which the query service would otherwise read as replication lag.
+        size: 4
   jpa:
     hibernate:
       ddl-auto: validate
@@ -139,6 +141,8 @@ oms:
     password: ${REPLICA_DB_PASSWORD:}
     primary-conninfo: ${REPLICA_PRIMARY_CONNINFO:}
     subscription: ${REPLICA_SUBSCRIPTION:oms_history}
+    # SPEC-0021: how often the primary writes the replication heartbeat the query service reads lag from.
+    heartbeat-interval-ms: ${REPLICA_HEARTBEAT_INTERVAL_MS:1000}
   # Monthly order_events partitions (SPEC-0052): kept ahead of time, and dropped once archiving
   # has emptied them.
   partitions:

@@ -72,16 +72,23 @@ class OrderLifecycleCommandProcessorTest {
         processor =
                 new OrderLifecycleCommandProcessor(
                         new TaskOrchestrator(),
-                        new LoadOrderTask(orderRepository),
+                        new LoadOrderTask(new org.example.oms.service.tree.TreeLock(orderRepository)),
                         new DeduplicateCommandTask(orderEventRepository),
                         new org.example.oms.service.command.tasks.CheckExpectedVersionTask(),
-                        new ValidateLifecycleActionTask(new org.example.common.state.OrderStateMachines()),
+                        new ValidateLifecycleActionTask(new org.example.common.state.OrderStateMachines(), orderRepository),
                         new ApplyLifecycleActionTask(
                                 new org.example.oms.service.sla.OrderSlaRecorder(
                                         new io.micrometer.core.instrument.simple.SimpleMeterRegistry(),
                                         java.time.Clock.systemUTC())),
                         new SaveOrderTask(orderRepository),
-                        new PublishOrderEventTask(orderEventAppender));
+                        new PublishOrderEventTask(orderEventAppender),
+                        new org.example.oms.service.tree.RippleToParentTask(
+                                orderRepository,
+                                org.mockito.Mockito.mock(org.example.oms.repository.ExecutionRepository.class),
+                                orderEventAppender,
+                                new org.example.common.state.OrderStateMachines(),
+                                org.mockito.Mockito.mock(org.example.oms.service.tree.PendingRequestResolver.class)),
+                        new org.example.oms.service.tree.FanOutToChildrenTask(orderRepository, orderEventAppender));
         lenient()
                 .when(orderRepository.saveAndFlush(any(Order.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
@@ -407,7 +414,7 @@ class OrderLifecycleCommandProcessorTest {
 
     @Test
     void unknownOrder_refused() {
-        when(orderRepository.findLockedByOrderId(ORDER_ID)).thenReturn(Optional.empty());
+        when(orderRepository.findRootOrderIdByOrderId(ORDER_ID)).thenReturn(Optional.empty());
 
         OrderLifecycleResult result =
                 processor.process(new OrderCancelCmd(ORDER_ID, "OrderCancelCmd"), Instant.now());
@@ -512,6 +519,7 @@ class OrderLifecycleCommandProcessorTest {
     }
 
     private void givenOrder(Order order) {
+        when(orderRepository.findRootOrderIdByOrderId(ORDER_ID)).thenReturn(Optional.of(ORDER_ID));
         when(orderRepository.findLockedByOrderId(ORDER_ID)).thenReturn(Optional.of(order));
     }
 

@@ -14,6 +14,7 @@ import org.example.oms.admin.AdminNotFoundException;
 import org.example.oms.admin.DeadLetterReader;
 import org.example.oms.admin.OutboxInspector;
 import org.example.oms.mapper.AdminDtoMapper;
+import org.springframework.context.annotation.Profile;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -26,6 +27,7 @@ import lombok.RequiredArgsConstructor;
  * and Kafka being unreachable 503, as problem details ({@link GlobalExceptionHandler}).
  */
 @RestController
+@Profile("!query") // the read-only query service has no command or operations endpoints (SPEC-0021)
 @RequestMapping("/api/query")
 @RequiredArgsConstructor
 public class AdminController implements AdminApi {

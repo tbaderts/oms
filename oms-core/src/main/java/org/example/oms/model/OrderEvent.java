@@ -129,6 +129,24 @@ public class OrderEvent {
     @Column(columnDefinition = "jsonb", name = "changes")
     private String changes;
 
+    /**
+     * The root of the order's tree: the client order for a market order placed from it, the order
+     * itself for a root (SPEC-0022). Null on events written before, where it means the order's own id.
+     */
+    @Column(name = "root_order_id")
+    private String rootOrderId;
+
+    /**
+     * On a client order's event that one of its market orders' events caused, that market order's
+     * orderId (SPEC-0022); null otherwise.
+     */
+    @Column(name = "caused_by_order_id")
+    private String causedByOrderId;
+
+    /** The version of that market order's event (SPEC-0022); null otherwise. */
+    @Column(name = "caused_by_version")
+    private Long causedByVersion;
+
     private Instant timeStamp;
 
     @Override

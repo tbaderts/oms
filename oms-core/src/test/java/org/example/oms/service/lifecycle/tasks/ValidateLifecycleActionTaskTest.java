@@ -24,7 +24,7 @@ import org.junit.jupiter.params.provider.MethodSource;
  */
 class ValidateLifecycleActionTaskTest {
 
-    private final ValidateLifecycleActionTask task = new ValidateLifecycleActionTask(new OrderStateMachines());
+    private final ValidateLifecycleActionTask task = new ValidateLifecycleActionTask(new OrderStateMachines(), org.mockito.Mockito.mock(org.example.oms.repository.OrderRepository.class));
 
     static Stream<Arguments> combinations() {
         List<Arguments> all = new ArrayList<>();
@@ -61,11 +61,15 @@ class ValidateLifecycleActionTaskTest {
         assertEquals(previousRule(action, state, cancelState, leaves), allowed);
     }
 
-    /** The preconditions exactly as ValidateLifecycleActionTask hand-coded them before SPEC-0044. */
+    /**
+     * The preconditions as ValidateLifecycleActionTask hand-coded them before SPEC-0044, with one
+     * deliberate change in SPEC-0023: a cancel reject on an order in PMOD is the venue refusing its
+     * replace (FIX CxlRejResponseTo 2), allowed like the refusal of a pending cancel.
+     */
     private static boolean previousRule(LifecycleAction action, State state, CancelState cancelState, BigDecimal leaves) {
         return switch (action) {
             case CANCEL_REQUEST -> state == State.LIVE && leaves.signum() > 0 && cancelState != CancelState.PCXL;
-            case CANCEL_REJECT -> cancelState == CancelState.PCXL && state != State.CLOSED;
+            case CANCEL_REJECT -> (cancelState == CancelState.PCXL || cancelState == CancelState.PMOD) && state != State.CLOSED;
             default -> throw new IllegalArgumentException(action.name());
         };
     }

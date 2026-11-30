@@ -296,6 +296,36 @@
       "name": "rejectReason",
       "type": ["null", "string"],
       "default": null
+    },
+    {
+      "doc": "CLI for a client order, MKT for a market order (SPEC-0022). The exchange simulator works MKT orders only. Null from producers before SPEC-0022.",
+      "name": "leg",
+      "type": ["null", "string"],
+      "default": null
+    },
+    {
+      "doc": "Quantity of a client order placed in the market through its market orders (SPEC-0022). Null on market orders.",
+      "name": "placeQty",
+      "type": ["null", {"type": "bytes", "logicalType": "decimal", "precision": 18, "scale": 8}],
+      "default": null
+    },
+    {
+      "doc": "Fill-weighted average price of the order's applied fills; for a client order, of its market orders' fills (SPEC-0022). Null before the first fill.",
+      "name": "avgPx",
+      "type": ["null", {"type": "bytes", "logicalType": "decimal", "precision": 18, "scale": 8}],
+      "default": null
+    },
+    {
+      "doc": "The order quantity a pending replace asks for (cancelState PMOD): the venue replace request carries it (SPEC-0023). Null otherwise.",
+      "name": "pendingOrderQty",
+      "type": ["null", {"type": "bytes", "logicalType": "decimal", "precision": 18, "scale": 8}],
+      "default": null
+    },
+    {
+      "doc": "The price a pending replace asks for (cancelState PMOD) (SPEC-0023). Null otherwise.",
+      "name": "pendingPrice",
+      "type": ["null", {"type": "bytes", "logicalType": "decimal", "precision": 18, "scale": 8}],
+      "default": null
     }
   ]
 }

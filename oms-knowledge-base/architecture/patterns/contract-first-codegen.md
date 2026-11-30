@@ -32,7 +32,7 @@ P-01 to P-04 in `specs/policies/architecture-policies.md`). Decision:
   so a service still builds on its own.
 - Only oms-core generates API interfaces, because it is the only module that implements them
   (`CommandController implements ExecuteApi`, `QueryController implements SearchApi`,
-  `OrderEventController implements OrdersApi`, `ExecutionViewController implements ExecutionsApi`).
+  `OrderQueryController implements OrdersApi`, `ExecutionViewController implements ExecutionsApi`).
 - A service module never has its own `src/main/openapi` or `src/main/avro`.
   `./gradlew check` in oms-contracts (`verifyContracts`) fails if one appears.
 

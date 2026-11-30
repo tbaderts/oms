@@ -4,7 +4,7 @@ title: "Retention and Archive"
 description: "How oms-core keeps its database to a retention window: order_events partitioned by month, closed orders archived after verifying a logical replica holds them, and emptied partitions dropped. The replica keeps the full history."
 tags: [retention, archive, partitioning, replica, state-store, cqrs]
 status: draft
-updated: "2026-11-17T12:00:00Z"
+updated: "2026-11-29T16:00:00Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-17T12:00:00Z" }
 sources:
   - resource: "repo:oms-core/src/main/resources/db/changelog/017-partition-order-events.yaml"
@@ -23,8 +23,10 @@ Since SPEC-0052, oms-core's database holds a **retention window**, not all histo
   that does not replicate deletes.
 
 The OMS serves no history beyond retention: archived orders are gone from search, the event-log
-endpoint and the MCP order tools. They remain on the replica, which SPEC-0021's query service is to
-read. This OMS is an experimentation stack, so compliance retention (immutable storage, regulatory
+endpoint and the MCP order tools. They remain on the replica, and since SPEC-0021 the read-only
+query service (`oms-query`, port 8093) serves them through the query API: `getOrder`, the event and
+command logs and the execution reads answer for archived orders there
+([State Store](state-store.md#read-only-query-service)). This OMS is an experimentation stack, so compliance retention (immutable storage, regulatory
 periods) is out of scope.
 
 ## Partitioned event log
@@ -63,11 +65,16 @@ periods) is out of scope.
   - `publish_via_partition_root`: `order_events` arrives as one table. New months land in the
     replica's default partition, and no maintenance runs there.
   - The outbox is not published.
+  - Since SPEC-0021 also `replication_heartbeat` (changelog 022): one row the primary updates every
+    second, from which the query service reports replication lag. Archiving and verification ignore
+    it.
 - **Start-up** (`ReplicaSchema`, when `oms.replica.enabled`):
   1. oms-core migrates the replica with the **same Liquibase changelog**, in context `replica`, so
      its schema is the primary's, without the publication. The primary runs context `primary`
      (`spring.liquibase.contexts`).
-  2. It creates the subscription once, copying existing history (`copy_data`).
+  2. It creates the subscription once, copying existing history (`copy_data`). When the
+     subscription exists, it runs `REFRESH PUBLICATION` (SPEC-0021), so a table added to the
+     publication later, such as the heartbeat, is subscribed and copied too.
   - A replica that can't be reached is logged and does not stop oms-core; archiving then refuses.
 - **Keys the replica must not enforce.** The replica keeps every row ever written, so a key that is
   unique only among the orders the OMS still holds can't hold there. Inserting a row it refuses

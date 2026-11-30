@@ -6,15 +6,37 @@ description: "Quantity field semantics (orderQty, placeQty, cumQty, leavesQty) a
 tags: [quantities, order-tree, fix]
 status: draft
 version: "1.0"
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-11-30T10:00:00Z"
 ---
 # Order Quantity Calculations Specification
 
-> **Implementation status (reviewed 2026-11-14).** Partly built. Single-order quantities are built:
-> `cumQty`, `leavesQty`, `avgPx` and the closing of open quantity on cancel, reject and expiry
-> ([Order Quantities](../model/order-quantities.md)). Quantities across an order tree (`placedQty`,
-> `allocQty`, client and market orders, `ClientOrder`, `MarketOrder`, `AllocationState`) need order
-> trees, which are planned (SPEC-0022).
+> **Implementation status (reviewed 2026-11-30).** Partly built.
+>
+> - **Single-order quantities** are built: `cumQty`, `leavesQty`, `avgPx` and the closing of open
+>   quantity on cancel, reject and expiry ([Order Quantities](../model/order-quantities.md)). Since
+>   SPEC-0022 `avgPx` is stored on the order as well as on each execution.
+> - **Two-level trees, straight-through only (SPEC-0022).** A client order (`leg` CLI) and the market
+>   orders (`leg` MKT) placed from it with `OrderPlaceCmd`. One `orders` row per order, linked by
+>   `parentOrderId` and `rootOrderId`, not the `ClientOrder` and `MarketOrder` classes below.
+> - **Placement.** `placeQty` (this paper's `PlacedQty`) grows by the market order's `orderQty`. A
+>   placement above `orderQty − placeQty` is refused (§7.1).
+> - **Returns.** A market order's venue reject, cancel or expiry gives back its open `leavesQty`
+>   (§7.4); for a market order rejected unfilled, that is its `orderQty` (§4.1.1).
+> - **Fills.**
+>   - Each market order fill adds `lastQty` to the client's `cumQty`; `leavesQty` = `orderQty` −
+>     `cumQty`.
+>   - The client's `avgPx` is the tree's applied notional / `cumQty`, the §4.1.4 formula with
+>     `AllocatedQty` = `CumQty` (STP).
+>   - The client is FILLED when `leavesQty` reaches 0.
+> - **All in one transaction,** in the market order's, under the tree's root lock.
+> - **Not built:**
+>   - manual allocation (§5.1.2, §5.2: `allocQty`, pending allocation, `AllocationState`);
+>   - busts of a market order's fill (SPEC-0030);
+>   - cancel fan-out (SPEC-0023);
+>   - trees deeper than two levels.
+> - **Where.** `ParentEffects`, `RippleToParentTask` and `TreeLock` in `org.example.oms.service.tree`;
+>   `OrderPlaceCommandProcessor` in `org.example.oms.service.place`. See
+>   [Order Capture](../../capabilities/order-capture.md#client-orders-and-market-orders).
 
 **Author:** Trading Systems Team  
 

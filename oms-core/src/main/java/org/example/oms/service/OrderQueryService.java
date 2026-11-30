@@ -1,6 +1,10 @@
 package org.example.oms.service;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 import org.example.common.model.Order;
@@ -56,6 +60,30 @@ public class OrderQueryService {
                         .filter(order -> order.getTxNr() > 0)
                         .collect(Collectors.toMap(Order::getOrderId, Order::getTxNr));
         return new OrderSearchResult(orders, eventVersions);
+    }
+
+    /** The order with this business orderId (SPEC-0021 {@code getOrder}); empty when there is none. */
+    @Transactional(readOnly = true)
+    public Optional<Order> findOrder(String orderId) {
+        return repository.findByOrderId(orderId);
+    }
+
+    /**
+     * The tree rooted at this orderId (SPEC-0021 {@code getOrderTree}): the order itself, then every
+     * order whose rootOrderId is it, by id (creation order). Every descendant carries the root's id,
+     * so one finder covers children and grandchildren alike. Empty when there is no such order.
+     */
+    @Transactional(readOnly = true)
+    public Optional<List<Order>> findTree(String rootOrderId) {
+        return repository.findByOrderId(rootOrderId).map(root -> {
+            List<Order> tree = new ArrayList<>();
+            tree.add(root);
+            repository.findByRootOrderId(rootOrderId).stream()
+                    .filter(order -> !rootOrderId.equals(order.getOrderId()))
+                    .sorted(Comparator.comparing(Order::getId))
+                    .forEach(tree::add);
+            return tree;
+        });
     }
 
     private Pageable buildPageable(Integer page, Integer size, String sort) {

@@ -61,6 +61,33 @@ class LiquibaseMigrationIntegrationTest {
         assertEquals(1, count);
     }
 
+    /** SPEC-0023: an order can carry the values a pending replace asks for. */
+    @Test
+    void ordersHavePendingReplaceColumns() {
+        assertColumnType("orders", "pending_order_qty", "numeric");
+        assertColumnType("orders", "pending_price", "numeric");
+        assertEquals(1, jdbcTemplate.queryForObject(
+                "select count(*) from databasechangelog where id = '024-orders-pending-replace'", Integer.class));
+    }
+
+    /**
+     * SPEC-0021: the replication heartbeat table exists, empty (no seed row, so a replica's initial
+     * copy cannot collide), with a single-row primary key, and it is published with the history
+     * tables (this database runs context "primary", so it has publication oms_history).
+     */
+    @Test
+    void replicationHeartbeatTableIsCreatedEmpty() {
+        assertTableExists("replication_heartbeat");
+        assertColumnType("replication_heartbeat", "beat_at", "timestamp with time zone");
+        assertEquals(0, jdbcTemplate.queryForObject("select count(*) from replication_heartbeat", Integer.class));
+        assertEquals(1, jdbcTemplate.queryForObject(
+                "select count(*) from pg_publication_tables where pubname = 'oms_history' and tablename = 'replication_heartbeat'",
+                Integer.class));
+        org.junit.jupiter.api.Assertions.assertThrows(
+                org.springframework.dao.DataIntegrityViolationException.class,
+                () -> jdbcTemplate.update("insert into replication_heartbeat (id, beat_at) values (2, now())"));
+    }
+
     /**
      * Order state is persisted by name, not by enum ordinal. Persisting it as an ordinal meant
      * inserting a value into the State enum would silently relabel every stored order.

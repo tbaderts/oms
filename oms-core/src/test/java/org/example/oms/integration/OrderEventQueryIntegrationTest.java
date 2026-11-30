@@ -59,7 +59,9 @@ class OrderEventQueryIntegrationTest {
             "orderId", "version", "event", "commandId", "resultingState", "timeStamp", "transaction",
             "orderSnapshot",
             // SPEC-0049: who caused the event and what it changed
-            "correlationId", "causationId", "principal", "source", "changes");
+            "correlationId", "causationId", "principal", "source", "changes",
+            // SPEC-0022: the tree and the child event that caused it
+            "rootOrderId", "causedByOrderId", "causedByVersion");
 
     @Container
     static PostgreSQLContainer<?> postgres =
@@ -147,6 +149,17 @@ class OrderEventQueryIntegrationTest {
             assertTrue(
                     CONTRACTED_PROPERTIES.containsAll(event.keySet()),
                     "uncontracted properties in " + event.keySet());
+        }
+    }
+
+    /** SPEC-0022 AC-11: every new event names its tree; a standalone order is its own root. */
+    @Test
+    void everyEventNamesItsTree() throws Exception {
+        String orderId = createAndAcceptOrder();
+
+        for (Map<String, Object> event : getEvents(orderId)) {
+            assertEquals(orderId, event.get("rootOrderId"), "rootOrderId of " + event.get("event"));
+            assertEquals(null, event.get("causedByOrderId"), "a standalone order's event has no child cause");
         }
     }
 

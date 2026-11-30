@@ -11,7 +11,7 @@ implementation: "implemented"
 capability: "/capabilities/order-query.md"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/oms/api/OrderEventController.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/api/OrderQueryController.java"
   - resource: "repo:oms-core/src/test/java/org/example/oms/integration/OrderEventQueryIntegrationTest.java"
 ---
 # FR-053 Read the event log of an order

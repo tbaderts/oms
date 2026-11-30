@@ -92,6 +92,21 @@ public class Order implements Serializable {
     private BigDecimal leavesQty;   // Quantity open for further execution
     private BigDecimal allocQty;    // Quantity allocated to client
 
+    /**
+     * Fill-weighted average price of the order's applied fills; for a client order, of its market
+     * orders' fills (SPEC-0022). Null before the first fill.
+     */
+    @Column(name = "avg_px")
+    private BigDecimal avgPx;
+
+    /** The order quantity a pending replace asks for (cancelState PMOD); null otherwise (SPEC-0023). */
+    @Column(name = "pending_order_qty")
+    private BigDecimal pendingOrderQty;
+
+    /** The price a pending replace asks for (cancelState PMOD); null otherwise (SPEC-0023). */
+    @Column(name = "pending_price")
+    private BigDecimal pendingPrice;
+
     @Enumerated(EnumType.STRING)
     private PositionEffect positionEffect;
 

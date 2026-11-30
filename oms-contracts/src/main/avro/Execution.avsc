@@ -145,6 +145,12 @@
       "type": ["null", "org.example.common.model.msg.SecurityIDSource"],
       "doc": "Source of securityId (FIX SecurityIDSource, 22).",
       "default": null
+    },
+    {
+      "name": "execRefId",
+      "type": ["null", "string"],
+      "doc": "FIX ExecRefID (19): on a bust (ExecType H) or a correction (G), the execId it refers to (SPEC-0030).",
+      "default": null
     }
   ]
 }

@@ -38,5 +38,46 @@ public enum Event {
      */
     EXEC_CORRECT,
     /** An operator cancelled an execution manually (whack); recorded like a bust (SPEC-0044). */
-    EXEC_WHACK
+    EXEC_WHACK,
+    /**
+     * A market order was placed from this client order: placeQty grew by its orderQty. The event names
+     * the market order's NEW_ORDER (SPEC-0022).
+     */
+    PLACE,
+    /**
+     * The venue rejected one of this client order's market orders: placeQty fell by its open quantity
+     * (SPEC-0022).
+     */
+    CHILD_REJ,
+    /**
+     * One of this client order's market orders was cancelled: placeQty fell by its open quantity
+     * (SPEC-0022).
+     */
+    CHILD_CXL,
+    /**
+     * One of this client order's market orders expired: placeQty fell by its open quantity (SPEC-0022).
+     */
+    CHILD_EXP,
+    /** A replace was asked for: cancelState PMOD with pending values (SPEC-0023). */
+    REPLACE_REQUEST,
+    /** The order was replaced: its pending values, or the request's, are now its own (SPEC-0023). */
+    REPLACE,
+    /** A replace was refused: the pending values are dropped, cancelState REJ (SPEC-0023). */
+    REPLACE_REJ,
+    /** The venue refused the cancel of one of this client order's market orders (SPEC-0023). */
+    CHILD_CXL_REJ,
+    /**
+     * One of this client order's market orders was replaced: placeQty changed by its orderQty change
+     * (SPEC-0023).
+     */
+    CHILD_REPLACE,
+    /** The venue refused the replace of one of this client order's market orders (SPEC-0023). */
+    CHILD_REPLACE_REJ,
+    /**
+     * An execution of one of this client order's market orders was busted or whacked: cumQty, avgPx and
+     * possibly placeQty and the state follow (SPEC-0030).
+     */
+    CHILD_EXEC_BUST,
+    /** An execution of one of this client order's market orders was corrected (SPEC-0030). */
+    CHILD_EXEC_CORRECT
 }

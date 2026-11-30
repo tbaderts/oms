@@ -1,0 +1,23 @@
+﻿Run at 2026-11-29T15:54:48Z against docker compose (oms-core and oms-query rebuilt from the working tree)
+
+SPEC-0021 query service smoke test
+1. oms-query health
+    [PASS] oms-query /actuator/health UP 
+    [PASS] replication component UP with lag lagMillis=688 maxLagMillis=30000
+2. order written on 8090, read on 8093
+    [PASS] order created on oms-core ORD-bccee3cd-9f3e-45bc-8612-5bc274a25e3f
+    [PASS] order readable on oms-query within 10s after 0.36s
+3. no command API on 8093
+    [PASS] POST :8093/api/command/execute is 404 status 404
+4. Mimir series for service_name=oms-query
+    [PASS] Mimir has service_name="oms-query" series 203 series
+
+6 checks, 0 failed
+exit code: 0
+
+---
+Review finding 1 (health with only the primary's oms-core stopped), checked live at 2026-11-29T15:57Z:
+`docker stop oms-core`, wait 45 s (> 30 s max-replication-lag), then GET :8093/actuator/health -> 200 and
+GET :8093/actuator/health/replica ->
+{"components":{"replication":{"details":{"reason":"primary-idle","lagMillis":47120,"heartbeat":"2026-11-29T15:56:34.156276Z","maxLagMillis":30000,"subscription":"oms_history","subscriptionActive":true},"status":"UP"}},"status":"UP"}
+`docker start oms-core` afterwards.

@@ -41,6 +41,38 @@ services:
     networks:
       - app-net
 
+  # The read-only query service (SPEC-0021): the oms-core image in profile "query" against the archive
+  # replica. Serves /api/query/** (not the admin views), no commands; health DOWN above the replication
+  # lag limit, details at /actuator/health/replica. No env_file on purpose: oms-core/.env sets
+  # KAFKA_ENABLED=true, which QueryProfileGuard would refuse. oms-core migrates the replica's schema;
+  # until it has, Hibernate's validate fails and this container restarts.
+  oms-query:
+    image: 'oms-core:latest'
+    container_name: oms-query
+    depends_on:
+      - oms-core
+      - postgres-replica
+      - alloy
+    environment:
+      <<: *otlp-env
+      SPRING_PROFILES_ACTIVE: query
+      SERVER_PORT: "8093"
+      DB_URL: jdbc:postgresql://postgres-replica:5432/oms_replica
+      DB_USER: ${REPLICA_DB_USER:-postgres}
+      DB_PASSWORD: ${REPLICA_DB_PASSWORD:-changeme}
+      CORS_ALLOWED_ORIGINS: http://localhost:8080,http://localhost:3000
+    ports:
+      - "8093:8093"
+    networks:
+      - app-net
+    restart: on-failure
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8093/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
   streaming-service:
     image: 'oms-streaming-service:latest'
     container_name: oms-streaming-service

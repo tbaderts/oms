@@ -28,6 +28,14 @@ components:
         - PCXL
         - PMOD
         - REJ
+    Leg:
+      type: string
+      description: >-
+        CLI for a client order the desk works and places from; MKT for an order sent to a venue,
+        standalone or placed from a client order (SPEC-0022).
+      enum:
+        - CLI
+        - MKT
     Side:
       type: string
       description: Order side

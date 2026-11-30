@@ -47,11 +47,14 @@ class CommandBaseContractTest {
     }
 
     @Test
-    void versionIs340() throws IOException {
+    void versionIs370() throws IOException {
         Matcher version = Pattern.compile("(?m)^info:\\s*\\n(?:\\s+.*\\n)*?\\s+version:\\s*(\\S+)").matcher(commandContract());
         assertTrue(version.find(), "info.version");
-        // 3.3.0: the 409 response on /execute (SPEC-0046); 3.4.0: expectedVersion and eventVersion (SPEC-0050)
-        assertEquals("3.4.0", version.group(1));
+        // 3.3.0: the 409 response on /execute (SPEC-0046); 3.4.0: expectedVersion and eventVersion (SPEC-0050);
+        // 3.5.0: OrderPlaceCmd, Order.leg and the 404 response (SPEC-0022);
+        // 3.6.0: OrderReplaceRequestCmd and OrderReplaceCmd (SPEC-0023);
+        // 3.7.0: ExecutionBustCmd, ExecutionWhackCmd, ExecutionCorrectCmd and Execution.execRefId (SPEC-0030)
+        assertEquals("3.7.0", version.group(1));
     }
 
     /**

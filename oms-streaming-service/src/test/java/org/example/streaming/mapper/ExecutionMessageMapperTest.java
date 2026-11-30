@@ -48,15 +48,24 @@ class ExecutionMessageMapperTest {
         assertEquals(4L, dto.getSequenceNumber());
     }
 
-    /** The status a live filter sees: from the FIX ExecType, H a bust and G a correction (SPEC-0044). */
+    /**
+     * The status a live filter sees, as the execution search reports it (SPEC-0030 D10): a record naming
+     * itself in execRefId is an execution taken off, H busted and G corrected; a G record naming another
+     * execution is the correcting one, which counts like a fill.
+     */
     @Test
-    void statusFollowsTheExecType() {
+    void statusFollowsExecRefId() {
         Execution trade = fill();
-        assertEquals("APPLIED", mapper.toExecutionDto(trade).getStatus());
+        assertEquals("APPLIED", mapper.toExecutionDto(trade).getStatus(), "a fill");
         trade.setExecType("H");
-        assertEquals("BUSTED", mapper.toExecutionDto(trade).getStatus());
+        trade.setExecRefId(trade.getExecId());
+        assertEquals("BUSTED", mapper.toExecutionDto(trade).getStatus(), "a bust or whack");
         trade.setExecType("G");
-        assertEquals("CORRECTED", mapper.toExecutionDto(trade).getStatus());
+        assertEquals("CORRECTED", mapper.toExecutionDto(trade).getStatus(), "the execution corrected");
+        trade.setExecRefId("ORD-1-F0");
+        assertEquals("APPLIED", mapper.toExecutionDto(trade).getStatus(), "the correcting execution");
+        trade.setExecRefId(null);
+        assertEquals("CORRECTED", mapper.toExecutionDto(trade).getStatus(), "G without execRefId, from before SPEC-0030");
     }
 
     /** In streaming mode too, every default column of the blotter has data (SPEC-0041 AC-7). */

@@ -5,7 +5,7 @@ title: "Execution"
 description: "A fill reported by a venue against an order, persisted in the executions table, identified by (orderId, execId) and carrying the order's average price as of that fill."
 tags: [execution, fill, entity]
 status: draft
-updated: "2026-11-24T12:00:00Z"
+updated: "2026-11-30T12:00:00Z"
 entity: "Execution"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -42,7 +42,7 @@ price (`lastPx`). Applying it changes the order's quantities and possibly its st
 | `orderVersion` (`order_version`) | The order event version that applied the fill. Backfilled for older fills from the order-execution projection, else from the fill event |
 | `bustedAtVersion` (`busted_at_version`) | The event version from which the fill no longer counts: its bust, whack or correction. The first one is kept |
 | `rootOrderId` (`root_order_id`) | The order tree's root, the Kafka key, so a message about the fill needs no join. Indexed |
-| `execRefId` (`exec_ref_id`) | FIX ExecRefID (19): on a correcting execution, the execution it replaces. The column exists; SPEC-0030 sets it |
+| `execRefId` (`exec_ref_id`) | FIX ExecRefID (19): on a correcting execution, the `execId` it replaces (SPEC-0030). Also on the published records of a bust or whack (ExecType H), naming the execution taken off |
 | `dayOrderQty`, `dayCumQty`, `dayAvgPx` | Not populated |
 | `execType`, `lastCapacity`, `lastMkt` | FIX ExecType, capacity and venue of the fill |
 | `symbol`, `securityId`, `securityIdSource` (`symbol`, `security_id`, `security_id_source`) | The FIX Instrument block (55, 48, 22) as the venue reported it (SPEC-0069). A fill must carry `symbol` or `securityId`, matching its order's ([Execution Processing](../../capabilities/execution-processing.md)). Fills stored earlier were backfilled from their order; one whose order was already deleted by retention has none |
@@ -54,10 +54,12 @@ The `executions` row is the execution's current state; its history is in
 - **Bust, correction or whack.** `OrderEventAppender.appendExecutionLifecycleEvent` sets
   `status` and `busted_at_version`. It refuses an unknown execution or a transition the status
   machine does not allow, such as a second bust.
-- **Stored ExecType.** The row keeps the ExecType the venue reported. The reversal is published as
-  an `OrderExecution` with ExecType `H` or `G`.
-- **Still to build.** Processing bust, correction and whack commands is SPEC-0030; see
-  [Execution Reporting](../concepts/execution-reporting.md) and the known gaps of
+- **Stored ExecType.** The row keeps the ExecType the venue reported. A bust or whack is published as a
+  copy with ExecType `H` and `execRefId` = itself, carrying the order's quantities after the change.
+- **Correction** (SPEC-0030). The corrected execution becomes CORRECTED, and the correcting execution is
+  a new row: its own `execId`, ExecType `G`, `execRefId` = the original, APPLIED from the
+  `EXEC_CORRECT` event's version. Bust the correcting execution, not the corrected one.
+- **Commands.** `ExecutionBustCmd`, `ExecutionWhackCmd` and `ExecutionCorrectCmd`; see
   [Execution Processing](../../capabilities/execution-processing.md).
 
 ## Related

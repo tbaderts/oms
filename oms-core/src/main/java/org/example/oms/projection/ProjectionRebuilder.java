@@ -41,6 +41,8 @@ import lombok.extern.slf4j.Slf4j;
 public class ProjectionRebuilder {
 
     private static final Set<Event> FILL_EVENTS = Set.of(Event.PARTIAL_FILL, Event.FILL);
+    /** Busts, whacks and corrections re-project their execution record too (SPEC-0030). */
+    private static final Set<Event> REVERSAL_EVENTS = Set.of(Event.EXEC_BUST, Event.EXEC_WHACK, Event.EXEC_CORRECT);
 
     private final Map<String, Projection> projections;
     private final OrderEventRepository orderEventRepository;
@@ -66,7 +68,8 @@ public class ProjectionRebuilder {
     }
 
     /**
-     * @return the number of rows written
+     * @return the number of rows the projection holds afterwards: one per execution projected; a bust
+     *     re-projects its execution's row, so it is counted once (SPEC-0030)
      * @throws IllegalArgumentException for an unknown projection
      * @throws IllegalStateException when a fill event has no matching execution (nothing is changed)
      */
@@ -85,7 +88,11 @@ public class ProjectionRebuilder {
         Map<String, List<OrderEvent>> fillEventsByOrder = orderEventRepository
                 .findAll(Sort.by("orderId", "version"))
                 .stream()
-                .filter(e -> FILL_EVENTS.contains(e.getEvent()))
+                .filter(e -> FILL_EVENTS.contains(e.getEvent()) || REVERSAL_EVENTS.contains(e.getEvent()))
+                // A client order's fill events record its market orders' fills (SPEC-0022): they name
+                // the market order's event that caused them and have no execution of their own. The
+                // market order's own fill event projects that fill.
+                .filter(e -> e.getCausedByOrderId() == null)
                 .collect(Collectors.groupingBy(OrderEvent::getOrderId, LinkedHashMap::new, Collectors.toList()));
         Map<String, List<Execution>> executionsByOrder = executionRepository
                 .findAll(Sort.by("id"))
@@ -98,7 +105,9 @@ public class ProjectionRebuilder {
             List<Execution> executions = executionsByOrder.getOrDefault(order.getKey(), List.of());
             List<OrderEvent> fills = order.getValue();
             for (OrderEvent fill : fills) {
-                Execution execution = match(fill, executions);
+                Execution execution = REVERSAL_EVENTS.contains(fill.getEvent())
+                        ? reversalRecord(fill, executions)
+                        : match(fill, executions);
                 projection.project(new ProjectionContext(
                         fill.getOrderSnapshot(), execution, fill.getVersion(), fill.getTransaction(), fill.getTimeStamp()));
                 projected.add(new Projection.Fill(order.getKey(), execution.getExecId()));
@@ -109,8 +118,34 @@ public class ProjectionRebuilder {
         projection.retainOnly(projected);
 
         long nanos = sample.stop(meterRegistry.timer("oms.projection.rebuild", "projection", name));
-        log.info("Rebuilt projection {}: {} rows from {} orders in {} ms", name, rows, fillEventsByOrder.size(), nanos / 1_000_000);
-        return rows;
+        log.info("Rebuilt projection {}: {} rows from {} events of {} orders in {} ms", name, projected.size(), rows, fillEventsByOrder.size(), nanos / 1_000_000);
+        return projected.size();
+    }
+
+    /**
+     * The execution record a bust, whack or correction projected live (SPEC-0030): for a bust or whack the
+     * execution taken off, as ExecType H naming itself, with the order's quantities after the event; for a
+     * correction the correcting execution, which refers to the corrected one and was applied at this version.
+     */
+    private static Execution reversalRecord(OrderEvent event, List<Execution> executions) {
+        if (event.getEvent() == Event.EXEC_CORRECT) {
+            return executions.stream()
+                    .filter(e -> event.getExecId() != null && event.getExecId().equals(e.getExecRefId())
+                            && e.getOrderVersion() != null && e.getOrderVersion() == event.getVersion())
+                    .findFirst()
+                    .orElseThrow(() -> new IllegalStateException(String.format(
+                            "No correcting execution for event v%d of order %s (execRefId %s)",
+                            event.getVersion(), event.getOrderId(), event.getExecId())));
+        }
+        Execution taken = match(event, executions);
+        var snapshot = event.getOrderSnapshot();
+        return taken.toBuilder()
+                .execType("H")
+                .execRefId(taken.getExecId())
+                .cumQty(snapshot.getCumQty())
+                .leavesQty(snapshot.getLeavesQty())
+                .avgPx(snapshot.getAvgPx())
+                .build();
     }
 
     private static Execution match(OrderEvent fill, List<Execution> executions) {

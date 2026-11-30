@@ -2,7 +2,7 @@
   "namespace": "org.example.common.model.msg",
   "type": "record",
   "name": "ExecutionBustCmd",
-  "doc": "",
+  "doc": "An execution taken off its order: the venue broke the trade (bust) or an operator cancelled it manually (whack). SPEC-0030.",
   "fields": [
     {
       "name": "header",
@@ -12,7 +12,13 @@
     {
       "name": "executionId",
       "type": "string",
-      "doc": "The execution to bust."
+      "doc": "The venue's execId of the execution to bust."
+    },
+    {
+      "name": "orderId",
+      "type": ["null", "string"],
+      "doc": "The order the execution belongs to; execId is unique per order only. Required by oms-core (SPEC-0030).",
+      "default": null
     }
   ]
 }

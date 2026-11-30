@@ -53,6 +53,11 @@ public class RecordingSink implements CommandSink {
         sent.add(new Sent("CANCEL_REJECT", orderId, null, null, null, reason, commandId, cause, null));
     }
 
+    @Override
+    public synchronized void replace(Cause cause, String orderId, String commandId) {
+        sent.add(new Sent("REPLACE", orderId, null, null, null, null, commandId, cause, null));
+    }
+
     public synchronized List<Sent> sent() {
         return List.copyOf(sent);
     }

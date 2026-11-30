@@ -4,7 +4,7 @@ title: "Local Docker Stack"
 description: "The root docker-compose.yml: every OMS module and the infrastructure it needs (PostgreSQL, Kafka with Schema Registry, the Grafana LGTM stack), with ports, how to start, rebuild and reset it, and its known oddities."
 tags: [infrastructure, docker, docker-compose, local-development]
 status: draft
-updated: "2026-11-26T15:00:00Z"
+updated: "2026-11-29T16:00:00Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
   - resource: "repo:docker-compose.yml"
@@ -30,6 +30,7 @@ docker compose up -d --remove-orphans         # after a service was removed (dro
 | Group | Service | Port(s) | Notes |
 |---|---|---|---|
 | OMS | `oms-core` | 8090 | [oms-core](../architecture/context/oms-core.md) |
+| | `oms-query` | 8093 | The read-only query service (SPEC-0021): the `oms-core` image in profile `query` against `postgres-replica`. Serves `/api/query/**` without the admin views, no commands; health `DOWN` above the replication lag limit; details at `/actuator/health/replica` ([State Store](../architecture/concepts/state-store.md#read-only-query-service)) |
 | | `streaming-service` | 8092 HTTP, 7000 RSocket | [Streaming Service](../architecture/context/streaming-service.md) |
 | | `exchange-simulator` | 8094 | [Exchange Simulator](../architecture/context/exchange-simulator.md) |
 | | `oms-ui` | 8080 | [OMS UI](../architecture/context/oms-ui.md) |
@@ -80,6 +81,21 @@ Services can also run with `./gradlew bootRun` on the host, against the infrastr
 They then use `localhost` endpoints and have OTLP export off unless `OTLP_EXPORT_ENABLED=true` is
 set. The KB explorer, the developer cockpit and mission control always run on the host.
 
+**The query service host-native.** Run `./gradlew bootRun` in oms-core with these environment
+variables:
+- `SPRING_PROFILES_ACTIVE=query`, `SERVER_PORT=8093`;
+- `DB_URL=jdbc:postgresql://localhost:5433/oms_replica`, plus the replica's `DB_USER` and
+  `DB_PASSWORD`.
+
+`oms-core/.env`, imported from the working directory, points `DB_URL` at the primary; environment
+variables outrank it. Its `KAFKA_ENABLED=true` only fills placeholders, so the profile's
+`kafka.enabled: false` still holds.
+- A query instance started on the primary by mistake can't write.
+- But its health is `DOWN` (`no-subscription`).
+
+Exporting `KAFKA_ENABLED=true` as a real environment variable would bind `kafka.enabled`, and
+`QueryProfileGuard` refuses to start.
+
 The developer cockpit's Monitoring view checks every service of this stack on its published port,
 as listed under `monitoring.services` in the root `cockpit.yaml` (SPEC-0076). Services started
 only with a profile, such as Control Center and pgAdmin, show as DOWN while they are not running.
@@ -88,3 +104,5 @@ only with a profile, such as Control Center and pgAdmin, show as DOWN while they
 
 `powershell -File oms-core/scripts/lgtm-smoke-test.ps1` checks that telemetry flows end to end
 (exit 0 when every check passes).
+
+`powershell -File oms-core/scripts/query-service-smoke-test.ps1` checks the query service (SPEC-0021): `oms-query` healthy on 8093, an order sent to oms-core readable there within 10 s, its command API absent (404), and its metrics in Mimir under `service_name="oms-query"` (exit 0 when every check passes).

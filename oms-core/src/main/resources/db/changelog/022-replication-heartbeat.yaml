@@ -1,0 +1,41 @@
+databaseChangeLog:
+  # ---------------------------------------------------------------------------
+  # SPEC-0021: replication lag for the read-only query service.
+  #
+  # The primary upserts one row every second (ReplicationHeartbeat); the replica
+  # receives it through publication oms_history, and the query service reports
+  # clock_timestamp() - beat_at as replication lag.
+  #
+  # No seed row: the replica's table must stay empty until replication fills it,
+  # or the subscription's initial copy of the table would hit the primary key.
+  # ---------------------------------------------------------------------------
+  - changeSet:
+      id: 022-replication-heartbeat-table
+      author: oms
+      changes:
+        - sql:
+            sql: >
+              CREATE TABLE replication_heartbeat (
+                id smallint PRIMARY KEY CHECK (id = 1),
+                beat_at timestamptz NOT NULL)
+      rollback:
+        - sql:
+            sql: DROP TABLE replication_heartbeat
+  # Published like the history tables (insert, update), only where the publication exists: the
+  # primary. Elsewhere it is only marked as run, as 018 does the other way round. An existing
+  # replica's subscription picks the table up through ReplicaSchema's REFRESH PUBLICATION.
+  - changeSet:
+      id: 022-replication-heartbeat-publication
+      author: oms
+      context: primary
+      preConditions:
+        - onFail: MARK_RAN
+        - sqlCheck:
+            expectedResult: 1
+            sql: SELECT count(*) FROM pg_publication WHERE pubname = 'oms_history'
+      changes:
+        - sql:
+            sql: ALTER PUBLICATION oms_history ADD TABLE replication_heartbeat
+      rollback:
+        - sql:
+            sql: ALTER PUBLICATION oms_history DROP TABLE replication_heartbeat

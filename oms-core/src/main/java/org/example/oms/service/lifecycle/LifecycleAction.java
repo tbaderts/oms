@@ -53,7 +53,46 @@ public enum LifecycleAction {
      * Close the order: nothing more happens to it. An administrative close of a live order, or the
      * end-of-day close of a finished one, whose open quantity is already zero (SPEC-0029).
      */
-    CLOSE(State.CLOSED, null, Event.CLOSE, true, ReasonEffect.NONE);
+    CLOSE(State.CLOSED, null, Event.CLOSE, true, ReasonEffect.NONE),
+
+    /**
+     * A cancel request on a client order (leg CLI) none of whose market orders is open: nothing to ask
+     * a venue, so the client order is cancelled at once and never left pending (SPEC-0022). It replaces
+     * CANCEL_REQUEST during validation; with an open market order the request is refused instead,
+     * fanning it out being SPEC-0023.
+     */
+    CANCEL_CLIENT(State.CXL, CancelState.CXL, Event.CXL, true, ReasonEffect.CLEAR),
+
+    /**
+     * OrderCancelReplaceRequest (35=G): the order's quantity and/or price should change. cancelState
+     * PMOD with the pending values ({@link ReplaceValues}); the venue confirms or refuses (SPEC-0023).
+     */
+    REPLACE_REQUEST(null, CancelState.PMOD, Event.REPLACE_REQUEST, false, ReasonEffect.CLEAR),
+
+    /**
+     * ExecutionReport ExecType=5: the venue replaced the order. Its pending values become its own,
+     * leavesQty follows the new quantity, cancelState is cleared (SPEC-0023).
+     */
+    REPLACE(null, null, Event.REPLACE, false, ReasonEffect.NONE),
+
+    /**
+     * A replace a client order applies at once, no venue involved: a quantity its placed quantity
+     * allows, or a price with no open market order (SPEC-0023). It replaces REPLACE_REQUEST during
+     * validation.
+     */
+    REPLACE_CLIENT(null, null, Event.REPLACE, false, ReasonEffect.NONE),
+
+    /**
+     * OrderCancelReject (35=9, CxlRejResponseTo 2) on an order in PMOD: the venue refused the replace.
+     * The pending values are dropped and the order keeps its values (SPEC-0023). It replaces
+     * CANCEL_REJECT during validation.
+     */
+    REPLACE_REJECT(null, CancelState.REJ, Event.REPLACE_REJ, false, ReasonEffect.SET);
+
+    /** Whether the action changes the order's quantity or price (a replace applied). */
+    public boolean isReplace() {
+        return this == REPLACE || this == REPLACE_CLIENT;
+    }
 
     private final State targetState;
     private final CancelState resultingCancelState;

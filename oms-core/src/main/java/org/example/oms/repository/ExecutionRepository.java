@@ -33,6 +33,15 @@ public interface ExecutionRepository
     BigDecimal sumNotionalByOrderId(@Param("orderId") String orderId);
 
     /**
+     * Sum of lastQty × lastPx over the applied fills of every order in the tree, zero when there are
+     * none: the numerator of a client order's average price, since its market orders hold its fills
+     * (SPEC-0022). At depth two the tree's fills are exactly the client order's market orders' fills.
+     */
+    @Query("select coalesce(sum(e.lastQty * e.lastPx), 0) from Execution e"
+            + " where e.rootOrderId = :rootOrderId and e.status = org.example.common.model.ExecutionStatus.APPLIED")
+    BigDecimal sumNotionalByRootOrderId(@Param("rootOrderId") String rootOrderId);
+
+    /**
      * The order's executions in force at an event version: applied at or before it, and not busted or
      * corrected by then, in the order they were applied (SPEC-0044).
      */

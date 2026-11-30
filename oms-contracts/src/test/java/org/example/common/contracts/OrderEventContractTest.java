@@ -37,19 +37,25 @@ class OrderEventContractTest {
                         "orderId", "version", "event", "commandId", "resultingState", "timeStamp",
                         "transaction", "orderSnapshot",
                         // SPEC-0049: who caused the event and what it changed
-                        "correlationId", "causationId", "principal", "source", "changes")),
+                        "correlationId", "causationId", "principal", "source", "changes",
+                        // SPEC-0022: the tree it belongs to and the child event that caused it
+                        "rootOrderId", "causedByOrderId", "causedByVersion")),
                 properties);
     }
 
     @Test
-    void orderEventTypeHasThirteenKinds() throws ClassNotFoundException {
+    void orderEventTypeHasTwentyFiveKinds() throws ClassNotFoundException {
         Class<?> type = Class.forName(QUERY_MODEL + "OrderEventType");
         List<String> values = Arrays.stream(type.getEnumConstants()).map(c -> ((Enum<?>) c).name()).toList();
 
         assertEquals(
-                // EXP and CLOSE since SPEC-0029; the execution lifecycle events since SPEC-0044
+                // EXP and CLOSE since SPEC-0029; the execution lifecycle events since SPEC-0044; the tree
+                // events since SPEC-0022; replace and the tree's request answers since SPEC-0023;
+                // the client's record of a market order's bust or correction since SPEC-0030
                 List.of("NEW_ORDER", "ACK", "PARTIAL_FILL", "FILL", "CXL", "REJ", "CXL_REQUEST", "CXL_REJ", "EXP", "CLOSE",
-                        "EXEC_BUST", "EXEC_CORRECT", "EXEC_WHACK"),
+                        "EXEC_BUST", "EXEC_CORRECT", "EXEC_WHACK", "PLACE", "CHILD_REJ", "CHILD_CXL", "CHILD_EXP",
+                        "REPLACE_REQUEST", "REPLACE", "REPLACE_REJ", "CHILD_CXL_REJ", "CHILD_REPLACE", "CHILD_REPLACE_REJ",
+                        "CHILD_EXEC_BUST", "CHILD_EXEC_CORRECT"),
                 values);
     }
 }

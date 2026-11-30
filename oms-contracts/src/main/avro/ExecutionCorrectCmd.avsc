@@ -1,0 +1,44 @@
+{
+  "namespace": "org.example.common.model.msg",
+  "type": "record",
+  "name": "ExecutionCorrectCmd",
+  "doc": "The venue corrected an execution (FIX ExecType G): a correcting execution with its own execId replaces it. SPEC-0030.",
+  "fields": [
+    {
+      "name": "header",
+      "type": "org.example.common.model.msg.CommandHeader",
+      "doc": "Identity, causality and origin of this command."
+    },
+    {
+      "name": "orderId",
+      "type": "string",
+      "doc": "The order the corrected execution belongs to."
+    },
+    {
+      "name": "execRefId",
+      "type": "string",
+      "doc": "The execId of the execution corrected (FIX ExecRefID, 19)."
+    },
+    {
+      "name": "execId",
+      "type": "string",
+      "doc": "The correcting execution's own execId."
+    },
+    {
+      "name": "lastQty",
+      "type": {"type": "bytes", "logicalType": "decimal", "precision": 18, "scale": 8},
+      "doc": "The corrected quantity."
+    },
+    {
+      "name": "lastPx",
+      "type": {"type": "bytes", "logicalType": "decimal", "precision": 18, "scale": 8},
+      "doc": "The corrected price."
+    },
+    {
+      "name": "transactTime",
+      "type": ["null", {"type": "long", "logicalType": "timestamp-millis"}],
+      "doc": "Venue time of the correction; the OMS's time when absent.",
+      "default": null
+    }
+  ]
+}

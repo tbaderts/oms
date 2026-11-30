@@ -6,16 +6,20 @@ description: "Generic, type-safe framework for declaring and validating domain s
 tags: [state-machine, framework, validation]
 status: stable
 version: "1.0"
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-11-30T10:00:00Z"
 ---
 # State Machine Framework Specification
 
-> **Implementation status (reviewed 2026-11-14).** Built in `org.example.common.state`:
+> **Implementation status (reviewed 2026-11-30).** Built in `org.example.common.state`:
 > `StateMachine`, `StateMachineConfig`, `StateTransitionException`, and the configurations
 > `OrderStateMachineConfig`, `CancelStateMachineConfig` and `ExecutionStatusMachineConfig`
 > (`OrderStateMachines` holds them). The context-aware variants (`ContextAwareStateMachine`,
 > `OrderStateMachineWithContext`) and the quote state machine (`QuoteState`) in this document are
-> designs, not code. The states and transitions in force are listed on
+> designs, not code. Since SPEC-0022 `OrderStateMachines.forOrder` picks the configuration by leg:
+> `OrderStateMachineConfig.client()` for a client order (`leg` CLI: NEW → LIVE when the OMS accepts it;
+> LIVE → FILLED/CXL/EXP/CLOSED; FILLED → LIVE/CLOSED; CXL, EXP → CLOSED; no UNACK, no REJ), and the
+> product configuration for a market order and an order without a leg. The states and transitions in
+> force are listed on
 > [Order State](../domain/model/order-state.md).
 
 ---

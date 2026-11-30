@@ -1,0 +1,63 @@
+# The read-only query service (SPEC-0021): oms-core started with SPRING_PROFILES_ACTIVE=query against
+# the archive replica (SPEC-0052). It serves /api/query/** and nothing that writes: no Kafka, no
+# Liquibase, no scheduled jobs (SchedulingConfig is off in this profile), no command or admin
+# endpoints, and every database session is read-only. QueryProfileGuard refuses to start when a
+# setting here is overridden the wrong way, for instance by KAFKA_ENABLED=true in the environment.
+spring:
+  application:
+    name: oms-query
+  liquibase:
+    enabled: false
+  datasource:
+    hikari:
+      read-only: true
+      # readOnly alone covers only non-autocommit transactions in pgjdbc; this makes every
+      # statement in the session read-only, so any write fails with SQLSTATE 25006.
+      connection-init-sql: SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY
+      minimum-idle: 2
+      maximum-pool-size: 16
+
+kafka:
+  enabled: false
+
+oms:
+  end-of-day:
+    enabled: false
+  partitions:
+    enabled: false
+  retention:
+    enabled: false
+  reconciliation:
+    enabled: false
+  replica:
+    enabled: false
+  query:
+    # Health goes DOWN above this replication lag, so a load balancer stops sending reads to a
+    # stale instance. The lag itself is always shown at /actuator/health/replica.
+    max-replication-lag: ${OMS_QUERY_MAX_REPLICATION_LAG:PT30S}
+    # The subscription this replica receives the history through (SPEC-0052's name). Health is DOWN
+    # (no-subscription) when the database has none: it is then not the replica.
+    subscription: ${REPLICA_SUBSCRIPTION:oms_history}
+    # A heartbeat older than max-replication-lag is not lag when only the primary's oms-core is down:
+    # health stays UP (primary-idle) while the subscription streams, is caught up and heard from the
+    # primary within this limit. Walsender keepalives come every wal_sender_timeout / 2 (30 s).
+    stream-silence-limit: ${OMS_QUERY_STREAM_SILENCE_LIMIT:PT2M}
+
+management:
+  endpoint:
+    health:
+      group:
+        # /actuator/health/replica: the "replication" component (ReplicationHealthIndicator) with its lag,
+        # heartbeat and subscription, shown without authorization
+        # like the leadership group (not sensitive). A group cannot share its component's name.
+        replica:
+          include: replication
+          show-details: always
+  endpoints:
+    web:
+      exposure:
+        # no "projections": a rebuild writes
+        include: health,info,prometheus,metrics
+  opentelemetry:
+    resource-attributes:
+      "[service.name]": oms-query

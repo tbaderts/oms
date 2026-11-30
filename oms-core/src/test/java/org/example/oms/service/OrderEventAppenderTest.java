@@ -51,8 +51,7 @@ class OrderEventAppenderTest {
                 orderEventRepository, outboxRepository, "oms_orders", "oms_executions", new AvroPayloadCodec(),
                 new OrderFlowMetrics(new SimpleMeterRegistry(), mock(OrderRepository.class)),
                 mock(org.example.oms.repository.ExecutionRepository.class),
-                new org.example.oms.mapper.OrderExecutionMessageMapper(),
-                "oms_order_executions",
+                new org.example.oms.mapper.ExecutionMessageMapper(),
                 mock(OutboxNudge.class),
                 null);
     }
@@ -123,6 +122,28 @@ class OrderEventAppenderTest {
         assertEquals(
                 OrderEventSchemaVersion.CURRENT, event.getValue().getSchemaVersion(),
                 "the event records the schema version that wrote it");
+    }
+
+    /** SPEC-0022: every event names its tree, and an event a child's event caused names that event. */
+    @Test
+    void recordsTheTreeAndTheCausingChildEvent() {
+        Order client = Order.builder().orderId("C-1").rootOrderId("C-1").state(State.LIVE).txNr(2L).build();
+
+        appender.appendOrderEvent(client, Event.CHILD_CXL, null, new Cause("M-1", 4L));
+        Order child = Order.builder().orderId("M-1").rootOrderId("C-1").parentOrderId("C-1").state(State.CXL).txNr(4L).build();
+        appender.appendOrderEvent(child, Event.CXL, null);
+        appender.appendOrderEvent(order(0L), Event.NEW_ORDER, null);
+
+        ArgumentCaptor<OrderEvent> events = ArgumentCaptor.forClass(OrderEvent.class);
+        verify(orderEventRepository, org.mockito.Mockito.times(3)).saveAndFlush(events.capture());
+        OrderEvent onClient = events.getAllValues().get(0);
+        assertEquals("C-1", onClient.getRootOrderId());
+        assertEquals("M-1", onClient.getCausedByOrderId());
+        assertEquals(4L, onClient.getCausedByVersion());
+        OrderEvent onChild = events.getAllValues().get(1);
+        assertEquals("C-1", onChild.getRootOrderId(), "a market order's events belong to its client order's tree");
+        assertEquals(null, onChild.getCausedByOrderId());
+        assertEquals("ORD-1", events.getAllValues().get(2).getRootOrderId(), "an order without a root is its own");
     }
 
     private static Order order(long txNr) {

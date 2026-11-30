@@ -5,8 +5,8 @@ title: "Message API"
 description: "The asynchronous interface of the OMS: the Kafka topics it consumes and publishes, and the catalogue of Avro schemas on them, with keys, ordering, registration and evolution rules."
 tags: [kafka, topics, events, avro, schemas, contracts]
 status: draft
-updated: "2026-11-14T12:00:00Z"
-covers: ["kafka:oms_orders", "kafka:oms_executions", "kafka:oms_order_executions", "kafka:commands", "avro:CommandHeader", "avro:CommandResult", "avro:CommandStatus", "avro:OrderCreateCmd", "avro:OrderAcceptCmd", "avro:OrderRejectCmd", "avro:OrderCancelCmd", "avro:OrderCancelRequestCmd", "avro:OrderCancelRejectCmd", "avro:OrderExpireCmd", "avro:OrderCloseCmd", "avro:ExecutionCreateCmd", "avro:ExecutionBustCmd", "avro:ExecutionWhackCmd", "avro:QuoteCreateCmd", "avro:QuoteRequestCreateCmd", "avro:Order", "avro:OrderMessage", "avro:Execution", "avro:OrderExecution", "avro:Quote", "avro:QuoteRequest", "avro:State", "avro:CancelState", "avro:Side", "avro:OrdType", "avro:TimeInForce", "avro:PriceType", "avro:ExecInst", "avro:HandlInst", "avro:PositionEffect", "avro:SecurityIDSource"]
+updated: "2026-11-30T12:00:00Z"
+covers: ["kafka:oms_orders", "kafka:oms_executions", "kafka:oms_order_executions", "kafka:commands", "avro:CommandHeader", "avro:CommandResult", "avro:CommandStatus", "avro:OrderCreateCmd", "avro:OrderAcceptCmd", "avro:OrderRejectCmd", "avro:OrderCancelCmd", "avro:OrderCancelRequestCmd", "avro:OrderCancelRejectCmd", "avro:OrderExpireCmd", "avro:OrderCloseCmd", "avro:OrderPlaceCmd", "avro:OrderReplaceRequestCmd", "avro:OrderReplaceCmd", "avro:ExecutionCreateCmd", "avro:ExecutionBustCmd", "avro:ExecutionWhackCmd", "avro:ExecutionCorrectCmd", "avro:QuoteCreateCmd", "avro:QuoteRequestCreateCmd", "avro:Order", "avro:OrderMessage", "avro:Execution", "avro:OrderExecution", "avro:Quote", "avro:QuoteRequest", "avro:State", "avro:CancelState", "avro:Side", "avro:OrdType", "avro:TimeInForce", "avro:PriceType", "avro:ExecInst", "avro:HandlInst", "avro:PositionEffect", "avro:SecurityIDSource"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T10:00:00Z" }
 sources:
   - resource: "repo:oms-core/src/main/resources/application.yml"
@@ -45,8 +45,8 @@ setup ([Avro Messages](#subjects-and-registration)).
 |---|---|---|---|---|
 | `commands` (`COMMAND_TOPIC`) | in | the producer's `orderId` | each command as its own record, starting with a `CommandHeader`; subject `commands-<record full name>` | `CommandListener`; produced by the exchange simulator and other clients |
 | `oms_orders` (`ORDER_TOPIC`) | out | `rootOrderId` | `OrderMessage`, the order after each change; `eventId` is the order's event-log version | streaming service, exchange simulator |
-| `oms_executions` (`EXECUTION_TOPIC`) | out | `rootOrderId` | `Execution`, the fill as the venue reported it, with its instrument, `rootOrderId` and `orderVersion` | streaming service (since SPEC-0071) |
-| `oms_order_executions` (`ORDER_EXECUTION_TOPIC`) | out | `rootOrderId` | `OrderExecution`: one fill with the order as of that fill, `orderVersion` and `tradeDate` | booking (planned); no longer the streaming service (SPEC-0071) |
+| `oms_executions` (`EXECUTION_TOPIC`) | out | `rootOrderId` | `Execution`, the fill as the venue reported it, with its instrument, `rootOrderId` and `orderVersion`; also a bust or whack (ExecType H), and for a correction the execution corrected (G, `execRefId` = itself) and the correcting execution (G, `execRefId` = the corrected one) (SPEC-0030) | streaming service (since SPEC-0071) |
+| `oms_order_executions` (`ORDER_EXECUTION_TOPIC`) | out | `rootOrderId` | `OrderExecution`: one fill with the order as of that fill, `orderVersion` and `tradeDate`; busts, whacks (H) and corrections (G) likewise (SPEC-0030) | booking (planned); no longer the streaming service (SPEC-0071) |
 
 - Outbound messages are published only by the [outbox relay](../../capabilities/event-publication.md),
   in commit order. The outbox `aggregateId` is the record key: the order's `rootOrderId`, or its
@@ -128,8 +128,12 @@ every command:
 | OrderCancelCmd, OrderCancelRejectCmd | `orderId`, optional `text` | yes | [Order Cancellation](../../capabilities/order-cancellation.md) |
 | OrderExpireCmd, OrderCloseCmd | `orderId`, optional `text` | yes | [Order Expiry and Close](../../capabilities/order-expiry-and-close.md) |
 | OrderRejectCmd | `orderId`, optional `text` | yes | [Order Rejection](../../capabilities/order-rejection.md) |
+| OrderPlaceCmd (SPEC-0022) | `orderId` (the client order), `orderQty`, optional `ordType`, `price`, `timeInForce`, `exDestination` | yes | [Order Capture](../../capabilities/order-capture.md#client-orders-and-market-orders) |
+| OrderReplaceRequestCmd (SPEC-0023) | `orderId`, optional `orderQty`, `price` | yes | [Order Replace](../../capabilities/order-replace.md) |
+| OrderReplaceCmd (SPEC-0023) | `orderId`, optional `text` | yes | [Order Replace](../../capabilities/order-replace.md) |
 | ExecutionCreateCmd | `execution` | yes | [Execution Processing](../../capabilities/execution-processing.md) |
-| ExecutionBustCmd, ExecutionWhackCmd | `executionId` | **no** | [Execution Processing](../../capabilities/execution-processing.md) |
+| ExecutionBustCmd, ExecutionWhackCmd | `executionId` (the `execId`), optional `orderId` (required by oms-core, SPEC-0030) | yes | [Execution Processing](../../capabilities/execution-processing.md) |
+| ExecutionCorrectCmd (SPEC-0030) | `orderId`, `execRefId`, `execId`, `lastQty`, `lastPx`, optional `transactTime` | yes | [Execution Processing](../../capabilities/execution-processing.md) |
 | QuoteCreateCmd, QuoteRequestCreateCmd | `quote` / `quoteRequest` | **no** | [Quotes](../../capabilities/quotes.md) |
 
 The payload fields are required. A command oms-core does not handle, or a record it cannot decode,
@@ -173,8 +177,23 @@ outbox stops publishing and the simulator cannot send.
 
 - `Order`, `Execution`: the domain records ([Order](../model/order.md), [Execution](../model/execution.md)).
 - `OrderMessage`: the order as published on `oms_orders`, including state, cancel state and quantities.
+  Since SPEC-0022 also `leg` (CLI or MKT), `placeQty` (a client order's placed quantity) and `avgPx`
+  (the order's fill-weighted average price; a client order's over its market orders' fills), all
+  optional with a `null` default. Since SPEC-0023 also `pendingOrderQty` and `pendingPrice`, the
+  values a pending replace (cancelState PMOD) asks for, optional with a `null` default; the venue reads
+  a change into PMOD as a replace request. A client order and its market orders are all published, keyed by
+  the client order's id (the tree's root), so they arrive in commit order on one partition. The
+  exchange simulator works only messages with `leg` MKT.
+- `Order` (inside `OrderCreateCmd`) gains an optional `leg` (SPEC-0022).
 - `Execution` as published on `oms_executions` also carries `rootOrderId` (the record key) and
   `orderVersion` (the event-log version the fill produced), both optional (SPEC-0019).
+- `Execution` and `OrderExecution` carry an optional `execRefId` (FIX ExecRefID 19, SPEC-0030). On a bust
+  or whack (ExecType H) it names the execution taken off, which is also the record's `execId`; on a
+  correction (G) two records are published on `oms_executions`: the execution corrected, naming itself,
+  and the correcting execution, naming the corrected one (on `oms_order_executions` only the correcting
+  one). The rule: `execRefId` equal to the record's own `execId` marks an execution taken off (H busted,
+  G corrected); `execRefId` naming another execution marks the correcting execution, which counts. A
+  consumer that keys on `(orderId, execId)` sees a bust or correction as an update of the fill's row.
 - `OrderExecution`: one fill with the order as of that fill, published on `oms_order_executions`
   (SPEC-0019). The fill (`execId`, `lastQty`, `lastPx`, `execType`, `lastCapacity`, `lastMkt`,
   `transactTime`); the order's identity (`orderId`, `rootOrderId`, `parentOrderId`, `leg`,

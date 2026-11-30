@@ -5,7 +5,7 @@ title: "Order Event"
 description: "Append-only log entry recording each order state change with a per-order version, the command, the resulting state and a snapshot of the order."
 tags: [event-sourcing, audit, entity]
 status: draft
-updated: "2026-11-17T12:00:00Z"
+updated: "2026-11-30T12:00:00Z"
 entity: "OrderEvent"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -27,7 +27,8 @@ itself. The log is the audit trail and the source for replay.
 | Field | Meaning |
 |---|---|
 | `orderId`, `version` | The order and a contiguous per-order sequence starting at 1; unique `(order_id, version)` (`uq_order_events_order_id_version`, held on `order_event_keys` since the table is partitioned: SPEC-0052) |
-| `event` | What happened: `NEW_ORDER`, `ACK`, `PARTIAL_FILL`, `FILL`, `CXL`, `REJ`, `CXL_REQUEST`, `CXL_REJ`, `EXP`, `CLOSE` (SPEC-0029), and the execution lifecycle events `EXEC_BUST`, `EXEC_CORRECT`, `EXEC_WHACK` (SPEC-0044) |
+| `event` | What happened: `NEW_ORDER`, `ACK`, `PARTIAL_FILL`, `FILL`, `CXL`, `REJ`, `CXL_REQUEST`, `CXL_REJ`, `EXP`, `CLOSE` (SPEC-0029), the execution lifecycle events `EXEC_BUST`, `EXEC_CORRECT`, `EXEC_WHACK` (SPEC-0044), and on a client order `PLACE`, `CHILD_REJ`, `CHILD_CXL`, `CHILD_EXP` (SPEC-0022); replace `REPLACE_REQUEST`, `REPLACE`, `REPLACE_REJ`, and on a client order `CHILD_CXL_REJ`, `CHILD_REPLACE`, `CHILD_REPLACE_REJ` (SPEC-0023); on a client order `CHILD_EXEC_BUST`, `CHILD_EXEC_CORRECT` (SPEC-0030) |
+| `rootOrderId`, `causedByOrderId`, `causedByVersion` | The order's tree, and the event in the tree that caused this one: a market order's answer on its client order (SPEC-0022), or a client order's request on its market orders (SPEC-0023); below |
 | `execId` (`exec_id`) | The execution the event is about, when it is about one: a fill, bust, correction or whack (SPEC-0044). Indexed with `order_id` (`idx_order_events_order_id_exec_id`). Older fills were backfilled from the stored command, or by position for fills recorded without one. The query API filters on it: `GET /api/query/orders/{orderId}/events?execId=…` |
 | `transaction` | The command that caused it, as received over REST or Kafka (fills included). Null only for events recorded by internal callers that have no command |
 | `commandId` (`command_id`) | The command's `commandId`, when it has one (the four lifecycle commands). Unique per order (`uq_order_events_order_id_command_id`); it is what [de-duplication](../../capabilities/functional-requirements/FR-010-deduplicate-lifecycle-commands.md) looks up. Null otherwise; rows written before the column existed were backfilled from `transaction` |
@@ -39,6 +40,34 @@ itself. The log is the audit trail and the source for replay.
 
 The five SPEC-0049 columns are null on events recorded before changelog 016; there is no backfill.
 The query API returns them on every entry of `GET /api/query/orders/{orderId}/events`.
+
+**Order trees (SPEC-0022, changelog 023).**
+- **`root_order_id`.** Set on every new event: the client order for a market order placed from it,
+  the order itself for a root. Indexed with `id` (`idx_order_events_root_order_id`), so a tree's
+  history is one query: `where root_order_id = ? order by id`. Null on events recorded before
+  changelog 023, where it means the order's own id (every such order is its own root).
+- **`caused_by_order_id` and `caused_by_version`.** On a client order's event that one of its market
+  orders' events caused, they name that event.
+- **New events on a client order:**
+  - `PLACE`: a market order placed, `placeQty` up;
+  - `CHILD_REJ`, `CHILD_CXL`, `CHILD_EXP`: a market order rejected, cancelled or expired, its open
+    quantity returned;
+  - `PARTIAL_FILL` and `FILL`: a market order's fill.
+  - `CHILD_CXL_REJ`, `CHILD_REPLACE_REJ`: a market order refused a cancel or replace, nothing moves;
+  - `CHILD_REPLACE`: a market order replaced, `placeQty` moved by its `orderQty` change (SPEC-0023).
+  - `CHILD_EXEC_BUST`, `CHILD_EXEC_CORRECT`: an execution of a market order busted, whacked or corrected;
+    `cumQty`, `avgPx` and the state follow, and `placeQty` when the market order is finished (SPEC-0030).
+- **Requests downward (SPEC-0023).** A client order's cancel or price replace that fans out appends
+  a `CXL_REQUEST` or `REPLACE_REQUEST` on each open market order, caused by the client's request
+  event, in the same transaction.
+- **Resolution (SPEC-0023).** The market order answer that leaves none pending appends a second
+  client event, `CXL`, `CXL_REJ`, `REPLACE` or `REPLACE_REJ`, caused by the same answer. It is
+  recorded with `command_id` null (`appendFollowUpEvent`): the command's key is already on the
+  client's `CHILD_*` event, and a redelivered answer is refused on the market order's own key.
+- **One transaction.** The client order's event is appended in the market order's transaction,
+  right after the market order's own. Both carry the causing command; their `(order_id, command_id)`
+  keys differ, so a redelivered `OrderPlaceCmd` collides on the client order's and rolls back whole.
+- **The API.** All three fields are on `OrderEventDto`.
 
 `OrderEventAppender` is the only writer. It takes the next version from the order itself
 (`txNr + 1`, no query), sets it on the order, writes the event and stages an

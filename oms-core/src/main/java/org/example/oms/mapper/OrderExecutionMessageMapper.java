@@ -35,6 +35,7 @@ public class OrderExecutionMessageMapper {
                 .setLastQty(execution.getLastQty())
                 .setLastPx(execution.getLastPx())
                 .setExecType(execution.getExecType())
+                .setExecRefId(execution.getExecRefId())
                 .setLastCapacity(execution.getLastCapacity())
                 .setLastMkt(execution.getLastMkt())
                 // timestamp-millis on the wire; truncated here so everything built from this record

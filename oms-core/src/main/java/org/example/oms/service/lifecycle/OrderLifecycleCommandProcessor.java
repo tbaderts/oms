@@ -62,6 +62,8 @@ public class OrderLifecycleCommandProcessor {
     private final ApplyLifecycleActionTask applyLifecycleActionTask;
     private final SaveOrderTask saveOrderTask;
     private final PublishOrderEventTask publishOrderEventTask;
+    private final org.example.oms.service.tree.RippleToParentTask rippleToParentTask;
+    private final org.example.oms.service.tree.FanOutToChildrenTask fanOutToChildrenTask;
 
     /** Whether this processor handles the given command type. */
     public static boolean supports(Command command) {
@@ -71,7 +73,9 @@ public class OrderLifecycleCommandProcessor {
                 || command instanceof OrderCancelRequestCmd
                 || command instanceof OrderCancelRejectCmd
                 || command instanceof OrderExpireCmd
-                || command instanceof OrderCloseCmd;
+                || command instanceof OrderCloseCmd
+                || command instanceof org.example.common.model.cmd.OrderReplaceRequestCmd
+                || command instanceof org.example.common.model.cmd.OrderReplaceCmd;
     }
 
     /**
@@ -88,6 +92,7 @@ public class OrderLifecycleCommandProcessor {
         LifecycleAction action;
         String orderId;
         String text;
+        ReplaceValues replaceValues = null;
 
         switch (command) {
             case OrderAcceptCmd cmd -> {
@@ -125,6 +130,17 @@ public class OrderLifecycleCommandProcessor {
                 orderId = cmd.getOrderId();
                 text = cmd.getText();
             }
+            case org.example.common.model.cmd.OrderReplaceRequestCmd cmd -> {
+                action = LifecycleAction.REPLACE_REQUEST;
+                orderId = cmd.getOrderId();
+                text = null;
+                replaceValues = new ReplaceValues(cmd.getOrderQty(), cmd.getPrice());
+            }
+            case org.example.common.model.cmd.OrderReplaceCmd cmd -> {
+                action = LifecycleAction.REPLACE;
+                orderId = cmd.getOrderId();
+                text = cmd.getText();
+            }
             default ->
                     throw new IllegalArgumentException(
                             "Not a lifecycle command: " + command.getClass().getName());
@@ -139,6 +155,9 @@ public class OrderLifecycleCommandProcessor {
         context.put(LoadOrderTask.ORDER_ID, orderId);
         if (text != null) {
             context.put(ApplyLifecycleActionTask.REASON, text);
+        }
+        if (replaceValues != null) {
+            context.put(ReplaceValues.KEY, replaceValues);
         }
 
         PipelineResult result = orchestrator.execute(buildPipeline(), context);
@@ -180,6 +199,8 @@ public class OrderLifecycleCommandProcessor {
                 .addTask(applyLifecycleActionTask)
                 .addTask(saveOrderTask)
                 .addTask(publishOrderEventTask)
+                .addTask(fanOutToChildrenTask)
+                .addTask(rippleToParentTask)
                 .sortByOrder(true)
                 .stopOnFailure(true)
                 .build();

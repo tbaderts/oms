@@ -5,7 +5,7 @@ title: "OMS Target Architecture"
 description: "Event sourcing and CQRS in the OMS as it will be once the planned changes (SPEC-0021 to SPEC-0030 and the November review) are in: principles, storage, command processing, publication, reads, scaling. A plan, not a description of today."
 tags: [architecture, target, event-sourcing, cqrs, roadmap]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-11-30T12:00:00Z"
 ---
 # OMS Target Architecture
 
@@ -226,7 +226,9 @@ stateDiagram-v2
     REJ --> PCXL: CXL_REQUEST again
     none --> CXL: CXL unsolicited
     none --> PMOD: replace request
-    PMOD --> none: replace confirmed or rejected
+    PMOD --> none: replace confirmed
+    PMOD --> REJ: replace refused
+    REJ --> PMOD: replace request again
 ```
 
 *Cancel state, orthogonal to the order state. Today these rules are preconditions in code; the
@@ -327,6 +329,12 @@ They serve `GET /api/query/search`, `GET /api/query/orders/{orderId}/events` (wi
 `GET /api/query/executions` (from `order_execution_projection`) and the tree view by root. The health
 endpoint reports replication lag. Because every table replicates, projections included, the query
 side needs no code of its own for a new read model.
+
+*Built in SPEC-0021 (2026-11-29):* profile `query`, compose service `oms-query` on 8093, `getOrder`
+and `getOrderTree` in the contract, and lag from a replicated heartbeat in `/actuator/health/replica`
+([State Store](state-store.md#read-only-query-service)). Only the replicated tables are served:
+the history tables and the heartbeat, not the outbox. Still open: the event log's `version` filter, and
+routing oms-ui and the streaming service to the query instances.
 
 **Read your own writes.** A command result carries the event version it produced. A client that
 needs to see its own change waits until the query answer's `eventVersion` for that order is at least
@@ -793,10 +801,11 @@ dependencies are recorded in each ticket's log.
 | Lock-first on every pipeline, conflicts outside the dead-letter budget, relay leader lock, after-commit nudge, topic provisioning and listener concurrency, scheduler leader lock | done | SPEC-0048 |
 | `changes`, `correlation_id`, `causation_id`, `principal`, `source` on events; reconciliation sampler; writer schema id on PROJECTION rows | done | SPEC-0049 |
 | `expectedVersion` on commands; event version in the command result | done | SPEC-0050 |
-| Read-only query profile on a logical replica, query contract completed | planned (proposal) | SPEC-0021 |
-| Order trees: legs, place command, root lock, upward ripple; cancel and replace fan-out | planned | SPEC-0022, SPEC-0023 |
+| Read-only query profile on a logical replica, query contract completed | in place (event-log `version` filter still open) | SPEC-0021 |
+| Order trees: legs, place command, root lock, upward ripple | in place (two levels, straight-through; busts with SPEC-0030) | SPEC-0022 |
+| Order trees: cancel and replace fan-out, answers tracked per market order, resolution on the last answer; replace of quantity and price | in place (two levels; no `clOrdId` chain) | SPEC-0023 |
 | Replay harness, load baseline, `schema_version` on stored JSON | done | SPEC-0024 |
-| Bust, correction and whack as execution lifecycle events; `FILLED → LIVE` | partly done: events and `FILLED → LIVE` in the log (SPEC-0044); command handlers planned | SPEC-0030 (proposal) |
+| Bust, correction and whack as execution lifecycle events; `FILLED → LIVE` | in place: events, statuses and `FILLED → LIVE` (SPEC-0044); command handlers, ripple and H/G records with `execRefId` (SPEC-0030); no desk approval | SPEC-0044, SPEC-0030 |
 | Republish of `OrderExecution` records for one order or one trade date (booking resend and reconciliation) | planned | with the booking adapter (SPEC-0051 withdrawn 2026-11-08) |
 | Shadow-table rebuild of `order_execution_projection` without blocking fills | follow-up, when volume shows the table lock hurts | none yet |
 | Monthly partitions on `order_events`, archival of closed orders | planned (blocked) | SPEC-0052 |

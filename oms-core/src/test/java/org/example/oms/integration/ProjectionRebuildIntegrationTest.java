@@ -76,6 +76,29 @@ class ProjectionRebuildIntegrationTest extends AbstractFillFlowIntegrationTest {
                 "the rebuild published nothing");
     }
 
+    /** SPEC-0030 AC-10: busts and corrections are replayed too, so a rebuild equals the live projection. */
+    @Test
+    void rebuildIncludesBustsAndCorrections() throws Exception {
+        String order = createLiveOrder();
+        assertEquals(201, postFill(order + "-1", order, "10", null));
+        assertEquals(201, postFill(order + "-2", order, "20", null));
+        assertEquals(201, postFill(order + "-3", order, "30", null));
+        assertEquals(200, command(AbstractOrderTreeIntegrationTest.bustJson("ExecutionBustCmd", order, order + "-1", null)));
+        assertEquals(200, command(AbstractOrderTreeIntegrationTest.correctJson(order, order + "-2", order + "-2-C", "15", "171")));
+        Map<String, List<Object>> live = rows(List.of(order));
+        assertEquals(4, live.size(), "three fills, the bust updating the first, and the correcting execution");
+
+        mockMvc().perform(post("/actuator/projections/order_execution/rebuild")).andExpect(status().isOk());
+
+        assertEquals(live, rows(List.of(order)), "the rebuilt rows equal the live ones");
+    }
+
+    private int command(String json) throws Exception {
+        return mockMvc().perform(post("/api/command/execute")
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON).content(json))
+                .andReturn().getResponse().getStatus();
+    }
+
     /**
      * SPEC-0052: a rebuild runs in place. Rows it reproduces keep their ids, so the archive replica
      * receives them as updates; a row no fill reproduces is deleted.

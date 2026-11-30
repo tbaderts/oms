@@ -9,6 +9,7 @@ import org.example.common.model.cmd.OrderCancelCmd;
 import org.example.common.model.cmd.OrderCancelRejectCmd;
 import org.example.common.model.cmd.OrderCancelRequestCmd;
 import org.example.common.model.cmd.OrderCloseCmd;
+import org.example.common.model.cmd.OrderPlaceCmd;
 import org.example.common.model.cmd.OrderCreateCmd;
 import org.example.common.model.cmd.OrderExpireCmd;
 import org.example.common.model.cmd.OrderRejectCmd;
@@ -53,9 +54,11 @@ public class CommandDispatcher {
     private final OrderCreateCommandProcessor orderCreateCommandProcessor;
     private final ExecutionCommandProcessor executionCommandProcessor;
     private final OrderLifecycleCommandProcessor orderLifecycleCommandProcessor;
+    private final org.example.oms.service.place.OrderPlaceCommandProcessor orderPlaceCommandProcessor;
     private final OrderMapper orderMapper;
     private final CommandLogWriter commandLog;
     private final EntityManager entityManager;
+    private final org.example.oms.service.execution.ExecutionLifecycleCommandProcessor executionLifecycleCommandProcessor;
 
     @Transactional
     public CommandDispatch dispatch(Command command, CommandOrigin origin) {
@@ -129,6 +132,32 @@ public class CommandDispatcher {
             return refused(command, orderIdOf(command), reason, result.isDuplicate(), message);
         }
 
+        if (command instanceof OrderPlaceCmd place) {
+            var result = orderPlaceCommandProcessor.process(place, origin.receivedAt());
+            if (result.isSuccess()) {
+                // Logged under the client order the command addresses, with its PLACE version; the API
+                // reports the new market order's id (SPEC-0022).
+                return new CommandDispatch.Applied(
+                        result.getClientOrderId(), result.getMarketOrderId(), result.getEventVersion(),
+                        "Market order " + result.getMarketOrderId() + " placed for client order " + result.getClientOrderId(),
+                        true);
+            }
+            return new CommandDispatch.Refused(
+                    result.getClientOrderId(), result.getErrorMessage(), result.isDuplicate(),
+                    OrderEventAppender.commandIdOf(command), "Placement refused: " + result.getErrorMessage(),
+                    result.isNotFound());
+        }
+        if (org.example.oms.service.execution.ExecutionLifecycleCommandProcessor.supports(command)) {
+            // A bust, whack or correction of one execution (SPEC-0030).
+            var result = executionLifecycleCommandProcessor.process(command, origin.receivedAt());
+            if (result.isSuccess()) {
+                return new CommandDispatch.Applied(
+                        result.getOrderId(), result.getExecId(), result.getEventVersion(),
+                        result.getAction() + " applied to order " + result.getOrderId() + ", execution " + result.getExecId(),
+                        false);
+            }
+            return refused(command, result.getOrderId(), result.getErrorMessage(), result.isDuplicate(), result.getErrorMessage());
+        }
         if (OrderLifecycleCommandProcessor.supports(command)) {
             var result = orderLifecycleCommandProcessor.process(command, origin.receivedAt());
             boolean accept = result.getAction() == LifecycleAction.ACCEPT;
@@ -165,6 +194,12 @@ public class CommandDispatcher {
             case OrderCancelRejectCmd cmd -> cmd.getOrderId();
             case OrderExpireCmd cmd -> cmd.getOrderId();
             case OrderCloseCmd cmd -> cmd.getOrderId();
+            case org.example.common.model.cmd.OrderReplaceRequestCmd cmd -> cmd.getOrderId();
+            case org.example.common.model.cmd.OrderReplaceCmd cmd -> cmd.getOrderId();
+            case OrderPlaceCmd cmd -> cmd.getOrderId();
+            case org.example.common.model.cmd.ExecutionBustCmd cmd -> cmd.getOrderId();
+            case org.example.common.model.cmd.ExecutionWhackCmd cmd -> cmd.getOrderId();
+            case org.example.common.model.cmd.ExecutionCorrectCmd cmd -> cmd.getOrderId();
             case null, default -> null;
         };
     }

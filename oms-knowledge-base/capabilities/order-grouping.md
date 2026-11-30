@@ -4,7 +4,7 @@ title: "Order Grouping"
 description: "Combining many small client orders into one market order and allocating the fills back."
 tags: [order-grouping, execution-desk, allocation]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-11-30T10:00:00Z"
 maturity: "planned"
 commands: []
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
@@ -19,7 +19,10 @@ Rebalances generate many small orders for the same security; grouping lets the d
 
 ## Behaviour
 
-As specified; requires parent/child order trees and `placeQty`/`allocQty`, which the OMS does not maintain yet.
+As specified; not built. It needs a market order shared by several client orders and `allocQty`. Since
+SPEC-0022 the OMS has two-level trees the other way round, one client order with several market
+orders placed from it, with `placeQty` and a straight-through ripple of fills
+([Order Capture](order-capture.md#client-orders-and-market-orders)); grouping would build on that.
 
 ## Use cases
 

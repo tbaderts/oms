@@ -10,6 +10,7 @@ import org.example.oms.service.DuplicateCommandException;
 import org.example.oms.service.command.CommandDispatch;
 import org.example.oms.service.command.CommandDispatcher;
 import org.example.oms.service.command.CommandOrigin;
+import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -39,6 +40,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @RequiredArgsConstructor
 @RestController
+@Profile("!query") // the read-only query service has no command or operations endpoints (SPEC-0021)
 @RequestMapping("/api/command")
 public class CommandController implements ExecuteApi {
 
@@ -83,6 +85,25 @@ public class CommandController implements ExecuteApi {
                     .body(result(applied.resultId(), CommandStatus.OK, applied.message()).eventVersion(applied.eventVersion()));
             case CommandDispatch.Refused refused when refused.duplicate() ->
                     throw new DuplicateCommandException(refused.orderId(), refused.commandId());
+            // A placement's refusal is a problem detail (SPEC-0022, design D14): 404 when the client
+            // order does not exist, 400 with the reason otherwise.
+            case CommandDispatch.Refused refused when refused.notFound() -> {
+                log.warn("Command refused: {}", refused.reason());
+                throw new CommandRefusedException(
+                        HttpStatus.NOT_FOUND, java.net.URI.create("urn:oms:error:not-found"), refused.reason());
+            }
+            case CommandDispatch.Refused refused when command instanceof org.example.common.model.cmd.OrderPlaceCmd -> {
+                log.warn("Command refused: {}", refused.reason());
+                throw new CommandRefusedException(
+                        HttpStatus.BAD_REQUEST, java.net.URI.create("urn:oms:error:placement-refused"), refused.reason());
+            }
+            // A bust, whack or correction refused is a problem detail too (SPEC-0030 D9).
+            case CommandDispatch.Refused refused
+                    when org.example.oms.service.execution.ExecutionLifecycleCommandProcessor.supports(command) -> {
+                log.warn("Command refused: {}", refused.reason());
+                throw new CommandRefusedException(
+                        HttpStatus.BAD_REQUEST, java.net.URI.create("urn:oms:error:execution-refused"), refused.reason());
+            }
             case CommandDispatch.Refused refused -> {
                 log.warn("Command refused: {}", refused.reason());
                 yield ResponseEntity.status(HttpStatus.BAD_REQUEST)

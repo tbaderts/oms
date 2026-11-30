@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Digital Assets OMS Command API
-  version: 3.4.0
+  version: 3.7.0
   description: Command API for submitting commands to oms
 
 paths:
@@ -42,7 +42,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/CommandResult'
         '400':
-          description: Invalid command
+          description: >-
+            Invalid or refused command. A refused OrderPlaceCmd answers an RFC 7807 problem detail of
+            type urn:oms:error:placement-refused, the reason in detail (SPEC-0022); other commands a
+            CommandResult with status FAILED.
+        '404':
+          description: >-
+            The order the command addresses does not exist (OrderPlaceCmd, SPEC-0022): an RFC 7807
+            problem detail of type urn:oms:error:not-found. Other commands answer an unknown order
+            with 400.
+          content:
+            application/problem+json:
+              schema:
+                type: object
         '409':
           description: >-
             Conflict, as Problem+JSON. Either the command's commandId was already applied to the
@@ -69,6 +81,12 @@ components:
           OrderCancelRejectCmd: '#/components/schemas/OrderCancelRejectCmd'
           OrderExpireCmd: '#/components/schemas/OrderExpireCmd'
           OrderCloseCmd: '#/components/schemas/OrderCloseCmd'
+          OrderPlaceCmd: '#/components/schemas/OrderPlaceCmd'
+          OrderReplaceRequestCmd: '#/components/schemas/OrderReplaceRequestCmd'
+          OrderReplaceCmd: '#/components/schemas/OrderReplaceCmd'
+          ExecutionBustCmd: '#/components/schemas/ExecutionBustCmd'
+          ExecutionWhackCmd: '#/components/schemas/ExecutionWhackCmd'
+          ExecutionCorrectCmd: '#/components/schemas/ExecutionCorrectCmd'
       required:
         - type
       properties:
@@ -227,6 +245,165 @@ components:
               maxLength: 255
               description: Close reason
 
+    OrderPlaceCmd:
+      description: >-
+        Places a market order (leg MKT) for part of a client order (leg CLI): a child with the client's
+        side, instrument, account and session, sent to the venue. Refused when orderQty exceeds the
+        client's unplaced quantity (orderQty - placeQty), when it is not positive, or when the target is
+        not a LIVE client order; 404 when the client order does not exist (SPEC-0022). The result's id
+        is the new market order's orderId.
+      allOf:
+        - $ref: '#/components/schemas/Command'
+        - type: object
+          required:
+            - orderId
+            - orderQty
+          properties:
+            orderId:
+              type: string
+              minLength: 1
+              description: The client order (leg CLI) to place from
+            orderQty:
+              type: number
+              description: Quantity of the market order. At most 10 integer digits and 8 decimal places
+              x-field-extra-annotation: "@jakarta.validation.constraints.Digits(integer = 10, fraction = 8)"
+            ordType:
+              allOf:
+                - $ref: 'schema.yml#/components/schemas/OrdType'
+              description: Order type of the market order; the client order's when absent
+            price:
+              type: number
+              description: Limit price of the market order; the client order's when absent. At most 10 integer digits and 8 decimal places
+              x-field-extra-annotation: "@jakarta.validation.constraints.Digits(integer = 10, fraction = 8)"
+            timeInForce:
+              allOf:
+                - $ref: 'schema.yml#/components/schemas/TimeInForce'
+              description: Time in force of the market order; the client order's when absent
+            exDestination:
+              type: string
+              description: Venue of the market order; the client order's when absent
+
+    OrderReplaceRequestCmd:
+      description: >-
+        Asks for a working order's quantity and/or price to change (FIX OrderCancelReplaceRequest 35=G).
+        A market order goes PMOD with pending values, and the venue confirms (OrderReplaceCmd) or refuses
+        (OrderCancelRejectCmd). A client order changes at once when no venue is involved (a quantity at
+        least its placed quantity; a price with no open market order), and otherwise fans the price out to
+        its open market orders. Refused below the executed quantity, below a client order's placed
+        quantity, when nothing changes, or while a cancel or replace is pending (SPEC-0023).
+      allOf:
+        - $ref: '#/components/schemas/Command'
+        - type: object
+          required:
+            - orderId
+          properties:
+            orderId:
+              type: string
+              minLength: 1
+            orderQty:
+              type: number
+              description: The new order quantity. At most 10 integer digits and 8 decimal places
+              x-field-extra-annotation: "@jakarta.validation.constraints.Digits(integer = 10, fraction = 8)"
+            price:
+              type: number
+              description: The new limit price. At most 10 integer digits and 8 decimal places
+              x-field-extra-annotation: "@jakarta.validation.constraints.Digits(integer = 10, fraction = 8)"
+
+    ExecutionBustCmd:
+      description: >-
+        The venue broke a trade (FIX ExecutionReport ExecType=H): the execution no longer counts, and its
+        order's quantities, average price and state are recomputed (SPEC-0030).
+      allOf:
+        - $ref: '#/components/schemas/Command'
+        - type: object
+          required:
+            - orderId
+            - executionId
+          properties:
+            orderId:
+              type: string
+              minLength: 1
+            executionId:
+              type: string
+              minLength: 1
+              description: The venue's execId of the execution to bust
+
+    ExecutionWhackCmd:
+      description: >-
+        An operator cancels an execution manually. Same effect as a bust; recorded as EXEC_WHACK
+        (SPEC-0030).
+      allOf:
+        - $ref: '#/components/schemas/Command'
+        - type: object
+          required:
+            - orderId
+            - executionId
+          properties:
+            orderId:
+              type: string
+              minLength: 1
+            executionId:
+              type: string
+              minLength: 1
+              description: The execId of the execution to cancel
+
+    ExecutionCorrectCmd:
+      description: >-
+        The venue corrected a trade (FIX ExecutionReport ExecType=G): a correcting execution with its own
+        execId replaces the one named by execRefId (SPEC-0030).
+      allOf:
+        - $ref: '#/components/schemas/Command'
+        - type: object
+          required:
+            - orderId
+            - execRefId
+            - execId
+            - lastQty
+            - lastPx
+          properties:
+            orderId:
+              type: string
+              minLength: 1
+            execRefId:
+              type: string
+              minLength: 1
+              description: The execId of the execution corrected (FIX ExecRefID, tag 19)
+            execId:
+              type: string
+              minLength: 1
+              description: The correcting execution's own execId
+            lastQty:
+              type: number
+              description: The corrected quantity. At most 10 integer digits and 8 decimal places
+              x-field-extra-annotation: "@jakarta.validation.constraints.Digits(integer = 10, fraction = 8)"
+            lastPx:
+              type: number
+              description: The corrected price. At most 10 integer digits and 8 decimal places
+              x-field-extra-annotation: "@jakarta.validation.constraints.Digits(integer = 10, fraction = 8)"
+            transactTime:
+              type: string
+              format: date-time
+              x-java-type: java.time.Instant
+              description: Venue time of the correction
+
+    OrderReplaceCmd:
+      description: >-
+        The venue replaced the order with its pending values (FIX ExecutionReport ExecType=5). A refused
+        replace is an OrderCancelRejectCmd on the order while it is PMOD (SPEC-0023).
+      allOf:
+        - $ref: '#/components/schemas/Command'
+        - type: object
+          required:
+            - orderId
+          properties:
+            orderId:
+              type: string
+              minLength: 1
+            text:
+              type: string
+              maxLength: 255
+              description: Replace text from the venue
+
     Order:
       type: object
       required:
@@ -279,6 +456,12 @@ components:
           allOf:
             - $ref: 'schema.yml#/components/schemas/SecurityIdSource'
           description: Source of security identifier
+        leg:
+          allOf:
+            - $ref: 'schema.yml#/components/schemas/Leg'
+          description: >-
+            CLI creates a client order that stays in the OMS until market orders are placed from it;
+            MKT, or absent, creates a market order sent to the venue, as before (SPEC-0022)
         orderQty:
           type: number
           description: Order quantity. At most 10 integer digits and 8 decimal places
@@ -391,6 +574,11 @@ components:
         execType:
           type: string
           description: FIX ExecType (tag 150), e.g. F for a trade
+        execRefId:
+          type: string
+          description: >-
+            FIX ExecRefID (tag 19): on a correcting execution (ExecType G), the execId it replaces.
+            Set by oms-core (SPEC-0030).
         lastMkt:
           type: string
           description: Market of execution (FIX LastMkt, tag 30)

@@ -6,17 +6,16 @@ description: "Workflows for processing execution reports from venues and brokers
 tags: [executions, execution-report, fix]
 status: draft
 version: "1.0"
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-11-30T12:00:00Z"
 ---
 # Execution Reporting Specification
 
-> **Implementation status (reviewed 2026-11-14).** Partly built. Fills (`ExecutionCreateCmd`) are applied by the
+> **Implementation status (reviewed 2026-11-30).** Built. Fills (`ExecutionCreateCmd`) are applied by the
 > execution pipeline in `service/execution`, with quantities, average price and state as described.
-> Busts, corrections and whacks are recorded in the order's event log (`EXEC_BUST`,
-> `EXEC_CORRECT`, `EXEC_WHACK`, SPEC-0044), but `ExecutionBustCmd` and `ExecutionWhackCmd` have no
-> handler yet (SPEC-0030); `ExecutionBustService`, `ExecutionCorrectionService` and
-> `ExecutionWhackService` in this document are designs. Capability:
-> [Execution Processing](../../capabilities/execution-processing.md) (partial).
+> Busts, whacks and corrections are processed by `ExecutionLifecycleCommandProcessor` (SPEC-0030), as §5
+> summarises; `ExecutionBustService`, `ExecutionCorrectionService` and `ExecutionWhackService` in this
+> document are designs it replaces. Not built: desk approval of busts and whacks (§5.2, §6.2) and
+> auto-bust thresholds. Capability: [Execution Processing](../../capabilities/execution-processing.md).
 
 **Author:** OMS Team
 
@@ -532,8 +531,13 @@ sequenceDiagram
 
 ## 5. Execution Bust Workflows
 
-> **As built (SPEC-0044): how a bust, correction or whack is recorded.** Command processing is
-> SPEC-0030, and the sections below are the specification it follows. The recording side exists:
+> **As built (SPEC-0044, SPEC-0030): how a bust, correction or whack is processed and recorded.** The
+> commands are handled by `ExecutionLifecycleCommandProcessor`; the sections below are the specification
+> it follows, without the approval steps. A command names the order and the `execId`. The order is
+> recomputed from the executions still applied: `cumQty`, `leavesQty` (nothing open on a finished
+> order), `avgPx`, and FILLED ↔ LIVE. A correction applies a correcting execution with its own `execId`
+> and `execRefId` = the original. On a market order the client order follows (`CHILD_EXEC_BUST`,
+> `CHILD_EXEC_CORRECT`). Recording:
 > - **One event.** The change is one order event (`EXEC_BUST`, `EXEC_CORRECT` or `EXEC_WHACK`) whose
 >   `exec_id` names the execution. It is written by `OrderEventAppender.appendExecutionLifecycleEvent`
 >   after the caller has applied the quantity and state change to the order.
@@ -541,8 +545,10 @@ sequenceDiagram
 >   `CORRECTED` and `busted_at_version`. A bust or whack leaves `BUSTED`, a correction `CORRECTED`.
 >   A second bust, a bust of a busted execution, or a bust of an unknown execution is refused before
 >   anything is written.
-> - **Messages.** The order is staged on `oms_orders`, and an `OrderExecution` with ExecType `H`
->   (bust, whack) or `G` (correction) on `oms_order_executions`. Both are keyed by the root order
+> - **Messages.** The order is staged on `oms_orders`. A bust or whack publishes the execution taken off
+>   with ExecType `H` and `execRefId` = itself; a correction publishes the correcting execution with
+>   ExecType `G` and `execRefId` = the original. Both go on `oms_executions` and, through the projection,
+>   on `oms_order_executions`. Both are keyed by the root order
 >   id, so a consumer sees the reversal after the fill, on the same partition, at a higher
 >   `orderVersion`.
 > - **Effect on reads.** A busted or corrected fill no longer counts towards `avgPx`.

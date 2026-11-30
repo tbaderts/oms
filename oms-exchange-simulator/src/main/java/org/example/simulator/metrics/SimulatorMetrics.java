@@ -19,6 +19,7 @@ public class SimulatorMetrics {
     private final Counter rejects;
     private final Counter cancels;
     private final Counter cancelRejects;
+    private final Counter replaces;
 
     private final MeterRegistry registry;
 
@@ -30,6 +31,7 @@ public class SimulatorMetrics {
         rejects = counter(registry, "simulator.rejects", "Orders rejected (ExecType=8)");
         cancels = counter(registry, "simulator.cancels", "Orders cancelled (ExecType=4)");
         cancelRejects = counter(registry, "simulator.cancel.rejects", "Cancel requests refused (35=9)");
+        replaces = counter(registry, "simulator.replaces", "Orders replaced (ExecType=5)");
     }
 
     private static Counter counter(MeterRegistry registry, String name, String description) {
@@ -54,6 +56,10 @@ public class SimulatorMetrics {
 
     public void cancel() {
         cancels.increment();
+    }
+
+    public void replace() {
+        replaces.increment();
     }
 
     public void cancelReject() {

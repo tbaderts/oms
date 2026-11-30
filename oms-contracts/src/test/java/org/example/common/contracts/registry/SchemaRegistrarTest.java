@@ -58,7 +58,7 @@ class SchemaRegistrarTest {
             expected.add("commands-" + MSG + command);
         }
         assertEquals(expected, new TreeSet<>(registry.getAllSubjects()));
-        assertEquals(16, expected.size());
+        assertEquals(20, expected.size()); // OrderPlaceCmd since SPEC-0022, the two replace commands since SPEC-0023, ExecutionCorrectCmd since SPEC-0030
     }
 
     @Test

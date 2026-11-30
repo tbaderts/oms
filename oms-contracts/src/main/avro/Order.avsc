@@ -201,6 +201,12 @@
       "type": ["null", "string"],
       "doc": "Free form text",
       "default": null
+    },
+    {
+      "name": "leg",
+      "type": ["null", "string"],
+      "doc": "CLI creates a client order that stays in the OMS; MKT or null a market order sent to the venue, as before (SPEC-0022).",
+      "default": null
     }
   ]
 

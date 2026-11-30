@@ -57,7 +57,7 @@ class CommandDispatcherTest {
 
     @BeforeEach
     void setUp() {
-        dispatcher = new CommandDispatcher(create, execution, lifecycle, orderMapper, log, entityManager);
+        dispatcher = new CommandDispatcher(create, execution, lifecycle, org.mockito.Mockito.mock(org.example.oms.service.place.OrderPlaceCommandProcessor.class), orderMapper, log, entityManager, org.mockito.Mockito.mock(org.example.oms.service.execution.ExecutionLifecycleCommandProcessor.class));
     }
 
     @Test

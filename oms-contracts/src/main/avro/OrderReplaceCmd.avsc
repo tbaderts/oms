@@ -1,0 +1,24 @@
+{
+  "namespace": "org.example.common.model.msg",
+  "type": "record",
+  "name": "OrderReplaceCmd",
+  "doc": "The venue replaced the order with its pending values (FIX ExecutionReport ExecType=5). A refused replace is an OrderCancelRejectCmd on the order while it is PMOD (SPEC-0023).",
+  "fields": [
+    {
+      "name": "header",
+      "type": "org.example.common.model.msg.CommandHeader",
+      "doc": "Identity, causality and origin of this command."
+    },
+    {
+      "name": "orderId",
+      "type": "string",
+      "doc": "The order the venue replaced."
+    },
+    {
+      "name": "text",
+      "type": ["null", "string"],
+      "doc": "Replace text from the venue.",
+      "default": null
+    }
+  ]
+}

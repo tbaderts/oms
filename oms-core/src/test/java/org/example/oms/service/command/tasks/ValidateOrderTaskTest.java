@@ -11,7 +11,8 @@ import org.junit.jupiter.api.Test;
 
 class ValidateOrderTaskTest {
 
-    private final ValidateOrderTask task = new ValidateOrderTask();
+    private final ValidateOrderTask task =
+            new ValidateOrderTask(org.mockito.Mockito.mock(org.example.oms.repository.OrderRepository.class));
 
     @Test
     void execute_whenSessionIdMissing_returnsFailedValidation() throws Exception {

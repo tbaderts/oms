@@ -51,6 +51,64 @@ class ReplicaIntegrationTest extends AbstractArchiveIntegrationTest {
         assertEquals("CLOSED", replica.jdbc().queryForObject("select state from orders where order_id = ?", String.class, orderId));
     }
 
+    /** SPEC-0021 AC-9: the primary's heartbeat is published and reaches the replica, every second. */
+    @Test
+    void heartbeatTableIsPublishedAndReplicated() throws Exception {
+        assertEquals(1, jdbc.queryForObject("select count(*) from pg_publication_tables "
+                + "where pubname = 'oms_history' and tablename = 'replication_heartbeat'", Integer.class));
+
+        java.time.Instant first = awaitReplicaHeartbeatAfter(java.time.Instant.EPOCH);
+        java.time.Instant later = awaitReplicaHeartbeatAfter(first);
+        assertTrue(later.isAfter(first), "the replica's heartbeat advances");
+    }
+
+    /**
+     * SPEC-0021: a table added to the publication after the subscription was created (as the heartbeat
+     * is on an existing stack) reaches the replica once ReplicaSchema runs again, through its
+     * REFRESH PUBLICATION.
+     */
+    @Test
+    void subscriptionRefreshPicksUpNewlyPublishedTable() throws Exception {
+        String subscription = "oms_history_replica_it";
+        awaitReplicaHeartbeatAfter(java.time.Instant.EPOCH);
+        try {
+            // As before SPEC-0021: the table neither published nor subscribed, and empty on the replica.
+            jdbc.execute("ALTER PUBLICATION oms_history DROP TABLE replication_heartbeat");
+            replica.jdbc().execute("ALTER SUBSCRIPTION " + subscription + " REFRESH PUBLICATION");
+            replica.jdbc().update("delete from replication_heartbeat");
+            // Changeset 022 publishes it; the subscription does not see it yet.
+            jdbc.execute("ALTER PUBLICATION oms_history ADD TABLE replication_heartbeat");
+            Thread.sleep(2000);
+            assertEquals(0, replica.jdbc().queryForObject("select count(*) from replication_heartbeat", Integer.class),
+                    "not subscribed before the refresh");
+
+            replicaSchema.run(null);
+
+            awaitReplicaHeartbeatAfter(java.time.Instant.EPOCH);
+        } finally {
+            // Leave this world's publication and subscription as the other tests expect them.
+            if (jdbc.queryForObject("select count(*) from pg_publication_tables "
+                    + "where pubname = 'oms_history' and tablename = 'replication_heartbeat'", Integer.class) == 0) {
+                jdbc.execute("ALTER PUBLICATION oms_history ADD TABLE replication_heartbeat");
+            }
+            replicaSchema.run(null);
+        }
+    }
+
+    @Autowired org.example.oms.archive.ReplicaSchema replicaSchema;
+
+    /** Waits until the replica's heartbeat is later than {@code after}, and returns it. */
+    private java.time.Instant awaitReplicaHeartbeatAfter(java.time.Instant after) throws InterruptedException {
+        java.time.Instant[] seen = new java.time.Instant[1];
+        awaitUntil(() -> {
+            List<java.sql.Timestamp> beats = replica.jdbc().queryForList(
+                    "select beat_at from replication_heartbeat where id = 1", java.sql.Timestamp.class);
+            seen[0] = beats.isEmpty() ? null : beats.get(0).toInstant();
+            return seen[0] != null && seen[0].isAfter(after);
+        }, "replica heartbeat after " + after);
+        return seen[0];
+    }
+
     @Test
     void replicaKeepsRowsDeletedOnThePrimary() throws Exception {
         String orderId = closedFilledOrder();

@@ -20,8 +20,8 @@ Part of [the parent section](../index.md). Back to the [knowledge base index](..
 - [FR-012 Expose the reject reason](FR-012-expose-reject-reason.md) — The reject reason is published on oms_orders and returned by the query API and the metamodel. *(implemented)*
 - [FR-013 Apply fills to LIVE orders](FR-013-apply-fills.md) — An ExecutionCreateCmd for a LIVE order adds lastQty to cumQty, recomputes leavesQty, keeps the order LIVE or moves it to FILLED, and records PARTIAL_FILL or FILL. *(implemented)*
 - [FR-014 Publish fills with the resulting position](FR-014-publish-fills.md) — Each applied fill stages the execution and the updated order for publication, carrying the fill and the resulting cumQty and leavesQty. *(implemented)*
-- [FR-015 Bust executions](FR-015-bust-executions.md) — An ExecutionBustCmd reverses a previously applied execution and restores the order quantities and state. *(not-implemented)*
-- [FR-016 Manually cancel (whack) executions](FR-016-whack-executions.md) — An ExecutionWhackCmd lets an operator cancel an execution manually. *(not-implemented)*
+- [FR-015 Bust executions](FR-015-bust-executions.md) — An ExecutionBustCmd reverses a previously applied execution and restores the order quantities and state. *(implemented)*
+- [FR-016 Manually cancel (whack) executions](FR-016-whack-executions.md) — An ExecutionWhackCmd lets an operator cancel an execution manually. *(implemented)*
 - [FR-017 Reject duplicate executions](FR-017-reject-duplicate-execution.md) — An execution with an execID already applied to the order is refused and changes nothing. *(implemented)*
 - [FR-018 Search orders with dynamic filters](FR-018-search-orders.md) — The query API returns orders matching field filters (equality, like, ranges) with paging; invalid filter values are ignored rather than failing. *(partial)*
 - [FR-019 Describe entities for the UI](FR-019-describe-entities.md) — The metamodel endpoint lists each entity's fields, types and available operations so clients can build columns and filters. *(implemented)*
@@ -41,7 +41,7 @@ Part of [the parent section](../index.md). Back to the [knowledge base index](..
 - [FR-033 Serve the knowledge base to AI agents](FR-033-serve-knowledge-base.md) — The knowledge server (kb-server) offers knowledge base search, section reads by anchor and an overview with metadata. *(implemented)*
 - [FR-034 Let AI agents search orders](FR-034-search-orders-for-agents.md) — Withdrawn: the knowledge server no longer offers a searchOrders tool; agents use the oms-core query API.
 - [FR-035 Browse the knowledge base in a web UI](FR-035-browse-knowledge-base.md) — The KB explorer lists, searches and renders knowledge base documents without showing their front matter. *(implemented)*
-- [FR-036 Replace (amend) orders](FR-036-replace-orders.md) — A client can change the quantity or price of a working order; the change is confirmed or refused by the market. *(not-implemented)*
+- [FR-036 Replace (amend) orders](FR-036-replace-orders.md) — A client can change the quantity or price of a working order; the change is confirmed or refused by the market. *(partial)*
 - [FR-037 Request quotes](FR-037-request-quotes.md) — A client can create a quote request for a quantity of an instrument in a currency. *(not-implemented)*
 - [FR-038 Provide quotes](FR-038-provide-quotes.md) — A dealer can answer a quote request with a price. *(not-implemented)*
 - [FR-039 Group client orders for the market](FR-039-group-client-orders.md) — The execution desk can combine client orders for the same security and price into one grouped market order. *(not-implemented)*

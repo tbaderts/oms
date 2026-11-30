@@ -4,7 +4,7 @@ title: "Real-time Streaming"
 description: "Pushing live orders and executions to the trade blotter over RSocket, after an initial snapshot."
 tags: [streaming, rsocket, trade-blotter]
 status: draft
-updated: "2026-11-24T16:00:00Z"
+updated: "2026-11-30T16:00:00Z"
 maturity: "implemented"
 commands: []
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
@@ -34,6 +34,9 @@ executions (SPEC-0071): see [Streaming Service](../architecture/context/streamin
 Fills come from `oms_executions` (since SPEC-0071; SPEC-0019 to SPEC-0070 read
 `oms_order_executions`, the fill with its order, which is for booking). Each event carries the
 execution's own fields, including its instrument (SPEC-0069), not the order's.
+Its `status` follows the execution search (SPEC-0044, SPEC-0030): a record naming another execution in
+`execRefId` is a correcting execution, APPLIED; otherwise ExecType H is BUSTED, G CORRECTED, and
+anything else APPLIED. A bust or correction therefore updates the original row live.
 
 After the snapshot, live order events are deduplicated **per order on the event version**: a live
 event whose `eventId` is at or below the snapshot's `eventVersion` for the same order is dropped,

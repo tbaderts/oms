@@ -10,6 +10,16 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface OrderEventRepository extends JpaRepository<OrderEvent, Long> {
 
+    /** The order's latest event of this kind, e.g. a client order's pending replace request (SPEC-0023). */
+    Optional<OrderEvent> findTopByOrderIdAndEventOrderByVersionDesc(String orderId, org.example.oms.model.Event event);
+
+    /**
+     * Whether any order of the tree recorded this kind of event after the event with this id: whether a
+     * market order refused a client order's replace since the client asked for it (SPEC-0023). Served
+     * by the (root_order_id, id) index.
+     */
+    boolean existsByRootOrderIdAndEventAndIdGreaterThan(String rootOrderId, org.example.oms.model.Event event, Long id);
+
     List<OrderEvent> findByOrderIdOrderByVersionAsc(String orderId);
 
     /** One event of an order, by the unique {@code (order_id, version)}; read back for a pointer outbox row (SPEC-0047). */

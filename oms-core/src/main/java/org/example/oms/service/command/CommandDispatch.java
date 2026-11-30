@@ -25,9 +25,16 @@ public sealed interface CommandDispatch {
      * @param reason why, as logged
      * @param duplicate refused because the order already applied its commandId
      * @param commandId the command's commandId, when it had one
+     * @param notFound refused because the order it addresses does not exist: 404 on REST. Only the
+     *     placement says so (SPEC-0022); other commands answer an unknown order with 400.
      */
-    record Refused(String orderId, String reason, boolean duplicate, String commandId, String message)
-            implements CommandDispatch {}
+    record Refused(String orderId, String reason, boolean duplicate, String commandId, String message, boolean notFound)
+            implements CommandDispatch {
+
+        public Refused(String orderId, String reason, boolean duplicate, String commandId, String message) {
+            this(orderId, reason, duplicate, commandId, message, false);
+        }
+    }
 
     /** No processor handles this command type. */
     record Unsupported(String orderId, String type, String message) implements CommandDispatch {}

@@ -5,7 +5,7 @@ title: "Command API"
 description: "POST /api/command/execute: the single HTTP entry point for commands, with its accepted command types and responses."
 tags: [api, commands, rest]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-11-30T12:00:00Z"
 covers: ["openapi:/execute", "http:/api/command"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -26,10 +26,13 @@ browser (CORS allows it) under its configured `sessionId`.
 
 | Command (`type`) | Effect | Success |
 |---|---|---|
-| OrderCreateCmd | [Order Capture](../../capabilities/order-capture.md) | 201, `CommandResult` with the new orderId |
+| OrderCreateCmd | [Order Capture](../../capabilities/order-capture.md); optional `leg` on the order (API 3.5.0, SPEC-0022): CLI for a client order kept in the OMS, MKT or absent for a market order sent to the venue | 201, `CommandResult` with the new orderId |
+| OrderPlaceCmd (API 3.5.0, SPEC-0022) | Places a market order for part of a LIVE client order: `orderId`, `orderQty`, optional `ordType`, `price`, `timeInForce`, `exDestination` ([Order Capture](../../capabilities/order-capture.md#client-orders-and-market-orders)). Refused with a 400 problem detail (`urn:oms:error:placement-refused`, the reason in `detail`) over the unplaced quantity, for a non-positive quantity or a target that is not a LIVE client order; **404** problem detail (`urn:oms:error:not-found`) when the client order does not exist; a redelivered command id is 409 | 201, `CommandResult` with the market order's orderId and the client order's `PLACE` version |
 | OrderAcceptCmd | [Order Acceptance](../../capabilities/order-acceptance.md) | 200 |
 | ExecutionCreateCmd | [Execution Processing](../../capabilities/execution-processing.md) | 201 |
-| OrderCancelRequestCmd, OrderCancelCmd, OrderCancelRejectCmd | [Order Cancellation](../../capabilities/order-cancellation.md) | 200 |
+| ExecutionBustCmd, ExecutionWhackCmd, ExecutionCorrectCmd (API 3.7.0, SPEC-0030) | [Execution Processing](../../capabilities/execution-processing.md): bust and whack carry `orderId` and `executionId` (the `execId`); a correction carries `orderId`, `execRefId`, its own `execId`, `lastQty`, `lastPx` and optional `transactTime`. Refused with a 400 problem detail `urn:oms:error:execution-refused` (unknown order or execution, an execution no longer applied, an unsound correction); a repeated command id is 409 | 200, `CommandResult` with the execution taken off, or the correcting execution |
+| OrderCancelRequestCmd, OrderCancelCmd, OrderCancelRejectCmd | [Order Cancellation](../../capabilities/order-cancellation.md). On a client order with open market orders the request fans out to them (SPEC-0023). On an order in PMOD, `OrderCancelRejectCmd` is the venue refusing the replace | 200 |
+| OrderReplaceRequestCmd, OrderReplaceCmd (API 3.6.0, SPEC-0023) | [Order Replace](../../capabilities/order-replace.md): the request carries `orderId` and a new `orderQty`, `price` or both; `OrderReplaceCmd` (`orderId`, optional `text`) is the venue confirming. Refused with 400 when it changes nothing, goes below the executed (or, on a client order, placed) quantity, exceeds the client's unplaced quantity, or a cancel or replace is already pending | 200 |
 | OrderExpireCmd, OrderCloseCmd (API 3.2.0, SPEC-0029) | [Order Expiry and Close](../../capabilities/order-expiry-and-close.md) | 200 |
 | OrderRejectCmd | [Order Rejection](../../capabilities/order-rejection.md) | 200 |
 
@@ -53,13 +56,17 @@ order version the sender acted on, as search showed it in `eventVersion` (0 for 
 it produced (1 for a create). A client that wants to read its own write waits until search returns
 the order with `eventVersion` at least that number ([Query API](query-api.md)).
 
-A command refused by its processor returns 400 with `CommandResult` status `FAILED` and a message.
+A command refused by its processor returns 400 with `CommandResult` status `FAILED` and a message;
+a refused `OrderPlaceCmd` answers an RFC 7807 problem detail instead: 400 `urn:oms:error:placement-refused`,
+or 404 `urn:oms:error:not-found` for an order that does not exist (the other
+commands still answer an unknown order with 400). Venue-side commands (accept, reject, cancel, cancel
+reject, fill) on a client order are refused: they address its market orders (SPEC-0022).
 A body with an unknown `type` cannot be read and is rejected with 400 before the controller.
 Exceptions are answered by `GlobalExceptionHandler` as RFC 7807 problem details instead of a
 `CommandResult`: `IllegalArgumentException` (e.g. an execution for an unknown order) → 400;
 `StateTransitionException`, an optimistic-lock conflict (concurrent update of the same order) or a
 database constraint violation → 409; anything unexpected → 500. A known command that no processor
-handles (e.g. `ExecutionBustCmd`) returns 501 Not Implemented. The same commands are accepted on the
+handles (e.g. `QuoteCreateCmd`) returns 501 Not Implemented. The same commands are accepted on the
 `commands` Kafka topic (see [Kafka Topics](message-api.md)).
 
 Details: [OpenAPI Contracts](../../architecture/patterns/contract-first-codegen.md),

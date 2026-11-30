@@ -85,6 +85,14 @@ public class OrderMessageMapper {
                 // message for an order used to carry an identical eventId and consumers had no way
                 // to deduplicate a redelivery or order two updates against each other.
                 .setEventId(eventId)
+                // The order's leg, and how much of a client order is placed (SPEC-0022). The
+                // exchange simulator works MKT orders only.
+                .setLeg(order.getLeg() != null ? order.getLeg().name() : null)
+                .setPlaceQty(order.getPlaceQty())
+                .setAvgPx(order.getAvgPx())
+                // The venue replace request: what a pending replace asks for (SPEC-0023).
+                .setPendingOrderQty(order.getPendingOrderQty())
+                .setPendingPrice(order.getPendingPrice())
                 .build();
     }
 

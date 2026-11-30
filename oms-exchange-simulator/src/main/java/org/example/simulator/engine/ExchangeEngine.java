@@ -31,13 +31,15 @@ import lombok.extern.slf4j.Slf4j;
  * handled strictly in sequence, so a cancel request that arrives while an order is being filled
  * cancels exactly the quantity still open. The Kafka listener only enqueues.
  *
- * <p>The engine reacts to two things in the OMS's order stream and ignores everything else:
+ * <p>The engine reacts to three things in the OMS's order stream and ignores everything else:
  *
  * <ul>
  *   <li>The first sight of an order in state UNACK: a NewOrderSingle. It is evaluated and
  *       rejected, or acknowledged and then filled, rested, or (IOC) cancelled.
  *   <li>A change of the order's cancel state into PCXL: an OrderCancelRequest. Open quantity is
  *       cancelled; otherwise the request is refused.
+ *   <li>A change of the order's cancel state into PMOD: an OrderCancelReplaceRequest (SPEC-0023). An open
+ *       order whose pending quantity is at least what is filled is replaced; otherwise it is refused.
  * </ul>
  *
  * <p>That is also what makes it idempotent: a redelivered order, or the OMS republishing the
@@ -119,18 +121,24 @@ public class ExchangeEngine {
 
     private void handle(OrderMessage message) {
         String orderId = message.getOrderId();
+        // The venue works market orders only (SPEC-0022). A client order (leg CLI) stays in the OMS and
+        // its market orders come here; a message without a leg comes from a producer that predates legs.
+        if (!"MKT".equals(message.getLeg())) {
+            log.debug("Order {} has leg {}; not a market order, not worked", orderId, message.getLeg());
+            return;
+        }
         SimOrder known = orders.get(orderId);
         CancelState cancelState = message.getCancelState();
 
         if (known == null) {
             SimOrder order = new SimOrder(orderId);
             orders.put(orderId, order);
-            if (message.getState() == State.UNACK && cancelState != CancelState.PCXL) {
+            if (message.getState() == State.UNACK && cancelState != CancelState.PCXL && cancelState != CancelState.PMOD) {
                 newOrder(order, message);
             } else {
                 // Not an order this venue was sent (or one it has forgotten since a restart).
                 order.done = true;
-                if (cancelState == CancelState.PCXL) {
+                if (cancelState == CancelState.PCXL || cancelState == CancelState.PMOD) {
                     send(() -> sink.cancelReject(Cause.of(message), orderId, "Unknown order", commandId(orderId, "CXLREJ", message)), metrics::cancelReject, "cancel reject", orderId);
                 }
             }
@@ -151,6 +159,8 @@ public class ExchangeEngine {
 
         if (cancelState == CancelState.PCXL && known.lastCancelState != CancelState.PCXL) {
             cancelRequest(known, message);
+        } else if (cancelState == CancelState.PMOD && known.lastCancelState != CancelState.PMOD) {
+            replaceRequest(known, message);
         }
         known.lastCancelState = cancelState;
     }
@@ -203,9 +213,15 @@ public class ExchangeEngine {
         }
     }
 
-    private void fill(SimOrder order, BigDecimal qty, BigDecimal price) {
+    private void fill(SimOrder order, BigDecimal scheduledQty, BigDecimal price) {
         if (order.done) {
             log.debug("Skipping fill for order {}: no longer open", order.orderId);
+            return;
+        }
+        // A replace may have lowered the open quantity since this slice was scheduled (SPEC-0023).
+        BigDecimal qty = scheduledQty.min(order.leavesQty);
+        if (qty.signum() <= 0) {
+            order.done = true;
             return;
         }
         order.fills++;
@@ -230,6 +246,27 @@ public class ExchangeEngine {
         } else {
             log.info("Refusing cancel request for order {}: nothing open", order.orderId);
             send(() -> sink.cancelReject(Cause.of(request), order.orderId, "Too late to cancel", commandId(order.orderId, "CXLREJ", request)), metrics::cancelReject, "cancel reject", order.orderId);
+        }
+    }
+
+    /**
+     * An OrderCancelReplaceRequest: an open order is replaced when its pending quantity, if any, is at least
+     * what it has filled; its open quantity follows the new quantity. A price change only affects later
+     * evaluations, and fills already scheduled stay within the new open quantity.
+     */
+    private void replaceRequest(SimOrder order, OrderMessage request) {
+        BigDecimal pendingQty = request.getPendingOrderQty();
+        if (order.isOpen() && (pendingQty == null || pendingQty.compareTo(order.cumQty) >= 0)) {
+            if (pendingQty != null) {
+                order.leavesQty = pendingQty.setScale(FillSlicer.QUANTITY_SCALE).subtract(order.cumQty);
+                order.done = order.leavesQty.signum() == 0;
+            }
+            log.info("Replacing order {} on request: orderQty {}, price {}, {} open",
+                    order.orderId, pendingQty, request.getPendingPrice(), order.leavesQty);
+            send(() -> sink.replace(Cause.of(request), order.orderId, commandId(order.orderId, "REPL", request)), metrics::replace, "replace", order.orderId);
+        } else {
+            log.info("Refusing replace request for order {}: {} filled, {} open", order.orderId, order.cumQty, order.leavesQty);
+            send(() -> sink.cancelReject(Cause.of(request), order.orderId, "Too late to replace", commandId(order.orderId, "CXLREJ", request)), metrics::cancelReject, "cancel reject", order.orderId);
         }
     }
 

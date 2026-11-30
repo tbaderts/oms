@@ -1,0 +1,94 @@
+databaseChangeLog:
+  # ---------------------------------------------------------------------------
+  # SPEC-0022: order trees (client orders, market orders placed from them).
+  #
+  # order_events gains the tree an event belongs to (root_order_id, set on every
+  # new event) and, on a client order's event that a market order's event
+  # caused, that event (caused_by_order_id, caused_by_version). Nullable: rows
+  # written before stay null, which means "the order's own id" (every such
+  # order is its own root). The columns reach every monthly partition.
+  #
+  # orders already has leg and root_order_id; existing orders become standalone
+  # market orders that are their own root. That backfill runs on the primary
+  # only: the replica receives the updates by replication (SPEC-0052).
+  #
+  # No context on the schema change: the replica is migrated with this
+  # changelog too.
+  # ---------------------------------------------------------------------------
+  - changeSet:
+      id: 023-tag-before-order-trees
+      author: oms
+      changes:
+        - tagDatabase:
+            tag: before-023-order-trees
+  - changeSet:
+      id: 023-order-events-tree-columns
+      author: oms
+      changes:
+        - addColumn:
+            tableName: order_events
+            columns:
+              - column:
+                  name: root_order_id
+                  type: varchar(255)
+              - column:
+                  name: caused_by_order_id
+                  type: varchar(255)
+              - column:
+                  name: caused_by_version
+                  type: bigint
+        # A tree's history is one query by root, in commit order.
+        - createIndex:
+            tableName: order_events
+            indexName: idx_order_events_root_order_id
+            columns:
+              - column:
+                  name: root_order_id
+              - column:
+                  name: id
+      rollback:
+        - dropIndex:
+            tableName: order_events
+            indexName: idx_order_events_root_order_id
+        - dropColumn:
+            tableName: order_events
+            columnName: caused_by_version
+        - dropColumn:
+            tableName: order_events
+            columnName: caused_by_order_id
+        - dropColumn:
+            tableName: order_events
+            columnName: root_order_id
+  # Every order carries its fill-weighted average price; a client order's is of its market orders'
+  # fills, which it has no executions of its own for (design D11).
+  - changeSet:
+      id: 023-orders-avg-px
+      author: oms
+      changes:
+        - addColumn:
+            tableName: orders
+            columns:
+              - column:
+                  name: avg_px
+                  type: NUMERIC(18,8)
+      rollback:
+        - dropColumn:
+            tableName: orders
+            columnName: avg_px
+  - changeSet:
+      id: 023-orders-backfill-leg-and-root
+      author: oms
+      context: primary
+      changes:
+        - sql:
+            sql: >
+              UPDATE orders SET leg = 'MKT' WHERE leg IS NULL;
+              UPDATE orders SET root_order_id = order_id WHERE root_order_id IS NULL;
+              UPDATE orders o SET avg_px = round(s.notional / s.qty, 8)
+                FROM (SELECT order_id, sum(last_qty * last_px) AS notional, sum(last_qty) AS qty
+                        FROM executions WHERE status = 'APPLIED' GROUP BY order_id) s
+               WHERE s.order_id = o.order_id AND s.qty > 0
+      # Fills in values that were missing; nothing to undo.
+      rollback:
+        - sql:
+            sql: SELECT 1

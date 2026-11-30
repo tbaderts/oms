@@ -5,7 +5,7 @@ title: "Order"
 description: "The order aggregate: identity, instrument, economics, quantities, state and SLA timestamps, persisted in the orders table."
 tags: [order, entity, aggregate]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-11-30T12:00:00Z"
 entity: "Order"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -25,7 +25,7 @@ the OMS: every command targets one order, and every state change of an order is 
 
 - Table `orders`, JPA entity `org.example.common.model.Order`. The Avro record `Order.avsc`
   (used inside `OrderCreateCmd`) carries only what a client sends: identity, instrument and
-  economics. State, cancel state, `txNr`, `leg`, `transactTime`, `cumQty`/`leavesQty`,
+  economics, and since SPEC-0022 an optional `leg`. State, cancel state, `txNr`, `transactTime`, `cumQty`/`leavesQty`, `placeQty`, `avgPx`,
   `rejectReason` and the SLA checkpoints are entity-only; the published view is `OrderMessage`.
 - **Version and optimistic locking**: `txNr` is the version of the order's latest event in
   `order_events`, 0 before the first. It is 1 after creation and equals `eventId`/`orderVersion`
@@ -41,16 +41,20 @@ the OMS: every command targets one order, and every state change of an order is 
 - **Idempotent creation**: unique constraint `uq_orders_session_cl_ord_id` on
   `(session_id, cl_ord_id)`; a second create with the same client order id in the same session
   is refused (see [FR-004](../../capabilities/functional-requirements/FR-004-reject-duplicate-client-order-id.md)).
+  A market order placed from a client order has the client's `clOrdId` plus `-n` (SPEC-0022).
+- **Trees** (SPEC-0022): a market order placed from a client order names it as `parentOrderId` and
+  `rootOrderId`. Every command on a tree member locks the root's row first (`TreeLock`). Changelog
+  023 backfilled `leg` MKT, `rootOrderId` = `orderId` and `avgPx` on orders stored before.
 
 ## Fields
 
 | Group | Fields |
 |---|---|
-| Identity | `orderId` (assigned by the OMS), `parentOrderId`, `rootOrderId`, `sessionId`, `clOrdId`, `origClOrdId`, `account`, `leg` (`CLI` / `MKT`, not yet populated) |
+| Identity | `orderId` (assigned by the OMS), `parentOrderId`, `rootOrderId` (its own id for a root, since SPEC-0022), `sessionId`, `clOrdId`, `origClOrdId`, `account`, `leg` (`CLI` client order / `MKT` market order, MKT when a create gives none; SPEC-0022) |
 | Instrument | `symbol`, `securityId`, `securityIdSource`, `securityExchange`, `securityDesc`, `securityType`, `maturityMonthYear`, `strikePrice`, `putOrCall`, `underlyingSecurityType` |
 | Economics | `side`, `ordType`, `price`, `stopPx`, `priceType`, `timeInForce`, `expireTime`, `execInst`, `handlInst`, `positionEffect`, `settlCurrency`, `exDestination` |
-| Quantities | `orderQty`, `cashOrderQty`, `cumQty`, `leavesQty`, `placeQty`, `allocQty` — see [Order Quantities](order-quantities.md) |
-| State | `state`, `cancelState` — see [Order State](order-state.md) |
+| Quantities | `orderQty`, `cashOrderQty`, `cumQty`, `leavesQty`, `placeQty` (a client order's quantity placed through its market orders), `allocQty` (not maintained), `avgPx` (fill-weighted, on every filled order since SPEC-0022) — see [Order Quantities](order-quantities.md) |
+| State | `state`, `cancelState` — see [Order State](order-state.md); `pendingOrderQty`, `pendingPrice`: the values a pending replace asks for, set while cancelState is PMOD and cleared when it is answered (SPEC-0023, changelog 024) |
 | Text | `text` (client free text, never changed by the OMS), `rejectReason` (latest venue refusal) |
 | Time | `sendingTime` (FIX 52, counterparty clock), `transactTime` (FIX 60, time of the latest business event), `tifTimestamp`, SLA checkpoints `orderReceivedTime`, `ackTime`, `marketSendTime`, `marketAckTime` (see [Order SLA Monitoring](../../capabilities/order-sla-monitoring.md)) |
 

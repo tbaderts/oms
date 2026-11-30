@@ -2,6 +2,7 @@ package org.example.oms.projection;
 
 import java.util.Map;
 
+import org.springframework.context.annotation.Profile;
 import org.springframework.boot.actuate.endpoint.annotation.Endpoint;
 import org.springframework.boot.actuate.endpoint.annotation.Selector;
 import org.springframework.boot.actuate.endpoint.annotation.WriteOperation;
@@ -16,6 +17,7 @@ import lombok.RequiredArgsConstructor;
  * which have no authentication today; that was accepted at proposal approval.
  */
 @Component
+@Profile("!query") // a rebuild writes: not on the read-only query service (SPEC-0021)
 @Endpoint(id = "projections")
 @RequiredArgsConstructor
 public class ProjectionsEndpoint {

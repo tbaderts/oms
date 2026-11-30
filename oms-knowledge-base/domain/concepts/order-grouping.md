@@ -6,13 +6,15 @@ description: "Grouping client orders for the same security and price into one ma
 tags: [order-grouping, allocation, execution-desk]
 status: draft
 version: "1.0"
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-11-30T10:00:00Z"
 ---
 # Order Grouping Specification
 
-> **Implementation status (reviewed 2026-11-14).** Not built. Every order is its own root today
-> (`rootOrderId` = `orderId`); grouping client orders under one market order is planned
-> ([Order Grouping](../../capabilities/order-grouping.md); order trees: SPEC-0022, proposal). The
+> **Implementation status (reviewed 2026-11-30).** Not built. Grouping several client orders under one
+> market order is planned. Since SPEC-0022 the opposite shape exists: one client order (`leg` CLI) with
+> market orders (`leg` MKT) placed from it, `placeQty` and the upward ripple of fills, rejects and
+> cancels ([Order Capture](../../capabilities/order-capture.md#client-orders-and-market-orders)),
+> which grouping can build on ([Order Grouping](../../capabilities/order-grouping.md)). The
 > classes in this document are designs.
 
 **Author:** Trading Systems Team  

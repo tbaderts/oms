@@ -9,6 +9,7 @@ Back to the [knowledge base index](../index.md).
 - [Admin UI](admin-ui.md) — The React admin tool and trade blotter for viewing and managing orders, executions, quotes and quote requests.
 - [Event Publication](event-publication.md) — Getting order and execution changes onto Kafka reliably through the transactional outbox.
 - [Event Sourcing and Replay](event-sourcing-and-replay.md) — The append-only order event log and the ability to rebuild any order from it.
+- [Execution Processing](execution-processing.md) — Applying venue fills to orders, and taking executions off again: busts, whacks and corrections (SPEC-0030).
 - [Exchange Simulation](exchange-simulation.md) — A simulated venue that acknowledges, fills, rejects and cancels OMS orders so the lifecycle runs end to end.
 - [Knowledge Services](knowledge-services.md) — Making the knowledge base and OMS data available to AI assistants (MCP) and to people (KB explorer).
 - [Order Acceptance](order-acceptance.md) — Moving an order to LIVE when the market acknowledges it.
@@ -22,14 +23,13 @@ Back to the [knowledge base index](../index.md).
 
 ## Partially implemented
 
-- [Execution Processing](execution-processing.md) — Applying venue fills to orders; busts, corrections and manual cancels are recorded in the event log but have no command handlers yet.
+- [Order Replace](order-replace.md) — Amending a working order's quantity or price (FIX OrderCancelReplaceRequest): built for quantity and price, on market orders through the venue and on client orders (SPEC-0023).
 
 ## Planned
 
 - [Block Allocation and Average Pricing](block-allocation.md) — Block orders for multi-account institutional clients, allocation to accounts and average pricing.
 - [Booking Integration](booking-integration.md) — Turning OMS events into bookings in the synchronous downstream booking system.
 - [Order Grouping](order-grouping.md) — Combining many small client orders into one market order and allocating the fills back.
-- [Order Replace](order-replace.md) — Amending a working order's quantity or price (FIX OrderCancelReplaceRequest); specified, not built.
 - [Post-Trade Analytics](post-trade-analytics.md) — An analytics platform fed by OMS events, kept out of the OMS itself.
 - [Quotes](quotes.md) — Requesting and providing quotes (RFQ); schemas exist, nothing else.
 

@@ -1,0 +1,243 @@
+package org.example.oms.integration;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+
+import java.sql.SQLException;
+import java.util.List;
+import java.util.Map;
+
+import org.example.oms.config.CommandListener;
+import org.example.oms.config.KafkaTopicsConfig;
+import org.example.oms.service.OutboxDeadLetterPublisher;
+import org.example.oms.service.OutboxRelay;
+import org.example.oms.service.endofday.EndOfDayScheduler;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.core.env.Environment;
+import org.springframework.dao.DataAccessException;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.scheduling.config.ScheduledTaskHolder;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.context.WebApplicationContext;
+
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+
+/**
+ * SPEC-0021 AC-1 to AC-4: oms-core in the read-only {@code query} profile. The class runs in a world of
+ * its own ({@code oms_query_profile}); its own context, in the default profile, migrates that
+ * database and writes the orders, and a query instance reads the same database. The database is the
+ * primary here, not a replica: what these criteria check is the profile, and a read-only session
+ * behaves the same on either.
+ */
+class QueryProfileIntegrationTest extends AbstractFillFlowIntegrationTest {
+
+    private static final String WORLD = "query_profile";
+
+    @DynamicPropertySource
+    static void world(DynamicPropertyRegistry registry) {
+        isolate(WORLD, "commands-" + WORLD);
+    }
+
+    private static ConfigurableApplicationContext query;
+    private static int changelogRowsBeforeStart;
+
+    @Autowired JdbcTemplate jdbc;
+    @Autowired Environment environment;
+
+    @BeforeEach
+    void startQueryInstance() {
+        if (query == null) {
+            changelogRowsBeforeStart = jdbc.queryForObject("select count(*) from databasechangelog", Integer.class);
+            query = QueryInstance.start(
+                    environment.getProperty("spring.datasource.url"),
+                    environment.getProperty("spring.datasource.username"),
+                    environment.getProperty("spring.datasource.password"),
+                    Map.of());
+        }
+    }
+
+    @AfterAll
+    static void stopQueryInstance() {
+        if (query != null) {
+            query.close();
+            query = null;
+        }
+    }
+
+    /** AC-1: no Kafka client or listener, no job, no migration, no leadership. */
+    @Test
+    void startsWithoutWriteSide() throws Exception {
+        for (Class<?> type : List.of(CommandListener.class, OutboxRelay.class, OutboxDeadLetterPublisher.class,
+                KafkaTopicsConfig.class, EndOfDayScheduler.class)) {
+            assertEquals(0, query.getBeanNamesForType(type).length, () -> type.getSimpleName() + " in the query profile");
+        }
+        for (String name : List.of("org.example.oms.archive.ReplicaSchema", "org.example.oms.archive.ReplicationHeartbeat")) {
+            assertEquals(0, beansOfClassName(name), () -> name + " in the query profile");
+        }
+        assertFalse(query.containsBean("org.springframework.context.annotation.internalScheduledAnnotationProcessor"),
+                "scheduling is off in the query profile");
+        for (ScheduledTaskHolder holder : query.getBeansOfType(ScheduledTaskHolder.class).values()) {
+            assertTrue(holder.getScheduledTasks().isEmpty(), () -> "scheduled: " + holder.getScheduledTasks());
+        }
+
+        assertEquals(changelogRowsBeforeStart, jdbc.queryForObject("select count(*) from databasechangelog", Integer.class),
+                "no Liquibase migration ran");
+        assertEquals(0, query.getBeanNamesForType(liquibase.integration.spring.SpringLiquibase.class).length,
+                "no Liquibase in the query profile");
+
+        JsonNode leadership = json(queryMvc().perform(get("/actuator/health/leadership")).andReturn());
+        assertFalse(leadership.at("/components/instanceRoles/details/outboxRelay").asBoolean(true));
+        assertFalse(leadership.at("/components/instanceRoles/details/scheduler").asBoolean(true));
+
+        Thread.sleep(3000); // longer than any job's first run in the default profile
+        assertTrue(jdbc.queryForObject("select count(*) from pg_stat_activity where application_name = ?",
+                Integer.class, QueryInstance.APPLICATION_NAME) > 0, "the query instance is connected");
+        assertEquals(0, jdbc.queryForObject(
+                "select count(*) from pg_locks l join pg_stat_activity a on a.pid = l.pid "
+                        + "where l.locktype = 'advisory' and a.application_name = ?",
+                Integer.class, QueryInstance.APPLICATION_NAME), "advisory locks held by the query instance");
+    }
+
+    /** AC-2: no command endpoint, no operations endpoint, and nothing written. */
+    @Test
+    void commandAndAdminEndpointsAre404() throws Exception {
+        Map<String, Integer> before = counts();
+
+        MvcResult command = queryMvc().perform(post("/api/command/execute")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"type":"OrderCreateCmd","version":"1.0.0","order":{
+                                  "sessionId":"SES-Q","clOrdId":"CL-Q-1","account":"ACC-Q","symbol":"AAPL",
+                                  "side":"BUY","ordType":"LIMIT","price":170,"orderQty":100,"timeInForce":"DAY"}}
+                                """))
+                .andReturn();
+        assertEquals(404, command.getResponse().getStatus());
+        assertEquals(404, queryMvc().perform(get("/api/query/admin/outbox/summary")).andReturn().getResponse().getStatus());
+        assertEquals(404, queryMvc().perform(get("/api/query/admin/dead-letters")).andReturn().getResponse().getStatus());
+
+        assertEquals(before, counts());
+    }
+
+    /** AC-3: every write through the application's datasource fails as a read-only transaction. */
+    @Test
+    void writesAreRejectedAsReadOnly() {
+        JdbcTemplate readOnly = query.getBean(JdbcTemplate.class);
+        Map<String, Integer> before = counts();
+
+        for (String write : List.of(
+                "insert into replication_heartbeat (id, beat_at) values (1, now())",
+                "update orders set account = account",
+                "delete from command_log",
+                "create table query_profile_probe (i int)")) {
+            DataAccessException refused = org.junit.jupiter.api.Assertions.assertThrows(
+                    DataAccessException.class, () -> readOnly.execute(write), write);
+            assertEquals("25006", sqlState(refused), () -> write + ": " + refused);
+        }
+        TransactionTemplate readWrite = new TransactionTemplate(query.getBean(PlatformTransactionManager.class));
+        readWrite.setReadOnly(false);
+        DataAccessException refused = org.junit.jupiter.api.Assertions.assertThrows(DataAccessException.class,
+                () -> readWrite.executeWithoutResult(status ->
+                        readOnly.update("insert into replication_heartbeat (id, beat_at) values (1, now())")));
+        assertEquals("25006", sqlState(refused));
+
+        assertEquals(before, counts());
+        assertEquals(0, jdbc.queryForObject(
+                "select count(*) from information_schema.tables where table_name = 'query_profile_probe'", Integer.class));
+    }
+
+    /** AC-4: the query API answers on the query instance exactly as on the default profile. */
+    @Test
+    void queryApiMatchesDefaultProfile() throws Exception {
+        String root = createLiveOrder();
+        String child = createLiveOrder(root, "ACC-PRJ");
+        assertEquals(201, postFill(root + "-F1", root, "40", null));
+        awaitUntil(() -> executionCount(root) == 1, root + " filled");
+
+        for (String path : List.of(
+                "/api/query/search",
+                "/api/query/search?rootOrderId=" + root,
+                "/api/query/executions?orderId=" + root,
+                "/api/query/executions/search",
+                "/api/query/orders/" + root + "/events",
+                "/api/query/orders/" + root + "/commands",
+                "/api/query/orders/" + root,
+                "/api/query/orders/" + child,
+                "/api/query/orders/" + root + "/tree")) {
+            MvcResult primary = mockMvc().perform(get(path)).andReturn();
+            MvcResult replica = queryMvc().perform(get(path)).andReturn();
+            assertEquals(200, primary.getResponse().getStatus(), path);
+            assertEquals(200, replica.getResponse().getStatus(), () -> path + ": " + body(replica));
+            assertEquals(json(primary), json(replica), path);
+        }
+        assertEquals(2, json(queryMvc().perform(get("/api/query/orders/" + root + "/tree")).andReturn()).size());
+
+        for (String unknown : List.of("/api/query/orders/NOPE", "/api/query/orders/NOPE/tree")) {
+            assertEquals(404, mockMvc().perform(get(unknown)).andReturn().getResponse().getStatus(), unknown);
+            assertEquals(404, queryMvc().perform(get(unknown)).andReturn().getResponse().getStatus(), unknown);
+        }
+    }
+
+    /** AC-9: the replication component exists in the query profile only. */
+    @Test
+    void defaultProfileHasNoReplicationComponent() throws Exception {
+        assertEquals(404, mockMvc().perform(get("/actuator/health/replica")).andReturn().getResponse().getStatus());
+        assertEquals(404, mockMvc().perform(get("/actuator/health/replication")).andReturn().getResponse().getStatus());
+        assertFalse(webApplicationContext.containsBean("replication"));
+        assertTrue(query.containsBean("replication"));
+    }
+
+    private MockMvc queryMvc() {
+        return MockMvcBuilders.webAppContextSetup((WebApplicationContext) query).build();
+    }
+
+    private Map<String, Integer> counts() {
+        return Map.of(
+                "orders", jdbc.queryForObject("select count(*) from orders", Integer.class),
+                "order_events", jdbc.queryForObject("select count(*) from order_events", Integer.class),
+                "command_log", jdbc.queryForObject("select count(*) from command_log", Integer.class),
+                "replication_heartbeat", jdbc.queryForObject("select count(*) from replication_heartbeat", Integer.class));
+    }
+
+    private static long beansOfClassName(String className) {
+        return java.util.Arrays.stream(query.getBeanDefinitionNames())
+                .map(query.getBeanFactory()::getType)
+                .filter(type -> type != null && type.getName().equals(className))
+                .count();
+    }
+
+    private static String sqlState(Throwable failure) {
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (cause instanceof SQLException sql && sql.getSQLState() != null) {
+                return sql.getSQLState();
+            }
+        }
+        return null;
+    }
+
+    private static String body(MvcResult result) {
+        try {
+            return result.getResponse().getContentAsString();
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static JsonNode json(MvcResult result) {
+        return new ObjectMapper().readTree(body(result));
+    }
+}

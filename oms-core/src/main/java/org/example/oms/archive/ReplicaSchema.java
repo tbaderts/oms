@@ -39,6 +39,8 @@ public class ReplicaSchema implements ApplicationRunner {
     private static final Pattern IDENTIFIER = Pattern.compile("[a-z_][a-z0-9_]{0,62}");
 
     private final ReplicaDatabase replica;
+    /** Set once the replica is migrated and subscribed in this run; the heartbeat waits for it (SPEC-0021). */
+    private volatile boolean ready;
 
     public ReplicaSchema(ReplicaDatabase replica) {
         this.replica = replica;
@@ -50,6 +52,7 @@ public class ReplicaSchema implements ApplicationRunner {
         try {
             migrate(p);
             subscribe(p);
+            ready = true;
             log.info("[replica] subscription {} active", p.subscription());
         } catch (Exception e) {
             log.warn("[replica] not ready, archiving will refuse until it is: {}", e.toString());
@@ -78,6 +81,7 @@ public class ReplicaSchema implements ApplicationRunner {
                 exists.setString(1, p.subscription());
                 try (ResultSet rs = exists.executeQuery()) {
                     if (rs.next()) {
+                        refresh(connection, p.subscription());
                         return;
                     }
                 }
@@ -88,5 +92,25 @@ public class ReplicaSchema implements ApplicationRunner {
                         + " PUBLICATION oms_history WITH (copy_data = true)");
             }
         }
+    }
+
+    /**
+     * Subscribes an existing subscription to tables added to the publication since it was created
+     * (SPEC-0021: {@code replication_heartbeat}; any later one too), copying their rows. A
+     * subscription never picks up new tables by itself. Cheap when nothing is new.
+     */
+    private static void refresh(Connection connection, String subscription) throws SQLException {
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("ALTER SUBSCRIPTION " + subscription + " REFRESH PUBLICATION WITH (copy_data = true)");
+        }
+    }
+
+    /**
+     * Whether this run migrated the replica and created or refreshed its subscription. Until then the
+     * replica may lack a newly published table, and a change to it would stall its apply worker for
+     * every table, so ReplicationHeartbeat waits for this (SPEC-0021).
+     */
+    public boolean ready() {
+        return ready;
     }
 }

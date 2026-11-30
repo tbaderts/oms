@@ -128,6 +128,25 @@ avgPx = (previous_cumQty × previous_avgPx + lastQty × lastPx) / cumQty
 
 ---
 
+## Bust, Whack and Correction (SPEC-0030)
+
+`ExecutionLifecycleCommandProcessor` takes an execution off its order again: `ExecutionBustCmd` (the
+venue broke the trade), `ExecutionWhackCmd` (an operator cancelled it) and `ExecutionCorrectCmd` (a
+correcting execution replaces it). It locks the tree's root, then runs:
+
+| Order | Task | Does |
+|---|---|---|
+| 75 | `DeduplicateCommandTask` | Refuses a command id the order already applied |
+| 80 | `CheckExpectedVersionTask` | The optional expected version |
+| 100 | `ValidateExecutionLifecycleTask` | The execution exists and is APPLIED; a correction's values, its `execId`, and no overfill of the order or its client |
+| 200 | `ApplyExecutionLifecycleTask` | `cumQty`, `leavesQty` (nothing open on a finished order), `avgPx` from the applied executions, FILLED ↔ LIVE; saves the order |
+| 500 | `RecordExecutionLifecycleTask` | `OrderEventAppender.recordExecutionLifecycle`: the `EXEC_*` event, the status, the correcting execution, the record on `oms_executions` |
+| 700 | `ProjectTask` | The projection row and the `OrderExecution` (ExecType H or G, `execRefId`) |
+| 1000 | `RippleToParentTask` | The client order: `CHILD_EXEC_BUST` / `CHILD_EXEC_CORRECT` |
+
+A refusal is a result, rolled back, with its reason. See
+`oms-knowledge-base/capabilities/execution-processing.md`.
+
 ## Usage Example
 
 ```java

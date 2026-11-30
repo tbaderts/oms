@@ -41,3 +41,9 @@ databaseChangeLog:
       file: db/changelog/020-outbox-dead-letter.yaml
   - include:
       file: db/changelog/021-outbox-correlation-id.yaml
+  - include:
+      file: db/changelog/022-replication-heartbeat.yaml
+  - include:
+      file: db/changelog/023-order-trees.yaml
+  - include:
+      file: db/changelog/024-pending-replace.yaml

@@ -1,0 +1,34 @@
+databaseChangeLog:
+  # ---------------------------------------------------------------------------
+  # SPEC-0023: replace. An order in cancelState PMOD carries the values its
+  # pending replace asks for, until the venue confirms (they become the order's)
+  # or refuses (they are dropped). Nullable, no backfill: nothing is pending.
+  #
+  # No context: the replica is migrated with this changelog too (SPEC-0052).
+  # ---------------------------------------------------------------------------
+  - changeSet:
+      id: 024-tag-before-pending-replace
+      author: oms
+      changes:
+        - tagDatabase:
+            tag: before-024-pending-replace
+  - changeSet:
+      id: 024-orders-pending-replace
+      author: oms
+      changes:
+        - addColumn:
+            tableName: orders
+            columns:
+              - column:
+                  name: pending_order_qty
+                  type: NUMERIC(18,8)
+              - column:
+                  name: pending_price
+                  type: NUMERIC(18,8)
+      rollback:
+        - dropColumn:
+            tableName: orders
+            columnName: pending_price
+        - dropColumn:
+            tableName: orders
+            columnName: pending_order_qty

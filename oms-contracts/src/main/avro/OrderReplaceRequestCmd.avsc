@@ -1,0 +1,30 @@
+{
+  "namespace": "org.example.common.model.msg",
+  "type": "record",
+  "name": "OrderReplaceRequestCmd",
+  "doc": "Asks for a working order's quantity and/or price to change (FIX OrderCancelReplaceRequest 35=G). A market order goes PMOD with pending values; a client order changes at once when no venue is involved, or fans the price out to its open market orders (SPEC-0023).",
+  "fields": [
+    {
+      "name": "header",
+      "type": "org.example.common.model.msg.CommandHeader",
+      "doc": "Identity, causality and origin of this command."
+    },
+    {
+      "name": "orderId",
+      "type": "string",
+      "doc": "The order to replace."
+    },
+    {
+      "name": "orderQty",
+      "type": ["null", {"type": "bytes", "logicalType": "decimal", "precision": 18, "scale": 8}],
+      "doc": "The new order quantity, if it changes.",
+      "default": null
+    },
+    {
+      "name": "price",
+      "type": ["null", {"type": "bytes", "logicalType": "decimal", "precision": 18, "scale": 8}],
+      "doc": "The new limit price, if it changes.",
+      "default": null
+    }
+  ]
+}

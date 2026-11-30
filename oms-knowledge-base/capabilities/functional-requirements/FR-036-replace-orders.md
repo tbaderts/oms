@@ -5,18 +5,28 @@ title: "Replace (amend) orders"
 description: "A client can change the quantity or price of a working order; the change is confirmed or refused by the market."
 tags: [functional, order-replace]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-11-30T12:00:00Z"
 id: "FR-036"
 priority: "should"
-implementation: "not-implemented"
+implementation: "partial"
 capability: "/capabilities/order-replace.md"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
   - resource: "/domain/concepts/order-replace.md"
   - resource: "repo:oms-contracts/src/main/avro/CancelState.avsc"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/service/lifecycle/LifecycleAction.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/service/lifecycle/tasks/ApplyLifecycleActionTask.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/service/tree/PendingRequestResolver.java"
+  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/MarketOrderReplaceIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/ClientReplaceIntegrationTest.java"
 ---
 # Replace (amend) orders
 
-Specified in [Replace, Cancel and Reject Operations](../../domain/concepts/order-replace.md). No replace command exists in the contracts; `CancelState.PMOD` is reserved for it.
+`OrderReplaceRequestCmd` changes a working order's `orderQty`, `price` or both (SPEC-0023). A market
+order goes PMOD with the pending values until the venue confirms (`OrderReplaceCmd`) or refuses
+(`OrderCancelRejectCmd`). A client order's quantity changes at once; its price is asked of its open
+market orders and applies only if every one accepts.
+
+**Partial:** other fields and the `clOrdId`/`origClOrdId` chain are not built.
 
 Capability: [order-replace](../order-replace.md).

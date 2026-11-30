@@ -1,0 +1,47 @@
+{
+  "namespace": "org.example.common.model.msg",
+  "type": "record",
+  "name": "OrderPlaceCmd",
+  "doc": "Places a market order (leg MKT) for part of a client order (leg CLI): a child with the client's side, instrument, account and session, sent to the venue. Refused when orderQty exceeds the client's unplaced quantity (orderQty - placeQty), is not positive, or the target is not a LIVE client order (SPEC-0022).",
+  "fields": [
+    {
+      "name": "header",
+      "type": "org.example.common.model.msg.CommandHeader",
+      "doc": "Identity, causality and origin of this command."
+    },
+    {
+      "name": "orderId",
+      "type": "string",
+      "doc": "The client order (leg CLI) to place from."
+    },
+    {
+      "name": "orderQty",
+      "type": {"type": "bytes", "logicalType": "decimal", "precision": 18, "scale": 8},
+      "doc": "Quantity of the market order."
+    },
+    {
+      "name": "ordType",
+      "type": ["null", "org.example.common.model.msg.OrdType"],
+      "doc": "Order type of the market order; the client order's when absent.",
+      "default": null
+    },
+    {
+      "name": "price",
+      "type": ["null", {"type": "bytes", "logicalType": "decimal", "precision": 18, "scale": 8}],
+      "doc": "Limit price of the market order; the client order's when absent.",
+      "default": null
+    },
+    {
+      "name": "timeInForce",
+      "type": ["null", "org.example.common.model.msg.TimeInForce"],
+      "doc": "Time in force of the market order; the client order's when absent.",
+      "default": null
+    },
+    {
+      "name": "exDestination",
+      "type": ["null", "string"],
+      "doc": "Venue of the market order; the client order's when absent.",
+      "default": null
+    }
+  ]
+}

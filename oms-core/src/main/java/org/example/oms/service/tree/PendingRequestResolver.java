@@ -1,0 +1,107 @@
+package org.example.oms.service.tree;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.Optional;
+
+import org.example.common.model.CancelState;
+import org.example.common.model.Order;
+import org.example.common.model.State;
+import org.example.common.model.cmd.Command;
+import org.example.common.state.CancelStateMachineConfig;
+import org.example.common.state.CancelStateMachineConfig.Node;
+import org.example.common.state.OrderStateMachines;
+import org.example.common.state.StateMachine;
+import org.example.oms.model.Event;
+import org.example.oms.repository.OrderEventRepository;
+import org.example.oms.repository.OrderRepository;
+import org.example.oms.service.Cause;
+import org.example.oms.service.OrderEventAppender;
+import org.springframework.stereotype.Component;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+/**
+ * Resolves a client order's pending cancel or replace once none of its market orders still owes the
+ * venue's answer (SPEC-0023). Asked in the transaction of each answer that ripples up, under the tree's
+ * root lock, so the market orders it reads cannot change meanwhile and exactly one answer resolves:
+ *
+ * <ul>
+ *   <li><b>cancel (PCXL)</b>: no market order open and the client LIVE → CXL with nothing open (its fills
+ *       stay); a market order still open (its cancel was refused), or the client no longer LIVE →
+ *       cancelState REJ;
+ *   <li><b>replace (PMOD)</b>: a market order still working refused since the client asked → the client keeps its price,
+ *       cancelState REJ; otherwise its pending price becomes its price.
+ * </ul>
+ *
+ * The resolution is the client's second event for the command, recorded without its id
+ * ({@link OrderEventAppender#appendFollowUpEvent}).
+ */
+@Component
+@Slf4j
+@RequiredArgsConstructor
+public class PendingRequestResolver {
+
+    private static final StateMachine<Node> CANCEL_STATES = CancelStateMachineConfig.create();
+
+    private final OrderRepository orders;
+    private final OrderEventRepository events;
+    private final OrderEventAppender appender;
+    private final OrderStateMachines stateMachines;
+
+    /** The client order as resolved, or empty when nothing is pending or a market order still owes an answer. */
+    public Optional<Order> resolve(Order client, Command command, Cause cause) {
+        CancelState pending = client.getCancelState();
+        if (pending != CancelState.PCXL && pending != CancelState.PMOD) {
+            return Optional.empty();
+        }
+        if (orders.existsPendingChild(client.getOrderId(), pending)) {
+            return Optional.empty();
+        }
+
+        Order.OrderBuilder<?, ?> resolved = client.toBuilder().transactTime(Instant.now());
+        Event event;
+        if (pending == CancelState.PCXL) {
+            boolean cancellable = client.getState() == State.LIVE
+                    && !orders.existsOpenChild(client.getOrderId())
+                    && stateMachines.forOrder(client).isValidTransition(State.LIVE, State.CXL);
+            if (cancellable) {
+                resolved.state(State.CXL).cancelState(CancelState.CXL).leavesQty(BigDecimal.ZERO).rejectReason(null);
+                event = Event.CXL;
+            } else {
+                resolved.cancelState(CancelState.REJ).rejectReason(client.getState() == State.LIVE
+                        ? "Market orders still open: a cancel was refused or a bust reopened one"
+                        : "Nothing left to cancel");
+                event = Event.CXL_REJ;
+            }
+        } else {
+            Long requestId = events.findTopByOrderIdAndEventOrderByVersionDesc(client.getOrderId(), Event.REPLACE_REQUEST)
+                    .map(e -> e.getId())
+                    .orElse(0L);
+            // Only a market order still working that refused decides (D12): one filled in full has answered.
+            if (orders.existsOpenChildRefusedReplaceSince(client.getOrderId(), requestId)) {
+                resolved.pendingOrderQty(null).pendingPrice(null).cancelState(CancelState.REJ)
+                        .rejectReason("A market order refused the replace");
+                event = Event.REPLACE_REJ;
+            } else {
+                if (client.getPendingPrice() != null) {
+                    resolved.price(client.getPendingPrice());
+                }
+                resolved.pendingOrderQty(null).pendingPrice(null).cancelState(null);
+                event = Event.REPLACE;
+            }
+        }
+
+        Order outcome = resolved.build();
+        if (!CANCEL_STATES.isValidTransition(Node.of(pending), Node.of(outcome.getCancelState()))) {
+            throw new IllegalStateException("cancel state " + pending + " -> " + outcome.getCancelState()
+                    + " is not allowed for client order " + client.getOrderId());
+        }
+        Order saved = orders.saveAndFlush(outcome);
+        long version = appender.appendFollowUpEvent(saved, event, command, cause);
+        log.info("Resolved the pending {} of client order {} as {} v{}, on {} v{}",
+                pending, client.getOrderId(), event, version, cause.orderId(), cause.version());
+        return Optional.of(saved);
+    }
+}

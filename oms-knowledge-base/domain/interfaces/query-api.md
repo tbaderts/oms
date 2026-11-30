@@ -2,20 +2,22 @@
 aliases: [interfaces/query-api]
 type: Interface
 title: "Query API"
-description: "The contract-first search endpoint for orders with dynamic filters, sorting and pagination."
+description: "The contract-first query API: order search, one order and its tree, event and command logs, executions, and admin views; served by oms-core and the read-only query service."
 tags: [api, query, search]
 status: draft
-updated: "2026-11-25T20:00:00Z"
-covers: ["openapi:/search", "openapi:/orders/{orderId}/commands", "openapi:/orders/{orderId}/events", "openapi:/executions", "openapi:/executions/search", "http:/api/query"]
+updated: "2026-11-30T12:00:00Z"
+covers: ["openapi:/search", "openapi:/orders/{orderId}", "openapi:/orders/{orderId}/tree", "openapi:/admin/outbox/summary", "openapi:/admin/outbox/messages", "openapi:/admin/outbox/messages/{id}", "openapi:/admin/dead-letters", "openapi:/admin/dead-letters/{topic}/records", "openapi:/orders/{orderId}/commands", "openapi:/orders/{orderId}/events", "openapi:/executions", "openapi:/executions/search", "http:/api/query"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
   - resource: "repo:oms-contracts/src/main/openapi/oms-query-api.yml"
   - resource: "repo:oms-core/src/main/java/org/example/oms/api/QueryController.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/api/OrderEventController.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/api/OrderQueryController.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/api/ExecutionViewController.java"
   - resource: "repo:oms-core/src/test/java/org/example/oms/integration/ExecutionViewQueryIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/example/oms/integration/OrderEventQueryIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/example/oms/integration/OrderCommandQueryIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/OrderTreeQueryIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/QueryProfileIntegrationTest.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/OrderQueryService.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/OrderSpecifications.java"
   - resource: "repo:oms-core/src/test/java/org/example/oms/integration/OrderSpecificationsIntegrationTest.java"
@@ -27,6 +29,14 @@ Defined in `oms-query-api.yml` as `/search`; implemented by `QueryController` (g
 `OrderSpecifications` (equality, `like`, ranges); invalid numeric filter values are ignored rather
 than failing the query. Results are paginated.
 
+Since 2.9.0 (SPEC-0022) each `OrderDto` also carries `avgPx`, the order's fill-weighted average price
+(a client order's over its market orders' fills), and `leg` and `placeQty` are filled in: `leg` CLI
+or MKT, `placeQty` on client orders. A root order now names itself as `rootOrderId`, so
+`/search?rootOrderId=R` returns R with its tree.
+
+Since 2.10.0 (SPEC-0023) each `OrderDto` also carries `pendingOrderQty` and `pendingPrice`: the values
+a pending replace asks for while cancelState is PMOD, null otherwise.
+
 Each `OrderDto` carries `eventVersion`: the order's latest event-log version, the same number its
 newest `oms_orders` message carries as `eventId` (absent when the order has no events).
 Read-your-writes (query API 2.5.0, SPEC-0050): a client that needs to see its own change waits until
@@ -37,10 +47,41 @@ SPEC-0027 it is the order row's own version, read with the order, so it always b
 on the page; `txNr` reports the same number (it was a separate counter, one lower, before). The
 trade blotter uses it to drop live events the snapshot already contains.
 
+## One order and its tree
+
+Since query API 2.8.0 (SPEC-0021), tag `Orders`, implemented by `OrderQueryController` →
+`OrderQueryService`:
+- `GET /api/query/orders/{orderId}` (`getOrder`): one order as `OrderDto`, with `eventVersion` as on
+  `/search`.
+- `GET /api/query/orders/{orderId}/tree` (`getOrderTree`): the order and every order whose
+  `rootOrderId` is it (children, grandchildren and deeper), as a flat `OrderDto` list. The root
+  comes first, then the others in creation order. The client rebuilds the hierarchy from
+  `parentOrderId`.
+  - An order without children gives a list holding only itself.
+  - A non-root order also gives only itself, since descendants carry the root's id.
+- **Unknown order.** Both answer 404 Problem+JSON (`urn:oms:error:not-found`).
+
+They replace the hidden, uncontracted `/api/orders/**` endpoints (`OrderController`), which no
+longer exist.
+
+## Served by oms-core and by the query service
+
+Every operation of this API, except the admin ones below, is also served by the read-only **query
+service** on 8093: oms-core in profile `query` against the archive replica (SPEC-0021, see
+[State Store](../../architecture/concepts/state-store.md#read-only-query-service)).
+- **The same answers.** It gives the same answers on the same data.
+- **Replication lag.** It sees the primary's changes after the replication lag, shown at
+  `/actuator/health/replica`.
+  - Read-your-writes works as above: wait until the order's `eventVersion` reaches the command's.
+- **Archived orders.** It also keeps orders archived from oms-core (SPEC-0052), which oms-core
+  answers with 404.
+- **Admin operations.** `/api/query/admin/**` reads the outbox and Kafka, so it is not served there
+  (404).
+
 ## Order command log
 
 `GET /api/query/orders/{orderId}/commands` (`getOrderCommands`, generated `OrdersApi`, implemented by
-`OrderEventController`, since query API 2.3.0, SPEC-0046) returns every command received for one
+`OrderQueryController`, since query API 2.3.0, SPEC-0046) returns every command received for one
 order and what became of it, oldest first (`receivedAt`, then the order they were logged).
 - **Shape.** Each `CommandLogEntryDto` carries `commandId`, `type`, `orderId`, `receivedAt`,
   `source` (`REST`, `KAFKA`, `SCHEDULER`), `principal`, `outcome` (`APPLIED`, `REFUSED`, `FAILED`),
@@ -53,14 +94,14 @@ See [Command Log](../model/command-log.md).
 ## Order event log
 
 `GET /api/query/orders/{orderId}/events` (`getOrderEvents`, generated `OrdersApi`, implemented by
-`OrderEventController`, SPEC-0035) returns every entry of one order's event log, oldest first. Each
+`OrderQueryController`, SPEC-0035) returns every entry of one order's event log, oldest first. Each
 `OrderEventDto` carries `orderId`, `version`, `event` (`OrderEventType`: `NEW_ORDER`, `ACK`,
-`PARTIAL_FILL`, `FILL`, `CXL`, `REJ`, `CXL_REQUEST`, `CXL_REJ`, since query API 2.1.0 `EXP`, `CLOSE`, and since 2.2.0 `EXEC_BUST`, `EXEC_CORRECT`, `EXEC_WHACK`), `commandId`, `resultingState`,
+`PARTIAL_FILL`, `FILL`, `CXL`, `REJ`, `CXL_REQUEST`, `CXL_REJ`, since query API 2.1.0 `EXP`, `CLOSE`, and since 2.2.0 `EXEC_BUST`, `EXEC_CORRECT`, `EXEC_WHACK`, since 2.9.0 `PLACE`, `CHILD_REJ`, `CHILD_CXL`, `CHILD_EXP`, and since 2.10.0 (SPEC-0023) `REPLACE_REQUEST`, `REPLACE`, `REPLACE_REJ`, `CHILD_CXL_REJ`, `CHILD_REPLACE`, `CHILD_REPLACE_REJ`, and since 2.11.0 (SPEC-0030) `CHILD_EXEC_BUST`, `CHILD_EXEC_CORRECT`), `commandId`, `resultingState`,
 `timeStamp`, `transaction` (the causing command as JSON, with its `type`) and `orderSnapshot` (the
 order after the change, as an `OrderDto`). Since 2.4.0 (SPEC-0049) each entry also carries
 `correlationId`, `causationId`, `principal`, `source` (`REST`, `KAFKA`, `SCHEDULER`) and `changes`
 (the fields the event changed, as `{"<field>": {"from": old, "to": new}}`, decimals exact), all null
-on events recorded before SPEC-0049; see [Order Event](../model/order-event.md). The database id is not exposed. An order id without
+on events recorded before SPEC-0049; see [Order Event](../model/order-event.md). Since 2.9.0 (SPEC-0022) each entry also carries `rootOrderId` (null before SPEC-0022, meaning the order itself) and, on a client order's event that a market order's event caused (`PLACE`, `CHILD_*`, its `PARTIAL_FILL`/`FILL`, or the resolution of its cancel or replace), and since SPEC-0023 on a market order's request that its client order's request caused, `causedByOrderId` and `causedByVersion`. The database id is not exposed. An order id without
 events gives `200 []`; whether the order exists is answered by `/search`. It replaces the former hidden,
 uncontracted event-log endpoint outside `/api/query`, which no longer exists. The developer cockpit's
 API Explorer follow-up reads it. Since 2.2.0 (SPEC-0044), the optional query parameter `execId`
@@ -103,7 +144,8 @@ the `executions` table, the way `/search` searches orders:
   over the fields above or `id`. Default `id,DESC`: the most recently stored fill first. A size
   outside 1–500 or a sort field an execution does not have gives 400 Problem+JSON.
 - **Response:** `PagedExecutionDto` = `content` (`ExecutionDto`: `id`, the fields above,
-  `transactTime`, `status`, `orderVersion`; no order fields) and `page` (`size`, `totalElements`,
+  `transactTime`, `status`, `orderVersion`, and since 2.11.0 `execRefId`: on a correcting execution,
+  the `execId` it replaces (SPEC-0030); no order fields) and `page` (`size`, `totalElements`,
   `totalPages`, `number`).
 
 It replaced the hidden, uncontracted `GET /api/executions`, which no longer exists. oms-ui's REST

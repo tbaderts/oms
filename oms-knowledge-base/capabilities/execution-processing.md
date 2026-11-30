@@ -1,12 +1,12 @@
 ---
 type: Capability
 title: "Execution Processing"
-description: "Applying venue fills to orders; busts, corrections and manual cancels are recorded in the event log but have no command handlers yet."
+description: "Applying venue fills to orders, and taking executions off again: busts, whacks and corrections (SPEC-0030)."
 tags: [executions, fills, quantities]
 status: draft
-updated: "2026-11-24T12:00:00Z"
-maturity: "partial"
-commands: ["ExecutionCreateCmd", "ExecutionBustCmd", "ExecutionWhackCmd"]
+updated: "2026-11-30T16:00:00Z"
+maturity: "implemented"
+commands: ["ExecutionCreateCmd", "ExecutionBustCmd", "ExecutionWhackCmd", "ExecutionCorrectCmd"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/execution/ExecutionCommandProcessor.java"
@@ -15,18 +15,20 @@ sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/execution/tasks/DetermineOrderStateTask.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/execution/tasks/UpdateOrderTask.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/execution/tasks/PersistExecutionTask.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/service/execution/ExecutionLifecycleCommandProcessor.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/service/execution/tasks/ApplyExecutionLifecycleTask.java"
 ---
 # Execution Processing
 
 ## Summary
 
-Fills reported by a venue update the order's quantities and state. The event log can already record busts,
-corrections and whacks of an execution (`EXEC_BUST`, `EXEC_CORRECT`, `EXEC_WHACK`, SPEC-0044), but
-`ExecutionBustCmd` and `ExecutionWhackCmd` have no handler yet (SPEC-0030).
+Fills reported by a venue update the order's quantities and state. A venue can break a trade (bust) or
+correct it, and an operator can cancel an execution by hand (whack): the execution no longer counts,
+and the order is recomputed from the executions still applied (SPEC-0030).
 
 ## Actors
 
-The market (today the [exchange simulator](exchange-simulation.md)); operators for busts and whacks (planned).
+The market (today the [exchange simulator](exchange-simulation.md)) for fills, busts and corrections; operators for whacks.
 
 ## Behaviour
 
@@ -62,10 +64,52 @@ records it as `REFUSED`. A fill with only a `securityId` is accepted against an 
 `oms_executions` with the instrument as the venue reported it. The exchange simulator sends the
 order's instrument on every fill.
 
+## Busts, whacks and corrections (SPEC-0030)
+
+`ExecutionLifecycleCommandProcessor` handles `ExecutionBustCmd`, `ExecutionWhackCmd` and
+`ExecutionCorrectCmd` over REST and Kafka. Its pipeline locks the tree's root, then runs:
+`DeduplicateCommandTask` → `CheckExpectedVersionTask` → `ValidateExecutionLifecycleTask` →
+`ApplyExecutionLifecycleTask` → `RecordExecutionLifecycleTask` → `ProjectTask` → `RippleToParentTask`.
+
+- **Naming the execution.** A command names the order (`orderId`) and the execution's `execId`
+  (`executionId`; `execRefId` on a correction), since an `execId` is unique per order only.
+- **Bust and whack.** The execution becomes BUSTED and stops counting. The order's `cumQty` falls by its
+  `lastQty`, `avgPx` is recomputed from the executions still applied (none: no `avgPx`), and
+  `leavesQty` = `orderQty` − `cumQty` while the order is LIVE or FILLED. A FILLED order with quantity
+  reopened goes back to LIVE. A finished order (CXL, EXP, REJ, CLOSED) keeps its state and nothing open.
+  The event is `EXEC_BUST` or `EXEC_WHACK`; the only difference is who sent it.
+- **Correction.** The execution becomes CORRECTED and a correcting execution, with its own `execId`, the
+  corrected `lastQty` and `lastPx`, ExecType G and `execRefId` = the original, is applied in its place.
+  A LIVE order with nothing left open becomes FILLED, a FILLED one with quantity reopened LIVE. The event
+  is `EXEC_CORRECT`, naming the original.
+- **Published** (keyed by the root, after the fill they reverse):
+  - a bust or whack: a record with ExecType H, `execId` and `execRefId` = the execution taken off, its
+    `lastQty` and `lastPx`, and the order's quantities after, on `oms_executions` and
+    `oms_order_executions`;
+  - a correction: the execution corrected (ExecType G, `execRefId` = itself) on `oms_executions`, and
+    the correcting execution (ExecType G, `execRefId` = the corrected one) on both topics;
+  - the rule for consumers: a record whose `execRefId` equals its own `execId` is an execution taken
+    off (H busted, G corrected); one naming another execution is the correcting one, which counts;
+  - the order on `oms_orders`.
+- **Refused, nothing written:** no `orderId`, an unknown order or execution, an execution no longer
+  APPLIED (a second bust, a bust of a corrected execution: bust the correcting one instead), a
+  correction with a non-positive `lastQty` or `lastPx`, an `execId` already on the order, or one that
+  would take `cumQty` above `orderQty` or overfill the client order. REST answers a 400 problem detail
+  (`urn:oms:error:execution-refused`, the reason in `detail`), Kafka acknowledges, and the command log
+  records REFUSED. A REST body missing a required field (such as `orderId`) is rejected by validation
+  before dispatch, as for every command (`urn:oms:error:validation-failed`, not logged). A repeated
+  command id is a duplicate (409).
+- **Order trees.** On a market order the change ripples to the client order in the same transaction:
+  `cumQty`, `avgPx` over the tree's applied executions, the state both ways, and `placeQty` when the
+  market order is finished and does not reopen the quantity. The client records `CHILD_EXEC_BUST` or
+  `CHILD_EXEC_CORRECT` ([Order Capture](order-capture.md#client-orders-and-market-orders)).
+- **No approval step.** Commands apply when they arrive; desk approval and auto-bust thresholds are not
+  built.
+
 ## Use cases
 
 - [UC-005 Report a fill](use-cases/UC-005-report-fill.md)
-- [UC-006 Correct an execution (planned)](use-cases/UC-006-correct-execution.md)
+- [UC-006 Correct an execution](use-cases/UC-006-correct-execution.md)
 
 ## Requirements
 
@@ -88,11 +132,9 @@ order's instrument on every fill.
 
 ## Known gaps
 
-- `ExecutionBustCmd` and `ExecutionWhackCmd` have schemas but no handler (FR-015, FR-016).
 - The over-fill guard (a fill that would make `cumQty` exceed `orderQty` is refused) has no dedicated test.
-- The average price is computed per fill (`Execution.avgPx`, SPEC-0041) but not kept on the order:
-  `Order`, `OrderDto` and the orders blotter have no `avgPx`. Fills stored before SPEC-0041 have none.
-- Execution Reporting describes trade corrections and order-tree propagation that are not built.
+- Fills stored before SPEC-0041 have no `avgPx` of their own.
+- Execution Reporting describes desk approval of busts and whacks, which is not built.
 - No SLA ingress time is taken for an `ExecutionCreateCmd` received over REST. Its command is
   recorded in the fill's event, as over Kafka (SPEC-0018).
 - Differences from [Order Lifecycle](../domain/concepts/order-lifecycle.md), which reads as current behaviour:

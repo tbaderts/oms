@@ -50,18 +50,20 @@ const commandSchemas = avroSchemas.filter((s) => s.type === 'record' && s.name.e
 /**
  * Commands dispatched by oms-core. REST (CommandController), Kafka (CommandListener) and the
  * scheduler all go through CommandDispatcher (SPEC-0046): its own instanceof routes plus every
- * command OrderLifecycleCommandProcessor#supports accepts. Anything else is refused as unsupported.
+ * command OrderLifecycleCommandProcessor#supports and ExecutionLifecycleCommandProcessor#supports
+ * (SPEC-0030) accept. Anything else is refused as unsupported.
  */
 const instanceOfCmds = (file) => [...read(join(CORE, file)).matchAll(/instanceof\s+(\w+Cmd)\b/g)].map((m) => m[1]);
 const dispatched = new Set([
   ...instanceOfCmds('java/org/example/oms/service/command/CommandDispatcher.java'),
   ...instanceOfCmds('java/org/example/oms/service/lifecycle/OrderLifecycleCommandProcessor.java'),
+  ...instanceOfCmds('java/org/example/oms/service/execution/ExecutionLifecycleCommandProcessor.java'),
 ]);
 
 /** Interface items: OpenAPI paths, controller base paths, Avro schemas, Kafka topics of oms-core. */
 function expectedInterfaceItems() {
   const items = [];
-  for (const f of readdirSync(OPENAPI).filter((f) => /^oms-(cmd|query)-api\.ya?ml$/.test(f))) {
+  for (const f of readdirSync(OPENAPI).filter((f) => /^oms-(cmd|query|marketdata)-api\.ya?ml$/.test(f))) {
     for (const path of Object.keys(yaml.load(read(join(OPENAPI, f))).paths || {})) items.push(`openapi:${path}`);
   }
   // every @RestController / @Controller anywhere in oms-core; its class-level @RequestMapping is the item
@@ -105,9 +107,10 @@ function entities(dir = join(CORE, 'java')) {
 test('extractors find known members', () => {
   assert.ok(commandSchemas.includes('OrderCreateCmd') && !commandSchemas.includes('Cmd'), 'command schemas');
   assert.ok(['OrderCreateCmd', 'ExecutionCreateCmd', 'OrderCancelCmd', 'OrderAcceptCmd'].every((c) => dispatched.has(c)), 'dispatched commands');
-  assert.ok(!dispatched.has('ExecutionBustCmd') && !dispatched.has('QuoteCreateCmd'), 'commands without a handler are not dispatched');
+  assert.ok(dispatched.has('ExecutionBustCmd') && dispatched.has('ExecutionCorrectCmd'), 'execution lifecycle commands (SPEC-0030)');
+  assert.ok(!dispatched.has('QuoteCreateCmd'), 'commands without a handler are not dispatched');
   const items = expectedInterfaceItems();
-  for (const known of ['openapi:/execute', 'openapi:/search', 'http:/api/orders', 'http:/api/command', 'avro:OrderCreateCmd', 'kafka:commands']) {
+  for (const known of ['openapi:/execute', 'openapi:/search', 'openapi:/orders/{orderId}/tree', 'http:/api/command', 'avro:OrderCreateCmd', 'kafka:commands']) {
     assert.ok(items.includes(known), `interface items lack ${known}`);
   }
   assert.ok(entities().includes('Order') && entities().includes('OutboxMessage'), 'entities');

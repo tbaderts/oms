@@ -141,12 +141,20 @@ public class AvroPayloadCodecTest {
         return new Schema.Parser().parse(tree.toString());
     }
 
-    /** The record's values encoded with the given (older) writer schema. */
+    /**
+     * The record's values encoded with the given (older) writer schema. Values are copied by field name,
+     * so the older schema may lack any field, not only the last (SPEC-0030 appended execRefId after
+     * tradeDate).
+     */
     public static byte[] encodeWith(Schema writer, org.apache.avro.specific.SpecificRecord record) throws java.io.IOException {
+        org.apache.avro.generic.GenericData.Record older = new org.apache.avro.generic.GenericData.Record(writer);
+        for (Schema.Field field : writer.getFields()) {
+            older.put(field.name(), ((org.apache.avro.generic.GenericRecord) record).get(field.name()));
+        }
         java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
         org.apache.avro.io.BinaryEncoder encoder = org.apache.avro.io.EncoderFactory.get().binaryEncoder(out, null);
-        new org.apache.avro.specific.SpecificDatumWriter<Object>(writer, org.apache.avro.specific.SpecificData.getForClass(record.getClass()))
-                .write(record, encoder);
+        new org.apache.avro.generic.GenericDatumWriter<Object>(writer, org.apache.avro.specific.SpecificData.getForClass(record.getClass()))
+                .write(older, encoder);
         encoder.flush();
         return out.toByteArray();
     }

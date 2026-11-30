@@ -84,6 +84,12 @@ public class ValidateExecutionTask implements Task<OrderTaskContext> {
             return TaskResult.failed(getName(), instrumentProblem);
         }
 
+        // A client order is never at a venue: its fills happen on its market orders (SPEC-0022).
+        if (context.getOrder().getLeg() == org.example.common.model.Leg.CLI) {
+            return TaskResult.failed(getName(), String.format(
+                    "fills apply to market orders; %s is a client order", context.getOrder().getOrderId()));
+        }
+
         // Validate order state - must be executable
         State orderState = context.getOrder().getState();
         if (orderState != State.LIVE) {

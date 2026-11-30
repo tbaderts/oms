@@ -6,7 +6,7 @@ description: "Booking adapter that turns OMS event streams into calls to the syn
 tags: [booking, post-trade, integration]
 status: draft
 version: "0.1"
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-11-30T12:00:00Z"
 ---
 # Booking Integration — Draft Specification
 
@@ -149,8 +149,11 @@ topics**: the first fill of an order can reach a consumer of `oms_executions` be
 event that created it. A booking adapter avoids this by reading `oms_order_executions` only, and
 deduplicating on `(orderId, execId, orderVersion)`. Settlement date is still not published.
 
-Busts and corrections (`ExecutionBustCmd`, `ExecutionWhackCmd`) exist as command schemas, but
-there is no processor for them yet, so what they publish is not defined (Appendix A, F5).
+Busts, whacks and corrections are processed since SPEC-0030 (E5, F5 answered). A bust or whack
+publishes the execution taken off with ExecType `H` and `execRefId` = its `execId`; a correction
+publishes the correcting execution, with its own `execId`, ExecType `G` and `execRefId` = the
+original. Both go on `oms_executions` and `oms_order_executions` with the order's position after the
+change, after the fill they refer to on the same partition.
 
 ### 3.3 What Makes This Hard
 
@@ -796,7 +799,7 @@ Needed for Option B and the fallback, and useful for any other consumer. They ov
 | E2 | Order `version` (event version) on `OrderMessage.avsc` and `Execution.avsc` | oms-contracts | Idempotent intake and ordering (W5). **Done**: `OrderMessage.eventId` (SPEC-0018), `Execution.orderVersion` and `OrderExecution.orderVersion` (SPEC-0019) |
 | E3 | `tradeDate` on `Execution.avsc` | oms-contracts | Required for booking and reconciliation (= B1). **Done on `OrderExecution`** (SPEC-0019): the UTC date of `transactTime`, not yet the venue-local trade date |
 | E4 | `orderRole`, `orderCapacity`, and `lastCapacity` as an enum | oms-contracts | Booking legs and capacity (= O1–O3) |
-| E5 | Define what a bust and a correction publish: an `Execution` with `execType` `H` / `G` and a reference to the original `execId` | oms-contracts, oms-core | Cancel and replace bookings (§4.4) |
+| E5 | Define what a bust and a correction publish: an `Execution` with `execType` `H` / `G` and a reference to the original `execId` | oms-contracts, oms-core | Cancel and replace bookings (§4.4). **Done** (SPEC-0030): `execRefId` on `Execution` and `OrderExecution` |
 
 Option A would instead need `BookingRequest`, `BookingResultCmd`, operator commands and booking
 query views in oms-contracts (§7.3).
@@ -847,7 +850,7 @@ query views in oms-contracts (§7.3).
 | F2 | Can we look up an order or trade by our reference? | §5.3, W7 |
 | F3 | SOAP or REST; synchronous answer or later status callback/polling? | Activity design, §6.3 |
 | F4 | Does an order replace or a terminal state have to be sent downstream? | W8 |
-| F5 | What do busts and corrections publish today? (no processor exists for `ExecutionBustCmd` / `ExecutionWhackCmd`) | §4.4, E5 |
+| F5 | What do busts and corrections publish? **Answered** (SPEC-0030): ExecType H or G with `execRefId`, see §3.2 | §4.4, E5 |
 | F6 | Is the booking unit one execution, or an aggregate per order and trade date? | D5 |
 | F7 | Does the downstream system also handle account allocation, or does it receive allocations from elsewhere? | §2.3, D6 |
 | F8 | Rate limits, maintenance windows, cut-off times per trade date | §6.3, alerts |

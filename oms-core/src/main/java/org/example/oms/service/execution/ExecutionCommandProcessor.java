@@ -7,7 +7,7 @@ import org.example.common.orchestration.TaskOrchestrator;
 import org.example.common.orchestration.TaskOrchestrator.PipelineResult;
 import org.example.common.orchestration.TaskPipeline;
 import org.example.oms.model.OrderTaskContext;
-import org.example.oms.repository.OrderRepository;
+import org.example.oms.service.tree.TreeLock;
 import org.example.oms.service.PipelineResults;
 import org.example.oms.service.execution.tasks.CalculateOrderQuantitiesTask;
 import org.example.oms.service.execution.tasks.DetermineOrderStateTask;
@@ -24,7 +24,6 @@ import org.springframework.transaction.interceptor.TransactionAspectSupport;
 import io.micrometer.observation.annotation.Observed;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.example.oms.service.command.LoadedOrders;
 
 /**
  * Command processor for handling execution reports. Assembles and executes a task pipeline to
@@ -50,7 +49,7 @@ import org.example.oms.service.command.LoadedOrders;
 public class ExecutionCommandProcessor {
 
     private final TaskOrchestrator orchestrator;
-    private final OrderRepository orderRepository;
+    private final TreeLock treeLock;
     private final ValidateExecutionTask validateExecutionTask;
     private final DeduplicateCommandTask deduplicateCommandTask;
     private final org.example.oms.service.command.tasks.CheckExpectedVersionTask checkExpectedVersionTask;
@@ -60,6 +59,7 @@ public class ExecutionCommandProcessor {
     private final UpdateOrderTask updateOrderTask;
     private final PublishExecutionEventTask publishExecutionEventTask;
     private final ProjectTask projectTask;
+    private final org.example.oms.service.tree.RippleToParentTask rippleToParentTask;
 
     /**
      * Applies a fill.
@@ -79,8 +79,15 @@ public class ExecutionCommandProcessor {
                 execution.getLastQty(),
                 execution.getLastPx());
 
-        Order order = loadOrder(execution.getOrderId());
+        TreeLock.Locked locked = lockOrder(execution.getOrderId());
+        Order order = locked.member();
         OrderTaskContext context = createContext(order, execution);
+        // A detached copy: saving the change merges into the loaded instance, which would no longer show
+        // the order as it was.
+        context.put(TreeLock.ORIGINAL, order.toBuilder().build());
+        if (locked.root() != null) {
+            context.put(TreeLock.ROOT, locked.root());
+        }
         context.setCommand(command);
         TaskPipeline<OrderTaskContext> pipeline = buildPipeline();
         PipelineResult result = orchestrator.execute(pipeline, context);
@@ -108,19 +115,13 @@ public class ExecutionCommandProcessor {
      * Loads the order under its row lock, as the lifecycle pipeline does (SPEC-0048): a concurrent
      * fill or lifecycle command on the same order waits for this one to commit, then applies on top,
      * instead of losing the race for the next event version and failing. The version check stays as
-     * the safety net. Once order trees exist, the root order is locked first (SPEC-0022); today
-     * every order is its own root.
+     * the safety net. The tree's root is locked first (SPEC-0022), so a fill on a market order and any
+     * other command on its client order or a sibling run one after the other.
      */
-    private Order loadOrder(String orderId) {
-        Order order = orderRepository
-                .findLockedByOrderId(orderId)
-                .orElseThrow(
-                        () ->
-                                new IllegalArgumentException(
-                                        "Order not found for orderId: " + orderId));
-        // The order as loaded, for the event's record of what this fill changes (SPEC-0049).
-        LoadedOrders.remember(order);
-        return order;
+    private TreeLock.Locked lockOrder(String orderId) {
+        // TreeLock remembers both as loaded, for the event's record of what this fill changes (SPEC-0049).
+        return treeLock.lock(orderId)
+                .orElseThrow(() -> new IllegalArgumentException("Order not found for orderId: " + orderId));
     }
 
     private OrderTaskContext createContext(Order order, Execution execution) {
@@ -143,6 +144,7 @@ public class ExecutionCommandProcessor {
                 .addTask(updateOrderTask)
                 .addTask(publishExecutionEventTask)
                 .addTask(projectTask)
+                .addTask(rippleToParentTask)
                 .sortByOrder(true)
                 .stopOnFailure(true)
                 .build();

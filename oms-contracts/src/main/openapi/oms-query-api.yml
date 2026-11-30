@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Digital Assets OMS Query API
-  version: 2.7.0
+  version: 2.11.0
   description: |
     Query (read-only) API for searching Orders with dynamic filtering, pagination, and sorting.
     
@@ -41,6 +41,12 @@ info:
 
     Event log:
       - `/orders/{orderId}/events` returns every event-log entry of one order, oldest first.
+
+    Orders (SPEC-0021):
+      - `/orders/{orderId}` returns one order; `/orders/{orderId}/tree` returns a root order and
+        every order whose rootOrderId is it, as a flat list, root first.
+      - Every operation of this API is served both by oms-core and by the read-only query service
+        on the replica, which also keeps orders archived from oms-core.
 
     Operations (SPEC-0075, tag Admin, read-only):
       - `/admin/outbox/*` shows the messages waiting in the outbox and their state (pending, stuck,
@@ -97,6 +103,76 @@ paths:
           description: Bad request (invalid parameter format)
         '500':
           description: Internal server error
+  /orders/{orderId}:
+    get:
+      operationId: getOrder
+      summary: One order
+      description: |
+        The order with this business orderId, with its eventVersion (null before its first event).
+        404 (problem detail) when no order has this id: unknown, or archived on an instance that
+        reads the primary. The query service on the replica keeps archived orders.
+      tags:
+        - Orders
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Business order id (`orderId`, not the database id)
+      responses:
+        '200':
+          description: The order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderDto'
+        '404':
+          description: No order with this orderId (RFC 7807 problem detail, type urn:oms:error:not-found)
+          content:
+            application/problem+json:
+              schema:
+                type: object
+        '500':
+          description: Internal server error
+
+  /orders/{orderId}/tree:
+    get:
+      operationId: getOrderTree
+      summary: Order tree by root
+      description: |
+        The order with this orderId and every order whose rootOrderId is it (children,
+        grandchildren and deeper), as a flat list: the root first, then the others in creation
+        order. Rebuild the hierarchy from parentOrderId. An order without children gives a list
+        holding only itself. Pass the root's orderId: a non-root order returns only itself, since
+        descendants carry the root's id. 404 (problem detail) when no order has this id.
+      tags:
+        - Orders
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Business orderId of the root order
+      responses:
+        '200':
+          description: The tree, root first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OrderDto'
+        '404':
+          description: No order with this orderId (RFC 7807 problem detail, type urn:oms:error:not-found)
+          content:
+            application/problem+json:
+              schema:
+                type: object
+        '500':
+          description: Internal server error
+
   /orders/{orderId}/events:
     get:
       operationId: getOrderEvents
@@ -792,6 +868,10 @@ components:
           x-java-type: java.time.Instant
         status:
           $ref: '#/components/schemas/ExecutionStatus'
+        execRefId:
+          type: string
+          description: >-
+            FIX ExecRefID (tag 19): on a correcting execution, the execId it replaces (SPEC-0030).
         orderVersion:
           type: integer
           format: int64
@@ -854,7 +934,9 @@ components:
       type: string
       description: The kind of change an event-log entry records.
       enum: [NEW_ORDER, ACK, PARTIAL_FILL, FILL, CXL, REJ, CXL_REQUEST, CXL_REJ, EXP, CLOSE,
-             EXEC_BUST, EXEC_CORRECT, EXEC_WHACK]
+             EXEC_BUST, EXEC_CORRECT, EXEC_WHACK, PLACE, CHILD_REJ, CHILD_CXL, CHILD_EXP,
+             REPLACE_REQUEST, REPLACE, REPLACE_REJ, CHILD_CXL_REJ, CHILD_REPLACE, CHILD_REPLACE_REJ,
+             CHILD_EXEC_BUST, CHILD_EXEC_CORRECT]
     OrderEventDto:
       type: object
       description: One entry of an order's event log.
@@ -909,6 +991,24 @@ components:
             The fields this event changed, as {"<field>": {"from": <old>, "to": <new>}}, with
             field names and values as in orderSnapshot. A first event lists every field set at
             creation with from null. Null for events recorded before SPEC-0049.
+        rootOrderId:
+          type: string
+          description: >-
+            The root of the order's tree: the client order for a market order placed from it, the
+            order itself for a root. Null on events recorded before SPEC-0022, where it means the
+            order's own id.
+        causedByOrderId:
+          type: string
+          description: >-
+            On an event that another order's event in the tree caused, that order's orderId: on a
+            client order, the market order whose event caused it (PLACE, the CHILD_* events, a
+            PARTIAL_FILL or FILL, the resolution of a pending cancel or replace, or the record of a
+            bust or correction; SPEC-0022, SPEC-0023, SPEC-0030); on a market order, the client order whose cancel or replace request it
+            carries (CXL_REQUEST, REPLACE_REQUEST; SPEC-0023).
+        causedByVersion:
+          type: integer
+          format: int64
+          description: The version of that order's event. SPEC-0022, SPEC-0023.
     OrderDto:
       type: object
       description: Summary Order representation used in query responses.
@@ -972,6 +1072,25 @@ components:
         placeQty:
           type: number
           description: How much of the order quantity is placed in the market. At most 10 integer digits and 8 decimal places
+          x-field-extra-annotation: "@jakarta.validation.constraints.Digits(integer = 10, fraction = 8)"
+        avgPx:
+          type: number
+          description: >-
+            Fill-weighted average price of the order's applied fills; for a client order, of its market
+            orders' fills (SPEC-0022). Null before the first fill. At most 10 integer digits and 8
+            decimal places
+          x-field-extra-annotation: "@jakarta.validation.constraints.Digits(integer = 10, fraction = 8)"
+        pendingOrderQty:
+          type: number
+          description: >-
+            The order quantity a pending replace asks for (cancelState PMOD); null otherwise
+            (SPEC-0023). At most 10 integer digits and 8 decimal places
+          x-field-extra-annotation: "@jakarta.validation.constraints.Digits(integer = 10, fraction = 8)"
+        pendingPrice:
+          type: number
+          description: >-
+            The price a pending replace asks for (cancelState PMOD); null otherwise (SPEC-0023). At most
+            10 integer digits and 8 decimal places
           x-field-extra-annotation: "@jakarta.validation.constraints.Digits(integer = 10, fraction = 8)"
         cumQty:
           type: number

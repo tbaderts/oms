@@ -6,7 +6,7 @@ description: "FIX exchange simulator that acknowledges, fills, rejects and cance
 tags: [component, exchange-simulator, fix, kafka, testing]
 status: stable
 version: "1.0"
-updated: "2026-11-26T15:00:00Z"
+updated: "2026-11-30T12:00:00Z"
 component: "exchange-simulator"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-25T12:00:00Z" }
 sources:
@@ -35,6 +35,12 @@ It is a separate, independently deployable service. It talks to oms-core only th
 shared contracts in `oms-contracts`, exactly as a real venue adapter would. To test against a real
 venue, switch it off.
 
+**Market orders only (SPEC-0022).** The simulator works an order only when its `OrderMessage` has
+`leg` MKT: a standalone market order, or a market order placed from a client order. A client order
+(`leg` CLI) stays in the OMS. Its messages, and those of a producer that sets no leg, are ignored
+before any bookkeeping: no ack, fill or cancel reject (`ExchangeEngine.handle`,
+`ExchangeEngineLegTest`).
+
 ## 2. Message Flow
 
 ```mermaid
@@ -57,6 +63,12 @@ sequenceDiagram
     else unknown order or nothing open
         SIM->>K: OrderCancelRejectCmd                 [OrderCancelReject 35=9]
     end
+    OMS->>K: OrderMessage(cancelState=PMOD, pending values) [OrderCancelReplaceRequest 35=G]
+    alt open, pending orderQty ≥ filled
+        SIM->>K: OrderReplaceCmd                      [ExecType=5]
+    else unknown order, nothing open, or below filled
+        SIM->>K: OrderCancelRejectCmd                 [OrderCancelReject 35=9]
+    end
 ```
 
 | FIX message from the venue | Command sent to oms-core |
@@ -65,7 +77,8 @@ sequenceDiagram
 | ExecutionReport ExecType=F (Trade) | `ExecutionCreateCmd`, execType `F`, execId `<orderId>-F<n>` |
 | ExecutionReport ExecType=8 (Rejected) | `OrderRejectCmd`; its `text` reason lands in the order's `rejectReason` |
 | ExecutionReport ExecType=4 (Canceled) | `OrderCancelCmd` |
-| OrderCancelReject (35=9) | `OrderCancelRejectCmd`; its `text` reason lands in the order's `rejectReason` |
+| ExecutionReport ExecType=5 (Replaced) | `OrderReplaceCmd` (SPEC-0023) |
+| OrderCancelReject (35=9) | `OrderCancelRejectCmd`; its `text` reason lands in the order's `rejectReason`. On an order in PMOD it refuses the replace |
 
 All commands are keyed by orderId, so one order's commands share a partition and oms-core applies
 them in the order sent: the ack is always processed before the fills.
@@ -73,14 +86,15 @@ them in the order sent: the ack is always processed before the fills.
 ## 3. Triggers
 
 The simulator sees every update the OMS publishes, including the OMS's own echoes of the
-simulator's answers. It reacts to exactly two triggers:
+simulator's answers. It reacts to exactly three triggers:
 
 1. **New order:** the first message for an orderId with `state = UNACK`.
-2. **Cancel request:** a change of `cancelState` into `PCXL` compared with the last message seen for
-   that order.
+. **Replace request** (SPEC-0023): a change of `cancelState` into `PMOD` compared with the last
+   message seen for that order, with `pendingOrderQty` and `pendingPrice`.
 
-Every reject, cancel and cancel reject also carries a `commandId` derived from the OMS event it
-answers: `<orderId>-REJ-<eventId>`, `<orderId>-CXL-<eventId>` or `<orderId>-CXLREJ-<eventId>`.
+Every reject, cancel, replace and cancel reject also carries a `commandId` derived from the OMS event
+it answers: `<orderId>-REJ-<eventId>`, `<orderId>-CXL-<eventId>`, `<orderId>-REPL-<eventId>` or
+`<orderId>-CXLREJ-<eventId>`.
 If Kafka replays a cancel request after its reject has been applied, the state precondition
 holds again, but the answer carries an id oms-core has already applied, so it is refused.
 This survives simulator restarts, because the id comes from the OMS event, not from a counter.
@@ -123,6 +137,13 @@ Alpha Vantage directly, through its own client and cache, on the same key as oms
 A cancel request for an order with open quantity cancels it. If a fill sequence is still running,
 the remaining slices are dropped. A cancel request for a filled, cancelled, rejected or unknown
 order is refused (`Too late to cancel` / `Unknown order`).
+
+A replace request (SPEC-0023) for an open order whose pending quantity, if any, is at least what it
+has filled is confirmed: the open quantity becomes the pending quantity less the filled, and slices
+already scheduled never fill beyond it. A price change affects only later evaluations. A replace
+request for an order with nothing open, a pending quantity below its filled quantity, or an unknown
+order is refused (`Too late to replace` / `Unknown order`). A market order placed from a client order
+receives its client's price change this way.
 
 ## 5. Configuration
 
@@ -178,7 +199,7 @@ price service only (SPEC-0079).
 
 - Counters at `http://localhost:8094/actuator/prometheus`: `simulator_orders_received_total`,
   `simulator_acks_total`, `simulator_executions_total`, `simulator_rejects_total`,
-  `simulator_cancels_total`, `simulator_cancel_rejects_total`.
+  `simulator_cancels_total`, `simulator_cancel_rejects_total`, `simulator_replaces_total` (SPEC-0023).
 - `simulator_reference_price_lookups_total{source, outcome}` (SPEC-0073), one per reference price
   lookup. `source` says where the price came from: `CACHE`, `PRICE_SERVICE`, `STATIC`, or `NONE`
   (rejected as unknown). `outcome` is `FOUND` when the price service's price was used, otherwise why

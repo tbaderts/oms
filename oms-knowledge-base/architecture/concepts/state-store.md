@@ -5,7 +5,7 @@ title: "State Store"
 description: "How oms-core stores order state: the orders and executions tables, the append-only order_events log with snapshots, the command log, the transactional outbox and the projections, all written in one transaction."
 tags: [state-store, event-sourcing, persistence, outbox, cqrs]
 status: draft
-updated: "2026-11-17T12:00:00Z"
+updated: "2026-11-29T16:00:00Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/OrderEventAppender.java"
@@ -18,6 +18,11 @@ sources:
   - resource: "repo:oms-core/src/test/java/org/example/oms/service/OrderReplayServiceTest.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/model/OrderEventSchemaVersion.java"
   - resource: "repo:oms-core/src/test/java/org/example/oms/replay/StoredEventDecoder.java"
+  - resource: "repo:oms-core/src/main/resources/application-query.yml"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/config/QueryProfileGuard.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/health/ReplicationHealthIndicator.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/archive/ReplicationHeartbeat.java"
+  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/QueryServiceReplicaIntegrationTest.java"
 ---
 # State Store
 
@@ -51,7 +56,7 @@ can never disagree:
 ## Reading it back
 
 - **Queries** read `orders`, `executions`, `order_events`, `command_log` and the projection
-  tables directly. There is no separate read store
+  tables directly, on oms-core or on the read-only query service (below). There is no separate read store
   ([ADR-003](../decisions/ADR-003-shared-table-cqrs.md), [Query Engine](../../framework/query-engine.md)).
 - **Replay** is a lookup, not a fold: `OrderReplayService` returns the snapshot of any version and
   checks the log for gaps ([ADR-002](../decisions/ADR-002-event-sourcing.md),
@@ -98,10 +103,96 @@ row is read. Every row therefore records the schema version its JSON was written
   deletes, then deleted here. The replica holds the full history.
 - See [Retention and Archive](retention-and-archive.md).
 
+## Read-only query service
+
+Since SPEC-0021 the replica also serves reads: the **query service** is oms-core started with
+`SPRING_PROFILES_ACTIVE=query` against the replica (compose service `oms-query`, port 8093). It
+serves the whole [Query API](../../domain/interfaces/query-api.md) except the admin views, with the
+same code and answers as oms-core, and also the orders archived from the primary.
+
+**What the `query` profile switches off** (`application-query.yml`):
+- Kafka (`kafka.enabled=false`: no listener, relay, dead-letter publisher or topic provisioning);
+- Liquibase (the primary's oms-core migrates the replica, SPEC-0052);
+- every scheduled job (`SchedulingConfig` with `@EnableScheduling` is `@Profile("!query")`), and so
+  leadership: no advisory lock is ever taken;
+- the command API, `/api/query/admin/**` and the `projections` actuator endpoint (404);
+- end of day, partitions, retention, reconciliation and the replica connection (their flags).
+
+**Read-only sessions.** Hikari `read-only: true` and
+`connection-init-sql: SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY`. Any write, in or out of
+a transaction, fails with SQLSTATE 25006.
+- pgjdbc's `readOnly` alone covers only non-autocommit transactions.
+- **In production,** also give the query service a database role without write privileges. Compose
+  uses the replica's `postgres` user.
+
+**`QueryProfileGuard`.** It refuses to start a query instance whose settings contradict the profile:
+- `kafka.enabled`, `spring.liquibase.enabled`, `oms.replica.enabled` or `oms.end-of-day.enabled`
+  true;
+- `hikari.read-only` false;
+- `hikari.connection-init-sql` without `READ ONLY`.
+
+**Where settings can override the profile.**
+- **Environment variables.** A real one such as `KAFKA_ENABLED=true` binds `kafka.enabled` directly
+  and outranks `application-query.yml`. A compose `env_file` turns `oms-core/.env` into exactly
+  that, which is why the `oms-query` container has none.
+- **`oms-core/.env` as a file.** A host-native run imports it from the working directory as a
+  properties file. Its keys only fill the `${…}` placeholders of `application.yml`, so it doesn't
+  override the profile's literal `kafka.enabled: false`.
+  - **The catch: its `DB_URL` points at the primary.** Set `DB_URL`/`DB_USER`/`DB_PASSWORD` for the
+    replica as environment variables
+    ([Local Docker Stack](../../infrastructure/local-docker-stack.md#host-native-runs)).
+  - A query instance left on the primary still can't write, but its health is `DOWN`
+    (`no-subscription`).
+
+**Replication lag.**
+- **The heartbeat.** The primary writes one row in `replication_heartbeat` every
+  `oms.replica.heartbeat-interval-ms` (1 s). That is `ReplicationHeartbeat`, on every primary
+  instance with the replica on, without leadership.
+  - The table (changelog 022) is published with the history tables. `ReplicaSchema` runs
+    `REFRESH PUBLICATION` on start, so an existing subscription picks it up.
+  - **It beats only after `ReplicaSchema` has migrated and subscribed the replica** in that run. A
+    change to a published table the replica lacks would stall its apply worker for every table.
+  - Archiving ignores the table.
+- **The health component.** On the query service, `ReplicationHealthIndicator` (component
+  `replication`) reports `clock_timestamp() - beat_at` as `lagMillis`.
+  - It also reads its subscription (`oms.query.subscription`, default `oms_history`) from
+    `pg_stat_subscription`.
+  - The group `/actuator/health/replica` shows the details: the heartbeat, `maxLagMillis`, the
+    subscription, `subscriptionActive` (its apply worker runs) and a `reason`.
+  - **UP:**
+    - the heartbeat is within `oms.query.max-replication-lag` (`OMS_QUERY_MAX_REPLICATION_LAG`,
+      default 30 s);
+    - or, reason `primary-idle`: the heartbeat is older, but the apply worker runs, has applied all
+      it received and heard from the primary within `oms.query.stream-silence-limit` (2 minutes).
+      That is the case when only the primary's oms-core is stopped. Its database still streams,
+      and the replica is in sync.
+  - **DOWN:**
+    - `lag-exceeded`: a stale heartbeat otherwise, including a disabled or failing subscription;
+    - `no-heartbeat`;
+    - `no-subscription`: the database is not the replica;
+    - the exception's class, when the replica can't be read (logged at WARN at most once a minute).
+
+    Overall health is then 503, so a load balancer stops sending reads to it.
+- **The gauge.** `oms.query.replication.lag` shows the same figure in Grafana.
+- **Clock skew.** The lag compares the replica's clock with the primary's, so skew between the two
+  hosts adds to it or subtracts from it. A negative lag counts as in sync. Keep both hosts on NTP.
+- **Why not `pg_stat_subscription.latest_end_time`?** On an idle stack it only moves with walsender
+  keepalives, about every 30 s.
+
+**Consistency.** The query service is behind the primary by the lag. A client that needs its own
+change waits until the order's `eventVersion` there reaches the `eventVersion` of its command's
+result.
+
+**Schema.** The query service doesn't migrate, so it starts only once the primary's oms-core has
+migrated the replica. Until then Hibernate's `validate` fails at start-up, and compose restarts it
+(`restart: on-failure`).
+
 ## Not built
 
-- A query service on the replica (SPEC-0021, proposal). The replica and its read-only connection
-  exist (SPEC-0052).
+- **Routing reads to the query service.** oms-ui, the streaming service and the load tools read
+  from oms-core.
+- **Partition maintenance on the replica.** Its events after the migration stay in the default
+  partition (SPEC-0052).
 - Stores for quotes and quote requests: they exist as Avro schemas only
   ([Quotes](../../capabilities/quotes.md)).
 

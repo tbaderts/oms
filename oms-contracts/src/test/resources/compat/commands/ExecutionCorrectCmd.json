@@ -1,0 +1,113 @@
+{
+  "type" : "record",
+  "name" : "ExecutionCorrectCmd",
+  "namespace" : "org.example.common.model.msg",
+  "doc" : "The venue corrected an execution (FIX ExecType G): a correcting execution with its own execId replaces it. SPEC-0030.",
+  "fields" : [ {
+    "name" : "header",
+    "type" : {
+      "type" : "record",
+      "name" : "CommandHeader",
+      "doc" : "Shared by every command, as its first field. Replaces the type and version fields repeated per record; the record name is the type.",
+      "fields" : [ {
+        "name" : "commandId",
+        "type" : {
+          "type" : "string",
+          "avro.java.string" : "String"
+        },
+        "doc" : "Identity of this command, unique per order. The lifecycle commands are refused as duplicates when their id was already applied."
+      }, {
+        "name" : "correlationId",
+        "type" : [ "null", {
+          "type" : "string",
+          "avro.java.string" : "String"
+        } ],
+        "doc" : "The root order this command belongs to.",
+        "default" : null
+      }, {
+        "name" : "causationId",
+        "type" : [ "null", {
+          "type" : "string",
+          "avro.java.string" : "String"
+        } ],
+        "doc" : "The event that caused it, as orderId:eventId.",
+        "default" : null
+      }, {
+        "name" : "sentAt",
+        "type" : {
+          "type" : "long",
+          "logicalType" : "timestamp-micros"
+        },
+        "doc" : "When the producer sent it."
+      }, {
+        "name" : "producer",
+        "type" : {
+          "type" : "string",
+          "avro.java.string" : "String"
+        },
+        "doc" : "Service name, for diagnosis."
+      }, {
+        "name" : "version",
+        "type" : {
+          "type" : "string",
+          "avro.java.string" : "String"
+        },
+        "doc" : "Command API version.",
+        "default" : "1.0.0"
+      }, {
+        "name" : "expectedVersion",
+        "type" : [ "null", "long" ],
+        "doc" : "The order version the sender acted on (0 for a create); the command is refused if the order is at another version. Null: no check. SPEC-0050.",
+        "default" : null
+      } ]
+    },
+    "doc" : "Identity, causality and origin of this command."
+  }, {
+    "name" : "orderId",
+    "type" : {
+      "type" : "string",
+      "avro.java.string" : "String"
+    },
+    "doc" : "The order the corrected execution belongs to."
+  }, {
+    "name" : "execRefId",
+    "type" : {
+      "type" : "string",
+      "avro.java.string" : "String"
+    },
+    "doc" : "The execId of the execution corrected (FIX ExecRefID, 19)."
+  }, {
+    "name" : "execId",
+    "type" : {
+      "type" : "string",
+      "avro.java.string" : "String"
+    },
+    "doc" : "The correcting execution's own execId."
+  }, {
+    "name" : "lastQty",
+    "type" : {
+      "type" : "bytes",
+      "logicalType" : "decimal",
+      "precision" : 18,
+      "scale" : 8
+    },
+    "doc" : "The corrected quantity."
+  }, {
+    "name" : "lastPx",
+    "type" : {
+      "type" : "bytes",
+      "logicalType" : "decimal",
+      "precision" : 18,
+      "scale" : 8
+    },
+    "doc" : "The corrected price."
+  }, {
+    "name" : "transactTime",
+    "type" : [ "null", {
+      "type" : "long",
+      "logicalType" : "timestamp-millis"
+    } ],
+    "doc" : "Venue time of the correction; the OMS's time when absent.",
+    "default" : null
+  } ]
+}

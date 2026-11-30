@@ -1,18 +1,17 @@
 ---
 type: Capability
 title: "Order Query"
-description: "Reading orders, executions, event logs and entity metadata."
+description: "Reading orders, order trees, executions, event and command logs and entity metadata, from oms-core or the read-only query service on the replica."
 tags: [query, read-model, api]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-11-29T16:00:00Z"
 maturity: "implemented"
 commands: []
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/api/QueryController.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/api/OrderController.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/api/OrderQueryController.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/ExecutionQueryService.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/api/OrderEventController.java"
 ---
 # Order Query
 
@@ -28,6 +27,16 @@ Admin UI, streaming service (snapshot), MCP server, operators.
 
 Reads use the same `orders` and `executions` tables the commands write (shared-table CQRS,
 see [decision](../architecture/decisions/ADR-003-shared-table-cqrs.md)); the query side never mutates.
+
+**Kinds of read.** One order and an order tree by root (SPEC-0021), order search, and the event and
+command logs. Then fills: searched, or with their order.
+
+**The query service.** Since SPEC-0021 the same query API is also served by a **read-only query
+service**: oms-core in profile `query` on the archive replica, on port 8093.
+- It cannot write: its database sessions are read-only.
+- It reports replication lag in its health.
+- It keeps orders archived from the primary.
+- See [State Store](../architecture/concepts/state-store.md#read-only-query-service).
 
 ## Use cases
 
@@ -52,9 +61,10 @@ see [decision](../architecture/decisions/ADR-003-shared-table-cqrs.md)); the que
 
 ## Known gaps
 
-- `/api/orders` has no automated tests and is not in the OpenAPI contracts. Executions are searched through the contracted execution search since SPEC-0070, which retired `/api/executions`. The event log is contracted as `getOrderEvents` in the [Query API](../domain/interfaces/query-api.md) (SPEC-0035).
+- The metamodel endpoint (`/api/v1/metamodel`) is still hand-written and outside the contracts. Every order and execution read is contracted since SPEC-0021 removed `/api/orders` ([Query API](../domain/interfaces/query-api.md)).
+- oms-ui and the streaming service still read from oms-core, not from the read-only query service (SPEC-0021).
 - No separate read-optimised store exists; the State-Query Store specification evaluates options only.
 
 ## Verification
 
-`OrderSpecificationsIntegrationTest`, `ExecutionSearchIntegrationTest`, `ExecutionSpecificationsTest`, `OrderEventQueryIntegrationTest`, `MetamodelServiceTest`. Conventions: [Testing Patterns](../delivery/testing.md).
+`OrderSpecificationsIntegrationTest`, `ExecutionSearchIntegrationTest`, `ExecutionSpecificationsTest`, `OrderEventQueryIntegrationTest`, `OrderTreeQueryIntegrationTest`, `QueryProfileIntegrationTest`, `QueryServiceReplicaIntegrationTest`, `MetamodelServiceTest`. Conventions: [Testing Patterns](../delivery/testing.md).

@@ -164,6 +164,12 @@
       "type": ["null", {"type": "int", "logicalType": "date"}],
       "doc": "UTC calendar date of transactTime, or of the fill's processing time when it has none.",
       "default": null
+    },
+    {
+      "name": "execRefId",
+      "type": ["null", "string"],
+      "doc": "FIX ExecRefID (19): on a bust (ExecType H) or a correction (G), the execId it refers to (SPEC-0030).",
+      "default": null
     }
   ]
 }

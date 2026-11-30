@@ -24,7 +24,7 @@
 ## Project-specific conventions & patterns
 
 - OpenAPI-first: OpenAPI YAML under `oms-contracts/src/main/openapi/` is the source of truth. Service modules must not keep their own copies.
-- Two API families: Command APIs (commands/commands) and Query APIs (under `/api/query/*`). Examples: `OrderController.java`, `OrderQueryController.java`.
+- Two API families: Command APIs (commands/commands) and Query APIs (under `/api/query/*`). Examples: `CommandController.java`, `QueryController.java`, `OrderQueryController.java`.
 - DTO nullability: repo uses jackson-databind-nullable and OpenAPI generator nullables — be explicit about nullable filters. See `build.gradle` for `org.openapitools:jackson-databind-nullable`.
 - Error format: RFC7807 Problem+JSON is used in examples — follow that shape for error responses.
 - Logging & observability: use structured SLF4J logging, include correlation/order ids when present. Prometheus and Actuator are configured in modules.

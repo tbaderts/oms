@@ -42,11 +42,12 @@ public final class CancelStateMachineConfig {
     public static StateMachineConfig<Node> config() {
         return StateMachineConfig.builder(Node.class)
                 .addInitialState(Node.NONE)
-                .addTransitions(Node.NONE, Node.PCXL, Node.CXL)
+                .addTransitions(Node.NONE, Node.PCXL, Node.CXL, Node.PMOD)
                 .addTransitions(Node.PCXL, Node.REJ, Node.CXL)
-                .addTransition(Node.REJ, Node.PCXL)
+                .addTransitions(Node.REJ, Node.PCXL, Node.PMOD)
                 .addTransition(Node.CXL, Node.PCXL)
-                .addTransition(Node.PMOD, Node.PCXL)
+                // A replace (SPEC-0023): replaced by the venue (back to NONE), or refused (REJ).
+                .addTransitions(Node.PMOD, Node.PCXL, Node.REJ, Node.NONE)
                 .build();
     }
 

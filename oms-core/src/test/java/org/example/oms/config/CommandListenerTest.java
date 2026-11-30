@@ -71,6 +71,7 @@ class CommandListenerTest {
     @Spy private MeterRegistry meterRegistry = new SimpleMeterRegistry();
 
     @Mock private CommandLogWriter commandLogWriter;
+    @Mock private org.example.oms.service.execution.ExecutionLifecycleCommandProcessor executionLifecycleCommandProcessor;
 
     private CommandListener commandListener;
 
@@ -82,8 +83,8 @@ class CommandListenerTest {
                 commandHeaderMapper,
                 commandDecoder,
                 new CommandDispatcher(
-                        orderCreateCommandProcessor, executionCommandProcessor, orderLifecycleCommandProcessor,
-                        orderMapper, commandLogWriter, org.mockito.Mockito.mock(jakarta.persistence.EntityManager.class)),
+                        orderCreateCommandProcessor, executionCommandProcessor, orderLifecycleCommandProcessor, org.mockito.Mockito.mock(org.example.oms.service.place.OrderPlaceCommandProcessor.class),
+                        orderMapper, commandLogWriter, org.mockito.Mockito.mock(jakarta.persistence.EntityManager.class), executionLifecycleCommandProcessor),
                 meterRegistry);
     }
 
@@ -215,6 +216,55 @@ class CommandListenerTest {
     }
 
     // SPEC-0029
+    /** SPEC-0023: the venue's replace confirmation and a replace request arrive over Kafka. */
+    @Test
+    void replaceRequestAndReplace_areDelegatedWithTheirFieldsAndHeader() {
+        when(orderLifecycleCommandProcessor.process(any(), any()))
+                .thenReturn(OrderLifecycleResult.builder().success(true).orderId("ORD-9").build());
+
+        commandListener.handle(new org.example.common.model.msg.OrderReplaceRequestCmd(
+                header("C-REPLREQ"), "ORD-9", new java.math.BigDecimal("80"), new java.math.BigDecimal("172")), Instant.now());
+        commandListener.handle(new org.example.common.model.msg.OrderReplaceCmd(header("C-REPL"), "ORD-9", "Replaced"), Instant.now());
+
+        verify(orderLifecycleCommandProcessor).process(
+                argThat(cmd -> cmd instanceof org.example.common.model.cmd.OrderReplaceRequestCmd c
+                        && "ORD-9".equals(c.getOrderId())
+                        && new java.math.BigDecimal("80").compareTo(c.getOrderQty()) == 0
+                        && new java.math.BigDecimal("172").compareTo(c.getPrice()) == 0
+                        && hasHeader(c, "OrderReplaceRequestCmd", "C-REPLREQ")),
+                notNull());
+        verify(orderLifecycleCommandProcessor).process(
+                argThat(cmd -> cmd instanceof org.example.common.model.cmd.OrderReplaceCmd c
+                        && "ORD-9".equals(c.getOrderId()) && "Replaced".equals(c.getText())
+                        && hasHeader(c, "OrderReplaceCmd", "C-REPL")),
+                notNull());
+        assertEquals(1.0, consumed("OrderReplaceRequestCmd", "applied"));
+        assertEquals(1.0, consumed("OrderReplaceCmd", "applied"));
+    }
+
+    /** SPEC-0030: bust, whack and correction are mapped to the command API models with their header. */
+    @Test
+    void executionLifecycleCommands_areMappedWithTheirFieldsAndHeader() {
+        var processor = executionLifecycleCommandProcessor;
+        when(processor.process(any(), any())).thenReturn(
+                org.example.oms.service.execution.ExecutionLifecycleCommandProcessor.ExecutionLifecycleResult.builder()
+                        .success(true).orderId("ORD-7").execId("E1").build());
+        commandListener.handle(new org.example.common.model.msg.ExecutionBustCmd(header("C-BUST"), "E1", "ORD-7"), Instant.now());
+        commandListener.handle(new org.example.common.model.msg.ExecutionWhackCmd(header("C-WHACK"), "E2", "ORD-7"), Instant.now());
+        commandListener.handle(new org.example.common.model.msg.ExecutionCorrectCmd(header("C-CORR"), "ORD-7", "E3", "E3-C",
+                new java.math.BigDecimal("50"), new java.math.BigDecimal("171"), null), Instant.now());
+
+        verify(processor).process(argThat(cmd -> cmd instanceof org.example.common.model.cmd.ExecutionBustCmd c
+                && "ORD-7".equals(c.getOrderId()) && "E1".equals(c.getExecutionId()) && hasHeader(c, "ExecutionBustCmd", "C-BUST")), notNull());
+        verify(processor).process(argThat(cmd -> cmd instanceof org.example.common.model.cmd.ExecutionWhackCmd c
+                && "ORD-7".equals(c.getOrderId()) && "E2".equals(c.getExecutionId()) && hasHeader(c, "ExecutionWhackCmd", "C-WHACK")), notNull());
+        verify(processor).process(argThat(cmd -> cmd instanceof org.example.common.model.cmd.ExecutionCorrectCmd c
+                && "ORD-7".equals(c.getOrderId()) && "E3".equals(c.getExecRefId()) && "E3-C".equals(c.getExecId())
+                && new java.math.BigDecimal("50").compareTo(c.getLastQty()) == 0
+                && new java.math.BigDecimal("171").compareTo(c.getLastPx()) == 0
+                && hasHeader(c, "ExecutionCorrectCmd", "C-CORR")), notNull());
+    }
+
     @Test
     void expireAndClose_areDelegatedWithTheirFieldsAndHeader() {
         when(orderLifecycleCommandProcessor.process(any(), any()))

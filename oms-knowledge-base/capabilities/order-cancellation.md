@@ -4,7 +4,7 @@ title: "Order Cancellation"
 description: "Client cancel requests and the market's cancel confirmations and refusals."
 tags: [cancel, order-lifecycle, orders]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-11-30T16:00:00Z"
 maturity: "implemented"
 commands: ["OrderCancelRequestCmd", "OrderCancelCmd", "OrderCancelRejectCmd"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
@@ -14,6 +14,8 @@ sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/lifecycle/tasks/ValidateLifecycleActionTask.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/lifecycle/tasks/ApplyLifecycleActionTask.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/lifecycle/tasks/DeduplicateCommandTask.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/service/tree/FanOutToChildrenTask.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/service/tree/PendingRequestResolver.java"
 ---
 # Order Cancellation
 
@@ -31,9 +33,30 @@ Clients (cancel request); the market (cancel, cancel reject).
 `OrderLifecycleCommandProcessor` handles all four lifecycle commands with one pipeline:
 `LoadOrderTask` → `DeduplicateCommandTask` → `ValidateLifecycleActionTask` →
 `ApplyLifecycleActionTask` → `SaveOrderTask` → `PublishOrderEventTask` (records the event and stages
-publication). `LifecycleAction` is the rule table (target state,
+publication) → `FanOutToChildrenTask` → `RippleToParentTask` (order trees). `LifecycleAction` is the rule table (target state,
 cancel state, event, whether open quantity closes, effect on `rejectReason`). Concurrent updates fail
 with an optimistic-lock conflict (409).
+
+**A client order with open market orders (SPEC-0023).** The cancel request fans out in one
+transaction: the client and each open market order (NEW, UNACK or LIVE with something open) go PCXL,
+and each market order's `CXL_REQUEST` names the client's event as its cause. Each venue answer is
+recorded on the client (`CHILD_CXL`, `CHILD_CXL_REJ`); a market order filled in full counts as
+answered. The answer that leaves none pending resolves the client:
+
+- **Nothing left open:** the client is CXL with `leavesQty` 0, its unplaced quantity included; its
+  fills stay.
+- **A market order still open** (its cancel was refused): the client stays LIVE with cancelState REJ.
+  Asking again fans out to the market orders still open only.
+- **A bust reopening a market order** that was filled when the cancel fanned out (SPEC-0030): it was
+  never asked, so the client resolves as cancel-rejected, "a cancel was refused or a bust reopened
+  one". Asking again reaches the reopened order.
+
+One cancel or replace at a time on a client order; a second is refused while one is pending.
+While it is pending, no market order can be placed from the client. A cancel that would fan out is
+refused while one of the client's open market orders still awaits the venue's answer to a request of
+its own. Any later event of the last pending market order resolves the client, an administrative
+close included, so a request never stays pending once nothing is left to answer it.
+Without an open market order, the cancel applies at once (CXL, no PCXL).
 
 ## Use cases
 
@@ -55,12 +78,13 @@ with an optimistic-lock conflict (409).
 ## Detailed specifications
 
 - [Order Lifecycle Management Specification](../domain/concepts/order-lifecycle.md)
-- [Replace, Cancel and Reject Operations](../domain/concepts/order-replace.md) (cancel sections; the replace parts are not built)
+- [Replace, Cancel and Reject Operations](../domain/concepts/order-replace.md) (§5: cancel propagation for two-level trees is built)
 
 ## Known gaps
 
-- Cancel of the client order on behalf of a client order tree (parent/child propagation) described in the specs is not built.
+- Trees deeper than two levels: the fan-out reaches the client's market orders only.
 
 ## Verification
 
-`OrderLifecycleCommandProcessorTest`, `ExchangeWorkflowIntegrationTest`, `CommandControllerWebMvcTest`. Conventions: [Testing Patterns](../delivery/testing.md).
+`OrderLifecycleCommandProcessorTest`, `ExchangeWorkflowIntegrationTest`, `CommandControllerWebMvcTest`,
+`ClientCancelFanOutIntegrationTest`, `TreeRequestConcurrencyIntegrationTest`. Conventions: [Testing Patterns](../delivery/testing.md).

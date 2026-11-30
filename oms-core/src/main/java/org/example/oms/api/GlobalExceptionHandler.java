@@ -51,6 +51,26 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return problem;
     }
 
+    /** A placement the OMS refused (SPEC-0022): its status, type and reason. */
+    @ExceptionHandler(CommandRefusedException.class)
+    public ProblemDetail handleCommandRefused(CommandRefusedException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(ex.getStatus(), ex.getMessage());
+        problem.setType(ex.getType());
+        problem.setTitle(ex.getStatus() == HttpStatus.NOT_FOUND ? "Not Found" : "Command Refused");
+        problem.setProperty("timestamp", Instant.now());
+        return problem;
+    }
+
+    /** No order with the orderId a query asked for (SPEC-0021). */
+    @ExceptionHandler(org.example.oms.service.OrderNotFoundException.class)
+    public ProblemDetail handleOrderNotFound(org.example.oms.service.OrderNotFoundException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+        problem.setType(URI.create("urn:oms:error:not-found"));
+        problem.setTitle("Not Found");
+        problem.setProperty("timestamp", Instant.now());
+        return problem;
+    }
+
     /** Dead letters cannot be read now: Kafka unreachable, too slow or disabled (SPEC-0075). */
     @ExceptionHandler(org.example.oms.admin.DeadLetterUnavailableException.class)
     public ProblemDetail handleDeadLetterUnavailable(org.example.oms.admin.DeadLetterUnavailableException ex) {

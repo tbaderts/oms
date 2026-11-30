@@ -2,11 +2,11 @@
 id: SPEC-0022
 title: Model market order legs with upward rippling
 type: feature
-status: proposal
+status: done
 awaiting:
 autopilot: false
 modules: [oms-contracts, oms-core, oms-exchange-simulator, oms-knowledge-base]
-approvals: []
+approvals: [proposal]
 owner: Toni Badertscher
 created: 2026-10-30
 blocked_from:
@@ -26,3 +26,24 @@ Roadmap ticket E of the architecture review (oms-core/docs/architecture-review-2
 
 - 2026-10-30 created
 - 2026-11-07 12:48 — The root-first lock comes from SPEC-0048 and the causation and correlation columns from SPEC-0049; design against both.
+- 2026-11-29 16:30 — autopilot on
+- 2026-11-29 16:33 — proposal gate passed; awaiting human approval
+- 2026-11-29 16:36 — proposal approved by Toni Badertscher
+- 2026-11-29 16:36 — proposal → design
+- 2026-11-29 16:42 — design approved by Toni Badertscher
+- 2026-11-29 16:43 — reopened at proposal: clear the design approval recorded at 16:42 on the empty design template, at the requester's request, so the written design gets a real review; proposal unchanged since its 16:36 approval
+- 2026-11-29 16:43 — proposal gate passed; awaiting human approval
+- 2026-11-29 16:43 — proposal approved by Toni Badertscher
+- 2026-11-29 16:43 — proposal → design
+- 2026-11-29 16:48 — design → plan
+- 2026-11-29 16:48 — blocked: Design written and gate passed; held at the requester's request (2026-11-29) for a human review of design.md before planning, since specs/config.json requires no design approval. Review specs/changes/SPEC-0022-model-market-order-legs-with-upward-ripp/design.md, then unblock (or reopen design with notes).
+- 2026-11-29 16:56 — unblocked → plan
+- 2026-11-29 16:57 — plan → implement
+- 2026-11-30 04:29 — reopened at design: implementation found that orders carry no avgPx (only executions do), while design §4 and AC-6 store the client order's avgPx; the design must add orders.avg_px, Order.avgPx and its exposure (OrderDto, OrderMessage) before implementing the ripple
+- 2026-11-30 04:29 — design → plan
+- 2026-11-30 04:29 — plan → implement
+- 2026-11-30 05:24 — verify run: fail
+- 2026-11-30 05:42 — verify run: pass
+- 2026-11-30 05:43 — implement → verify
+- 2026-11-30 05:43 — verify → done
+- 2026-11-30 05:43 — autopilot off

@@ -15,11 +15,15 @@ import org.springframework.stereotype.Component;
 public class ExecutionMessageMapper {
 
     /**
-     * The fill's status as the execution search reports it (SPEC-0044), so a status filter treats
-     * live fills like stored ones: FIX ExecType H (trade cancel) is a bust, G (trade correct) a
-     * correction, anything else an applied fill.
+     * The execution's status as the execution search reports it (SPEC-0044), so a status filter treats
+     * live executions like stored ones. A record naming another execution in {@code execRefId} is a
+     * correcting execution, which counts (SPEC-0030 D10); otherwise FIX ExecType H (trade cancel) is a
+     * bust, G (trade correct) the execution corrected, anything else an applied fill.
      */
-    static String statusOf(String execType) {
+    static String statusOf(String execType, String execId, String execRefId) {
+        if (execRefId != null && !execRefId.equals(execId)) {
+            return "APPLIED";
+        }
         return switch (execType == null ? "" : execType) {
             case "H" -> "BUSTED";
             case "G" -> "CORRECTED";
@@ -44,7 +48,7 @@ public class ExecutionMessageMapper {
                 .execType(fill.getExecType())
                 .lastMkt(fill.getLastMkt())
                 .lastCapacity(fill.getLastCapacity())
-                .status(statusOf(fill.getExecType()))
+                .status(statusOf(fill.getExecType(), fill.getExecId(), fill.getExecRefId()))
                 .transactTime(fill.getTransactTime())
                 .orderVersion(fill.getOrderVersion())
                 .sequenceNumber(fill.getOrderVersion())

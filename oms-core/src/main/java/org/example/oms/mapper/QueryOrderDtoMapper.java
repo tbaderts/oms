@@ -56,6 +56,25 @@ public interface QueryOrderDtoMapper {
         return toOffsetDateTime(instant);
     }
 
+    /**
+     * One order for {@code getOrder} and {@code getOrderTree} (SPEC-0021), with its eventVersion: the
+     * order row's version, as search sets it, and null for an order without events (version 0).
+     */
+    @Named("withEventVersion")
+    default OrderDto toOrderDtoWithEventVersion(Order order) {
+        OrderDto dto = toOrderDto(order);
+        if (dto != null) {
+            dto.setEventVersion(order.getTxNr() > 0 ? order.getTxNr() : null);
+        }
+        return dto;
+    }
+
+    /** {@link #toOrderDtoWithEventVersion} for each order, in list order. */
+    @Named("allWithEventVersion")
+    default List<OrderDto> toOrderDtosWithEventVersion(List<Order> orders) {
+        return orders.stream().map(this::toOrderDtoWithEventVersion).collect(Collectors.toList());
+    }
+
     /** Maps a list of Order entities to OrderDto list. */
     default List<OrderDto> toOrderDtos(List<Order> orders) {
         if (orders == null) {

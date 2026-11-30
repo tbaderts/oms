@@ -54,6 +54,7 @@ public class ExecutionMessageMapper {
                 .setLeavesQty(execution.getLeavesQty())
                 .setAvgPx(execution.getAvgPx())
                 .setExecType(execution.getExecType())
+                .setExecRefId(execution.getExecRefId())
                 .setLastMkt(execution.getLastMkt())
                 .setLastCapacity(execution.getLastCapacity())
                 .setTransactTime(execution.getTransactTime())

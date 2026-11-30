@@ -28,6 +28,8 @@ public final class TestOrders {
         OrderMessage message = new OrderMessage();
         message.setOrderId(orderId);
         message.setRootOrderId(orderId);
+        // oms-core sets the leg on every order (SPEC-0022); the venue works MKT orders only.
+        message.setLeg("MKT");
         message.setSymbol(symbol);
         message.setOrdType(ordType);
         message.setSide(side);

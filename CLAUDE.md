@@ -340,6 +340,10 @@ When oms-core is running (host-native bootRun on 8090; containers map to the sam
 - Actuator endpoints: `http://localhost:8090/actuator`
 - Prometheus metrics: `http://localhost:8090/actuator/prometheus`
 - Swagger UI: `http://localhost:8090/swagger-ui.html`
+- Read-only query service (SPEC-0021): `http://localhost:8093/api/query/**`.
+  - It is the `oms-query` container: oms-core in profile `query` on `postgres-replica`.
+  - Replication lag is at `http://localhost:8093/actuator/health/replica`.
+  - The smoke test is `powershell -File oms-core/scripts/query-service-smoke-test.ps1`.
 
 LGTM observability stack from the root `docker-compose.yml` (SPEC-0031, SPEC-0032, SPEC-0033):
 - Grafana: `http://localhost:3000` (admin / `$GF_SECURITY_ADMIN_PASSWORD`, default `secret`);

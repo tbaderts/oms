@@ -35,6 +35,9 @@ public interface CommandSink {
     /** ExecutionReport ExecType=4 (Canceled), solicited or unsolicited. */
     void cancel(Cause cause, String orderId, String reason, String commandId);
 
+    /** ExecutionReport ExecType=5 (Replaced): the order now has the values it asked for (SPEC-0023). */
+    void replace(Cause cause, String orderId, String commandId);
+
     /** OrderCancelReject (35=9). */
     void cancelReject(Cause cause, String orderId, String reason, String commandId);
 }

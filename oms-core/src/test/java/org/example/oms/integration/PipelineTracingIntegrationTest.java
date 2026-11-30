@@ -211,7 +211,8 @@ class PipelineTracingIntegrationTest extends AbstractFillFlowIntegrationTest {
      * set is closed (3 pipelines, 4 outcomes); elsewhere the real count plus headroom, so adding a
      * task or command does not break the guard while an id leaking into a tag (one value per order)
      * still does: 19 distinct task names across the three pipelines today (25 allowed), 9 Kafka
-     * command types plus the HTTP-only ones (12), and a few exception classes (10). Any other key
+     * command types plus the HTTP-only ones (12), a few exception classes (10), and the event kinds
+     * (exactly the `Event` enum, SPEC-0023). Any other key
      * (topic, class, method, aggregate type, state, …) is a small fixed set (20).
      */
     private static final Map<String, Integer> BOUNDS = Map.of(
@@ -219,7 +220,8 @@ class PipelineTracingIntegrationTest extends AbstractFillFlowIntegrationTest {
             "oms.task", 25,
             "oms.command_type", 12,
             "outcome", 4,
-            "error", 10);
+            "error", 10,
+            "event", org.example.oms.model.Event.values().length);
 
     private static final Pattern ID_VALUE = Pattern.compile(
             "^(ORD-.*|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-.*|[0-9A-HJKMNP-TV-Z]{26}|CORR-.*|EXE-.*|CL-.*)$");
@@ -302,7 +304,9 @@ class PipelineTracingIntegrationTest extends AbstractFillFlowIntegrationTest {
     private static final Set<String> EXECUTION_TASKS = Set.of(
             "DeduplicateCommandTask", "CheckExpectedVersionTask", "ValidateExecutionTask",
             "CalculateOrderQuantitiesTask", "DetermineOrderStateTask", "PersistExecutionTask",
-            "UpdateOrderTask", "PublishExecutionEventTask", "ProjectTask");
+            "UpdateOrderTask", "PublishExecutionEventTask", "ProjectTask",
+            // SPEC-0022: the ripple to the client order, skipped for a standalone order but still a span
+            "RippleToParentTask");
 
     /**
      * Exactly one task span per task of the pipeline (a successful run reaches every task), each a

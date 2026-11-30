@@ -6,18 +6,27 @@ description: "Replace, cancel and reject workflows for client and market orders,
 tags: [order-replace, cancel, order-lifecycle]
 status: draft
 version: "1.0"
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-11-30T12:00:00Z"
 ---
 # Order Lifecycle Management: Replace, Cancel, and Reject Operations
 
-> **Implementation status (reviewed 2026-11-14).** Cancel and reject are built; replace is not.
-> `OrderCancelCmd`, `OrderCancelRequestCmd`, `OrderCancelRejectCmd` and `OrderRejectCmd` are handled
-> by the lifecycle pipeline (`service/lifecycle`), see
-> [Order Cancellation](../../capabilities/order-cancellation.md) and
-> [Order Rejection](../../capabilities/order-rejection.md). Replace (FIX OrderCancelReplaceRequest) has
-> no command, schema or handler ([Order Replace](../../capabilities/order-replace.md), planned). The
-> orchestrators, events and rule engine in this document (`OrderReplaceOrchestrator`,
-> `PropagationRuleEngine`, `OrderReplacedEvent`, …) are designs, not code.
+> **Implementation status (reviewed 2026-11-30).** Cancel and reject are built, and replace of
+> `orderQty` and `price` is built (SPEC-0023). `OrderCancelCmd`, `OrderCancelRequestCmd`,
+> `OrderCancelRejectCmd`, `OrderRejectCmd`, `OrderReplaceRequestCmd` and `OrderReplaceCmd` are handled
+> by the lifecycle pipeline (`service/lifecycle`); see [Order Cancellation](../../capabilities/order-cancellation.md),
+> [Order Replace](../../capabilities/order-replace.md) and
+> [Order Rejection](../../capabilities/order-rejection.md).
+>
+> - **Built from §4 and §5, for two-level trees:** a replace sets cancelState PMOD with the pending
+>   values, and the venue confirms (`OrderReplaceCmd`) or refuses (`OrderCancelRejectCmd`). A client
+>   order's quantity changes at once; its price and its cancel fan out to its open market orders. Each
+>   answer is tracked per market order and recorded on the client, and the last answer resolves the
+>   client, a partial cancel leaving it LIVE with cancelState REJ.
+> - **Not built:** replace of other fields, the `clOrdId`/`origClOrdId` chain, configurable
+>   propagation rules, and trees deeper than two levels. The orchestrators, events and rule engine in
+>   this document (`OrderReplaceOrchestrator`, `PropagationRuleEngine`, `OrderReplacedEvent`, …) are
+>   designs, not code; the built flow uses `FanOutToChildrenTask`, `RippleToParentTask` and
+>   `PendingRequestResolver`.
 
 **Author:** OMS Team
 

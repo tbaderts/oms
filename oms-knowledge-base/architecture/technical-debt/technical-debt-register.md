@@ -4,11 +4,11 @@ title: "Technical Debt Register"
 description: "Known shortcuts, gaps and open review findings of the OMS, each with its impact, where it is, and the planned fix or ticket; kept current by the tickets that add or remove debt."
 tags: [technical-debt, architecture, review, backlog]
 status: draft
-updated: "2026-11-28T12:00:00Z"
+updated: "2026-11-30T12:00:00Z"
 sources:
   - resource: "repo:oms-core/src/main/java/org/example/common/util/JsonHelper.java"
   - resource: "repo:docker-compose.yml"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/api/OrderController.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/api/OrderQueryController.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/command/tasks/ValidateOrderTask.java"
 ---
 # Technical Debt Register
@@ -24,9 +24,7 @@ Severity: **H** risks wrong behaviour or data, **M** costs effort or performance
 | # | Sev | Debt | Where | Impact | Fix |
 |---|---|---|---|---|---|
 | TD-1 | M | Jackson 2 (`com.fasterxml.jackson.databind`) still used, against policy P-12 | `JsonHelper` (oms-core) | Two JSON stacks, different defaults | Port to `tools.jackson.databind` |
-| TD-3 | M | The REST read API (`/api/orders`) is hand-written, not in the OpenAPI contracts, and has no automated tests. Executions: resolved by SPEC-0070 (contracted execution search, `/api/executions` removed) | `OrderController` | Breaks spec-first (P-02); changes go unnoticed | Contract it in `oms-query-api.yml` or retire it in favour of the Query API |
 | TD-4 | H | Order validation is a hard-coded task, tested for one rule only; the designed rule engine is not built | `ValidateOrderTask`, [Validation Engine](../../framework/validation-engine.md), FR-002 (partial) | Untested rules can regress silently | Test every rule in `ValidateOrderTaskTest`; build the engine when rules multiply |
-| TD-5 | H | `ExecutionBustCmd` and `ExecutionWhackCmd` have schemas and log events (SPEC-0044) but no handler | [Execution Processing](../../capabilities/execution-processing.md), FR-015, FR-016 | Busts must be fixed by hand in the database | SPEC-0030 |
 | TD-6 | M | The Order Lifecycle specification disagrees with the state machine (NEW → REJ, NEW → CXL, UNACK → FILLED) | [Order Lifecycle](../../domain/concepts/order-lifecycle.md), `OrderStateMachineConfig` | Readers and agents can build on transitions the code refuses | Decide which is right; rewrite the specification or change the machine |
 | TD-7 | M | `order_events`, `executions` and `outbox` grow without bound; `CLOSED` drives no archival | schema, `EndOfDayService` | Storage and query cost grow forever | SPEC-0052 (blocked) |
 | TD-8 | M | The RSocket routes of the streaming service are not tested over RSocket: `TradeBlotterExecutionStreamTest` calls the controller methods directly, so routing, payload encoding and the snapshot-then-stream merge over the wire are untested | `TradeBlotterController` | The blotter's live path can break unnoticed | Route tests with an RSocket requester |
@@ -56,9 +54,19 @@ TD-12, the knowledge server without an actuator, left this register in SPEC-0080
 to its own repository (knowledge-server, `kb-server`, which has a `/api/kb/health` endpoint), and
 its share of TD-1 (Jackson 2 in `EmbeddingService`, `OrderQueryClient`) went with it.
 
+TD-3, the hand-written REST read API (`/api/orders`, `OrderController`) outside the contracts, was
+resolved in SPEC-0021: one order and the order tree became the contracted `getOrder` and
+`getOrderTree` of the query API, with integration tests, and `/api/orders/**` was removed.
+Executions had already moved to the contracted execution search in SPEC-0070.
+
 
 Going by the tickets that closed them: F-1 execution lifecycle in the log (SPEC-0044); F-2 refused
 commands leave a trace and F-13 duplicate command ids (SPEC-0046); F-3, F-4 fill write set and
 sequences (SPEC-0047); F-5, F-6, F-8, F-16 several instances, relay leader, listener concurrency,
 scheduler leader (SPEC-0048); F-10, F-12 event metadata, change diffs, reconciliation (SPEC-0049);
 F-11 `CancelState` in a state machine (`CancelStateMachineConfig`, SPEC-0044).
+
+TD-5, `ExecutionBustCmd` and `ExecutionWhackCmd` without a handler (busts fixed by hand in the
+database), was resolved in SPEC-0030: busts, whacks and the new `ExecutionCorrectCmd` are processed
+by `ExecutionLifecycleCommandProcessor`, ripple to client orders, and publish ExecType H or G records
+with `execRefId`.

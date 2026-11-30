@@ -50,11 +50,24 @@ public class SetOrderStateTask implements Task<OrderTaskContext> {
 
         State currentState = order.getState() != null ? order.getState() : State.NEW;
 
-        if (!stateMachines.forOrder(order).isValidTransition(currentState, State.UNACK)) {
+        // Every order has a leg and a root (SPEC-0022): without a leg it is a market order sent to the
+        // venue, as every order was before; without a root it is its own. Set here, not where the id
+        // is assigned, because that step is skipped for an order that comes with its id (a replay).
+        order = order.toBuilder()
+                .leg(order.getLeg() != null ? order.getLeg() : org.example.common.model.Leg.MKT)
+                .rootOrderId(order.getRootOrderId() != null ? order.getRootOrderId() : order.getOrderId())
+                .build();
+
+        // A client order (leg CLI) is LIVE once the OMS accepts it: it is never sent anywhere, its
+        // market orders are. A market order is sent to the venue: UNACK (SPEC-0022).
+        boolean client = order.getLeg() == org.example.common.model.Leg.CLI;
+        State target = client ? State.LIVE : State.UNACK;
+
+        if (!stateMachines.forOrder(order).isValidTransition(currentState, target)) {
             context.markValidationFailed(
-                    String.format("Invalid state transition from %s to UNACK", currentState));
+                    String.format("Invalid state transition from %s to %s", currentState, target));
             return TaskResult.failed(getName(),
-                    String.format("Invalid state transition from %s to UNACK", currentState));
+                    String.format("Invalid state transition from %s to %s", currentState, target));
         }
 
         Instant now = Instant.now();
@@ -67,10 +80,14 @@ public class SetOrderStateTask implements Task<OrderTaskContext> {
 
         Order.OrderBuilder<?, ?> builder =
                 order.toBuilder()
-                        .state(State.UNACK)
+                        .state(target)
                         .cumQty(cumQty)
                         .leavesQty(leavesQty)
                         .transactTime(now);
+        if (client) {
+            // Nothing placed in the market yet (SPEC-0022).
+            builder.placeQty(BigDecimal.ZERO);
+        }
 
         if (order.getSendingTime() == null) {
             builder.sendingTime(now);
@@ -82,14 +99,17 @@ public class SetOrderStateTask implements Task<OrderTaskContext> {
         // nothing if it were missing.
         updatedOrder = slaRecorder.stampReceived(updatedOrder, context.getReceivedTime());
         updatedOrder = slaRecorder.stampAcknowledged(updatedOrder);
-        updatedOrder = slaRecorder.stampReleased(updatedOrder);
+        if (!client) {
+            // Released downstream: a market order only (the stamp's own contract).
+            updatedOrder = slaRecorder.stampReleased(updatedOrder);
+        }
 
         context.setOrder(updatedOrder);
-        context.setTargetState(State.UNACK);
+        context.setTargetState(target);
 
-        log.info("Set order state to UNACK for order: {} at {}", order.getClOrdId(), now);
+        log.info("Set order state to {} for order: {} at {}", target, order.getClOrdId(), now);
 
-        return TaskResult.success(getName(), "Order state set to UNACK");
+        return TaskResult.success(getName(), "Order state set to " + target);
     }
 
     @Override

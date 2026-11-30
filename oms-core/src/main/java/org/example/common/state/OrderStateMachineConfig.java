@@ -51,4 +51,27 @@ public final class OrderStateMachineConfig {
     public static StateMachine<State> createProduct() {
         return new StateMachine<>(product());
     }
+
+    /**
+     * The client order configuration (leg CLI, SPEC-0022). A client order is never sent anywhere, so
+     * it is LIVE as soon as the OMS accepts it; its market orders go to the venue. It is FILLED when
+     * its market orders' fills cover it, and it never goes REJ because of them.
+     */
+    public static StateMachineConfig<State> client() {
+        return StateMachineConfig.builder(State.class)
+                .addInitialState(State.NEW)
+                .addTransition(State.NEW, State.LIVE)
+                .addTransitions(State.LIVE, State.FILLED, State.CXL, State.EXP, State.CLOSED)
+                // Kept for busts of a market order's fill (SPEC-0030).
+                .addTransitions(State.FILLED, State.LIVE, State.CLOSED)
+                .addTransition(State.CXL, State.CLOSED)
+                .addTransition(State.EXP, State.CLOSED)
+                .addTerminalState(State.CLOSED)
+                .build();
+    }
+
+    /** A state machine with the client order configuration. */
+    public static StateMachine<State> createClient() {
+        return new StateMachine<>(client());
+    }
 }

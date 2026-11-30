@@ -19,11 +19,13 @@ class CancelStateMachineConfigTest {
     @Test
     void transitionsAreExactly() {
         Map<Node, Set<Node>> expected = new EnumMap<>(Node.class);
-        expected.put(Node.NONE, EnumSet.of(Node.PCXL, Node.CXL));
+        // A replace (SPEC-0023): NONE or REJ → PMOD on the request; PMOD → NONE when the venue replaces,
+        // PMOD → REJ when it refuses.
+        expected.put(Node.NONE, EnumSet.of(Node.PCXL, Node.CXL, Node.PMOD));
         expected.put(Node.PCXL, EnumSet.of(Node.REJ, Node.CXL));
-        expected.put(Node.REJ, EnumSet.of(Node.PCXL));
+        expected.put(Node.REJ, EnumSet.of(Node.PCXL, Node.PMOD));
         expected.put(Node.CXL, EnumSet.of(Node.PCXL));
-        expected.put(Node.PMOD, EnumSet.of(Node.PCXL));
+        expected.put(Node.PMOD, EnumSet.of(Node.PCXL, Node.REJ, Node.NONE));
 
         Map<Node, Set<Node>> actual = new EnumMap<>(Node.class);
         for (Node from : Node.values()) {

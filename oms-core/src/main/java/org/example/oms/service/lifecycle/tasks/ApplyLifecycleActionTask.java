@@ -4,10 +4,13 @@ import java.math.BigDecimal;
 import java.time.Instant;
 
 import org.example.common.model.Order;
+import org.example.common.model.State;
 import org.example.common.orchestration.Task;
 import org.example.common.orchestration.TaskResult;
 import org.example.oms.model.OrderTaskContext;
 import org.example.oms.service.lifecycle.LifecycleAction;
+import org.example.oms.service.lifecycle.ReplaceValues;
+import org.example.oms.service.tree.FanOut;
 import org.example.oms.service.sla.OrderSlaRecorder;
 import org.springframework.stereotype.Component;
 
@@ -60,6 +63,7 @@ public class ApplyLifecycleActionTask implements Task<OrderTaskContext> {
             case CLEAR -> builder.rejectReason(null);
             case NONE -> {}
         }
+        applyReplace(action, order, context, builder);
 
         Order updated = builder.build();
         if (action == LifecycleAction.ACCEPT) {
@@ -82,6 +86,65 @@ public class ApplyLifecycleActionTask implements Task<OrderTaskContext> {
                 updated.getRejectReason());
 
         return TaskResult.success(getName(), action + " applied to order " + order.getOrderId());
+    }
+
+    /**
+     * What a replace does to the order (SPEC-0023):
+     *
+     * <ul>
+     *   <li>REPLACE_REQUEST: the asked-for values become pending. On a client order fanning a price out
+     *       to its market orders, a quantity in the same request applies at once and only the price is
+     *       pending;
+     *   <li>REPLACE: the pending values become the order's; leavesQty follows; cancelState is cleared;
+     *   <li>REPLACE_CLIENT: the request's values become the client order's at once;
+     *   <li>REPLACE_REJECT: the pending values are dropped.
+     * </ul>
+     *
+     * A quantity down to what is filled leaves nothing open: a LIVE order is FILLED.
+     */
+    private static void applyReplace(
+            LifecycleAction action, Order order, OrderTaskContext context, Order.OrderBuilder<?, ?> builder) {
+        ReplaceValues values = context.<ReplaceValues>get(ReplaceValues.KEY).orElse(new ReplaceValues(null, null));
+        switch (action) {
+            case REPLACE_REQUEST -> {
+                if (context.get(FanOut.KEY).isPresent()) {
+                    if (values.orderQty() != null) {
+                        replaceQuantity(order, values.orderQty(), builder);
+                    }
+                    builder.pendingOrderQty(null).pendingPrice(values.price());
+                } else {
+                    builder.pendingOrderQty(values.orderQty()).pendingPrice(values.price());
+                }
+            }
+            case REPLACE -> {
+                if (order.getPendingOrderQty() != null) {
+                    replaceQuantity(order, order.getPendingOrderQty(), builder);
+                }
+                if (order.getPendingPrice() != null) {
+                    builder.price(order.getPendingPrice());
+                }
+                builder.pendingOrderQty(null).pendingPrice(null).cancelState(null);
+            }
+            case REPLACE_CLIENT -> {
+                if (values.orderQty() != null) {
+                    replaceQuantity(order, values.orderQty(), builder);
+                }
+                if (values.price() != null) {
+                    builder.price(values.price());
+                }
+            }
+            case REPLACE_REJECT -> builder.pendingOrderQty(null).pendingPrice(null);
+            default -> { }
+        }
+    }
+
+    private static void replaceQuantity(Order order, BigDecimal orderQty, Order.OrderBuilder<?, ?> builder) {
+        BigDecimal cumQty = order.getCumQty() != null ? order.getCumQty() : BigDecimal.ZERO;
+        BigDecimal leavesQty = orderQty.subtract(cumQty);
+        builder.orderQty(orderQty).leavesQty(leavesQty);
+        if (leavesQty.signum() == 0 && order.getState() == State.LIVE) {
+            builder.state(State.FILLED);
+        }
     }
 
     private static String truncate(String reason) {

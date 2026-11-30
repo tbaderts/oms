@@ -31,6 +31,18 @@ class ExecutionCompatibilityTest {
         assertCompatible(baseline, Execution.getClassSchema(), "forward");
     }
 
+    /** SPEC-0030: execRefId (FIX ExecRefID) is optional on both execution records, so old writers stay readable. */
+    @Test
+    void execRefIdIsOptional() {
+        for (Schema schema : new Schema[] {Execution.getClassSchema(), org.example.common.model.msg.OrderExecution.getClassSchema()}) {
+            Schema.Field f = schema.getField("execRefId");
+            assertNotNull(f, "execRefId is on " + schema.getName());
+            assertEquals(Schema.Type.UNION, f.schema().getType());
+            assertEquals(Schema.Type.NULL, f.schema().getTypes().getFirst().getType());
+            assertTrue(f.hasDefaultValue());
+        }
+    }
+
     /** SPEC-0069: the FIX instrument block is optional in the schema, so old writers stay readable. */
     @Test
     void instrumentFieldsAreOptional() {

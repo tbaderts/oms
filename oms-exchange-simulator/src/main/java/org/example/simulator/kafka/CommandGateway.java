@@ -14,6 +14,7 @@ import org.example.common.model.msg.OrderAcceptCmd;
 import org.example.common.model.msg.OrderCancelCmd;
 import org.example.common.model.msg.OrderCancelRejectCmd;
 import org.example.common.model.msg.OrderRejectCmd;
+import org.example.common.model.msg.OrderReplaceCmd;
 import org.example.simulator.config.SimulatorProperties;
 import org.example.simulator.engine.Cause;
 import org.example.simulator.engine.CommandSink;
@@ -108,6 +109,11 @@ public class CommandGateway implements CommandSink {
     @Override
     public void cancelReject(Cause cause, String orderId, String reason, String commandId) {
         send(orderId, new OrderCancelRejectCmd(headers.build(cause, commandId), orderId, reason));
+    }
+
+    @Override
+    public void replace(Cause cause, String orderId, String commandId) {
+        send(orderId, new OrderReplaceCmd(headers.build(cause, commandId), orderId, null));
     }
 
     /** Hands the command to the producer; its outcome is handled when the send settles. */

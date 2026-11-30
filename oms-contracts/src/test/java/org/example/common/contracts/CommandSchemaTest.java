@@ -51,7 +51,8 @@ public class CommandSchemaTest {
     @Test
     void everyCommandStartsWithHeader() throws Exception {
         List<String> commands = commandRecords();
-        assertEquals(13, commands.size(), () -> "command records: " + commands);
+        // OrderPlaceCmd since SPEC-0022; OrderReplaceRequestCmd and OrderReplaceCmd since SPEC-0023; ExecutionCorrectCmd since SPEC-0030
+        assertEquals(17, commands.size(), () -> "command records: " + commands);
 
         for (String name : commands) {
             Schema schema = classSchema(name);
