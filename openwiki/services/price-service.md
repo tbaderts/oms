@@ -5,7 +5,7 @@ description: oms-price-service is the only holder of the market-data provider ke
 tags: [price-service, market-data, alpha-vantage, quotes, end-of-day, rate-limit]
 verified:
   - by: openwiki/0.5.1
-    at: 2026-11-28T15:24:01.330Z
+    at: 2026-12-01T19:08:32.613Z
 sources:
   - id: openwiki-source-1d6a612d3cb9e543972db53a
     resource: repo://oms-contracts/src/main/openapi/oms-marketdata-api.yml
@@ -29,7 +29,7 @@ sources:
     resource: repo://oms-price-service/src/main/resources/application.yml
   - id: openwiki-source-0a4d97f265e69eca02b3196d
     resource: repo://tools/stooq-eod/README.md
-generated: { by: "claude-code", at: "2026-11-28T15:24:01.330Z" }
+generated: { by: "claude-code", at: "2026-12-01T19:08:32.613Z" }
 ---
 
 # Price Service
@@ -38,6 +38,46 @@ generated: { by: "claude-code", at: "2026-11-28T15:24:01.330Z" }
 service that holds the provider key (`ALPHAVANTAGE_API_KEY`) and the **only** caller of the provider,
 Alpha Vantage. The provider's free tier is very limited (25 requests a day, 5 a minute), so the
 service is built around never wasting a request and always having an answer.
+
+The container view is in the knowledge base's
+[C4 Model](../../oms-knowledge-base/architecture/context/c4-model.md). Inside it:
+
+```mermaid
+flowchart LR
+  sim["oms-exchange-simulator"]:::container
+  ui["oms-ui (Spring shell)"]:::container
+  av["Alpha Vantage"]:::ext
+  vol[("volume price-data /data instruments, closes, eod/*.csv")]:::ext
+  subgraph api["API"]
+    ctl["MarketDataController PriceExceptionHandler"]
+  end
+  subgraph app["Application"]
+    svc["PriceService TtlCache"]
+    budget["RequestBudget"]
+    sched["PriceSchedule, ReferenceDataRefresher"]
+  end
+  subgraph data["Data"]
+    cat["InstrumentCatalog"]
+    eod["EndOfDayStore"]
+    prov["AlphaVantageProvider"]
+  end
+  sim --"REST GET /api/market-data/quotes/{symbol}" --> ctl
+  ui --"REST /api/market-data/instruments, /quotes" --> ctl
+  ctl --> svc
+  svc --> budget
+  svc --> eod & cat
+  svc --"within budget" --> prov
+  sched --> prov
+  prov --"HTTPS query API (ALPHAVANTAGE_API_KEY)" --> av
+  cat & eod --"files" --> vol
+
+  classDef container fill:#438dd5,stroke:#2e6295,color:#fff
+  classDef ext fill:#8a8a8a,stroke:#6b6b6b,color:#fff
+```
+
+Every call to the provider goes through the request budget, and every answer can fall back to the
+local end-of-day store, which is why a missing key or an exhausted quota degrades quotes rather than
+failing them.
 
 ## Consumers
 

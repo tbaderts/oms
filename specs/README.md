@@ -1,8 +1,13 @@
-# Spec-Driven Development for OMS
+# Spec-Driven Development
 
 A lightweight, dependency-free workflow, modelled on OpenSpec, for taking a change from intent to
 verified result. It is built from Markdown documents, one Node script (`specs/tools/spec.mjs`, no
 npm packages), Claude Code skills and two hooks.
+
+What is specific to this repository lives in two files: `specs/config.json` (project name, ticket id
+prefix, modules and their verify commands, hook rules) and `specs/project.md` (what to read, the
+closest examples, code generation and test conventions). The same engine runs in oms,
+developer-cockpit and knowledge-server; see [Tickets in several repositories](#tickets-in-several-repositories).
 
 ```
  ticket (goal)
@@ -22,14 +27,16 @@ npm packages), Claude Code skills and two hooks.
 ```
 specs/
 ├── README.md                     this file
-├── config.json                   approvals, autopilot limits, git behaviour, per-module verify commands
+├── config.json                   project, idPrefix, approvals, autopilot limits, git behaviour,
+│                                 per-module verify commands, hook rules (hooks.deny)
+├── project.md                    this repository's guide for the skills and the reviewer
 ├── policies/
-│   ├── architecture-policies.md  P-01…P-19, the rules every design and verification is judged by
+│   ├── architecture-policies.md  P-01…P-NN, the rules every design and verification is judged by
 │   └── rules.json                machine-checkable rules behind those policies
 ├── templates/                    ticket, proposal, design, tasks, verification
 ├── tools/spec.mjs                CLI, gates and hooks
-├── changes/SPEC-NNNN-slug/       active tickets
-└── archive/SPEC-NNNN-slug/       finished tickets (the decision record)
+├── changes/<PREFIX>-NNNN-slug/   active tickets (oms: SPEC-, developer-cockpit: DC-, knowledge-server: KS-)
+└── archive/<PREFIX>-NNNN-slug/   finished tickets (the decision record)
 
 .claude/skills/spec-*/SKILL.md    the agent's playbook for each stage
 .claude/agents/spec-reviewer.md   independent read-only reviewer used at verify
@@ -153,7 +160,7 @@ You choose how much autonomy to give in `specs/config.json`:
 
 | Hook | Always | Only while a ticket is on autopilot |
 |---|---|---|
-| PreToolUse | blocks edits to `build/generated*` (P-03), to stray `src/main/{openapi,avro}` outside oms-contracts (P-01), to `ticket.md` and `evidence/`; blocks `spec approve` and `spec withdraw` from the agent | blocks code edits in `oms-*` modules before the plan gate passes; blocks edits to policies, templates, tools and config |
+| PreToolUse | blocks the edits `config.json` → `hooks.deny` lists (in oms: `build/generated*` (P-03), stray `src/main/{openapi,avro}` outside oms-contracts (P-01)); blocks edits to `ticket.md` and `evidence/`; blocks `spec approve` and `spec withdraw` from the agent | blocks the `early` rules of `hooks.deny` before the plan gate passes (in oms: code in `oms-*` modules); blocks edits to policies, templates, tools and config |
 | Stop | — | refuses to let the agent stop before the ticket is done, awaiting approval or blocked |
 
 The hooks are guardrails against an agent drifting, not a security boundary. A determined shell
@@ -163,8 +170,8 @@ The hooks are registered in the committed `.claude/settings.json` (SPEC-0081), s
 session gets them. Claude Code reads hook settings when a session starts, so a session that was
 already running may need a review in `/hooks` or a restart. `specs/tools/settings-hooks.json` is the
 reference copy of that registration. It also allows `node specs/tools/spec.mjs` without permission
-prompts. Keep the two files in step. `node --test tools/spec-hooks/check-hooks.test.mjs` fails if
-they differ. It also runs the registered commands through Git Bash to check that they deny and allow
+prompts. Keep the two files in step (`spec install` merges the hooks into another repository's settings).
+In oms, `node --test tools/spec-hooks/check-hooks.test.mjs` fails if they differ. It also runs the registered commands through Git Bash to check that they deny and allow
 as described above.
 
 ## Policies
@@ -182,7 +189,7 @@ policy and verifications review each one. Policies with a mechanical check have 
 | `require-change` | if `paths` change in a module, something matching `then` must change too (`{module}` placeholder) |
 
 `spec check` looks only at the change since the base branch, so existing debt does not block a
-ticket. `spec check --all` audits the whole repository. Today it reports the Jackson 2
+ticket. `spec check --all` audits the whole repository. In oms it currently reports the Jackson 2
 `ObjectMapper` in `JsonHelper` and `ddl-auto: create-drop` in `application-dev.yml`.
 
 ## Extending
@@ -191,3 +198,42 @@ ticket. `spec check --all` audits the whole repository. Today it reports the Jac
   `rules.json` if it can be automated. New tickets get the row automatically.
 - **New module:** add it to `config.json` → `modules` with its `verify` commands (and `cwd` if the
   build does not run from the module root).
+- **New hook rule:** add `{ "pattern", "unless"?, "early"?, "message" }` to `config.json` →
+  `hooks.deny`. `pattern` and `unless` are regular expressions on the repository-relative path;
+  `early` rules apply only while an autopilot ticket is before its plan gate; the message may use
+  `{path}`, `{ticket}` and `{stage}`.
+
+## Tickets in several repositories
+
+Each repository owns its tickets (SPEC-0086). A change is ticketed, committed and checked where
+its code lives:
+
+| Repository | Ticket ids | Modules |
+|---|---|---|
+| oms | `SPEC-nnnn` | the oms-* modules, `spec-tooling` (this CLI) |
+| developer-cockpit | `DC-nnnn` | `developer-cockpit` |
+| knowledge-server | `KS-nnnn` | `kb-server`, `kb-explorer` |
+
+- **One engine, installed.** The engine is `specs/tools/spec.mjs`, the templates, the `spec-*`
+  skills, the reviewer agent and the hook block. Its source is here in oms. Install or refresh it in
+  a sibling checkout:
+  ```bash
+  node specs/tools/spec.mjs install ../developer-cockpit --prefix DC --project "Developer Cockpit"
+  node specs/tools/spec.mjs install ../developer-cockpit --check   # exit 1 lists files that drifted
+  ```
+  `install` overwrites the engine files. It writes `specs/config.json`, the policies,
+  `specs/project.md` and this README only when they are missing, and merges the spec hooks into
+  `.claude/settings.json` without touching other keys. After changing the engine in oms, re-run it
+  for each repository, so that `install <repo> --check` passes.
+- **Per repository:**
+  - `specs/config.json` → `idPrefix`, `project`, `modules`, `hooks.deny`;
+  - its own `policies/architecture-policies.md` (numbered `P-01…` in each repository);
+  - `specs/project.md`, which the skills read instead of any built-in project knowledge;
+  - a `cockpit.yaml`, so the Developer Cockpit can open it.
+- **Gates see their own repository.** `spec check` and the evidence fingerprint use the git diff of
+  the repository the ticket lives in.
+- **In the Developer Cockpit,** the workspace selector in the status bar switches between the
+  repositories (each shown with its GitHub `owner/name`). The Spec Tickets view then shows that
+  repository's tickets.
+- Tickets SPEC-0002 … SPEC-0085 about the cockpit stay in the oms archive as history. New cockpit
+  work is ticketed in developer-cockpit.

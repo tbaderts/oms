@@ -3,14 +3,13 @@ type: system
 title: Query API, Metamodel and Projections
 description: The read side of oms-core. Covers dynamic order and execution search through JPA specifications and a field__op filter syntax, the order event and command history endpoints, the execution view backed by the order-execution projection, the metamodel API that drives UI filters, and how projections are maintained and rebuilt.
 tags: [oms-core, query, cqrs, jpa-specifications, metamodel, projections, read-model]
-verified:
-  - by: openwiki/0.5.1
-    at: 2026-11-28T15:24:01.330Z
 sources:
   - id: openwiki-source-3be3c58ab6e59899766dd889
     resource: repo://oms-core/src/main/java/org/example/oms/api/ExecutionViewController.java
   - id: openwiki-source-ba506599c842979e16a55e41
     resource: repo://oms-core/src/main/java/org/example/oms/api/MetamodelController.java
+  - id: openwiki-source-d30cf3b24baa7b2af3f8abc2
+    resource: repo://oms-core/src/main/java/org/example/oms/api/OrderQueryController.java
   - id: openwiki-source-071813a97676678ce40af6f4
     resource: repo://oms-core/src/main/java/org/example/oms/api/QueryController.java
   - id: openwiki-source-57c4c3868478ba3183ea39da
@@ -31,7 +30,10 @@ sources:
     resource: repo://oms-core/src/main/java/org/example/oms/service/OrderQueryService.java
   - id: openwiki-source-077eb427cd6798dceec4bf1a
     resource: repo://oms-core/src/main/java/org/example/oms/service/OrderSpecifications.java
-generated: { by: "claude-code", at: "2026-11-28T15:24:01.330Z" }
+generated: { by: "claude-code", at: "2026-12-01T19:08:32.613Z" }
+verified:
+  - by: openwiki/0.5.1
+    at: 2026-12-01T19:08:32.613Z
 ---
 
 # Query API, Metamodel and Projections
@@ -41,8 +43,11 @@ Reads in oms-core use separate APIs and DTOs from commands. The read models are:
 - The `orders` and `executions` tables, which commands also write.
 - One **projection** table, `order_execution_projection`.
 
-There is no separate read database. The [archive replica](persistence-and-archiving.md) holds the
-full history but is not used for queries.
+oms-core on 8090 reads the primary. The same jar in profile `query` (the `oms-query` container on
+8093, SPEC-0021) serves the same `/api/query/**` contract read-only from the
+[archive replica](persistence-and-archiving.md), which also keeps orders archived from the primary.
+oms-ui, the streaming service and the load tools still call oms-core on 8090; the query service is
+there for anyone who can live with replication lag.
 
 Response DTOs are generated from `oms-contracts/src/main/openapi/oms-query-api.yml` into
 `org.example.common.model.query`. oms-core implements the generated `SearchApi`, `ExecutionsApi`,
@@ -53,13 +58,17 @@ order/event and `AdminApi` interfaces under the base path **`/api/query`**.
 | Endpoint | Controller | Returns |
 |---|---|---|
 | `GET /api/query/search` | `QueryController` | Paged orders matching dynamic filters, each with its `eventVersion` |
-| `GET /api/query/orders/{orderId}/events[?execId=]` | `OrderEventController` | The order's event log in version order. See [Event Log](event-log-and-versioning.md) |
-| `GET /api/query/orders/{orderId}/commands` | `OrderEventController` | The order's command log |
+| `GET /api/query/orders/{orderId}` | `OrderQueryController` | One order with its `eventVersion`; 404 problem detail when unknown (or archived, on the primary) |
+| `GET /api/query/orders/{orderId}/tree` | `OrderQueryController` | The root and every order whose `rootOrderId` is it, flat, root first, then creation order. Rebuild the hierarchy from `parentOrderId`. See [Order Trees](order-trees.md) |
+| `GET /api/query/orders/{orderId}/events[?execId=]` | `OrderQueryController` | The order's event log in version order. See [Event Log](event-log-and-versioning.md) |
+| `GET /api/query/orders/{orderId}/commands` | `OrderQueryController` | The order's command log |
 | `GET /api/query/executions` | `ExecutionViewController` | Fills with the order as of each fill, from the projection (for booking and downstream systems) |
 | `GET /api/query/executions/search` | `ExecutionViewController` | Stored fills, searched like orders (SPEC-0070) |
-| `GET /api/query/admin/...` | `AdminController` | Outbox and dead-letter inspection. See [Kafka Error Policy and Dead Letters](../integrations/kafka-error-policy-and-dead-letters.md) |
+| `GET /api/query/admin/...` | `AdminController` | Outbox and dead-letter inspection, not on the query service. See [Kafka Error Policy and Dead Letters](../integrations/kafka-error-policy-and-dead-letters.md) |
 | `GET /api/v1/metamodel`, `/api/v1/metamodel/{entity}`, `/api/v1/metamodel/entities` | `MetamodelController` | Field metadata for UI filter builders |
-| `GET /api/orders`, `/api/orders/{id}`, `/api/orders/orderId/{orderId}` | `OrderController` | Simple order reads outside the generated query API |
+
+The old hidden `OrderController` (`/api/orders/**`) was removed in SPEC-0021; use
+`GET /api/query/orders/{orderId}`.
 
 ## Dynamic search language
 
@@ -100,6 +109,13 @@ GET /api/query/executions/search?orderId=ORD-123
 
 `tools/api-templates/*.http` and `oms-core/rest.http` hold runnable examples.
 
+## Reading your own writes
+
+A command answer carries the `eventVersion` it produced. On oms-core (primary) a read right after it
+always shows that version or newer. On `oms-query` it may lag: compare the order's `eventVersion` with
+the one the command returned and read again if it is older. The server does not wait for you, and
+`/actuator/health/replica` shows the current lag.
+
 **Version on every row.** Each order in a search result carries `eventVersion`, the order row's own
 `txNr`. The appender writes it in the same transaction as the state, so the version always belongs to
 the state on the page. The streaming service relies on this: it drops live events at or below the
@@ -125,9 +141,10 @@ The UI builds its blotter columns and filter controls from this, instead of hard
 A **projection** (`projection/Projection`, SPEC-0020) is a read model derived **inside the command
 transaction**. It is therefore consistent with the order by construction.
 
-- `ProjectTask` (order 700) is the last task of the fill pipeline. It runs every projection bean with
-  a `ProjectionContext`: the order after the change, the fill, the event version, the command, and
-  the staging time.
+- `ProjectTask` (order 700) runs after the event is recorded in the fill pipeline and the
+  bust/whack/correction pipeline. It runs every projection bean with a `ProjectionContext`: the order
+  after the change, the execution record, the event version, the command, and the staging time. A
+  projection failure fails the pipeline, so the whole command rolls back.
 - A projection returns rows to upsert and messages to stage. Messages go through
   `OrderEventAppender.stageMessage` into the outbox as `PROJECTION` rows. See
   [Transactional Outbox](outbox-and-kafka-publishing.md).
@@ -142,16 +159,21 @@ record built by `OrderExecutionMessageMapper`, so the row and the published mess
 disagree. `/api/query/executions` reads these rows, filtered by `orderId`, `rootOrderId`, `account`
 and a `transactTime` range.
 
-Busts and corrections are published as additional `OrderExecution` records with ExecType H or G by
-`OrderEventAppender.appendExecutionLifecycleEvent`, not by the projection.
+Busts, whacks and corrections go through the projection too (SPEC-0030). For a bust or whack the
+record is the execution taken off, as ExecType H naming itself in `execRefId`, with the order's
+quantities after the event; for a correction it is the correcting execution with ExecType G. A client
+order's fill events (caused by a market order) are not projected: the market order's own event
+projects the fill.
 
 ### Rebuild
 
-`ProjectionRebuilder` rebuilds a projection from the log. For every applied fill, it re-runs the
-projection from the fill event's order snapshot and the matching `executions` row:
+`ProjectionRebuilder` rebuilds a projection from the log. For every fill, bust, whack and correction
+event of a non-client event (those without `caused_by_order_id`), it re-runs the projection from the
+event's order snapshot and the matching `executions` row:
 
 - Fills are matched to events by `order_events.exec_id`. A fill event without one fails the rebuild
-  rather than guessing.
+  rather than guessing. A bust re-projects its execution's row as ExecType H; a correction projects
+  the correcting execution applied at that version.
 - Rows are upserted in place, keeping their ids, so the archive replica receives updates rather than
   deletes and inserts.
 - Rows that no fill reproduced are deleted.
@@ -170,6 +192,8 @@ Management endpoints have no authentication today. That was accepted at proposal
 
 In `oms-core/src/test/java/org/example/oms/integration`:
 
+- Single order and tree: `OrderTreeQueryIntegrationTest`; the query profile: the
+  `QueryProfile*` and `QueryService*` tests.
 - Search: `OrderSpecificationsIntegrationTest`, `QuerySearchVersionIntegrationTest`,
   `ExecutionSearchIntegrationTest`.
 - Execution views: `ExecutionViewQueryIntegrationTest`, `ExecutionBlotterIntegrationTest`.

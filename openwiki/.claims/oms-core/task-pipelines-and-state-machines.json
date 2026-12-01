@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:28aa175ec4e11899b09a784ba5941c8f3b2943482c3298065a609fd91ada0f3e",
+  "pageVersion": "sha256:45097eedbab3048d69df1824207546c453fdccc59cdfb9bfe95c28f9c3b4d2fa",
   "claims": [
     {
       "id": "claim_f78ed4e4abed49999ea48ab8084531ff",
       "statement": "TaskOrchestrator runs a pipeline's tasks in sequence, records SKIPPED for conditional tasks whose shouldExecute is false, converts every exception thrown by a task into a FAILED result rather than propagating it, and stops at the first failure when stopOnFailure is set.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/common/orchestration/TaskOrchestrator.java#L88-L162",
-          "version": "repo-lines-v1:sha256:7750c5d2f453b20a7dd36f2d97a4c849abd518b506c15519ae67532cd64bc19e:eyJzZWxlY3RlZExpbmVDb3VudCI6NzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0NTliZWJiYWI2ZmM3ZmZlZDE3ODNkNzQ1ZWFkZTE3N2YwYTQ1OTMzZTYxYmZlNTBmYmRjNmQyZDA1MmFjZWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0MTlhNmRjYzA0ZTIxM2EzYzdhNzdhNDU2YjAxZTc2ZDFlZjc4Y2QwMGJiZWMxZDhmODE0NThmZTkzZWRjNTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNhMDU0ZTEzZDNhN2IxZmJkNmUxM2I1MTU2ZWNmMzVkYzJjMTQ2YWI0MjMwNjU0Nzk5MTc4MzM4NzBlNGUwYjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUifQ"
+          "resource": "repo://oms-core/src/main/java/org/example/common/orchestration/TaskOrchestrator.java#L132-L254",
+          "version": "repo-lines-v1:sha256:ed78afd91a04d3ef4eaa78da2dd929469d30b0043d1eddd6961e329cdebadd23:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIzLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIwNWU3NDRlYmQwODY0NTA0ZTE1YjhmYzMxMDYyYTFlNmZlYTY5Njg0NTVlMmIyZjk1MzcxN2MzMjAwY2QwNDQxIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJlMjJmYWE1MzViZDJlYTNkNTJlNzQxZWQ0NTQ0MzViN2ZlNDllODM1ODZlOTQzZDk4ZDgyYmJmYjI0ZDFmNWM1IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJjYTA1NGUxM2QzYTdiMWZiZDZlMTNiNTE1NmVjZjM1ZGMyYzE0NmFiNDIzMDY1NDc5OTE3ODMzODcwZTRlMGIxIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
         }
       ]
     },
@@ -42,15 +42,19 @@
     },
     {
       "id": "claim_bc47d9482daf497ab972318568b9f56a",
-      "statement": "The lifecycle and execution processors rethrow any ConcurrencyFailureException found in a failed task's cause chain so it becomes a REST 409 or Kafka retry instead of an acknowledged refusal.",
+      "statement": "The place, lifecycle, execution and execution-lifecycle processors rethrow any ConcurrencyFailureException found in a failed task's cause chain so it becomes a REST 409 or Kafka retry instead of an acknowledged refusal.",
       "evidence": [
         {
           "resource": "repo://oms-core/src/main/java/org/example/oms/service/PipelineResults.java",
           "version": "repo-file-v1:sha256:32377355f22dcbb11a925d9aa1a2c95ea03f993ec326507021e5456406db2f85"
         },
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/lifecycle/OrderLifecycleCommandProcessor.java#L140-L150",
-          "version": "repo-lines-v1:sha256:3fae95fdf9ea28199d4870e415024ba1d38e287567485a0e107e71f41377a451:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA2MjhmZjI0NDAyMGNmOWI2NTNjMzQ4NTdjMWEwNzk3MGNkNmQyMGJiNjIwZWYyNDc0MTdhYWNlYTdkZTAwMTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU4MjcxMDhmMWQ2YTA1OWRlNTk5YWI0NmRkMjBkMDEwZWZlYmNkODJmMDQ1ZWJmYzhiMmE5NjdkNTc2YWMzMzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcyZTY1ZWY3YTgwMWI0YzEyOGUzMDdjMDNlNmM2YTIxZWJjYmI3Nzc3MzJjNjgxZmYwMjUxYjk4YmU4NTBmNmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNjNmE5NjFiZjJjYmMyNThiZDRiNDExYWJkOGM0Y2FmZTJlOTM3YTUxMWExZTdiOGFhMTk3Yjc3YjI1OWI0MzcifQ"
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/lifecycle/OrderLifecycleCommandProcessor.java#L160-L170",
+          "version": "repo-lines-v1:sha256:56a8801525eaec5069e65518f7ab5bc4c817f03015c16bbebdbbcb3422b2daed:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmYTNjMzk0YWEwODFlMmE4MmQ3ODBiYmZlYTJjYzQyOThjYWUzY2FjMWUyYmU4OTY4MjQ1NWRjM2JhNmVhMDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVlMDAzZjRkZWIwODdhNDA0ODY3NDNkNDE2MDIxMzA2ZTUwMDlhYzI0MGRjMWUwZTQ3NWU2ODFmYmE5YjY2NjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU3OWQyMjViMGRkZTkzOTQ5NWE5NzE5NjZkODAyYjQwZWRmN2ExYjZmYmQ5ZWNjYTJjNTY2MDhlOWViODA0MzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJhZWYxYTViMjg0ZTJiYTM5NzI0MTM2NGI2ODI0ZjgyOTE5MjhmZjNmMzkyN2ZkZGQyMmMyOTdlMzQwYzkxZDIifQ"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/place/OrderPlaceCommandProcessor.java#L70-L78",
+          "version": "repo-lines-v1:sha256:170f7759eb8dc35fa7491682d3ba2783811403a53ff65e8b9225ed594be7458e:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGExZjIwZTMxYzY2ZjJmMmE5M2I4MWIzOWI2MzRjMjYxMjRlMGYxNmQ0MWExNzUzMWZiMzgwNGNlZTNkZGZiZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWUwMDNmNGRlYjA4N2E0MDQ4Njc0M2Q0MTYwMjEzMDZlNTAwOWFjMjQwZGMxZTBlNDc1ZTY4MWZiYTliNjY2OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWM1M2E0MTJjOGZjN2I4NjY1ZDg3NzUyZTY3ZDMxNmZhMjhiODdhNmU4ZTg1YmMxMjZhMmNhMDFiNWFjNGMwNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTA0Zjk2MzkyMDk2OWQyMGMwMTY0ZGE4OGNkZDRmNTg1YTg4ZTJmOWNmZjYwZDE5NmUxNjg0NzdiNjdjYTY2MSJ9"
         }
       ]
     },
@@ -76,11 +80,11 @@
     },
     {
       "id": "claim_1b988714a4164d039390ef1996f1d851",
-      "statement": "The cancel state machine runs over a Node enum adding NONE, allowing NONE/REJ/CXL/PMOD→PCXL, PCXL→REJ and NONE/PCXL→CXL.",
+      "statement": "The cancel state machine runs over a Node enum adding NONE, allowing NONE→PCXL, CXL, PMOD; PCXL→REJ, CXL; REJ→PCXL, PMOD; CXL→PCXL; and PMOD→PCXL, REJ, NONE.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/common/state/CancelStateMachineConfig.java",
-          "version": "repo-file-v1:sha256:fe49b8051821043bd435f4fa4978f5cdb62c957100f910684717ec590f43e9b8"
+          "resource": "repo://oms-core/src/main/java/org/example/common/state/CancelStateMachineConfig.java#L42-L52",
+          "version": "repo-lines-v1:sha256:4054259f24ef39475032467f1b198df33a600ecdd5df7fb9a44ea36984fb1f99:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0MGNjNjU1ZjQ3NTgyZGFiMTMxYjdhYmNmNGM0MWQxZGQ1YmQzZDIyM2M5MzBjYTA4N2VkNGIwMzY4ODdjZjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRiMDVkMjNhZGM5MGIwMjBmNzI4NWZjMjE2MTY2NDdiYmZhM2QwODc5NDlkZmJhMWM3NzQ1NzBkZjhiYjExODAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIwYjg0NjE1YWY1OGNjY2MwODA4YTk2ZDk4NGM2YWFmMThmMzhmYjRjYmQ5ZjNlOGQwZWI3NzdkZWY4OTdjYjMifQ"
         }
       ]
     },
@@ -96,17 +100,55 @@
     },
     {
       "id": "claim_d48b82ed69e041fc8eed0e6e0519af45",
-      "statement": "OrderStateMachines is the single place processors obtain an order's state machine, currently always the product configuration, and is the seam for per-leg configurations.",
+      "statement": "OrderStateMachines is the single place processors obtain an order's state machine: the client configuration for an order with leg CLI, the product configuration for every other order.",
       "evidence": [
         {
           "resource": "repo://oms-core/src/main/java/org/example/common/state/OrderStateMachines.java",
-          "version": "repo-file-v1:sha256:3ae9a3eefcc11c3f54c6201246639d5fdb2eec6a3e751b7fc32996ce918a75e5"
+          "version": "repo-file-v1:sha256:49322c9125e0583443961baa606ee9b040c8aedc6993a3a0f2628f12a1ab9fa7"
+        }
+      ]
+    },
+    {
+      "id": "claim_86b01fd0cce2468e92252250cb4120fa",
+      "statement": "TaskOrchestrator wraps each pipeline run in an oms.pipeline observation named \"pipeline <name>\" and each task in an oms.task observation named \"task <name>\", tagged with pipeline, task and outcome, and records task failures as errors on both.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/common/orchestration/TaskOrchestrator.java",
+          "version": "repo-file-v1:sha256:15fdfa4a53f1f1d271d5c71e3efc6f2a5525f32439a448cfa959bdd63e74abdd"
+        }
+      ]
+    },
+    {
+      "id": "claim_0e729fb9511a4b2daa40bc776b689398",
+      "statement": "OrderTaskContext contributes oms.command_type as a low-cardinality observation key and oms.order_id and oms.correlation_id as high-cardinality keys, so ids become span attributes but never metric tags.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/common/orchestration/TaskContext.java",
+          "version": "repo-file-v1:sha256:fc0f38aec26d12449bc342bd49d69f7274e281c4960f3ddd562a3221cdb3f02a"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/model/OrderTaskContext.java#L140-L175",
+          "version": "repo-lines-v1:sha256:ca6535843c8cbcbf2d14d3e7acb1287fb7a07d8e90baad40decfd49e21d70119:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ2MjliY2FmZDJjYjU5YWMxNmI0NmQxYzc3NTU2MTQ5MGIzNmM2MzIxNmUyZDg2ZDhmYjdmYjJhOWNkMzQ2NDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0MTlhNmRjYzA0ZTIxM2EzYzdhNzdhNDU2YjAxZTc2ZDFlZjc4Y2QwMGJiZWMxZDhmODE0NThmZTkzZWRjNTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJjOTM3ZDQ0ZjYzNTk3M2E3ZWY5ODQ0MzU1YzcwZmRhMzkwZmI1OGFlMjQ0NDRjMWI3OWY3ZDQ0NjkzMjBkZjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_6a0b3d6eb1434c6782a0aee8a19e1a45",
+      "statement": "RippleToParentTask runs at order 1000, last in the lifecycle, fill and execution lifecycle pipelines, and FanOutToChildrenTask at 600, after the client's request is recorded.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/tree/FanOutToChildrenTask.java#L98-L103",
+          "version": "repo-lines-v1:sha256:65c991ab2dd7d7677fffc3d5853ae4592cf395b297b7f6fa6ad5a1e4341e6c7d:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGFiZjI0ZmMyN2UyNGY4OWIxZmIwYzA5YjVjOWI0MmE2NDVlOGJiMmFkMGQwZWJiZGNhOTI3ZjVlOTRlNjBmNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/tree/RippleToParentTask.java#L195-L200",
+          "version": "repo-lines-v1:sha256:5a202512eec08a62d7825d59dbb21423aef0e898cd7537d0fc27db7a2c4171dd:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTI4YzUzZmU1MGJiOWI3NzFlMDVmNWZjYTVlZmE4MWEwMWZjOTE1MjExMzY3MzQwNjQ5OGFjOGM2N2RhYzRmZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.5.1",
-    "at": "2026-11-28T15:24:01.330Z"
+    "at": "2026-12-01T19:08:32.613Z"
   }
 }

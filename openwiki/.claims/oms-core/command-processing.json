@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:c258d67716e429b4f347627f3679e508fdc9d80c3f1e855fd83924b677cc5e12",
+  "pageVersion": "sha256:09965911f109151d6ed58f1cdecceac16b9252a0e67eb4a6593bd1e4ba6ac51b",
   "claims": [
     {
       "id": "claim_aa8149b1043547fdb75245084c03eaf0",
@@ -50,25 +50,29 @@
     },
     {
       "id": "claim_3e62bfd7863a4a6ba04f86e7b185cbbc",
-      "statement": "An Avro command record with no mapping in CommandListener (for example ExecutionBustCmd) throws IllegalArgumentException and is dead-lettered rather than dropped.",
+      "statement": "An Avro command record with no mapping in CommandListener (for example QuoteCreateCmd) throws IllegalArgumentException and is dead-lettered rather than dropped; every command in the command API, including place, replace, bust, whack and correct, has a mapping.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/config/CommandListener.java#L131-L168",
-          "version": "repo-lines-v1:sha256:1bd15551ab0ead0d1e41bf5f4be859ba7cf6a0acef5f540c485e3484757856ac:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyZDE3MzlmMGViZDU4OTRkOWM5OTExNTQ4OGE1YWRhODdlMzRhNjExYjA4NmNiOTRhMDZmNjIyOWE1ZGRlMzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY2YzIxY2VlN2JjYjI1NjE2MGRkNjJiNzYwMTliMTFlNmM2ZTFlMjczMjkzZDcyN2NmNjkzZWY2NWNlM2ZhNDEifQ"
+          "resource": "repo://oms-core/src/main/java/org/example/oms/config/CommandListener.java#L131-L216",
+          "version": "repo-lines-v1:sha256:1eea9db112919933b813080fb1dedf86db36176d9cf597de7393ca9a77b7e1e8:eyJzZWxlY3RlZExpbmVDb3VudCI6ODYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyZDE3MzlmMGViZDU4OTRkOWM5OTExNTQ4OGE1YWRhODdlMzRhNjExYjA4NmNiOTRhMDZmNjIyOWE1ZGRlMzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM1Y2RlZjgwODVhZTc0YWI2MzZkNjQ1OWY1YzZkNWZiZmIwZGIyNjRmMWIwZDc1YmFjNTE5YzliM2Y2NzE3YWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY5YjZlNGVmYTBlODQ1ZDRmOTYyYmIyNjRlNGRlOTE5ZmJjNTNmMGYwYjBiYWYwMjI0MDhlMzE3ZjQyYjUxMGYifQ"
         }
       ]
     },
     {
       "id": "claim_96435b588d5443318e31b2a356c18c42",
-      "statement": "CommandDispatcher.dispatch is transactional, binds the CommandOrigin in CommandContext, routes OrderCreateCmd, ExecutionCreateCmd and lifecycle commands to their processors, and returns Unsupported for any other type.",
+      "statement": "CommandDispatcher.dispatch is transactional, binds the CommandOrigin in CommandContext, routes OrderCreateCmd, ExecutionCreateCmd, OrderPlaceCmd, execution bust/whack/correct and order lifecycle commands (including replace request and replace) to their processors, and returns Unsupported for any other type.",
       "evidence": [
         {
           "resource": "repo://oms-core/src/main/java/org/example/oms/service/command/CommandContext.java",
           "version": "repo-file-v1:sha256:c64bee4d771a6ac666d3b2b0d49f734c726d26c30e5b007baddc230318194baf"
         },
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/command/CommandDispatcher.java#L60-L150",
-          "version": "repo-lines-v1:sha256:3938b0d4dcb8f52d051fd1573952616b7975b82280499ef75b5a7cb3c3f0a0af:eyJzZWxlY3RlZExpbmVDb3VudCI6OTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1MjYzMzA5MjNkNGUwYjVlZWYyNTkyMTEzMTJhY2U0ZWIxYjk5MDE3OGIyNjFhODVlOWViZDRhMWFlYjA5NjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMzM2ZjYzAxMmQyYjhhNjY1ODc1YzgwOGRlYWVlMTlkNTE2OGM1OTkwY2JlMDUyMGVmZTBmYWU4MmVhZWY5MmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc5YmU2ZGE0NzkyYjIzZGFlMTlkZjA4YTIxNWI1MGE2MGFlYWFjZTczMTBkMmVmMmQzYjcyYzYyZjAzOTlhZmQifQ"
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/command/CommandDispatcher.java#L63-L179",
+          "version": "repo-lines-v1:sha256:ed099051ed72bde326424d04f78d4eef52ee7138ceab6f36b182a4d1bafcc959:eyJzZWxlY3RlZExpbmVDb3VudCI6MTE3LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI3NTI2MzMwOTIzZDRlMGI1ZWVmMjU5MjExMzEyYWNlNGViMWI5OTAxNzhiMjYxYTg1ZTllYmQ0YTFhZWIwOTY4IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0ODkzZjQwZTM3ODFlYjg5NmM4MmQwNDZhMDgwNjdhMTFlMzVjZGYyZjFkZmFmMjZmZWE5MGI4ZGI2Njc2NDEzIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJjZmIyNDcyNDc3ZDM5ODYzNTA5YmFjODcxMjZkOTMzNGE3NDA5ZjI5OGVkMGVkNmRkOGIyYTc4NGNlMjdkYmFiIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI3OWJlNmRhNDc5MmIyM2RhZTE5ZGYwOGEyMTViNTBhNjBhZWFhY2U3MzEwZDJlZjJkM2I3MmM2MmYwMzk5YWZkIn0"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/lifecycle/OrderLifecycleCommandProcessor.java#L69-L79",
+          "version": "repo-lines-v1:sha256:04566e363143a2f9ce5e8c926104520d0bd10614e5acf06714ddda65c0aa2807:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA1NzczYTUwMjA0ZDVmZWIwYmYzYWIzYmU0ZTNmODhjNTRjZWVjZDZjNGQ3NjM0ODUxODFjOTdhNWJiYTgzNWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZjYWZjNzM1NTA0ZmExMmNlMDRiZDBmYjlmOGMzMjY2NjU0NmFiMmM4NWIzYjQwZWRjNjc5ZmE1YzhmNTBlZDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAwNGE2YjhmNjI2MTQ1MDVkZWUwNWUwZDY5ZDE2ZDA2ZTA2OWJhNDY0MmJiNTM5ZTFjMTVjMmRkOWI5YjBkNGQifQ"
         }
       ]
     },
@@ -77,12 +81,12 @@
       "statement": "An applied command's command-log row is written in the command's own transaction and flushed before commit, while refused or failed commands are logged in a separate REQUIRES_NEW transaction and the dispatcher marks its transaction rollback-only for refusals.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/command/CommandDispatcher.java#L32-L100",
-          "version": "repo-lines-v1:sha256:3ba45344ea52b772a5e994c5d5e2eaf292f9e9c697073e3755506b62475479fd:eyJzZWxlY3RlZExpbmVDb3VudCI6NjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMyNTY4MjFlNzI0YWM2NmZiYjgwNWVhNDg1NDdiNmU3NzRiOGI2YjA1NjMwNTM4MmY2NDlhZDZjNTYxZjlkNDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI1MTdiNDQ0MjZkNjQ5MTU4MzYzMTkwZGMxMjZkOTE1Njk5ZGE3ZDZjMGQ4YmQ3YTdjMDEwNDEzZDU0ZDBkNzUifQ"
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/command/CommandDispatcher.java#L33-L103",
+          "version": "repo-lines-v1:sha256:0cb54013598ae242c0aaed0645919c52998f0a318963455b9a441702e9dd21fe:eyJzZWxlY3RlZExpbmVDb3VudCI6NzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMyNTY4MjFlNzI0YWM2NmZiYjgwNWVhNDg1NDdiNmU3NzRiOGI2YjA1NjMwNTM4MmY2NDlhZDZjNTYxZjlkNDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI1MTdiNDQ0MjZkNjQ5MTU4MzYzMTkwZGMxMjZkOTE1Njk5ZGE3ZDZjMGQ4YmQ3YTdjMDEwNDEzZDU0ZDBkNzUifQ"
         },
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/commandlog/CommandLogWriter.java",
-          "version": "repo-file-v1:sha256:f4dcb4fb821e09902e416c7b3083e1e08aaefe2af00271b5df198416c47328c3"
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/commandlog/CommandLogWriter.java#L40-L65",
+          "version": "repo-lines-v1:sha256:e4d686f20e683311856736bd104f9a7548982d725ea303721becf5bcf84e7216:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE4M2EzY2RmNmFjNzk0OTU0NmNjZmQyZDcyODgxYzg4YmU0YjNhNzNmNmZjM2YxNmQ0MmVkMGY1ZjllYTUzZTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQzMzI0NDIyYTU2NzNlMTg4MjA4Yzg4ZTA3ZWViYTE0YzkwZWEzZWMwMTE5NjU4M2QyMTcxOTZiZjAwZjJiOTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVjOGI1MTMzZWMxOTExOGQ5NTJhZDJiNDJkYWQ2Yjc5ODg1NGY1ZDM5Y2Y1M2UxOGYyMDc4NTVkY2I1OTg2NmEifQ"
         }
       ]
     },
@@ -146,21 +150,45 @@
     },
     {
       "id": "claim_d132211e025c40cc9ee0ff4cb51a784c",
-      "statement": "CommandController maps applied commands to 201 (created order or execution) or 200, refusals to 400, duplicates to 409 urn:oms:error:duplicate-command, and unsupported types to 501, and GlobalExceptionHandler maps concurrency failures to 409 concurrent-modification and invalid transitions to 409 invalid-state-transition.",
+      "statement": "CommandController maps applied commands to 201 (created order, execution or placed market order) or 200, refusals to 400, duplicates to 409 urn:oms:error:duplicate-command, and unsupported types to 501, and GlobalExceptionHandler maps concurrency failures to 409 concurrent-modification and invalid transitions to 409 invalid-state-transition.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/api/CommandController.java#L26-L94",
-          "version": "repo-lines-v1:sha256:88356d9d9725eba8535beaa04958d615e4c25361da9a1b052704ea5aa3f174b3:eyJzZWxlY3RlZExpbmVDb3VudCI6NjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMyNTY4MjFlNzI0YWM2NmZiYjgwNWVhNDg1NDdiNmU3NzRiOGI2YjA1NjMwNTM4MmY2NDlhZDZjNTYxZjlkNDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgzZmQ1NjEzYTQ2ZmE1NzExZTJiZmU3ZGY1M2U2MmI1NzQzOTVmMDVhNWUyYjQ2ZDcxZDY3MzY5NjhiYTdhOWIifQ"
+          "resource": "repo://oms-core/src/main/java/org/example/oms/api/CommandController.java#L26-L118",
+          "version": "repo-lines-v1:sha256:9450185372a4206dd15c4e38b72d4a8aba029131479ef9897bb7091fa22286da:eyJzZWxlY3RlZExpbmVDb3VudCI6OTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlZjYwOWRlNGMwNDkzNzNiNmY0NmNhNmJkNTg3YWUzOGViMmU0ZmMxNzY0NjNjZmVjM2I3YjE5MWQyZWJiOWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZmNGQ2YWVmMGNjNDQ2MDBmMzNlMGUwYTgwOTNkMDI2OWYwNDJiY2Y2MGJkMDhjNTI0YmVlZTlmNDQyYzIyYzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM3OTRkMDJhODEyMTk0NGQxNzZkMjY1ZTliYjljYzU5ZjZhYjg5MGJjYWRmOGFlZmRlYmRiYmI0ZjJlYTg0NDQifQ"
         },
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/api/GlobalExceptionHandler.java#L127-L198",
-          "version": "repo-lines-v1:sha256:2b0bc33278b1a7e676e5b2b5d6cde5f31f4ce425ce280328622d8bbaefc50491:eyJzZWxlY3RlZExpbmVDb3VudCI6NzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkZTg4YzJjMGU1YWNiZmMzNjkzNTYwOTYwNzdlZTEzNDlkMWRiYjE3OTA2ZTBkMDRiN2VhMGYwM2M1Mzg4YTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU0NTE2NmFiNDBhOTZiZjY1NjY2NWI5MjBmODkyMWNjNGNhMGZiNGNmZGE5MjIwMDNkMWQ4YjQyODI4ZjRhYTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5NjhmZjM1YTkyNjAxZThmMmZkNzRkNGY1ZDg4MTllMDU5NGZlMTBlMDA5MDk3MTAxZjdjZDE2ZDE1MjAzYWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQyOTk4MWU4ZTJiMTMyZDM2ZmEyYzQxYzRlZjgzNmE5MzdmOTU4NmY3ZjFjYjZhMTllOTEwMmQwMzEzOWU5NjcifQ"
+          "resource": "repo://oms-core/src/main/java/org/example/oms/api/GlobalExceptionHandler.java#L147-L210",
+          "version": "repo-lines-v1:sha256:2ad551ffbd473d4718986a56665b87c91db2939e94ba894605f4db68048e81e0:eyJzZWxlY3RlZExpbmVDb3VudCI6NjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkZTg4YzJjMGU1YWNiZmMzNjkzNTYwOTYwNzdlZTEzNDlkMWRiYjE3OTA2ZTBkMDRiN2VhMGYwM2M1Mzg4YTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwMjdiMjdjOTUwOGYyMjI4MzUzM2NiMmVmNDQ2NzA1N2Y0OTlhYTUzNjIwMGE3Y2UwNmE3NzdiYjJjNzJmMzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5NjhmZjM1YTkyNjAxZThmMmZkNzRkNGY1ZDg4MTllMDU5NGZlMTBlMDA5MDk3MTAxZjdjZDE2ZDE1MjAzYWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJlZGYyMDZlY2Y0N2U5OGE2NzdkMzQ4MzlkZGU5ZDkyNDNiMDhjYjQwN2U3NjJlYTUzYzFmOTNhNTYyZjk3ZjAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_bd0215aa17a84396abb265784d4dff9f",
+      "statement": "A refused placement answers a 404 urn:oms:error:not-found problem when the client order does not exist and a 400 urn:oms:error:placement-refused otherwise; a refused bust, whack or correction answers 400 urn:oms:error:execution-refused.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/api/CommandController.java#L85-L107",
+          "version": "repo-lines-v1:sha256:625e01bdcaa016a18b80f63cd17424dd038e03225aa93da85b68a4b70b43a404:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4ZmIxOGM0MjhhMjI4ZDhhNTcyNTQyZjhmNTVhZGFhZWY1YjJmY2Q2ZWEyNWM5YjQ0NTllMTdjYmIzY2FkYmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI0YjI3OGE2N2YwMGNiYWQ5NjkxMGQ3OTkzMzJjZjVmZDRmOGE5NDg5MDIzZGEyOGUzYTU5NWQ0ODZlODdmN2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc1Y2M2YWFlODA5ZDE5YTFkZTU0ZTA1ZjQ2MDIzZWZhNjc3NDQ0N2I5M2Y2MTMxZjZhMGIwZTkxYTIxM2FhNzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgwZjRjMWI1ZGY1OGU0ZWFiNzgyNTdhOGFhN2QzNGQ2MDhhNzcwZGRkNjgyOWExOTI2MTIxMjM0NDNjOTFmNGYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_6b457047e887452799825b15e5bb47ed",
+      "statement": "The placement and execution-lifecycle pipelines reuse DeduplicateCommandTask and CheckExpectedVersionTask, so redelivered placements are refused as duplicates and stale expected versions are refused.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/execution/ExecutionLifecycleCommandProcessor.java#L15-L25",
+          "version": "repo-lines-v1:sha256:afe68a7385d93901413f900482d69bce2d8d87def970f53c894d8efa086d35b0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRlMDdhMGMwMmM1YjAxZTc2ZDE1M2QyMWRhYTU4ZmQ1YmIxMDY2NjViMDM1MDE5NThhOTY3MzJhMDViNDhhZjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI4MzIzM2FkODJhNzVkOTQ3MWE2MmFjM2JlNzAzZWFkYWYzMGEzNWMzNTcwMDhhYWY2YTJkNDlkZjFkYzhmMmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFhM2VmNjE4M2UwMjI1NWMzNzhiZDQ1YmQ3YjQ2ZTcxNzI5OTRlOTY5NDBjOWU2OTdkMmI5YWE2MTU0MmFmNzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMyYmYyZGM0YmEwOTE1ZDQ2MDBkNzg0YjJkMGU3OWE4N2UyNGVlZDU3OGYxZTcxOWE3NDk2OWEzNWQwZTllMDEifQ"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/place/OrderPlaceCommandProcessor.java#L30-L55",
+          "version": "repo-lines-v1:sha256:d6c77800e16a90a9b9dff898a5d2e5566f9f6ad7adee2a24e0b4eec9d92954f1:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ3NDcyYmY5YTMxZTA2MmJlY2JlYTFhM2Q1YzQ0OWEyMjlkYWQzYjhmNWQxZmJjMzc5NTkxODY4ZGFlMzdiOTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM4NTU4ZDI4YTEzMTZlOWNjMTY4YzcxNjRlNmM2MzFiNDc4MjYzMzBlOTIxMWY1MDI1Y2IwNTc1NTEwMjg4NDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRjYmZmNTliOWE4MDI5NmMzY2Q3Yzk5ODc1MWRiMzRkNmUyNDhkNTdkZjQ0OWM2YmU4ZjFjN2E1Njc5OTZjNmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc3MjgxYzc4MGRhZDQwMWY0MDg5OGViYjRhNGJmM2IxMTM5OGJkMTBlNmJmNTgyODgwYmFiOGRjNjkyMDE0MTcifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.5.1",
-    "at": "2026-11-28T15:24:01.330Z"
+    "at": "2026-12-01T19:08:32.613Z"
   }
 }

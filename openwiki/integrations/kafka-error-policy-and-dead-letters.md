@@ -3,10 +3,9 @@ type: integration
 title: Kafka Error Policy and Dead Letters
 description: The single Kafka error policy shared by oms-core, the exchange simulator and the streaming service. Covers which failures are retried and for how long, how dead-letter topics are named, provisioned and measured, and how operators inspect them through oms-core's admin API.
 tags: [kafka, error-handling, dead-letter, retry, operations, spec-0077]
-verified:
-  - by: openwiki/0.5.1
-    at: 2026-11-28T15:24:01.330Z
 sources:
+  - id: openwiki-source-2f9630bab913c33dd4bda7fb
+    resource: repo://mission-control/src/server/config.ts
   - id: openwiki-source-f1635bed3da682a2783fadf6
     resource: repo://oms-contracts/src/main/openapi/oms-query-api.yml
   - id: openwiki-source-4755945486811dd4edbb8430
@@ -31,9 +30,18 @@ sources:
     resource: repo://oms-core/src/main/java/org/example/oms/service/OutboxDeadLetterPublisher.java
   - id: openwiki-source-d39741f92723b09cca47f09a
     resource: repo://oms-core/src/main/resources/application.yml
+  - id: openwiki-source-343f9dde46a61b70ecf001fe
+    resource: repo://oms-exchange-simulator/src/main/java/org/example/simulator/kafka/OrderMessageListener.java
+  - id: openwiki-source-cde645e1b3ca03e65aab196c
+    resource: repo://oms-exchange-simulator/src/main/resources/application.yml
   - id: openwiki-source-0e5ca10c3ffb6620cd894fbf
     resource: repo://oms-streaming-service/src/main/java/org/example/streaming/kafka/errors/RecordErrorPolicy.java
-generated: { by: "claude-code", at: "2026-11-28T15:24:01.330Z" }
+  - id: openwiki-source-b15618877503b8f612b512d3
+    resource: repo://oms-streaming-service/src/main/resources/application.yml
+generated: { by: "claude-code", at: "2026-12-01T19:08:32.613Z" }
+verified:
+  - by: openwiki/0.5.1
+    at: 2026-12-01T19:08:32.613Z
 ---
 
 # Kafka Error Policy and Dead Letters
@@ -41,6 +49,75 @@ generated: { by: "claude-code", at: "2026-11-28T15:24:01.330Z" }
 Every Kafka consumer and producer in the OMS follows one error policy (SPEC-0077). A failure that
 could succeed later is retried with exponential back-off until a time window has passed. A failure
 that can never succeed goes to a dead-letter topic immediately. A record is never silently dropped.
+
+## Topics, producers and consumers
+
+oms-core creates its four topics at startup (`KafkaTopicsConfig`, SPEC-0048): `commands`,
+`oms_orders`, `oms_executions` and `oms_order_executions`. Each consumer has its own dead-letter
+topic next to the source.
+
+```mermaid
+flowchart LR
+  sim["oms-exchange-simulator"]:::container
+  core["oms-core"]:::container
+  str["oms-streaming-service"]:::container
+  mc["mission-control"]:::container
+  book["booking adapter"]:::planned
+
+  cmd(["commands"]):::topic
+  ord(["oms_orders"]):::topic
+  exe(["oms_executions"]):::topic
+  oex(["oms_order_executions"]):::topic
+  cmdDlt(["commands.oms-core.DLT"]):::topic
+
+  sim -- "Kafka commands / *Cmd (Avro, CommandHeader)" --> cmd
+  cmd -- "CommandListener" --> core
+  core -. "retries exhausted / not retryable" .-> cmdDlt
+  core -- "OutboxRelay: OrderMessage" --> ord
+  core -- "OutboxRelay: Execution" --> exe
+  core -- "OutboxRelay: OrderExecution" --> oex
+
+  classDef container fill:#438dd5,stroke:#2e6295,color:#fff
+  classDef planned fill:#8a8a8a,stroke:#6b6b6b,color:#fff,stroke-dasharray:5 5
+  classDef topic fill:#f5a623,stroke:#b87a14,color:#000
+```
+
+```mermaid
+flowchart LR
+  ord(["oms_orders"]):::topic
+  exe(["oms_executions"]):::topic
+  oex(["oms_order_executions"]):::topic
+  sim["oms-exchange-simulator"]:::container
+  str["oms-streaming-service"]:::container
+  mc["mission-control"]:::container
+  book["booking adapter"]:::planned
+  simDlt(["oms_orders.oms-exchange-simulator.DLT"]):::topic
+  strDlt(["TOPIC.oms-streaming-service.DLT"]):::topic
+  outDlt(["TOPIC.oms-core.DLT"]):::topic
+  core["oms-core OutboxRelay"]:::container
+
+  ord --"OrderMessage (MKT legs worked)" --> sim
+  ord --"OrderMessage" --> str
+  exe --"Execution" --> str
+  ord --"OrderMessage" --> mc
+  oex --"OrderExecution" --> mc
+  oex -.-> book
+  sim -."poison record" .-> simDlt
+  str -."poison record" .-> strDlt
+  core -."unpublishable outbox row" .-> outDlt
+
+  classDef container fill:#438dd5,stroke:#2e6295,color:#fff
+  classDef planned fill:#8a8a8a,stroke:#6b6b6b,color:#fff,stroke-dasharray:5 5
+  classDef topic fill:#f5a623,stroke:#b87a14,color:#000
+```
+
+The first diagram is the command loop: the venue answers on `commands` and only oms-core consumes
+it. The second shows who reads oms-core's output. `oms_order_executions` exists for booking, which
+is not built yet; mission-control reads it today. The producer-side DLT is written by oms-core itself
+when the outbox cannot publish a row (see below), so it sits next to the topic oms-core failed to
+write, not next to a consumer.
+
+## Policy classes per service
 
 Each service has its own copy of the policy classes in a `kafka/errors` package:
 

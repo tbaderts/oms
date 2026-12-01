@@ -1,4 +1,5 @@
 {
+  "project": "OMS",
   "baseBranch": "main",
   "types": [
     "feature",
@@ -71,6 +72,30 @@
         "npm run typecheck",
         "npm test"
       ]
+    },
+    "spec-tooling": {
+      "cwd": "specs/tools",
+      "verify": [
+        "node --test"
+      ]
     }
+  },
+  "hooks": {
+    "deny": [
+      {
+        "pattern": "(^|/)build/generated[^/]*/",
+        "message": "[P-03] {path} is generated. Change the contract in oms-contracts/src/main/{openapi,avro} (or the generator config) and regenerate."
+      },
+      {
+        "pattern": "^[^/]+/src/main/(openapi|avro)/",
+        "unless": "^oms-contracts/",
+        "message": "[P-01] Contracts live only in oms-contracts. Edit oms-contracts/src/main/... instead of {path}."
+      },
+      {
+        "pattern": "^oms-(?!knowledge-base/)[^/]+/",
+        "early": true,
+        "message": "{ticket} is in the {stage} stage on autopilot, so implementation edits are blocked until the plan gate passes. Put contract or code sketches in design.md for now."
+      }
+    ]
   }
 }

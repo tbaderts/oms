@@ -13,8 +13,8 @@ sources:
   - resource: https://cozystack.io/docs/install/kubernetes/generic/
   - resource: https://cozystack.io/docs/applications/kafka/
   - resource: "repo:docker-compose.yml"
-  - resource: "repo:specs/changes/SPEC-0078-evaluate-cozystack-for-local-kubernetes/spike/timings.md"
-  - resource: "repo:specs/changes/SPEC-0078-evaluate-cozystack-for-local-kubernetes/spike/k3d-stats.txt"
+  - resource: "repo:specs/archive/SPEC-0078-evaluate-cozystack-for-local-kubernetes/spike/timings.md"
+  - resource: "repo:specs/archive/SPEC-0078-evaluate-cozystack-for-local-kubernetes/spike/k3d-stats.txt"
 ---
 # Decision: Compose and a Lightweight Local Kubernetes Coexist; No Local Cozystack
 
@@ -195,7 +195,7 @@ They do not clash on ports:
 
 Switch from compose to Kubernetes. Recreating the cluster is the documented path: it took about
 6 minutes. A stopped cluster restarted slowly, and its Kafka came back only after about 10.5 min.
-The scripts are in `specs/changes/SPEC-0078-evaluate-cozystack-for-local-kubernetes/spike/` until
+The scripts are in `specs/archive/SPEC-0078-evaluate-cozystack-for-local-kubernetes/spike/` until
 F-1 gives them a permanent home.
 
 ```powershell

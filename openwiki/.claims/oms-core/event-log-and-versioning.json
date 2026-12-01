@@ -1,32 +1,32 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:88305c029d28ca4edce016d1c84da6a71583efaa9e3b916650988c543ec8fcc4",
+  "pageVersion": "sha256:015966dd7cb02d26f565e97330ee227be80dfa0c215680d9739e6cdfe2f7a7d0",
   "claims": [
     {
       "id": "claim_56e358de1a50416ab51dbf7d1c05f0ff",
       "statement": "OrderEventAppender is the single place order changes are recorded: it appends an order_events row and stages the corresponding outbox row in the caller's transaction for order changes, fills, and execution busts/corrections/whacks.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/OrderEventAppender.java#L119-L294",
-          "version": "repo-lines-v1:sha256:2aca911b06937c27125ae224441555b3de29489104c4ebe9f0a3c23ea47550f7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTc2LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJiNDk5MmQwZjQ2ZDRkZWRlNTk1YTZlYzBhZDgwMjEwOGU4OWUwMjJmOGJmYjUyNzk1ZDE2MzJmZjJiNWU0NWMzIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0ODkzZjQwZTM3ODFlYjg5NmM4MmQwNDZhMDgwNjdhMTFlMzVjZGYyZjFkZmFmMjZmZWE5MGI4ZGI2Njc2NDEzIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIzYzhlOGM3OWQ1NzhhYTQ5NzU0YmQ0NjdiMGE2NGMyNjU1Zjc2OTIyNDc5YWJkZDQyMWE2Y2QwOTk5NjhjZWQwIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI4M2RkMmVmMDFiN2E1NjQ3ODg0ZWZmYTA3MzY2ZGMxMzBkYjU5Yzg3MzA0NjU3YWVkMzVjOTljOTIxMDlkMDU2In0"
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/OrderEventAppender.java#L110-L244",
+          "version": "repo-lines-v1:sha256:c366856529e217efc939f5e61fd014a9cf3049dac47b78680d3d75b908e62927:eyJzZWxlY3RlZExpbmVDb3VudCI6MTM1LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIzOWNiYmM2NTQ2OWRiMWNhMjg0MmVmZDk3ZGY3ZWUyY2U2Y2MxNTcxNDgyZDAxYTE4Yjc5MGExMGM3YzUxMGYzIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0ODkzZjQwZTM3ODFlYjg5NmM4MmQwNDZhMDgwNjdhMTFlMzVjZGYyZjFkZmFmMjZmZWE5MGI4ZGI2Njc2NDEzIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI1ZjdlNDhiNzMwOTM1YjFiM2MyNjE3M2FkOTAzNjIxMGMzNmJmNTJmNjczYmRhZWRmNDU1NDc3YThhN2MyY2U1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJkZTU5NTU5NjdjMDc3YTllZDhhNmVmYjljMDhmMWY0ZTkxZmI1YmM3OWFiMjI1OGNkMTFjNjA4MjRiMDE1YmI3In0"
         },
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/OrderEventAppender.java#L36-L46",
-          "version": "repo-lines-v1:sha256:6606f18cb8f86159335c5482beb675b98f13aa53386ff55680870d1446b063f6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3MmE0MjkzODJiMmUxNDcxOGUwZTM3YjA1NzBhOGExNzAyOTkxZmNkODQ5OGNkODQwNjBhOGJmNGYwNTAxN2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY2YWExOWVhNmVmZThiN2Y4NDA0ZTJmNDBhMDU4YjczYjVjOGNkZWMyNDRmYWE3NDUzNjdlZmVmOTY2MzE3OTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNkMzBjMWQyM2IzZTQzMTYzY2Y4OWNkMDA0YzM1OTNiOWE4YWExZjRkZDQ2Njg1Y2VhZDZmMWRmMjdkOTcyYWEifQ"
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/OrderEventAppender.java#L266-L362",
+          "version": "repo-lines-v1:sha256:e62e053ebd611150885f8f20a5be0f6ccecb892177f59ce93fb64da0018c083f:eyJzZWxlY3RlZExpbmVDb3VudCI6OTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5Y2JiYzY1NDY5ZGIxY2EyODQyZWZkOTdkZjdlZTJjZTZjYzE1NzE0ODJkMDFhMThiNzkwYTEwYzdjNTEwZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVlMzViMTJkNzJjNTdlOTNhNzdhYjAzY2E5NjhlNjIzOWI5ZTcwOWE3NzM1NTVkZjJlODk5MWJkMjM4ZDgzMjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ0MTBlMWJjM2NlYmZmZmExZWI0ZWJjY2UxNTUzODc5MjI2Y2YzZjIyMzViOGMyYzcwZTljMDA0ZGM5NzIwOWEifQ"
         }
       ]
     },
     {
       "id": "claim_9661fe7ba42b422fb4281e68099871a2",
-      "statement": "Each event row stores the causing command, command/correlation/causation ids, exec id, resulting state, a full order snapshot, a JSON diff of changed fields, the command's principal and source, and a schema version.",
+      "statement": "Each event row stores the causing command, command/correlation/causation ids, exec id, resulting state, a full order snapshot, a JSON diff of changed fields, the command's principal and source, a schema version, the tree's root order id and, for a client order's event caused by a market order, that market order's id and event version.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/model/OrderEvent.java#L45-L132",
-          "version": "repo-lines-v1:sha256:df1839eb80c26833f00cc07e0447645afb3a89e6b8cbdf6cbf2c3d613af60d03:eyJzZWxlY3RlZExpbmVDb3VudCI6ODgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI0NGU1N2ZjZWRkN2NkYzZmMTE1ZTQ3NjExMjllOWI4MjYzOGU2ZmE4Mzk1MDE2MWFmY2U1NDJhNDI3MTI0NDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhZjZkNzE0Y2FlNTc4NzJiZDhiNjliNDdmNDgxODc2ZGFkZDI4MjM0YjU0MTVmMjg0MDllZDJhNzVlODZjOWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQxMmZjZWY5ZDc5ZDE2N2Q4MmY0MWJjODE0OWRlMjZjZmM5ZDQ4MzY2ZjIxYjkzNTU2MTE0MjRiMDA2ODcyNTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI0ZGMzNWQ0NmE4OTBmOTMyMjhiMDFiYWRmNWY0ZmU2YTUyZmE2MGNjZWMxN2U2YTA3MGNlODA1ZWJlMTg5OTMifQ"
+          "resource": "repo://oms-core/src/main/java/org/example/oms/model/OrderEvent.java",
+          "version": "repo-file-v1:sha256:34eda4c860c45d2d82c88291ed7d98ad5ad8d63f021a606f2cd31c1c770e0a3a"
         },
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/OrderEventAppender.java#L133-L158",
-          "version": "repo-lines-v1:sha256:ef2701d80cf420e2a228a027eafd7d10343076a57b911c45e33c6f5b4d6d25dc:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNTBkNzZjZjdiMDc2YTJhNDAyMzRhODJlZDc3M2JiYjAxYjU0ZjdmY2QzMGQxZTc3YzM3NDMzMTUxZDNmYjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM5ZDlmZTRkZDgwZTE1OWZlYzNmODA5M2FjNjE3ZTlhZmExYTk4OTBmZTAzNjM5YjdmYTcxYTM0Y2UwNjM3MTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU1ZjlhNGJhNTU5ZGZmOGI3YjI5ZDg1NDZmYzhmMWE4ODAwYTI1ZjAxNDk2M2Q1NTgyNjg2ZmY2YTkwYTVkODgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZkZDZiNzNiMDg5MTczN2Y5YjZkODY5Nzk1NGRmZmRiNGFmODdkOTZiODFmNDM2OThhMjljMjYzNjAwY2RlYTcifQ"
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/OrderEventAppender.java#L157-L178",
+          "version": "repo-lines-v1:sha256:717a1b82a61f61fe433cfd8fe955b302addee01e95fbedd2b24dd006cc3a835e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZjYWVjYTg3MTM2ODJhNWFhNDQyYjM1MWM3ODM1NTgwN2RmZGRjOTdjMjQ5OTc1MmRlN2JjYjYwNGI5MGZiNmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM5ZDlmZTRkZDgwZTE1OWZlYzNmODA5M2FjNjE3ZTlhZmExYTk4OTBmZTAzNjM5YjdmYTcxYTM0Y2UwNjM3MTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE3Y2I0OGRmODcyZWU0NjNlN2UzZDAwNjU2YWViMGZiZmMxMTk5YzgxOWFjN2ZlMTdhZDljZjY0OThmMmE5N2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZkZDZiNzNiMDg5MTczN2Y5YjZkODY5Nzk1NGRmZmRiNGFmODdkOTZiODFmNDM2OThhMjljMjYzNjAwY2RlYTcifQ"
         }
       ]
     },
@@ -35,8 +35,8 @@
       "statement": "An order's version is the version of its latest event: the appender assigns txNr + 1 and writes it back onto the order, so the row, the snapshot and the published message carry the same number.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/OrderEventAppender.java#L127-L131",
-          "version": "repo-lines-v1:sha256:a184cf49ff32e313b57e06b57433a35891ecee15f48bf2cd7d03c2f91a8ec15e:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmJhZjJiYTE0N2FlY2YyYzZiNGY4ODJiNmVmMTkzM2ZlZmUyOWU1YTJmN2JmMWU3YjQyZWJhNTg3MWNhZGEwNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWExZGJhOTkyNjJhMzdmMWZmOGY4OWJjNjI1YmM2NTllMTFhMzdiYTg4NzkzYTkxNTk2YjJiMGUxYTIwNDk1YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTkxMWM0MjQxMGZmNTkwNGQ2MTYyODRjOGZhN2E0ZjVmMDI2NGQ1ZDcyYzFiNzRkYWM1NmRmNDc3YmUyYTBlOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2YzMTgyMDI3ZTJjYjk1ZjZjMWYzODNlZjNkMWEyM2I0ZGM0NDEyN2UwZGNjNjcwYzY5OTE3OTJjNmVkMzM5YyJ9"
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/OrderEventAppender.java#L143-L147",
+          "version": "repo-lines-v1:sha256:bc4770dd8f028a9d8fa57fd8350262bc5be3ffff9bb2bf1fb45ba992070acaba:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDczNGVjOTU0ZWNiNzVkNTdiMGE3NzFmMDRlNjU2NWIwMWZhYmEyNzg1MmFjMTk3NjU4MjljOTRhZWMyYWQwYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWExZGJhOTkyNjJhMzdmMWZmOGY4OWJjNjI1YmM2NTllMTFhMzdiYTg4NzkzYTkxNTk2YjJiMGUxYTIwNDk1YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTkxMWM0MjQxMGZmNTkwNGQ2MTYyODRjOGZhN2E0ZjVmMDI2NGQ1ZDcyYzFiNzRkYWM1NmRmNDc3YmUyYTBlOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2YzMTgyMDI3ZTJjYjk1ZjZjMWYzODNlZjNkMWEyM2I0ZGM0NDEyN2UwZGNjNjcwYzY5OTE3OTJjNmVkMzM5YyJ9"
         }
       ]
     },
@@ -121,10 +121,54 @@
           "version": "repo-lines-v1:sha256:dcf58290a42a5a01a85d69f47fefdfe967eda970f641768d1b7b5c4db19cca92:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRhZmQxOWJmZDRiMDBlOWVlNjkxMWRiYTgyYzlkNjhlMGEzZTQ4OTVhMDJlNzNiZDU2ODBkYzU2YmU4Y2ZjMDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhNDEzN2JhNGVlZGZmNDg5ZjZjMDk1YWNhNzY5OTcyZDExNmMwYjY1OGU2YWUwY2RlZDZiZDYwMzI0OTU2ODciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMxMzRiZmIzY2RiM2Q4NzI1ZWEwNGQzNDM2YjBiYzNkNDlmNjBjODE4OTM3YzJkMjE5ZDU3NDE3MjU4NmNkM2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcyYmY4NzdjOGZiMThhN2RjOWQ4ZTAzMzhlNDY3ZWMyMDdlY2RlNDY2MWY2OGJmOTQzNzBiMTY2N2JhYjA2NmQifQ"
         }
       ]
+    },
+    {
+      "id": "claim_315178e5199d4f88ad76f6f76ce4df28",
+      "statement": "A bust or whack stages the reversed execution to oms_executions as ExecType H with execRefId naming itself and the order's quantities after the change; a correction stages ExecType G and also saves the correcting execution as APPLIED and publishes it through a pointer, while the OrderExecution record is left to the projection.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/OrderEventAppender.java#L266-L357",
+          "version": "repo-lines-v1:sha256:86d104e921d08e5572cb4f559c49b02105c10dce63371488cd0494773c06dc15:eyJzZWxlY3RlZExpbmVDb3VudCI6OTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5Y2JiYzY1NDY5ZGIxY2EyODQyZWZkOTdkZjdlZTJjZTZjYzE1NzE0ODJkMDFhMThiNzkwYTEwYzdjNTEwZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVlMzViMTJkNzJjNTdlOTNhNzdhYjAzY2E5NjhlNjIzOWI5ZTcwOWE3NzM1NTVkZjJlODk5MWJkMjM4ZDgzMjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjljZjQzOWY3N2Q2NGEwMThiNzM0M2EzZWUxNWQ0MTJlNDhhOTQyZDk0N2ZmMDgwYjJlZmFkY2JmZWNjNDk3MDUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_cbae91f7b23e48da94c248feba25aed1",
+      "statement": "appendFollowUpEvent records a second event of the same order from the same command without its command_id, so the (order_id, command_id) key held by the first event is not violated when a client order's pending cancel or replace resolves.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/OrderEventAppender.java#L129-L137",
+          "version": "repo-lines-v1:sha256:d9da5aa9dc11e526767b1c985aec44fb48b2efb0c03a872ca66b481b33d36e63:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzljYmJjNjU0NjlkYjFjYTI4NDJlZmQ5N2RmN2VlMmNlNmNjMTU3MTQ4MmQwMWExOGI3OTBhMTBjN2M1MTBmMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2Q2MjE5ZDdlMmI0Y2QzZWI3ZTgwMTcwYTg5YmRiNzYyZDAyMTViY2JhYTUwN2IzYmM3ZGYwOTM2Y2VhZTQxZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTFkNTAxZDBmOGNiMzhmM2I3NGQ3ODBhMWY1Mjc0YTg1ZGJiYTdhMzJiMjQxMzExNGZmNWViOTcyYzlkN2VkNyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_4ba2b24dbcf640298446da939d0123c6",
+      "statement": "Changelog 023 adds root_order_id, caused_by_order_id and caused_by_version to order_events and avg_px to orders; changelog 024 adds pending_order_qty and pending_price to orders.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/resources/db/changelog/023-order-trees.yaml",
+          "version": "repo-file-v1:sha256:2c4d197c7925a471c1fb06d75e1fe2bca596e460a92971ee60c0369a125aa7f9"
+        },
+        {
+          "resource": "repo://oms-core/src/main/resources/db/changelog/024-pending-replace.yaml",
+          "version": "repo-file-v1:sha256:b11ae003da3400cbca81d205f4a80ea84b8729440dc86469c7ad9893e36e877d"
+        }
+      ]
+    },
+    {
+      "id": "claim_0cac40bdd1064190b395b2840f3f41ff",
+      "statement": "The Event enum includes client-order events caused by market orders (PLACE, CHILD_REJ, CHILD_CXL, CHILD_EXP, CHILD_CXL_REJ, CHILD_REPLACE, CHILD_REPLACE_REJ, CHILD_EXEC_BUST, CHILD_EXEC_CORRECT) and replace events (REPLACE_REQUEST, REPLACE, REPLACE_REJ).",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/model/Event.java",
+          "version": "repo-file-v1:sha256:af42ba28e0373bafc6e6cf0f9664d021ebfa121539b200618127dd1287693b0a"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.5.1",
-    "at": "2026-11-28T15:24:01.330Z"
+    "at": "2026-12-01T19:08:32.613Z"
   }
 }

@@ -1,6 +1,6 @@
 ---
 name: spec-run
-description: Autopilot for the OMS spec workflow. Drive a spec ticket from its current stage through proposal, design, plan, implement and verify to done with minimal supervision, stopping only at human approval gates or when genuinely blocked. Use when the user says "run", "autopilot", "take it to done", "implement SPEC-xxxx end to end".
+description: Autopilot for the spec workflow. Drive a spec ticket from its current stage through proposal, design, plan, implement and verify to done with minimal supervision, stopping only at human approval gates or when genuinely blocked. Use when the user says "run", "autopilot", "take it to done", "implement SPEC-xxxx end to end".
 argument-hint: "<ticket id>"
 ---
 
@@ -19,7 +19,7 @@ With autopilot on, two hooks hold you to the process:
 - **Stop hook**: if you try to end your turn before the ticket is done, awaiting approval or
   blocked, you are told to continue. If you stop twice without changing anything, autopilot
   switches itself off.
-- **PreToolUse hook**: blocks code edits in `oms-*` modules until the plan gate has passed,
+- **PreToolUse hook**: blocks the edits `specs/config.json` → `hooks.deny` lists (e.g. module code before the plan gate),
   edits to generated code, stray contract folders, `ticket.md`, `evidence/`, the policies or the
   gate config, and running `spec approve`.
 

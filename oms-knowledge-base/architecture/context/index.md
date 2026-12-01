@@ -6,6 +6,7 @@ Part of [Architecture](../index.md). Back to the [knowledge base index](../../in
 
 ## Documents
 
+- [C4 Model](c4-model.md) — Curated C4 views of the OMS: system context, containers, messaging topology, storage and the order round trip. The authoritative architecture diagrams.
 - [Exchange Simulator](exchange-simulator.md) — FIX exchange simulator that acknowledges, fills, rejects and cancels OMS market orders so the lifecycle can run end to end.
 - [Market Adapter (planned)](market-adapter.md) — The planned venue adapter that will connect the OMS to real markets over FIX, taking the exchange simulator's place behind the same Kafka contract: consume oms_orders, answer with commands.
 - [oms-contracts](oms-contracts.md) — Library holding the only copy of the OpenAPI and Avro contracts and the models generated from them.

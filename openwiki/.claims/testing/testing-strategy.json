@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:318cdf1aac20295cca95d6a0705cf00591fcb475b13f481d7705bb37f4674011",
+  "pageVersion": "sha256:9623b01e040901a0d7103754c10c12ec64b459bd50a89839cf204b88894b28c5",
   "claims": [
     {
       "id": "claim_d887fe75a87b4dfa95d905306490a829",
-      "statement": "specs/config.json defines per-module verify commands (./gradlew check for Java modules, npm test plus Gradle check for oms-ui, typecheck and tests for mission-control) and declares that oms-contracts changes impact oms-core, the streaming service, the exchange simulator and the price service.",
+      "statement": "specs/config.json defines per-module verify commands (./gradlew check for Java modules, npm test plus Gradle check for oms-ui, typecheck and tests for mission-control and the sibling developer-cockpit repository, node --test for the spec tooling) and declares that oms-contracts changes impact oms-core, the streaming service, the exchange simulator and the price service.",
       "evidence": [
         {
           "resource": "repo://specs/config.json",
-          "version": "repo-file-v1:sha256:90239f444649e37a625dcf928dc32ebd19a23e3a412aca309875e4d8170fa350"
+          "version": "repo-file-v1:sha256:74c01fa9f88294e59ccf0186388247d77d71e6ad4793d1e8d466ca1d9f249ee0"
         }
       ]
     },
@@ -44,21 +44,25 @@
     },
     {
       "id": "claim_0f43fb30f3c6494fbf72a55f8bc7c5de",
-      "statement": "The load suite runs only when OMS_LOAD_SUITE=true against a running stack, submits MARKET orders until terminal, and reports throughput, SLA percentiles and WAL bytes written.",
+      "statement": "The load suite runs only when OMS_LOAD_SUITE=true against a running stack, submits MARKET orders until terminal by polling GET /api/query/orders/{orderId}, and reports throughput, SLA percentiles and WAL bytes written.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/test/java/org/example/oms/load/LoadSuiteRunnerTest.java",
-          "version": "repo-file-v1:sha256:5689587aaf835a6ffe73f84c82791b20cc79032428f86c0e5d29e18e6b690dee"
+          "resource": "repo://oms-core/src/test/java/org/example/oms/load/LoadSuiteRunnerTest.java#L185-L195",
+          "version": "repo-lines-v1:sha256:41057146099e15df0c821ee8eb50f43eeb7fc020f458296b069bcd0cc21b2a72:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBhMmE1Nzc3Mzk2MmEyZTIwMTEzNzNhYTY5OWI2OWUyYmZmOTUzZDNkNjNmMTQxNDRmYTBkMzEyZmRjOTMzZDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzZWI2YzljMTBmMTFiYjllNDAwMzc4YjhhZTU2NTgwYTEyOGM3ZWI3NTEwZWYxNTFlNDMwMjYwNGFhM2VmZWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMyODdlYWJlZTI4MjgzNTlmNmQ4Y2EwYjcyOWYyNzgzMGY0MjMzNzU3NGUyYzEwM2RkYmJjNThhZjI0Mzg5NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVjNDA5NjNkNTAzODQ1ZjcxNThjYjM5ZWMzZWI3ZWU1YmUzMTU5ODllYWFiODk1ZjIzZTQyMDQ4ZTQ3MmU4NjcifQ"
+        },
+        {
+          "resource": "repo://oms-core/src/test/java/org/example/oms/load/LoadSuiteRunnerTest.java#L40-L55",
+          "version": "repo-lines-v1:sha256:6f1196c2344622df6bb882c8ae9b5bc5e6f286d4722ce20008126d21d0ba5321:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhNjg4OWZlNTU0MmIyOThjOTY3ZjYxYjVmZWRmN2ZlZTU3ZGIxYzBlN2M1ZTkwODRlY2JkMTE1ZmZlZDI5MDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQwNzQ5OWU4YmJiY2ViYmI0NWU3MmZlYzg1ZjU4ZmZkMzRmZTdiYzUyZTc4ZGRiMjkyMjdhMzgwYWMzODZjNGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc2MmExZTQ5NmJlOTFkOTJkNjE4N2VjMTE3MzU5MDQxYzY0OTA0MGQwODZjMzVkMDI3ZmJkMGQ5YjY1OTU1YmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdjNmI2MmI3M2U1NzNhMTAwNDMzNGNkMjZlNDg2NDIxZDMwNWY4NTc5NzEyNmQzODA5YjFmZjI0YmNhZGVlYjIifQ"
         }
       ]
     },
     {
       "id": "claim_3a27e6f5b9e74b07a967d436353cc230",
-      "statement": "GrafanaDashboardsTest verifies every OMS metric used in the provisioned dashboards exists.",
+      "statement": "GrafanaDashboardsTest verifies the dashboards are provisioned from the repository and every OMS metric used in them exists.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/test/java/org/example/oms/integration/GrafanaDashboardsTest.java#L34-L75",
-          "version": "repo-lines-v1:sha256:5cf8e86a10752cf53598b052569ed81a2654136d69c61f79531e2d7a224d07f0:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxZjUyOWM1MTMzZjE5MTM0MzYzZTI4MzJhZjkzMDgxZjBiNWI1M2E5ZDAxNzY1NzU2MjlhMjI4OWU2NWQ4ZjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNlMWIwZjg3M2U2OWY1MzBmZDY4ZGM1M2I5ZTdlYzNkMjFjNTQ3ZGNhNDRlM2RhYjE1ZWM2NmEwZTlkY2E3MTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA3YWEwYTY3M2VlZDVkOGQxOWE5MGM3MThmYzgzZmMyZDAwNTQyZWM5Njk0NjU2MmI5Yjk0OTA4NDk2NDJhMGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwM2YwYjUzZjI4NjczYjE4ZDUxZTM5NTdjZjQyZDM3ODQ4NzFiMGI3YjMzMzhlNDFmZmNhOTk2M2Q2ZDVmYmMifQ"
+          "resource": "repo://oms-core/src/test/java/org/example/oms/integration/GrafanaDashboardsTest.java#L34-L80",
+          "version": "repo-lines-v1:sha256:170298816d110607a85103ecb0bd7180c222bf5cae952bb27b473281122d122e:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxZjUyOWM1MTMzZjE5MTM0MzYzZTI4MzJhZjkzMDgxZjBiNWI1M2E5ZDAxNzY1NzU2MjlhMjI4OWU2NWQ4ZjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhZGM2MzJjM2Y1ZTEyNWEwNjQ0YTVjOWM2NjhmNjQ4YzZjNGQyOWE4NWYwMGIxMjgzNWQyNmIwZDVjNDU1NzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA3YWEwYTY3M2VlZDVkOGQxOWE5MGM3MThmYzgzZmMyZDAwNTQyZWM5Njk0NjU2MmI5Yjk0OTA4NDk2NDJhMGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRkMTY5MTQyMWJkZTIyYzllMWExMzJiNzRhMjA5ZmM3NTMyZDQyZDdmMTEwYzBmY2I5MzdkMWU4NjlmNTg3MzMifQ"
         }
       ]
     },
@@ -79,6 +83,6 @@
   ],
   "verification": {
     "by": "openwiki/0.5.1",
-    "at": "2026-11-28T15:24:01.330Z"
+    "at": "2026-12-01T19:08:32.613Z"
   }
 }

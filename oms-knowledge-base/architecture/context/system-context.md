@@ -14,6 +14,9 @@ sources:
 ---
 # System Context
 
+> For the layered C4 views (context, containers, messaging, storage, order round trip) see
+> [C4 Model](c4-model.md). This page is the component inventory.
+
 ```mermaid
 flowchart LR
   client([Clients / traders]) -->|commands REST| core

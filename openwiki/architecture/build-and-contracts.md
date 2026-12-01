@@ -5,16 +5,30 @@ description: How the OMS Gradle composite build is assembled and how oms-contrac
 tags: [build, gradle, contracts, openapi, avro, schema-registry, codegen]
 verified:
   - by: openwiki/0.5.1
-    at: 2026-11-28T15:24:01.330Z
+    at: 2026-12-01T19:08:32.613Z
 sources:
   - id: openwiki-source-18fdeaac7d12c7b7f20e3a74
     resource: repo://build.gradle
   - id: openwiki-source-9178d2a6c4e092249af654c9
     resource: repo://oms-contracts/build.gradle
+  - id: openwiki-source-80455826718d116796c8931b
+    resource: repo://oms-contracts/src/main/avro/Execution.avsc
+  - id: openwiki-source-d192ebf6c4747b394dcfe0b3
+    resource: repo://oms-contracts/src/main/avro/OrderExecution.avsc
+  - id: openwiki-source-3a07fa411a09056086c4b32b
+    resource: repo://oms-contracts/src/main/avro/OrderMessage.avsc
+  - id: openwiki-source-fc3e80f863835d4d7331dc3b
+    resource: repo://oms-contracts/src/main/openapi/oms-cmd-api.yml
+  - id: openwiki-source-f1635bed3da682a2783fadf6
+    resource: repo://oms-contracts/src/main/openapi/oms-query-api.yml
   - id: openwiki-source-09ca327b4c65f8e65d75cbc6
     resource: repo://oms-contracts/src/registry/java/org/example/common/contracts/registry/SchemaRegistrar.java
+  - id: openwiki-source-d2228be22423dd7b7c481df7
+    resource: repo://oms-contracts/src/test/java/org/example/common/contracts/CommandCompatibilityTest.java
   - id: openwiki-source-0b88c2cda0c834ed4cba34d7
     resource: repo://oms-contracts/src/test/java/org/example/common/contracts/OrderMessageCompatibilityTest.java
+  - id: openwiki-source-061675d0f9dae6c8c7518136
+    resource: repo://oms-contracts/src/test/resources/compat/commands/OrderPlaceCmd.json
   - id: openwiki-source-3f0cc136d8445fa6465b15ad
     resource: repo://oms-core/build.gradle
   - id: openwiki-source-53880cf760903c7540ed8ddf
@@ -25,7 +39,7 @@ sources:
     resource: repo://oms-ui/build.gradle
   - id: openwiki-source-12eccab9eb2d86aae390f578
     resource: repo://settings.gradle
-generated: { by: "claude-code", at: "2026-11-28T15:24:01.330Z" }
+generated: { by: "claude-code", at: "2026-12-01T19:08:32.613Z" }
 ---
 
 # Build and Shared Contracts
@@ -53,6 +67,35 @@ Every service module also has `includeBuild('../oms-contracts')` in its own `set
 `cd <module> && ./gradlew build` works standalone. The services depend on the coordinate
 `org.example.oms:oms-contracts`, which Gradle substitutes with the included build.
 
+```mermaid
+flowchart LR
+  subgraph contracts["oms-contracts (java-library)"]
+    specs["src/main/openapi oms-cmd-api.yml, oms-query-api.yml, oms-marketdata-api.yml, schema.yml"]
+    avsc["src/main/avro *.avsc"]
+    models["Generated models model.cmd / model.query / model.marketdata / model.msg"]
+    reg["SchemaRegistrar (registry source set)"]
+  end
+  core["oms-core"]:::container
+  stream["oms-streaming-service"]:::container
+  sim["oms-exchange-simulator"]:::container
+  price["oms-price-service"]:::container
+  ui["oms-ui"]:::container
+  sr["Schema Registry"]:::ext
+
+  specs --"openApiGenerate (models only)" --> models
+  avsc --"Avro plugin" --> models
+  models --"jar: org.example.oms:oms-contracts" --> core & stream & sim & price & ui
+  specs --"openApiGenerateCmd / Query (ExecuteApi, SearchApi)" --> core
+  specs --"marketdata API interface" --> price & ui
+  reg --"HTTP: registerSchemas" --> sr
+
+  classDef container fill:#438dd5,stroke:#2e6295,color:#fff
+  classDef ext fill:#8a8a8a,stroke:#6b6b6b,color:#fff
+```
+
+Models flow out of one place as a jar. Only the services that *serve* an API generate an
+interface from the same spec files, so no service ever holds a second copy of a contract.
+
 ## What oms-contracts owns
 
 ```text
@@ -62,6 +105,28 @@ oms-contracts/
   src/registry/java/  SchemaRegistrar (own source set, not in the published jar)
   src/test/java/      schema and compatibility tests
 ```
+
+### Commands in the contract
+
+The command API (`POST /api/command/execute`) takes one polymorphic `Command`, discriminated by
+`type`. The same commands exist as Avro records for the `commands` topic, each starting with the
+shared `CommandHeader` (SPEC-0025):
+
+| Group | Commands |
+|---|---|
+| Create and venue answers | `OrderCreateCmd`, `OrderAcceptCmd`, `OrderRejectCmd`, `ExecutionCreateCmd` |
+| Cancel | `OrderCancelRequestCmd`, `OrderCancelCmd`, `OrderCancelRejectCmd` |
+| End of life | `OrderExpireCmd`, `OrderCloseCmd` |
+| Order trees (SPEC-0022) | `OrderPlaceCmd`: place a market order for part of a client order |
+| Replace (SPEC-0023) | `OrderReplaceRequestCmd` (new `orderQty` and/or `price`), `OrderReplaceCmd` (venue confirms) |
+| Execution lifecycle (SPEC-0030) | `ExecutionBustCmd`, `ExecutionWhackCmd`, `ExecutionCorrectCmd` |
+
+The order-tree and replace work also added optional fields to the published records, all with
+`default: null` so old readers and writers keep working: `leg` and `placeQty` on `OrderMessage` and
+`Order`, `avgPx`, `pendingOrderQty` and `pendingPrice` on `OrderMessage`, and `execRefId` (FIX
+ExecRefID 19, naming the execution a bust or correction refers to) on `Execution` and
+`OrderExecution`. The query API (version 2.11.0) gained `GET /orders/{orderId}` and
+`GET /orders/{orderId}/tree` (SPEC-0021).
 
 It is a `java-library`, not a Spring Boot application. It imports the Spring Boot BOM only for
 version alignment. The dependencies that appear on the generated models' public surface (Avro,

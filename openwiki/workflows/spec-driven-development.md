@@ -3,9 +3,6 @@ type: workflow
 title: Spec-Driven Development Workflow
 description: How changes to the OMS are proposed, designed, planned, implemented and verified through spec tickets in specs/. Covers the gates enforced by specs/tools/spec.mjs, the architecture policies P-01 to P-19 and their machine rules, Claude Code skills and hooks, the spec-gates CI job, and the OKF knowledge base that records what was built.
 tags: [workflow, spec-driven-development, policies, gates, claude-code, knowledge-base, ci]
-verified:
-  - by: openwiki/0.5.1
-    at: 2026-11-28T15:24:01.330Z
 sources:
   - id: openwiki-source-1fe463fcf07912e5cdbb5a91
     resource: repo://.claude/settings.json
@@ -25,7 +22,10 @@ sources:
     resource: repo://specs/tools/settings-hooks.json
   - id: openwiki-source-f4789cae8e61ac7f6a84f98f
     resource: repo://specs/tools/spec.mjs
-generated: { by: "claude-code", at: "2026-11-28T15:24:01.330Z" }
+generated: { by: "claude-code", at: "2026-12-01T19:08:32.613Z" }
+verified:
+  - by: openwiki/0.5.1
+    at: 2026-12-01T19:08:32.613Z
 ---
 
 # Spec-Driven Development Workflow
@@ -33,10 +33,18 @@ generated: { by: "claude-code", at: "2026-11-28T15:24:01.330Z" }
 Non-trivial changes go through a **spec ticket**. The process is defined in `specs/README.md` and run
 by one dependency-free Node script, `specs/tools/spec.mjs`:
 
-```text
-ticket (goal) → proposal → design → plan → implement → verify → done → archive
-                 why+ACs    how+policy  tasks     test-first  evidence
+```mermaid
+flowchart LR
+  t["ticket.md goal"] --> p["proposal.md why + ACs"]
+  p --"gate + human approval" --> d["design.md how + every policy ruled"]
+  d --"gate" --> pl["tasks.md test-first tasks"]
+  pl --"gate" --> i["implement tasks ticked, policy check"]
+  i --"gate" --> v["verification.md evidence + reviewer"]
+  v --"GOAL MET" --> done["done"] --> a["specs/archive/"]
 ```
+
+Only the proposal needs a person by default; every later gate is checked by the CLI from evidence in
+the ticket folder.
 
 Each arrow is a **gate** the CLI checks. By default a human approves only the **proposal**, which is
 where *what* gets built is decided. Everything after that is checked by evidence.
@@ -50,7 +58,9 @@ where *what* gets built is decided. Everything after that is checked by evidence
 | `specs/templates/` | Document templates |
 | `specs/policies/architecture-policies.md` | Policies **P-01…P-19** |
 | `specs/policies/rules.json` | Machine-checkable rules behind the policies |
-| `specs/config.json` | Approvals, autopilot limits, git behaviour, per-module verify commands and contract impacts |
+| `specs/config.json` | Project name and id prefix, approvals, autopilot limits, git behaviour, per-module verify commands and contract impacts, and the hook deny rules (`hooks.deny`) |
+| `specs/project.md` | This repository's guide for the skills and the reviewer: what to read first and OMS-specific rules, kept out of the generic skills (SPEC-0086) |
+| `specs/tools/spec.test.mjs` | The CLI's own tests (`node --test`, module `spec-tooling`) |
 | `.claude/skills/spec-*/SKILL.md` | The agent's playbook for each stage |
 | `.claude/agents/spec-reviewer.md` | Read-only independent reviewer used at verify |
 
@@ -129,19 +139,37 @@ outbox for P-06, the event log for P-05 and P-08, and the pipelines for P-10.
 
 - **Skills:** `/spec-new`, `/spec-propose`, `/spec-design`, `/spec-plan`, `/spec-implement`,
   `/spec-verify`, `/spec-archive`, and `/spec-run` for autopilot to done, stopping at approval gates.
-- **Hooks.** The README describes a PreToolUse hook and a Stop hook:
-  - The PreToolUse hook blocks edits to generated code, stray contract folders, `ticket.md` and
-    `evidence/`. It blocks agent `approve` and `withdraw`, and on autopilot it blocks code edits before
-    the plan gate.
+- **Hooks.** Two hooks run `node specs/tools/spec.mjs hook pre-tool|stop`:
+  - The PreToolUse hook always blocks the paths in `config.json` → `hooks.deny` (in oms: anything
+    under `build/generated*`, P-03, and `src/main/{openapi,avro}` outside oms-contracts, P-01), edits
+    to `ticket.md` and `evidence/`, and agent `approve` and `withdraw`. On autopilot it also blocks the
+    rules marked `early` (code in `oms-*` modules) until the plan gate passes, and edits to policies,
+    templates, tools and config.
   - The Stop hook keeps an autopilot agent working until the ticket is done, awaiting approval or
     blocked.
 
-  The reference registration is `specs/tools/settings-hooks.json`. It must be **copied or merged into
-  `.claude/settings.json`** to take effect. The checked-in `.claude/settings.json` currently holds only
-  a permission entry and no hooks, so the hooks are active only where someone has merged them into
-  their own settings. The hooks are guardrails against drift, not a security boundary.
+  They are registered in the committed **`.claude/settings.json`** (SPEC-0081), so every clone and
+  session gets them. `specs/tools/settings-hooks.json` is the reference copy, and
+  `tools/spec-hooks/check-hooks.test.mjs` fails if the two differ. The hooks are guardrails against
+  drift, not a security boundary.
 - `config.json` sets `git.branchPerTicket: false` and `git.commitPerTask: false`. Work happens on
   `main`, and commits happen only after the maintainer reviews the diff.
+
+## Tickets in several repositories (SPEC-0086)
+
+Each repository owns its tickets: `SPEC-nnnn` here (the oms modules and the spec tooling),
+`DC-nnnn` in developer-cockpit and `KS-nnnn` in knowledge-server. The engine (`spec.mjs`, templates,
+skills, reviewer agent and hook block) is developed here and installed into sibling checkouts:
+
+```bash
+node specs/tools/spec.mjs install ../developer-cockpit --prefix DC --project "Developer Cockpit"
+node specs/tools/spec.mjs install ../developer-cockpit --check   # exit 1 lists drifted files
+```
+
+`install` overwrites the engine files and writes a repository's `config.json`, policies,
+`project.md` and README only when missing. Gates, `spec check` and the evidence fingerprint all use
+the git diff of the repository the ticket lives in. Older cockpit tickets (SPEC-0002 … SPEC-0085)
+stay in this archive as history.
 
 ## CI
 

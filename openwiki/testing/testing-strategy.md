@@ -3,9 +3,6 @@ type: testing
 title: Testing Strategy
 description: Where the OMS is tested and how to run it. Covers per-module JUnit suites, oms-core's Testcontainers integration tests with shared Postgres and Kafka, schema compatibility tests in oms-contracts, the replay harness and opt-in load suite, frontend Jest tests and the UI load harness, and the per-module verify commands the spec workflow runs.
 tags: [testing, junit, testcontainers, integration-tests, contract-tests, jest, replay, load-testing]
-verified:
-  - by: openwiki/0.5.1
-    at: 2026-11-28T15:24:01.330Z
 sources:
   - id: openwiki-source-d2228be22423dd7b7c481df7
     resource: repo://oms-contracts/src/test/java/org/example/common/contracts/CommandCompatibilityTest.java
@@ -21,7 +18,10 @@ sources:
     resource: repo://oms-core/src/test/java/org/example/oms/replay/ReplayHarness.java
   - id: openwiki-source-2d80bf6ec21955352d958b4f
     resource: repo://specs/config.json
-generated: { by: "claude-code", at: "2026-11-28T15:24:01.330Z" }
+generated: { by: "claude-code", at: "2026-12-01T19:08:32.613Z" }
+verified:
+  - by: openwiki/0.5.1
+    at: 2026-12-01T19:08:32.613Z
 ---
 
 # Testing Strategy
@@ -45,6 +45,10 @@ traced to a passing test.
 - `./gradlew check` for every Java module.
 - For oms-ui: `npm test -- --watchAll=false --passWithNoTests`, then the Gradle check.
 - For mission-control: `npm run typecheck` and `npm test`.
+- For developer-cockpit (the sibling repository `../developer-cockpit`): `npm run typecheck` and
+  `npm test`.
+- For the spec tooling itself (`specs/tools`): `node --test`, which runs `spec.test.mjs`.
+- oms-knowledge-base has no verify command.
 
 A change to **oms-contracts** is declared to impact oms-core, the streaming service, the exchange
 simulator and the price service, so their checks run too.
@@ -55,7 +59,7 @@ Most Java integration tests need a running **Docker** daemon, because they use T
 
 | Module | Test files | Focus |
 |---|---|---|
-| oms-core | ~130 | Framework unit tests, mappers, Kafka error policy, and a large Testcontainers integration suite |
+| oms-core | ~180 | Framework unit tests, mappers, Kafka error policy, and a large Testcontainers integration suite |
 | oms-ui | ~50 | Jest + React Testing Library over components and services. A few JUnit tests for the shell |
 | oms-exchange-simulator | ~20 | Engine and pricing rules as pure functions, plus Kafka integration |
 | oms-streaming-service | ~20 | Filters, mappers, the error policy, `StreamedFieldsTest` |
@@ -99,6 +103,8 @@ Specialised bases and helpers:
 | `TestCommands` | Command builders |
 | `SqlCounter` | Asserts how many statements a fill costs (`FillWriteSetIntegrationTest`, SPEC-0047) |
 | `MockOtlpReceiver` | An OTLP endpoint for `OtlpExportIntegrationTest` |
+| `AbstractOrderTreeIntegrationTest` | Client orders with market orders placed from them, for the tree tests |
+| `QueryInstance` | An oms-core context in profile `query` on the replica (SPEC-0021) |
 
 The tests cover, by area:
 
@@ -108,10 +114,13 @@ The tests cover, by area:
 | **Event sourcing** | `EventSourcingIntegrationTest`, `EventMetadataIntegrationTest`, `OrderVersion*`, `EventLogReconcilerIntegrationTest` |
 | **Commands** | `CommandListener*`, `CommandLog*`, `DuplicateCommand*`, `ExpectedVersion*`, `CommandDeadLetter*`, `CommandErrorPolicy*`, `CommandRetryBudget*` |
 | **Outbox** | `PointerOutbox*`, `OutboxClaim*`, `OutboxHold*`, `OutboxNudge*`, `OutboxDeadLetter*`, `OutboxInspector*` |
-| **Business flows** | `OrderLifecycle*`, `ExecutionLifecycle*`, `ExchangeWorkflow*`, `OrderExpiryClose*`, `EndOfDay*`, `DecimalPrecision*` |
-| **Read side** | `OrderSpecifications*`, `QuerySearchVersion*`, `ExecutionSearch*`, `ExecutionViewQuery*`, `Projection*` |
+| **Business flows** | `OrderLifecycle*`, `ExecutionLifecycle*`, `ExchangeWorkflow*`, `OrderExpiryClose*`, `EndOfDay*`, `DecimalPrecision*`, `MarketOrderReplace*` |
+| **Order trees** (SPEC-0022/0023) | `OrderPlace*`, `OrderTreeRipple*`, `ClientReplace*`, `OrderTreeConcurrency*`, `TreeRequestConcurrency*`, `OrderTreeMigration*`, `OrderRepositoryTree*` |
+| **Busts and corrections** (SPEC-0030) | `ExecutionBust*`, `ExecutionCorrection*`, `ExecutionTreeRipple*`, `ExecutionLifecycleKafka*`, `ExecutionLifecycleConcurrency*`, `ExecutionLifecycleMigration*` |
+| **Read side** | `OrderSpecifications*`, `QuerySearchVersion*`, `ExecutionSearch*`, `ExecutionViewQuery*`, `Projection*`, `OrderTreeQuery*` |
+| **Query service** (SPEC-0021) | `QueryProfileIntegrationTest`, `QueryServiceReplicaIntegrationTest`, and the unit test `config/QueryProfileGuardTest` |
 | **Storage** | `Partition*`, `Replica*`, `RetentionJob*`, `PooledSequence*` |
-| **Observability** | `OrderFlowMetrics*`, `GrafanaDashboardsTest` (checks every dashboard metric exists), `OtlpExport*`, `DeadLetterTopics*` |
+| **Observability** | `OrderFlowMetrics*`, `GrafanaDashboardsTest` (checks the dashboards are provisioned and every dashboard metric exists), `OtlpExport*`, `DeadLetterTopics*`, `PipelineTracing*` (processor, pipeline and task spans and timers, SPEC-0082) |
 
 ### Replay harness (`replay/`)
 
@@ -133,7 +142,7 @@ Every recorded event was an applied command, so a replayed command that is refus
 the running compose stack with Kafka and the exchange simulator. It:
 
 - submits MARKET orders through the command API;
-- waits for each to reach a terminal state;
+- waits for each to reach a terminal state, polling `GET /api/query/orders/{orderId}`;
 - writes a report of throughput and the SLA timer percentiles, using `PrometheusSnapshot` and
   `LoadReportWriter`;
 - reports the **WAL bytes** written, read through `OMS_LOAD_DB_URL`/`_USER`/`_PASSWORD`, as the run's
@@ -174,5 +183,10 @@ Jest and React Testing Library tests sit next to their sources (`*.test.ts(x)`).
 - The **exchange simulator** unit-tests `OrderEvaluator`, `LimitPriceRules` and `FillSlicer` as pure
   functions, and runs Kafka integration tests under `check`.
 - **tools/stooq-eod** has `test_stooq_eod.py`.
+- The **exchange simulator** also has `ExchangeEngineLegTest` (only MKT legs are worked) and
+  `ExchangeEngineReplaceTest` (the replace protocol).
 - The **LGTM smoke test** (`oms-core/scripts/lgtm-smoke-test.ps1`) is an acceptance check of the
-  running observability stack. See [Observability](../operations/observability.md).
+  running observability stack, and `dashboard-panel-check.ps1` runs every dashboard panel query. See
+  [Observability](../operations/observability.md).
+- The **query service smoke test** (`oms-core/scripts/query-service-smoke-test.ps1`) checks the
+  running `oms-query` container. See [Local Stack and Configuration](../operations/local-stack-and-configuration.md).

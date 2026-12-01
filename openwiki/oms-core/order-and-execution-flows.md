@@ -3,12 +3,11 @@ type: domain-flow
 title: Order Lifecycle and Execution Processing
 description: The business flows inside oms-core. Covers order creation, the table-driven lifecycle commands (accept, reject, cancel, cancel request and reject, expire, close), fill processing with quantity and average-price maths and state determination, execution busts, and the scheduled expiry and end-of-day close.
 tags: [oms-core, order-lifecycle, state-machine, executions, fills, end-of-day, fix]
-verified:
-  - by: openwiki/0.5.1
-    at: 2026-11-28T15:24:01.330Z
 sources:
   - id: openwiki-source-fa413dc8ff01c4286e05a039
     resource: repo://oms-core/src/main/java/org/example/common/state/OrderStateMachineConfig.java
+  - id: openwiki-source-212caad889268b2652773fea
+    resource: repo://oms-core/src/main/java/org/example/common/state/OrderStateMachines.java
   - id: openwiki-source-1bcb9e7d847c4fe66c524d74
     resource: repo://oms-core/src/main/java/org/example/oms/service/command/OrderCreateCommandProcessor.java
   - id: openwiki-source-5df7482cf26e6fc782192563
@@ -23,6 +22,10 @@ sources:
     resource: repo://oms-core/src/main/java/org/example/oms/service/endofday/OrderExpiryService.java
   - id: openwiki-source-908912703312ebb7126706e8
     resource: repo://oms-core/src/main/java/org/example/oms/service/execution/ExecutionCommandProcessor.java
+  - id: openwiki-source-972560eb1cd8e9ee0315d82f
+    resource: repo://oms-core/src/main/java/org/example/oms/service/execution/ExecutionLifecycleCommandProcessor.java
+  - id: openwiki-source-d2af9bd920702a470340ff07
+    resource: repo://oms-core/src/main/java/org/example/oms/service/execution/tasks/ApplyExecutionLifecycleTask.java
   - id: openwiki-source-30396d77ea6bb445f785a849
     resource: repo://oms-core/src/main/java/org/example/oms/service/execution/tasks/CalculateOrderQuantitiesTask.java
   - id: openwiki-source-6cf8ea8259d287052b91ffa3
@@ -33,19 +36,16 @@ sources:
     resource: repo://oms-core/src/main/java/org/example/oms/service/lifecycle/LifecycleAction.java
   - id: openwiki-source-4d0d5e21ebbfcb329b4b9301
     resource: repo://oms-core/src/main/java/org/example/oms/service/lifecycle/OrderLifecycleCommandProcessor.java
-  - id: openwiki-source-522c94a1786b9e8624e888b7
-    resource: repo://oms-core/src/main/java/org/example/oms/service/lifecycle/tasks/ApplyLifecycleActionTask.java
   - id: openwiki-source-2d169af38e7f8ef1b6bcdfbb
     resource: repo://oms-core/src/main/java/org/example/oms/service/lifecycle/tasks/LoadOrderTask.java
   - id: openwiki-source-b09af75ded008fb5dc8dc754
     resource: repo://oms-core/src/main/java/org/example/oms/service/lifecycle/tasks/ValidateLifecycleActionTask.java
-  - id: openwiki-source-95d1e1a66358a584981cf13e
-    resource: repo://oms-core/src/main/java/org/example/oms/service/OrderEventAppender.java
   - id: openwiki-source-d39741f92723b09cca47f09a
     resource: repo://oms-core/src/main/resources/application.yml
-  - id: openwiki-source-55026632352a26f235691d8a
-    resource: repo://oms-core/src/test/java/org/example/oms/integration/ExecutionLifecycleIntegrationTest.java
-generated: { by: "claude-code", at: "2026-11-28T15:24:01.330Z" }
+generated: { by: "claude-code", at: "2026-12-01T19:08:32.613Z" }
+verified:
+  - by: openwiki/0.5.1
+    at: 2026-12-01T19:08:32.613Z
 ---
 
 # Order Lifecycle and Execution Processing
@@ -53,28 +53,63 @@ generated: { by: "claude-code", at: "2026-11-28T15:24:01.330Z" }
 Every flow on this page runs as a [task pipeline](task-pipelines-and-state-machines.md) inside the
 transaction opened by `CommandDispatcher`. See [Command Intake and Dispatch](command-processing.md).
 Each one ends by calling `OrderEventAppender`, which writes the event and the outbox rows. See
-[Event Log, Versioning and Replay](event-log-and-versioning.md).
+[Event Log, Versioning and Replay](event-log-and-versioning.md). How a client order and its market
+orders affect each other is on [Order Trees](order-trees.md); this page covers one order at a time.
 
 ## Order states
 
-The OMS runs one order state machine, `OrderStateMachineConfig.product()` (SPEC-0029):
+`OrderStateMachines.forOrder(order)` picks the machine by leg (SPEC-0022). A market order (leg `MKT`,
+or no leg) runs `OrderStateMachineConfig.product()`. A client order (leg `CLI`) runs `client()`. Both
+match `oms-knowledge-base/domain/model/order-state.md`.
 
-```text
-NEW    -> UNACK
-UNACK  -> LIVE | REJ | EXP
-LIVE   -> FILLED | CXL | REJ | EXP | CLOSED
-FILLED -> LIVE            (only for a bust that reopens quantity, SPEC-0044)
-FILLED | CXL | REJ | EXP -> CLOSED
-CLOSED                    (the only terminal state)
+**Market order** (the venue acknowledges, fills, rejects and cancels it):
+
+```mermaid
+stateDiagram-v2
+  [*] --> NEW
+  NEW --> UNACK: OrderCreateCmd / OrderPlaceCmd
+  UNACK --> LIVE: OrderAcceptCmd
+  UNACK --> REJ: OrderRejectCmd
+  UNACK --> EXP: OrderExpireCmd
+  LIVE --> FILLED: ExecutionCreateCmd, leavesQty = 0
+  LIVE --> CXL: OrderCancelCmd
+  LIVE --> REJ: OrderRejectCmd
+  LIVE --> EXP: OrderExpireCmd
+  LIVE --> CLOSED: OrderCloseCmd
+  FILLED --> LIVE: bust or whack reopens quantity
+  FILLED --> CLOSED: end of day
+  CXL --> CLOSED: end of day
+  REJ --> CLOSED: end of day
+  EXP --> CLOSED: end of day
+  CLOSED --> [*]
 ```
 
-Each order also has a **cancel state** (`CancelState`, checked by `CancelStateMachineConfig`). It
-tracks a client cancel request on its own: `PCXL` means pending, `REJ` means the venue refused the
-request, and `CXL` means the order was cancelled. Executions have an `ExecutionStatus` machine of their
-own, used for busts and corrections.
+**Client order** (never sent to a venue; its quantities follow its market orders):
 
-Processors get the order machine from `OrderStateMachines.forOrder(order)`. The intent is to choose a
-configuration per order leg once order trees exist (SPEC-0022). Today every order is its own root.
+```mermaid
+stateDiagram-v2
+  [*] --> NEW
+  NEW --> LIVE: OrderCreateCmd (leg CLI)
+  LIVE --> FILLED: a market order fill leaves nothing open
+  LIVE --> CXL: cancel request, no open market order, or the last cancel answer
+  LIVE --> EXP: OrderExpireCmd
+  LIVE --> CLOSED: OrderCloseCmd
+  FILLED --> LIVE: bust of a market order fill
+  FILLED --> CLOSED: end of day
+  CXL --> CLOSED: end of day
+  EXP --> CLOSED: end of day
+  CLOSED --> [*]
+```
+
+The client order has no UNACK and no REJ: nobody acknowledges or rejects it. A partial fill is
+LIVE→LIVE, which is deliberately not a transition in either machine. CLOSED is the only terminal
+state.
+
+Each order also has a **cancel state** (`CancelState`, checked by `CancelStateMachineConfig`). It
+tracks a request on its own: `PCXL` is a pending cancel, `PMOD` a pending replace (with
+`pendingOrderQty`/`pendingPrice`), `REJ` means the venue refused the latest request, and `CXL` means
+the order was cancelled. Executions have an `ExecutionStatus` machine of their own: APPLIED → BUSTED
+or CORRECTED, and CORRECTED → BUSTED.
 
 ## Create: `OrderCreateCommandProcessor`
 
@@ -83,20 +118,21 @@ Pipeline `OrderCreationPipeline` (sorted by task order, stop on first failure):
 | Order | Task | What it does |
 |---|---|---|
 | 80 | `CheckExpectedVersionTask` | `expectedVersion`, if set, must be 0 |
-| 100 | `ValidateOrderTask` | Required: symbol, side, orderQty, ordType, account, **sessionId**, clOrdId. Quantity > 0. LIMIT needs a price, STOP needs a stopPx |
+| 100 | `ValidateOrderTask` | Required: symbol, side, orderQty, ordType, account, **sessionId**, clOrdId. Quantity > 0. LIMIT needs a price, STOP needs a stopPx. A named parent may not be a client order: market orders for a client order are placed with `OrderPlaceCmd` |
 | 200 | `AssignOrderIdTask` | Generates the `orderId` |
-| 300 | `SetOrderStateTask` | Validates NEW→UNACK and sets **UNACK**, `transactTime`, `sendingTime`. Stamps the SLA checkpoints (ingress, ack, release) |
+| 300 | `SetOrderStateTask` | Sets the leg (`MKT` when none) and makes a root its own `rootOrderId`. A market order goes NEW→**UNACK** with `transactTime`, `sendingTime` and the SLA checkpoints; a client order goes NEW→**LIVE** |
 | 400 | `PersistOrderTask` | `saveAndFlush`. Refuses a duplicate `(sessionId, clOrdId)` |
 | 500 | `PublishOrderEventTask` | Conditional on a persisted order. Appends `NEW_ORDER` and records the event version |
 
-A new order is therefore published as **UNACK**: accepted by the OMS and released to the market,
-waiting for the venue's acknowledgement. If the pipeline fails, the processor marks the transaction
-rollback-only, so a refused create leaves nothing behind, not even the assigned id.
+A new market order is therefore published as **UNACK**: accepted by the OMS and released to the
+market, waiting for the venue's acknowledgement. If the pipeline fails, the processor marks the
+transaction rollback-only, so a refused create leaves nothing behind, not even the assigned id.
 
 ## Lifecycle commands: `OrderLifecycleCommandProcessor`
 
-The FIX-style changes to an existing order share one table-driven pipeline: load → deduplicate →
-check version → validate → apply → save → record event. Each command maps to one `LifecycleAction`:
+The FIX-style changes to an existing order share one table-driven pipeline:
+load (root first) → deduplicate → check version → validate → apply → save → record event →
+fan out to children → ripple to parent. Each command maps to one `LifecycleAction`:
 
 | Command | FIX meaning | Action | Target state | Cancel state | Event | Closes open qty | `rejectReason` |
 |---|---|---|---|---|---|---|---|
@@ -107,29 +143,51 @@ check version → validate → apply → save → record event. Each command map
 | `OrderCancelRejectCmd` | 35=9 | `CANCEL_REJECT` | — | REJ | `CXL_REJ` | no | **set** |
 | `OrderExpireCmd` | ExecType=C | `EXPIRE` | EXP | — | `EXP` | yes | unchanged |
 | `OrderCloseCmd` | administrative or end of day | `CLOSE` | CLOSED | — | `CLOSE` | yes | unchanged |
+| `OrderReplaceRequestCmd` | 35=G from the client | `REPLACE_REQUEST` | — | PMOD | `REPLACE_REQUEST` | no | **cleared** |
+| `OrderReplaceCmd` | ExecType=5 Replaced | `REPLACE` | — | cleared | `REPLACE` | no | unchanged |
+
+Validation can swap the action for a variant (SPEC-0022, SPEC-0023):
+
+- `CANCEL_REJECT` on an order in PMOD becomes **`REPLACE_REJECT`** (FIX CxlRejResponseTo 2): the
+  pending values are dropped, cancelState REJ, event `REPLACE_REJ`.
+- A cancel request on a client order with no open market order becomes **`CANCEL_CLIENT`**: CXL at
+  once, nothing to ask a venue.
+- A replace request on a client order that needs no venue becomes **`REPLACE_CLIENT`**, applied at
+  once with event `REPLACE`.
 
 The `text` field from the client is never touched. Only `rejectReason`, the venue's latest refusal,
 follows the rule in the last column.
 
 Tasks and preconditions:
 
-- `LoadOrderTask` (50) loads the order with `findLockedByOrderId`, a row lock. Concurrent commands on
-  one order therefore run one after the other instead of racing for the next version. It also
+- `LoadOrderTask` (50) locks the tree's root row and then the order's (`TreeLock`), so concurrent
+  commands on one tree run one after the other instead of racing for the next version. It also
   remembers the loaded state for the event's `changes` diff.
 - `DeduplicateCommandTask` (75) and `CheckExpectedVersionTask` (80) are described in
   [Command Intake and Dispatch](command-processing.md).
 - `ValidateLifecycleActionTask` (100) checks:
   - `ACCEPT` only from **UNACK**. FILLED→LIVE exists in the machine, but only for busts.
-  - `REJECT`, `CANCEL`, `EXPIRE` and `CLOSE`: the state-machine transition must be valid.
+  - `REJECT`, `CANCEL`, `EXPIRE`, `CLOSE` and `CANCEL_CLIENT`: the state-machine transition must be
+    valid.
   - `CANCEL_REQUEST` only when the order is LIVE, `leavesQty > 0`, and the cancel state allows PCXL.
-  - `CANCEL_REJECT` when the order is not CLOSED and the cancel state allows REJ. A pending cancel
-    survives expiry.
+  - `CANCEL_REJECT` and `REPLACE_REJECT` when the order is not CLOSED and the cancel state allows REJ.
+    A pending cancel survives expiry.
+  - `REPLACE_REQUEST` on a working order (LIVE, or UNACK for a market order) whose cancel state
+    allows PMOD; `REPLACE` only in PMOD with pending values, and refused when fills have overtaken
+    the pending quantity.
+  - **One request at a time:** no replace while a cancel or replace is pending, and on a client order
+    no cancel either. A market order may still be cancelled while its replace is pending.
+  - Venue answers (`ACCEPT`, `REJECT`, `CANCEL`, `CANCEL_REJECT`, `REPLACE`) on a **client order**
+    are refused: they address its market orders.
 
   Each precondition stops holding once its action has been applied. That is a second idempotency
   guard on top of `commandId`.
 - `ApplyLifecycleActionTask` (300) applies the action. For actions that close the open quantity it
-  sets `leavesQty` to 0. For `ACCEPT` it stamps the market-ack SLA checkpoint.
+  sets `leavesQty` to 0. For `ACCEPT` it stamps the market-ack SLA checkpoint. A replace applies the
+  pending (or requested) `orderQty` and `price`, with `leavesQty = orderQty − cumQty`.
 - `SaveOrderTask` (400) saves the order, then the appender records the event.
+- `FanOutToChildrenTask` and `RippleToParentTask` carry the change down or up a tree. See
+  [Order Trees](order-trees.md).
 
 A refusal (unknown order, action not allowed, duplicate) is a result, so the transaction rolls back
 with no trace. An optimistic-locking conflict is rethrown, because a retry can succeed.
@@ -137,20 +195,42 @@ with no trace. An optimistic-locking conflict is rethrown, because a retry can s
 ## Fills: `ExecutionCommandProcessor`
 
 An `ExecutionCreateCmd` carries one venue execution (`execId`, `lastQty`, `lastPx`, instrument, …).
-The processor loads the order **under its row lock** before the pipeline starts. A fill must name an
-existing order: an unknown `orderId` throws `IllegalArgumentException`.
+The processor locks the tree's root and then the order before the pipeline starts. A fill must name
+an existing order: an unknown `orderId` throws `IllegalArgumentException`.
 
 | Order | Task | What it does |
 |---|---|---|
 | 75 | `DeduplicateCommandTask` | Refuses a `commandId` already applied to the order |
 | 80 | `CheckExpectedVersionTask` | Optional version guard |
-| 100 | `ValidateExecutionTask` | orderId, execId, lastQty > 0, lastPx > 0. The instrument (symbol or securityId) must not contradict the order's (SPEC-0069). The order must be **LIVE** |
+| 100 | `ValidateExecutionTask` | orderId, execId, lastQty > 0, lastPx > 0. The instrument (symbol or securityId) must not contradict the order's (SPEC-0069). The order must be **LIVE** and not a client order |
 | 200 | `CalculateOrderQuantitiesTask` | Computes `cumQty`, `leavesQty` and `avgPx` (below) |
 | 300 | `DetermineOrderStateTask` | `leavesQty == 0` → FILLED, else stays LIVE |
 | 400 | `PersistExecutionTask` | Refuses a redelivered `(orderId, execId)`. Stores the resulting `cumQty`/`leavesQty` on the execution, as a FIX ExecutionReport carries them |
 | 500 | `UpdateOrderTask` | Writes the new quantities and state to the order |
 | 600 | `PublishExecutionEventTask` | `appendExecutionEvent` with `PARTIAL_FILL` or `FILL`. Stages the order and the execution |
 | 700 | `ProjectTask` | Runs projections, such as the order-execution projection that stages `OrderExecution` to `oms_order_executions`. See [Query API, Metamodel and Projections](query-api-and-projections.md) |
+| 1000 | `RippleToParentTask` | On a market order placed from a client order: the client's `cumQty`, `leavesQty`, `avgPx` and state follow, in the same transaction |
+
+```mermaid
+sequenceDiagram
+  participant V as Venue (simulator)
+  participant P as ExecutionCommandProcessor
+  participant M as Market order M
+  participant C as Client order C (if any)
+  participant A as OrderEventAppender
+
+  V->>P: Kafka commands / ExecutionCreateCmd (M, 300 @ 170)
+  P->>P: TreeLock: lock root C, then M
+  P->>M: cumQty += 300, leavesQty, avgPx, LIVE or FILLED
+  P->>A: appendExecutionEvent(M, PARTIAL_FILL or FILL)
+  A-->>P: version, outbox: oms_orders, oms_executions
+  P->>A: ProjectTask stages OrderExecution to oms_order_executions
+  P->>C: RippleToParentTask: cumQty, leavesQty, avgPx, FILLED when nothing open
+  P->>A: appendOrderEvent(C, PARTIAL_FILL or FILL, cause M:version)
+```
+
+A fill on a standalone order stops after the projection. On a placed market order the client order
+changes in the same transaction, so the client never shows a fill its market order does not.
 
 ### Quantity maths
 
@@ -172,25 +252,83 @@ version asked anyway, and partial fills were dropped as a result.
 If the pipeline fails, the transaction is rolled back. A concurrency failure is rethrown
 (`PipelineResults.rethrowConcurrencyFailure`), so Kafka retries it instead of acknowledging a refusal.
 
-## Busts, corrections and whacks
+## Cancel and replace on one order
 
-`OrderEventAppender.appendExecutionLifecycleEvent(order, execId, event, command)` records
-`EXEC_BUST` (FIX ExecType H), `EXEC_CORRECT` (G) or `EXEC_WHACK` (an operator's manual cancel)
-(SPEC-0044):
+A cancel request puts the order in PCXL and publishes it; the venue answers with `OrderCancelCmd`
+or `OrderCancelRejectCmd`. A replace works the same way with PMOD:
 
-- It checks the execution's status transition before writing anything, so a second bust of the same
-  execution is a `StateTransitionException`.
-- It appends one order event that names the execution, and records the reversal on the execution
-  row.
-- It stages an `OrderExecution` carrying the reversal's ExecType under the order's key, so consumers
-  see the reversal after the fill it reverses.
+```mermaid
+sequenceDiagram
+  participant Cl as Client (REST)
+  participant Core as oms-core
+  participant V as Venue (simulator)
 
-The caller must already have adjusted the order's quantities and state. The FILLED→LIVE transition
-exists for a bust that reopens quantity. `OrderReplayService.executionsAt` excludes busted fills.
+  Cl->>Core: OrderCancelRequestCmd
+  Core->>Core: cancelState PCXL, CXL_REQUEST event
+  Core->>V: Kafka oms_orders / OrderMessage (PCXL)
+  alt venue cancels
+    V->>Core: Kafka commands / OrderCancelCmd
+    Core->>Core: state CXL, leavesQty 0, CXL event
+  else venue refuses
+    V->>Core: Kafka commands / OrderCancelRejectCmd
+    Core->>Core: cancelState REJ, CXL_REJ event, order stays LIVE
+  end
+  Cl->>Core: OrderReplaceRequestCmd (orderQty and/or price)
+  Core->>Core: cancelState PMOD, pendingOrderQty/pendingPrice, REPLACE_REQUEST
+  Core->>V: Kafka oms_orders / OrderMessage (PMOD, pending values)
+  V->>Core: Kafka commands / OrderReplaceCmd
+  Core->>Core: pending values applied, cancelState cleared, REPLACE event
+```
 
-**Current status:** `ExecutionBustCmd` and `ExecutionWhackCmd` exist as Avro schemas, but the
-command API has no processor for them. On Kafka they are dead-lettered as unsupported, and only tests
-call the appender method today. SPEC-0030 tracks the full feature.
+A fill can arrive while a request is pending. A replace whose pending quantity is now below `cumQty`
+is refused when the venue confirms it, and an order filled in full is no longer cancellable.
+
+## Busts, whacks and corrections: `ExecutionLifecycleCommandProcessor`
+
+SPEC-0030 takes one execution off an order again:
+
+- `ExecutionBustCmd`: the venue broke the trade (FIX ExecType H), event `EXEC_BUST`.
+- `ExecutionWhackCmd`: an operator cancelled it, event `EXEC_WHACK`.
+- `ExecutionCorrectCmd`: a correcting execution with its own `execId`, `lastQty` and `lastPx`
+  replaces it, naming the original in `execRefId` (ExecType G), event `EXEC_CORRECT`.
+
+| Order | Task | What it does |
+|---|---|---|
+| — | `TreeLock` | Root first, then the order, before the pipeline |
+| 75 | `DeduplicateCommandTask` | Refuses a command id the order already applied |
+| 80 | `CheckExpectedVersionTask` | The optional expected version |
+| 100 | `ValidateExecutionLifecycleTask` | The execution exists and is APPLIED; a correction's values and `execId` are sound and do not overfill the order or its client |
+| 200 | `ApplyExecutionLifecycleTask` | Recomputes the order without the execution (plus the correcting one): `cumQty`, `leavesQty`, `avgPx` from the executions still applied; FILLED ↔ LIVE; saves |
+| 500 | `RecordExecutionLifecycleTask` | `OrderEventAppender.recordExecutionLifecycle`: the event, the execution's new status and `busted_at_version`, the record on `oms_executions` |
+| 700 | `ProjectTask` | The `OrderExecution` with ExecType H or G and `execRefId` on `oms_order_executions` |
+| 1000 | `RippleToParentTask` | The client order: `CHILD_EXEC_BUST` or `CHILD_EXEC_CORRECT` |
+
+```mermaid
+sequenceDiagram
+  participant Op as Venue or operator
+  participant P as ExecutionLifecycleCommandProcessor
+  participant M as Order M
+  participant A as OrderEventAppender
+  participant C as Client order (if any)
+
+  Op->>P: ExecutionBustCmd(orderId M, executionId E1)
+  P->>P: TreeLock, dedupe, expected version
+  P->>P: validate: E1 exists and is APPLIED
+  P->>M: cumQty -= E1.lastQty, avgPx from applied fills, FILLED -> LIVE if reopened
+  P->>A: recordExecutionLifecycle(M, E1, EXEC_BUST)
+  A-->>P: E1 BUSTED at version v, oms_executions: ExecType H, execRefId E1
+  P->>A: ProjectTask: OrderExecution ExecType H to oms_order_executions
+  P->>C: RippleToParentTask: cumQty, avgPx, state follow
+  P->>A: appendOrderEvent(C, CHILD_EXEC_BUST, cause M:v)
+```
+
+A finished order (CXL, EXP, REJ) keeps nothing open after a bust: its `cumQty` falls but its
+`leavesQty` stays 0 and its state stays. A FILLED order with quantity reopened goes back to LIVE.
+`OrderReplayService.executionsAt` excludes busted and corrected fills, so a replay at any version
+shows the fills that counted then.
+
+A refused bust (no `orderId`, unknown execution, an execution already busted, a correction that
+would overfill) is a 400 `urn:oms:error:execution-refused` on REST and a refusal in the command log.
 
 ## Expiry and end of day
 
@@ -222,9 +360,11 @@ Disable both jobs with `oms.end-of-day.enabled=false`.
 ## Who sends these commands
 
 In the local stack, the [Exchange Simulator](../services/exchange-simulator.md) plays the venue. It
-sends `OrderAcceptCmd`, `ExecutionCreateCmd`, `OrderRejectCmd`, `OrderCancelCmd` and
-`OrderCancelRejectCmd` on the `commands` topic in reaction to each `OrderMessage`. Clients, such as
-the [OMS UI](../services/oms-ui.md), send `OrderCreateCmd` and `OrderCancelRequestCmd` over REST.
+sends `OrderAcceptCmd`, `ExecutionCreateCmd`, `OrderRejectCmd`, `OrderCancelCmd`,
+`OrderCancelRejectCmd` and `OrderReplaceCmd` on the `commands` topic in reaction to each market
+order's `OrderMessage`. It does not send busts or corrections. Clients, such as the
+[OMS UI](../services/oms-ui.md), send `OrderCreateCmd`, `OrderPlaceCmd`, `OrderCancelRequestCmd` and
+`OrderReplaceRequestCmd` over REST; busts, whacks and corrections arrive over REST or Kafka.
 
 ## Tests
 
@@ -232,6 +372,9 @@ In `oms-core/src/test/java/org/example/oms/integration`:
 
 - `OrderLifecycleIntegrationTest`, `OrderCommandQueryIntegrationTest`.
 - `ExecutionLifecycleIntegrationTest`, `FillWriteSetIntegrationTest`.
+- `ExecutionBustIntegrationTest`, `ExecutionCorrectionIntegrationTest`,
+  `ExecutionLifecycleKafkaIntegrationTest`, `ExecutionLifecycleConcurrencyIntegrationTest`.
+- `MarketOrderReplaceIntegrationTest`.
 - `ExchangeWorkflowIntegrationTest`, `ExecutionInstrumentIntegrationTest`.
 - `DecimalPrecisionIntegrationTest`.
 - `OrderExpiryCloseIntegrationTest`, `EndOfDayIntegrationTest`.

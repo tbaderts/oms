@@ -3,9 +3,6 @@ type: system
 title: Transactional Outbox and Kafka Publishing
 description: How oms-core gets committed state changes onto Kafka without loss or reordering. Covers outbox rows staged in the command transaction, the single leader relay that drains them per aggregate, nudges, pointer rows, retry, parking and dead-lettering, topic keys, and topic provisioning.
 tags: [oms-core, outbox, kafka, ordering, reliability, leadership, spec-0026, spec-0047, spec-0048]
-verified:
-  - by: openwiki/0.5.1
-    at: 2026-11-28T15:24:01.330Z
 sources:
   - id: openwiki-source-723505ddf3dbf836be2f5c16
     resource: repo://oms-core/src/main/java/org/example/oms/config/KafkaTopicProvisioner.java
@@ -13,6 +10,8 @@ sources:
     resource: repo://oms-core/src/main/java/org/example/oms/model/OutboxMessage.java
   - id: openwiki-source-2b43ff161bbea998801413a8
     resource: repo://oms-core/src/main/java/org/example/oms/repository/OutboxRepository.java
+  - id: openwiki-source-d2dd74fd159241fff4b20673
+    resource: repo://oms-core/src/main/java/org/example/oms/service/MessagePublisher.java
   - id: openwiki-source-95d1e1a66358a584981cf13e
     resource: repo://oms-core/src/main/java/org/example/oms/service/OrderEventAppender.java
   - id: openwiki-source-e2b4f170f15aff4a49e61d7a
@@ -23,7 +22,12 @@ sources:
     resource: repo://oms-core/src/main/java/org/example/oms/service/OutboxRelay.java
   - id: openwiki-source-d39741f92723b09cca47f09a
     resource: repo://oms-core/src/main/resources/application.yml
-generated: { by: "claude-code", at: "2026-11-28T15:24:01.330Z" }
+  - id: openwiki-source-61ab229ae332db0297618f02
+    resource: repo://oms-core/src/main/resources/db/changelog/021-outbox-correlation-id.yaml
+generated: { by: "claude-code", at: "2026-12-01T19:08:32.613Z" }
+verified:
+  - by: openwiki/0.5.1
+    at: 2026-12-01T19:08:32.613Z
 ---
 
 # Transactional Outbox and Kafka Publishing
@@ -37,19 +41,54 @@ guarantees:
 
 The broker stays off the request path: a Kafka outage delays publication but never fails a command.
 
+```mermaid
+sequenceDiagram
+  participant P as Processor (command tx)
+  participant DB as PostgreSQL
+  participant R as OutboxRelay (OUTBOX_RELAY leader)
+  participant MP as MessagePublisher
+  participant K as Kafka
+  participant DLT as <topic>.oms-core.DLT
+
+  P->>DB: one tx: orders, order_events, outbox pointer rows
+  P-->>R: after commit: OutboxNudge.nudge() (or 200 ms poll)
+  R->>DB: claimPending: SELECT ... FOR UPDATE, ordered, held aggregates skipped
+  DB-->>R: batch grouped by aggregate (topic + root order id)
+  loop per aggregate, on its own virtual thread
+    R->>DB: OutboxPayloads: snapshot from order_events / row from executions
+    R->>MP: publish(row)
+    MP->>K: send(topic, key = root order id, Avro record)
+    alt acknowledged
+      K-->>R: ack
+      R->>DB: delete row
+    else broker or registry unreachable
+      R->>R: leave row, no attempt counted
+    else retryable failure
+      R->>DB: attempts++, next_attempt_at = now + back-off
+    else not retryable, or window / max attempts used up
+      R->>DLT: OutboxDeadLetterPublisher
+      R->>DB: park row (parked_at, dead_letter_topic), aggregate held
+    end
+  end
+```
+
+The row is deleted only after the broker acknowledged it, and a failed row holds the rest of its
+aggregate back, so one order tree's records are never published out of order.
+
 ## Topics and keys
 
 | Topic (property) | Record | Staged by |
 |---|---|---|
 | `oms_orders` (`kafka.order-topic`) | `OrderMessage`: the order after each change | every `OrderEventAppender` append |
-| `oms_executions` (`kafka.execution-topic`) | `Execution`: the fill as the venue reported it | `appendExecutionEvent` |
-| `oms_order_executions` (`kafka.order-execution-topic`) | `OrderExecution`: one record per fill or reversal, with the order it changed | the order-execution projection and `appendExecutionLifecycleEvent` |
+| `oms_executions` (`kafka.execution-topic`) | `Execution`: the fill as the venue reported it; for a bust or correction, the reversed execution with ExecType H or G and `execRefId` | `appendExecutionEvent`, `recordExecutionLifecycle` |
+| `oms_order_executions` (`kafka.order-execution-topic`) | `OrderExecution`: one record per fill or reversal, with the order it changed | the order-execution projection (`ProjectTask`), for fills and reversals alike |
 | `commands` (`kafka.command-topic`) | inbound only | — |
 
 The **Kafka key** of every record for an order is its **root order id**
-(`OrderEventAppender.partitionKey`). Today every order is its own root, so the key is the order id.
-All records of one order tree therefore land on one partition of each topic and are consumed in commit
-order.
+(`OrderEventAppender.partitionKey`). A standalone order is its own root, so its key is its order id;
+a market order placed from a client order is keyed by the client's id (see
+[Order Trees](order-trees.md)). All records of one order tree therefore land on one partition of each
+topic and are consumed in commit order.
 
 ## Staging
 
@@ -59,6 +98,8 @@ order.
 - `aggregate_type`: `ORDER`, `EXECUTION`, `PROJECTION`, or the legacy `ORDER_EXECUTION`.
 - `aggregate_id`: the Kafka key.
 - `topic`, `order_id`, `aggregate_version` (the event version), and `exec_id` for executions.
+- `correlation_id`: the command's correlation id, for the relay's publish span (changelog 021,
+  SPEC-0082).
 - Bookkeeping: `attempts`, `next_attempt_at`, `parked_at` and `dead_letter_topic`.
 
 **Pointer rows (SPEC-0047).** `ORDER` and `EXECUTION` rows carry **no payload**. When publishing,
@@ -153,6 +194,20 @@ rows need an operator. The read-only admin API under `/api/query/admin/outbox/*`
 | `oms.outbox.stuck` | Parked rows needing attention |
 | `oms.outbox.oldest.age` (s) | Age of the oldest unparked row, i.e. publication lag |
 | `oms.outbox.drains` | Batches claimed by this instance. Stays 0 on a follower |
+
+## Tracing a publish
+
+The relay runs after the command's trace has ended, so it starts its own. `MessagePublisher` wraps
+each send in an `oms.outbox.publish` observation (SPEC-0082):
+
+- a span named `outbox publish <topic>`, with the template's producer span inside it, ending when the
+  broker answers; a rejected send is recorded as the span's error;
+- high-cardinality span attributes `oms.order_id`, `oms.correlation_id` and `oms.aggregate_id` from
+  the row, so a TraceQL search on `span.oms.correlation_id` finds the publish trace next to the
+  command's own;
+- a timer `oms.outbox.publish` tagged only `topic` and `oms.aggregate_type`.
+
+See [Observability](../operations/observability.md).
 
 ## Topic provisioning
 

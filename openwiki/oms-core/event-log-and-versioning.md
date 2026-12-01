@@ -3,9 +3,6 @@ type: system
 title: Event Log, Versioning and Replay
 description: How oms-core records each order change as a versioned order_events row with a full snapshot. Covers how concurrent writers and duplicate commands are caught by unique keys, how order history is replayed and queried, and how a background reconciler checks the log against the orders table.
 tags: [oms-core, event-sourcing, order-events, versioning, replay, reconciliation, concurrency]
-verified:
-  - by: openwiki/0.5.1
-    at: 2026-11-28T15:24:01.330Z
 sources:
   - id: openwiki-source-f1635bed3da682a2783fadf6
     resource: repo://oms-contracts/src/main/openapi/oms-query-api.yml
@@ -23,7 +20,14 @@ sources:
     resource: repo://oms-core/src/main/java/org/example/oms/service/WriterSchemaIds.java
   - id: openwiki-source-799b95ba236766659fcedc54
     resource: repo://oms-core/src/main/resources/db/changelog/017-partition-order-events.yaml
-generated: { by: "claude-code", at: "2026-11-28T15:24:01.330Z" }
+  - id: openwiki-source-d7dba0e03c2c6b768939a710
+    resource: repo://oms-core/src/main/resources/db/changelog/023-order-trees.yaml
+  - id: openwiki-source-ba01482498ed55ed947ba968
+    resource: repo://oms-core/src/main/resources/db/changelog/024-pending-replace.yaml
+generated: { by: "claude-code", at: "2026-12-01T19:08:32.613Z" }
+verified:
+  - by: openwiki/0.5.1
+    at: 2026-12-01T19:08:32.613Z
 ---
 
 # Event Log, Versioning and Replay
@@ -36,15 +40,103 @@ oms-core keeps two views of every order, written in the same transaction:
 The log is not folded from deltas. Each row stores the **full order snapshot** that change produced,
 so any past state is one indexed lookup away. Orders are small, so storing whole snapshots is cheap.
 
+## Tables of the write side
+
+```mermaid
+erDiagram
+  orders ||--o{ order_events : "order_id"
+  orders ||--o{ executions : "order_id"
+  orders ||--o{ orders : "parent_order_id (tree)"
+  order_events ||--|| order_event_keys : "same insert (trigger)"
+  order_events ||--o{ outbox : "pointer: order_id + aggregate_version"
+  executions ||--o{ outbox : "pointer: order_id + exec_id"
+  orders ||--o{ command_log : "order_id"
+  executions ||--o| order_execution_projection : "order_id + execid"
+
+  orders {
+    bigint id PK
+    string order_id UK
+    string session_id "UK with cl_ord_id"
+    string cl_ord_id
+    string root_order_id
+    string parent_order_id
+    string leg "CLI or MKT"
+    bigint tx_nr "version = latest event"
+    decimal place_qty
+    decimal avg_px
+    decimal pending_order_qty
+    decimal pending_price
+  }
+  order_events {
+    bigint id PK
+    string order_id
+    bigint version "UK with order_id"
+    string event
+    string command_id "UK with order_id"
+    string exec_id
+    jsonb order_snapshot
+    jsonb changes
+    string root_order_id
+    string caused_by_order_id
+    bigint caused_by_version
+    timestamp time_stamp "partition key"
+  }
+  order_event_keys {
+    string order_id
+    bigint version
+    string command_id
+  }
+  executions {
+    bigint id PK
+    string order_id "UK with execid"
+    string execid
+    string status "APPLIED, BUSTED, CORRECTED"
+    bigint order_version
+    bigint busted_at_version
+    string exec_ref_id
+    string root_order_id
+  }
+  outbox {
+    bigint id PK
+    string aggregate_type
+    string aggregate_id "Kafka key = root order"
+    string order_id
+    string exec_id
+    bigint aggregate_version
+    string topic
+    bytes payload "projections only"
+    string correlation_id
+  }
+  command_log {
+    bigint id PK
+    string command_id
+    string order_id
+    string outcome
+    bigint event_version
+  }
+  order_execution_projection {
+    bigint id PK
+    string order_id
+    string execid
+    bigint order_version
+  }
+```
+
+`orders` is the current state and `order_events` its history; both carry the same version number. The
+outbox mostly holds **pointers** (SPEC-0047): the relay reads the order back from the event's snapshot
+and the fill from `executions`, so nothing is serialized twice. Only projection payloads carry bytes.
+
 ## OrderEventAppender: the single write point
 
 Every path that changes an order calls `OrderEventAppender` inside the caller's transaction:
 
 | Method | Used for | Writes |
 |---|---|---|
-| `appendOrderEvent(order, event, command)` | create, accept, reject, cancel, expire, close… | event row + outbox pointer to `oms_orders` |
+| `appendOrderEvent(order, event, command)` | create, accept, reject, cancel, expire, close, replace… | event row + outbox pointer to `oms_orders` |
+| `appendOrderEvent(order, event, command, cause)` | a client order's change caused by one of its market orders (SPEC-0022) | as above, with `caused_by_order_id`/`caused_by_version` |
+| `appendFollowUpEvent(order, event, command, cause)` | a second event of the same order from the same command: a client's pending cancel or replace resolving (SPEC-0023) | as above, without `command_id`, which the first event already holds |
 | `appendExecutionEvent(order, execution, event, command)` | a fill | the above + `execution.recordApplied(version, key)` + outbox pointer to `oms_executions` |
-| `appendExecutionLifecycleEvent(order, execId, event, command)` | bust / correct / whack | the above for the order + execution status transition + an `OrderExecution` with ExecType H/G staged to `oms_order_executions` |
+| `recordExecutionLifecycle(order, execId, event, command, correcting)` | bust / whack / correct (SPEC-0030) | event row for the order + execution status transition (`busted_at_version`) + the reversed execution as ExecType H or G with `execRefId`, staged to `oms_executions`; for a correction also the correcting execution, saved APPLIED and published by pointer. The `OrderExecution` record is staged by the projection (`ProjectTask`) |
 | `stageMessage(StagedMessage)` | projections | an outbox row with an Avro payload |
 
 Because one class writes both the event row and the outbox row, the log and the published stream
@@ -58,7 +150,7 @@ described in [Transactional Outbox and Kafka Publishing](outbox-and-kafka-publis
 | Column | Content |
 |---|---|
 | `order_id`, `version` | The order and its event sequence number, starting at 1 |
-| `event` | `Event` enum, stored by name: `NEW_ORDER`, `ACK`, `PARTIAL_FILL`, `FILL`, `CXL`, `REJ`, `CXL_REQUEST`, `CXL_REJ`, `EXP`, `CLOSE`, `EXEC_BUST`, `EXEC_CORRECT`, `EXEC_WHACK`, … |
+| `event` | `Event` enum, stored by name. Order events: `NEW_ORDER`, `ACK`, `PARTIAL_FILL`, `FILL`, `CXL`, `REJ`, `CXL_REQUEST`, `CXL_REJ`, `EXP`, `CLOSE`, `REPLACE_REQUEST`, `REPLACE`, `REPLACE_REJ`, `EXEC_BUST`, `EXEC_CORRECT`, `EXEC_WHACK`. Client-order events caused by a market order: `PLACE`, `CHILD_REJ`, `CHILD_CXL`, `CHILD_EXP`, `CHILD_CXL_REJ`, `CHILD_REPLACE`, `CHILD_REPLACE_REJ`, `CHILD_EXEC_BUST`, `CHILD_EXEC_CORRECT` |
 | `transaction` (jsonb) | The command that caused the change |
 | `command_id`, `correlation_id`, `causation_id` | The command's header ids |
 | `exec_id` | The execution the event is about, if any (SPEC-0044) |
@@ -66,6 +158,8 @@ described in [Transactional Outbox and Kafka Publishing](outbox-and-kafka-publis
 | `order_snapshot` (jsonb) | Full `Order` after the change |
 | `changes` (jsonb) | Field diff from the order as this transaction loaded it (`OrderChanges.diff`) |
 | `principal`, `source` | From the `CommandOrigin` bound by the dispatcher |
+| `root_order_id` | The order's tree root, its own id for a root (SPEC-0022). Null on older rows |
+| `caused_by_order_id`, `caused_by_version` | On a client order's event: the market order event that caused it. Null otherwise |
 | `schema_version` | `OrderEventSchemaVersion.CURRENT` (1) for the JSON shape of command and snapshot |
 | `time_stamp` | Append time, and the partition key |
 
@@ -159,3 +253,4 @@ In `oms-core/src/test/java/org/example/oms`:
 - Partitioning: `integration/PartitionUniquenessIntegrationTest`.
 - Replay: `replay/ReplayHarnessIntegrationTest`, which replays recorded flows and diffs snapshots.
 - Schema version: `model/OrderEventSchemaVersionTest`.
+- Tree columns: `integration/OrderTreeMigrationIntegrationTest`, `integration/OrderTreeRippleIntegrationTest`.

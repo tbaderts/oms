@@ -3,18 +3,19 @@ type: operations
 title: Observability
 description: How OMS services report traces, metrics and logs over OTLP to Grafana Alloy, which forwards them to Tempo, Mimir and Loki. Covers the provisioned Grafana dashboards, the OMS business, SLA, outbox and dead-letter metrics, log correlation fields, and the LGTM smoke test.
 tags: [operations, observability, opentelemetry, grafana, loki, tempo, mimir, alloy, metrics, sla]
-verified:
-  - by: openwiki/0.5.1
-    at: 2026-11-28T15:24:01.330Z
 sources:
   - id: openwiki-source-b79fbbd921df689b4bbdc82f
     resource: repo://docker-compose.yml
   - id: openwiki-source-45f2696d938d871cbccb70fb
     resource: repo://oms-core/alloy-config.alloy
+  - id: openwiki-source-132fdcaff5af4606408956f5
+    resource: repo://oms-core/grafana/dashboards/oms-pipeline.json
   - id: openwiki-source-05a3227b0feffaabdfda7b5f
     resource: repo://oms-core/grafana/provisioning/dashboards/oms.yml
   - id: openwiki-source-4b3fcba687e0030897fcdf03
     resource: repo://oms-core/grafana/provisioning/datasources/oms.yml
+  - id: openwiki-source-e75de9c5e440696d97f3febc
+    resource: repo://oms-core/scripts/dashboard-panel-check.ps1
   - id: openwiki-source-159453e81fdd633cea19b311
     resource: repo://oms-core/scripts/lgtm-smoke-test.ps1
   - id: openwiki-source-5861a4821cff3141e4eb1b7f
@@ -29,7 +30,10 @@ sources:
     resource: repo://oms-core/src/main/resources/logback-spring.xml
   - id: openwiki-source-049040575333feb05410510e
     resource: repo://oms-core/src/test/java/org/example/oms/integration/GrafanaDashboardsTest.java
-generated: { by: "claude-code", at: "2026-11-28T15:24:01.330Z" }
+generated: { by: "claude-code", at: "2026-12-01T19:08:32.613Z" }
+verified:
+  - by: openwiki/0.5.1
+    at: 2026-12-01T19:08:32.613Z
 ---
 
 # Observability
@@ -37,16 +41,34 @@ generated: { by: "claude-code", at: "2026-11-28T15:24:01.330Z" }
 The local stack runs the **Grafana LGTM** set, with **Grafana Alloy** as the only telemetry agent
 (SPEC-0031/0032/0033):
 
-```text
-oms-core, streaming-service, exchange-simulator, price-service
-   | OTLP/HTTP  (traces, metrics, logs)
-   v
- Alloy :4317 gRPC / :4318 HTTP  -- batch -->  Tempo  (traces, OTLP gRPC tempo:4317)
-                                          -->  Mimir  (metrics, http://mimir:9009/otlp)
-                                          -->  Loki   (logs, http://loki:3100/otlp)
- Alloy also tails stdout of the other compose containers  -->  Loki
-                                       Grafana :3000 reads all three
+```mermaid
+flowchart LR
+  core["oms-core / oms-query"]:::container
+  str["oms-streaming-service"]:::container
+  sim["oms-exchange-simulator"]:::container
+  price["oms-price-service"]:::container
+  infra["infrastructure containers (Kafka, Postgres, ...)"]:::ext
+  alloy["Alloy :4317 gRPC / :4318 HTTP"]
+  tempo[("Tempo")]:::ext
+  mimir[("Mimir")]:::ext
+  loki[("Loki")]:::ext
+  graf["Grafana :3000"]:::ext
+  mcp["grafana-mcp :8096"]:::ext
+
+  core & str & sim & price --"OTLP/HTTP: traces, metrics, logs" --> alloy
+  infra --"stdout via Docker socket" --> alloy
+  alloy --"OTLP gRPC tempo:4317" --> tempo
+  alloy --"OTLP http://mimir:9009/otlp" --> mimir
+  alloy --"OTLP http://loki:3100/otlp" --> loki
+  graf --"TraceQL / PromQL / LogQL" --> tempo & mimir & loki
+  mcp --"Grafana HTTP API" --> graf
+
+  classDef container fill:#438dd5,stroke:#2e6295,color:#fff
+  classDef ext fill:#8a8a8a,stroke:#6b6b6b,color:#fff
 ```
+
+Alloy is the only agent. The services push; nothing is scraped. Container stdout is collected only
+for the infrastructure, because the services already send their logs over OTLP.
 
 **Nothing scrapes `/actuator/prometheus` any more.** The endpoint still exists for ad-hoc looks.
 Everything is pushed over OTLP.
@@ -68,12 +90,24 @@ step. Resource attributes are `service.name=oms-core`, `service.namespace=oms` a
 `service_name` (`oms-core`, `oms-exchange-simulator`, …). Mimir series also carry
 `job="oms/<service>"`.
 
-Tracing spans:
+Tracing spans (SPEC-0082):
 
 - Kafka listener containers and templates have observation enabled, so a consumer span continues
   the producer's trace from the record headers.
-- `@Observed` spans wrap the processors (`oms.order-create-processor.process`,
-  `oms.execution-processor.process`) and the orchestrator (`task.orchestrator.execute`).
+- Below each command's entry span (HTTP `POST /api/command/execute` or Kafka `commands process`):
+  the processor's `@Observed` span (`oms.order-create-processor.process`,
+  `oms.order-place-processor.process`, `oms.execution-processor.process`,
+  `oms.execution-lifecycle-processor.process`, `oms.order-lifecycle-processor.process`), then
+  `pipeline <name>`, then one `task <name>` span per task. See
+  [Task Pipelines](../oms-core/task-pipelines-and-state-machines.md).
+- Pipeline spans carry `oms.order_id`, `oms.correlation_id` and `oms.command_type`.
+- The outbox relay's sends are `outbox publish <topic>` spans in their own trace, with the same
+  `oms.order_id` and `oms.correlation_id`. See [Outbox](../oms-core/outbox-and-kafka-publishing.md).
+
+Find every trace of one business flow, the command's and the publish's, with
+`{ span.oms.correlation_id = "<id>" }`. The Grafana MCP server's `search_tempo_traces` returns
+nothing; search through `grafana_api_request` on
+`/api/datasources/proxy/uid/oms-tempo/api/search` instead.
 
 ## Logs
 
@@ -92,7 +126,8 @@ The console pattern's correlation block is
 [Command Intake and Dispatch](../oms-core/command-processing.md).
 
 Alloy also discovers compose containers through the Docker socket and ships their **stdout** to Loki.
-It **drops** `oms-core`, `streaming-service` and `exchange-simulator`, because those already send
+It **drops** `oms-core`, `streaming-service` and `exchange-simulator` (the regex in
+`oms-core/alloy-config.alloy`), because those already send
 their logs over OTLP and would otherwise appear twice. `price-service` also has OTLP enabled but is
 not in the drop rule, so its lines can arrive in Loki both ways.
 
@@ -108,13 +143,19 @@ not in the drop rule, so its lines can arrive in Loki both ways.
     - commands consumed/s, order SLA latency p99;
     - outbox pending, stuck and oldest age;
     - end of day over the last 24 h, oms-core warnings and errors.
-  - **OMS Services** (`oms-services`): per-service health and JVM/HTTP views.
+  - **OMS Services** (`oms-services`): per-service health and JVM/HTTP views, plus dead letters,
+    leadership, event-log reconciliation, retention, command-log failures and the DB pool.
+  - **OMS Pipeline** (`oms-pipeline`, SPEC-0082): command intake (by type and outcome, HTTP, Kafka
+    listener p95); pipeline runs, latency p50/p95/p99 and failure ratio; task p95, mean time per
+    task, slowest tasks and failures; processor latency and errors; outbox publish rate, p95,
+    backlog, dead letters and producer errors; DB connection pool and repository p95; and Tempo
+    tables of slow, failed and recent pipelines that link to traces.
 - To change a dashboard, edit the JSON in the repo. Edits made in the UI are refused.
 - The **Grafana MCP server** (`grafana-mcp`, `http://localhost:8096/mcp`, registered as `grafana` in
   `.mcp.json`) lets AI assistants query Grafana and draft dashboards. To keep a draft, export its JSON
   into `oms-core/grafana/dashboards/`.
-- The `GrafanaDashboardsTest` integration test checks the dashboards' queries against the metrics
-  oms-core really exports.
+- The `GrafanaDashboardsTest` integration test checks that the three dashboards are provisioned from
+  the repository and that every OMS metric they query is one oms-core really exports.
 
 ## oms-core metrics
 
@@ -155,6 +196,17 @@ The checkpoints are new fields. `transactTime` changes on every event, and `send
 counterparty's clock, so neither is a valid start point. The timers carry a `leg` tag for when order
 routing starts filling it in. Today nothing populates it.
 
+### Pipelines, tasks and publishing (SPEC-0082)
+
+| Metric (Prometheus name) | Tags | Meaning |
+|---|---|---|
+| `oms.pipeline` (`oms_pipeline_*`, ms) | `oms.pipeline`, `oms.command_type`, `outcome`, `error` | One timer per pipeline run |
+| `oms.task` (`oms_task_*`, ms) | `oms.pipeline`, `oms.task`, `outcome`, `error` | One timer per task run |
+| `oms.outbox.publish` (`oms_outbox_publish_*`, ms) | `topic`, `oms.aggregate_type` | Send to broker acknowledgement |
+| `oms.<processor>.process` | `error` | The processors' `@Observed` timers |
+
+All of them publish histogram buckets, so dashboards can compute percentiles. Ids are never tags.
+
 ### Commands, outbox, Kafka, jobs
 
 | Metric | Source |
@@ -166,6 +218,7 @@ routing starts filling it in. Today nothing populates it.
 | `oms.event_log.inconsistent`, `oms.event_log.gaps`, `oms.event_log.sampled` | [Event Log reconciler](../oms-core/event-log-and-versioning.md) |
 | `oms.end-of-day.orders{step}`, `oms.end-of-day.failures{step}` | [End of day](../oms-core/order-and-execution-flows.md) |
 | `oms.retention.failures` | [Retention](../oms-core/persistence-and-archiving.md) |
+| `oms.replica.heartbeat.failures` (primary), `oms.query.replication.lag` (query service, ms) | [Replication lag](../oms-core/persistence-and-archiving.md) |
 
 Leadership also has metrics and a health group, `/actuator/health/leadership`.
 
@@ -186,6 +239,20 @@ powershell -File oms-core/scripts/lgtm-smoke-test.ps1 [-AdminPassword <password>
 
 The script checks the acceptance criteria of SPEC-0032, SPEC-0033 and SPEC-0038 against the running
 stack: image versions, datasources, OTLP data from each service, dashboards and their queries, and
-the Grafana MCP server. It prints PASS or FAIL per criterion and exits 0 only if all pass.
+the Grafana MCP server. Since SPEC-0082 it also checks that the processor, pipeline and task spans
+and the pipeline metrics reach the stack after its test traffic, and calls the panel check. It prints
+PASS or FAIL per criterion and exits 0 only if all pass.
+
+```powershell
+powershell -File oms-core/scripts/dashboard-panel-check.ps1 [-Minutes 15]
+```
+
+Runs every panel query of the provisioned dashboards through Grafana and prints PASS, EMPTY or FAIL
+per panel. It exits 1 on any FAIL, and on any EMPTY panel that is not on its list of rare-event
+panels (dead letters, failures, end of day).
+
+`oms-core/scripts/instrumentation-overhead.ps1` measures what the instrumentation costs: p99 of
+`oms_order_oms_processing_time` over a run of `OrderCreateCmd`s, compared with a baseline
+(SPEC-0082 AC-8).
 
 Related: [Local Stack and Configuration](local-stack-and-configuration.md).

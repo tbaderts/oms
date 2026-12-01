@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:600ba0aee5820b438dcfebc4946294ff3705d33ca91988a6386cf421638548c0",
+  "pageVersion": "sha256:4ceb76149f16d7776a7a2dea453abeb700ddebcd07fd518a8cfbb67dd3021c7b",
   "claims": [
     {
       "id": "claim_6c9cdb9be0c747619d2adc82f2fc3a96",
@@ -121,10 +121,24 @@
           "version": "repo-lines-v1:sha256:ae5c8681f7393df784c8b9095859fdf94b571179a38b6d9ac6484c5b3a571794:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlMGJiNGU4ZGQzNDNmZDdjM2M1M2I2YjA3M2UzYjJhNjc3YzMxMGNkNDFjMGEzZGM5ZmVmNDc4NjM5NGYyODgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM5Y2I3MDE0ZjVmN2QxYjE5ZTEyMzQzMGQ2YTI4OTZiYWE5MTJiNzZhYjQ4YjE1ZjdmZGQzYWY2NDc1OTM4NDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUwYTJjMzQzODFkNDNhOWMyNmMxODA0M2U5MGMwM2M2Mjg5NGQyZWM2ZjM5MTlmYTdkYWNmZDA4ZWQxZmI3ZTEifQ"
         }
       ]
+    },
+    {
+      "id": "claim_825163e7d885406ab9e480a685df1150",
+      "statement": "The SPA calls oms-core's admin query endpoints for its outbox and dead-letter screens and reaches market data through oms-ui's own /api/market-data proxy rather than calling the price service directly.",
+      "evidence": [
+        {
+          "resource": "repo://oms-ui/frontend/src/services/MarketDataService.ts",
+          "version": "repo-file-v1:sha256:16e717a31da62f0deccdf0b1ff14c34ca597bfbb3bdbdf5ebb5aafd096dffbe3"
+        },
+        {
+          "resource": "repo://oms-ui/frontend/src/services/OMSApiService.ts",
+          "version": "repo-file-v1:sha256:8dfea58a70b40bb9113b861cf64c488df9242e748ccc7fedf1bb5885dc5f0365"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.5.1",
-    "at": "2026-11-28T15:24:01.330Z"
+    "at": "2026-12-01T19:08:32.613Z"
   }
 }

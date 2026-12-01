@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:5e241291c0a7f79bf1cf1d4b778c9a521437e631f52c85b72171a4759adfe2f2",
+  "claims": [
+    {
+      "id": "claim_ec148eddacaf4f4db178c6ff24cc590a",
+      "statement": "QueryProfileGuard fails startup of a query-profile instance unless kafka.enabled, spring.liquibase.enabled, oms.replica.enabled and oms.end-of-day.enabled are false, the Hikari datasource is read-only, and the connection init SQL makes the session read-only.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/config/QueryProfileGuard.java#L13-L71",
+          "version": "repo-lines-v1:sha256:40a008b3b854a6c1897d79cfc0657085c76b715f3963eb0bb387e9ff409c3b16:eyJzZWxlY3RlZExpbmVDb3VudCI6NTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ1ZmIwZTdkODFhNWU2YTBjOWM0OTk0ZmUyZWIzZDQ0ZDllZTk1MGFhMzE5Njc2NDQ5ZWZmOGY5YzRlY2Y3YjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_4ed289fbd8c7499a97a00ce3cf6697ff",
+      "statement": "The query profile names the service oms-query, disables Kafka, Liquibase, end-of-day, partitions, retention, reconciliation and replica set-up, makes every session read-only, and exposes replication health at /actuator/health/replica.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/resources/application-query.yml",
+          "version": "repo-file-v1:sha256:250996b75bf0386b10a2fdba0e0ab9398d74175e07234d5ca3e4effdedf02f33"
+        }
+      ]
+    },
+    {
+      "id": "claim_08ded25e297f4186804c4606d9f2639f",
+      "statement": "Scheduling, the command controller, the admin controller and the projections rebuild endpoint are excluded from the query profile with @Profile(\"!query\").",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/api/AdminController.java#L28-L31",
+          "version": "repo-lines-v1:sha256:c5ab7780fc5372bfb5f15d4ea7f47f1d5b61bc45325f12e9957c272548db6618:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcyYTQyOTM4MmIyZTE0NzE4ZTBlMzdiMDU3MGE4YTE3MDI5OTFmY2Q4NDk4Y2Q4NDA2MGE4YmY0ZjA1MDE3YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWM5ZDVkZDBlMDAzZmFiZjcyODM4NjllZDAzOWNhOGYzZDg0YTQzNmNiZTQxMTdlODc3MTc4OGEyN2M0NzZlNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGZkYWU1ODlkYmVkMzI0ODVjZWY2OWUxYmIwOGM3NjcyMGVlNmJjMWVmNjQzZTBhZjEyOGE2NDJkZTk4NmI0NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTU0YmY0ZGM1ZTIwMTYyNDQyN2NlNzZiYzMxMmUyOTNkOTk1N2I5MGQ4YzY3NTcyOGYxMzZjZjlhMWEwOTEyZSJ9"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/api/CommandController.java#L42-L45",
+          "version": "repo-lines-v1:sha256:02f55101a2d56085f4e8a0a2a85849de5782172910352c4aab8532608b589c34:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODAyYjVmMmRmYTY5MzkwNjE4ZjY2YWRiNmI3OTZjMzQ2NjIzMjFjNzdiNDBmMDNkYWJlNTBiZTIxODdmZTdlOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGYzMWViNTE1NGFmMjNiMTg5OWU3MTBiN2VhM2VlMjM1YjY5Yzc0ZTAzZDU4OWIwMzdmZTA4ZThiMGI0MmUxOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2E3NDk1MmU1N2RmYmE5YmM2MTNhM2UwNjNkYTBlMjEzNjgxNjI2ODIwNzgzMTBlYTFkZGY5OTc0NTVhODQ2MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDAwNjdjZjNkYmU4MTcxOWE5ZTAxYzJiNTdkZjI4ZjAyOTM0M2VmMjVhNzBjZjg0NWE0NGE4MjZkZGM0YjgwOCJ9"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/config/SchedulingConfig.java#L8-L14",
+          "version": "repo-lines-v1:sha256:bc9b1b2835abc8f202d164b2659e3500752678b4682fbbdee6ad8802d0b5f98d:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTM5ZmU0MzQ0Zjc3ZTgxOWNiYzE1OTc3MWFlMzMxZGYwNTlhM2UyNDEwNzNkOTdmNzg2ZWEyZGFhMmNhMjJiMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcxM2U3MzA5NGE5ZWI0YTQxNWZmNDM5ZTAzMzdmYmExNDI0ZjMzZmMwMmJlNjNhMDdhNGI2N2E5MDg5NWJjNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTlmMjUwZWUyZTk5NGFjOWVmYTA4YTlmYTNlYTI3MWZlNmFhNWI0MTdmYjkxNTQ1NGVkMzcwMTMxNTJlODQ5NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjAwYjM0NjhmZTFiMjk5ODYzMjdlNTQ4Yjk4NDExNWMwMDAyNTQ2NDFhMjY1NzU1ZGEzNDM1YzdmOTZkOTc3OSJ9"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/projection/ProjectionsEndpoint.java#L20-L23",
+          "version": "repo-lines-v1:sha256:11de2c6f757d71eb9f08ff1f78c8883eec1d7ac75c480c4272616a21deefe97f:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWY1MjRiZDE5ZGJiZjMzYzk1NmQwZjAyYWZjMGM4ZTY2ZjJlZTUzZTJlZDNmYjY5NWU4YjVlNjk0ODRhODZlYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTY5MGIwNGFlMjY4NDk4ZmFhOWE3OGQzNWFmZTQxNDExYjM1NjA1ZWJkZTM4YzQxYmMyYzViNDQ2YjExYzBkYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDIzOGNiZGM1NDlhOTQyZmU2YWY2ZTEwOGZmZmI5NDI3MmUzNzUzODE2MzQ0YmVhOTFhM2FiZjgyNDUyMGQ4NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTVlNTE3NWNhYzBjNzU2N2Y3ZDk5MjU0NjQ1NjE0MWQ3OWRmOTJmYzdiMjIwOWE4MTRjZDExMzlhMmQxMzdlYyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_2444ef6475db4dbc9b94124db33bf255",
+      "statement": "Instance-wide roles are held as session-level PostgreSQL advisory locks on dedicated connections outside the pool, so a dead instance releases its roles for another instance to take.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/leadership/Leadership.java#L20-L34",
+          "version": "repo-lines-v1:sha256:62ebbb9bb15abbdee3d8af144c351f3f6dbfa7ebff0c5898972e79ed633f37f6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYThjMTE2MGViMGE5NTFkOWQxYzkzYmUxYmM0NTRiYjM0ZmY5NTM5NjNkMTNlMTdkZmE4OGM1NDMwZDBhMDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNiMmMwNzI5NTJlNGZmZjNhYmVhYjQ4ZmExNTU5Y2FlMmVhMWVmMjg2MGM4MjJmOTA1NTBmNGEwMWE1MWQ1MzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZkZDM2OWNiNjZkMTcxN2U4ZGZkMGExYTNjNzgyY2IwN2U0OTM0NmFjMTgyZTBlNDg2ZTVhNTEzODE2NzljN2IifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_51e90699187c4fd5b6a25eefb402ebf0",
+      "statement": "OutboxRelay only exists when kafka.enabled is true.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/OutboxRelay.java#L76-L84",
+          "version": "repo-lines-v1:sha256:6bbabe8455ebd7d64974033938a9d46641be5321c61802a8aa1b5b42e3bb83b1:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjhmYTFlOWY0NDk0OWZhODlhM2I0MmIwNDkyZGRiZGZmYTJlYjc2NDg0OGQzNTc3OGM5ZmI1M2MyMDdlYmRiZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmU0YmQwMTJjNzI0NTNhN2I3YWRlNmE4ZmM5ZDY0ODUwMDVkZWFhMTY2Y2ZiYWI4NGNiZDYwMTE3MWE2OGZkYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmE3NzBiZDU2NzdkYzRiOWViZWI3MzQwZmFkOTM4NGFlOWFlNzExYTY4ZjMyZTliMzkwNGNiZTFkMjdhNjdkZCJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.5.1",
+    "at": "2026-12-01T19:08:32.613Z"
+  }
+}

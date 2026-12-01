@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:96d61632e4d07c2958fb00d6786523c7573a2fab499052fba9c1c979c4cf49f4",
+  "pageVersion": "sha256:9228861b1b4c5cc496d155feb1e913bf1133b8249a7fd2bb5b7005020a474891",
   "claims": [
     {
       "id": "claim_73a7bd5ee9214eb98fd75f32fb7d3e7f",
@@ -107,10 +107,66 @@
           "version": "repo-lines-v1:sha256:ff5c859a69feaeb4de406126ca016eb7e542ce30141eee6fc5acca5527277557:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYxNmY0ODUwMjg5NDQxMTIwYjU2ODc0NDk1YWU3ZWY1NWNjMjlkYzUwMDBlNmJkZTI1YmM4NjYwNmVmNjFkZTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI5ODNjYjMwMWIzNTQwZTFjMTAyYTJjZjZlY2M4MzExNTc3ZDVjYTJiNjE2YWIzOTgxZDI2NjMxNjg0OTNmNTgifQ"
         }
       ]
+    },
+    {
+      "id": "claim_c1c8b7006bb34d039f37acb0af48f93c",
+      "statement": "The command API exposes one polymorphic Command discriminated by type, covering create, accept, reject, fill, cancel request/cancel/cancel reject, expire, close, place, replace request/replace, and execution bust/whack/correct commands.",
+      "evidence": [
+        {
+          "resource": "repo://oms-contracts/src/main/openapi/oms-cmd-api.yml#L248-L400",
+          "version": "repo-lines-v1:sha256:90469293a2e26aaa4d6daf1a2c37252c7289e88cfd163c4bd0f9bb8bb249f819:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUzLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJhN2U1NTAyNmNlM2FiMjg5NDc5NjA1Yzc2MTFmNTg2MGZjZGJkMWFjOWFmYjUxMDlmYWRhNDBlY2QzMzEyYjQwIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJhMmI2M2UzNWU5YTU3OWU0NmE1MDg3YmU1ZmU5NTcyOTAzMGU1MjY5YjBlZWI1OTJjNzFiMmE4MjM2N2I3ZDhlIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI5OWE1ZWRkMzcwY2E0Y2U0M2U2YjA0YjUyM2ZiMGVhODFhZWMwNWU5OTAwNTBlODc1ZWM5YTU4Mjc2YTdmZjhkIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI3Mzc2MmY4YzljZThkNjRhMDgxNTZmNTk5ZjZiMzI5NzkwNjkyZTdlODQ0NDFiNzFiNTBkMjhlNDA3ZjE3MGE1In0"
+        },
+        {
+          "resource": "repo://oms-contracts/src/main/openapi/oms-cmd-api.yml#L72-L130",
+          "version": "repo-lines-v1:sha256:1e3fed54b16c6dff8d3258b33612b570a1f899975dcc17a1985e928c5d84e38b:eyJzZWxlY3RlZExpbmVDb3VudCI6NTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyMGNjNTU2NWE1ZmI0ZDFmOWMxNmYyOGZkMTk0MzI3ZDFjNmQyMWRlZjVhMGRlOWNmZmNiM2U0NGFmNGNmYmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVlYTVkNzZjNWNjMTljYWE3YTkwZTE5MDViMTc0NjZmZGEzNTE4YThlMjQwMTk1YWZlOWUwMGI0YjllYTdmMmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFjOWIwMzFhYzMwYTRlZmJlYTkyMzFhYzY0ZDExMmZmMGFkZDc1OWI1NGY2NzA4NmFlMzgzNDAxYjQ1ZTliNjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk0NTFmMTI2ODZlNTk0MjhlZjVhZTU2YmMwYzRhZGE3NDJkNjNmYmQzZjQwM2FjNjAzMTIwZjBhYzgxZTAwYjkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_007f27726db2476e9a38630d86a6f7a7",
+      "statement": "Fields added for order trees, replace and execution corrections (leg, placeQty, avgPx, pendingOrderQty, pendingPrice, execRefId) are optional Avro fields with a null default, keeping the published schemas backward and forward compatible.",
+      "evidence": [
+        {
+          "resource": "repo://oms-contracts/src/main/avro/Execution.avsc",
+          "version": "repo-file-v1:sha256:c31624633322d250b3f1de522b5f7e115ccdeb95922d21eacfe7590c357d4b25"
+        },
+        {
+          "resource": "repo://oms-contracts/src/main/avro/OrderExecution.avsc",
+          "version": "repo-file-v1:sha256:03a0f4c62854874f2f52e204a41dbc235c0e45d6bfbf906b7e9cfd1e9e4b77cb"
+        },
+        {
+          "resource": "repo://oms-contracts/src/main/avro/OrderMessage.avsc",
+          "version": "repo-file-v1:sha256:ca86994dccf9128a62c50a00d9c2fea27d349cff4e825178ca738eb1788bbd5c"
+        }
+      ]
+    },
+    {
+      "id": "claim_bb3842d3d3c34463b227b51cb5e54b5a",
+      "statement": "The query API defines GET /orders/{orderId} returning one OrderDto and GET /orders/{orderId}/tree returning the root order and every order whose rootOrderId is it as a flat list, both answering 404 problem details for an unknown order.",
+      "evidence": [
+        {
+          "resource": "repo://oms-contracts/src/main/openapi/oms-query-api.yml#L106-L175",
+          "version": "repo-lines-v1:sha256:17fc2ceedb3d7f324c1cd7a4ec7269890ace8cbbc7c4dd3814dfee9e9db42b60:eyJzZWxlY3RlZExpbmVDb3VudCI6NzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhZDZlZThjM2JjYTVkODQ3ZTU4MDc3N2I4ODgwZTBkZmEwYWIwNzc4MWMyYTQzZTkyYzY3ZGQ5ZGU1MmY4NTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMxMzRiZmIzY2RiM2Q4NzI1ZWEwNGQzNDM2YjBiYzNkNDlmNjBjODE4OTM3YzJkMjE5ZDU3NDE3MjU4NmNkM2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhjM2YyMzU0MmQyOGQ0OTEwNjIzZWRiNjRlMDk2NDczYjhmYWI2ZDdhNDBlOTdmOWNmZGE1ZDRmMmU2NjQ0MDQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5ba32508116f4185a8af0d3da054fa24",
+      "statement": "Each new command has a frozen compatibility baseline under compat/commands, checked by CommandCompatibilityTest.",
+      "evidence": [
+        {
+          "resource": "repo://oms-contracts/src/test/java/org/example/common/contracts/CommandCompatibilityTest.java#L18-L50",
+          "version": "repo-lines-v1:sha256:dca27eb7ed582a159991e5d5174260f5753ade297076d7b3c033f6b784c5d7dc:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyM2NiNGMxM2Q2Nzc1OWQ1NGY3NjcxZDQ0MDM0OTcyZDA5MDNhMzlkMDhhZmFlNzNiYjk4MWViOWFiMGRjZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkyYzgyMjFiYTgxZTlkZDU0MzZjNjU4NjkzMDliY2NkMDU5ZWVlZTBmMjkxZDgyNWJkZDgwYjExYThiMzM5MTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM3OTRkMDJhODEyMTk0NGQxNzZkMjY1ZTliYjljYzU5ZjZhYjg5MGJjYWRmOGFlZmRlYmRiYmI0ZjJlYTg0NDQifQ"
+        },
+        {
+          "resource": "repo://oms-contracts/src/test/resources/compat/commands/OrderPlaceCmd.json",
+          "version": "repo-file-v1:sha256:d8c5042e4925c588046eca8cd4d8203369af0bfbe59aedc0e8475b692cb83ea8"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.5.1",
-    "at": "2026-11-28T15:24:01.330Z"
+    "at": "2026-12-01T19:08:32.613Z"
   }
 }

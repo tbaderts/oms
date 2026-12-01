@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:fcad29af5b0132367ba0a48dceb4f83b734a9d4d887e3cea9e21e1b738ea5d45",
+  "pageVersion": "sha256:59bcf72af00e1d91517a44c721b950a9dbec64d47a8d63701ae00002e822e5e2",
   "claims": [
     {
       "id": "claim_10980bd0abc74684b6d163622bb945e6",
@@ -31,8 +31,8 @@
       "statement": "oms-core exports traces, logs and metrics over OTLP only when OTLP_EXPORT_ENABLED is true, to OTLP_ENDPOINT, with service.name oms-core, a 15 s metric step and 10% default trace sampling.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/resources/application.yml#L163-L205",
-          "version": "repo-lines-v1:sha256:604cb5d5573da525348352ffd2bc4007246981d8918754108f9c39bfbf1d3c67:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA4ZTE5MGI5ZDU5NjIwODllMDc2NTU0ZTA0YTMwZTE1NDQxNTc4NDdiMjMwNjMzOWE4ZWI4NGJmNmU0Yzg1NGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3ODdkYzhjYTcyMjI5NjlhZjgwMThiOGNmNDk4ZGNjNWViM2FhN2EyNTg5MWMzYTQwMmVhZjJiMWI3ZmY2NDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg5ZGQ3M2NmNTA2OGJhZWRjM2YyY2U5Nzk4M2ZlODQ2N2FiMDgxMzIwYWU4OTk2MTgwMTI0YTU0ZGU1ODEwZTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM1NThlMWUzNjA0NzBhN2UzYmE0MDUwYzA4ODhiM2Q0OTU2OWFmMjdmNTlkODc2MzM0YWQ0MmQ0Yjk4ZmQyNzUifQ"
+          "resource": "repo://oms-core/src/main/resources/application.yml#L162-L226",
+          "version": "repo-lines-v1:sha256:ba9e4b38db195170d933e2889d965adee0eca4e47a636326a7faaf0afa532d2b:eyJzZWxlY3RlZExpbmVDb3VudCI6NjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE0OTBkZmI4MWVhZGUxNmFhODJkYTZjYjA0NjJhNjA1ODUxNTA1M2YxYzlkNGMzZjJjZjZiMjE5Nzc4ODM2MDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzMTQwNTJhYzY4ZTEwNWMwMTZiNGFhNjQ4MzUyNmJmM2M1Yjc3MDhkMGQ5NzNmZWEzY2EwNTg5Yjc3MTkxNTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZjOGRlNTQ4NGNmOTJhYmYxNWViNGEzYjFlMGQwNDg0ZmRhODViZjEyZjBkZjkwNTM5ODUyODA2YzBjYjhiYTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhmYWRlOTlmZDg0OWI2ZmU5MzE0NGYzMDczNzg5ZDU0NWI3MjM4ZmIzMzk0ZjQxMGEwNzI5NGExNWYwZWVmZjMifQ"
         }
       ]
     },
@@ -73,8 +73,8 @@
       "statement": "GrafanaDashboardsTest verifies the dashboards are provisioned from the repository and that every OMS metric they query exists.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/test/java/org/example/oms/integration/GrafanaDashboardsTest.java#L34-L75",
-          "version": "repo-lines-v1:sha256:5cf8e86a10752cf53598b052569ed81a2654136d69c61f79531e2d7a224d07f0:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxZjUyOWM1MTMzZjE5MTM0MzYzZTI4MzJhZjkzMDgxZjBiNWI1M2E5ZDAxNzY1NzU2MjlhMjI4OWU2NWQ4ZjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNlMWIwZjg3M2U2OWY1MzBmZDY4ZGM1M2I5ZTdlYzNkMjFjNTQ3ZGNhNDRlM2RhYjE1ZWM2NmEwZTlkY2E3MTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA3YWEwYTY3M2VlZDVkOGQxOWE5MGM3MThmYzgzZmMyZDAwNTQyZWM5Njk0NjU2MmI5Yjk0OTA4NDk2NDJhMGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwM2YwYjUzZjI4NjczYjE4ZDUxZTM5NTdjZjQyZDM3ODQ4NzFiMGI3YjMzMzhlNDFmZmNhOTk2M2Q2ZDVmYmMifQ"
+          "resource": "repo://oms-core/src/test/java/org/example/oms/integration/GrafanaDashboardsTest.java#L34-L80",
+          "version": "repo-lines-v1:sha256:170298816d110607a85103ecb0bd7180c222bf5cae952bb27b473281122d122e:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxZjUyOWM1MTMzZjE5MTM0MzYzZTI4MzJhZjkzMDgxZjBiNWI1M2E5ZDAxNzY1NzU2MjlhMjI4OWU2NWQ4ZjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhZGM2MzJjM2Y1ZTEyNWEwNjQ0YTVjOWM2NjhmNjQ4YzZjNGQyOWE4NWYwMGIxMjgzNWQyNmIwZDVjNDU1NzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA3YWEwYTY3M2VlZDVkOGQxOWE5MGM3MThmYzgzZmMyZDAwNTQyZWM5Njk0NjU2MmI5Yjk0OTA4NDk2NDJhMGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRkMTY5MTQyMWJkZTIyYzllMWExMzJiNzRhMjA5ZmM3NTMyZDQyZDdmMTEwYzBmY2I5MzdkMWU4NjlmNTg3MzMifQ"
         }
       ]
     },
@@ -107,10 +107,40 @@
           "version": "repo-lines-v1:sha256:d737db7bfd6b9c2e1a5b27ede26a066cb74eec25be33eb03021e905c4dc943aa:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk0MDY0MTM1NGI0NzY2YWE4YmQ4MjhjNTQxMjBkYjgxNWFkMGFhNjVhZTE5OGE1ZWNlYmEyZWUwMDI2ZWQ2NjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFjNzMyNWQ1ZDg3MWZlYjJjMmNlZGYzNDI2MjUwNTY0YWYxODAwYzkzZGYzYjMzZWFjODc4NTJiODZlY2M1MjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNiMTY2OGU3YTkzNGRhY2JlODE3Yjc3NjEzMmFkYjRhY2ZkMWNlMTUwZGZhY2U0NjdiYmQ2OWZkMDhiYTk1OGIifQ"
         }
       ]
+    },
+    {
+      "id": "claim_c946af4ea0c1402ca6953b7bf1a423d8",
+      "statement": "The OMS Pipeline dashboard (uid oms-pipeline) shows command intake, pipeline runs, latency and failure ratio, task latency and failures, processor latency, outbox publishing and backlog, dead letters, database pool and repository latency, and Tempo tables of slow, failed and recent pipelines.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/grafana/dashboards/oms-pipeline.json",
+          "version": "repo-file-v1:sha256:77b5a81512bb5cea793d9815d2dfec7391ebb72c8a7d4cde744906ec55f0c7a4"
+        }
+      ]
+    },
+    {
+      "id": "claim_2819f028443b4bc2b579962a7446bb6f",
+      "statement": "dashboard-panel-check.ps1 runs every panel query of the provisioned dashboards through Grafana and exits 1 on any failing query or on an empty panel not listed as legitimately empty.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/scripts/dashboard-panel-check.ps1#L1-L25",
+          "version": "repo-lines-v1:sha256:7d578a45e98ebdb0d67c445b483aa078de241b09d06a0675907c71a02091bfb4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVmYjEwYjhmMjRlYTI2MWRlM2FiZTFhOTVmMGJlMTkyOTdjMGE5MTAxZjc1MTdjNjFjYTgwNTlhNTc4ZWZjMjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5NWMxYmE4ZjYxZjFhMzAwMWFkYjIxZGUxNmJiYmMxYjdhZjI5M2EwYjcwNTZjYjQ3MTZlMDBmM2YxYzQ1YzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA4ODEwZGQ2ZjcyNDJlNWUwZDBkMDhmNjQzMTRmMmIyMDExMGZhMGMwNzRlN2ZmM2NkMjVmZjk1YTBhZmE0MTcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_fb0cbe52d4db446e97b1930bb5d9d4c7",
+      "statement": "Alloy drops the Docker stdout of oms-core, streaming-service and exchange-simulator because those services send their logs over OTLP.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/alloy-config.alloy",
+          "version": "repo-file-v1:sha256:ac2746582c4d4d095720b33790055d5e650bfa783dfc1a11fccdf8a6d90899c1"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.5.1",
-    "at": "2026-11-28T15:24:01.330Z"
+    "at": "2026-12-01T19:08:32.613Z"
   }
 }

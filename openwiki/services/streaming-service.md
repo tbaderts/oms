@@ -5,12 +5,14 @@ description: oms-streaming-service pushes live order and execution blotters to t
 tags: [streaming-service, rsocket, websocket, kafka, reactor, blotter, real-time]
 verified:
   - by: openwiki/0.5.1
-    at: 2026-11-28T15:24:01.330Z
+    at: 2026-12-01T19:08:32.613Z
 sources:
   - id: openwiki-source-0e822ffdfa4520c52a5dfab4
     resource: repo://oms-streaming-service/src/main/java/org/example/streaming/client/OmsQueryClient.java
   - id: openwiki-source-180ff3bc3244121353e99b86
     resource: repo://oms-streaming-service/src/main/java/org/example/streaming/controller/TradeBlotterController.java
+  - id: openwiki-source-b4e7d8efcec18f14bce87a98
+    resource: repo://oms-streaming-service/src/main/java/org/example/streaming/mapper/ExecutionMessageMapper.java
   - id: openwiki-source-fb11bb1f1f87839f22a6db95
     resource: repo://oms-streaming-service/src/main/java/org/example/streaming/model/StreamFilter.java
   - id: openwiki-source-cbc5a9683a39769893d7ae61
@@ -23,7 +25,7 @@ sources:
     resource: repo://oms-streaming-service/src/test/java/org/example/streaming/model/StreamedFieldsTest.java
   - id: openwiki-source-0892134bb62d57ee9fad1932
     resource: repo://oms-ui/frontend/src/services/streamedFields.ts
-generated: { by: "claude-code", at: "2026-11-28T15:24:01.330Z" }
+generated: { by: "claude-code", at: "2026-12-01T19:08:32.613Z" }
 ---
 
 # Streaming Service
@@ -36,11 +38,46 @@ generated: { by: "claude-code", at: "2026-11-28T15:24:01.330Z" }
 It is a reactive service built on Reactor Kafka and Spring RSocket. Since SPEC-0071 it **holds no
 orders or executions**. Every snapshot is read from oms-core at the moment a client subscribes.
 
-```text
-             ┌── snapshot (REST) ── oms-core /api/query/search, /api/query/executions/search
- UI client ──┤
- (RSocket)   └── live (Kafka) ────── oms_orders (OrderMessage), oms_executions (Execution)
+The container view is in the knowledge base's
+[C4 Model](../../oms-knowledge-base/architecture/context/c4-model.md). Inside it:
+
+```mermaid
+flowchart LR
+  ui["oms-ui SPA"]:::container
+  core["oms-core :8090"]:::container
+  ord(["Kafka oms_orders"]):::topic
+  exe(["Kafka oms_executions"]):::topic
+  dlt(["TOPIC.oms-streaming-service.DLT"]):::topic
+  subgraph api["API"]
+    ctl["TradeBlotterController RSocket orders.stream, executions.stream"]
+  end
+  subgraph app["Application"]
+    prov["KafkaEventStreamProvider version map, dedupe"]
+    filt["FilterService"]
+  end
+  subgraph msg["Messaging and clients"]
+    rcv["KafkaReceivers + hot sinks (replay last 100)"]
+    dec["AvroRecordDecoder, Order/ExecutionMessageMapper"]
+    pol["RecordErrorPolicy"]
+    qc["OmsQueryClient"]
+  end
+  ui --"RSocket over WebSocket :7000 /trade-blotter/stream" --> ctl
+  ctl --> prov
+  prov --> filt
+  prov --"snapshot" --> qc
+  qc --"REST /api/query/search, /executions/search" --> core
+  ord --"OrderMessage (Avro)" --> rcv
+  exe --"Execution (Avro)" --> rcv
+  rcv --> dec --> prov
+  rcv --> pol
+  pol -."retries exhausted" .-> dlt
+
+  classDef container fill:#438dd5,stroke:#2e6295,color:#fff
+  classDef topic fill:#f5a623,stroke:#b87a14,color:#000
 ```
+
+The service keeps no state between subscriptions: each one reads its own snapshot from oms-core and
+then follows Kafka.
 
 ## RSocket routes
 
@@ -56,6 +93,33 @@ HTTP routes are `GET /trade-blotter/metadata[/orders|/executions]`, which return
 of the streamed DTOs, and `GET /trade-blotter/status`.
 
 ## A subscription, step by step
+
+```mermaid
+sequenceDiagram
+  participant UI as oms-ui SPA
+  participant S as KafkaEventStreamProvider
+  participant Q as oms-core query API
+  participant K as Kafka sinks (oms_orders)
+
+  UI->>S: RSocket request-stream orders.stream (StreamFilter, snapshot)
+  S->>Q: REST GET /api/query/search (filter as query params, snapshotLimit)
+  Q-->>S: orders, each with eventVersion
+  S->>S: version map: orderId -> eventVersion
+  S-->>UI: snapshot rows
+  S->>K: join hot sink (replays its last 100 events)
+  loop live
+    K-->>S: OrderMessage (eventId)
+    alt eventId <= snapshot version for that order
+      S->>S: drop (snapshot already shows it)
+    else newer or unknown order
+      S-->>UI: OrderEvent (filtered by FilterService)
+    end
+  end
+```
+
+The sink's replay of its last 100 events is what closes the gap: anything published while the
+snapshot was being read is either in the snapshot or replayed, and the version check drops the
+overlap.
 
 `KafkaEventStreamProvider` handles each subscription:
 
@@ -101,7 +165,11 @@ Filter criteria are validated. The same filter shapes the snapshot query and the
 | Decoding | Values consumed as bytes, decoded by `AvroRecordDecoder` through the Schema Registry |
 | Errors | `RecordErrorPolicy`: retry within the window, then dead-letter to `<topic>.oms-streaming-service.DLT`. An offset is committed only after its record was handled or dead-lettered. See [Kafka Error Policy and Dead Letters](../integrations/kafka-error-policy-and-dead-letters.md) |
 
-`oms_executions` carries fills **as the venue reported them**. The booking-oriented
+`oms_executions` carries fills **as the venue reported them**, plus busts (ExecType H) and
+corrections (ExecType G) since SPEC-0030. `ExecutionMessageMapper.statusOf` gives live records the
+same status the execution search reports: a record naming another execution in `execRefId` is the
+correcting execution and counts as APPLIED; otherwise H is BUSTED, G is CORRECTED, and anything else
+APPLIED. The booking-oriented
 `oms_order_executions` is not streamed. See
 [Transactional Outbox and Kafka Publishing](../oms-core/outbox-and-kafka-publishing.md).
 

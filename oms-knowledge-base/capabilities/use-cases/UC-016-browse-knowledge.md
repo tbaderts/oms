@@ -4,7 +4,7 @@ title: "Browse the knowledge base and capability catalogue"
 description: "A person reads the knowledge base and the capability catalogue in a UI rather than through an assistant."
 tags: [use-case]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-01T12:00:00Z"
 id: "UC-016"
 actors: [/capabilities/actors/developer.md]
 capability: "/capabilities/knowledge-services.md"
@@ -22,7 +22,8 @@ Capability: [knowledge-services](../knowledge-services.md). Actors: [Developer](
 ## Main Flow
 
 1. In the KB explorer, the person browses by type or folder, filtered by status and trust, and follows links.
-2. In the developer cockpit, the person opens Requirements: capabilities with maturity, their use cases, requirements and actors.
+2. In the developer cockpit, the person browses the Knowledge Base by type or by folder. With several knowledge repositories (the bundle and the generated code wiki), the folder tree has one section per repository, as in the KB explorer, and a repository whose folder is missing is shown as unavailable.
+3. In the developer cockpit, the person opens Requirements: capabilities with maturity, their use cases, requirements and actors.
 
 ## Alternative Flows
 

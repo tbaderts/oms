@@ -1,6 +1,6 @@
 ---
 name: spec-verify
-description: Verification stage of the OMS spec workflow. Prove with evidence that a spec ticket really meets its goal, every acceptance criterion and every architecture policy. Runs the automated gates, traces each AC to a passing test, gets an independent review from the spec-reviewer agent, and writes verification.md with a verdict. Use when a ticket is at the verify stage or the user asks "are we done / did we meet the goal".
+description: Verification stage of the spec workflow. Prove with evidence that a spec ticket really meets its goal, every acceptance criterion and every architecture policy. Runs the automated gates, traces each AC to a passing test, gets an independent review from the spec-reviewer agent, and writes verification.md with a verdict. Use when a ticket is at the verify stage or the user asks "are we done / did we meet the goal".
 argument-hint: "<ticket id>"
 ---
 
@@ -19,8 +19,8 @@ node specs/tools/spec.mjs verify <id>
 ```
 
 This runs the policy check and `verify` commands for every affected module plus its consumers
-(e.g. a contracts change also builds oms-core, oms-streaming-service, oms-exchange-simulator and oms-price-service). It can
-take several minutes (Testcontainers), so use a long timeout or run it in the background.
+(`impacts` in `specs/config.json`: a contracts module also verifies the modules that consume it).
+It can take several minutes, so use a long timeout or run it in the background.
 It writes `evidence/last-run.json` and one log per command.
 
 On failure: read the log tail, `spec reopen <id> implement "<failure>"`, fix it test-first, and
@@ -31,9 +31,9 @@ come back. After `autopilot.maxVerifyAttempts` failed rounds on the same problem
 For each AC in `proposal.md`:
 
 - Find the test(s) that prove it (start from design → Test Strategy).
-- Confirm they **ran and passed in this verify run**: check
-  `<module>/build/test-results/test/TEST-*.xml` for the class and method, with no `<failure>` or
-  `<skipped>`.
+- Confirm they **ran and passed in this verify run**: check the test reports or the verify logs in
+  `evidence/` (`specs/project.md` says where this repository's test reports are) for the test, with
+  no failure and not skipped. If the log only lists files, re-run those test files verbosely.
 - **Read the test.** Does its assertion really check the AC's *then* clause, for the AC's *given*
   context? A test that exercises the code but asserts something weaker does not count.
 - If there is no adequate test, the result is FAIL: go back to implement.

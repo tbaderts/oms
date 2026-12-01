@@ -1,0 +1,30 @@
+{
+  "ranAt": "2026-12-01T10:46:28.759Z",
+  "result": "pass",
+  "modules": [
+    "developer-cockpit",
+    "oms-knowledge-base"
+  ],
+  "fingerprint": "ae75121c6a1fe2a5",
+  "policy": {
+    "errors": [],
+    "warnings": [],
+    "scope": "changes since main (merge-base e8f56ea2)"
+  },
+  "commands": [
+    {
+      "module": "developer-cockpit",
+      "command": "npm run typecheck",
+      "exitCode": 0,
+      "seconds": 13,
+      "log": "evidence/developer-cockpit-1.log"
+    },
+    {
+      "module": "developer-cockpit",
+      "command": "npm test",
+      "exitCode": 0,
+      "seconds": 93,
+      "log": "evidence/developer-cockpit-2.log"
+    }
+  ]
+}

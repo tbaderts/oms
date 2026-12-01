@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:dac36b147f2db50b730fb06740a58e91ee0151196acd5ac2b7a4270efc619964",
+  "pageVersion": "sha256:c75a9cb7d96045f041d9832cf194405db4fad941f9f09cd37af3b6808c8e72be",
   "claims": [
     {
       "id": "claim_0631eadde28248afa27bb61748dbdc07",
@@ -97,10 +97,20 @@
           "version": "repo-lines-v1:sha256:f2c6158c673d5d6c8418c0b29c2ce1ecc457124936af9f7dac10f2383c763f57:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWZhNmI1OTRjZDBmYTM2ZTZhNWI4NTgyODRjOWQ4MTQ2OTc2MDE2NjcyNDkzNDlhYzVlNjYxZDNjNWFiMzFhYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFmMjJjZjA3MzI1OTJjMjQ3MTQxY2JlNjFlZmExMTAxMjYxMmY1YTMxMjJiOWFmOWJiYWY1MmY1NzI0ZDE5NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTdjODJkNzM1YjU0ZjVkMGEwNmM2ZWUzM2JjZjlhMmNhMjQ2ODY0NDEzMTBhNWUxYTVlY2E1NmEwMjU0NzJiYSJ9"
         }
       ]
+    },
+    {
+      "id": "claim_613e4b56e13c499fb43fe166bd44d988",
+      "statement": "The streaming service maps a live execution naming another execution in execRefId to status APPLIED (a correcting execution), ExecType H to a bust and G to the corrected execution, matching the execution search.",
+      "evidence": [
+        {
+          "resource": "repo://oms-streaming-service/src/main/java/org/example/streaming/mapper/ExecutionMessageMapper.java#L15-L52",
+          "version": "repo-lines-v1:sha256:c7a7b1f59fb9d217ec3e2e99ebd6b03c28c97b0fbdbcbbc25eb17320e57cd595:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMzZTdlZjNlYTljOTg5ZWVlZjM4NTk3MTAzMzI0MzNhOGQ5ZjlhYjc5MGExMWY4YmFjZjkyMzI3MWY1ODlmOTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRlMjQ3YWQ2ZTA2N2IzNWFmMjNiZTEyNzhhZTljN2M0NGMwMTM2NTMyZjNjMzUzYTUxZGM3M2VhYWQ5YWRhMGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUwM2UyNTJhYTUzMjk4OTk2ZjcwNDY4MjViNGU5YjA5ZWM4YjkyZTgyMmZlZTY2M2E1YWFjYWI2NjI4NzM2OGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdkN2JjNmUxNDUxZTk1MTQxMzBjZWEwNzYzMTE2M2RlYWIxMDU5ZWNjMGQyMGJkMjgwZjQ1YmZiZTJlMzQ2YjIifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.5.1",
-    "at": "2026-11-28T15:24:01.330Z"
+    "at": "2026-12-01T19:08:32.613Z"
   }
 }

@@ -1,6 +1,6 @@
 ---
 name: spec-propose
-description: Stage 1 of the OMS spec workflow. Write proposal.md for a spec ticket (why, what changes, scope, testable acceptance criteria, impact, open questions) and pass the proposal gate. Use when a ticket is at the proposal stage or the user asks to draft or refine a proposal.
+description: Stage 1 of the spec workflow. Write proposal.md for a spec ticket (why, what changes, scope, testable acceptance criteria, impact, open questions) and pass the proposal gate. Use when a ticket is at the proposal stage or the user asks to draft or refine a proposal.
 argument-hint: "<ticket id, e.g. SPEC-0003>"
 ---
 
@@ -16,12 +16,9 @@ back to its acceptance criteria, so precision here is what makes autonomy possib
 
 - `spec status <id>`, then read `ticket.md` → Goal. It is the requester's intent; do not reinterpret it.
 - Read what already exists. Do not guess:
-  - the relevant concept pages in `oms-knowledge-base/domain/concepts/` and framework specs in
-    `oms-knowledge-base/framework/` (grep for the domain terms in the goal);
-  - `openwiki/quickstart.md` if it exists;
-  - the contracts in `oms-contracts/src/main/openapi/` and `oms-contracts/src/main/avro/`;
-  - the code paths involved (controllers in `oms-core/.../api`, processors in
-    `.../service/command`, tasks, state machine config, entities).
+  - `specs/project.md`: where this repository keeps its documentation, specs and contracts;
+  - the pages and contracts it points to that touch the goal (grep for the domain terms in the goal);
+  - the code paths involved.
 - Note how the system behaves **today** for the scenario in the goal. The Why section needs that.
 
 ## 2. Write `proposal.md`
@@ -33,15 +30,15 @@ Replace every `<!-- FILL … -->` marker. Section rules:
 - **Scope**: be explicit about non-goals; they are what stops gold-plating later.
 - **Acceptance Criteria**: the contract. Each one is
   `- **AC-n** — Given <context>, when <action>, then <observable outcome>.`
-  - Testable by an automated test with no judgement call; observable from outside (HTTP response,
-    row in `orders`/`order_events`, message on a topic, metric).
-  - Cover the unhappy paths that matter in an OMS: invalid input, illegal state transition,
-    duplicate delivery (idempotency), concurrent update (`txNr`), unknown order.
+  - Testable by an automated test with no judgement call; observable from outside (API or IPC
+    response, persisted state, UI state, message, metric, CLI output).
+  - Cover the unhappy paths that matter here: invalid input, illegal state transition, duplicate
+    delivery, concurrent update, unknown or missing things, unavailable dependencies.
   - Add non-functional criteria with a number when the change affects latency, throughput or
     observability.
   - Aim for the smallest set that proves the goal; 3–8 is typical.
 - **Impact**: fill every row; "none" is a valid answer. Then record the modules:
-  `spec set <id> modules oms-contracts,oms-core` (names from `specs/config.json`).
+  `spec set <id> modules <a>,<b>` (names from `specs/config.json` → `modules`).
 - **Open Questions**: `[open]`, `[resolved] … → answer`, or `[deferred] … → why safe`.
   - Interactive: ask the user the `[open]` ones, all at once, then record the answers.
   - Autopilot: resolve a question yourself only if a reasonable answer is cheap to reverse; record

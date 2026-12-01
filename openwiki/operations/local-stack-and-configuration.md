@@ -3,9 +3,6 @@ type: operations
 title: Local Stack and Configuration
 description: How to run the OMS locally from the root docker-compose.yml or host-native with bootRun. Covers which images need a prebuilt jar, every service's ports, env files and volumes, and the oms-core settings and feature flags (Kafka, replica, end of day, retention, partitions, OTLP).
 tags: [operations, docker-compose, configuration, environment, ports, local-development]
-verified:
-  - by: openwiki/0.5.1
-    at: 2026-11-28T15:24:01.330Z
 sources:
   - id: openwiki-source-b79fbbd921df689b4bbdc82f
     resource: repo://docker-compose.yml
@@ -19,7 +16,10 @@ sources:
     resource: repo://oms-core/src/main/resources/application.yml
   - id: openwiki-source-97a9d6505ddd5bc5e5b5eeed
     resource: repo://oms-ui/Dockerfile
-generated: { by: "claude-code", at: "2026-11-28T15:24:01.330Z" }
+generated: { by: "claude-code", at: "2026-12-01T19:08:32.613Z" }
+verified:
+  - by: openwiki/0.5.1
+    at: 2026-12-01T19:08:32.613Z
 ---
 
 # Local Stack and Configuration
@@ -53,6 +53,7 @@ the old Jaeger, Prometheus and Promtail containers.
 | Compose service | Host port(s) | Notes |
 |---|---|---|
 | `oms-core` | 8090 | env file `oms-core/.env`, overridden in compose for in-network hostnames; replica on |
+| `oms-query` | 8093 | Same `oms-core:latest` image, `SPRING_PROFILES_ACTIVE=query`, reads `postgres-replica`. **No env file on purpose**: `oms-core/.env` sets `KAFKA_ENABLED=true`, which `QueryProfileGuard` refuses. Restarts until oms-core has migrated the replica's schema |
 | `streaming-service` | 8092 HTTP, 7000 RSocket WS | env file `oms-streaming-service/.env`; `OMS_CORE_URL=http://oms-core:8090` |
 | `exchange-simulator` | 8094 | `SIMULATOR_FILL_SLICES` (1), `SIMULATOR_FILL_DELAY` (0ms), `SIMULATOR_PRICE_SERVICE_URL` |
 | `oms-ui` | 8080 | `OMS_API_BASE_URL`, `OMS_STREAMING_URL`, `OMS_UI_SESSION_ID`, `PRICE_SERVICE_URL` |
@@ -91,6 +92,23 @@ All Spring services share the `x-otlp-env` anchor:
 - Default database passwords are `changeme`. Override them with `POSTGRES_PASSWORD`,
   `REPLICA_DB_PASSWORD` and `DB_PASSWORD`.
 
+## The query profile
+
+`SPRING_PROFILES_ACTIVE=query` (`application-query.yml`, SPEC-0021) turns oms-core into the read-only
+query service: no Kafka, no Liquibase, no scheduled jobs, no command or admin endpoints, and every
+database session read-only. `QueryProfileGuard` fails startup if an environment variable overrides
+one of those switches. Its own settings:
+
+| Variable (default) | Effect |
+|---|---|
+| `OMS_QUERY_MAX_REPLICATION_LAG` (PT30S) | Health goes DOWN above this lag |
+| `OMS_QUERY_STREAM_SILENCE_LIMIT` (PT2M) | How long a caught-up subscription may go without hearing from the primary and still count as idle, not lagging |
+| `REPLICA_SUBSCRIPTION` (oms_history) | The subscription health checks for |
+
+Smoke test: `powershell -File oms-core/scripts/query-service-smoke-test.ps1`. See
+[oms-core Components](../oms-core/components.md) and
+[Persistence and Archiving](../oms-core/persistence-and-archiving.md).
+
 ## Host-native runs
 
 ```bash
@@ -121,10 +139,16 @@ All of these are set in `application.yml` and can be overridden by environment v
 | Error policy | `KAFKA_RETRY_FOR` (PT2M), `KAFKA_RETRY_INITIAL` (PT0.5S), `KAFKA_RETRY_MAX` (PT30S) | See [Kafka Error Policy](../integrations/kafka-error-policy-and-dead-letters.md) |
 | Outbox | `OUTBOX_POLL_INTERVAL_MS` (200), `OUTBOX_BATCH_SIZE` (100), `OUTBOX_MAX_ATTEMPTS` (50), `OUTBOX_DRAIN_TIMEOUT_MS` (30000) | |
 | End of day | `OMS_END_OF_DAY_ENABLED` (true), `OMS_END_OF_DAY_TIME` (17:00), `OMS_END_OF_DAY_ZONE` (America/New_York), `OMS_GTD_POLL_INTERVAL_MS` (60000) | See [Order Lifecycle](../oms-core/order-and-execution-flows.md) |
-| Replica | `REPLICA_ENABLED` (false), `REPLICA_DB_URL`, `REPLICA_DB_USER`, `REPLICA_DB_PASSWORD`, `REPLICA_PRIMARY_CONNINFO`, `REPLICA_SUBSCRIPTION` (oms_history) | See [Persistence](../oms-core/persistence-and-archiving.md) |
+| Replica | `REPLICA_ENABLED` (false), `REPLICA_DB_URL`, `REPLICA_DB_USER`, `REPLICA_DB_PASSWORD`, `REPLICA_PRIMARY_CONNINFO`, `REPLICA_SUBSCRIPTION` (oms_history), `REPLICA_HEARTBEAT_INTERVAL_MS` (1000) | See [Persistence](../oms-core/persistence-and-archiving.md) |
 | Partitions | `OMS_PARTITIONS_ENABLED` (true), `OMS_PARTITIONS_MONTHS_AHEAD` (2), `OMS_PARTITIONS_INTERVAL_MS` (3600000) | |
 | Retention | `OMS_RETENTION_ENABLED` (true), `OMS_RETENTION_CLOSED_ORDER_DAYS` (30), `OMS_RETENTION_BATCH_SIZE` (200), `OMS_RETENTION_INTERVAL_MS` (600000), `OMS_RETENTION_REQUIRE_ANALYTICS` (false) | Archives nothing without the replica |
 | Telemetry | `OTLP_EXPORT_ENABLED` (false), `OTLP_ENDPOINT` (http://localhost:4318), `TRACING_SAMPLING_PROBABILITY` (0.1), `DEPLOYMENT_ENVIRONMENT` (local) | See [Observability](observability.md) |
+
+Spring's task scheduler has 4 threads: the relay's poll, reconciliation, partition maintenance,
+retention and the replication heartbeat share it, and a long retention run must not delay the
+heartbeat, which the query service would read as lag. `management.observations.annotations.enabled`
+is on, so the processors' `@Observed` annotations produce spans and timers, and the pipeline, task,
+publish and processor timers publish histogram buckets for percentiles (SPEC-0082).
 
 When you set `OMS_END_OF_DAY_TIME` in YAML, quote it. Unquoted `16:30` is read as a base-60 number.
 
@@ -135,6 +159,7 @@ When you set `OMS_END_OF_DAY_TIME` in YAML, quote it. Unquoted `16:30` is read a
 | http://localhost:8090/swagger-ui.html | oms-core OpenAPI UI |
 | http://localhost:8090/actuator/health, `/actuator/health/leadership` | Health, and which singleton roles this instance holds |
 | http://localhost:8090/actuator/prometheus, `/actuator/projections` | Metrics, projection rebuild |
+| http://localhost:8093/api/query/**, `/actuator/health/replica` | Read-only query service and its replication lag |
 | http://localhost:8080 | OMS UI |
 | http://localhost:9021 | Confluent Control Center |
 | http://localhost:3000 | Grafana |

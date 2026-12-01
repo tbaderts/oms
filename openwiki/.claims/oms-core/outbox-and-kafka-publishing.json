@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:cd1a7e823bc2dab16e023e1e8e95d3027c6ae3d63db4498b552aef1fab7e852d",
+  "pageVersion": "sha256:f50ec627c446a767a374faa33a20043e5cd156c60b5f3bdd85adc02be2b4d8eb",
   "claims": [
     {
       "id": "claim_0a4d92cd7ceb4cba8d6f0be3ccb779e7",
@@ -17,8 +17,8 @@
       "statement": "ORDER and EXECUTION outbox rows are payload-less pointers whose records are rebuilt at publish time from the order_events snapshot and the executions row, and a missing target is a definitive failure.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/OrderEventAppender.java#L178-L233",
-          "version": "repo-lines-v1:sha256:52ac7e6c4e96b37321576a1b1b2e2b20bf47a55c07062078444f32a0875f2ab9:eyJzZWxlY3RlZExpbmVDb3VudCI6NTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJlYmI2OTU1ODJiMjNjNGVlZjc0MjkzOTM5NjQwNjNmNTM1Yjg3MGVjZmI4NDY5ZTY3MjAwYzI5ZTBlNmRiOWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxNjk0M2NkOGRlZjVlM2E1ZDQ0NzM1ZDY5OTZiZDM5NDUyNWI4OWE3NjBmMjBhOWY4ZDdhNmEzZDY4Mjk2YTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZiYmE0MGIxYTQ4Y2IzYTEzMjFhNzNjODRhMGUxODU0MzViMzBjY2Q0YThlZjkyNGEyZTI3NDc2YmQ0MWU4ZjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkwNmY5NTRkOWFmNTg4NDFkOGI4MWM5YWNmMmQ1MGU2ZTY2OWUwMmZkZTg2MzRlZjk1M2M5NGYxMWE1ZmI1YTcifQ"
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/OrderEventAppender.java#L198-L264",
+          "version": "repo-lines-v1:sha256:fb27a2b3b2a8495e3392fa68dca736621e6dac69e77ca27f7366e0d58fd00072:eyJzZWxlY3RlZExpbmVDb3VudCI6NjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJlYmI2OTU1ODJiMjNjNGVlZjc0MjkzOTM5NjQwNjNmNTM1Yjg3MGVjZmI4NDY5ZTY3MjAwYzI5ZTBlNmRiOWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZiYmE0MGIxYTQ4Y2IzYTEzMjFhNzNjODRhMGUxODU0MzViMzBjY2Q0YThlZjkyNGEyZTI3NDc2YmQ0MWU4ZjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE3NGM3ZWZhNGJmMWZlNjc3YzFmNjU4ZTIwNDY4NzYxNzI3NjUxMTA3Mzc3NDdmOTYyNWQ5MGMzMDFmOTBlOGEifQ"
         },
         {
           "resource": "repo://oms-core/src/main/java/org/example/oms/service/OutboxPayloads.java",
@@ -117,10 +117,44 @@
           "version": "repo-lines-v1:sha256:8ebb4509026b331044c9cad84d35a4d680cd8316456e7db52da887cfe9bc6088:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkMjA2OTg4YWQzN2VjNzEzMzhhNWVkZGIyMGQyNTMwYWE1MGMyMzg5ZTQ1NWY3YTE0OThiYjcwOWM2ZmU1NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJjZDFkZTRkMDk4MjI2ZDcxZDk3OGE0NWQxMWJmZmUxYWFkYzlhMjBlMWExYzBiOWUyMDY4MTFjZGU0MGUzMGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRlZDA4ZTFlZjAzOTRiNzA2NmU3Y2U1MTM0M2ZkYzQ4Y2U4ZGE5NjJiZWMwY2M5ZDAyYjliNWYzY2QxZWJhMzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNhN2UwOTk5OWJjNWU4NDUyNmM5YjRmNjE3NGIwYjM3NDc2MDRjNDg5MWE1N2EyNTk2OGZmM2M3YTBhZmNlNzQifQ"
         }
       ]
+    },
+    {
+      "id": "claim_8bfface167384f5fb6626800e359e977",
+      "statement": "Each outbox send is an oms.outbox.publish observation: a span named \"outbox publish <topic>\" carrying the row's order, correlation and aggregate ids as high-cardinality attributes and a timer tagged with topic and aggregate type, ended when the broker answers.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/MessagePublisher.java#L43-L130",
+          "version": "repo-lines-v1:sha256:f29a30ad038409abbda025746b1890eaad26c3abadffd22b7d97ec40fd2a11e1:eyJzZWxlY3RlZExpbmVDb3VudCI6ODgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUxN2VkN2RjM2EzYTRhOGYyMGQ4Njc1ODY4YjdmNjgzMzViNjA2NDQwYmU1N2ZiNWZjYWIyNDU0NTg3OWVjNTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU3YzljZjY0M2MyMjlhMDcxOGFiYWQwMWI4ZDA0YzI3YWZhMjBhY2Y0MzVkNDFlMzk0N2VkN2MwOWEwYjNmMWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM5ZjM5Y2NmZjM4ZDE4NjFkM2JmZTE1MzZhY2E3YWE4YzUxMTQwYjk1MDNlODEzYjU3MTJhMjdhNzRkZGFiODEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_7b6e7fb9f3c743acac0c97d55c678774",
+      "statement": "Outbox rows carry the command's correlation id, added by changelog 021, so the relay's publish span can be found by business flow.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/model/OutboxMessage.java#L85-L92",
+          "version": "repo-lines-v1:sha256:df232b69a8e6a6b7cf2f2e0a0a605a86f1b3785a69829422962fca8555002e58:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2JkNTI3YTkyYTVkNzgxNDJlODE5MjRhOGY1MzE3NjM3NzVmMDQzMmJjMGJjZDYxOTU3M2Y5ZWEwZGM0MmYzOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDY4YmE1MzQ5OGVjNTU3OGE2MTZmNDZmNTljOGM1MjM2Y2M4ZTE3YTM2MDI4MTc1ZTIxY2Y1M2MzNzEwNzkxZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTE0MjYzNzc5MGFkMmUzYzlmYzRlNDRlMDQ3NDNlNDIyZjAzZDg3N2NhZGQ3Mzk2MDQyYzM2ZDkzYzc2MTQ5YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjU0NzVkOTU3ZTNmNmVhMzNiZGMxZjJhOWM3ODU1Yzg0MDc4NmRiN2UwMGQzYzZlZmQzNjA3ZmRhYzc5MjZjMyJ9"
+        },
+        {
+          "resource": "repo://oms-core/src/main/resources/db/changelog/021-outbox-correlation-id.yaml",
+          "version": "repo-file-v1:sha256:fb17171521d3c6ea8851c827e9e3ebd17ea75918ad63123942e5bd2aff46831e"
+        }
+      ]
+    },
+    {
+      "id": "claim_3cf2498880e946aebe488f145528d7e3",
+      "statement": "Every outbox row's Kafka key is the order's root order id, so records of a market order placed from a client order are keyed by the client order.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/OrderEventAppender.java#L378-L386",
+          "version": "repo-lines-v1:sha256:e68542a4e90dff90b6ed91feb7c95f147cf3ed6166f354b556e44560c0d73aee:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTM3N2UwMjE0OWM5NTcwMmQwNWZmNjBmMmYyMGM0N2UzZjBkYmFiMDMzMWI0MmQ0MDdhODk3MjY1Y2UwMDY5OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWIyYzlhMjcyZTgzYzk0ODUxMWFmOGM2NGYxODc1MDEzZWMxZjZkYTE1NTM2OWEzMjQ3MDVkNjIxZjNkNjlmNSJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.5.1",
-    "at": "2026-11-28T15:24:01.330Z"
+    "at": "2026-12-01T19:08:32.613Z"
   }
 }

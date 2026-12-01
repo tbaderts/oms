@@ -1,6 +1,6 @@
 ---
 name: spec-implement
-description: Implementation stage of the OMS spec workflow. Execute tasks.md top to bottom, test-first, ticking each task only when its verify check passes, while staying inside the design and the architecture policies. Use when a ticket is at the implement stage.
+description: Implementation stage of the spec workflow. Execute tasks.md top to bottom, test-first, ticking each task only when its verify check passes, while staying inside the design and the architecture policies. Use when a ticket is at the implement stage.
 argument-hint: "<ticket id>"
 ---
 
@@ -18,12 +18,9 @@ argument-hint: "<ticket id>"
 1. **Red.** Write or extend the test named for this task. Run it and see it fail for the right
    reason (an assertion, not a compile error in unrelated code).
 2. **Green.** Write the simplest code that passes, following the existing pattern the design names.
-   - Contract change: edit only `oms-contracts/src/main/...`, then regenerate
-     (`cd oms-contracts && ./gradlew build`, and for API interfaces
-     `cd oms-core && ./gradlew openApiGenerateCmd openApiGenerateQuery`). Never touch `build/generated`.
-   - Schema change: a new numbered changelog included from `db.changelog-master.yaml`.
-   - State changes go through the state machine and task pipeline, appending via
-     `OrderEventAppender`; Kafka only through the outbox.
+   - Contract, schema and code-generation changes follow `specs/project.md` (where contracts
+     live, how generated code is rebuilt, how migrations are added). Never edit generated code.
+   - Keep to the patterns `specs/project.md` and the design name for this kind of change.
 3. **Verify.** Run the task's `verify:` command. Only when it passes, tick it: `- [ ]` → `- [x]`
    in `tasks.md`.
 4. **Refactor** if needed, re-run the task's verify, then move on.

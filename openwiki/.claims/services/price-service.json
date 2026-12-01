@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1e9e68b29d6b7eaee161f0312e346586341b3a01d14c94a3b704ea24c5ac2cc0",
+  "pageVersion": "sha256:296b0217d679e9880d41c8e87a97956b05f6df5f1b98e0b9261583d858bc9656",
   "claims": [
     {
       "id": "claim_a0329a7794c44699b2bf5d99e502f669",
@@ -107,10 +107,30 @@
           "version": "repo-lines-v1:sha256:2e2c4ef114095b9e1258d3b6833d1696a407b7dd742f5da37230f34e408bf2fa:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBhYWVmMWEzYTA2ZTY4OTA3MDhmMmY5YmJkYjdmYzJiMWM1OWQwNjBmZTA4MDIzMTJhNDRlZmJjYTVjZDgzOGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNkZGY3ZTU3MmNlZTc0NDEyYTU4MTcyNzhkMWQ3NzFlMTQyOTUxOTRiZTQxNjliNWJhZDliMDkyYjQ2MDczY2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
         }
       ]
+    },
+    {
+      "id": "claim_cd75101755ce4059b969b34449d2ccbf",
+      "statement": "PriceService asks the provider for a quote only when it is configured and the request budget allows, and otherwise answers from the cache or the end-of-day store.",
+      "evidence": [
+        {
+          "resource": "repo://oms-price-service/src/main/java/org/example/price/service/PriceService.java#L25-L40",
+          "version": "repo-lines-v1:sha256:4c000507fb0f0939c86f39b49996e604b1bef45d96dff86cd1e42ced17b7be66:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiZTE3OTA3NmFjZjUwMzhmMWNlNzA3NzMyYjkwMDVmMTk1NjA4MzcwNTI5M2Y1MTFjMTJmOTVmODg3ZmI1MzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUwZDk5MzA4ZDAwYjhmZmRmMTA2ODdiMmU1YWMxZTI0ZjgyMGY2MDVkZGE3MWY5YWYwNzEyNDE1Njg0MGU3N2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc5ZDMwOWIwMTMwOWU3M2Q3N2U5YmE1NjY5ZDk1NTVkYzhhYTgzZjk3ZDMzMmY1ZGMyZGJiNzc0YTU3ZmUxMGMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_83eb172175a84384bfd341db0c864358",
+      "statement": "ReferenceDataRefresher refreshes the instrument list from the market data provider and keeps the list in use when the provider cannot answer.",
+      "evidence": [
+        {
+          "resource": "repo://oms-price-service/src/main/java/org/example/price/reference/ReferenceDataRefresher.java#L15-L25",
+          "version": "repo-lines-v1:sha256:25c2c81dd29359c60a3945605f3183590ae2fbd3a70f5b23b37c99c03d9a0eaa:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxYzAxZDMyNDMzZDg5YWZhNGQwMTc3NDNjODU3MjI1Y2MzMjdkNGMxMzYzMzZhYWQzYzY3Y2ZjY2JiYWE2MGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdmYzI3ZWI5YmQ5ZDE1MjFkYTU0NDRiNjhkZTUyYjRiZGEzZTYxMGI3Mjg0YmE5OGE5NTgzZjMyZTEyZTJiZGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRkNjhmM2RhZGFlYTNhOTkyMTUyYzNmNWEyMWUwZjc0OGU2OWY3Y2Y1M2E5ODg3MmQ3ODc4ZWRjZWZhNDIxZWQifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.5.1",
-    "at": "2026-11-28T15:24:01.330Z"
+    "at": "2026-12-01T19:08:32.613Z"
   }
 }

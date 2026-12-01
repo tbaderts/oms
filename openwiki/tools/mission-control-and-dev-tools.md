@@ -5,8 +5,14 @@ description: The developer tooling in the repository. Mission Control runs paced
 tags: [tooling, mission-control, load-testing, latency, rest-client, knowledge-base, developer-experience]
 verified:
   - by: openwiki/0.5.1
-    at: 2026-11-28T15:24:01.330Z
+    at: 2026-12-01T19:08:32.613Z
 sources:
+  - id: openwiki-source-f5a489e5822d87c0b8fc66ef
+    resource: repo://.mcp.json
+  - id: openwiki-source-eb3821bb9aee7834a67f9434
+    resource: repo://.vscode/mcp.json
+  - id: openwiki-source-8e5859bf1a9d05a09518f40e
+    resource: repo://cockpit.yaml
   - id: openwiki-source-c36bee3e3e66299770e4f287
     resource: repo://mission-control/README.md
   - id: openwiki-source-0f34fcbc136099cc5c9cef77
@@ -27,7 +33,9 @@ sources:
     resource: repo://tools/okf-check/README.md
   - id: openwiki-source-7c4a6d8e0f34d3747178cb50
     resource: repo://tools/retrieval-evals/oms-golden-queries.yaml
-generated: { by: "claude-code", at: "2026-11-28T15:24:01.330Z" }
+  - id: openwiki-source-e2e1748690417b5e95dfb7cc
+    resource: repo://tools/spec-hooks/check-hooks.test.mjs
+generated: { by: "claude-code", at: "2026-12-01T19:08:32.613Z" }
 ---
 
 # Mission Control and Developer Tools
@@ -136,6 +144,27 @@ The data above is the sample `StreamFilter` in `tools/filter-intc.json`.
 `test_stooq_eod.py`) turns Stooq daily downloads into the price service's end-of-day CSV
 (`symbol,date,close,previousClose,currency`) for `<data-dir>/eod/`. Stooq is behind a browser check,
 so you download by hand. The tool never contacts Stooq. See [Price Service](../services/price-service.md).
+
+## Developer cockpit and knowledge server
+
+Both live in their own repositories, cloned next to this one; this repository only configures them.
+
+- **`cockpit.yaml`** (SPEC-0076) is the developer cockpit's project file
+  ([developer-cockpit](https://github.com/tbaderts/developer-cockpit)). Everything OMS-specific the
+  cockpit shows comes from it: the knowledge-base root and its checker script, the spec CLI
+  (`specs/tools/spec.mjs`), the contract paths, the code-generation commands, and more. The cockpit
+  re-reads the file when it changes. `knowledgeBase.additionalRoots: [openwiki]` shows this generated
+  wiki as its own section of the cockpit's folder tree, after the knowledge base.
+- **The knowledge server** ([knowledge-server](https://github.com/tbaderts/knowledge-server),
+  `kb-server` and `kb-explorer`, SPEC-0080) serves two repositories: `oms-knowledge-base` and
+  `openwiki`. Its MCP endpoint `http://localhost:8091/mcp` is registered as `knowledge` in
+  `.mcp.json` and `.vscode/mcp.json`, and the cockpit's KB chat (`knowledgeBase.serverUrl`) uses the
+  same endpoint, falling back to local search without it. See
+  `oms-knowledge-base/tools/knowledge-server.md`.
+- **`tools/spec-hooks/check-hooks.test.mjs`** (SPEC-0081, `node --test`) checks that the spec
+  workflow's Claude Code hooks are registered in `.claude/settings.json` and behave as intended. Their
+  deny rules live in `specs/config.json`. See
+  [Spec-Driven Development Workflow](../workflows/spec-driven-development.md).
 
 ## Knowledge-base checker
 

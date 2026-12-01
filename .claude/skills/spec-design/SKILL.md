@@ -1,6 +1,6 @@
 ---
 name: spec-design
-description: Stage 2 of the OMS spec workflow. Write design.md for a spec ticket (approach, contract changes, persistence, events, state machine, decisions, risks, test strategy per acceptance criterion, compliance with every architecture policy) and pass the design gate. Use when a ticket is at the design stage.
+description: Stage 2 of the spec workflow. Write design.md for a spec ticket (approach, contract changes, persistence, events, state machine, decisions, risks, test strategy per acceptance criterion, compliance with every architecture policy) and pass the design gate. Use when a ticket is at the design stage.
 argument-hint: "<ticket id>"
 ---
 
@@ -15,39 +15,32 @@ checked line by line against `specs/policies/architecture-policies.md`.
 
 - `proposal.md`: every AC must be addressed.
 - `specs/policies/architecture-policies.md`: read all policies; you will rule on each one.
-- The framework specs that apply (read the relevant ones fully rather than skimming; each says at
-  the top what is built): `state-machine.md`, `task-orchestrator.md`, `validation-engine.md`,
-  `exception-handling.md`, `query-engine.md` in `oms-knowledge-base/framework/`; the domain model in
-  `oms-knowledge-base/domain/model/`; the patterns in `oms-knowledge-base/architecture/patterns/`
-  (contract-first code generation, Kafka messaging, transaction handling, logging and tracing);
-  `oms-knowledge-base/delivery/testing.md`.
-- **The closest existing example in the code.** Find the most similar existing flow (e.g.
-  `OrderAcceptCommandProcessor` + its tasks + `OrderAcceptCommandProcessorTest`) and design the
-  change as a sibling of it. Following existing patterns beats inventing new ones (P-11, P-17).
+- `specs/project.md`: this repository's documentation, framework specs, patterns and test
+  conventions. Read the ones that apply fully rather than skimming.
+- **The closest existing example in the code.** Find the most similar existing flow (`specs/project.md`
+  names typical ones) and design the change as a sibling of it. Following existing patterns beats
+  inventing new ones.
 
 ## 2. Write `design.md`
 
 Replace every `<!-- FILL … -->`. Specifically:
 
-- **Contract Changes**: the actual YAML/AVSC snippets, not prose. State compatibility (P-04).
-- **Data & Persistence**: the new changelog file name (next number after the highest in
-  `oms-core/src/main/resources/db/changelog/`), changesets, constraints, indexes. Never modify an
-  existing changeset (P-07).
-- **Events & Messaging**: what lands in `order_events` (P-05), what goes through the outbox (P-06),
-  and consumer idempotency (P-08).
-- **Domain, State & Orchestration**: state machine transitions and task pipeline steps (P-10),
-  validation and the error responses (P-13).
+- **Contract Changes**: the actual contract snippets (API specs, schemas, IPC or tool signatures),
+  not prose, and whether they are compatible. "None — <reason>" when nothing changes.
+- **Data & Persistence**: schema or file-format changes and how they are migrated (`specs/project.md`
+  says how this repository does migrations). Never rewrite an applied migration.
+- **Events & Messaging**: events, messages and topics, and consumer idempotency, where relevant.
+- **Domain, State & Orchestration**: state transitions, validation and the error responses.
 - **Alternatives & Decisions**: at least the main decision with a rejected alternative. Any new
-  dependency or build change must be justified here (P-17).
+  dependency or build change must be justified here.
 - **Test Strategy**: a table with **every AC**, its test level and the concrete test class#method
-  (existing or to be created). Integration tests extend `AbstractKafkaPostgresIntegrationTest`
-  when persistence or Kafka is involved.
+  (existing or to be created), following the test conventions in `specs/project.md`.
 - **Policy Compliance**: one row per policy, already listed. Status:
   - `comply` + *how* in a few words (e.g. "new changelog 005-…, no edits to 001–004");
   - `n/a` + why it does not apply;
   - `exception` + justification. Use this only when complying would clearly be worse. It forces
     human approval of the design, which is intended.
-- **Knowledge Base Updates**: which `oms-knowledge-base/` pages change (P-19).
+- **Knowledge Base Updates**: which documentation pages change (see `specs/project.md`).
 
 If designing reveals that the proposal is wrong (an AC is untestable, scope is missing), do not
 paper over it: `spec reopen <id> proposal "<why>"` and fix the proposal. That clears the proposal

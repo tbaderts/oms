@@ -1,6 +1,6 @@
 ---
 name: spec-plan
-description: Stage 3 of the OMS spec workflow. Turn an approved design into tasks.md, an ordered, test-first task list where every task traces to acceptance criteria and has its own verify check, and pass the plan gate. Use when a ticket is at the plan stage.
+description: Stage 3 of the spec workflow. Turn an approved design into tasks.md, an ordered, test-first task list where every task traces to acceptance criteria and has its own verify check, and pass the plan gate. Use when a ticket is at the plan stage.
 argument-hint: "<ticket id>"
 ---
 
@@ -16,19 +16,19 @@ good plan makes implementation mechanical; a vague one makes it improvise.
 Format (parsed by the gate):
 
 ```markdown
-- [ ] **T-1** Add `minQty` validation to NewOrderCmd schema and regenerate (AC-1)
-  - files: oms-contracts/src/main/openapi/schema.yml
-  - verify: `cd oms-contracts && ./gradlew build` passes and `NewOrderCmd` exposes the constraint
+- [ ] **T-1** Reject an empty search query in the search API schema and regenerate (AC-1)
+  - files: api/search.yml
+  - verify: `npm run generate` passes and the generated `SearchRequest` has `minLength: 1`
 ```
 
 Rules:
 
 1. **Order** (skip phases that do not apply):
-   contracts + regeneration → Liquibase changelog → behaviour slices → wiring (API, messaging,
-   config) → observability → knowledge base → final `spec verify`.
+   contracts + regeneration → schema migration → behaviour slices → wiring (API, messaging,
+   config) → observability → documentation → final `spec verify`.
 2. **Test-first per behaviour slice.** Each behaviour task says: write the failing test named in the
    design's Test Strategy, implement, make it green. Its `verify:` runs exactly that test, e.g.
-   ``verify: `cd oms-core && ./gradlew test --tests 'org.example.oms.api.CommandControllerWebMvcTest'` passes``.
+   ``verify: `<the module's single-test command from specs/project.md> SearchControllerTest` passes``.
 3. **Small.** One focused change per task, about one red→green cycle. Split anything that touches
    more than one layer *and* more than a handful of files.
 4. **Traceable.** List the ACs each task serves in parentheses. Every AC needs at least one task;

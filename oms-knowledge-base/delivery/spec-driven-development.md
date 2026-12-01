@@ -4,7 +4,7 @@ title: "Spec-Driven Development"
 description: "How a change goes from intent to verified result in the OMS: spec tickets with proposal, design, plan, implement and verify stages, gates run by specs/tools/spec.mjs, human approvals, autopilot, and where the developer cockpit fits."
 tags: [process, spec-driven, workflow, gates, agents]
 status: stable
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-01T12:00:00Z"
 sources:
   - resource: "repo:specs/README.md"
   - resource: "repo:specs/config.json"
@@ -51,6 +51,21 @@ their documents, runs gates and approvals, and shows the capability catalogue th
 It is a generic tool with its own repository (SPEC-0076); it finds this workflow through
 `specs.cli: specs/tools/spec.mjs` in the repository's `cockpit.yaml` and only calls that CLI, so
 the workflow rules stay here.
+
+## Tickets in several repositories
+
+The OMS's tooling lives in two more repositories, `developer-cockpit` and `knowledge-server`.
+Each runs the same workflow with its own tickets (SPEC-0086). A change is ticketed where its code
+lives:
+- `SPEC-nnnn` here, `DC-nnnn` in developer-cockpit, `KS-nnnn` in knowledge-server;
+- each repository has its own architecture policies, its own `specs/project.md` guide for the
+  agents, and gates that check its own diff.
+
+The engine (`specs/tools/spec.mjs`, templates, skills, hooks) is maintained here and copied out
+with `spec install <repo>`. `spec install <repo> --check` reports a copy that has drifted. What is
+OMS-specific is data: `specs/config.json` (ticket prefix, modules, the P-01/P-03 hook rules) and
+`specs/project.md`. In the cockpit, the workspace selector in the status bar switches between the
+three repositories.
 
 ## Git
 

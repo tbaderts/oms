@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:cb9205c8b413f6c04507da81dd6a6c9171586f6abc1107343c9f12529a41c942",
+  "claims": [
+    {
+      "id": "claim_45ea45a1b55449dc80189f622e073d07",
+      "statement": "OrderPlaceCommandProcessor places a market order for part of a client order in one transaction: lock the client root-first, deduplicate, check expected version, validate, build the market order, create it as UNACK with NEW_ORDER, and record the client's placeQty increase with a PLACE event; a refusal rolls everything back.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/place/OrderPlaceCommandProcessor.java",
+          "version": "repo-file-v1:sha256:af1478c988b2a9447bb6066f2c7d78d5428ef9794d64377b5e2bd924868e92a9"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/place/tasks/RecordPlacementTask.java",
+          "version": "repo-file-v1:sha256:30fdcf862701a9bd72bac3df3b962dbf077806ad0ee0dbe3f4c3079941e0aae9"
+        }
+      ]
+    },
+    {
+      "id": "claim_feaad2c3ae304281bc2fbdb521d1b8e9",
+      "statement": "A placement is refused unless the target is a LIVE client order and the quantity is positive and at most the unplaced quantity (orderQty - placeQty), checked under the tree's root lock.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/place/tasks/PlaceOrderTask.java",
+          "version": "repo-file-v1:sha256:3927468447b384b1d4f539f01413b07472f331b75a98f123869d93ca23db4fc7"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/place/tasks/ValidatePlacementTask.java",
+          "version": "repo-file-v1:sha256:48f424b060b3988666da36ff4d1a82d6070c9086506a9edfc6d45327cbef3fd6"
+        }
+      ]
+    },
+    {
+      "id": "claim_decaffbd1c834aca869cdbbb9a2aa322",
+      "statement": "A placed market order copies its client's side, instrument, account and session, takes type, price, time in force and venue from the command or the client, and gets the client's clOrdId suffixed with a child number.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/place/tasks/BuildMarketOrderTask.java",
+          "version": "repo-file-v1:sha256:4d25e16931d3c06792ad6f812870c3c5f4167043ddd4d9f33ef02ee32d7ba8ed"
+        }
+      ]
+    },
+    {
+      "id": "claim_4354f6592da04b5fb0ff84b02caf04c4",
+      "statement": "RippleToParentTask runs last in the lifecycle, fill and execution lifecycle pipelines and applies ParentEffects to the client order: fills add to cumQty and avgPx, rejects, cancels and expiries reduce placeQty by the open quantity, refusals and replaces are recorded as CHILD_* events, and busts or corrections move executed quantity, average price and state.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/tree/ParentEffects.java",
+          "version": "repo-file-v1:sha256:21be167325753017fa80c5a1e523f898f50b250482560490227b6adc45a8fbd4"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/tree/RippleToParentTask.java",
+          "version": "repo-file-v1:sha256:27a9fa2739c8dee92abbbd51e098d44edf02f052e0bb50bba5ecb51798fa7d95"
+        }
+      ]
+    },
+    {
+      "id": "claim_b752909108a94497908fbea1e232c3b1",
+      "statement": "FanOutToChildrenTask carries a client order's cancel request, or the price of its replace request, to each open market order in the same transaction, putting each in PCXL or PMOD with the client's request as cause.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/tree/FanOutToChildrenTask.java",
+          "version": "repo-file-v1:sha256:d96bdd4149c49e0509ed99110e8cb95e8afe860ef4db559bc974537d0aaec031"
+        }
+      ]
+    },
+    {
+      "id": "claim_594c72ea44c74747bbdd640df7c48fdc",
+      "statement": "PendingRequestResolver resolves a client order's pending cancel or replace in the transaction of the answer that leaves no market order pending: a cancel becomes CXL if no market order is open, else cancelState REJ; a replace applies the pending price unless a working market order refused.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/tree/PendingRequestResolver.java",
+          "version": "repo-file-v1:sha256:053c694d6d3334d13f9e472e1232b8086b0069b2296b4eee356c5a5b68b48c60"
+        }
+      ]
+    },
+    {
+      "id": "claim_0fa391af50c6465882cb97938cbdb673",
+      "statement": "A cancel request on a client order with no open market order cancels it at once; with open market orders it fans out; while a cancel or replace is pending on a client order, new requests on it and on its market orders are refused.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/lifecycle/tasks/ValidateLifecycleActionTask.java#L59-L140",
+          "version": "repo-lines-v1:sha256:be5b888a1757e2ea2f0e49d1cb216efb4f3d368ee5f3e2bf5154f5d7cd00bbca:eyJzZWxlY3RlZExpbmVDb3VudCI6ODIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExMzYyZTVkMGZkZDIzZjM4ZDU4YmU0YzczYzVkMjE3NTcwMzE5Y2I2ZjM2YzczMzZhNDUyNzIxOGIyNDY1ODkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFmODY2MzU0YTM5MTQ4Njk4YmIwYTk4ZTE1ODlhMGY5Njg4NDRkYmE3MWJmODhkYjY2YWFlZDE5NzgzNzE0MWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJlZTVkOTY0NTIxN2UzMGVkYjc3NWZhYmI3ZmU4M2FmNTlhYzQ4NDYwNDBlNjYwMGY4ZjMyYjYzZTY2NjNmN2YifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0e05f07df287431fabee2c905cb7f05e",
+      "statement": "A client order replace that lowers orderQty below the placed quantity is refused, as is one below the executed quantity.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/example/oms/service/lifecycle/tasks/ValidateLifecycleActionTask.java#L195-L232",
+          "version": "repo-lines-v1:sha256:839448a6bc3de81d42d33711e26178ea851319dd4e2906102617df1420ec6c66:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkMWUxZTI2MGJkYTc3MmZhYTk4MTU1ZDM4MDhmMDk1YzhiZDJhN2U5YTUzNmNiNzdiOWE0N2M3MTQ0NjE2NzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImExMjQ3ZTM0NzQ2M2Y4MTRiNzhjZTIzNTJjYWI5YWY3NGI4ZDllYWRlNjZiYzE3ZTYxMmYyMDZmMTU3NmIyZTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRjMDY1OWFiM2U2ZWMzOWJjMGJmNGQ5MGE4NTczZGFjOTY5YjVhNzUwMmQ2ZGM5Y2VkZDhlNTI0NTdhMDZmODMifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.5.1",
+    "at": "2026-12-01T19:08:32.613Z"
+  }
+}

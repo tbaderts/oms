@@ -1,6 +1,6 @@
 ---
 name: spec-new
-description: Create a new OMS spec ticket (proposal, design, tasks, verification documents from the templates in specs/templates). Use when the user wants to start a feature, fix, refactor or spike through the spec-driven workflow, says "new spec", "new ticket", "spec this", or describes work they want done the structured way.
+description: Create a new spec ticket (proposal, design, tasks, verification documents from the templates in specs/templates). Use when the user wants to start a feature, fix, refactor or spike through the spec-driven workflow, says "new spec", "new ticket", "spec this", or describes work they want done the structured way.
 argument-hint: "<what you want done, in your own words>"
 ---
 
@@ -18,7 +18,7 @@ Request: $ARGUMENTS
    too thin to state a goal (no observable outcome at all), ask one short question; otherwise
    proceed.
 2. **Pick the metadata:**
-   - title: imperative, at most 8 words ("Reject zero-quantity orders").
+   - title: imperative, at most 8 words ("Reject empty search queries").
    - type: `feature` | `fix` | `refactor` | `spike` | `chore`.
    - modules: your best guess from `specs/config.json` → `modules`. It can be corrected later.
 3. **Create it:**

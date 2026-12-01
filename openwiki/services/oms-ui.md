@@ -5,7 +5,7 @@ description: The oms-ui module. A thin Spring Boot shell serves the React admin 
 tags: [oms-ui, react, frontend, blotter, rsocket, ag-grid, order-entry, metamodel]
 verified:
   - by: openwiki/0.5.1
-    at: 2026-11-28T15:24:01.330Z
+    at: 2026-12-01T19:08:32.613Z
 sources:
   - id: openwiki-source-27af4f4a9085b6eac555cc04
     resource: repo://oms-ui/build.gradle
@@ -21,6 +21,8 @@ sources:
     resource: repo://oms-ui/frontend/src/services/BackendMetamodelApiService.ts
   - id: openwiki-source-c63a701bffb2b241ee4c623b
     resource: repo://oms-ui/frontend/src/services/frameScheduler.ts
+  - id: openwiki-source-67aac79a325e3a9b09f9afbf
+    resource: repo://oms-ui/frontend/src/services/MarketDataService.ts
   - id: openwiki-source-ef47e0d4e1e99fbf39a83eb2
     resource: repo://oms-ui/frontend/src/services/OMSApiService.ts
   - id: openwiki-source-290697d8450d05c31d79a241
@@ -35,7 +37,7 @@ sources:
     resource: repo://oms-ui/src/main/java/org/example/omsui/controller/ConfigController.java
   - id: openwiki-source-efd292eff3ef03ed9950b0cc
     resource: repo://oms-ui/src/main/java/org/example/omsui/marketdata/MarketDataController.java
-generated: { by: "claude-code", at: "2026-11-28T15:24:01.330Z" }
+generated: { by: "claude-code", at: "2026-12-01T19:08:32.613Z" }
 ---
 
 # OMS UI
@@ -44,11 +46,40 @@ generated: { by: "claude-code", at: "2026-11-28T15:24:01.330Z" }
 with AG Grid. The Spring Boot side is a **thin shell**: it never proxies business data. The browser
 calls **oms-core** directly over REST and the **streaming service** directly over RSocket/WebSocket.
 
-```text
-browser ──REST──────────────▶ oms-core :8090   (/api/query/*, /api/command/execute, /api/v1/metamodel)
-   │    ──RSocket over WS──▶ streaming-service :7000 (/trade-blotter/stream)
-   └────REST──────────────▶ oms-ui :8080      (/api/config, /api/market-data/* ─▶ price-service :8098)
+The container view is in the knowledge base's
+[C4 Model](../../oms-knowledge-base/architecture/context/c4-model.md). Inside it:
+
+```mermaid
+flowchart LR
+  core["oms-core :8090"]:::container
+  str["oms-streaming-service :7000"]:::container
+  price["oms-price-service :8098"]:::container
+  subgraph spa["Browser: React SPA (frontend/src)"]
+    tabs["App.tsx tabs: orders, executions, orderEntry, outbox, deadLetters"]
+    blot["Blotters (AG Grid) metamodel-driven columns, FilterBuilder"]
+    entry["Order entry"]
+    hist["OrderHistory, DetailModal"]
+    ops["Outbox and dead-letter monitors"]
+  end
+  subgraph shell["oms-ui :8080 (Spring Boot shell)"]
+    cfg["ConfigController /api/config"]
+    md["MarketDataController PriceServiceClient"]
+  end
+  tabs --> blot & entry & hist & ops
+  spa --"REST /api/config" --> cfg
+  blot --"REST /api/query/search, /executions/search, /api/v1/metamodel" --> core
+  blot --"RSocket over WebSocket /trade-blotter/stream" --> str
+  entry --"REST /api/command/execute (OrderCreateCmd)" --> core
+  entry --"REST /api/market-data/*" --> md
+  md --"REST /api/market-data/*" --> price
+  hist --"REST /api/query/orders/{id}/events, /commands" --> core
+  ops --"REST /api/query/admin/**" --> core
+
+  classDef container fill:#438dd5,stroke:#2e6295,color:#fff
 ```
+
+The Spring Boot shell serves the SPA and two small APIs; business data never passes through it. The
+only server-side hop is the market-data proxy, so the price service needs no CORS.
 
 ## Spring Boot shell (`src/main/java/org/example/omsui`)
 

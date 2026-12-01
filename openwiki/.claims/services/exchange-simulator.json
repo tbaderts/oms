@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4d478f01d7042cee68611d25322652039af444e91c2810af59f401f29c376043",
+  "pageVersion": "sha256:cf48163054f830697008163f3a1aace2f52ebf370bfe34b36bac7446f2a3e870",
   "claims": [
     {
       "id": "claim_26e54c341fbe461d84123d1829227f7d",
@@ -18,21 +18,25 @@
     },
     {
       "id": "claim_423c3923fc11499bb28eb93359436bbc",
-      "statement": "ExchangeEngine runs on a single thread and reacts only to the first sight of an UNACK order (a new order) and to a cancel-state change to PCXL (a cancel request), which makes it idempotent; its state is in memory only.",
+      "statement": "ExchangeEngine runs on a single thread and reacts only to the first sight of an UNACK order (a new order), to a cancel-state change to PCXL (a cancel request) and to a cancel-state change to PMOD (a replace request), which makes it idempotent; its state is in memory only.",
       "evidence": [
         {
-          "resource": "repo://oms-exchange-simulator/src/main/java/org/example/simulator/engine/ExchangeEngine.java#L26-L60",
-          "version": "repo-lines-v1:sha256:e7ec1a02b80a0fea64929cdeb15e1e103e9144916f7e7ddb48d4f8083b604a13:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2ODhmOGVlYzhhMTY0OGNhNDI5NzVkYzJmYWU5NTM1YTFhNWJkZWZlZDc2MWJlZDI3YjExNGE2ZmE1ODMwNWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNiMmMwNzI5NTJlNGZmZjNhYmVhYjQ4ZmExNTU5Y2FlMmVhMWVmMjg2MGM4MjJmOTA1NTBmNGEwMWE1MWQ1MzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA3NGE3NjhjZjJlMGRkZjViY2Y1NTU3MjM5ZGZmODZmY2MzNmQ3MmZjN2QyZWY4ZDMyMDZlYmY3N2MwY2NjZjEifQ"
+          "resource": "repo://oms-exchange-simulator/src/main/java/org/example/simulator/engine/ExchangeEngine.java#L160-L165",
+          "version": "repo-lines-v1:sha256:e582a901bdbddad69bd537ce454a49f415a798c3028cd264d10f9cdb8325708b:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2E0NzczMWJhMzZlN2RjMzE2MTM4MzE0ODc2OGQzNzNmY2EzM2E2YWI4OThjOTUwMTRmNTI1NzUxNDNjODlkNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTIzYWViYWEzYWU1YmUwYTg0YThhZWQ4OGQxODY5ZTU1MzE2ZmExODdmMzFmZjZmYjVhZjkwNTFjYzljZmQ0MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjMzOGZkMjgxZjEwNjQ3MjE4NDNkMzRmMDc4Y2NjMmM0Y2M2OTgzZTVjODJiZDgyYmVmOTkyNjFlZDA2Y2YyMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTZlZGIyNjcyY2RjOGZjOTA0ZDdhYjg1NjhhYWEyMzQ4NGRkN2ZmMDNiZTQ0YzdhNDdhNjYzMzZlYjFkOGEyYyJ9"
+        },
+        {
+          "resource": "repo://oms-exchange-simulator/src/main/java/org/example/simulator/engine/ExchangeEngine.java#L27-L68",
+          "version": "repo-lines-v1:sha256:549b8a1c55f1c15e3ffb92d112703ed57c7c352ca5ec9e9773299f431a8ca9d1:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5Y2JiYzY1NDY5ZGIxY2EyODQyZWZkOTdkZjdlZTJjZTZjYzE1NzE0ODJkMDFhMThiNzkwYTEwYzdjNTEwZjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMzMjBlMTAxZTM5MzZlYWE3MjUxNDc5ZTFiM2Y2ZjFhNmNlNjE0YzZhZDM4NzRkMmZlMmVhNTkwNWFkMjdmMzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYzMWM0N2MyYzI2MWQ5ZTY5NTA5YWQ3OGJiMTNmZGY1MGVjN2IzMGVlMDljZWQ4Y2E3MWRlYmJkOGJiZTA3NGQifQ"
         }
       ]
     },
     {
       "id": "claim_37a84ff9e66b460bba2fd36a0a71006c",
-      "statement": "When oms-core reports an order in a final state, the engine stops working it so no scheduled fill follows; cancel requests for unknown orders are refused with a cancel reject.",
+      "statement": "When oms-core reports an order in a final state, the engine stops working it so no scheduled fill follows; cancel or replace requests for unknown orders are refused with a cancel reject.",
       "evidence": [
         {
-          "resource": "repo://oms-exchange-simulator/src/main/java/org/example/simulator/engine/ExchangeEngine.java#L128-L150",
-          "version": "repo-lines-v1:sha256:739ebaa53c4d6c05ed3bcef9bc66695df9696415478609800b59a8c6a97aaa7a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA4NDhjNmZhNmFlZmRiNTI2NWM2YjYyNzQ3NmI1ZTNlN2VlYzgxYTVmNjExMTBiYjc0MDhlNmU3ODIwMTBkZDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAyNjk5NmQ0YjNkMjI1OTYwOGIyODEzY2Q1M2YyZDdiZTI3MDg1MjA4OTQyNWNiYmM1OWZmMDlhNzBkYzgwYTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVjZTZjYzUwMDY4ODBkYTUwOTlkNTA1Zjk1ZjFlYmU2NDYxZmM5MWE3Zjg4ZjAzNjU1NjliMGZjZjYwMTM1NDUifQ"
+          "resource": "repo://oms-exchange-simulator/src/main/java/org/example/simulator/engine/ExchangeEngine.java#L130-L158",
+          "version": "repo-lines-v1:sha256:304a1e96f7d4f3b87b9bb8e151aad681122f0ab43f0880146121f30061de0270:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRiZDBlOTFiZWM0YjIzN2YzMjU1YTU1NGFjOGZhNDU1NGU2ZDc5NzFiMGJjNzAwNmM1NWE5OWI3ZTdjMDFiM2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgzNGUzNGQ4N2E0ZDI1YzAyNDQzNTFiYzNhMDlhMzExNzIzZjVlMjcwMjNlZTM2ODdjZjVhZTMyNDE1ZmJiZTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVjZTZjYzUwMDY4ODBkYTUwOTlkNTA1Zjk1ZjFlYmU2NDYxZmM5MWE3Zjg4ZjAzNjU1NjliMGZjZjYwMTM1NDUifQ"
         }
       ]
     },
@@ -83,8 +87,8 @@
       "statement": "Answers are keyed by orderId and sent asynchronously with an idempotent producer; failed sends are dead-lettered and the gateway never throws.",
       "evidence": [
         {
-          "resource": "repo://oms-exchange-simulator/src/main/java/org/example/simulator/kafka/CommandGateway.java#L1-L60",
-          "version": "repo-lines-v1:sha256:93a5082120f0a75b60110a3ba71a925ec3a710022ec62578183a8c289397bc7b:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkNmVkNGRmZWVmZTJmYmY5ODk3ZjM2NTE2NjQzYmRiZTM1MmI1NWRmMTU3NWMzZGUyZTI2YTBkNzkxZDQ4OTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhhMWRjZTA0ZWZiYjgwYmYzNTc0ODkzZTUyZjM2ZDg4NjVkMzMyYWI2NWJlMDgyYjhiM2M2NmE1NzcwNDk4NmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFkNDNkNDc2NzYwZDVmYjQzYmI3MTA3NGU2NDg1NDUzODRkYTlhOTAzZDk1NjU1NDJjZWFhZTkyNGQ0ZjNlN2UifQ"
+          "resource": "repo://oms-exchange-simulator/src/main/java/org/example/simulator/kafka/CommandGateway.java#L28-L156",
+          "version": "repo-lines-v1:sha256:f0566665694c1653079d613e5181d42ada4109b4c6caf82c0ad9bbcac8c41e26:eyJzZWxlY3RlZExpbmVDb3VudCI6MTI5LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJhZWU4MjA1M2JkYWMxNzMwMTA3ZTRlY2QxNDE4Y2NmNjViMDQ3NWVhYTIwOTA3MGE4Mjk5N2ZjNWQ2MGNhZDE2IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI0Y2JmZjU5YjlhODAyOTZjM2NkN2M5OTg3NTFkYjM0ZDZlMjQ4ZDU3ZGY0NDljNmJlOGYxYzdhNTY3OTk2YzZjIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
         }
       ]
     },
@@ -115,10 +119,34 @@
           "version": "repo-lines-v1:sha256:7b70b5171c2ab7262d1a384ce74393af16b6f6d959a90ddb4b9de016b3592652:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFiM2NkZjRmZDRiNmMxZWNlYWYzNDMxNWRkYjkyZDcxMTFiNTBhNTBjYjc3MTRmYjNiNGQ2NjQxNjBiMjBjNDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ4OTFlZDg4ZGM1MGFiNWY2MzA1ZTVhOTNhNDBhNDFmOGZhMmJhZTIwMmNiZmI5Y2Q1ZDAwOWE1Mjk4ZWU1OTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ0MTU0ZjYyYTU4MjEwNTI1MTIzMzI0NWE2NjI5MWVlZDkwODQxOTQzZWQ5OTM3ZmIzYzg1OTRhOTk4ZjE2MmIifQ"
         }
       ]
+    },
+    {
+      "id": "claim_f7dbee5bae5a4fe8800ac1efa70fa91f",
+      "statement": "The exchange simulator ignores any order message whose leg is not MKT, so client orders are never worked by the venue.",
+      "evidence": [
+        {
+          "resource": "repo://oms-exchange-simulator/src/main/java/org/example/simulator/engine/ExchangeEngine.java#L122-L129",
+          "version": "repo-lines-v1:sha256:c9997d1cc205728d1263bd4c37c6548f382227f6eb94ae57a5da38f5575d883a:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTY0ZWQzOGVlMDQ1N2Y5NGJmNmU4NjU5OGJkYjY1MDQ0YzE0MmU5ZmMwMzQ4MGNkYjBiNjY2Mzk4NzkwZGRmZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZiMDQ0OTE0Njk3MjJlODM2M2E5NGU0MDQ0NTM4ZTAxM2EyYTIxN2UzNmIxZTU2OGJhNjBhY2I3YjRjOGYyZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDZhYjc3NTc1ZDhiNWQwMmRlOWU5ODZkNDBhY2ZjMTcwMDhkZmE5Yzk3MDFiOTY1YWRkZDcyYzMxMTdjMTk5NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjZhMTk2OGQyNjM3ZDA5M2RmNzVlODI0ZWUyNzc2YTYwYjMxMTY5YWIwOTAyNWM4OTdkZmUzMmViMDcwMjNkMyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_08a867adf91844acbf78f33cefeda900",
+      "statement": "On a replace request the engine replaces an open order whose pending quantity is at least its filled quantity, sending OrderReplaceCmd and resetting open quantity, and otherwise refuses with a cancel reject; scheduled fills are capped at the remaining open quantity.",
+      "evidence": [
+        {
+          "resource": "repo://oms-exchange-simulator/src/main/java/org/example/simulator/engine/ExchangeEngine.java",
+          "version": "repo-file-v1:sha256:a7bc78a183b7cf148fc5a2860a72a3d694add7fe071633cd8268bb18e28cf518"
+        },
+        {
+          "resource": "repo://oms-exchange-simulator/src/main/java/org/example/simulator/kafka/CommandGateway.java#L114-L117",
+          "version": "repo-lines-v1:sha256:2ef463d4a35012049ba192f918b24db70ea61458ff3000a5068fa7e67ad599d0:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWRjMmIzMTFhYmU4NzU3MmU4YTdjYzBkOTk2YTY1ODQ0MDc2ZTUyMzJkMjFiN2E4NTQ3NWY5YjQwNTViNzQ5MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjc5ZTQ0NDMzNDA1OTgxNjEwNGQ3NjlhMzk0MzU3ZDMzOGM3OTM1OTg4YjZlNDU0Y2E3N2VkMDQwYWYxN2MwNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWI0NDA3ZmNiNmRjYWZlNDlhNTRkNzExNzM4MDcyOTM0ZWVhNjg4MWYwNGMzZmNjOGY1OWFiYzMwOTk1N2Q4ZiJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.5.1",
-    "at": "2026-11-28T15:24:01.330Z"
+    "at": "2026-12-01T19:08:32.613Z"
   }
 }

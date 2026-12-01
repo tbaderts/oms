@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:6b5acafadd9b83e6321c8f33bee178f1b862d10cd27a183b743b922c243d5405",
+  "pageVersion": "sha256:f56d4140fc77c33ee02e8ab1f6f3da03fa0816d632c4ff6eb6b34f8b97948f40",
   "claims": [
     {
       "id": "claim_b0e12f4f71fe4086a870fc586abd0545",
@@ -111,10 +111,44 @@
           "version": "repo-lines-v1:sha256:3f8d40b37546afabc2bb3466a5eaf99a07351da46151564d408930a2ea92fa27:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTkxZmMyYTgyMTY0YjE2NDFlZGFlMTI1NzExYTFkOTMxZjE2NzU2MGViZDE1MjFlMTAyZDcyM2VlMDM2NTYyOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDYwMGMwYjM0Y2VhOGE1MjcxNTBkODU4ZWY1YjRiOGNjYzJkOTY0NGQyMGE3MmU5MjAwMTgzNDVjYTcwYWRkOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTE0MzNlNWMzMmY4YmZkNDFkZDJmYjRkNWYyMTUzNGU1MGU5MGYyYzk4OWE2OGIzNDUxZjJjNjA2MGI4OWE2NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGVlMWY5M2FjMGRmYTUzMzQ5YWVlMmIyZjg5MjUxNTZiZGI2MDk1ZDRjODBkMjE3OWE4ODc5MjY4NGM0NjliZSJ9"
         }
       ]
+    },
+    {
+      "id": "claim_d266eaf615b84e3286254d40cf6f3dcd",
+      "statement": "cockpit.yaml is the developer cockpit's project file: it names the knowledge-base root, an additional openwiki root, the checker script, the spec CLI, contract paths and the knowledge server URL http://localhost:8091/mcp.",
+      "evidence": [
+        {
+          "resource": "repo://cockpit.yaml#L1-L30",
+          "version": "repo-lines-v1:sha256:b5d6741de3cbb5526607eab6bb847448f124bdfee50f5b210de5a980e268e8ea:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5OWJjYzhmYmVkNGM4OTI1YmUzYjNmMThhYmQ4ODYzNDczNDA5N2E0YWI2Y2QyY2Q4OTY5MzJiYjhhNjRhZGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlYmFkNzllMThmZWMwODAwZGJkZDFkMzBiYTZjZDU1NzFiZGE4MTY3YjJiYWNmMWU3NDRiODA2MTNkOTYzNzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM4MTA5YmQ3ODQ0MDgyYWNiNzRhMWNmMjFjMGM4MGZjMzA5ODFmNjgzNjM5M2IxZjI0YzhlZGVmNWRkMjQzODMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_c4b2e7dee5b14f068fd4e5667341c16c",
+      "statement": "The knowledge server MCP endpoint is registered as knowledge in the project's MCP configuration at http://localhost:8091/mcp.",
+      "evidence": [
+        {
+          "resource": "repo://.mcp.json",
+          "version": "repo-file-v1:sha256:434ccce5be1d5bbec303609e5c22a0de53b8505eeba8b7f3918d3f1cedb08507"
+        },
+        {
+          "resource": "repo://.vscode/mcp.json",
+          "version": "repo-file-v1:sha256:766fd05b72f70c635c1680b7e06e1c67511f44eb0676430164f9e5ddb17beae2"
+        }
+      ]
+    },
+    {
+      "id": "claim_ff9435eddf80466a925222e14eb26a95",
+      "statement": "tools/spec-hooks/check-hooks.test.mjs verifies that the spec workflow's Claude Code hooks registered in .claude/settings.json run and behave as intended.",
+      "evidence": [
+        {
+          "resource": "repo://tools/spec-hooks/check-hooks.test.mjs#L1-L10",
+          "version": "repo-lines-v1:sha256:1a7383a4a93123255c7167dba7ae73dd1328218a2daa8419e67aaf4ae55b04c6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgxYTczOTIzNmE2MDQwNjk1YzExYTZkZGMzM2FmMDI0MGM3MmM2NGFjYTNiMGY4ODQyMjJlZGY4ODNkYjA5ZDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4YWE1NjA5OTU5ODFkMTZhOTk4MmExZTQ4ZDRhMTlmYmU0YWIyNTJjYzdmNGQ0MjMzMjBjMjdkY2YzZWNlYzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk0MDJhNGI2NGQ3MTAwOGNhN2ZkMDRhYTRkMDZhM2U1YWFmZTMyMWY2MmY5MTk5ODE2Yzg4NWQ2ODg3MDg1YzYifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.5.1",
-    "at": "2026-11-28T15:24:01.330Z"
+    "at": "2026-12-01T19:08:32.613Z"
   }
 }

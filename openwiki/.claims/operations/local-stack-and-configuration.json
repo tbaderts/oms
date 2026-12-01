@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:8887a43cd26d767ae31e7bbc2f2d89c97f01599844ffa24ff16d0a1d0e865c09",
+  "pageVersion": "sha256:2b26e7a888becbd48c918790c7bf68e50cd6e52344ffa6f1bea875763577fb9e",
   "claims": [
     {
       "id": "claim_5a5e2c6e4ee842cca48688d3669fcda0",
@@ -35,12 +35,12 @@
       "statement": "Compose loads oms-core/.env and oms-streaming-service/.env and then overrides hostnames for the container network; the price service takes ALPHAVANTAGE_API_KEY from the environment and stores data in the price-data volume.",
       "evidence": [
         {
-          "resource": "repo://docker-compose.yml#L11-L60",
-          "version": "repo-lines-v1:sha256:b34e9d5b26c80b6dd5d8cba8bd65f7bbe6f5679dc328d42cc4d0ce384753d3d6:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAzMWExMjYwMjBhMTNmYzljYjNiNWEzOTk4OTA0OTc1NDZhYzQ1ODU0OWI2NDk4NWQ4ZDlhMDI5MTgxNmQwZmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5MTJiZTUwNzM1NDI4Y2Y4MDY1MTM2MjJkNTYyNTljM2MyZmQ2ZmFiZmUyNGRlM2VjM2E3YTU1OTE0YjFhOGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU3M2RjZjFmYWIxYjBhMTg2Zjc5ZWI3ZWY2NDc3OGI4ZWM1YjM5MjI1N2VhNGYwYWQ5NmVlZTE0NThlYmQxNmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFiY2JlMGIxZWQzOTM2MGNhYzcyZmFiMWUwYTI2YWNkN2UyYjljNjM1ZWQ1NmMwNjhjMjM0ODRkMmIwNmM4MTUifQ"
+          "resource": "repo://docker-compose.yml#L11-L45",
+          "version": "repo-lines-v1:sha256:1a90ca2941df3dfb9b44c7286ab90e8f2f6667587d2ee64f6f469843d2b77f90:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAzMWExMjYwMjBhMTNmYzljYjNiNWEzOTk4OTA0OTc1NDZhYzQ1ODU0OWI2NDk4NWQ4ZDlhMDI5MTgxNmQwZmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ4OWM5OTk0NTM1NzMxZTYzY2UwZmRlNjAyYzM1NTJmMTRkMDJkNWYzZTUxZDliNGEwNmYxZTAwNTY5MTMxNmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU3M2RjZjFmYWIxYjBhMTg2Zjc5ZWI3ZWY2NDc3OGI4ZWM1YjM5MjI1N2VhNGYwYWQ5NmVlZTE0NThlYmQxNmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc2YjcxZGQxZDU0OWNmZmNjMWEzZDNkYjdmMTZkMzBmOWQ3OGZhNWU3NTM2NDE1OWM3MWVmYjc4MTIxMzBiYmEifQ"
         },
         {
-          "resource": "repo://docker-compose.yml#L129-L148",
-          "version": "repo-lines-v1:sha256:d14109c3ce7525202b9b1fedc7623cc94c390c09316b10f8fba547d94c7992ca:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk2ODg1MmE0YTM1OGU2ZGViZDdjOWU0MDVkMDE5ZjZkNzA4NDdiNmE5OTUzODQzNDQ1YzhiMGI1YTFiMWU1OGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5MDU3OTQ2MTNkOTE3ODIzNzJiZWU0Y2UwY2NiOTc3NDMyMTk1ZjI2NGYxNTJiZTcxZGIyNWUwZjA0YTY0OGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMzYWJhZjQ0YjU5YzNhODg3OWE3MjE0MDM2Y2ViNDQ0NGQ0NzM3NDczZTMxZTQyNmMyZDQ2OWMyZDc3NTU3ZmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNlNWFlMDFmZWMxM2JlY2EyYzQ0MjliNTRjYjFiMzI0YTQwMzllNWYzZDgyNDhmMjFhODViZGJmNzcwYTQ3ZjUifQ"
+          "resource": "repo://docker-compose.yml#L161-L182",
+          "version": "repo-lines-v1:sha256:d42294e1b89f633ea82dbf93e7e088e13747988ce02f3cc2b1c66cbcda95326b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk2ODg1MmE0YTM1OGU2ZGViZDdjOWU0MDVkMDE5ZjZkNzA4NDdiNmE5OTUzODQzNDQ1YzhiMGI1YTFiMWU1OGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMzYWJhZjQ0YjU5YzNhODg3OWE3MjE0MDM2Y2ViNDQ0NGQ0NzM3NDczZTMxZTQyNmMyZDQ2OWMyZDc3NTU3ZmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY0ZjIxMmVjNDZjZmE0MGQyZGY4ZTFiY2Y0ZDU3YjRlY2U0ZTZhMjlhZjRlNmI2M2EyNDkwY2UxOGJhOGY1YWUifQ"
         }
       ]
     },
@@ -94,17 +94,41 @@
     },
     {
       "id": "claim_c0f70fcf8a06464a84f536b98249cc08",
-      "statement": "oms-core configuration is environment-overridable, with defaults including KAFKA_ENABLED false, REPLICA_ENABLED false, end of day at 17:00 America/New_York, retention after 30 days and OTLP export off.",
+      "statement": "oms-core configuration is environment-overridable, with defaults including KAFKA_ENABLED false, REPLICA_ENABLED false, a 1000 ms replication heartbeat, end of day at 17:00 America/New_York, retention after 30 days and OTLP export off.",
       "evidence": [
         {
           "resource": "repo://oms-core/src/main/resources/application.yml",
-          "version": "repo-file-v1:sha256:61a53fb05b5a8c00210ff9101db5153c9abb1035cb3e8cc68ae953c1bebc585f"
+          "version": "repo-file-v1:sha256:066bf5adca70f9817e946c8436b0d8f457ee7d545f7372cca847a4e7855ce2cf"
+        }
+      ]
+    },
+    {
+      "id": "claim_7e6a6e8427924c1c97f962887eff1516",
+      "statement": "The oms-query compose service runs the oms-core image with SPRING_PROFILES_ACTIVE=query on port 8093 against postgres-replica and deliberately loads no env file, because oms-core/.env enables Kafka, which QueryProfileGuard refuses.",
+      "evidence": [
+        {
+          "resource": "repo://docker-compose.yml#L42-L75",
+          "version": "repo-lines-v1:sha256:de6a76632fbdb9ed286dd242feb0198a238e021257a9a56288f5a4cfb7e141f8:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg2YWQ3OWRlNjY0MGMwYTZlZjEzNzFhOGRhMTFiODE4MGQ2NmUzMTA2N2RkZGZmYzE5NjRkY2JjNjVmMjc3ZTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE5NmI1OWM0MjM4ODk5Yzk0OTE5MDQxZjFiMzdiNmE2NWY5NjE0NzM4YTc5ZGU0ZjE1MzgyYWRiMTI1ZTMzMmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhmOTdjNDc3ZDQwYjg2YzkwZGZlYjNhMTdjYmViYTQxNzllYjNhYjZjN2VlM2Q0NjNjOTk5MGNmMTAyYjk5MTAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_6bb99bf8916c4e8eadbacd848c49f34b",
+      "statement": "oms-core's Spring task scheduler has four threads shared by the relay poll, reconciliation, partition maintenance, retention and the replication heartbeat, and processor, pipeline, task and outbox publish timers publish percentile histograms.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/resources/application.yml#L170-L195",
+          "version": "repo-lines-v1:sha256:1d6928b294075ac4fe21e3a288f29a38ad52f343b482bb460be5515dbeecd7da:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ2ZTZmZjBiZWNiNmVkODU4NjFiNDE0NDdkZjM5Y2UzNGI2ZjRkMTk5MDEzZTEyMjRmZTUwNTY4Y2M3ZjdjZGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM1MThhNGY4N2VmOGVhM2E0OGJmNjU1MDNmMTYyOTM5NGYxMjY3ODRjOGRkMTgxOTQ3NjJkYjAyODgxZjc3YWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJiOTM4ZDhkNDI3NWJjNGQ5ZmFmNGM1NmZjZjAwNjY5YzY4OWQwMTRmYjQ3YTdlNGE0OWYwNTEwYWY2NjlhYzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVjNDlhNTZlMGI1MTEyY2MwNmE1MDI3ZDM1MjIyM2RmNThlMTk1ZDZlNmE1NmNiZTE5OTZjMDI4OWU1Y2JmN2IifQ"
+        },
+        {
+          "resource": "repo://oms-core/src/main/resources/application.yml#L22-L30",
+          "version": "repo-lines-v1:sha256:cf633332d2144fcb77f2603ba2914bd20f45e43fb1a95775c2df87b534bb1431:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODZlMGMzM2UzMGJiODFkODU0YmQ2YmIxMDMyZDFhMmU3OTQ5ZDUyODk0NmE4YjQ4MGY0OTBkN2Q0ZDAyZDI2ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGFmMTg0YmJlMjI5NDAwZWQ5ZGZjNjU1MzYzMWYwMjU1ZTA5ZWY0ZjliMDgzZDUzYmQyOGJhMDZhZGM1YTkxMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmY3OGNhNGUxY2I4NDU4ZDlhZmIyMDEyYjNhYjIwYzM3ZjI1N2EyNDAxZmU3YWI0OGU0MDgzODhjMGRiNzE2NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWFmYjc2NWVhZWFiYTU5NGViMjY1Njg3OGZmNmVmYTg1ZDA1ZWNmNTRkYmIxM2FjZGM1Mzk0MmIzY2I1NjIwYSJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.5.1",
-    "at": "2026-11-28T15:24:01.330Z"
+    "at": "2026-12-01T19:08:32.613Z"
   }
 }

@@ -1,6 +1,8 @@
 #!/usr/bin/env node
-// Zero-dependency CLI behind the OMS spec-driven workflow: ticket scaffolding, stage gates,
+// Zero-dependency CLI behind the spec-driven workflow: ticket scaffolding, stage gates,
 // approvals, policy checks, verification evidence, CI and the Claude Code hooks.
+// Project-specific settings live in specs/config.json (project, idPrefix, modules, hooks); the engine
+// is installed into other repositories with `spec install` (SPEC-0086).
 // See specs/README.md for the process. Run `node specs/tools/spec.mjs help` for usage.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,6 +19,15 @@ const POLICIES_MD = path.join(SPECS, 'policies', 'architecture-policies.md');
 const RULES_JSON = path.join(SPECS, 'policies', 'rules.json');
 const CONFIG = readJson(path.join(SPECS, 'config.json'));
 const CLI = 'node specs/tools/spec.mjs';
+/** Ticket ids are `<PREFIX>-nnnn`; `SPEC` unless the repository's config names another (SPEC-0086). */
+const PREFIX = CONFIG.idPrefix ?? 'SPEC';
+if (!/^[A-Z][A-Z0-9]{0,7}$/.test(PREFIX)) {
+  console.error(`specs/config.json: idPrefix must be 1–8 capital letters or digits, starting with a letter (found "${PREFIX}")`);
+  process.exit(1);
+}
+const ID_DIR = new RegExp(`^${PREFIX}-\\d{4}`);
+const ID_REF = new RegExp(`^(?:${PREFIX}-)?(\\d+)$`, 'i');
+const idNumber = (id) => parseInt(String(id).slice(PREFIX.length + 1), 10);
 
 const STAGES = ['proposal', 'design', 'plan', 'implement', 'verify', 'done'];
 const DOCS = { proposal: 'proposal.md', design: 'design.md', plan: 'tasks.md', verify: 'verification.md' };
@@ -188,7 +199,7 @@ function placeholderLines(md) {
 function ticketDirs(includeArchive) {
   return (includeArchive ? [CHANGES, ARCHIVE] : [CHANGES])
     .filter(d => fs.existsSync(d))
-    .flatMap(d => fs.readdirSync(d).filter(n => /^SPEC-\d{4}/.test(n)).map(n => path.join(d, n)));
+    .flatMap(d => fs.readdirSync(d).filter(n => ID_DIR.test(n)).map(n => path.join(d, n)));
 }
 
 function loadTicket(dir) {
@@ -241,9 +252,9 @@ function resolveTicket(ref, { includeArchive = false } = {}) {
     if (active.length === 1) return active[0];
     fail(active.length ? `Several active tickets, name one: ${active.map(t => t.id).join(', ')}` : 'No active ticket.');
   }
-  const num = String(ref).match(/^(?:SPEC-)?(\d+)$/i);
+  const num = String(ref).match(ID_REF);
   const hits = num
-    ? all.filter(t => parseInt(t.id.slice(5), 10) === parseInt(num[1], 10))
+    ? all.filter(t => idNumber(t.id) === parseInt(num[1], 10))
     : all.filter(t => path.basename(t.dir).toLowerCase().includes(String(ref).toLowerCase()));
   if (hits.length !== 1) fail(hits.length ? `"${ref}" matches several tickets: ${hits.map(t => t.id).join(', ')}` : `No ticket matches "${ref}".`);
   return hits[0];
@@ -286,14 +297,33 @@ function unknownModules(mods) { return mods.filter(m => !CONFIG.modules[m]); }
 /** Content hash of every tracked or untracked (non-ignored) file in the given modules.
  *  Independent of commits and line endings, so evidence stays valid across `git commit`. */
 function fingerprint(mods) {
-  const files = nonEmptyLines(git(['ls-files', '-co', '--exclude-standard', '--', ...mods])).sort();
+  // Each module's folder: its `cwd` when configured, else its name (SPEC-0086 review). A folder
+  // outside this repository (e.g. `../developer-cockpit`) is listed by its own git.
+  // Ticket folders (documents, evidence) are never part of a module's code: a module at the
+  // repository root would otherwise go stale the moment verify writes its own evidence.
+  const notTickets = [':(exclude)specs/changes', ':(exclude)specs/archive'];
   const h = crypto.createHash('sha256');
-  for (const f of unique(files)) {
-    const p = path.join(ROOT, f);
-    if (!fs.existsSync(p) || !fs.statSync(p).isFile()) continue;
-    h.update(f + '\0');
-    h.update(fs.readFileSync(p).toString('latin1').replace(/\r/g, ''));
-    h.update('\0');
+  for (const m of unique(mods).sort()) {
+    // The module's own folder when the repository has one (oms-ui: frontend and Java backend), plus
+    // its cwd (spec-tooling → specs/tools, a sibling checkout, '.').
+    const dirs = unique([path.resolve(ROOT, m), path.resolve(ROOT, CONFIG.modules[m]?.cwd ?? m)])
+      .filter(d => fs.existsSync(d) && fs.statSync(d).isDirectory());
+    const files = new Map(); // shown path → absolute path, so overlapping folders count each file once
+    for (const dir of dirs) {
+      const rel = path.relative(ROOT, dir).replace(/\\/g, '/');
+      const inside = !rel.startsWith('..') && !path.isAbsolute(rel);
+      const listed = inside
+        ? git(['ls-files', '-co', '--exclude-standard', '--', rel || '.', ...notTickets], { allowFail: true })
+        : spawnSync('git', ['-C', dir, 'ls-files', '-co', '--exclude-standard', '--', '.', ...notTickets], { encoding: 'utf8', maxBuffer: 512 * 1024 * 1024 }).stdout;
+      for (const f of nonEmptyLines(listed || '')) files.set(inside ? f : `${rel}/${f}`, path.join(inside ? ROOT : dir, f));
+    }
+    h.update(`module ${m}\0`);
+    for (const [shown, p] of [...files].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
+      if (!fs.existsSync(p) || !fs.statSync(p).isFile()) continue;
+      h.update(shown + '\0');
+      h.update(fs.readFileSync(p).toString('latin1').replace(/\r/g, ''));
+      h.update('\0');
+    }
   }
   return h.digest('hex').slice(0, 16);
 }
@@ -335,7 +365,7 @@ const GATES = {
     for (const q of stripComments(section(md, 'Open Questions')).match(/^\s*[-*]\s*\[open\].*$/gim) || []) {
       r.errors.push(`proposal.md: unresolved question: ${q.trim()}`);
     }
-    if (!t.meta.modules.length) r.errors.push(`ticket has no modules: run \`${CLI} set ${t.id} modules oms-core,…\``);
+    if (!t.meta.modules.length) r.errors.push(`ticket has no modules: run \`${CLI} set ${t.id} modules ${Object.keys(CONFIG.modules)[0] ?? '<module>'},…\``);
     unknownModules(t.meta.modules).forEach(m => r.errors.push(`unknown module "${m}" (see specs/config.json)`));
   },
 
@@ -564,8 +594,8 @@ function cmdNew(args, opts) {
   const modules = typeof opts.modules === 'string' ? opts.modules.split(',').map(s => s.trim()).filter(Boolean) : [];
   if (unknownModules(modules).length) fail(`unknown module(s) ${unknownModules(modules).join(', ')}; see specs/config.json`);
 
-  const max = Math.max(0, ...ticketDirs(true).map(d => parseInt(path.basename(d).slice(5, 9), 10)));
-  const id = `SPEC-${String(max + 1).padStart(4, '0')}`;
+  const max = Math.max(0, ...ticketDirs(true).map(d => idNumber(path.basename(d).slice(0, PREFIX.length + 5))));
+  const id = `${PREFIX}-${String(max + 1).padStart(4, '0')}`;
   const slug = String(opts.slug || title).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '');
   const dir = path.join(CHANGES, `${id}-${slug}`);
   const ps = policies();
@@ -914,6 +944,164 @@ function cmdCi(opts) {
 // ---------------------------------------------------------------------------------------------
 // Claude Code hooks
 
+// ---------------------------------------------------------------------------------------------
+// Installing the workflow into another repository (SPEC-0086)
+
+/** The files every repository shares unchanged: the engine, templates, skills, reviewer agent and hook block. */
+function engineFiles() {
+  const list = (dir, pick) => (fs.existsSync(path.join(ROOT, dir)) ? fs.readdirSync(path.join(ROOT, dir)).filter(pick).sort() : []);
+  return [
+    'specs/tools/spec.mjs',
+    'specs/tools/settings-hooks.json',
+    ...list('specs/templates', f => f.endsWith('.md')).map(f => `specs/templates/${f}`),
+    ...list('.claude/skills', d => d.startsWith('spec-') && fs.existsSync(path.join(ROOT, '.claude/skills', d, 'SKILL.md'))).map(d => `.claude/skills/${d}/SKILL.md`),
+    '.claude/agents/spec-reviewer.md',
+  ].filter(f => fs.existsSync(path.join(ROOT, f)));
+}
+
+/** Content without carriage returns, so a checkout's line endings do not count as drift. */
+const normalised = (file) => fs.readFileSync(file).toString('latin1').replace(/\r/g, '');
+
+/** The spec hook commands and permission in a repository's .claude/settings.json; other keys are kept. */
+function mergeSettings(existing) {
+  const hooks = readJson(path.join(SPECS, 'tools', 'settings-hooks.json')).hooks;
+  const isSpec = (entry) => (entry.hooks ?? []).some(h => /specs\/tools\/spec\.mjs"?\s+hook\b/.test(h.command ?? ''));
+  const out = { ...existing, permissions: { ...(existing.permissions ?? {}) }, hooks: { ...(existing.hooks ?? {}) } };
+  out.permissions.allow = unique([...(out.permissions.allow ?? []), 'Bash(node specs/tools/spec.mjs:*)']);
+  for (const [event, entries] of Object.entries(hooks)) {
+    out.hooks[event] = [...(out.hooks[event] ?? []).filter(e => !isSpec(e)), ...entries];
+  }
+  return out;
+}
+
+function cmdInstall(args, opts) {
+  if (!args[0]) fail(`usage: ${CLI} install <repo> [--prefix XX] [--project "Name"] | install <repo> --check`);
+  const target = path.resolve(process.cwd(), args[0]);
+  if (!fs.existsSync(path.join(target, '.git'))) fail(`${target} is not a git repository`);
+  if (path.resolve(target) === path.resolve(ROOT)) fail('cannot install into the repository the engine comes from');
+  const files = engineFiles();
+
+  if (opts.check) {
+    const drift = files.filter(f => {
+      const there = path.join(target, f);
+      return !fs.existsSync(there) || normalised(there) !== normalised(path.join(ROOT, f));
+    });
+    if (drift.length) {
+      console.log(`${drift.length} engine file(s) differ from ${relDir(SPECS)}/.. — run \`${CLI} install ${args[0]}\`:`);
+      drift.forEach(f => console.log(`  ${f}`));
+      process.exit(1);
+    }
+    return console.log(`${target}: the spec workflow engine is up to date (${files.length} files).`);
+  }
+
+  const written = [];
+  const write = (rel, content, { overwrite }) => {
+    const p = path.join(target, rel);
+    if (!overwrite && fs.existsSync(p)) return;
+    fs.mkdirSync(path.dirname(p), { recursive: true });
+    fs.writeFileSync(p, content);
+    written.push(rel);
+  };
+  for (const f of files) write(f, fs.readFileSync(path.join(ROOT, f)), { overwrite: true });
+
+  // Starter files: written once, then owned by the repository.
+  const prefix = typeof opts.prefix === 'string' ? opts.prefix.toUpperCase() : 'SPEC';
+  if (!/^[A-Z][A-Z0-9]{0,7}$/.test(prefix)) fail('--prefix must be 1–8 capital letters or digits, starting with a letter');
+  const project = typeof opts.project === 'string' ? opts.project : path.basename(target);
+  const starter = {
+    project,
+    idPrefix: prefix,
+    baseBranch: CONFIG.baseBranch,
+    types: CONFIG.types,
+    approvals: CONFIG.approvals,
+    autopilot: CONFIG.autopilot,
+    git: CONFIG.git,
+    modules: {},
+    hooks: { deny: [] },
+  };
+  write('specs/config.json', JSON.stringify(starter, null, 2) + '\n', { overwrite: false });
+  write('specs/policies/architecture-policies.md', starterPolicies(project), { overwrite: false });
+  write('specs/policies/rules.json', JSON.stringify({ rules: [] }, null, 2) + '\n', { overwrite: false });
+  write('specs/project.md', starterProject(project), { overwrite: false });
+  const readme = path.join(SPECS, 'README.md');
+  if (fs.existsSync(readme)) write('specs/README.md', fs.readFileSync(readme), { overwrite: false });
+  write('specs/changes/.gitkeep', '', { overwrite: false });
+  write('specs/archive/.gitkeep', '', { overwrite: false });
+
+  const settingsFile = path.join(target, '.claude', 'settings.json');
+  const existing = readJsonSafe(settingsFile) ?? {};
+  const merged = JSON.stringify(mergeSettings(existing), null, 2) + '\n';
+  if (!fs.existsSync(settingsFile) || fs.readFileSync(settingsFile, 'utf8') !== merged) write('.claude/settings.json', merged, { overwrite: true });
+
+  // `-dirty` when the engine is installed from uncommitted changes, so the stamp never names a
+  // commit that does not contain what was copied.
+  const dirty = (git(['status', '--porcelain', '--', ...files], { allowFail: true }) || '').trim() ? '-dirty' : '';
+  const commit = (git(['rev-parse', '--short', 'HEAD'], { allowFail: true }) || '').trim() + dirty;
+  fs.writeFileSync(path.join(target, 'specs', 'tools', '.spec-tooling'), `installed from ${path.basename(ROOT)} ${commit} on ${today()}\n`);
+
+  console.log(`Installed the spec workflow into ${target} (${written.length} file(s) written):`);
+  written.forEach(f => console.log(`  ${f}`));
+  console.log(`Next: set modules in specs/config.json, write specs/policies/architecture-policies.md and specs/project.md.`);
+}
+
+function starterPolicies(project) {
+  return `# ${project} Architecture Policies
+
+These are the rules every spec ticket in this repository is designed against (\`design.md\` → Policy
+Compliance) and verified against (\`verification.md\` → Policy Review). Each policy has a **Rule**,
+a **Why** and a **Check** (\`auto\` rules live in [\`rules.json\`](rules.json); \`review\` questions
+are answered by the agent and the spec-reviewer).
+
+Headings must stay in the form \`### P-NN — Title\`: the spec CLI parses them.
+
+---
+
+### P-01 — Test first, every acceptance criterion is proven by an automated test
+
+- **Rule:** each AC maps to at least one automated test written before the implementation is
+  complete. Production code changes come with test changes.
+- **Why:** an AC without a test is an opinion; the verify stage cannot confirm it.
+- **Check:** review.
+
+### P-02 — Simplicity and dependencies
+
+- **Rule:** implement the smallest change that meets the acceptance criteria. No new framework or
+  library without a decision recorded in design.md (Alternatives & Decisions).
+- **Why:** every dependency is a long-term cost.
+- **Check:** review.
+
+### P-03 — Documentation follows behaviour
+
+- **Rule:** when behaviour changes, the README or docs that describe it change in the same ticket.
+- **Why:** stale docs mislead people and agents.
+- **Check:** review.
+`;
+}
+
+function starterProject(project) {
+  return `# ${project} — project guide for the spec workflow
+
+The \`spec-*\` skills read this file for what is specific to this repository. Keep it short and
+factual.
+
+## Where to read first
+
+<!-- Documentation, specs and decisions to read before proposing or designing a change. -->
+
+## Structure and closest examples
+
+<!-- Modules and their layout; the existing code to follow for common kinds of change. -->
+
+## Contracts and code generation
+
+<!-- Where contracts live and how generated code is rebuilt, or "None". -->
+
+## Tests
+
+<!-- Test framework, where tests live, how to run one test, integration-test base classes. -->
+`;
+}
+
 async function stdinText() {
   if (process.stdin.isTTY) return '';
   let s = '';
@@ -950,12 +1138,20 @@ async function hookPreTool() {
   const rel = path.relative(ROOT, path.resolve(ROOT, fp)).replace(/\\/g, '/');
   if (rel.startsWith('..') || path.isAbsolute(rel)) return;
 
-  if (/(^|\/)build\/generated[^/]*\//.test(rel)) {
-    deny(`[P-03] ${rel} is generated. Change the contract in oms-contracts/src/main/{openapi,avro} (or the generator config) and regenerate.`);
-  }
-  if (/^[^/]+\/src\/main\/(openapi|avro)\//.test(rel) && !rel.startsWith('oms-contracts/')) {
-    deny(`[P-01] Contracts live only in oms-contracts. Edit oms-contracts/src/main/... instead of ${rel}.`);
-  }
+  const early = autopilot.find(t => ['proposal', 'design', 'plan'].includes(t.meta.status));
+  // The repository's own rules (config.json → hooks.deny); `early` rules apply only while an
+  // autopilot ticket is before its plan gate. Messages may use {path}, {ticket} and {stage}.
+  const projectRules = (CONFIG.hooks?.deny ?? []).map(r => ({ ...r, re: new RegExp(r.pattern), unlessRe: r.unless ? new RegExp(r.unless) : null }));
+  const applyRules = (rules) => {
+    for (const r of rules) {
+      if (r.re.test(rel) && !(r.unlessRe && r.unlessRe.test(rel))) {
+        deny(r.message.replaceAll('{path}', rel).replaceAll('{ticket}', early?.id ?? '').replaceAll('{stage}', early?.meta.status ?? ''));
+      }
+    }
+  };
+  applyRules(projectRules.filter(r => !r.early));
+
+  // The process rules hold in every repository.
   if (/^specs\/(changes|archive)\/[^/]+\/ticket\.md$/.test(rel)) {
     deny(`ticket.md belongs to the requester and the spec CLI. Use \`${CLI} set|note|block|reopen …\` to change ticket state.`);
   }
@@ -963,10 +1159,7 @@ async function hookPreTool() {
   if (autopilot.length && /^specs\/(policies|tools|templates)\/|^specs\/config\.json$/.test(rel)) {
     deny(`Policies, templates, tooling and gate config cannot change while ${autopilot[0].id} is on autopilot. If a policy is wrong, block the ticket and explain why.`);
   }
-  const early = autopilot.find(t => ['proposal', 'design', 'plan'].includes(t.meta.status));
-  if (early && /^oms-(?!knowledge-base\/)[^/]+\//.test(rel)) {
-    deny(`${early.id} is in the ${early.meta.status} stage on autopilot, so implementation edits are blocked until the plan gate passes. Put contract or code sketches in design.md for now.`);
-  }
+  if (early) applyRules(projectRules.filter(r => r.early));
 }
 
 function progressFingerprint(t) {
@@ -997,7 +1190,7 @@ async function hookStop() {
 
 // ---------------------------------------------------------------------------------------------
 
-const HELP = `OMS spec workflow — ${CLI} <command>
+const HELP = `${CONFIG.project ? `${CONFIG.project} ` : ''}spec workflow — ${CLI} <command>
 
   new "<title>" [--type T] [--goal "..."] [--modules a,b] [--slug s]   create a ticket from the templates
   list [--all] [--json]                list tickets (--all includes the archive)
@@ -1018,6 +1211,10 @@ const HELP = `OMS spec workflow — ${CLI} <command>
   archive [id]                         move a done ticket to specs/archive
   ci [--base ref]                      policy check + re-check passed gates of all tickets
   hook pre-tool|stop                   Claude Code hooks (read JSON on stdin)
+  install <repo> [--prefix XX] [--project "Name"]
+                                       copy this workflow's engine, templates, skills and hooks into
+                                       another git repository; its own config and policies are kept
+  install <repo> --check               exit 1 when the repository's copy of the engine differs
 
 Stages: ${STAGES.join(' → ')}   Exit codes: 0 ok, 1 gate/check failed, 3 awaiting approval`;
 
@@ -1045,6 +1242,7 @@ async function main() {
     case 'verify': return cmdVerify(ticket(), opts);
     case 'archive': return cmdArchive(ticket());
     case 'ci': return cmdCi(opts);
+    case 'install': return cmdInstall(args, opts);
     case 'hook':
       try {
         if (args[0] === 'pre-tool') await hookPreTool();

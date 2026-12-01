@@ -5,7 +5,7 @@ title: "Developer Cockpit"
 description: "Generic Electron workbench for the spec workflow, knowledge base, storyboards and service monitoring; the OMS configures it with cockpit.yaml."
 tags: [component, electron, tooling, storyboards]
 status: draft
-updated: "2026-11-27T12:00:00Z"
+updated: "2026-12-01T12:00:00Z"
 component: "developer-cockpit"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-29T12:00:00Z" }
 sources:
@@ -60,6 +60,17 @@ history it had here. Its source contains nothing about the OMS. Everything OMS-s
 
 Personal settings (theme, AI provider and keys, the workspace root) stay in
 `~/.developer-cockpit/config.json`. The cockpit's README in its repository documents every key.
+
+**Switching repositories (SPEC-0086).** The workspace selector at the right of the status bar
+lists:
+- the current workspace;
+- the saved ones (`general.workspaces`);
+- every sibling folder with a `cockpit.yaml`, here oms, developer-cockpit and knowledge-server.
+
+Each is shown with its project name and its GitHub repository (`owner/name` from the `origin`
+remote). Picking one asks for confirmation, saves it as the workspace root and restarts the
+cockpit on it. A saved workspace whose folder is gone is listed as unavailable. The Spec Tickets
+view accepts each repository's ticket ids (`SPEC-`, `DC-`, `KS-`).
 
 **Running it.** The cockpit is no longer part of this repository. Clone it next to the OMS
 checkout and point `general.workspaceRoot` in `~/.developer-cockpit/config.json` at the OMS
@@ -139,6 +150,13 @@ The **Knowledge Base** view shows the bundle as a folder tree to any depth (`KbS
 one node per folder, id = its path such as `domain/model`), and each folder lists only its own
 documents. Navigation files (`index.md`, `log.md`) are not listed but stay searchable; deprecated
 (archived) documents are struck through and marked. Nothing in the tree is hard-coded.
+
+With additional knowledge roots (`knowledgeBase.additionalRoots`, `openwiki` for the OMS), the
+Folders tree has one collapsible section per knowledge base, as kb-explorer has per repository
+(SPEC-0083, `KbService.getBases`): `oms-knowledge-base` first, then each additional root, each with
+its own folders and document count. A root whose folder is missing is listed as unavailable. Folder
+ids and document paths stay as above (`openwiki/oms-core/…`). The type view, search and the chat
+cover every root together.
 
 An opened document shows its front matter under the title (SPEC-0064):
 - type, status (draft and deprecated marked) and the `updated` date;
@@ -235,6 +253,55 @@ The **Storyboards** view (Knowledge group, SPEC-0014) reads and edits the proces
   changes; the user applies them to the editor draft.
 - **CI gate.** `npm run check:storyboards -- --workspace ../oms [--strict]`, run in the cockpit's
   checkout, checks the OMS storyboards, with the roots and library named in `cockpit.yaml`.
+
+## Docker
+
+The **Docker** view (SPEC-0043) lists the local containers with status, health, CPU, memory, ports
+and logs. It is read-only. Since SPEC-0084 it also shows whether a container runs a stale image:
+
+- **Build age.** Under the image name: "built 2 d ago", with the exact UTC time on hover.
+- **newer image.** The container's tag (e.g. `oms-core:latest`) now points to a newer image than
+  the one the container runs, for example after `docker compose build` without `up`. Recreate the
+  container.
+- **source changed.** For a service docker compose builds (`build:` in the compose file), a commit
+  touched its build context (e.g. `./oms-core`), or an uncommitted file there was modified, after
+  the image was built. The hover text names the commit. Rebuild the image.
+- **A summary line** ("2 of 19 containers run an outdated image") appears when any container is
+  outdated.
+
+Limits:
+- Only the compose `build.context` folder is checked. Files a Dockerfile takes from elsewhere,
+  such as `oms-contracts`, are not.
+- A service that runs a built image without building it (`oms-query` runs `oms-core:latest`) gets
+  only the build age.
+- Newer versions in remote registries (e.g. a newer `grafana/grafana` tag) are not checked.
+- The git and compose lookups are cached for 60 s per compose project. Image ages and "newer
+  image" update on every refresh.
+
+## Kubernetes
+
+The **Kubernetes** view (SPEC-0085) is a read-only look at a local cluster through `kubectl`. Turn
+it on in Settings → Infrastructure ("Kubernetes Enabled"). It shows:
+
+- **Context:** Docker Desktop's built-in cluster (`docker-desktop`) by default. Any other
+  kubeconfig context can be picked, such as a `k3d-…` cluster for the scaling tests of ADR-006. The
+  choice is remembered.
+- **Cluster:** the server version and how many nodes are ready.
+- **Namespace filter:** all namespaces, or one.
+- **Pods:** status as kubectl shows it (`CrashLoopBackOff` and other unhealthy states in red),
+  ready containers, restarts (amber when above zero), age and node. Clicking a pod opens its last
+  200 log lines, with a container choice when it has several.
+- **Deployments:** ready/desired, up-to-date, available and age.
+- **Services:** type, cluster IP and ports.
+
+It refreshes every 5 s while open. A missing kubectl or an unreachable cluster is reported, and the
+last data stays on screen.
+
+Not included in this first version:
+- actions (delete, scale, restart, apply, port-forward, exec);
+- following logs live;
+- events and resource usage;
+- other kinds, such as StatefulSets, Jobs or operator resources.
 
 ## Monitoring
 
