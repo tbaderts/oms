@@ -184,13 +184,17 @@ class TwoInstanceIntegrationTest extends AbstractFillFlowIntegrationTest {
         ConfigurableApplicationContext b = SecondInstance.startIsolated(environment, "sched", schedulers);
         try {
             List<String> due = new ArrayList<>();
+            // due within seconds: a GTD order needs a future expireTime at creation (SPEC-0089). One due
+            // time for all three, 3 s ahead: room for the creations on a slow machine, then six 500 ms
+            // polls (SPEC-0091 R4)
+            Instant dueAt = Instant.now().plusSeconds(3);
             for (int i = 0; i < 3; i++) {
-                due.add(createGtd(a, Instant.now().minusSeconds(60)));
+                due.add(createGtd(a, dueAt));
             }
             OrderRepository orders = a.getBean(OrderRepository.class);
             waitFor(() -> due.stream().allMatch(id -> orders.findByOrderId(id).orElseThrow().getState() == State.EXP),
                     "GTD expiry ran", Duration.ofSeconds(15));
-            Thread.sleep(1_500); // further GTD polls on both instances: a follower must still do nothing
+            Thread.sleep(TestWindows.QUIET.toMillis()); // two more 500 ms GTD polls on both instances: a follower must still do nothing
 
             CountDownLatch go = new CountDownLatch(1);
             CompletableFuture<Void> onA = CompletableFuture.runAsync(() -> invokeEndOfDay(a, go));
@@ -241,7 +245,7 @@ class TwoInstanceIntegrationTest extends AbstractFillFlowIntegrationTest {
             create(a);
             create(b);
             waitFor(() -> sampled(a) + sampled(b) > 0, "the reconciler sampled on one instance", Duration.ofSeconds(15));
-            Thread.sleep(1_500); // several more runs on both schedules
+            Thread.sleep(TestWindows.QUIET.toMillis()); // three more 300 ms runs on both schedules
 
             boolean aLeads = holdsScheduler(a);
             assertTrue(aLeads != holdsScheduler(b), "exactly one scheduler leader");

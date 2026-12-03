@@ -298,6 +298,7 @@ class PipelineTracingIntegrationTest extends AbstractFillFlowIntegrationTest {
     /** The tasks of OrderCreateCommandProcessor's pipeline. */
     private static final Set<String> CREATE_TASKS = Set.of(
             "CheckExpectedVersionTask", "ValidateOrderTask", "AssignOrderIdTask",
+            "AssignExpireTimeTask", // SPEC-0089
             "SetOrderStateTask", "PersistOrderTask", "PublishOrderEventTask");
 
     /** The tasks of ExecutionCommandProcessor's pipeline. */

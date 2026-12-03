@@ -4,7 +4,7 @@ title: "Order Expiry and Close"
 description: "Orders expiring when their time in force runs out, and orders being closed administratively or at end of day."
 tags: [expiry, close, end-of-day, order-lifecycle, orders]
 status: draft
-updated: "2026-11-17T12:00:00Z"
+updated: "2026-12-02T12:00:00Z"
 maturity: "implemented"
 commands: ["OrderExpireCmd", "OrderCloseCmd"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-02T12:00:00Z" }
@@ -15,6 +15,8 @@ sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/endofday/OrderExpiryService.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/endofday/EndOfDayService.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/endofday/EndOfDayScheduler.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/service/endofday/ExpireTimePolicy.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/service/endofday/ExpireTimeBackfill.java"
 ---
 # Order Expiry and Close
 
@@ -28,6 +30,28 @@ The CLOSE event also starts the order's **retention clock** (SPEC-0052). Once it
 `oms.retention.closed-order-days` (30 by default), the order is archived: verified on the archive
 replica, then deleted from the OMS database
 ([Retention and Archive](../architecture/concepts/retention-and-archive.md)).
+
+## Expire time
+
+Every order carries an `expireTime`: when it may be expired (SPEC-0089). The OMS computes it when
+the order is created (`AssignExpireTimeTask`, from `ExpireTimePolicy`), from its time in force and
+the time the command crossed the OMS boundary:
+
+| Time in force | `expireTime` |
+|---|---|
+| DAY, none (FIX tag 59 defaults to DAY), IMMEDIATE_OR_CANCEL, FILL_OR_KILL, AT_THE_OPENING, AT_THE_CLOSE, GOOD_TILL_CROSSING | The first end-of-day cutoff at or after the order was received |
+| GOOD_TILL_DATE | The client's `expireTime`. Required and in the future, or the create is refused (400 over REST; refused over Kafka) |
+| GOOD_TILL_CANCEL | The cutoff on the received day plus `oms.expiry.gtc-max-days` (default 365) |
+
+- A client's `expireTime` on any other time in force is ignored and replaced.
+- A market order placed without its own time in force keeps its client order's time in force and
+  `expireTime`; with its own, it gets that one's (a GTD one takes the client order's expiry). It is
+  not capped at the client order's expiry.
+- Orders stored before SPEC-0089 are filled in at start-up by `ExpireTimeBackfill`, by the same rule
+  from their received time (a GTD order without one gets the GTC rule, as it behaved). It writes only
+  null values, appends no event and is off in the query profile (`oms.expiry.backfill-enabled`).
+- `tifTimestamp`, never set, is gone from the order, the table and the query API; it stays in the
+  Avro `OrderMessage` as a deprecated, always-null field.
 
 ## Actors
 
@@ -53,15 +77,17 @@ Both are lifecycle actions, handled by the shared lifecycle pipeline (see
 
 **Scheduled steps** (`EndOfDayScheduler`, `oms.end-of-day.*`):
 
-- **GTD expiry**, every `gtd-poll-interval-ms` (default one minute): LIVE and UNACK orders with
-  `timeInForce = GOOD_TILL_DATE` whose `expireTime` has passed are expired.
+- **Expiry poll**, every `gtd-poll-interval-ms` (default one minute; the name is from when only GTD
+  was polled): LIVE and UNACK orders whose `expireTime` has passed are expired, whatever their time
+  in force.
 - **End of day**, daily at `time` in `zone` (default 17:00 America/New_York; no trading calendar):
-  1. LIVE and UNACK `DAY` orders are expired, including orders without a time in force (FIX tag 59
-     defaults to DAY).
+  1. LIVE and UNACK orders whose `expireTime` is at or before the cutoff are expired: the DAY and
+     session-bound orders of the day, and any others due.
   2. Every finished order (FILLED, CXL, REJ, EXP) whose last event is before end of day is closed,
-     together with the orders this run expired. An order changed after the cutoff waits for the
-     next end of day.
-- `GOOD_TILL_CANCEL` orders are never expired.
+     together with the orders this run expired and the EXP orders whose `expireTime` is at or before
+     the cutoff (the poll may expire a DAY order a moment after the cutoff, before end of day runs).
+     Any other order changed after the cutoff waits for the next end of day.
+- `GOOD_TILL_CANCEL` orders expire at their maximum lifetime.
 
 Each step issues the commands through the lifecycle pipeline, one transaction per order, so every
 change is an event and a published `OrderMessage`. One order's failure (a concurrent command, a
@@ -78,6 +104,8 @@ Configuration (`application.yml` or environment):
   property.
 - `oms.end-of-day.zone` (`OMS_END_OF_DAY_ZONE`): an IANA zone.
 - `oms.end-of-day.gtd-poll-interval-ms`, `oms.end-of-day.enabled`.
+- `oms.expiry.gtc-max-days` (`OMS_EXPIRY_GTC_MAX_DAYS`, default 365, at least 1);
+  `oms.expiry.backfill-enabled` (`OMS_EXPIRY_BACKFILL_ENABLED`).
 
 A pending cancel (`PCXL`) survives expiry and close. A venue's cancel reject is still recorded on
 an EXP order, but refused on a CLOSED one.
@@ -114,10 +142,12 @@ in a final state, so an expired order gets no further fills.
 - The OMS expires an order without cancelling it at the venue. With a real venue, a fill that
   crosses the expiry is refused (the order is no longer LIVE): a position risk to settle before
   connecting one.
-- A GTD order without `expireTime` never expires (it behaves as GTC); nothing refuses it at
-  creation.
-- Other session-bound times in force (`AT_THE_OPENING`, `AT_THE_CLOSE`, `GOOD_TILL_CROSSING`) are
-  not expired. IOC/FOK remainders are cancelled by the venue.
+- Session-bound times in force (`AT_THE_OPENING`, `AT_THE_CLOSE`, `GOOD_TILL_CROSSING`, IOC, FOK)
+  expire at the end-of-day cutoff, not at their session. IOC/FOK remainders are cancelled by the
+  venue first.
+- A market order's `expireTime` is not capped at its client order's.
+- A command saving an order while the start-up backfill runs can write its `expireTime` back to
+  null; the order then does not expire until the next start-up backfills it again.
 - A DAY order created in the moment between end of day starting and its query is expired with
   the day.
 - The first end of day after deployment closes every finished order ever recorded, one
@@ -127,4 +157,6 @@ in a final state, so an expired order gets no further fills.
 
 `OrderStateMachineConfigTest`, `OrderLifecycleCommandProcessorTest`, `CommandListenerTest`,
 `OrderExpiryCloseIntegrationTest`, `EndOfDayIntegrationTest`, `EndOfDaySchedulerTest`,
+`ExpireTimePolicyTest`, `AssignExpireTimeTaskTest`, `OrderExpireTimeIntegrationTest`,
+`ExpireTimeBackfillIntegrationTest`,
 `ExchangeEngineTest`. Conventions: [Testing Patterns](../delivery/testing.md).

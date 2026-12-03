@@ -116,9 +116,9 @@ class CommandErrorPolicyIntegrationTest extends AbstractFillFlowIntegrationTest 
         assertThat(committedWhileFailing).as("the offset is not committed past the record while it fails")
                 .allMatch(offset -> offset <= sent.offset());
         awaitUntil(() -> committed(where.get()) > sent.offset(), "the offset committed after success");
-        Thread.sleep(1_000);
+        Thread.sleep(TestWindows.QUIET.toMillis());
         assertThat(executionCount(orderId)).as("applied once").isEqualTo(1);
-        assertThat(deadLetters(orderId, Duration.ofSeconds(2))).as("nothing dead-lettered").isEmpty();
+        assertThat(deadLetters(orderId, 0, TestWindows.QUIET)).as("nothing dead-lettered").isEmpty();
     }
 
     @Test
@@ -131,7 +131,8 @@ class CommandErrorPolicyIntegrationTest extends AbstractFillFlowIntegrationTest 
         send(orderId, fill(orderId + "-E1", orderId, "10"));
         send(orderId, fill(orderId + "-E2", orderId, "20"));
 
-        List<ConsumerRecord<String, byte[]>> dead = deadLetters(orderId, TIMEOUT.plus(retryFor));
+        // read on for one more retry window: a re-dead-letter of E1 would come only after it
+        List<ConsumerRecord<String, byte[]>> dead = deadLetters(orderId, 1, TIMEOUT.plus(retryFor), retryFor);
         assertThat(dead).hasSize(1);
         ConsumerRecord<String, byte[]> record = dead.getFirst();
         assertThat(record.value()[0]).as("the original Avro bytes, magic byte first").isZero();
@@ -168,7 +169,7 @@ class CommandErrorPolicyIntegrationTest extends AbstractFillFlowIntegrationTest 
 
         awaitUntil(() -> executionCount(orderId) == 1, "the fill behind the two dead letters applied");
         Duration took = Duration.ofNanos(System.nanoTime() - sent);
-        assertThat(deadLetters(orderId, TIMEOUT)).hasSize(2);
+        assertThat(deadLetters(orderId, 2, TIMEOUT)).hasSize(2);
         assertThat(npe.get()).as("a null pointer is not retried").isEqualTo(1);
         assertThat(denied.get()).as("a permission error is not retried").isEqualTo(1);
         assertThat(took).as("no back-off spent on them").isLessThan(retryFor);
@@ -188,7 +189,7 @@ class CommandErrorPolicyIntegrationTest extends AbstractFillFlowIntegrationTest 
         send(orderId, fill(orderId + "-E1", orderId, "10"));
 
         awaitUntil(() -> executionCount(orderId) == 1, "the fill applied once the conflict cleared, past the window");
-        assertThat(deadLetters(orderId, Duration.ofSeconds(2))).isEmpty();
+        assertThat(deadLetters(orderId, 0, TestWindows.QUIET)).isEmpty();
     }
 
     /** SPEC-0077 AC-9: the command listener's container runs with the policy's error handler. */
@@ -230,7 +231,18 @@ class CommandErrorPolicyIntegrationTest extends AbstractFillFlowIntegrationTest 
         }
     }
 
-    private static List<ConsumerRecord<String, byte[]>> deadLetters(String key, Duration wait) {
+    /**
+     * The key's records on the DLT. Reads until {@code expected} have arrived, then {@link
+     * TestWindows#SETTLE} more to catch a duplicate, or until {@code wait} has passed; with {@code
+     * expected} 0 it reads up to the topic's end and then watches for {@code wait} (SPEC-0091 R1, R2).
+     */
+    private static List<ConsumerRecord<String, byte[]>> deadLetters(String key, int expected, Duration wait) {
+        return deadLetters(key, expected, wait, TestWindows.SETTLE);
+    }
+
+    /** As above, reading {@code settle} on after the expected records, to catch a later duplicate. */
+    private static List<ConsumerRecord<String, byte[]>> deadLetters(String key, int expected, Duration wait,
+            Duration settle) {
         Map<String, Object> config = Map.of(
                 ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, kafka.getBootstrapServers(),
                 ConsumerConfig.GROUP_ID_CONFIG, "it-dlt-" + UUID.randomUUID(),
@@ -240,11 +252,32 @@ class CommandErrorPolicyIntegrationTest extends AbstractFillFlowIntegrationTest 
         List<ConsumerRecord<String, byte[]>> found = new ArrayList<>();
         try (KafkaConsumer<String, byte[]> consumer = new KafkaConsumer<>(config)) {
             consumer.subscribe(List.of(DLT));
+            if (expected == 0) {
+                TestWindows.QuietWatch watch = new TestWindows.QuietWatch(consumer, wait);
+                do {
+                    for (var record : consumer.poll(Duration.ofMillis(250))) {
+                        if (key.equals(record.key())) {
+                            found.add(record);
+                        }
+                    }
+                } while (watch.keepReading());
+                return found;
+            }
             long deadline = System.nanoTime() + wait.toNanos();
-            while (System.nanoTime() < deadline) {
+            while (System.nanoTime() < deadline && found.size() < expected) {
                 for (var record : consumer.poll(Duration.ofMillis(250))) {
                     if (key.equals(record.key())) {
                         found.add(record);
+                    }
+                }
+            }
+            if (found.size() >= expected) {
+                long settled = System.nanoTime() + settle.toNanos();
+                while (System.nanoTime() < settled) {
+                    for (var record : consumer.poll(Duration.ofMillis(100))) {
+                        if (key.equals(record.key())) {
+                            found.add(record);
+                        }
                     }
                 }
             }

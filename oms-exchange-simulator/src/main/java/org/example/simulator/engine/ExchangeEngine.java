@@ -131,7 +131,7 @@ public class ExchangeEngine {
         CancelState cancelState = message.getCancelState();
 
         if (known == null) {
-            SimOrder order = new SimOrder(orderId);
+            SimOrder order = new SimOrder(orderId, message.getTransactTime());
             orders.put(orderId, order);
             if (message.getState() == State.UNACK && cancelState != CancelState.PCXL && cancelState != CancelState.PMOD) {
                 newOrder(order, message);
@@ -231,7 +231,7 @@ public class ExchangeEngine {
             order.done = true;
         }
 
-        String execId = order.orderId + "-F" + order.fills;
+        String execId = ExecIds.of(order.orderId, order.transactTime, order.fills);
         BigDecimal cum = order.cumQty;
         BigDecimal leaves = order.leavesQty;
         log.info("Filling order {}: execId={}, lastQty={}, lastPx={}, leaves={}", order.orderId, execId, qty, price, leaves);

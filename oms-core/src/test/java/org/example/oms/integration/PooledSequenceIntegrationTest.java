@@ -20,6 +20,7 @@ import org.example.oms.model.Event;
 import org.example.oms.model.OrderEvent;
 import org.example.oms.model.OrderExecutionProjectionRow;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -36,6 +37,7 @@ import jakarta.persistence.EntityManager;
  * <p>Runs in its own database with Kafka off. Sequence calls are counted by {@link SqlCounter}.
  */
 @SpringBootTest(classes = OmsApplication.class)
+@Tag("integration")
 class PooledSequenceIntegrationTest {
 
     @DynamicPropertySource

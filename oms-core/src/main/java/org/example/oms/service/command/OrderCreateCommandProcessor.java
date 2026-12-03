@@ -27,10 +27,11 @@ import lombok.extern.slf4j.Slf4j;
  * Command processor for handling OrderCreateCmd. Assembles and executes a task pipeline to process
  * new order creation requests.
  *
- * <p>The order creation pipeline consists of 5 ordered tasks:
+ * <p>The order creation pipeline consists of 6 ordered tasks:
  * <ol>
  *   <li>ValidateOrderTask - Validates order fields and business rules</li>
  *   <li>AssignOrderIdTask - Assigns unique orderId</li>
+ *   <li>AssignExpireTimeTask - Sets expireTime from the time in force (SPEC-0089)</li>
  *   <li>SetOrderStateTask - Sets initial order state (NEW)</li>
  *   <li>PersistOrderTask - Saves order to database</li>
  *   <li>PublishOrderEventTask - Publishes event to outbox</li>
@@ -49,6 +50,7 @@ public class OrderCreateCommandProcessor {
     private final OrderMapper orderMapper;
     private final ValidateOrderTask validateOrderTask;
     private final AssignOrderIdTask assignOrderIdTask;
+    private final org.example.oms.service.command.tasks.AssignExpireTimeTask assignExpireTimeTask;
     private final SetOrderStateTask setOrderStateTask;
     private final org.example.oms.service.command.tasks.CheckExpectedVersionTask checkExpectedVersionTask;
     private final PersistOrderTask persistOrderTask;
@@ -103,6 +105,7 @@ public class OrderCreateCommandProcessor {
                 .addTask(checkExpectedVersionTask)
                 .addTask(validateOrderTask)
                 .addTask(assignOrderIdTask)
+                .addTask(assignExpireTimeTask)
                 .addTask(setOrderStateTask)
                 .addTask(persistOrderTask)
                 .addTask(publishOrderEventTask)

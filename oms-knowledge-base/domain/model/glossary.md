@@ -37,5 +37,5 @@ sources:
 | State / cancel state | See [Order State](order-state.md) |
 | STP | Straight-through processing: no manual step between order and execution |
 | Trade blotter | The real-time UI view of orders and executions |
-| txNr | The order's version: the version of its latest event, also its optimistic lock (SPEC-0027) |
+| txNr | The order's transaction sequence: the version of its latest event (`order_events.version`), starting at 1 and rising by 1 per change; also its optimistic lock (SPEC-0027). The same number is `aggregateVersion` in the outbox, `eventId` on `OrderMessage` and `orderVersion` on `Execution` / `OrderExecution` (Kafka), and `eventVersion` in the APIs (SPEC-0088) |
 | Venue | A market or broker an order is sent to |

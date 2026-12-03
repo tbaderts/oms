@@ -15,6 +15,7 @@ import java.util.Map;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.containers.PostgreSQLContainer;
 
@@ -29,6 +30,7 @@ import liquibase.resource.ClassLoaderResourceAccessor;
  * <p>Runs Liquibase directly, without the application: each test gets a fresh database, migrated to
  * the tag just before the rename, seeded with legacy rows, then migrated (and rolled back).
  */
+@Tag("integration")
 class OrderExecutionProjectionRenameMigrationTest {
 
     private static final String CHANGELOG = "db/changelog/db.changelog-master.yaml";

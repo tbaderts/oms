@@ -4,7 +4,7 @@ title: "Order Entry"
 description: "The Order Entry tab of the OMS UI: a new order's instrument, economics and account, checked before it is sent to oms-core as an OrderCreateCmd, with instrument lookup and quotes from a market data provider."
 tags: [ui, order-entry, market-data]
 status: draft
-updated: "2026-11-26T15:00:00Z"
+updated: "2026-12-03T06:40:00Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-24T18:00:00Z" }
 sources:
   - resource: "repo:oms-ui/frontend/src/components/OrderEntry.tsx"
@@ -43,8 +43,14 @@ is sent while any remain.
   `sendingTime`, the `sessionId` of this oms-ui (`oms.ui.order-entry.session-id`, env
   `OMS_UI_SESSION_ID`, default `OMS-UI`, served in `/api/config` as `orderEntry.sessionId`) and the
   ticket's `clOrdId`. Empty optional fields are left out.
-- **clOrdId:** `UI-<uuid>`, made when the ticket is; every retry of the ticket sends the same one,
-  and a new one is made only after a successful submit or **Reset**. Submit is disabled while a
+- **clOrdId:** `UI-YYMMDD-XXXXXXXX` (SPEC-0090), e.g. `UI-261203-7K4M2Q9D`: the browser's local
+  date, then a 40-bit number as 8 Crockford base32 characters (upper-case letters and digits
+  without `I`, `L`, `O`, `U`). The number is a random base drawn once per page load plus a counter,
+  so ids from one page never repeat, and two pages, which share the session id `OMS-UI` by default,
+  collide only if their runs of numbers overlap (about 1 in 100,000 for 100 pages entering 1,000
+  orders each). The browser falls back to `Math.random` if it lacks Web Crypto. The id is made when
+  the ticket is; every retry of the ticket sends the same one, and a new one is made only after a
+  successful submit or **Reset**. Submit is disabled while a
   request is in flight. So a double click or a retry creates at most one order.
 - **Answers:**
   - created: "Order ORD-… created", with **View in Orders**;

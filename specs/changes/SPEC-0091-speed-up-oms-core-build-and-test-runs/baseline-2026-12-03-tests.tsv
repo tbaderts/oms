@@ -1,0 +1,1026 @@
+org.example.common.orchestration.TaskContextTest#testClear()	0.005
+org.example.common.orchestration.TaskContextTest#testContains()	0.002
+org.example.common.orchestration.TaskContextTest#testContextIdGenerated()	0.008
+org.example.common.orchestration.TaskContextTest#testCreatedAtSet()	0.014
+org.example.common.orchestration.TaskContextTest#testGetNonExistent()	0.012
+org.example.common.orchestration.TaskContextTest#testGetOrDefault()	0.079
+org.example.common.orchestration.TaskContextTest#testMetadata()	0.002
+org.example.common.orchestration.TaskContextTest#testMethodChaining()	0.018
+org.example.common.orchestration.TaskContextTest#testPutAndGet()	0.002
+org.example.common.orchestration.TaskContextTest#testRemove()	0.003
+org.example.common.orchestration.TaskOrchestratorObservationTest#failedResultWithoutExceptionIsRecordedAsTaskFailure()	0.163
+org.example.common.orchestration.TaskOrchestratorObservationTest#pipelineAndTaskObservationsAreNested()	0.009
+org.example.common.orchestration.TaskOrchestratorObservationTest#skippedTaskIsObservedWithOutcomeSkipped()	0.006
+org.example.common.orchestration.TaskOrchestratorObservationTest#taskExceptionIsRecordedOnObservation()	0.014
+org.example.common.orchestration.TaskOrchestratorObservationTest#timersTaggedByPipelineTaskAndOutcome()	0.023
+org.example.common.orchestration.TaskOrchestratorTest#testExecuteConditionalTaskWithPreconditionMet()	0.011
+org.example.common.orchestration.TaskOrchestratorTest#testExecuteConditionalTaskWithPreconditionNotMet()	0.011
+org.example.common.orchestration.TaskOrchestratorTest#testExecuteEmptyPipeline()	2.111
+org.example.common.orchestration.TaskOrchestratorTest#testExecuteMultipleSuccessfulTasks()	0.008
+org.example.common.orchestration.TaskOrchestratorTest#testExecuteSingleSuccessfulTask()	0.007
+org.example.common.orchestration.TaskOrchestratorTest#testExecuteTaskThrowsException()	0.016
+org.example.common.orchestration.TaskOrchestratorTest#testExecuteWithFailureStopOnFailureFalse()	0.716
+org.example.common.orchestration.TaskOrchestratorTest#testExecuteWithFailureStopOnFailureTrue()	0.007
+org.example.common.orchestration.TaskOrchestratorTest#testPipelineExecutionTime()	0.003
+org.example.common.orchestration.TaskOrchestratorTest#testPipelineResultStatistics()	0.092
+org.example.common.orchestration.TaskOrchestratorTest#testRealConditionalTask()	0.002
+org.example.common.orchestration.TaskOrchestratorTest#testRealConditionalTaskSkipped()	0.003
+org.example.common.orchestration.TaskResultTest#testBuilderWithMultipleWarningsAndErrors()	0.001
+org.example.common.orchestration.TaskResultTest#testFailed()	0.001
+org.example.common.orchestration.TaskResultTest#testFailedWithException()	0.001
+org.example.common.orchestration.TaskResultTest#testGetExceptionWhenNotPresent()	0.001
+org.example.common.orchestration.TaskResultTest#testSkipped()	0.001
+org.example.common.orchestration.TaskResultTest#testSuccess()	0.001
+org.example.common.orchestration.TaskResultTest#testSuccessWithMessage()	0.001
+org.example.common.orchestration.TaskResultTest#testWarning()	0.001
+org.example.common.state.CancelStateMachineConfigTest#noCancelActivityIsNone()	0.002
+org.example.common.state.CancelStateMachineConfigTest#transitionsAreExactly()	0.001
+org.example.common.state.ExecutionStatusMachineConfigTest#appliedIsInitialAndBustedTerminal()	0.001
+org.example.common.state.ExecutionStatusMachineConfigTest#transitionsAreExactly()	0.001
+org.example.common.state.OrderStateMachineConfigTest#onlyClosedIsTerminal()	0.0
+org.example.common.state.OrderStateMachineConfigTest#productTransitionsAreExactly()	0.001
+org.example.common.state.OrderStateMachinesTest#clientAndMarketConfigurations()	0.004
+org.example.common.state.OrderStateMachinesTest#marketOrdersAndOrdersWithoutLegRunTheProductMachine()	0.001
+org.example.common.state.StateMachineTest$FunctionalProgrammingTests#Should create transition function from specific state	0.002
+org.example.common.state.StateMachineTest$InitialAndTerminalStateTests#Should identify NEW as initial state	0.002
+org.example.common.state.StateMachineTest$InitialAndTerminalStateTests#Should identify terminal states	0.002
+org.example.common.state.StateMachineTest$NullSafetyTests#Should handle null states safely	0.001
+org.example.common.state.StateMachineTest$NullSafetyTests#Should throw exception for null in sequence	0.004
+org.example.common.state.StateMachineTest$SimplifiedStateMachineTests#Should allow direct transition from NEW to LIVE	0.001
+org.example.common.state.StateMachineTest$SimplifiedStateMachineTests#Should reject UNACK in simplified machine	0.006
+org.example.common.state.StateMachineTest$SimplifiedStateMachineTests#Should validate simplified sequence without UNACK	0.002
+org.example.common.state.StateMachineTest$StandardStateMachineTests#Should allow transition from terminal states to CLOSED	0.001
+org.example.common.state.StateMachineTest$StandardStateMachineTests#Should allow valid transition from NEW to UNACK	0.003
+org.example.common.state.StateMachineTest$StandardStateMachineTests#Should allow valid transitions from LIVE to FILLED, CXL, REJ, EXP or CLOSED	0.001
+org.example.common.state.StateMachineTest$StandardStateMachineTests#Should allow valid transitions from UNACK to LIVE, REJ or EXP	0.001
+org.example.common.state.StateMachineTest$StandardStateMachineTests#Should not allow transitions from CLOSED terminal state	0.001
+org.example.common.state.StateMachineTest$StandardStateMachineTests#Should reject invalid transition from NEW to LIVE	0.001
+org.example.common.state.StateMachineTest$StandardStateMachineTests#Should reject sequence with invalid transition	0.001
+org.example.common.state.StateMachineTest$StandardStateMachineTests#Should validate cancellation path	0.002
+org.example.common.state.StateMachineTest$StandardStateMachineTests#Should validate complete valid sequence	0.003
+org.example.common.state.StateMachineTest$StandardStateMachineTests#Should validate partial valid sequence	0.001
+org.example.common.state.StateMachineTest$StandardStateMachineTests#Should validate rejection path	0.001
+org.example.common.state.StateMachineTest$TransitionResultTests#Should return invalid result with failure details	0.002
+org.example.common.state.StateMachineTest$TransitionResultTests#Should return valid result with complete path	0.002
+org.example.common.util.OrderIdsTest#concurrentIdsAreDistinct()	0.092
+org.example.common.util.OrderIdsTest#idsSortInCreationOrder()	0.019
+org.example.oms.admin.AvroJsonTest#genericRecordFromTheRegistryWithRawLogicalValues()	0.072
+org.example.oms.admin.AvroJsonTest#specificRecordWithLogicalTypes()	0.649
+org.example.oms.admin.DeadLetterReaderTest#anEmptyValueIsEmpty()	0.002
+org.example.oms.admin.DeadLetterReaderTest#anUndecodableAvroValueFallsBackToHexWithTheReason()	0.089
+org.example.oms.admin.DeadLetterReaderTest#decodesSpringsDeadLetterHeaders()	0.004
+org.example.oms.admin.DeadLetterReaderTest#decodingStopsWhenTheRequestsTimeIsSpent()	0.006
+org.example.oms.admin.DeadLetterReaderTest#disabledKafkaIsUnavailable()	0.004
+org.example.oms.admin.DeadLetterReaderTest#limitIsBounded()	0.003
+org.example.oms.admin.DeadLetterReaderTest#onlyDeadLetterTopicsCanBeRead()	0.002
+org.example.oms.admin.DeadLetterReaderTest#theRegistryClientIsBounded()	0.008
+org.example.oms.admin.DeadLetterReaderTest#unreachableBrokerFailsWithinTheBound()	16.793
+org.example.oms.api.AdminControllerWebMvcTest#deadLetterTopicsAndRecords()	0.1
+org.example.oms.api.AdminControllerWebMvcTest#kafkaUnavailableIs503Problem()	0.106
+org.example.oms.api.AdminControllerWebMvcTest#outboxMessageWithPayload()	0.044
+org.example.oms.api.AdminControllerWebMvcTest#outboxMessagesByStateWithPageMetadata()	0.162
+org.example.oms.api.AdminControllerWebMvcTest#outboxSummary()	0.152
+org.example.oms.api.AdminControllerWebMvcTest#rejectsANonDeadLetterTopicOrLimit()	0.089
+org.example.oms.api.AdminControllerWebMvcTest#rejectsInvalidStatePageOrSize()	0.165
+org.example.oms.api.AdminControllerWebMvcTest#unknownDeadLetterTopicIs404()	0.04
+org.example.oms.api.AdminControllerWebMvcTest#unknownOutboxMessageIs404()	2.648
+org.example.oms.api.CommandControllerWebMvcTest#[1] body = &quot;{\&quot;type\&quot;:\&quot;OrderCreateCmd\&quot;,\&quot;version\&quot;:\&quot;3.0.0\&quot;,\&quot;order\&quot;:{\&quot;sessionId\&quot;:\&quot;S1\&quot;,\&quot;clOrdId\&quot;:\&quot;C1\&quot;,\&quot;symbol\&quot;:\&quot;AAPL\&quot;,\&quot;account\&quot;:\&quot;A1\&quot;,\&quot;ordType\&quot;:\&quot;LIMIT\&quot;,\&quot;orderQty\&quot;:1,\&quot;price\&quot;:170.123456789,\&quot;side\&quot;:\&quot;BUY\&quot;}}&quot;, field = &quot;order.price&quot;	1.828
+org.example.oms.api.CommandControllerWebMvcTest#[1] sessionField = &quot;&quot;	0.124
+org.example.oms.api.CommandControllerWebMvcTest#[1] type = &quot;OrderRejectCmd&quot;	0.074
+org.example.oms.api.CommandControllerWebMvcTest#[2] body = &quot;{\&quot;type\&quot;:\&quot;ExecutionCreateCmd\&quot;,\&quot;version\&quot;:\&quot;3.0.0\&quot;,\&quot;execution\&quot;:{\&quot;execId\&quot;:\&quot;E1\&quot;,\&quot;orderId\&quot;:\&quot;O1\&quot;,\&quot;lastQty\&quot;:1,\&quot;lastPx\&quot;:170.123456789}}&quot;, field = &quot;execution.lastPx&quot;	0.075
+org.example.oms.api.CommandControllerWebMvcTest#[2] sessionField = &quot;\&quot;sessionId\&quot;:\&quot;\&quot;,&quot;	0.126
+org.example.oms.api.CommandControllerWebMvcTest#[2] type = &quot;OrderCancelCmd&quot;	0.054
+org.example.oms.api.CommandControllerWebMvcTest#[3] body = &quot;{\&quot;type\&quot;:\&quot;ExecutionCreateCmd\&quot;,\&quot;version\&quot;:\&quot;3.0.0\&quot;,\&quot;execution\&quot;:{\&quot;execId\&quot;:\&quot;E1\&quot;,\&quot;orderId\&quot;:\&quot;O1\&quot;,\&quot;lastQty\&quot;:12345678901,\&quot;lastPx\&quot;:170}}&quot;, field = &quot;execution.lastQty&quot;	0.062
+org.example.oms.api.CommandControllerWebMvcTest#[3] type = &quot;OrderCancelRequestCmd&quot;	0.04
+org.example.oms.api.CommandControllerWebMvcTest#[4] type = &quot;OrderCancelRejectCmd&quot;	0.051
+org.example.oms.api.CommandControllerWebMvcTest#cancelRequest_success_returns200Ok()	0.055
+org.example.oms.api.CommandControllerWebMvcTest#executeCommand_withOrderAcceptCmd_returnsOk()	0.035
+org.example.oms.api.CommandControllerWebMvcTest#executeCommand_withOrderCreateCmd_returnsCreated()	0.093
+org.example.oms.api.CommandControllerWebMvcTest#executeCommand_withUnknownType_returnsBadRequest()	0.03
+org.example.oms.api.CommandControllerWebMvcTest#lifecycleCommand_concurrentUpdate_returns409()	0.039
+org.example.oms.api.CommandControllerWebMvcTest#lifecycleCommand_duplicate_returns409DuplicateCommand()	0.086
+org.example.oms.api.CommandControllerWebMvcTest#lifecycleCommand_lockFailure_returns409Retryable()	0.068
+org.example.oms.api.CommandControllerWebMvcTest#swaggerOrderCreateExample_isAccepted()	0.151
+org.example.oms.api.CommandModelValidationTest#executionCreateCmd_requiresExecution()	0.021
+org.example.oms.api.CommandModelValidationTest#execution_requiresIds()	0.016
+org.example.oms.api.CommandModelValidationTest#orderAcceptCmd_requiresNonBlankOrderId()	0.017
+org.example.oms.api.CommandModelValidationTest#orderCreateCmd_rejectsEmptySessionId()	0.035
+org.example.oms.api.CommandModelValidationTest#orderCreateCmd_requiresOrder()	0.018
+org.example.oms.api.CommandModelValidationTest#orderCreateCmd_requiresSessionId()	0.037
+org.example.oms.archive.ArchivePreconditionsTest#allowsWhenRequiredAndConfirmed()	0.003
+org.example.oms.archive.ArchivePreconditionsTest#analyticsCheckOffByDefault()	0.002
+org.example.oms.archive.ArchivePreconditionsTest#refusesWithoutAConfirmingCheckWhenRequired()	0.001
+org.example.oms.archive.ReplicationHeartbeatTest#aFailedBeatIsCountedAndTheNextOneTriesAgain()	0.014
+org.example.oms.archive.ReplicationHeartbeatTest#waitsUntilTheReplicaIsReady()	0.001
+org.example.oms.config.CommandListenerTest#consume_decodesTheRecordAndDispatchesIt()	0.011
+org.example.oms.config.CommandListenerTest#consume_undecodableRecordThrowsWithoutProcessing()	0.005
+org.example.oms.config.CommandListenerTest#countsAppliedRefusedFailed()	0.022
+org.example.oms.config.CommandListenerTest#duplicateIsAcknowledgedAndCountedRefused()	0.314
+org.example.oms.config.CommandListenerTest#eachLifecycleCommand_isDelegatedWithItsFieldsAndHeaderCommandId()	0.016
+org.example.oms.config.CommandListenerTest#executionCreate_isDelegatedWithItsHeader()	0.286
+org.example.oms.config.CommandListenerTest#executionLifecycleCommands_areMappedWithTheirFieldsAndHeader()	0.019
+org.example.oms.config.CommandListenerTest#expireAndClose_areDelegatedWithTheirFieldsAndHeader()	0.015
+org.example.oms.config.CommandListenerTest#mdcCarriesCommandAndCorrelationId()	0.005
+org.example.oms.config.CommandListenerTest#orderAccept_isDelegatedWithItsHeader()	0.008
+org.example.oms.config.CommandListenerTest#orderCreate_isDelegatedWithItsHeader()	0.007
+org.example.oms.config.CommandListenerTest#refusedLifecycleCommand_isAcknowledged()	0.004
+org.example.oms.config.CommandListenerTest#rejectedOrderCreate_isAcknowledgedNotThrown()	0.017
+org.example.oms.config.CommandListenerTest#replaceRequestAndReplace_areDelegatedWithTheirFieldsAndHeader()	0.016
+org.example.oms.config.CommandListenerTest#unhandledCommandType_throwsSoItReachesTheDlt()	0.005
+org.example.oms.config.KafkaConsumerConfigTest#concurrencyFailureHasUnboundedBackOff()	0.005
+org.example.oms.config.KafkaConsumerConfigTest#otherFailuresKeepTheBudget()	0.0
+org.example.oms.config.LoggingConfigTest#consoleKeepsTheCorrelationBlock()	0.02
+org.example.oms.config.LoggingConfigTest#rootLogsToTheConsoleAndOpenTelemetry()	0.007
+org.example.oms.config.QueryProfileGuardTest#[1] name = &quot;kafka.enabled&quot;, value = &quot;true&quot;	0.003
+org.example.oms.config.QueryProfileGuardTest#[2] name = &quot;spring.liquibase.enabled&quot;, value = &quot;true&quot;	0.0
+org.example.oms.config.QueryProfileGuardTest#[3] name = &quot;oms.replica.enabled&quot;, value = &quot;true&quot;	0.001
+org.example.oms.config.QueryProfileGuardTest#[4] name = &quot;oms.end-of-day.enabled&quot;, value = &quot;true&quot;	0.001
+org.example.oms.config.QueryProfileGuardTest#[5] name = &quot;spring.datasource.hikari.read-only&quot;, value = &quot;false&quot;	0.001
+org.example.oms.config.QueryProfileGuardTest#passesForTheProfilesValues()	0.002
+org.example.oms.config.QueryProfileGuardTest#refusesASessionThatIsNotReadOnly()	0.001
+org.example.oms.config.QueryProfileGuardTest#refusesDefaultsThatAreNotOverridden()	0.005
+org.example.oms.config.SchemaRegistrationConfigTest#autoRegisterIsOffUnlessTheVariableTurnsItOn()	0.015
+org.example.oms.config.SchemaRegistrationConfigTest#composeTurnsItOnForTheProducersOnly()	0.021
+org.example.oms.config.TelemetryConfigurationTest#nothingExportedByDefault()	0.025
+org.example.oms.config.TelemetryConfigurationTest#resourceAndNoCustomExporter()	0.018
+org.example.oms.health.ReplicationHealthIndicatorTest#lagGaugeReadsTheHeartbeatAge()	0.017
+org.example.oms.health.ReplicationHealthIndicatorTest#negativeLagFromClockSkewIsUp()	0.001
+org.example.oms.health.ReplicationHealthIndicatorTest#noHeartbeatIsDown()	0.001
+org.example.oms.health.ReplicationHealthIndicatorTest#noSubscriptionIsDown()	0.004
+org.example.oms.health.ReplicationHealthIndicatorTest#queryFailureIsDownWithReason()	0.002
+org.example.oms.health.ReplicationHealthIndicatorTest#staleHeartbeatAndSilentPrimaryIsDown()	0.002
+org.example.oms.health.ReplicationHealthIndicatorTest#staleHeartbeatWhileStreamingAndCaughtUpIsPrimaryIdle()	0.001
+org.example.oms.health.ReplicationHealthIndicatorTest#staleHeartbeatWithoutApplyWorkerIsDown()	0.001
+org.example.oms.health.ReplicationHealthIndicatorTest#statusFromLag()	0.002
+org.example.oms.integration.ClientCancelFanOutIntegrationTest#cancelRequestFansOutToOpenMarketOrders()	2.036
+org.example.oms.integration.ClientCancelFanOutIntegrationTest#causesAndReplay()	0.519
+org.example.oms.integration.ClientCancelFanOutIntegrationTest#closeOfLastPendingChildResolves()	0.351
+org.example.oms.integration.ClientCancelFanOutIntegrationTest#fanOutRefusedWhileChildRequestPending()	0.369
+org.example.oms.integration.ClientCancelFanOutIntegrationTest#fillDuringPendingCancelCountsAsAnswered()	0.762
+org.example.oms.integration.ClientCancelFanOutIntegrationTest#lastCancelAnswerCancelsTheClient()	0.435
+org.example.oms.integration.ClientCancelFanOutIntegrationTest#partialCancelLeavesClientLiveWithCancelRejected()	0.364
+org.example.oms.integration.ClientCancelFanOutIntegrationTest#placementWhilePendingIsRefused()	0.297
+org.example.oms.integration.ClientCancelFanOutIntegrationTest#reRequestFansOutToStillOpenOnly()	0.434
+org.example.oms.integration.ClientCancelFanOutIntegrationTest#secondRequestWhilePendingIsRefused()	0.438
+org.example.oms.integration.ClientOrderIntegrationTest#cancelRequestCancelsClientWithoutOpenChildren()	0.114
+org.example.oms.integration.ClientOrderIntegrationTest#cancelRequestWithOpenChildFansOut()	0.101
+org.example.oms.integration.ClientOrderIntegrationTest#createUnderClientOrderIsRefused()	0.044
+org.example.oms.integration.ClientOrderIntegrationTest#createsLiveClientOrderThatStaysInTheOms()	0.112
+org.example.oms.integration.ClientOrderIntegrationTest#defaultCreateIsStandaloneMarketOrder()	0.608
+org.example.oms.integration.ClientOrderIntegrationTest#marketOrderCarriesItsAvgPx()	0.858
+org.example.oms.integration.ClientOrderIntegrationTest#refusesVenueCommandsOnClientOrder()	0.095
+org.example.oms.integration.ClientReplaceIntegrationTest#allReplacedAppliesClientPrice()	0.369
+org.example.oms.integration.ClientReplaceIntegrationTest#decreaseCountsPendingIncreases()	0.307
+org.example.oms.integration.ClientReplaceIntegrationTest#filledChildsLateRefusalDoesNotDecide()	0.354
+org.example.oms.integration.ClientReplaceIntegrationTest#marketOrderRequestWhileClientPendingIsRefused()	0.255
+org.example.oms.integration.ClientReplaceIntegrationTest#oneRefusalKeepsClientPrice()	0.301
+org.example.oms.integration.ClientReplaceIntegrationTest#pendingValuesAreVisibleAndCleared()	0.525
+org.example.oms.integration.ClientReplaceIntegrationTest#priceFanOutSkipsUnpricedMarketOrders()	0.205
+org.example.oms.integration.ClientReplaceIntegrationTest#priceFansOutToOpenMarketOrders()	0.995
+org.example.oms.integration.ClientReplaceIntegrationTest#quantityAndPriceTogetherAndReplay()	0.523
+org.example.oms.integration.ClientReplaceIntegrationTest#quantityBelowPlacedOrFilledIsRefused()	0.296
+org.example.oms.integration.ClientReplaceIntegrationTest#quantityWithinPlacedAppliesAtOnce()	0.278
+org.example.oms.integration.ClientReplaceIntegrationTest#requestWhilePriceReplacePendingIsRefused()	0.29
+org.example.oms.integration.CommandDeadLetterIntegrationTest#unhandledUndecodableAndGarbageKeepTheirBytes()	1.915
+org.example.oms.integration.CommandErrorPolicyIntegrationTest#concurrencyConflictNeverDeadLettered()	7.185
+org.example.oms.integration.CommandErrorPolicyIntegrationTest#listenerFactoryUsesThePolicy(DefaultErrorHandler)	0.009
+org.example.oms.integration.CommandErrorPolicyIntegrationTest#nonRetryableFailureDeadLetteredAtOnce()	16.162
+org.example.oms.integration.CommandErrorPolicyIntegrationTest#retryableFailurePastWindowDeadLettered()	18.457
+org.example.oms.integration.CommandErrorPolicyIntegrationTest#retryableFailureRetriedThenProcessedOnce()	4.834
+org.example.oms.integration.CommandHeaderIntegrationTest#headerReachesTheEventLog()	0.373
+org.example.oms.integration.CommandIdBackfillMigrationIntegrationTest#legacyEventsAreBackfilled_andRedeliveryIsRefused()	0.061
+org.example.oms.integration.CommandListenerKafkaIntegrationTest#gtdCreateWithoutExpireTimeIsNotPersisted()	0.279
+org.example.oms.integration.CommandListenerKafkaIntegrationTest#kafkaOrderAcceptCommand_isConsumedAndTransitionsOrderToLive()	0.281
+org.example.oms.integration.CommandListenerKafkaIntegrationTest#logLinesCarryCommandAndCorrelationId(CapturedOutput)	0.299
+org.example.oms.integration.CommandLogIntegrationTest#appliedRestCommandIsLogged()	0.066
+org.example.oms.integration.CommandLogIntegrationTest#failureAfterApplyingIsLoggedFailed()	0.073
+org.example.oms.integration.CommandLogIntegrationTest#logWriteFailureLeavesTheResultUnchanged()	0.092
+org.example.oms.integration.CommandLogIntegrationTest#refusedCreateNamesNoOrder()	0.049
+org.example.oms.integration.CommandLogIntegrationTest#refusedRestCommandIsLoggedAndSurvivesRollback()	0.205
+org.example.oms.integration.CommandLogKafkaIntegrationTest#duplicateFillCommandIdOnKafkaIsAcknowledged()	3.9
+org.example.oms.integration.CommandLogKafkaIntegrationTest#everyFillEventStoresItsCommand()	0.344
+org.example.oms.integration.CommandLogKafkaIntegrationTest#fillForUnknownOrderIsDeadLetteredAndLoggedFailed()	1.582
+org.example.oms.integration.CommandLogKafkaIntegrationTest#kafkaAcceptIsLoggedWithProducer()	0.159
+org.example.oms.integration.CommandLogKafkaIntegrationTest#refusedKafkaCommandIsAcknowledgedAndLogged()	0.291
+org.example.oms.integration.CommandRetryBudgetIntegrationTest#aRetryableNonConcurrencyFailureIsDeadLetteredAfterTheBudget()	6.877
+org.example.oms.integration.DeadLetterReaderIntegrationTest#listsDeadLetterTopicsWithCounts()	0.04
+org.example.oms.integration.DeadLetterReaderIntegrationTest#readingTwiceIsIdempotentAndCommitsNothing()	1.189
+org.example.oms.integration.DeadLetterReaderIntegrationTest#readsRecordsWithFailureDetailsAndDecodedPayload()	1.114
+org.example.oms.integration.DeadLetterReaderIntegrationTest#unknownDeadLetterTopicIsNotFound()	0.026
+org.example.oms.integration.DeadLetterTopicsIntegrationTest#aSourceCreatedLaterIsProvisionedThen()	2.721
+org.example.oms.integration.DeadLetterTopicsIntegrationTest#provisionedWithSourcePartitions()	1.019
+org.example.oms.integration.DecimalPrecisionIntegrationTest#eightDecimalsSurviveEveryLayer()	1.012
+org.example.oms.integration.DecimalPrecisionIntegrationTest#kafkaOrderCreateKeepsEightDecimals()	0.241
+org.example.oms.integration.DecimalPrecisionMigrationIntegrationTest#existingValuesSurviveUnchanged()	1.307
+org.example.oms.integration.DecimalPrecisionMigrationIntegrationTest#integerDigitsBeyondPrecision_failsTheMigrationNamingTheColumn()	0.634
+org.example.oms.integration.DecimalPrecisionMigrationIntegrationTest#valueBeyondPrecision_failsTheMigrationNamingTheColumn()	0.683
+org.example.oms.integration.DuplicateCommandIntegrationTest#acceptAppliesOnceAndRefusesRepeatAndNonUnack()	0.124
+org.example.oms.integration.DuplicateCommandIntegrationTest#commandIdConstraintRaceIsTheSame409()	0.121
+org.example.oms.integration.DuplicateCommandIntegrationTest#duplicateFillCommandIdOverRestIs409()	0.269
+org.example.oms.integration.DuplicateCommandIntegrationTest#repeatedLifecycleCommandIs409()	0.088
+org.example.oms.integration.EndOfDayIntegrationTest#endOfDayClosesOrdersFinishedBeforeTheCutoff()	1.0
+org.example.oms.integration.EndOfDayIntegrationTest#endOfDayClosesOrdersThePollExpiredAfterCutoff()	0.132
+org.example.oms.integration.EndOfDayIntegrationTest#endOfDayExpiresDayOrders()	0.271
+org.example.oms.integration.EndOfDayIntegrationTest#expiryPollExpiresEveryTimeInForceOnceDue()	0.465
+org.example.oms.integration.EndOfDayIntegrationTest#scheduledCommandsAreLoggedAsScheduler()	0.2
+org.example.oms.integration.EndOfDayIntegrationTest#stepsAreIdempotent()	0.184
+org.example.oms.integration.EventLogReconcilerIntegrationTest#findsAnInconsistencyAndAGapThenClears()	0.712
+org.example.oms.integration.EventLogReconcilerIntegrationTest#samplesAtMostTheConfiguredOrders()	1.254
+org.example.oms.integration.EventMetadataIntegrationTest#aCreateListsEveryFieldItSet()	0.289
+org.example.oms.integration.EventMetadataIntegrationTest#aFillRecordsExactlyTheChangedFields()	0.201
+org.example.oms.integration.EventMetadataIntegrationTest#kafkaCommandCarriesHeaderMetadata()	0.311
+org.example.oms.integration.EventMetadataIntegrationTest#restAndSchedulerCommandsCarryTheirOrigin()	0.416
+org.example.oms.integration.EventMetadataIntegrationTest#theEndpointReturnsChangesWithExactDecimals()	0.235
+org.example.oms.integration.EventMetadataIntegrationTest#theEventsEndpointReturnsMetadataAndChanges()	0.336
+org.example.oms.integration.EventSourcingIntegrationTest#acceptAndFill_appendSequencedEventsAndStageOutboxMessages()	0.097
+org.example.oms.integration.EventSourcingIntegrationTest#claimPending_returnsMessagesInIdOrderAndRespectsTheLimit()	0.059
+org.example.oms.integration.EventSourcingIntegrationTest#claimPending_skipsMessagesWaitingOutTheirBackOff()	0.069
+org.example.oms.integration.EventSourcingIntegrationTest#claimPending_skipsParkedMessages()	0.051
+org.example.oms.integration.EventSourcingIntegrationTest#duplicateExecution_isRejectedAndChangesNothing()	0.141
+org.example.oms.integration.EventSourcingIntegrationTest#failedPipeline_leavesNoPartialWrites()	0.048
+org.example.oms.integration.EventSourcingIntegrationTest#fillWithRepeatedCommandId_isRefusedAsDuplicate()	0.079
+org.example.oms.integration.EventSourcingIntegrationTest#fill_stagesOrderExecutionAsGenericPayload()	0.059
+org.example.oms.integration.EventSourcingIntegrationTest#orderVersionAdvancesOnEveryUpdate()	0.078
+org.example.oms.integration.EventSourcingIntegrationTest#replay_reconstructsTheOrderAtEachVersion()	0.066
+org.example.oms.integration.EventSourcingIntegrationTest#stagedMessages_carryTheFillAndTheResultingPosition()	0.079
+org.example.oms.integration.ExchangeWorkflowIntegrationTest#ackOnly_orderLiveWithFullLeaves()	0.198
+org.example.oms.integration.ExchangeWorkflowIntegrationTest#ackThenCancel_orderCxlWithZeroLeaves()	0.213
+org.example.oms.integration.ExchangeWorkflowIntegrationTest#ackThenSingleFill_ordersFilledWithNewAckFillEvents()	0.197
+org.example.oms.integration.ExchangeWorkflowIntegrationTest#ackThenThreeFills_eventsPartialPartialFill()	0.241
+org.example.oms.integration.ExchangeWorkflowIntegrationTest#cancelRequestThenCancelReject_orderStaysLiveWithCancelStateRej()	0.212
+org.example.oms.integration.ExchangeWorkflowIntegrationTest#cancelRequestViaRest_thenCancelConfirm_orderCxl()	0.928
+org.example.oms.integration.ExchangeWorkflowIntegrationTest#duplicateCommandId_overKafka_isAcknowledgedNotDeadLettered()	2.567
+org.example.oms.integration.ExchangeWorkflowIntegrationTest#duplicateLifecycleCommands_onKafka_haveNoSecondEffect()	0.355
+org.example.oms.integration.ExchangeWorkflowIntegrationTest#fills_areKeyedByOrderIdOnBothTopics()	0.782
+org.example.oms.integration.ExchangeWorkflowIntegrationTest#publishedOrdersCarryTraceparent()	0.1
+org.example.oms.integration.ExchangeWorkflowIntegrationTest#queryApi_reportsTheLatestEventVersion()	0.344
+org.example.oms.integration.ExchangeWorkflowIntegrationTest#reject_orderRejWithReasonAndNoExecutions()	0.578
+org.example.oms.integration.ExchangeWorkflowIntegrationTest#reject_reasonReachesOrdersTopicAndQueryApi()	0.682
+org.example.oms.integration.ExchangeWorkflowIntegrationTest#replayedCancelRequestAndReject_afterProcessing_haveNoSecondEffect()	0.386
+org.example.oms.integration.ExchangeWorkflowIntegrationTest#restFill_recordsItsCommandInTheEventLog()	0.223
+org.example.oms.integration.ExecutionBlotterIntegrationTest#avgPxReachesProjectionAndMessages()	0.807
+org.example.oms.integration.ExecutionBlotterIntegrationTest#duplicateFillDoesNotChangeAvgPx()	0.304
+org.example.oms.integration.ExecutionBlotterIntegrationTest#executionReportFieldsAreFilled()	0.244
+org.example.oms.integration.ExecutionBlotterIntegrationTest#metamodelEndpointServesExecIdPrimaryKey()	0.025
+org.example.oms.integration.ExecutionBlotterIntegrationTest#restExecutionsCarryExecIdAndAvgPx()	0.236
+org.example.oms.integration.ExecutionBustIntegrationTest#bustOfPartialFillRecomputesTheOrder()	1.781
+org.example.oms.integration.ExecutionBustIntegrationTest#bustOnACancelledOrderKeepsItCancelled()	0.11
+org.example.oms.integration.ExecutionBustIntegrationTest#bustReopensAFilledOrder()	0.094
+org.example.oms.integration.ExecutionBustIntegrationTest#redeliveredCommandIsADuplicate()	0.164
+org.example.oms.integration.ExecutionBustIntegrationTest#refusalsChangeNothing()	0.243
+org.example.oms.integration.ExecutionBustIntegrationTest#replayAndExecutionsAt()	0.135
+org.example.oms.integration.ExecutionBustIntegrationTest#whackActsAsABust()	0.699
+org.example.oms.integration.ExecutionCorrectionIntegrationTest#correctionDownReopensAFilledOrder()	0.101
+org.example.oms.integration.ExecutionCorrectionIntegrationTest#correctionReplacesTheExecution()	1.305
+org.example.oms.integration.ExecutionCorrectionIntegrationTest#correctionToFullFillsTheOrder()	0.1
+org.example.oms.integration.ExecutionCorrectionIntegrationTest#unsoundCorrectionsAreRefused()	0.264
+org.example.oms.integration.ExecutionInstrumentIntegrationTest#fillOnAnotherSecurityIdIsRefused()	0.188
+org.example.oms.integration.ExecutionInstrumentIntegrationTest#fillOnAnotherSymbolIsRefused()	0.182
+org.example.oms.integration.ExecutionInstrumentIntegrationTest#fillWithFullInstrumentIsStoredAndPublished()	0.74
+org.example.oms.integration.ExecutionInstrumentIntegrationTest#fillWithSecurityIdOnlyIsApplied()	0.18
+org.example.oms.integration.ExecutionInstrumentIntegrationTest#fillWithoutInstrumentIsRefused()	0.185
+org.example.oms.integration.ExecutionInstrumentMigrationIntegrationTest#legacyFillsGetTheirOrdersInstrument()	0.006
+org.example.oms.integration.ExecutionLifecycleConcurrencyIntegrationTest#bustAndFillAtOnce()	0.809
+org.example.oms.integration.ExecutionLifecycleIntegrationTest#bustOfBustedOrUnknownExecutionIsRefusedAndWritesNothing()	0.067
+org.example.oms.integration.ExecutionLifecycleIntegrationTest#bustRecordsEventStatusAndStagesReversal()	0.087
+org.example.oms.integration.ExecutionLifecycleIntegrationTest#bustedFillIsExcludedFromAvgPx()	0.126
+org.example.oms.integration.ExecutionLifecycleIntegrationTest#concurrentLifecycleEventsFromSameVersionOneWins()	0.108
+org.example.oms.integration.ExecutionLifecycleIntegrationTest#correctionMarksCorrectedAndStagesG()	0.176
+org.example.oms.integration.ExecutionLifecycleIntegrationTest#executionsAtReturnsExecutionsInForce()	0.08
+org.example.oms.integration.ExecutionLifecycleIntegrationTest#fillRecordsExecIdStatusVersionAndRoot()	0.062
+org.example.oms.integration.ExecutionLifecycleIntegrationTest#storedFillCommandMatchesTheBackfillPath()	0.085
+org.example.oms.integration.ExecutionLifecycleIntegrationTest#whackMarksBustedAndStagesH()	0.065
+org.example.oms.integration.ExecutionLifecycleKafkaIntegrationTest#bustWhackAndCorrectionApplyOverKafka()	0.342
+org.example.oms.integration.ExecutionLifecycleKafkaIntegrationTest#redeliveredOnKafkaIsAcknowledged()	2.808
+org.example.oms.integration.ExecutionLifecycleKafkaIntegrationTest#refusedOnKafkaIsAcknowledgedAndLogged()	2.917
+org.example.oms.integration.ExecutionLifecycleMigrationIntegrationTest#legacyFillsAreBackfilled()	0.02
+org.example.oms.integration.ExecutionSearchIntegrationTest#entryCarriesExecutionFieldsOnly()	0.211
+org.example.oms.integration.ExecutionSearchIntegrationTest#filtersByOrderId()	0.436
+org.example.oms.integration.ExecutionSearchIntegrationTest#filtersBySymbolLikeQuantityTimeAndStatus()	0.434
+org.example.oms.integration.ExecutionSearchIntegrationTest#pagesNewestFirstAndSorts()	0.434
+org.example.oms.integration.ExecutionSearchIntegrationTest#rejectsOversizedPageAndUnknownSort()	0.221
+org.example.oms.integration.ExecutionSearchIntegrationTest#retiredEndpointIsGone()	0.018
+org.example.oms.integration.ExecutionTreeRippleIntegrationTest#bustOfAFilledMarketOrderReopensItAndTheClient()	0.217
+org.example.oms.integration.ExecutionTreeRippleIntegrationTest#bustOnACancelledMarketOrderReturnsPlacedQuantity()	0.253
+org.example.oms.integration.ExecutionTreeRippleIntegrationTest#bustReopeningUnderPendingCancelResolvesAsRefused()	0.308
+org.example.oms.integration.ExecutionTreeRippleIntegrationTest#bustReopensAFilledClient()	0.14
+org.example.oms.integration.ExecutionTreeRippleIntegrationTest#correctionRipplesCumQtyAndAvgPx()	0.213
+org.example.oms.integration.ExecutionTreeRippleIntegrationTest#correctionThatWouldOverplaceTheClientIsRefused()	0.162
+org.example.oms.integration.ExecutionTreeRippleIntegrationTest#replayEqualsRows()	0.267
+org.example.oms.integration.ExecutionViewQueryIntegrationTest#fillWithoutTransactTime_sortsByProjectionTime()	0.226
+org.example.oms.integration.ExecutionViewQueryIntegrationTest#filtersByOrderRootAccountAndTime()	0.479
+org.example.oms.integration.ExecutionViewQueryIntegrationTest#limitOutOfBounds_is400()	0.01
+org.example.oms.integration.ExecutionViewQueryIntegrationTest#noMatchReturnsEmptyArray()	0.021
+org.example.oms.integration.ExecutionViewQueryIntegrationTest#orderNewestReturnsNewestFirst()	0.396
+org.example.oms.integration.ExecutionViewQueryIntegrationTest#orderNewestUsesProjectionTimeAndBreaksTiesByStorageOrder()	0.461
+org.example.oms.integration.ExecutionViewQueryIntegrationTest#orderOldestIsTheDefault()	0.243
+org.example.oms.integration.ExecutionViewQueryIntegrationTest#unknownOrderIs400()	0.008
+org.example.oms.integration.ExpectedVersionIntegrationTest#aDuplicateIsReportedAsADuplicate()	0.233
+org.example.oms.integration.ExpectedVersionIntegrationTest#createExpectsNoVersion()	0.126
+org.example.oms.integration.ExpectedVersionIntegrationTest#matchingVersionApplies()	0.239
+org.example.oms.integration.ExpectedVersionIntegrationTest#noExpectedVersionAppliesAsBefore()	0.303
+org.example.oms.integration.ExpectedVersionIntegrationTest#staleVersionIsRefusedOverKafka()	3.623
+org.example.oms.integration.ExpectedVersionIntegrationTest#staleVersionIsRefusedOverRest()	0.249
+org.example.oms.integration.ExpireTimeBackfillIntegrationTest#backfillIsIdempotent()	0.049
+org.example.oms.integration.ExpireTimeBackfillIntegrationTest#backfillsNullExpireTimeByRule()	0.124
+org.example.oms.integration.FillWriteSetIntegrationTest#oneFillWritesLess()	0.147
+org.example.oms.integration.GrafanaDashboardsTest#dashboardsAreProvisionedFromTheRepository()	0.01
+org.example.oms.integration.GrafanaDashboardsTest#everyOmsMetricInTheDashboardsExists()	0.208
+org.example.oms.integration.KafkaTopicProvisionerIntegrationTest#createsMissingTopicsAndSetsListenerConcurrency()	1.049
+org.example.oms.integration.KafkaTopicProvisionerIntegrationTest#instancesStartingTogetherAllProvisionWithoutError()	1.961
+org.example.oms.integration.KafkaTopicProvisionerIntegrationTest#leavesASmallerExistingTopicAloneAndWarns()	0.207
+org.example.oms.integration.LiquibaseMigrationIntegrationTest#commandLogTableIsApplied()	0.036
+org.example.oms.integration.LiquibaseMigrationIntegrationTest#liquibaseAppliesBaselineSchema()	0.023
+org.example.oms.integration.LiquibaseMigrationIntegrationTest#orderStateColumnsArePersistedAsText()	0.009
+org.example.oms.integration.LiquibaseMigrationIntegrationTest#orderVersionColumnIsNotNull()	0.007
+org.example.oms.integration.LiquibaseMigrationIntegrationTest#ordersHasNoTifTimestampColumn()	0.009
+org.example.oms.integration.LiquibaseMigrationIntegrationTest#ordersHavePendingReplaceColumns()	0.023
+org.example.oms.integration.LiquibaseMigrationIntegrationTest#outboxHasTopicAggregateIndex()	0.006
+org.example.oms.integration.LiquibaseMigrationIntegrationTest#priceAndQuantityColumnsAreNumeric18By8()	0.062
+org.example.oms.integration.LiquibaseMigrationIntegrationTest#projectionSchemaIsApplied()	0.024
+org.example.oms.integration.LiquibaseMigrationIntegrationTest#replicationHeartbeatTableIsCreatedEmpty()	0.016
+org.example.oms.integration.MarketOrderReplaceIntegrationTest#belowFilledIsRefused()	0.099
+org.example.oms.integration.MarketOrderReplaceIntegrationTest#confirmBelowFilledIsRefused()	0.115
+org.example.oms.integration.MarketOrderReplaceIntegrationTest#increaseBeyondClientUnplacedIsRefused()	0.123
+org.example.oms.integration.MarketOrderReplaceIntegrationTest#pendingIncreaseIsReservedAgainstPlacement()	0.177
+org.example.oms.integration.MarketOrderReplaceIntegrationTest#placedMarketOrderReplaceRipplesPlaceQty()	0.122
+org.example.oms.integration.MarketOrderReplaceIntegrationTest#priceOnUnpricedTypeIsRefused()	0.058
+org.example.oms.integration.MarketOrderReplaceIntegrationTest#replaceDownToFilledFillsTheOrder()	0.097
+org.example.oms.integration.MarketOrderReplaceIntegrationTest#replaceRequestAndConfirm()	0.708
+org.example.oms.integration.MarketOrderReplaceIntegrationTest#venueRefusalKeepsTheOrdersValues()	0.091
+org.example.oms.integration.OrderCommandQueryIntegrationTest#apiDocsDeclareTheOperation()	1.96
+org.example.oms.integration.OrderCommandQueryIntegrationTest#entriesHaveOnlyContractedPropertiesInReceivedOrder()	0.146
+org.example.oms.integration.OrderCommandQueryIntegrationTest#unknownOrderReturnsEmptyArray()	0.007
+org.example.oms.integration.OrderEventQueryIntegrationTest#apiDocsDeclareEventLogOperation()	1.389
+org.example.oms.integration.OrderEventQueryIntegrationTest#carriesTheStoredCommandId()	0.045
+org.example.oms.integration.OrderEventQueryIntegrationTest#everyEventNamesItsTree()	0.032
+org.example.oms.integration.OrderEventQueryIntegrationTest#execIdFilterReturnsOnlyThatExecutionsEvents()	0.133
+org.example.oms.integration.OrderEventQueryIntegrationTest#oldPathIsGone()	0.027
+org.example.oms.integration.OrderEventQueryIntegrationTest#responseHasOnlyContractedProperties()	0.086
+org.example.oms.integration.OrderEventQueryIntegrationTest#returnsEventLogInVersionOrder()	0.032
+org.example.oms.integration.OrderEventQueryIntegrationTest#unknownExecIdReturnsEmptyArray()	0.046
+org.example.oms.integration.OrderEventQueryIntegrationTest#unknownOrderReturnsEmptyArray()	0.009
+org.example.oms.integration.OrderExecutionProjectionRenameMigrationTest#renameKeepsRowsAndRenamesEveryObject()	3.871
+org.example.oms.integration.OrderExecutionProjectionRenameMigrationTest#rollbackRestoresTheOriginalNames()	4.384
+org.example.oms.integration.OrderExecutionPublicationIntegrationTest#childOrder_isKeyedByRootOnAllThreeTopics()	0.482
+org.example.oms.integration.OrderExecutionPublicationIntegrationTest#executionRecords_carryRootOrderIdAndOrderVersion()	0.879
+org.example.oms.integration.OrderExecutionPublicationIntegrationTest#fillsOverRestAndKafka_publishOneOrderExecutionEach()	0.965
+org.example.oms.integration.OrderExecutionPublicationIntegrationTest#refusedFills_publishNothing()	0.836
+org.example.oms.integration.OrderExecutionPublicationIntegrationTest#relayRedelivery_carriesTheSameDedupKey()	1.424
+org.example.oms.integration.OrderExecutionPublicationIntegrationTest#rootAndChildFills_arriveOnOnePartitionInCommitOrder()	0.977
+org.example.oms.integration.OrderExpireTimeIntegrationTest#dayOrderCarriesTodaysCutoffInDbQueryAndMessage()	0.622
+org.example.oms.integration.OrderExpireTimeIntegrationTest#gtcOrderCarriesMaxLifetime()	0.018
+org.example.oms.integration.OrderExpireTimeIntegrationTest#gtdKeepsClientExpireTimeAndDayIgnoresIt()	0.03
+org.example.oms.integration.OrderExpireTimeIntegrationTest#gtdWithoutOrPastExpireTimeIsRejectedOverRest()	0.039
+org.example.oms.integration.OrderExpireTimeIntegrationTest#queryApiOrderHasNoTifTimestamp()	0.017
+org.example.oms.integration.OrderExpireTimeIntegrationTest#sessionBoundOrderExpiresAtTheCutoff()	0.019
+org.example.oms.integration.OrderExpiryCloseIntegrationTest#closeLiveAndFinishedOrders()	1.234
+org.example.oms.integration.OrderExpiryCloseIntegrationTest#expireOverRestAndKafka()	0.607
+org.example.oms.integration.OrderFlowMetricsIntegrationTest#endOfDaySeriesExistAtStartup()	0.003
+org.example.oms.integration.OrderFlowMetricsIntegrationTest#eventsAreCountedOncePerAppendedEvent()	0.218
+org.example.oms.integration.OrderFlowMetricsIntegrationTest#fillQuantityIsRecordedPerSide()	0.194
+org.example.oms.integration.OrderFlowMetricsIntegrationTest#ordersByStateMatchesTheOrdersTable()	0.633
+org.example.oms.integration.OrderFlowMetricsIntegrationTest#refusedCommandsAreNotCounted()	0.347
+org.example.oms.integration.OrderIdFormatIntegrationTest#createAssignsUlidOrderId()	0.082
+org.example.oms.integration.OrderIdFormatIntegrationTest#laterOrderSortsAfterEarlier()	0.035
+org.example.oms.integration.OrderIdFormatIntegrationTest#legacyOrderIdKeepsWorking()	0.083
+org.example.oms.integration.OrderIdFormatIntegrationTest#placedMarketOrderGetsUlidId()	0.038
+org.example.oms.integration.OrderIdFormatIntegrationTest#suppliedOrderIdIsKept()	0.018
+org.example.oms.integration.OrderLifecycleIntegrationTest#concurrentDuplicates_exactlyOneApplied()	0.053
+org.example.oms.integration.OrderLifecycleIntegrationTest#duplicateCommandId_isRefusedOverRestAndLeavesOrderUnchanged()	0.088
+org.example.oms.integration.OrderLifecycleIntegrationTest#executionRequiresLive_thenSucceedsAfterOrderAccept()	0.06
+org.example.oms.integration.OrderLifecycleIntegrationTest#lifecycleEvent_storesCommandId_andCommandWithoutIdIsStillApplied()	0.078
+org.example.oms.integration.OrderLifecycleIntegrationTest#orderCreateWithoutSessionId_isRejectedAndPersistsNothing()	0.063
+org.example.oms.integration.OrderPlaceIntegrationTest#appliesOverridesFromTheCommand()	0.06
+org.example.oms.integration.OrderPlaceIntegrationTest#childClOrdIdSkipsTakenIds()	0.077
+org.example.oms.integration.OrderPlaceIntegrationTest#duplicatePlacementCreatesOneChild()	0.119
+org.example.oms.integration.OrderPlaceIntegrationTest#marketOrderExpireTimeFollowsItsTimeInForce()	0.115
+org.example.oms.integration.OrderPlaceIntegrationTest#placesMarketOrderAndRaisesPlaceQty()	0.263
+org.example.oms.integration.OrderPlaceIntegrationTest#refusesNonPositiveQuantity()	0.201
+org.example.oms.integration.OrderPlaceIntegrationTest#refusesOverPlacement()	0.249
+org.example.oms.integration.OrderPlaceIntegrationTest#refusesUnknownMarketAndFinishedTargets()	0.199
+org.example.oms.integration.OrderRepositoryTreeIntegrationTest#rootAndParentFinders_returnLists()	0.03
+org.example.oms.integration.OrderSpecificationsIntegrationTest#dynamic_withInvalidNumericValue_ignoresFilterGracefully()	0.018
+org.example.oms.integration.OrderSpecificationsIntegrationTest#dynamic_withLikeFilter_filtersBySymbol()	0.014
+org.example.oms.integration.OrderTreeConcurrencyIntegrationTest#concurrentChildFillsSumOnClient()	0.439
+org.example.oms.integration.OrderTreeConcurrencyIntegrationTest#concurrentPlacementsCannotOverPlace()	0.384
+org.example.oms.integration.OrderTreeMigrationIntegrationTest#backfillsAvgPxFromAppliedFills()	0.005
+org.example.oms.integration.OrderTreeMigrationIntegrationTest#backfillsLegAndRoot()	0.004
+org.example.oms.integration.OrderTreeMigrationIntegrationTest#eventLogGainsTreeColumnsNullOnOldRows()	0.022
+org.example.oms.integration.OrderTreeQueryIntegrationTest#apiDocsListNewOperations()	0.786
+org.example.oms.integration.OrderTreeQueryIntegrationTest#getOrderReturnsOrderWithEventVersion()	0.021
+org.example.oms.integration.OrderTreeQueryIntegrationTest#getOrderUnknownIs404Problem()	0.017
+org.example.oms.integration.OrderTreeQueryIntegrationTest#hiddenOrderEndpointsAreGone()	0.032
+org.example.oms.integration.OrderTreeQueryIntegrationTest#treeOfLeafIsItself()	0.036
+org.example.oms.integration.OrderTreeQueryIntegrationTest#treeReturnsRootAndAllDescendants()	0.021
+org.example.oms.integration.OrderTreeQueryIntegrationTest#treeUnknownIs404()	0.017
+org.example.oms.integration.OrderTreeRippleIntegrationTest#cancelAfterRequestReturnsOpenQuantity()	0.123
+org.example.oms.integration.OrderTreeRippleIntegrationTest#cancelReturnsOpenQuantity()	0.103
+org.example.oms.integration.OrderTreeRippleIntegrationTest#endOfDayExpiresTheTreeAndKeepsTheClientFinished()	6.444
+org.example.oms.integration.OrderTreeRippleIntegrationTest#expiryReturnsOpenQuantity()	0.082
+org.example.oms.integration.OrderTreeRippleIntegrationTest#fillsRippleToClientWithWeightedAvgPx()	2.3
+org.example.oms.integration.OrderTreeRippleIntegrationTest#treeHistoryIsOneQueryWithCauses()	0.213
+org.example.oms.integration.OrderTreeRippleIntegrationTest#venueRejectReturnsPlacedQuantity()	0.121
+org.example.oms.integration.OrderVersionIntegrationTest#concurrentFillsThroughThePipelineOneWaitsThenApplies()	1.247
+org.example.oms.integration.OrderVersionIntegrationTest#concurrentWritersAppliedOnceThenRetried()	0.184
+org.example.oms.integration.OrderVersionIntegrationTest#fillConflictingWithAConcurrentWriterIsRethrownNotRefused()	0.199
+org.example.oms.integration.OrderVersionIntegrationTest#kafkaFillRetriedAfterAConflict()	6.475
+org.example.oms.integration.OrderVersionIntegrationTest#queryApiReportsTxNrEqualToEventVersion()	0.185
+org.example.oms.integration.OrderVersionIntegrationTest#txNrIsTheLatestEventVersionAfterEveryCommand()	0.537
+org.example.oms.integration.OrderVersionTwoInstanceIntegrationTest#concurrentFillsThroughThePipelineOneWaitsThenApplies()	1.19
+org.example.oms.integration.OrderVersionTwoInstanceIntegrationTest#concurrentWritersAppliedOnceThenRetried()	0.173
+org.example.oms.integration.OrderVersionTwoInstanceIntegrationTest#fillConflictingWithAConcurrentWriterIsRethrownNotRefused()	2.839
+org.example.oms.integration.OrderVersionTwoInstanceIntegrationTest#kafkaFillRetriedAfterAConflict()	6.48
+org.example.oms.integration.OrderVersionTwoInstanceIntegrationTest#queryApiReportsTxNrEqualToEventVersion()	0.174
+org.example.oms.integration.OrderVersionTwoInstanceIntegrationTest#txNrIsTheLatestEventVersionAfterEveryCommand()	0.519
+org.example.oms.integration.OtlpExportIntegrationTest#kafkaCommandContinuesTheProducersTrace()	0.363
+org.example.oms.integration.OtlpExportIntegrationTest#logRecordsCarryTraceAndMdc()	0.156
+org.example.oms.integration.OtlpExportIntegrationTest#tracesMetricsAndLogsReachTheEndpoint()	1.025
+org.example.oms.integration.OutboxClaimIntegrationTest#aSecondClaimWaitsForTheFirstInsteadOfSkippingItsRows()	1.033
+org.example.oms.integration.OutboxClaimIntegrationTest#rowsOfAnOrderAreClaimedInVersionOrder()	0.038
+org.example.oms.integration.OutboxDeadLetterIntegrationTest#deadLetterRefusedLeavesRowStuck()	0.261
+org.example.oms.integration.OutboxDeadLetterIntegrationTest#nonRetryableSendDeadLetteredAndAggregateHeld()	4.063
+org.example.oms.integration.OutboxDeadLetterIntegrationTest#retryableFailurePastWindowDeadLettered()	4.251
+org.example.oms.integration.OutboxDeadLetterIntegrationTest#retryableFailureThenSuccessDeliveredOnce()	6.21
+org.example.oms.integration.OutboxDeadLetterIntegrationTest#transientOutageNeverDeadLettered()	10.407
+org.example.oms.integration.OutboxDeadLetterMigrationIntegrationTest#stuckRowsStayStuck()	0.004
+org.example.oms.integration.OutboxHoldIntegrationTest#oldestAgeGaugeReportsTheHeldRow()	1.669
+org.example.oms.integration.OutboxHoldIntegrationTest#rowsBehindAStuckRowAreHeld()	12.512
+org.example.oms.integration.OutboxHoldTwoInstanceIntegrationTest#oldestAgeGaugeReportsTheHeldRow()	1.436
+org.example.oms.integration.OutboxHoldTwoInstanceIntegrationTest#rowsBehindAStuckRowAreHeld()	14.803
+org.example.oms.integration.OutboxInspectorIntegrationTest#derivesStuckHeldAndPendingLikeTheRelay()	0.009
+org.example.oms.integration.OutboxInspectorIntegrationTest#detailDecodesAPayloadAndShowsAPointer()	0.013
+org.example.oms.integration.OutboxInspectorIntegrationTest#filtersByStateOldestFirstAndPages()	0.031
+org.example.oms.integration.OutboxInspectorIntegrationTest#summaryCountsStatesAndMatchesTheGauges()	0.034
+org.example.oms.integration.OutboxInspectorIntegrationTest#summaryOfAnEmptyOutbox()	0.011
+org.example.oms.integration.OutboxInspectorIntegrationTest#unknownIdIsEmpty()	0.007
+org.example.oms.integration.OutboxNudgeIntegrationTest#backlogLargerThanABatchDrainsInOneGo()	0.872
+org.example.oms.integration.OutboxNudgeIntegrationTest#commitIsPublishedWithoutWaitingForThePoll()	0.883
+org.example.oms.integration.OutboxNudgeIntegrationTest#runsInItsOwnDatabaseAndTopic()	0.003
+org.example.oms.integration.PartitionMaintenanceIntegrationTest#aBlockedDropGivesUpAndTheNextRunDropsIt()	5.279
+org.example.oms.integration.PartitionMaintenanceIntegrationTest#createsPartitionsTwoMonthsAhead()	0.31
+org.example.oms.integration.PartitionMaintenanceIntegrationTest#dropsAnEmptiedPastPartitionAndKeepsOneWithARetainedRow()	0.275
+org.example.oms.integration.PartitionMaintenanceIntegrationTest#eventAtAMonthBoundaryLandsInTheNewMonth()	0.362
+org.example.oms.integration.PartitionMaintenanceIntegrationTest#keepsPastPartitionsInsideTheRetentionPeriod()	0.308
+org.example.oms.integration.PartitionMigrationIntegrationTest#migratesExistingEventsIntoMonthlyPartitionsUnchanged()	0.024
+org.example.oms.integration.PartitionUniquenessIntegrationTest#aNewVersionAndCommandAreAppendedAndKeyed()	0.027
+org.example.oms.integration.PartitionUniquenessIntegrationTest#deletedEventsFreeTheirKeys()	0.026
+org.example.oms.integration.PartitionUniquenessIntegrationTest#sameCommandIdInAnotherMonthIsADuplicateCommand()	0.012
+org.example.oms.integration.PartitionUniquenessIntegrationTest#sameVersionInAnotherMonthIsAVersionConflict()	0.019
+org.example.oms.integration.PipelineTracingIntegrationTest#failedTaskMarksSpansAsError()	0.215
+org.example.oms.integration.PipelineTracingIntegrationTest#httpOrderCreateTracesProcessorPipelineAndTasks()	0.286
+org.example.oms.integration.PipelineTracingIntegrationTest#kafkaExecutionTracesUnderConsumerSpan()	0.467
+org.example.oms.integration.PipelineTracingIntegrationTest#noIdLikeMetricTags()	0.034
+org.example.oms.integration.PipelineTracingIntegrationTest#outboxPublishSpanCarriesCorrelationId()	0.119
+org.example.oms.integration.PipelineTracingIntegrationTest#processorAndPipelineTimersRegistered()	0.027
+org.example.oms.integration.PointerOutboxIntegrationTest#aFillStagesPointerRowsAndOneSnapshot()	0.196
+org.example.oms.integration.PointerOutboxIntegrationTest#aPointerWithNoTargetFailsAndHoldsItsAggregate()	6.837
+org.example.oms.integration.PointerOutboxIntegrationTest#legacyPayloadRowsStillPublish()	1.401
+org.example.oms.integration.PointerOutboxIntegrationTest#pointerRowsPublishTheSameRecordsAsPayloadRows()	0.184
+org.example.oms.integration.PooledSequenceIntegrationTest#sixtyRowsCostAtMostTwoSequenceCalls()	0.226
+org.example.oms.integration.ProjectionIntegrationTest#everyProjectionTableIsItsNameWithProjectionSuffix()	0.01
+org.example.oms.integration.ProjectionIntegrationTest#failingProjection_rollsBackTheFill()	0.212
+org.example.oms.integration.ProjectionIntegrationTest#fill_writesOneViewRowMatchingItsOrderExecution()	0.86
+org.example.oms.integration.ProjectionIntegrationTest#refusedFills_writeNoViewRow()	0.307
+org.example.oms.integration.ProjectionRebuildIntegrationTest#fillEventWithoutExecId_failsNamingOrderAndVersion()	0.98
+org.example.oms.integration.ProjectionRebuildIntegrationTest#oldProjectionName_is404()	0.003
+org.example.oms.integration.ProjectionRebuildIntegrationTest#rebuildIncludesBustsAndCorrections()	1.082
+org.example.oms.integration.ProjectionRebuildIntegrationTest#rebuild_keepsRowIdsAndRemovesRowsNoFillReproduces()	0.93
+org.example.oms.integration.ProjectionRebuildIntegrationTest#rebuild_reproducesTheViewWithoutPublishing()	3.318
+org.example.oms.integration.ProjectionRebuildIntegrationTest#unknownAction_is400()	0.005
+org.example.oms.integration.ProjectionRebuildIntegrationTest#unknownProjection_is404()	0.004
+org.example.oms.integration.ProjectionRebuildIntegrationTest#unmatchedFillEvent_failsAndLeavesTheViewUnchanged()	0.947
+org.example.oms.integration.ProjectionSchemaEvolutionIntegrationTest#aRowStagedWithAnOlderSchemaStillPublishes()	0.894
+org.example.oms.integration.ProjectionSchemaEvolutionIntegrationTest#aStagedProjectionRowRecordsItsWriterSchemaId()	0.271
+org.example.oms.integration.PublishedEventSequenceIntegrationTest#bustPublishesTheNextVersion()	2.184
+org.example.oms.integration.PublishedEventSequenceIntegrationTest#concurrentFillsPublishEachVersionOnce()	3.453
+org.example.oms.integration.PublishedEventSequenceIntegrationTest#executionRecordsCarryTheOrderMessagesEventId()	2.714
+org.example.oms.integration.PublishedEventSequenceIntegrationTest#getOrderReportsTxNrEqualToEventVersion()	0.076
+org.example.oms.integration.PublishedEventSequenceIntegrationTest#lifecyclePublishesEventIdsOneToFourInOrder()	2.155
+org.example.oms.integration.PublishedEventSequenceIntegrationTest#refusedCommandsConsumeNoVersion()	2.157
+org.example.oms.integration.QueryProfileIntegrationTest#commandAndAdminEndpointsAre404()	0.026
+org.example.oms.integration.QueryProfileIntegrationTest#defaultProfileHasNoReplicationComponent()	0.006
+org.example.oms.integration.QueryProfileIntegrationTest#queryApiMatchesDefaultProfile()	0.562
+org.example.oms.integration.QueryProfileIntegrationTest#startsWithoutWriteSide()	3.029
+org.example.oms.integration.QueryProfileIntegrationTest#writesAreRejectedAsReadOnly()	1.733
+org.example.oms.integration.QuerySearchVersionIntegrationTest#search_readsTheVersionFromTheOrderWithoutQueryingTheEventLog()	0.031
+org.example.oms.integration.QueryServiceReplicaIntegrationTest#archivedOrderStaysReadableOnQueryService()	3.712
+org.example.oms.integration.QueryServiceReplicaIntegrationTest#healthReportsLagAndGoesDownWhenReplicationStops()	2.244
+org.example.oms.integration.ReplicaIntegrationTest#heartbeatTableIsPublishedAndReplicated()	1.868
+org.example.oms.integration.ReplicaIntegrationTest#maintenanceDropsAnEmptiedPartitionAndTheReplicaKeepsItsRows()	0.591
+org.example.oms.integration.ReplicaIntegrationTest#replicaKeepsRowsDeletedOnThePrimary()	0.747
+org.example.oms.integration.ReplicaIntegrationTest#replicaKeepsRowsOfAPartitionDroppedOnThePrimary()	0.602
+org.example.oms.integration.ReplicaIntegrationTest#replicaReceivesInsertsAndUpdates()	0.366
+org.example.oms.integration.ReplicaIntegrationTest#replicationSurvivesAProjectionRebuild()	0.75
+org.example.oms.integration.ReplicaIntegrationTest#replicationSurvivesClOrdIdReuseAfterArchiving()	1.092
+org.example.oms.integration.ReplicaIntegrationTest#subscriptionRefreshPicksUpNewlyPublishedTable()	2.593
+org.example.oms.integration.RetentionJobIntegrationTest#anOrderSpecificErrorDoesNotAbortTheRun()	0.742
+org.example.oms.integration.RetentionJobIntegrationTest#analyticsPreconditionBlocksWhenRequired(CapturedOutput)	0.86
+org.example.oms.integration.RetentionJobIntegrationTest#archivesAnOrderClosedBeyondRetention()	0.431
+org.example.oms.integration.RetentionJobIntegrationTest#failingOrdersDoNotStarveNewerOnes()	0.809
+org.example.oms.integration.RetentionJobIntegrationTest#leavesRecentOpenAndOutboxPendingOrders()	0.847
+org.example.oms.integration.RetentionJobIntegrationTest#refusesWhenTheReplicaIsBehindThenArchivesOnceCaughtUp()	0.569
+org.example.oms.integration.RetentionJobIntegrationTest#refusesWhenTheReplicaIsDifferentThenArchivesOnceItMatches(CapturedOutput)	0.465
+org.example.oms.integration.RetentionJobIntegrationTest#refusesWhenTheReplicaIsUnreachable(CapturedOutput)	0.381
+org.example.oms.integration.RetentionLeadershipIntegrationTest#onlyTheSchedulerLeaderArchives()	6.016
+org.example.oms.integration.TreeRequestConcurrencyIntegrationTest#concurrentAnswersResolveOnce()	0.982
+org.example.oms.integration.TwoInstanceIntegrationTest#contentionLeavesNothingDeadLettered()	23.038
+org.example.oms.integration.TwoInstanceIntegrationTest#exactlyOneRelayLeaderAndTakeover()	13.221
+org.example.oms.integration.TwoInstanceIntegrationTest#reconcilerRunsOnTheLeaderOnly()	12.906
+org.example.oms.integration.TwoInstanceIntegrationTest#schedulersRunOnTheLeaderOnly()	17.604
+org.example.oms.integration.TwoInstanceIntegrationTest#tenConcurrentFillsAllApply()	3.863
+org.example.oms.integration.UnifiedOrderVersionMigrationIntegrationTest#migrationSetsTxNrToTheLatestEventVersion()	0.026
+org.example.oms.kafka.errors.DeadLettersTest#addSourceReplacesEarlierValues()	0.003
+org.example.oms.kafka.errors.DeadLettersTest#countsByServiceTopicSideAndRootCause()	0.001
+org.example.oms.kafka.errors.DeadLettersTest#producerFailureHeadersMatchSpringsNames()	0.005
+org.example.oms.kafka.errors.DeadLettersTest#stackTraceIncludesFramesAndCauses()	0.001
+org.example.oms.kafka.errors.DeadLettersTest#topicIsSourceServiceAndSuffix()	0.0
+org.example.oms.kafka.errors.ErrorClassifierTest#aSelfCausedExceptionEnds()	0.002
+org.example.oms.kafka.errors.ErrorClassifierTest#classifiesTable()	0.001
+org.example.oms.kafka.errors.ErrorClassifierTest#looksThroughWrappers()	0.0
+org.example.oms.kafka.errors.ErrorPolicyPropertiesTest#defaultsAndBinding()	0.003
+org.example.oms.kafka.errors.ErrorPolicyPropertiesTest#rejectsSettingsThatWouldBreakAConsumer()	0.002
+org.example.oms.kafka.errors.ErrorPolicyPropertiesTest#theServiceYamlNamesItselfAndUsesTheSharedDefaults()	0.002
+org.example.oms.kafka.errors.ErrorPolicyPropertiesTest#windowBackOffStopsOnceTheWaitsReachRetryFor()	0.002
+org.example.oms.kafka.errors.KafkaClientCoverageTest#aNewClientIsReported(Path)	0.022
+org.example.oms.kafka.errors.KafkaClientCoverageTest#everyKafkaClientIsCoveredOrExempt()	0.114
+org.example.oms.load.LoadReportWriterTest#writesThroughputAndLatencyPercentilesToFile(Path)	0.005
+org.example.oms.load.LoadReportWriterTest#writesWalBytesPerOrder(Path)	0.007
+org.example.oms.load.LoadSuiteRunnerTest#runsScriptedFlowAndWritesReport()	0.0
+org.example.oms.load.PrometheusSnapshotTest#interpolatesQuantilesFromThisRunsBucketDeltas()	0.002
+org.example.oms.load.PrometheusSnapshotTest#noObservationsMeansNoQuantile()	0.001
+org.example.oms.load.PrometheusSnapshotTest#sumsSamplesMatchingTheLabels()	0.001
+org.example.oms.load.RetentionProjectionTest#negativeGrowthIsRejected()	0.001
+org.example.oms.load.RetentionProjectionTest#steadyStateStorageIsPerOrderBytesTimesRetainedOrders()	0.0
+org.example.oms.load.RetentionProjectionTest#storageOverBudgetIsReportedNotHidden()	0.0
+org.example.oms.load.RetentionProjectionTest#unmeasuredStorageHasNoVerdict()	0.001
+org.example.oms.load.RetentionProjectionTest#unmeasuredVacuumHasNoVerdict()	0.001
+org.example.oms.load.RetentionProjectionTest#vacuumPerDayIsArchivedOrdersPerDayTimesMeasuredCost()	0.0
+org.example.oms.load.RetentionProjectionTest#yearlyWalIsReportedForInformation()	0.001
+org.example.oms.mapper.AvroMessageMapperTest#executionMessageCarriesInstrument()	0.0
+org.example.oms.mapper.AvroMessageMapperTest#executionMessage_carriesTheFillAndTheResultingPosition()	0.001
+org.example.oms.mapper.AvroMessageMapperTest#executionMessage_withoutOrder_usesTheOrderIdAsRoot()	0.001
+org.example.oms.mapper.AvroMessageMapperTest#fractionalQuantities_surviveEncodingAtTheContractScale()	0.0
+org.example.oms.mapper.AvroMessageMapperTest#orderMessage_carriesFillProgressThroughEncoding()	0.001
+org.example.oms.mapper.AvroMessageMapperTest#unfilledOrder_encodesNullQuantitiesRatherThanFailing()	0.0
+org.example.oms.mapper.AvroPayloadCodecTest#decodesWithWriterAndReaderSchemas()	0.005
+org.example.oms.mapper.AvroPayloadCodecTest#refusesTypesOutsideTheMessagePackage()	0.002
+org.example.oms.mapper.AvroPayloadCodecTest#roundTripsThroughPostgresBytea()	0.034
+org.example.oms.mapper.CommandHeaderMapperTest#copiesEveryHeaderFieldAndNamesTheType()	0.0
+org.example.oms.mapper.CommandHeaderMapperTest#optionalIdsStayNull()	0.001
+org.example.oms.mapper.ExecutionMessageMapperTest#aFillHasNoExecRefId()	0.0
+org.example.oms.mapper.ExecutionMessageMapperTest#executionRecordCarriesExecRefId()	0.001
+org.example.oms.mapper.ExecutionMessageMapperTest#orderExecutionRecordCarriesExecRefId()	0.0
+org.example.oms.mapper.OrderEventDtoMapperTest#eventKindsMatchContract()	0.0
+org.example.oms.mapper.OrderEventDtoMapperTest#mapsEveryField()	0.002
+org.example.oms.mapper.OrderExecutionMessageMapperTest#carriesFillOrderContextVersionAndTradeDate()	0.0
+org.example.oms.mapper.OrderExecutionMessageMapperTest#rootOrderIdFallsBackToOrderIdAndTradeDateToStagingTime()	0.001
+org.example.oms.mapper.OrderExecutionMessageMapperTest#transactTimeIsTruncatedToMillis()	0.0
+org.example.oms.mapper.OrderMapperExecutionTest#toCmdExecution_mapsTheAvroRecordWithoutTouchingItsSchema()	0.0
+org.example.oms.mapper.OrderMapperExecutionTest#toExecution_carriesEveryFillField()	0.001
+org.example.oms.mapper.OrderMapperTest#toCmdOrder_mapsDecimalsAndIsoTimes()	0.001
+org.example.oms.model.EntityEqualityTest#execution_sameNonNullIdIsEqual()	0.0
+org.example.oms.model.EntityEqualityTest#execution_transientInstancesAreNotEqual()	0.0
+org.example.oms.model.EntityEqualityTest#orderEvent_sameNonNullIdIsEqual()	0.0
+org.example.oms.model.EntityEqualityTest#orderEvent_transientInstancesAreNotEqual()	0.0
+org.example.oms.model.EntityEqualityTest#order_sameNonNullIdIsEqual()	0.001
+org.example.oms.model.EntityEqualityTest#order_transientInstancesAreNotEqual()	0.0
+org.example.oms.model.EntityEqualityTest#outboxMessage_sameNonNullIdIsEqual()	0.0
+org.example.oms.model.EntityEqualityTest#outboxMessage_transientInstancesAreNotEqual()	0.001
+org.example.oms.model.OrderEventSchemaVersionTest#[1] fixture = legacy-create-event.json	0.008
+org.example.oms.model.OrderEventSchemaVersionTest#[1] fixture = legacy-create-event.json	0.014
+org.example.oms.model.OrderEventSchemaVersionTest#[2] fixture = legacy-execution-event.json	0.006
+org.example.oms.model.OrderEventSchemaVersionTest#[2] fixture = legacy-execution-event.json	0.008
+org.example.oms.model.OrderEventSchemaVersionTest#currentSchemaVersionIsOne()	0.0
+org.example.oms.model.OrderEventSchemaVersionTest#readsStampedRowAsItsVersion()	0.015
+org.example.oms.model.OrderEventSchemaVersionTest#refusesRowsFromANewerSchemaVersion()	0.002
+org.example.oms.model.OrderTaskContextObservationKeysTest#absentValuesAreLeftOut()	0.0
+org.example.oms.model.OrderTaskContextObservationKeysTest#commandTypeFallsBackToTheCommandClass()	0.0
+org.example.oms.model.OrderTaskContextObservationKeysTest#createCommandSuppliesTypeOrderIdAndCorrelationId()	0.0
+org.example.oms.model.OrderTaskContextObservationKeysTest#orderIdFallsBackToGeneratedIdThenExecution()	0.0
+org.example.oms.model.OutboxMessageRetryWindowTest#aTransientFailureEndsTheRunOfFailures()	0.001
+org.example.oms.model.OutboxMessageRetryWindowTest#theWindowStartsAtTheFirstRetryableFailureAndBacksOff()	0.0
+org.example.oms.replay.ReplayHarnessIntegrationTest#failsWithDiffWhenReplayDiverges()	3.964
+org.example.oms.replay.ReplayHarnessIntegrationTest#replayHoldsBackAVersionWhoseIdComesFirst()	3.904
+org.example.oms.replay.ReplayHarnessIntegrationTest#replaysCommandHistoryIntoFreshDatabaseWithZeroDifferences()	4.328
+org.example.oms.replay.ReplayHarnessIntegrationTest#replaysLegacyRowsWithoutSchemaVersionAndWarns()	4.124
+org.example.oms.replay.SnapshotDiffTest#identicalHistoriesHaveNoDifferences()	0.001
+org.example.oms.replay.SnapshotDiffTest#ignoresNonDeterministicFields()	0.0
+org.example.oms.replay.SnapshotDiffTest#reportsEachDifferingVersionAndField()	0.003
+org.example.oms.replay.SnapshotDiffTest#reportsEventsMissingOnEitherSide()	0.0
+org.example.oms.service.ExecutionSpecificationsTest#ignoresUnknownFieldsAndBlankValues()	0.001
+org.example.oms.service.ExecutionSpecificationsTest#knowsEveryResponseField()	0.0
+org.example.oms.service.ExecutionSpecificationsTest#readsFieldOperatorAndKind()	0.001
+org.example.oms.service.ExecutionSpecificationsTest#userSortEndsWithIdAsTieBreaker()	0.0
+org.example.oms.service.MessagePublisherTest#publishAsync_returnsBeforeTheBrokerAcknowledges()	0.003
+org.example.oms.service.MessagePublisherTest#publish_propagatesSendFailure()	1.412
+org.example.oms.service.MessagePublisherTest#publish_refusesOrderExecutionWithoutPayload()	0.002
+org.example.oms.service.MessagePublisherTest#publish_sendsExecutionPayloadToExecutionTopic()	0.002
+org.example.oms.service.MessagePublisherTest#publish_sendsOrderPayloadKeyedByOrderId()	0.003
+org.example.oms.service.MessagePublisherTest#publish_sendsProjectionPayload()	0.002
+org.example.oms.service.MessagePublisherTest#publish_stillSendsLegacyOrderExecutionRows()	0.27
+org.example.oms.service.MetamodelServiceTest#enumLabelsAreWords()	0.002
+org.example.oms.service.MetamodelServiceTest#executionMetamodelOffersExecutionReportFieldsOnly()	0.002
+org.example.oms.service.MetamodelServiceTest#executionMetamodelOffersInstrument()	0.001
+org.example.oms.service.MetamodelServiceTest#executionMetamodelUsesExecIdAndResolvableDefaults()	0.001
+org.example.oms.service.MetamodelServiceTest#orderMetamodelIncludesRejectReason()	0.001
+org.example.oms.service.OrderChangesTest#aMissingFieldEqualsNull()	0.0
+org.example.oms.service.OrderChangesTest#listsOnlyChangedFieldsWithOldAndNewValues()	0.0
+org.example.oms.service.OrderChangesTest#nestedValuesCompareWhole()	0.0
+org.example.oms.service.OrderChangesTest#numbersCompareByValue()	0.0
+org.example.oms.service.OrderChangesTest#onlyTheVersionChanged()	0.001
+org.example.oms.service.OrderChangesTest#withoutABeforeEveryFieldSetIsListedFromNull()	0.0
+org.example.oms.service.OrderEventAppenderTest#appendsTheCurrentSchemaVersion()	0.003
+org.example.oms.service.OrderEventAppenderTest#appendsTheOrdersNextVersionWithoutQuerying()	0.004
+org.example.oms.service.OrderEventAppenderTest#commandIdConstraintBecomesDuplicateCommand()	1.088
+org.example.oms.service.OrderEventAppenderTest#otherConstraintViolationsPropagate()	0.002
+org.example.oms.service.OrderEventAppenderTest#recordsTheTreeAndTheCausingChildEvent()	0.002
+org.example.oms.service.OrderEventAppenderTest#versionConflictBecomesOptimisticLockingFailure()	0.003
+org.example.oms.service.OrderReplayServiceTest#replaySetsTheVersionFromTheEvent()	0.01
+org.example.oms.service.OutboxRelayTest#aFollowerDoesNothing()	0.001
+org.example.oms.service.OutboxRelayTest#aFullBatchIsFollowedByAnotherAtOnce()	0.006
+org.example.oms.service.OutboxRelayTest#aRefusedDeadLetterParksTheRowWithoutATopic()	0.002
+org.example.oms.service.OutboxRelayTest#aggregateWithASendStillInFlightIsSkipped()	0.307
+org.example.oms.service.OutboxRelayTest#aggregatesAreInFlightTogether()	0.218
+org.example.oms.service.OutboxRelayTest#anUnreachableDeadLetterTopicLeavesTheRowPending()	0.279
+org.example.oms.service.OutboxRelayTest#asynchronousFailureStopsTheAggregate()	0.055
+org.example.oms.service.OutboxRelayTest#drain_publishesAndRemovesEachMessage()	0.001
+org.example.oms.service.OutboxRelayTest#drain_whenNothingPending_doesNothing()	0.001
+org.example.oms.service.OutboxRelayTest#drain_whenPublishFails_keepsTheMessageAndCountsTheAttempt()	0.001
+org.example.oms.service.OutboxRelayTest#drainsOfOneInstanceNeverOverlap()	0.084
+org.example.oms.service.OutboxRelayTest#failureHoldsOnlyItsAggregate()	0.002
+org.example.oms.service.OutboxRelayTest#failureWithoutMessageRecordsItsType()	0.002
+org.example.oms.service.OutboxRelayTest#lateAcknowledgementAfterTheDrainChangesNothing()	0.629
+org.example.oms.service.OutboxRelayTest#leadershipIsCheckedAgainBeforeEveryBatch()	0.002
+org.example.oms.service.OutboxRelayTest#nonRetryableFailureIsDeadLetteredAndParked()	0.003
+org.example.oms.service.OutboxRelayTest#oldestAgeIsZeroWhenNothingPending()	0.003
+org.example.oms.service.OutboxRelayTest#retriableFailureCostsNoAttempt()	0.002
+org.example.oms.service.OutboxRelayTest#retryableFailureBacksOffWithinTheWindow()	0.002
+org.example.oms.service.OutboxRelayTest#retryableFailurePastTheWindowIsDeadLettered()	0.001
+org.example.oms.service.OutboxRelayTest#rowsOfOneAggregateAreSentInIdOrderAfterEachAck()	0.218
+org.example.oms.service.OutboxRelayTest#sameKeyOnAnotherTopicIsAnotherAggregate()	0.003
+org.example.oms.service.OutboxRelayTest#stopWaitsForARunningDrainAndRefusesNewOnes()	0.313
+org.example.oms.service.OutboxRelayTest#synchronousFailureStopsTheAggregate()	0.002
+org.example.oms.service.OutboxRelayTest#theAttemptBackstopDeadLettersWithinTheWindow()	0.002
+org.example.oms.service.OutboxRelayTest#timeoutLeavesUnfinishedRowsUntouched()	0.305
+org.example.oms.service.OutboxRelayTest#unreachableRegistryCostsNoAttempt()	0.004
+org.example.oms.service.PipelineResultsTest#conflictWrappedByATaskIsRethrown()	0.0
+org.example.oms.service.PipelineResultsTest#duplicateIsSeenOnTheContextOrInTheCauseChain()	0.0
+org.example.oms.service.PipelineResultsTest#lockFailureWrappedByATaskIsRethrown()	0.001
+org.example.oms.service.PipelineResultsTest#otherFailuresAreLeftToTheCaller()	0.001
+org.example.oms.service.command.CommandDispatcherTest#acceptKeepsItsMessages()	0.001
+org.example.oms.service.command.CommandDispatcherTest#appliedFillAndCreateReportTheirIds()	0.003
+org.example.oms.service.command.CommandDispatcherTest#appliedLifecycleCommandIsLoggedWithItsEventVersion()	0.002
+org.example.oms.service.command.CommandDispatcherTest#concurrencyConflictIsLoggedAsFailedAndRethrown()	0.003
+org.example.oms.service.command.CommandDispatcherTest#duplicateIsARefusalMarkedDuplicate()	0.001
+org.example.oms.service.command.CommandDispatcherTest#failureIsLoggedAsFailedAndRethrown()	0.003
+org.example.oms.service.command.CommandDispatcherTest#refusedCommandIsLoggedAsRefusedWithItsReason()	0.002
+org.example.oms.service.command.tasks.AssignExpireTimeTaskTest#dayOrderGetsTheCutoffAfterItsReceivedTime()	0.0
+org.example.oms.service.command.tasks.AssignExpireTimeTaskTest#gtcOrderGetsItsMaximumLifetime()	0.001
+org.example.oms.service.command.tasks.AssignExpireTimeTaskTest#gtdKeepsClientExpireTime()	0.001
+org.example.oms.service.command.tasks.AssignExpireTimeTaskTest#nonGtdReplacesClientExpireTime()	0.0
+org.example.oms.service.command.tasks.AssignExpireTimeTaskTest#withoutReceivedTimeTheClockIsUsed()	0.001
+org.example.oms.service.command.tasks.AssignOrderIdTaskTest#assignsUlidWhenMissing()	0.0
+org.example.oms.service.command.tasks.AssignOrderIdTaskTest#skipsWhenOrderIdPresent()	0.0
+org.example.oms.service.command.tasks.CheckExpectedVersionTaskTest#aCreateExpectsVersionZero()	0.0
+org.example.oms.service.command.tasks.CheckExpectedVersionTaskTest#anotherVersionIsRefusedNamingBoth()	0.0
+org.example.oms.service.command.tasks.CheckExpectedVersionTaskTest#runsAfterDeduplication()	0.0
+org.example.oms.service.command.tasks.CheckExpectedVersionTaskTest#theCurrentVersionPasses()	0.0
+org.example.oms.service.command.tasks.CheckExpectedVersionTaskTest#withoutAnExpectedVersionThereIsNoCheck()	0.001
+org.example.oms.service.command.tasks.PersistOrderTaskTest#execute_whenDuplicateSessionAndClOrdId_returnsFailure()	0.001
+org.example.oms.service.command.tasks.PersistOrderTaskTest#execute_whenNoDuplicate_persistsOrder()	0.001
+org.example.oms.service.command.tasks.PublishOrderEventTaskTest#execute_recordsNewOrderEventThroughTheSharedAppender()	0.001
+org.example.oms.service.command.tasks.PublishOrderEventTaskTest#execute_recordsTheEventChosenByThePipeline()	0.248
+org.example.oms.service.command.tasks.PublishOrderEventTaskTest#execute_wrapsAppenderFailureSoThePipelineRollsBack()	0.002
+org.example.oms.service.command.tasks.SetOrderStateTaskTest#execute_opensTheWholeOrderQuantity()	0.0
+org.example.oms.service.command.tasks.ValidateOrderTaskTest#execute_whenSessionIdMissing_returnsFailedValidation()	0.001
+org.example.oms.service.command.tasks.ValidateOrderTaskTest#gtdWithFutureExpireTimeAndNonGtdWithPastExpireTimePass()	0.0
+org.example.oms.service.command.tasks.ValidateOrderTaskTest#gtdWithPastExpireTimeFails()	0.0
+org.example.oms.service.command.tasks.ValidateOrderTaskTest#gtdWithoutExpireTimeFails()	0.0
+org.example.oms.service.endofday.EndOfDayMetricsTest#seriesExistFromStartup()	0.0
+org.example.oms.service.endofday.EndOfDaySchedulerTest#aFollowerRunsNeitherJob()	0.001
+org.example.oms.service.endofday.EndOfDaySchedulerTest#anInvalidTimeFailsWithTheProperty()	0.0
+org.example.oms.service.endofday.EndOfDaySchedulerTest#cronAndZoneFromConfiguration()	0.001
+org.example.oms.service.endofday.EndOfDaySchedulerTest#runsOnItsOwnThread()	0.002
+org.example.oms.service.endofday.EndOfDaySchedulerTest#runsTheStepsAtTheClocksInstant()	0.001
+org.example.oms.service.endofday.EndOfDayServiceTest#aFailingOrderDoesNotStopExpiryOrClose()	0.004
+org.example.oms.service.endofday.EndOfDayServiceTest#closesOrdersExpiredByTheCutoff()	0.001
+org.example.oms.service.endofday.EndOfDayServiceTest#expiryPollContinuesPastAFailingOrder()	0.003
+org.example.oms.service.endofday.ExpireTimePolicyTest#[1] tif = AT_THE_OPENING	0.001
+org.example.oms.service.endofday.ExpireTimePolicyTest#[2] tif = IMMEDIATE_OR_CANCEL	0.0
+org.example.oms.service.endofday.ExpireTimePolicyTest#[3] tif = FILL_OR_KILL	0.001
+org.example.oms.service.endofday.ExpireTimePolicyTest#[4] tif = GOOD_TILL_CROSSING	0.001
+org.example.oms.service.endofday.ExpireTimePolicyTest#[5] tif = AT_THE_CLOSE	0.0
+org.example.oms.service.endofday.ExpireTimePolicyTest#badTimeIsRefusedWithThePropertyName()	0.0
+org.example.oms.service.endofday.ExpireTimePolicyTest#cutoffFollowsZoneAcrossDst()	0.0
+org.example.oms.service.endofday.ExpireTimePolicyTest#dayOrderAfterCutoffExpiresAtTomorrowsCutoff()	0.0
+org.example.oms.service.endofday.ExpireTimePolicyTest#dayOrderAtCutoffExpiresAtThatCutoff()	0.001
+org.example.oms.service.endofday.ExpireTimePolicyTest#dayOrderBeforeCutoffExpiresAtTodaysCutoff()	0.0
+org.example.oms.service.endofday.ExpireTimePolicyTest#gtcExpiresAfterMaxDaysAtCutoff()	0.0
+org.example.oms.service.endofday.ExpireTimePolicyTest#gtcMaxDaysMustBePositive()	0.001
+org.example.oms.service.endofday.ExpireTimePolicyTest#gtdKeepsClientExpireTimeOthersIgnoreIt()	0.001
+org.example.oms.service.endofday.ExpireTimePolicyTest#gtdWithoutClientExpireTimeFallsBackToGtcRule()	0.001
+org.example.oms.service.endofday.ExpireTimePolicyTest#noTimeInForceIsDay()	0.0
+org.example.oms.service.execution.ValidateExecutionLifecycleTaskTest#anAppliedExecutionMayBeBustedWhackedOrCorrected()	0.0
+org.example.oms.service.execution.ValidateExecutionLifecycleTaskTest#anExecutionNoLongerAppliedIsRefused()	0.001
+org.example.oms.service.execution.ValidateExecutionLifecycleTaskTest#anUnsoundCorrectionIsRefused()	0.001
+org.example.oms.service.execution.ValidateExecutionLifecycleTaskTest#unknownExecutionIsRefused()	0.001
+org.example.oms.service.execution.tasks.CalculateOrderQuantitiesTaskTest#avgPxIsVolumeWeightedOverAppliedFills()	0.0
+org.example.oms.service.execution.tasks.CalculateOrderQuantitiesTaskTest#avgPxRoundsHalfEvenAtScale8()	0.0
+org.example.oms.service.execution.tasks.ProjectTaskTest#aFailingProjectionFailsTheTask()	0.002
+org.example.oms.service.execution.tasks.ProjectTaskTest#aFailingStageFailsTheTask()	0.002
+org.example.oms.service.execution.tasks.ProjectTaskTest#runsAfterThePublishTask()	0.0
+org.example.oms.service.execution.tasks.ProjectTaskTest#runsEveryProjectionInNameOrderAndStagesTheirMessages()	0.013
+org.example.oms.service.execution.tasks.ValidateExecutionTaskTest#acceptsFillOnTheOrdersSymbol()	0.0
+org.example.oms.service.execution.tasks.ValidateExecutionTaskTest#acceptsSecurityIdOnlyAgainstSymbolOnlyOrder()	0.001
+org.example.oms.service.execution.tasks.ValidateExecutionTaskTest#acceptsSecurityIdOnlyFillMatchingTheOrder()	0.0
+org.example.oms.service.execution.tasks.ValidateExecutionTaskTest#refusesBlankInstrument()	0.0
+org.example.oms.service.execution.tasks.ValidateExecutionTaskTest#refusesBlankSymbolNextToSecurityId()	0.0
+org.example.oms.service.execution.tasks.ValidateExecutionTaskTest#refusesFillWithoutInstrument()	0.001
+org.example.oms.service.execution.tasks.ValidateExecutionTaskTest#refusesSecurityIdMismatch()	0.0
+org.example.oms.service.execution.tasks.ValidateExecutionTaskTest#refusesSymbolMismatch()	0.0
+org.example.oms.service.leadership.LeadershipConnectionTest#aStaleSessionIsClosedBeforeANewOneIsOpened()	0.853
+org.example.oms.service.leadership.LeadershipConnectionTest#theDedicatedConnectionDetectsADeadPeer()	0.0
+org.example.oms.service.leadership.LeadershipTest#aLeaderWhoseSessionDiesIsNoLongerLeader()	0.059
+org.example.oms.service.leadership.LeadershipTest#aStoppedInstanceReleasesAndTakesNothingUntilStarted()	0.052
+org.example.oms.service.leadership.LeadershipTest#exactlyOneHoldsEachRoleAndReleaseHandsOver()	0.036
+org.example.oms.service.leadership.LeadershipTest#heldRolesAreAGauge()	0.018
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#[1] state = FILLED	0.002
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#[1] state = FILLED	0.003
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#[1] state = FILLED	0.003
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#[1] state = NEW	0.002
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#[1] state = NEW	0.002
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#[1] state = NEW	0.004
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#[1] state = UNACK	0.002
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#[1] state = UNACK	0.003
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#[2] state = CXL	0.002
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#[2] state = CXL	0.003
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#[2] state = CXL	0.003
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#[2] state = FILLED	0.002
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#[2] state = FILLED	0.003
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#[2] state = LIVE	0.003
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#[2] state = LIVE	0.003
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#[2] state = UNACK	0.002
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#[3] state = CLOSED	0.002
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#[3] state = CXL	0.002
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#[3] state = CXL	0.002
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#[3] state = FILLED	0.002
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#[3] state = REJ	0.002
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#[3] state = REJ	0.002
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#[3] state = REJ	0.003
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#[4] state = CLOSED	0.002
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#[4] state = CXL	0.002
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#[4] state = EXP	0.003
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#[4] state = REJ	0.002
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#[4] state = REJ	0.003
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#[5] state = CLOSED	0.002
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#[5] state = CLOSED	0.002
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#[5] state = REJ	0.002
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#[6] state = CLOSED	0.002
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#[6] state = EXP	0.002
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#[7] state = EXP	0.003
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#accept_onUnackOrder_movesToLiveStampsTheMarketAckAndRecordsAck()	0.003
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#accept_repeatedCommandId_refusedAsDuplicate()	0.002
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#blankOrderId_refused()	0.002
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#cancelReject_afterAnEarlierCancelReject_refused()	0.002
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#cancelReject_onClosedOrderWithPendingCancel_refused()	0.002
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#cancelReject_onExpiredOrderWithPendingCancel_isStillRecorded()	0.003
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#cancelReject_onPendingCancel_setsCancelStateRejAndKeepsOrderLive()	0.003
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#cancelReject_withoutPendingCancel_refused()	0.002
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#cancelRequest_clearsAnEarlierRejectReason()	0.002
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#cancelRequest_onLiveOrder_setsPendingCancelAndKeepsState()	0.002
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#cancelRequest_onUnackOrder_refused()	0.002
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#cancelRequest_whenCancelAlreadyPending_refused()	0.003
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#cancel_onPartiallyFilledLiveOrder_closesOpenQuantityAndKeepsCumQty()	0.002
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#cancel_withReason_doesNotTouchTextOrRejectReason()	0.002
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#close_onLiveOrder_closesOpenQuantity()	0.264
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#commandWithoutId_skipsTheLookup()	0.002
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#duplicateCommandId_refusedWithoutWrites()	0.003
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#expireAndClose_areLifecycleCommands()	0.001
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#newCommandId_isApplied()	0.003
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#optimisticLockConflict_isRethrownSoTheCallerCanRetry()	0.003
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#reject_onUnackOrder_movesToRejWithReasonAndNoOpenQuantity()	0.003
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#reject_truncatesReasonToTheColumnWidth()	0.002
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#reject_withoutText_clearsAnEarlierReason()	0.003
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#unknownOrder_refused()	0.002
+org.example.oms.service.lifecycle.OrderLifecycleCommandProcessorTest#unsupportedCommand_isAProgrammingError()	0.001
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on CLOSED/CXL leaves 0	0.001
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on CLOSED/CXL leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on CLOSED/PCXL leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on CLOSED/PCXL leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on CLOSED/PMOD leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on CLOSED/PMOD leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on CLOSED/REJ leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on CLOSED/REJ leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on CLOSED/null leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on CLOSED/null leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on CXL/CXL leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on CXL/CXL leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on CXL/PCXL leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on CXL/PCXL leaves 40	0.001
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on CXL/PMOD leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on CXL/PMOD leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on CXL/REJ leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on CXL/REJ leaves 40	0.001
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on CXL/null leaves 0	0.001
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on CXL/null leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on EXP/CXL leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on EXP/CXL leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on EXP/PCXL leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on EXP/PCXL leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on EXP/PMOD leaves 0	0.001
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on EXP/PMOD leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on EXP/REJ leaves 0	0.001
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on EXP/REJ leaves 40	0.001
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on EXP/null leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on EXP/null leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on FILLED/CXL leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on FILLED/CXL leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on FILLED/PCXL leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on FILLED/PCXL leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on FILLED/PMOD leaves 0	0.001
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on FILLED/PMOD leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on FILLED/REJ leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on FILLED/REJ leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on FILLED/null leaves 0	0.001
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on FILLED/null leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on LIVE/CXL leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on LIVE/CXL leaves 40	0.001
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on LIVE/PCXL leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on LIVE/PCXL leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on LIVE/PMOD leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on LIVE/PMOD leaves 40	0.001
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on LIVE/REJ leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on LIVE/REJ leaves 40	0.001
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on LIVE/null leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on LIVE/null leaves 40	0.001
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on NEW/CXL leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on NEW/CXL leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on NEW/PCXL leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on NEW/PCXL leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on NEW/PMOD leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on NEW/PMOD leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on NEW/REJ leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on NEW/REJ leaves 40	0.001
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on NEW/null leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on NEW/null leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on REJ/CXL leaves 0	0.001
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on REJ/CXL leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on REJ/PCXL leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on REJ/PCXL leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on REJ/PMOD leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on REJ/PMOD leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on REJ/REJ leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on REJ/REJ leaves 40	0.001
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on REJ/null leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on REJ/null leaves 40	0.001
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on UNACK/CXL leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on UNACK/CXL leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on UNACK/PCXL leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on UNACK/PCXL leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on UNACK/PMOD leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on UNACK/PMOD leaves 40	0.001
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on UNACK/REJ leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on UNACK/REJ leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on UNACK/null leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REJECT on UNACK/null leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on CLOSED/CXL leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on CLOSED/CXL leaves 40	0.001
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on CLOSED/PCXL leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on CLOSED/PCXL leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on CLOSED/PMOD leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on CLOSED/PMOD leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on CLOSED/REJ leaves 0	0.001
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on CLOSED/REJ leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on CLOSED/null leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on CLOSED/null leaves 40	0.001
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on CXL/CXL leaves 0	0.001
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on CXL/CXL leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on CXL/PCXL leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on CXL/PCXL leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on CXL/PMOD leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on CXL/PMOD leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on CXL/REJ leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on CXL/REJ leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on CXL/null leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on CXL/null leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on EXP/CXL leaves 0	0.001
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on EXP/CXL leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on EXP/PCXL leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on EXP/PCXL leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on EXP/PMOD leaves 0	0.001
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on EXP/PMOD leaves 40	0.001
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on EXP/REJ leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on EXP/REJ leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on EXP/null leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on EXP/null leaves 40	0.001
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on FILLED/CXL leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on FILLED/CXL leaves 40	0.001
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on FILLED/PCXL leaves 0	0.001
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on FILLED/PCXL leaves 40	0.001
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on FILLED/PMOD leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on FILLED/PMOD leaves 40	0.001
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on FILLED/REJ leaves 0	0.001
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on FILLED/REJ leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on FILLED/null leaves 0	0.001
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on FILLED/null leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on LIVE/CXL leaves 0	0.001
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on LIVE/CXL leaves 40	0.001
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on LIVE/PCXL leaves 0	0.001
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on LIVE/PCXL leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on LIVE/PMOD leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on LIVE/PMOD leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on LIVE/REJ leaves 0	0.001
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on LIVE/REJ leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on LIVE/null leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on LIVE/null leaves 40	0.001
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on NEW/CXL leaves 0	0.001
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on NEW/CXL leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on NEW/PCXL leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on NEW/PCXL leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on NEW/PMOD leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on NEW/PMOD leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on NEW/REJ leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on NEW/REJ leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on NEW/null leaves 0	0.004
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on NEW/null leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on REJ/CXL leaves 0	0.001
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on REJ/CXL leaves 40	0.001
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on REJ/PCXL leaves 0	0.001
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on REJ/PCXL leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on REJ/PMOD leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on REJ/PMOD leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on REJ/REJ leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on REJ/REJ leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on REJ/null leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on REJ/null leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on UNACK/CXL leaves 0	0.001
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on UNACK/CXL leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on UNACK/PCXL leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on UNACK/PCXL leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on UNACK/PMOD leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on UNACK/PMOD leaves 40	0.001
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on UNACK/REJ leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on UNACK/REJ leaves 40	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on UNACK/null leaves 0	0.0
+org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTaskTest#CANCEL_REQUEST on UNACK/null leaves 40	0.0
+org.example.oms.service.metrics.OrderFlowMetricsTest#everySeriesExistsFromTheStart()	0.0
+org.example.oms.service.metrics.OrderFlowMetricsTest#executionLifecycleEventsAreCountedAfterCommit()	0.001
+org.example.oms.service.metrics.OrderFlowMetricsTest#ordersByStateReadsTheRepository()	0.001
+org.example.oms.service.metrics.OrderFlowMetricsTest#recordsAfterCommitOnly()	0.001
+org.example.oms.service.metrics.OrderFlowMetricsTest#recordsImmediatelyWithoutATransaction()	0.0
+org.example.oms.service.metrics.OrderFlowMetricsTest#recordsNothingOnRollback()	0.001
+org.example.oms.service.place.BuildMarketOrderTaskTest#copiesClientFieldsAndAppliesOverrides()	0.0
+org.example.oms.service.place.BuildMarketOrderTaskTest#gtdMarketOrderTakesClientExpireTime()	0.0
+org.example.oms.service.place.BuildMarketOrderTaskTest#keepsTheClientsPriceWithoutAnOverride()	0.001
+org.example.oms.service.place.BuildMarketOrderTaskTest#marketOrderIdIsUlid()	0.0
+org.example.oms.service.place.BuildMarketOrderTaskTest#marketOrderWithOwnTimeInForceGetsItsOwnExpireTime()	0.001
+org.example.oms.service.place.BuildMarketOrderTaskTest#marketOrderWithoutTimeInForceInheritsClientExpireTime()	0.0
+org.example.oms.service.place.BuildMarketOrderTaskTest#skipsClOrdIdsTheSessionAlreadyHolds()	0.0
+org.example.oms.service.sla.OrderSlaRecorderTest$Checkpoints#acknowledgementStampsTheClockAndRecordsTimeToAck()	0.0
+org.example.oms.service.sla.OrderSlaRecorderTest$Checkpoints#marketAckFallsBackToTheClockWhenNoObservationIsSupplied()	0.0
+org.example.oms.service.sla.OrderSlaRecorderTest$Checkpoints#marketAckRecordsBothRoundTripAndTimeToMarket()	0.0
+org.example.oms.service.sla.OrderSlaRecorderTest$Checkpoints#releaseStampsTheClockAndRecordsOmsProcessingTime()	0.0
+org.example.oms.service.sla.OrderSlaRecorderTest$Honesty#dropsNegativeDurations()	0.0
+org.example.oms.service.sla.OrderSlaRecorderTest$Honesty#recordsNothingWhenTheStartCheckpointIsMissing()	0.0
+org.example.oms.service.sla.OrderSlaRecorderTest$Honesty#stillStampsTheCheckpointWhenTheLatencyCannotBeMeasured()	0.0
+org.example.oms.service.sla.OrderSlaRecorderTest$Ingress#isWriteOnce()	0.0
+org.example.oms.service.sla.OrderSlaRecorderTest$Ingress#stampsTheSuppliedTimeRatherThanTheClock()	0.001
+org.example.oms.service.sla.OrderSlaRecorderTest$Ingress#toleratesAnAbsentIngressTime()	0.0
+org.example.oms.service.sla.OrderSlaRecorderTest$Tags#carryLegAndVenueSoThePopulationsCanBeSeparated()	0.001
+org.example.oms.service.sla.OrderSlaRecorderTest$Tags#degradeToAPlaceholderRatherThanFailing()	0.0
+org.example.oms.service.tree.ParentEffectsTest#[10] event = CHILD_CXL_REJ	0.001
+org.example.oms.service.tree.ParentEffectsTest#[11] event = CHILD_REPLACE	0.0
+org.example.oms.service.tree.ParentEffectsTest#[12] event = CHILD_REPLACE_REJ	0.0
+org.example.oms.service.tree.ParentEffectsTest#[13] event = CHILD_EXEC_BUST	0.001
+org.example.oms.service.tree.ParentEffectsTest#[14] event = CHILD_EXEC_CORRECT	0.0
+org.example.oms.service.tree.ParentEffectsTest#[1] event = NEW_ORDER	0.001
+org.example.oms.service.tree.ParentEffectsTest#[2] event = ACK	0.0
+org.example.oms.service.tree.ParentEffectsTest#[3] event = CXL_REQUEST	0.001
+org.example.oms.service.tree.ParentEffectsTest#[4] event = CLOSE	0.0
+org.example.oms.service.tree.ParentEffectsTest#[5] event = PLACE	0.001
+org.example.oms.service.tree.ParentEffectsTest#[6] event = CHILD_REJ	0.0
+org.example.oms.service.tree.ParentEffectsTest#[7] event = CHILD_CXL	0.0
+org.example.oms.service.tree.ParentEffectsTest#[8] event = CHILD_EXP	0.0
+org.example.oms.service.tree.ParentEffectsTest#[9] event = REPLACE_REQUEST	0.0
+org.example.oms.service.tree.ParentEffectsTest#anUnfilledRejectReturnsItsOrderQuantity()	0.0
+org.example.oms.service.tree.ParentEffectsTest#bustOfAFinishedMarketOrderReturnsPlacedQuantity()	0.0
+org.example.oms.service.tree.ParentEffectsTest#bustOfAnOpenMarketOrderMovesOnlyExecutedQuantity()	0.0
+org.example.oms.service.tree.ParentEffectsTest#correctionMovesExecutedQuantityByItsChange()	0.0
+org.example.oms.service.tree.ParentEffectsTest#fillsAddToTheClientsExecutedQuantity()	0.0
+org.example.oms.service.tree.ParentEffectsTest#refusalsAreRecordedWithoutQuantities()	0.001
+org.example.oms.service.tree.ParentEffectsTest#rejectCancelAndExpiryReturnTheOpenQuantity()	0.0
+org.example.oms.service.tree.ParentEffectsTest#replaceMovesPlacedQuantityByTheChange()	0.0
+org.example.oms.service.tree.ParentEffectsTest#theClientsFillEventFollowsItsOpenQuantity()	0.0
+org.example.oms.service.tree.PendingRequestResolverTest#aRefusalFromAFilledMarketOrderDoesNotDecide()	0.002
+org.example.oms.service.tree.PendingRequestResolverTest#cancelOfAFilledClientIsRejected()	0.001
+org.example.oms.service.tree.PendingRequestResolverTest#cancelWithAnOpenMarketOrderIsRejected()	0.001
+org.example.oms.service.tree.PendingRequestResolverTest#cancelWithNothingOpenCancelsTheClient()	0.002
+org.example.oms.service.tree.PendingRequestResolverTest#nothingPendingNothingToResolve()	0.0
+org.example.oms.service.tree.PendingRequestResolverTest#replaceAcceptedByAllAppliesThePrice()	0.003
+org.example.oms.service.tree.PendingRequestResolverTest#replaceRefusedByAnOpenMarketOrderKeepsThePrice()	0.001
+org.example.oms.service.tree.PendingRequestResolverTest#waitsWhileAMarketOrderStillOwesAnAnswer()	0.0
+org.example.oms.service.tree.TreeLockTest#aRootIsLockedOnce()	0.001
+org.example.oms.service.tree.TreeLockTest#anOrderWhoseRootIsGoneIsStillLocked()	0.001
+org.example.oms.service.tree.TreeLockTest#anUnknownOrderLocksNothing()	0.0
+org.example.oms.service.tree.TreeLockTest#locksTheRootBeforeTheMember()	0.001

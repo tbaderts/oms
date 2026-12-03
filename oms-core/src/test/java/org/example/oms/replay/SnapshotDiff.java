@@ -33,7 +33,6 @@ public final class SnapshotDiff {
             "id",
             "sendingTime",
             "transactTime",
-            "tifTimestamp",
             "orderReceivedTime",
             "ackTime",
             "marketSendTime",

@@ -14,6 +14,7 @@ import org.example.oms.OmsApplication;
 import org.example.oms.model.OutboxMessage;
 import org.example.oms.repository.OutboxRepository;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.domain.Limit;
@@ -29,6 +30,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * <p>Kafka is off and the database is this class's own, so no relay claims anything but the test.
  */
 @SpringBootTest(classes = OmsApplication.class)
+@Tag("integration")
 class OutboxClaimIntegrationTest {
 
     @DynamicPropertySource

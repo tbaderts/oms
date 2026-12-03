@@ -42,3 +42,6 @@ for knowledge base, show each knowledge base/bundle as a separate tree/structure
 - 2026-12-01 07:28 — verify run: pass
 - 2026-12-01 07:28 — verify → done
 - 2026-12-01 07:28 — autopilot off
+- 2026-12-02 11:38 — archived
+- 2026-12-02 11:38 — archived
+- 2026-12-02 11:41 — archived

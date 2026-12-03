@@ -1,0 +1,73 @@
+{
+  "ranAt": "2026-12-03T06:41:23.101Z",
+  "result": "pass",
+  "modules": [
+    "oms-contracts",
+    "oms-core",
+    "oms-streaming-service",
+    "oms-exchange-simulator",
+    "oms-price-service",
+    "oms-ui",
+    "oms-knowledge-base"
+  ],
+  "fingerprint": "b7fab0270174863e",
+  "policy": {
+    "errors": [],
+    "warnings": [
+      "[R07 P-14] oms-streaming-service: production code changed without any test change in the same module",
+      "[R10 P-17] oms-exchange-simulator/build.gradle: build or dependency change: record the decision in design.md (Alternatives & Decisions)"
+    ],
+    "scope": "changes since main (merge-base 321d6cfa)"
+  },
+  "commands": [
+    {
+      "module": "oms-contracts",
+      "command": "./gradlew check",
+      "exitCode": 0,
+      "seconds": 2,
+      "log": "evidence/oms-contracts-1.log"
+    },
+    {
+      "module": "oms-core",
+      "command": "./gradlew check",
+      "exitCode": 0,
+      "seconds": 881,
+      "log": "evidence/oms-core-1.log"
+    },
+    {
+      "module": "oms-streaming-service",
+      "command": "./gradlew check",
+      "exitCode": 0,
+      "seconds": 61,
+      "log": "evidence/oms-streaming-service-1.log"
+    },
+    {
+      "module": "oms-exchange-simulator",
+      "command": "./gradlew check",
+      "exitCode": 0,
+      "seconds": 129,
+      "log": "evidence/oms-exchange-simulator-1.log"
+    },
+    {
+      "module": "oms-price-service",
+      "command": "./gradlew check",
+      "exitCode": 0,
+      "seconds": 17,
+      "log": "evidence/oms-price-service-1.log"
+    },
+    {
+      "module": "oms-ui",
+      "command": "npm test -- --watchAll=false --passWithNoTests",
+      "exitCode": 0,
+      "seconds": 19,
+      "log": "evidence/oms-ui-1.log"
+    },
+    {
+      "module": "oms-ui",
+      "command": "..\\gradlew.bat -p .. check",
+      "exitCode": 0,
+      "seconds": 32,
+      "log": "evidence/oms-ui-2.log"
+    }
+  ]
+}

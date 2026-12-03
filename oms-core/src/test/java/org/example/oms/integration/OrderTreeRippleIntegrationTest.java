@@ -165,9 +165,11 @@ class OrderTreeRippleIntegrationTest extends AbstractOrderTreeIntegrationTest {
         String client = createClientOrder("1000");
         String m1 = live(placed(client, "400"));
         fill(m1 + "-F1", m1, "100", "170");
-        Thread.sleep(5);
+        // A DAY order expires at the end of day after it was received (SPEC-0089): run that one.
+        java.time.Instant endOfDay = order(client).getExpireTime();
+        assertEquals(endOfDay, order(m1).getExpireTime(), "the market order takes the client's expire time");
 
-        endOfDayService.run(java.time.Instant.now());
+        endOfDayService.run(endOfDay);
 
         Order after = order(client);
         assertEquals(State.CLOSED, after.getState());

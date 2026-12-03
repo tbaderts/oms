@@ -24,7 +24,7 @@ Runs on port **8090**.
 ## Build and run
 
 ```bash
-./gradlew build            # full build including tests
+./gradlew build            # full build: unit and integration tests
 ./gradlew build -x test    # skip tests
 ./gradlew bootRun          # run against the infrastructure started below
 ```
@@ -105,11 +105,19 @@ applied changeset.
 ## Testing
 
 ```bash
-./gradlew test
+./gradlew test              # unit tests only: no Docker, about 30 s
+./gradlew integrationTest   # integration tests: Testcontainers Postgres and Kafka, about 11 min
+./gradlew check             # both (what spec verify runs)
+./gradlew integrationTest --tests 'org.example.oms.integration.EndOfDayIntegrationTest'
 ```
 
 Integration tests use Testcontainers and require a running Docker daemon. They cover the Liquibase
 migrations, the order lifecycle, the event-sourcing invariants above, and Kafka command consumption.
+A test class that needs Docker carries `@Tag("integration")`, inherited from
+`AbstractKafkaPostgresIntegrationTest`; `test` leaves those out and fails an untagged one
+(`TestTierGuard`, SPEC-0091). Results: `build/test-results/test/` and
+`build/test-results/integrationTest/`. From the repository root, `./gradlew buildAll` runs every
+module's unit tests and `./gradlew checkAll` everything.
 
 ## Code generation
 

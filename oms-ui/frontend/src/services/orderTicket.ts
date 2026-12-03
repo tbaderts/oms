@@ -39,13 +39,51 @@ export interface OrderTicket {
 export type TicketField = keyof Omit<OrderTicket, 'clOrdId'>;
 export type FieldErrors = Partial<Record<TicketField, string>>;
 
-/** A client order id: unique per ticket, recognisable as entered in oms-ui. */
-function newClOrdId(): string {
-  const uuid = typeof globalThis.crypto?.randomUUID === 'function'
-    ? globalThis.crypto.randomUUID()
-    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
-  return `UI-${uuid}`;
+/** Crockford base32: upper-case letters and digits without the look-alikes I, L, O and U. */
+const CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+/** 32^8: the values 8 Crockford characters can hold. Far below 2^53, so plain numbers stay exact. */
+const ID_SPACE = 2 ** 40;
+
+/** 40 random bits as a number in [0, 2^40): Web Crypto when the browser has it, Math.random otherwise. */
+function randomBase(): number {
+  const getRandomValues = globalThis.crypto?.getRandomValues?.bind(globalThis.crypto);
+  if (getRandomValues) {
+    return getRandomValues(new Uint8Array(5)).reduce((n, byte) => n * 256 + byte, 0);
+  }
+  const half = () => Math.floor(Math.random() * 2 ** 20);
+  return half() * 2 ** 20 + half();
 }
+
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
+function toCrockford(n: number, width: number): string {
+  let out = '';
+  for (let i = 0; i < width; i++) {
+    out = CROCKFORD[n % 32] + out;
+    n = Math.floor(n / 32);
+  }
+  return out;
+}
+
+/**
+ * Makes client order ids `UI-YYMMDD-XXXXXXXX` (SPEC-0090): the local date, then a 40-bit number in
+ * Crockford base32. The number is a random base, drawn once per generator, plus a counter, so ids
+ * from one page never repeat and two pages collide only if their runs of numbers overlap.
+ */
+export function createClOrdIdGenerator(
+  base: number = randomBase(),
+  now: () => Date = () => new Date(),
+): () => string {
+  let n = 0;
+  return () => {
+    const d = now();
+    const yymmdd = pad2(d.getFullYear() % 100) + pad2(d.getMonth() + 1) + pad2(d.getDate());
+    return `UI-${yymmdd}-${toCrockford((base + n++) % ID_SPACE, 8)}`;
+  };
+}
+
+/** A client order id: unique per ticket, recognisable as entered in oms-ui. */
+const newClOrdId = createClOrdIdGenerator();
 
 /** A fresh ticket, with a new clOrdId; `keep` carries fields over (e.g. symbol and account). */
 export function newTicket(keep: Partial<OrderTicket> = {}): OrderTicket {

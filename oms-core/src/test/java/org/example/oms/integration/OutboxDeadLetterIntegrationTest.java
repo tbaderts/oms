@@ -89,8 +89,8 @@ class OutboxDeadLetterIntegrationTest extends AbstractFillFlowIntegrationTest {
         accept(orderId);
 
         awaitUntil(() -> rowsOf(orderId).isEmpty(), "the accept published once the broker came back, past the window");
-        assertThat(ordersMessages(orderId, Duration.ofSeconds(3)).stream().filter(m -> m.getEventId() == 2L)).hasSize(1);
-        assertThat(deadLetters(orderId, Duration.ofSeconds(2))).isEmpty();
+        assertThat(ordersMessagesUntil(orderId, 2L, Duration.ofSeconds(3)).stream().filter(m -> m.getEventId() == 2L)).hasSize(1);
+        assertThat(noDeadLetters(orderId)).isEmpty();
     }
 
     @Test
@@ -104,8 +104,8 @@ class OutboxDeadLetterIntegrationTest extends AbstractFillFlowIntegrationTest {
 
         awaitUntil(() -> rowsOf(orderId).isEmpty(), "the accept published after two retryable failures");
         assertThat(failures.get()).isEqualTo(3);
-        assertThat(ordersMessages(orderId, Duration.ofSeconds(3)).stream().filter(m -> m.getEventId() == 2L)).hasSize(1);
-        assertThat(deadLetters(orderId, Duration.ofSeconds(2))).isEmpty();
+        assertThat(ordersMessagesUntil(orderId, 2L, Duration.ofSeconds(3)).stream().filter(m -> m.getEventId() == 2L)).hasSize(1);
+        assertThat(noDeadLetters(orderId)).isEmpty();
     }
 
     @Test
@@ -142,7 +142,7 @@ class OutboxDeadLetterIntegrationTest extends AbstractFillFlowIntegrationTest {
         assertThat(rowsOf(orderId).stream().filter(row -> !row.isParked() && ORDERS.equals(row.getTopic())))
                 .as("held behind the parked row").isNotEmpty()
                 .allMatch(row -> row.getAttempts() == 0);
-        assertThat(ordersMessages(orderId, Duration.ofSeconds(2))).noneMatch(m -> m.getEventId() >= 2L);
+        assertThat(ordersMessages(orderId, TestWindows.QUIET)).noneMatch(m -> m.getEventId() >= 2L);
     }
 
     @Test
@@ -229,15 +229,35 @@ class OutboxDeadLetterIntegrationTest extends AbstractFillFlowIntegrationTest {
         return new String(record.headers().lastHeader(key).value(), StandardCharsets.UTF_8);
     }
 
-    private List<ConsumerRecord<String, byte[]>> deadLetters(String key, Duration wait) {
-        Map<String, Object> config = Map.of(
+    /** The key's records on the DLT, read to the topic's end and then for {@link TestWindows#QUIET}: none are expected (SPEC-0091 R2). */
+    private List<ConsumerRecord<String, byte[]>> noDeadLetters(String key) {
+        List<ConsumerRecord<String, byte[]>> found = new ArrayList<>();
+        try (KafkaConsumer<String, byte[]> consumer = new KafkaConsumer<>(dltConsumerConfig())) {
+            consumer.subscribe(List.of(DLT));
+            TestWindows.QuietWatch watch = new TestWindows.QuietWatch(consumer, TestWindows.QUIET);
+            do {
+                for (var record : consumer.poll(Duration.ofMillis(250))) {
+                    if (key.equals(record.key())) {
+                        found.add(record);
+                    }
+                }
+            } while (watch.keepReading());
+        }
+        return found;
+    }
+
+    private static Map<String, Object> dltConsumerConfig() {
+        return Map.of(
                 ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, kafka.getBootstrapServers(),
                 ConsumerConfig.GROUP_ID_CONFIG, "it-dlt-" + UUID.randomUUID(),
                 ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest",
                 ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class,
                 ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, ByteArrayDeserializer.class);
+    }
+
+    private List<ConsumerRecord<String, byte[]>> deadLetters(String key, Duration wait) {
         List<ConsumerRecord<String, byte[]>> found = new ArrayList<>();
-        try (KafkaConsumer<String, byte[]> consumer = new KafkaConsumer<>(config)) {
+        try (KafkaConsumer<String, byte[]> consumer = new KafkaConsumer<>(dltConsumerConfig())) {
             consumer.subscribe(List.of(DLT));
             long deadline = System.nanoTime() + wait.toNanos();
             while (System.nanoTime() < deadline && found.isEmpty()) {
@@ -256,16 +276,48 @@ class OutboxDeadLetterIntegrationTest extends AbstractFillFlowIntegrationTest {
         return found;
     }
 
-    /** The order's messages on the orders topic, read from the start for up to {@code window}. */
+    /** The order's messages on the orders topic, read from the start to its end and then for {@code window}: nothing more is expected. */
     private List<OrderMessage> ordersMessages(String orderId, Duration window) {
+        return ordersMessages(orderId, window, null);
+    }
+
+    /**
+     * The order's messages on the orders topic, read from the start until the one with {@code eventId}
+     * has arrived and {@link TestWindows#SETTLE} more, or until {@code deadline} (SPEC-0091 R1).
+     */
+    private List<OrderMessage> ordersMessagesUntil(String orderId, long eventId, Duration deadline) {
+        return ordersMessages(orderId, deadline, eventId);
+    }
+
+    private List<OrderMessage> ordersMessages(String orderId, Duration window, Long untilEventId) {
         Properties fromStart = TestCommands.avroValues();
         fromStart.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
         List<OrderMessage> found = new ArrayList<>();
         try (Consumer<Object, Object> consumer = consumerFactory.createConsumer("it-" + UUID.randomUUID(), null, null, fromStart)) {
             consumer.subscribe(List.of(ORDERS));
+            if (untilEventId == null) {
+                // nothing more expected: read to the end, then watch for window (SPEC-0091 R2)
+                TestWindows.QuietWatch watch = new TestWindows.QuietWatch(consumer, window);
+                do {
+                    for (ConsumerRecord<Object, Object> record : consumer.poll(Duration.ofMillis(200))) {
+                        if (record.value() instanceof OrderMessage message && orderId.equals(message.getOrderId())) {
+                            found.add(message);
+                        }
+                    }
+                } while (watch.keepReading());
+                return found;
+            }
             long deadline = System.nanoTime() + window.toNanos();
-            while (System.nanoTime() < deadline) {
+            while (System.nanoTime() < deadline && found.stream().noneMatch(m -> m.getEventId() == untilEventId)) {
                 for (ConsumerRecord<Object, Object> record : consumer.poll(Duration.ofMillis(200))) {
+                    if (record.value() instanceof OrderMessage message && orderId.equals(message.getOrderId())) {
+                        found.add(message);
+                    }
+                }
+            }
+            long settled = System.nanoTime() + TestWindows.SETTLE.toNanos();
+            while (System.nanoTime() < settled) {
+                for (ConsumerRecord<Object, Object> record : consumer.poll(Duration.ofMillis(100))) {
                     if (record.value() instanceof OrderMessage message && orderId.equals(message.getOrderId())) {
                         found.add(message);
                     }

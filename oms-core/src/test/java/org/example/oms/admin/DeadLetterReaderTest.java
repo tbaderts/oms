@@ -25,16 +25,19 @@ import org.springframework.kafka.support.KafkaHeaders;
  */
 class DeadLetterReaderTest {
 
-    /** Nothing listens on port 1: every Kafka call times out. */
-    private final DeadLetterReader unreachable = new DeadLetterReader("127.0.0.1:1", "", true);
+    /**
+     * Nothing listens on port 1: every Kafka call times out. A 1 s deadline instead of the 8 s
+     * default keeps the test short; the bound it proves is the same (SPEC-0091).
+     */
+    private final DeadLetterReader unreachable = new DeadLetterReader("127.0.0.1:1", "", true, Duration.ofSeconds(1));
 
     @Test
     void unreachableBrokerFailsWithinTheBound() {
-        DeadLetterUnavailableException topics = assertTimeoutPreemptively(Duration.ofSeconds(10),
+        DeadLetterUnavailableException topics = assertTimeoutPreemptively(Duration.ofSeconds(3),
                 () -> assertThrows(DeadLetterUnavailableException.class, unreachable::topics));
         assertTrue(topics.getMessage().contains("127.0.0.1:1"), topics.getMessage());
 
-        assertTimeoutPreemptively(Duration.ofSeconds(10),
+        assertTimeoutPreemptively(Duration.ofSeconds(3),
                 () -> assertThrows(DeadLetterUnavailableException.class, () -> unreachable.records("commands.DLT", 10)));
     }
 

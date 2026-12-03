@@ -100,6 +100,47 @@ class OrderPlaceIntegrationTest extends AbstractOrderTreeIntegrationTest {
         assertEquals("XSIM", market.getExDestination());
     }
 
+    /**
+     * SPEC-0089 AC-6: a market order without its own time in force carries its client order's expire
+     * time; with one (GTC under a DAY client), that time in force's.
+     */
+    @Test
+    void marketOrderExpireTimeFollowsItsTimeInForce() {
+        String clientId = createClientOrder("1000");
+        java.time.Instant clientExpiry = order(clientId).getExpireTime();
+        assertTrue(clientExpiry != null, "every client order carries an expire time");
+
+        CommandDispatch inherited = dispatch(placeCmd(clientId, "100"));
+        CommandDispatch gtc = dispatch(placeCmd(clientId, "100")
+                .timeInForce(org.example.common.model.cmd.TimeInForce.GOOD_TILL_CANCEL));
+
+        assertTrue(inherited instanceof CommandDispatch.Applied, inherited.toString());
+        assertEquals(clientExpiry, order(((CommandDispatch.Applied) inherited).resultId()).getExpireTime());
+        assertTrue(gtc instanceof CommandDispatch.Applied, gtc.toString());
+        java.time.Instant gtcExpiry = order(((CommandDispatch.Applied) gtc).resultId()).getExpireTime();
+        assertTrue(gtcExpiry.isAfter(java.time.Instant.now().plus(java.time.Duration.ofDays(364))), gtcExpiry.toString());
+
+        // The AC's case: a DAY market order under a GTC client gets the DAY cutoff, not the client's expiry.
+        String gtcClientId = gtcClientOrder();
+        java.time.Instant gtcClientExpiry = order(gtcClientId).getExpireTime();
+        CommandDispatch day = dispatch(placeCmd(gtcClientId, "100")
+                .timeInForce(org.example.common.model.cmd.TimeInForce.DAY));
+        assertTrue(day instanceof CommandDispatch.Applied, day.toString());
+        Order dayMarket = order(((CommandDispatch.Applied) day).resultId());
+        assertEquals(TimeInForce.DAY, dayMarket.getTimeInForce());
+        assertEquals(expireTimePolicy.nextCutoff(dayMarket.getOrderReceivedTime()), dayMarket.getExpireTime());
+        assertTrue(dayMarket.getExpireTime().isBefore(gtcClientExpiry));
+    }
+
+    @Autowired org.example.oms.service.endofday.ExpireTimePolicy expireTimePolicy;
+
+    private String gtcClientOrder() {
+        CommandDispatch outcome = dispatch(new org.example.common.model.cmd.OrderCreateCmd().type("OrderCreateCmd")
+                .order(newOrder("1000").leg(org.example.common.model.cmd.Leg.CLI).timeInForce(org.example.common.model.cmd.TimeInForce.GOOD_TILL_CANCEL)));
+        assertTrue(outcome instanceof CommandDispatch.Applied, outcome.toString());
+        return ((CommandDispatch.Applied) outcome).orderId();
+    }
+
     /** AC-4. */
     @Test
     void refusesOverPlacement() throws Exception {

@@ -7,7 +7,6 @@ import java.util.Optional;
 
 import org.example.common.model.Order;
 import org.example.common.model.State;
-import org.example.common.model.TimeInForce;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
@@ -132,18 +131,20 @@ public interface OrderRepository
     /** Orders currently in this state, for the orders-by-state gauge (SPEC-0038). */
     long countByState(State state);
 
-    /** Open orders with this time in force whose expiry time has passed (SPEC-0029, GTD expiry). */
-    @Query("select o.orderId from Order o where o.state in :states and o.timeInForce = :timeInForce "
-            + "and o.expireTime <= :now order by o.id")
-    List<String> findIdsToExpire(Collection<State> states, TimeInForce timeInForce, Instant now);
+    /**
+     * Orders in these states whose expire time is at or before {@code now}, whatever their time in
+     * force (SPEC-0089: every order carries one).
+     */
+    @Query("select o.orderId from Order o where o.state in :states and o.expireTime <= :now order by o.id")
+    List<String> findIdsDueToExpire(Collection<State> states, Instant now);
 
     /**
-     * DAY orders in these states (SPEC-0029, expiry at end of day). An order without a time in force
-     * is a DAY order, the FIX default for tag 59.
+     * Expired orders whose expire time is at or before the cutoff (SPEC-0089 design D5): end of day
+     * closes them even when the expiry poll got to them a moment after the cutoff.
      */
-    @Query("select o.orderId from Order o where o.state in :states "
-            + "and (o.timeInForce = org.example.common.model.TimeInForce.DAY or o.timeInForce is null) order by o.id")
-    List<String> findDayOrderIds(Collection<State> states);
+    @Query("select o.orderId from Order o where o.state = org.example.common.model.State.EXP "
+            + "and o.expireTime <= :cutoff order by o.id")
+    List<String> findIdsExpiredBy(Instant cutoff);
 
     /**
      * Orders in these states with no event at or after the cutoff: finished before it (SPEC-0029,

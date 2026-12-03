@@ -21,6 +21,7 @@ import org.example.common.model.msg.OrderExecution;
 import org.example.common.model.msg.Side;
 import org.example.common.model.msg.State;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -31,6 +32,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
  * whose bytes contain zeros: Avro's JSON encoding of such a value is what jsonb rejected.
  */
 @Testcontainers
+@Tag("integration")
 public class AvroPayloadCodecTest {
 
     @Container

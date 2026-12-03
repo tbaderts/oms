@@ -37,6 +37,7 @@ import org.example.oms.service.execution.ExecutionCommandProcessor;
 import org.example.oms.service.lifecycle.OrderLifecycleCommandProcessor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
@@ -51,6 +52,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 @SpringBootTest(classes = OmsApplication.class)
 @Testcontainers
+@Tag("integration")
 class OrderLifecycleIntegrationTest {
 
     private static final String ORDER_ID = "ORD-LIFE-1";

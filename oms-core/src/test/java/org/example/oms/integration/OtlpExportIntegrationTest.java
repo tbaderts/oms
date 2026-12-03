@@ -18,6 +18,7 @@ import org.example.common.model.msg.OrderAcceptCmd;
 import org.example.oms.OmsApplication;
 import org.example.oms.repository.OrderRepository;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
@@ -43,6 +44,7 @@ import tools.jackson.databind.json.JsonMapper;
  * after a subclass's and would set the topic back.
  */
 @SpringBootTest(classes = OmsApplication.class)
+@Tag("integration")
 class OtlpExportIntegrationTest {
 
     private static final String COMMAND_TOPIC = "commands-otlp-it";

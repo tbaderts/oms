@@ -26,10 +26,19 @@ tasks.register('cleanAll') {
     dependsOn includedTaskRefs(':clean')
 }
 
+// SPEC-0091: the quick build. Compiles, packages and runs each build's `test` task, which in
+// oms-core leaves out the integration tests (integrationTest). checkAll is the full run.
 tasks.register('buildAll') {
     group = 'build'
-    description = 'Runs build in all included builds.'
-    dependsOn includedTaskRefs(':build')
+    description = 'Compiles, packages and runs the unit tests of every included build (no oms-core integration tests; see checkAll).'
+    dependsOn includedTaskRefs(':assemble')
+    dependsOn includedTaskRefs(':test')
+}
+
+tasks.register('checkAll') {
+    group = 'verification'
+    description = 'Runs check in every included build: every test, oms-core integration tests included.'
+    dependsOn includedTaskRefs(':check')
 }
 
 tasks.register('testAll') {
@@ -48,6 +57,8 @@ tasks.named('clean') {
     dependsOn tasks.named('cleanAll')
 }
 
+// Root `check` deliberately does not depend on checkAll: the base plugin's `build` depends on `check`,
+// so that would make root `build` the full run again (SPEC-0091). Run checkAll for everything.
 tasks.named('build') {
     dependsOn tasks.named('buildAll')
 }

@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 
 import org.example.common.model.msg.CancelState;
@@ -56,7 +57,7 @@ class ExchangeEngineTest {
         assertEquals(List.of("ACCEPT", "FILL"), sink.types());
         assertQty("100", sent.get(1).lastQty());
         assertQty("170", sent.get(1).lastPx());
-        assertEquals("O1-F1", sent.get(1).execId());
+        assertEquals(ExecIds.of("O1", null, 1), sent.get(1).execId());
     }
 
     // SPEC-0069 AC-6: a fill carries the order's instrument, as a venue's execution report does
@@ -85,12 +86,23 @@ class ExchangeEngineTest {
     void threeSlices_sendsThreeFillsWithDistinctExecIds() {
         engine = engine(3, Duration.ZERO);
 
-        engine.onOrderMessage(market("O1", Side.BUY, "100"));
+        OrderMessage message = market("O1", Side.BUY, "100");
+        Instant orderTime = Instant.parse("2026-12-02T09:30:00.123Z");
+        message.setTransactTime(orderTime);
+        engine.onOrderMessage(message);
         engine.flush();
 
         List<Sent> fills = sink.sent().stream().filter(s -> s.type().equals("FILL")).toList();
         assertEquals(List.of("ACCEPT", "FILL", "FILL", "FILL"), sink.types());
-        assertEquals(List.of("O1-F1", "O1-F2", "O1-F3"), fills.stream().map(Sent::execId).toList());
+        List<String> execIds = fills.stream().map(Sent::execId).toList();
+        // SPEC-0087 AC-5: compact ULIDs, free of the order id, one per fill, from the order's time
+        assertEquals(List.of(ExecIds.of("O1", orderTime, 1), ExecIds.of("O1", orderTime, 2), ExecIds.of("O1", orderTime, 3)),
+                execIds);
+        assertEquals(3, execIds.stream().distinct().count());
+        for (String execId : execIds) {
+            assertTrue(ExecIdsTest.ULID_PATTERN.matcher(execId).matches(), execId);
+            assertTrue(!execId.contains("O1"), execId);
+        }
         assertEquals(List.of(qty("33"), qty("33"), qty("34")), fills.stream().map(Sent::lastQty).toList());
     }
 

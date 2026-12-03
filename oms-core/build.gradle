@@ -157,8 +157,11 @@ tasks.named("compileJava") {
 // Add the generated sources to the source set
 sourceSets.main.java.srcDirs += "$buildDir/generated/src/main/java"
 
-tasks.named('test') {
-	useJUnitPlatform()
+// SPEC-0091: two test tasks over the one test source set. Classes that need Docker (Testcontainers
+// Postgres or Kafka) carry @Tag("integration"), inherited from AbstractKafkaPostgresIntegrationTest.
+// `test` runs the rest and is what the root buildAll runs; `integrationTest` runs the tagged ones;
+// `check` (and so spec verify) runs both.
+tasks.withType(Test).configureEach {
 	// The integration suite caches many Spring contexts (each with Kafka producers and connection
 	// pools); at Gradle's default 512 MB test heap the full run ran out of memory (SPEC-0067).
 	maxHeapSize = '2g'
@@ -168,4 +171,33 @@ tasks.named('test') {
 		environment 'Path', sanitizedPath
 		environment 'PATH', sanitizedPath
 	}
+}
+
+tasks.named('test') {
+	description = 'Runs the unit tests: no Docker, no Testcontainers (SPEC-0091).'
+	useJUnitPlatform {
+		excludeTags 'integration'
+	}
+	// TestTierGuard fails any untagged class here that needs Docker.
+	systemProperty 'junit.jupiter.extensions.autodetection.enabled', 'true'
+	systemProperty 'oms.test.tier', 'unit'
+}
+
+def integrationTest = tasks.register('integrationTest', Test) {
+	description = 'Runs the integration tests: Testcontainers Postgres and Kafka (SPEC-0091).'
+	group = 'verification'
+	testClassesDirs = sourceSets.test.output.classesDirs
+	classpath = sourceSets.test.runtimeClasspath
+	useJUnitPlatform {
+		includeTags 'integration'
+	}
+	shouldRunAfter tasks.named('test')
+	// The canary always fails; test-split-check.ps1 runs it to prove a failure fails check (AC-3).
+	if (!project.hasProperty('testSplitCanary')) {
+		exclude '**/TestSplitCanaryTest*'
+	}
+}
+
+tasks.named('check') {
+	dependsOn integrationTest
 }

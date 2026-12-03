@@ -18,6 +18,7 @@ import org.example.common.model.Side;
 import org.example.common.model.State;
 import org.example.common.model.TimeInForce;
 import org.example.common.model.cmd.OrderPlaceCmd;
+import org.example.common.util.OrderIds;
 import org.example.oms.model.OrderTaskContext;
 import org.example.oms.repository.OrderRepository;
 import org.example.oms.service.place.tasks.BuildMarketOrderTask;
@@ -28,7 +29,11 @@ import org.junit.jupiter.api.Test;
 class BuildMarketOrderTaskTest {
 
     private final OrderRepository orders = mock(OrderRepository.class);
-    private final BuildMarketOrderTask task = new BuildMarketOrderTask(orders);
+    private static final java.time.ZoneId NY = java.time.ZoneId.of("America/New_York");
+    private static final Instant RECEIVED = java.time.LocalDateTime.parse("2026-12-02T10:00").atZone(NY).toInstant();
+    private final BuildMarketOrderTask task = new BuildMarketOrderTask(orders,
+            new org.example.oms.service.endofday.ExpireTimePolicy("17:00", NY, 365),
+            java.time.Clock.fixed(RECEIVED, java.time.ZoneOffset.UTC));
 
     private final Order client = Order.builder()
             .id(7L).orderId("C").rootOrderId("C").leg(Leg.CLI).state(State.LIVE).txNr(3)
@@ -57,7 +62,7 @@ class BuildMarketOrderTaskTest {
         Order market = context.getOrder();
         assertNull(market.getId(), "a new row");
         assertNotEquals("C", market.getOrderId());
-        assertTrue(market.getOrderId().startsWith("ORD-"));
+        assertTrue(OrderIds.ULID.matcher(market.getOrderId()).matches(), market.getOrderId());
         assertEquals(Leg.MKT, market.getLeg());
         assertEquals("C", market.getParentOrderId());
         assertEquals("C", market.getRootOrderId());
@@ -106,5 +111,67 @@ class BuildMarketOrderTaskTest {
         assertTrue(task.execute(context).isSuccess());
 
         assertEquals("CL-1-3", context.getOrder().getClOrdId());
+    }
+
+    /** SPEC-0089 AC-6: a market order with its own time in force gets that one's expire time. */
+    @Test
+    void marketOrderWithOwnTimeInForceGetsItsOwnExpireTime() {
+        Order gtcClient = client.toBuilder().timeInForce(TimeInForce.GOOD_TILL_CANCEL)
+                .expireTime(Instant.parse("2027-12-02T22:00:00Z")).build();
+        OrderTaskContext context = new OrderTaskContext(gtcClient);
+        context.setCommand(new OrderPlaceCmd().orderId("C").orderQty(new BigDecimal("100"))
+                .timeInForce(org.example.common.model.cmd.TimeInForce.DAY));
+        context.put(PlaceOrderTask.CLIENT, gtcClient);
+        context.setReceivedTime(RECEIVED);
+
+        assertTrue(task.execute(context).isSuccess());
+
+        assertEquals(TimeInForce.DAY, context.getOrder().getTimeInForce());
+        assertEquals(java.time.LocalDateTime.parse("2026-12-02T17:00").atZone(NY).toInstant(),
+                context.getOrder().getExpireTime());
+    }
+
+    /** SPEC-0089 AC-6: without its own time in force, a market order inherits the client's expire time. */
+    @Test
+    void marketOrderWithoutTimeInForceInheritsClientExpireTime() {
+        Instant clientExpiry = Instant.parse("2027-12-02T22:00:00Z");
+        Order gtcClient = client.toBuilder().timeInForce(TimeInForce.GOOD_TILL_CANCEL).expireTime(clientExpiry).build();
+        OrderTaskContext context = new OrderTaskContext(gtcClient);
+        context.setCommand(new OrderPlaceCmd().orderId("C").orderQty(new BigDecimal("100")));
+        context.put(PlaceOrderTask.CLIENT, gtcClient);
+
+        assertTrue(task.execute(context).isSuccess());
+
+        assertEquals(TimeInForce.GOOD_TILL_CANCEL, context.getOrder().getTimeInForce());
+        assertEquals(clientExpiry, context.getOrder().getExpireTime());
+    }
+
+    /** SPEC-0089: a GTD market order expires with its client order. */
+    @Test
+    void gtdMarketOrderTakesClientExpireTime() {
+        Instant clientExpiry = Instant.parse("2026-12-10T17:00:00Z");
+        Order dayClient = client.toBuilder().expireTime(clientExpiry).build();
+        OrderTaskContext context = new OrderTaskContext(dayClient);
+        context.setCommand(new OrderPlaceCmd().orderId("C").orderQty(new BigDecimal("100"))
+                .timeInForce(org.example.common.model.cmd.TimeInForce.GOOD_TILL_DATE));
+        context.put(PlaceOrderTask.CLIENT, dayClient);
+
+        assertTrue(task.execute(context).isSuccess());
+
+        assertEquals(clientExpiry, context.getOrder().getExpireTime());
+    }
+
+    /** SPEC-0087 AC-2: a market order gets a ULID id and still names its client order. */
+    @Test
+    void marketOrderIdIsUlid() {
+        when(orders.countByParentOrderId("C")).thenReturn(0L);
+        OrderTaskContext context = context(new OrderPlaceCmd().orderId("C").orderQty(new BigDecimal("100")));
+
+        assertTrue(task.execute(context).isSuccess());
+
+        Order market = context.getOrder();
+        assertTrue(OrderIds.ULID.matcher(market.getOrderId()).matches(), market.getOrderId());
+        assertEquals("C", market.getParentOrderId());
+        assertEquals("C", market.getRootOrderId());
     }
 }

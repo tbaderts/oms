@@ -5,7 +5,7 @@ title: "Order State"
 description: "The order states and cancel states, what each means, and the transitions the state machine and lifecycle actions allow as built."
 tags: [state-machine, order-lifecycle, cancel-state]
 status: draft
-updated: "2026-11-30T12:00:00Z"
+updated: "2026-12-03T12:00:00Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
   - resource: "repo:oms-contracts/src/main/avro/State.avsc"
@@ -82,8 +82,8 @@ stateDiagram-v2
   values, clears them and the cancel state, and makes a LIVE order FILLED when nothing is left open;
   **REPLACE_REJECT** sets cancelState REJ and drops the pending values; **REPLACE_CLIENT** applies a
   client order's change at once. None changes the state otherwise.
-- EXP and CLOSED are reached through `OrderExpireCmd`/`OrderCloseCmd` and the scheduled GTD expiry
-  and end of day ([Order Expiry and Close](../../capabilities/order-expiry-and-close.md)).
+- EXP and CLOSED are reached through `OrderExpireCmd`/`OrderCloseCmd` and the scheduled expiry poll
+  (every time in force, by `expireTime`, SPEC-0089) and end of day ([Order Expiry and Close](../../capabilities/order-expiry-and-close.md)).
 - CLOSED is the only terminal state. The former `simplified()` and `extended()` configurations are
   removed.
 - **FILLED → LIVE** (SPEC-0044) exists only for a bust that reopens quantity. The bust processing
@@ -154,7 +154,7 @@ transitions the code does not have:
 | §4.6 UNACK → FILLED, immediate fill | No such transition; fills need a LIVE order |
 | §9.3 duplicate acks ignored | Refused as an invalid transition (no change, but a failure response) |
 | §9.4 fill without acknowledgment is processed | Refused until the order is LIVE |
-| §4.10 LIVE → EXP when the venue sends ExecType=C after a cancel request | The OMS expires the order itself (GTD expiry, end of day); a venue's ExecType=C arrives as `OrderExpireCmd` |
+| §4.10 LIVE → EXP when the venue sends ExecType=C after a cancel request | The OMS expires the order itself when its `expireTime` passes (expiry poll, end of day); a venue's ExecType=C arrives as `OrderExpireCmd` |
 | §4.11 LIVE → CLOSED, administrative close | As specified; also FILLED/CXL/REJ/EXP → CLOSED at end of day |
 
 ## Related

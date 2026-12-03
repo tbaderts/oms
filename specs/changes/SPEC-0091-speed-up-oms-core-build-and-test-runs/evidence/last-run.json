@@ -1,0 +1,28 @@
+{
+  "ranAt": "2026-12-03T10:45:55.432Z",
+  "result": "pass",
+  "modules": [
+    "oms-core",
+    "oms-knowledge-base"
+  ],
+  "fingerprint": "775a2d0c3a7a5500",
+  "policy": {
+    "errors": [],
+    "warnings": [
+      "[R07 P-14] oms-streaming-service: production code changed without any test change in the same module",
+      "[R10 P-17] build.gradle: build or dependency change: record the decision in design.md (Alternatives & Decisions)",
+      "[R10 P-17] oms-core/build.gradle: build or dependency change: record the decision in design.md (Alternatives & Decisions)",
+      "[R10 P-17] oms-exchange-simulator/build.gradle: build or dependency change: record the decision in design.md (Alternatives & Decisions)"
+    ],
+    "scope": "changes since main (merge-base 321d6cfa)"
+  },
+  "commands": [
+    {
+      "module": "oms-core",
+      "command": "./gradlew check",
+      "exitCode": 0,
+      "seconds": 734,
+      "log": "evidence/oms-core-1.log"
+    }
+  ]
+}

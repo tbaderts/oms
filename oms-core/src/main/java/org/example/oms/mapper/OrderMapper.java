@@ -29,7 +29,6 @@ public interface OrderMapper {
     @Mapping(target = "expireTime", source = "expireTime", qualifiedByName = "offsetToInstant")
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "transactTime", ignore = true)
-    @Mapping(target = "tifTimestamp", ignore = true)
     @Mapping(target = "state", ignore = true)
     @Mapping(target = "cancelState", ignore = true)
     @Mapping(target = "allocQty", ignore = true)

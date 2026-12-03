@@ -11,6 +11,7 @@ import org.example.oms.repository.OrderRepository;
 import org.example.oms.service.OrderSpecifications;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -21,6 +22,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 @SpringBootTest(classes = OmsApplication.class)
 @Testcontainers
+@Tag("integration")
 class OrderSpecificationsIntegrationTest {
 
     @Container

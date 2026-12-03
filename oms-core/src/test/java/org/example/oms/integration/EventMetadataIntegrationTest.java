@@ -106,8 +106,8 @@ class EventMetadataIntegrationTest extends AbstractFillFlowIntegrationTest {
         assertEquals(CommandSource.REST, rest.getSource());
         assertNull(rest.getPrincipal(), "no principal on REST until authentication exists");
 
-        String gtd = createLiveGtd(Instant.now().minusSeconds(60));
-        orderExpiryService.expireDueGtd(Instant.now());
+        String gtd = createLiveGtd(Instant.now().plusSeconds(60));
+        orderExpiryService.expireDue(Instant.now().plusSeconds(120));
         awaitUntil(() -> state(gtd) == State.EXP, gtd + " expired");
         OrderEvent expired = event(gtd, Event.EXP);
         assertEquals(CommandSource.SCHEDULER, expired.getSource());

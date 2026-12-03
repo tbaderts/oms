@@ -61,9 +61,12 @@ public class EndOfDayService {
     public record EndOfDayResult(int expired, int closed, int failed) {}
 
     public EndOfDayResult run(Instant cutoff) {
-        OrderExpiryService.Expiry expiry = orderExpiryService.expireDayOrders(cutoff);
+        OrderExpiryService.Expiry expiry = orderExpiryService.expireAtEndOfDay(cutoff);
 
         Set<String> toClose = new LinkedHashSet<>(orderRepository.findIdsUnchangedSince(FINISHED, cutoff));
+        // An order the expiry poll expired a moment after the cutoff, before this run, is due by it too
+        // (SPEC-0089 design D5): it closes tonight, not tomorrow.
+        toClose.addAll(orderRepository.findIdsExpiredBy(cutoff));
         toClose.addAll(expiry.expired());
 
         int closed = 0;

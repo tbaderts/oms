@@ -69,7 +69,7 @@ class OutboxHoldIntegrationTest extends AbstractFillFlowIntegrationTest {
         // Another order goes through as usual.
         String other = createUnackOrder();
         awaitUntil(() -> rowsOf(other).isEmpty(), "the other order published");
-        assertTrue(ordersMessages(other, Duration.ofSeconds(10)).stream().anyMatch(m -> m.getEventId() == 1L),
+        assertTrue(ordersMessagesUntil(other, 1L, Duration.ofSeconds(10)).stream().anyMatch(m -> m.getEventId() == 1L),
                 "the other order's message reached " + ORDERS);
 
         // The held order's accept stays in the outbox, unattempted, and never reaches the topic.
@@ -77,7 +77,7 @@ class OutboxHoldIntegrationTest extends AbstractFillFlowIntegrationTest {
         assertEquals(2, heldRows.size(), "the stuck row and the accept behind it: " + heldRows);
         OutboxMessage accept = heldRows.stream().filter(row -> !row.isParked()).findFirst().orElseThrow();
         assertEquals(0, accept.getAttempts(), "the held row was never attempted");
-        assertTrue(ordersMessages(held, Duration.ofSeconds(2)).stream().noneMatch(m -> m.getEventId() == 2L),
+        assertTrue(ordersMessages(held, TestWindows.QUIET).stream().noneMatch(m -> m.getEventId() == 2L),
                 "the accept of the held order must not be published past the stuck row");
         assertTrue(meterRegistry.get("oms.outbox.stuck").gauge().value() >= 1, "the stuck row is counted");
     }
@@ -146,17 +146,49 @@ class OutboxHoldIntegrationTest extends AbstractFillFlowIntegrationTest {
         return outboxRepository.findAll().stream().filter(row -> orderId.equals(row.getAggregateId())).toList();
     }
 
-    /** The order's messages on the orders topic, read from the start for up to {@code window}. */
+    /** The order's messages on the orders topic, read from the start to its end and then for {@code window}: nothing more is expected. */
     private List<OrderMessage> ordersMessages(String orderId, Duration window) {
+        return ordersMessages(orderId, window, null);
+    }
+
+    /**
+     * The order's messages on the orders topic, read from the start until the one with {@code eventId}
+     * has arrived and {@link TestWindows#SETTLE} more, or until {@code deadline} (SPEC-0091 R1).
+     */
+    private List<OrderMessage> ordersMessagesUntil(String orderId, long eventId, Duration deadline) {
+        return ordersMessages(orderId, deadline, eventId);
+    }
+
+    private List<OrderMessage> ordersMessages(String orderId, Duration window, Long untilEventId) {
         Properties fromStart = TestCommands.avroValues();
         fromStart.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
         List<OrderMessage> found = new ArrayList<>();
         try (Consumer<Object, Object> consumer =
                 consumerFactory.createConsumer("it-" + UUID.randomUUID(), null, null, fromStart)) {
             consumer.subscribe(List.of(ORDERS));
+            if (untilEventId == null) {
+                // nothing more expected: read to the end, then watch for window (SPEC-0091 R2)
+                TestWindows.QuietWatch watch = new TestWindows.QuietWatch(consumer, window);
+                do {
+                    for (ConsumerRecord<Object, Object> record : consumer.poll(Duration.ofMillis(200))) {
+                        if (record.value() instanceof OrderMessage message && orderId.equals(message.getOrderId())) {
+                            found.add(message);
+                        }
+                    }
+                } while (watch.keepReading());
+                return found;
+            }
             long deadline = System.nanoTime() + window.toNanos();
-            while (System.nanoTime() < deadline) {
+            while (System.nanoTime() < deadline && found.stream().noneMatch(m -> m.getEventId() == untilEventId)) {
                 for (ConsumerRecord<Object, Object> record : consumer.poll(Duration.ofMillis(200))) {
+                    if (record.value() instanceof OrderMessage message && orderId.equals(message.getOrderId())) {
+                        found.add(message);
+                    }
+                }
+            }
+            long settled = System.nanoTime() + TestWindows.SETTLE.toNanos();
+            while (System.nanoTime() < settled) {
+                for (ConsumerRecord<Object, Object> record : consumer.poll(Duration.ofMillis(100))) {
                     if (record.value() instanceof OrderMessage message && orderId.equals(message.getOrderId())) {
                         found.add(message);
                     }

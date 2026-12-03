@@ -37,6 +37,7 @@
     },
     {
       "name": "expireTime",
+      "doc": "When the order may be expired; set on every order from its time in force (SPEC-0089).",
       "type": [
         "null",
         {
@@ -213,6 +214,7 @@
     },
     {
       "name": "tifTimestamp",
+      "doc": "Deprecated (SPEC-0089): never set, always null. Use expireTime.",
       "type": [
         "null",
         {
@@ -237,7 +239,8 @@
     },
     {
       "name": "eventId",
-      "type": [ "null", "long" ]
+      "type": [ "null", "long" ],
+      "doc": "The order's transaction sequence: the order_events.version of the change this message publishes, equal to the order's txNr after it (SPEC-0027). Per order it starts at 1 and rises by exactly 1 per published change, with no gaps and no repeats. Execution and OrderExecution records of the same change carry it as orderVersion. Always set by the producer."
     },
     {
       "name": "underlyingSecurityType",

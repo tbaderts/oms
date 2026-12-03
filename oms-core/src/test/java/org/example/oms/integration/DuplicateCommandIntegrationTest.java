@@ -24,6 +24,7 @@ import org.example.oms.repository.OrderRepository;
 import org.example.oms.repository.OutboxRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
@@ -45,6 +46,7 @@ import com.jayway.jsonpath.JsonPath;
  */
 @SpringBootTest(classes = OmsApplication.class)
 @Testcontainers
+@Tag("integration")
 class DuplicateCommandIntegrationTest {
 
     @Container

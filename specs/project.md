@@ -51,8 +51,13 @@ It holds the OMS guidance that used to be written into the skills (SPEC-0086).
   (Testcontainers) when persistence or Kafka is involved.
 - One test class: `cd <module> && ./gradlew test --tests '<fully.qualified.ClassName>'`, for example
   `cd oms-core && ./gradlew test --tests 'org.example.oms.api.CommandControllerWebMvcTest'`.
-- Reports after a run: `<module>/build/test-results/test/TEST-*.xml` (check for `<failure>` and
-  `<skipped>`).
+- oms-core has two test tasks (SPEC-0091): `test` (no Docker) and `integrationTest` (classes tagged
+  `@Tag("integration")`, inherited from `AbstractKafkaPostgresIntegrationTest`). Run one integration
+  class with `./gradlew integrationTest --tests '<class>'`; a new class that starts Testcontainers
+  without the base class tags itself, or `test` fails it (`TestTierGuard`). `check` runs both. From the
+  repository root, `./gradlew buildAll` runs only unit tests; `./gradlew checkAll` runs everything.
+- Reports after a run: `<module>/build/test-results/test/TEST-*.xml`, and in oms-core also
+  `build/test-results/integrationTest/` (check for `<failure>` and `<skipped>`).
 - `spec verify` can take several minutes (Testcontainers). A contracts change also verifies
   oms-core, oms-streaming-service, oms-exchange-simulator and oms-price-service (`impacts`).
 

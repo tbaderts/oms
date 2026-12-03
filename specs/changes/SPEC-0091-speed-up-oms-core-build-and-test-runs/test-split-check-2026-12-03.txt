@@ -1,0 +1,31 @@
+unit-no-docker (AC-1)
+    [PASS] gradlew test passes exit 0
+      test: 84 suites, 635 test cases, wall 15 s
+        [PASS] no failed or errored test
+        [PASS] no skipped test except the opt-in load suite (skipped: org.example.oms.load.LoadSuiteRunnerTest#runsScriptedFlowAndWritesReport())
+        [PASS] test wall time < 180 s (AC-5) 15 s
+    [PASS] its results have no failure and no unexpected skip 
+    [PASS] no Testcontainers container created during the run 
+canary (AC-3)
+    [PASS] check runs integrationTest 
+    [PASS] check fails when an integration test fails exit 1
+    [PASS] the failing task is integrationTest 
+aggregates (AC-4)
+    [PASS] buildAll runs :oms-contracts:assemble 
+    [PASS] buildAll runs :oms-contracts:test 
+    [PASS] buildAll runs :oms-core:assemble 
+    [PASS] buildAll runs :oms-core:test 
+    [PASS] buildAll runs :oms-streaming-service:assemble 
+    [PASS] buildAll runs :oms-streaming-service:test 
+    [PASS] buildAll runs :oms-exchange-simulator:assemble 
+    [PASS] buildAll runs :oms-exchange-simulator:test 
+    [PASS] buildAll runs :oms-price-service:assemble 
+    [PASS] buildAll runs :oms-price-service:test 
+    [PASS] buildAll runs :oms-ui:assemble 
+    [PASS] buildAll runs :oms-ui:test 
+    [PASS] buildAll does not run :oms-core:integrationTest 
+    [PASS] root build does not run :oms-core:integrationTest 
+    [PASS] root build runs :oms-core:test 
+    [PASS] checkAll runs :oms-core:integrationTest 
+22 checks, 0 failed
+exit 0

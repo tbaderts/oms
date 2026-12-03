@@ -283,14 +283,15 @@ class OrderVersionIntegrationTest extends AbstractFillFlowIntegrationTest {
         int count = 0;
         try (var consumer = new org.apache.kafka.clients.consumer.KafkaConsumer<String, byte[]>(config)) {
             consumer.subscribe(java.util.List.of("commands.DLT"));
-            long deadline = System.nanoTime() + java.time.Duration.ofSeconds(3).toNanos();
-            while (System.nanoTime() < deadline) {
+            // nothing expected: read to the end, then watch (SPEC-0091 R2)
+            TestWindows.QuietWatch watch = new TestWindows.QuietWatch(consumer, TestWindows.QUIET);
+            do {
                 for (var record : consumer.poll(java.time.Duration.ofMillis(250))) {
                     if (key.equals(record.key())) {
                         count++;
                     }
                 }
-            }
+            } while (watch.keepReading());
         }
         return count;
     }

@@ -1,0 +1,13 @@
+exit=0
+BUILD SUCCESSFUL in 13m 2s
+test: 84 suites, 635 test cases, wall 15 s
+integrationTest: 90 suites, 393 test cases, wall 701 s
+  [PASS] no failed or errored test
+  [PASS] no skipped test except the opt-in load suite (skipped: org.example.oms.load.LoadSuiteRunnerTest#runsScriptedFlowAndWritesReport())
+  [PASS] test wall time < 180 s (AC-5) 15 s
+  [PASS] integrationTest wall time <= 750 s (AC-7) 701 s
+  [PASS] every one of the 1026 baseline test cases ran exactly as often as in the baseline (AC-2) missing 0, duplicated 0
+  [PASS] the 50 baseline tests of 2 s or more take <= 240 s (AC-6) 222.4 s, baseline 313.3 s
+report=0
+
+[exited with code 0]

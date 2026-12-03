@@ -26,6 +26,7 @@ import org.example.oms.service.command.CommandOrigin;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -53,6 +54,7 @@ import tools.jackson.databind.json.JsonMapper;
  */
 @SpringBootTest(classes = OmsApplication.class)
 @Testcontainers
+@Tag("integration")
 class ReplayHarnessIntegrationTest {
 
     @Container

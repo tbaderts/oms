@@ -32,6 +32,7 @@ import org.example.oms.service.execution.ExecutionCommandProcessor;
 import org.example.oms.service.lifecycle.OrderLifecycleCommandProcessor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -53,6 +54,7 @@ import com.jayway.jsonpath.JsonPath;
  */
 @SpringBootTest(classes = OmsApplication.class)
 @Testcontainers
+@Tag("integration")
 class OrderEventQueryIntegrationTest {
 
     private static final Set<String> CONTRACTED_PROPERTIES = Set.of(

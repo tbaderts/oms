@@ -13,6 +13,7 @@ import java.util.Map;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 import org.testcontainers.containers.PostgreSQLContainer;
 
 /**
@@ -21,6 +22,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
  *
  * <p>Two {@link Leadership} objects stand for two application instances on one database.
  */
+@Tag("integration")
 class LeadershipTest {
 
     static final PostgreSQLContainer<?> postgres =

@@ -14,7 +14,7 @@ public enum Role {
     /** Draining the outbox: one drainer keeps each aggregate's records in order. */
     OUTBOX_RELAY(0x4F4D5301L),
 
-    /** End of day and GTD expiry: one runner instead of every instance competing. */
+    /** End of day and the expiry poll: one runner instead of every instance competing. */
     SCHEDULER(0x4F4D5302L);
 
     /** The advisory lock key. */

@@ -1,6 +1,7 @@
 // orderTicket.test.ts - the order entry ticket: validation, command and answers (SPEC-0072)
 import {
   newTicket,
+  createClOrdIdGenerator,
   validateTicket,
   toOrderCreateCmd,
   readRefusal,
@@ -171,5 +172,101 @@ describe('ticketSummary', () => {
   it('reads like an order', () => {
     expect(ticketSummary(limitTicket())).toBe('BUY 100 AAPL LIMIT 170.5 DAY for ACC-1');
     expect(ticketSummary(limitTicket({ ordType: 'MARKET' }))).toBe('BUY 100 AAPL MARKET DAY for ACC-1');
+  });
+});
+
+describe('compact clOrdId (SPEC-0090)', () => {
+  /** UI-, local YYMMDD, -, 8 Crockford base32 characters (no I, L, O, U). */
+  const COMPACT = /^UI-\d{6}-[0-9A-HJKMNP-TV-Z]{8}$/;
+  const frozen = (d: Date) => () => d;
+
+  /** AC-1 */
+  it('is UI- plus unambiguous upper-case characters, at most 20 long', () => {
+    const id = newTicket().clOrdId;
+    expect(id).toMatch(/^UI-[0-9A-HJKMNP-TV-Z-]+$/);
+    expect(id).toMatch(COMPACT);
+    expect(id.length).toBeLessThanOrEqual(20);
+  });
+
+  /** AC-2 */
+  it('carries the local date after UI-', () => {
+    expect(createClOrdIdGenerator(undefined, frozen(new Date(2026, 11, 3, 23, 30)))()).toMatch(/^UI-261203-/);
+    expect(createClOrdIdGenerator(undefined, frozen(new Date(2027, 0, 5, 0, 1)))()).toMatch(/^UI-270105-/);
+  });
+
+  /** AC-3 */
+  it('100,000 ids from one generator are distinct', () => {
+    const next = createClOrdIdGenerator(undefined, frozen(new Date(2026, 11, 3)));
+    const ids = Array.from({ length: 100_000 }, () => next());
+    expect(new Set(ids).size).toBe(100_000);
+    expect(ids.every(id => COMPACT.test(id))).toBe(true);
+  });
+
+  /** AC-3: the counter wraps inside the 40-bit space and stays 8 characters. */
+  it('wraps around at the top of the id space', () => {
+    const next = createClOrdIdGenerator(2 ** 40 - 1, frozen(new Date(2026, 11, 3)));
+    expect(next()).toBe('UI-261203-ZZZZZZZZ');
+    expect(next()).toBe('UI-261203-00000000');
+  });
+
+  /** AC-4 */
+  it('two generators at the same instant share no id', () => {
+    const now = frozen(new Date(2026, 11, 3, 10, 0));
+    const a = createClOrdIdGenerator(undefined, now);
+    const b = createClOrdIdGenerator(undefined, now);
+    const fromA = new Set(Array.from({ length: 10_000 }, () => a()));
+    const shared = Array.from({ length: 10_000 }, () => b()).filter(id => fromA.has(id));
+    expect(shared).toEqual([]);
+  });
+
+  /** Runs `body` with globalThis.crypto replaced (jsdom 16 has none), then restores it. */
+  const withCrypto = (crypto: unknown, body: () => void) => {
+    const original = Object.getOwnPropertyDescriptor(globalThis, 'crypto');
+    Object.defineProperty(globalThis, 'crypto', { value: crypto, configurable: true, writable: true });
+    try {
+      body();
+    } finally {
+      if (original) Object.defineProperty(globalThis, 'crypto', original);
+      else delete (globalThis as { crypto?: unknown }).crypto;
+    }
+  };
+  const stubCrypto = (bytes: number[]) => ({
+    getRandomValues: jest.fn((buf: Uint8Array) => { buf.set(bytes); return buf; }),
+  });
+
+  /** AC-1, AC-3, AC-4: the Web Crypto branch every supported browser takes. */
+  it('draws its base from Web Crypto when the browser has it', () => {
+    const now = frozen(new Date(2026, 11, 3));
+    const max = stubCrypto([0xff, 0xff, 0xff, 0xff, 0xff]);
+    withCrypto(max, () => {
+      const next = createClOrdIdGenerator(undefined, now);
+      expect(next()).toBe('UI-261203-ZZZZZZZZ');
+      expect(next()).toBe('UI-261203-00000000');
+    });
+    expect(max.getRandomValues).toHaveBeenCalledTimes(1);
+    expect(max.getRandomValues.mock.calls[0][0]).toHaveLength(5);
+
+    withCrypto(stubCrypto([0x01, 0x00, 0x00, 0x00, 0x2a]), () => {
+      // 2^32 + 42 = 4 × 32^6 + 1 × 32 + 10
+      expect(createClOrdIdGenerator(undefined, now)()).toBe('UI-261203-0400001A');
+    });
+  });
+
+  /** AC-5 */
+  it('works without Web Crypto', () => {
+    const viaCrypto = stubCrypto([0, 0, 0, 0, 0]);
+    withCrypto(viaCrypto, () => createClOrdIdGenerator()());
+    expect(viaCrypto.getRandomValues).toHaveBeenCalled();
+
+    const original = Object.getOwnPropertyDescriptor(globalThis, 'crypto');
+    Object.defineProperty(globalThis, 'crypto', { value: undefined, configurable: true, writable: true });
+    try {
+      let id = '';
+      expect(() => { id = createClOrdIdGenerator()(); }).not.toThrow();
+      expect(id).toMatch(COMPACT);
+    } finally {
+      if (original) Object.defineProperty(globalThis, 'crypto', original);
+      else delete (globalThis as { crypto?: unknown }).crypto;
+    }
   });
 });

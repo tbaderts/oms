@@ -5,7 +5,7 @@ title: "Execution"
 description: "A fill reported by a venue against an order, persisted in the executions table, identified by (orderId, execId) and carrying the order's average price as of that fill."
 tags: [execution, fill, entity]
 status: draft
-updated: "2026-11-30T12:00:00Z"
+updated: "2026-12-02T12:00:00Z"
 entity: "Execution"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -33,7 +33,7 @@ price (`lastPx`). Applying it changes the order's quantities and possibly its st
 
 | Field | Meaning |
 |---|---|
-| `orderId`, `execId` | The business key of a fill: the order it belongs to and the venue's execution id, unique per order only (column `execid`; the Java field was `execID` before SPEC-0041) |
+| `orderId`, `execId` | The business key of a fill: the order it belongs to and the venue's execution id, unique per order only (column `execid`; the Java field was `execID` before SPEC-0041). The OMS keeps whatever `execId` a venue sends and never parses it. Since SPEC-0087 the exchange simulator issues 26-character ULIDs, deterministic per fill: the time part is the `transactTime` of the new-order (UNACK) message and the random part comes from a SHA-256 of `orderId` + fill number. A redelivered order therefore repeats its execIds, which the uniqueness check refuses. Before SPEC-0087 the simulator used `<orderId>-F<n>` |
 | `id`, `secondaryExecID` | Database surrogate key (never the identity: the blotters key rows by `orderId` + `execId`); secondary venue id, not populated. The `execution_id` column is unmapped since SPEC-0041 |
 | `lastQty`, `lastPx` | Quantity and price of this fill |
 | `cumQty`, `leavesQty` | Order totals after this fill, as computed by the OMS |

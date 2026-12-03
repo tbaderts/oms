@@ -91,7 +91,7 @@ class ExecutionLifecycleKafkaIntegrationTest extends AbstractOrderTreeIntegratio
         }
         assertTrue(entries(noOrder).getFirst().getReason().contains("orderId is required"), entries(noOrder).getFirst().getReason());
         assertEquals(version, order(o).getTxNr());
-        assertEquals(0, deadLetterCount(o, Duration.ofSeconds(2)), "acknowledged, not dead-lettered");
+        assertEquals(0, deadLetterCount(o, TestWindows.QUIET), "acknowledged, not dead-lettered");
     }
 
     /** AC-7: a redelivered bust is a duplicate; there is one EXEC_BUST. */
@@ -107,7 +107,7 @@ class ExecutionLifecycleKafkaIntegrationTest extends AbstractOrderTreeIntegratio
         assertEquals(List.of(CommandOutcome.APPLIED, CommandOutcome.REFUSED),
                 entries(k).stream().map(CommandLogEntry::getOutcome).sorted().toList());
         assertEquals(1, events(o).stream().filter(e -> e.getEvent() == Event.EXEC_BUST).count());
-        assertEquals(0, deadLetterCount(o, Duration.ofSeconds(2)));
+        assertEquals(0, deadLetterCount(o, TestWindows.QUIET));
     }
 
     /** How many records are on commands.oms-core.DLT under this key, after waiting up to {@code wait}. */
@@ -121,14 +121,15 @@ class ExecutionLifecycleKafkaIntegrationTest extends AbstractOrderTreeIntegratio
         int count = 0;
         try (KafkaConsumer<String, byte[]> consumer = new KafkaConsumer<>(config)) {
             consumer.subscribe(List.of("commands.oms-core.DLT"));
-            long deadline = System.nanoTime() + wait.toNanos();
-            while (System.nanoTime() < deadline) {
+            // nothing expected: read to the end, then watch for wait (SPEC-0091 R2)
+            TestWindows.QuietWatch watch = new TestWindows.QuietWatch(consumer, wait);
+            do {
                 for (ConsumerRecord<String, byte[]> record : consumer.poll(Duration.ofMillis(250))) {
                     if (key.equals(record.key())) {
                         count++;
                     }
                 }
-            }
+            } while (watch.keepReading());
         }
         return count;
     }

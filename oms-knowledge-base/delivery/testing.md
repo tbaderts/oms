@@ -6,7 +6,7 @@ description: "Testing conventions for the OMS: unit, integration and end-to-end 
 tags: [testing, junit, testcontainers]
 status: stable
 version: "1.0"
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-03T12:00:00Z"
 ---
 # Testing Patterns Specification
 
@@ -19,6 +19,36 @@ updated: "2026-11-14T12:00:00Z"
 > below (`OrderTestDataBuilder`, `OrderAssertions`, `WebIntegrationTest`, …) illustrate the patterns
 > and are not in the code. Order by `(order_id, version)` when a test compares events: ids are drawn
 > in blocks and are not commit order across instances.
+
+## Unit and integration test tasks
+
+oms-core splits its tests into two Gradle tasks over the one `src/test` source set (SPEC-0091):
+
+| Task | Runs | Docker | Results |
+|---|---|---|---|
+| `./gradlew test` | every class without `@Tag("integration")`: unit tests, Mockito, MockMvc | no | `build/test-results/test/` |
+| `./gradlew integrationTest` | every class tagged `integration` | yes (Testcontainers) | `build/test-results/integrationTest/` |
+| `./gradlew check` / `build` | both; this is what spec verify runs | yes | both |
+
+From the repository root, `./gradlew buildAll` compiles, packages and runs each module's `test`, the
+quick build (root `build` too), and `./gradlew checkAll` runs each module's `check`, everything.
+
+- **Tag a class that needs Docker.** `AbstractKafkaPostgresIntegrationTest` carries
+  `@Tag("integration")` and JUnit inherits it, so its subclasses need nothing. A class that starts
+  Testcontainers itself (`@Testcontainers`, a field of a container or other `Startable`) or loads the whole `OmsApplication`
+  context tags itself.
+- **The guard.** In `test`, `TestTierGuard` (`org.example.oms.testsupport`) fails a class that needs
+  Docker but has no tag, so the quick build cannot quietly turn slow again. A container started in a
+  local variable is invisible to it; `oms-core/scripts/test-split-check.ps1` watches Docker's events
+  instead.
+- **Waiting in integration tests** follows `TestWindows` (`org.example.oms.integration`): a lookup
+  that expects records returns once they arrive, then reads `SETTLE` (500 ms) more for a duplicate;
+  "nothing happens" is watched for `QUIET` (1 s), at least twice the slowest interval it watches;
+  a "few more polls" sleep is `QUIET` too. A window that watches something slower keeps its length.
+  A reader that starts at the topic's beginning counts `QUIET` from when it has caught up
+  (`TestWindows.QuietWatch`), so a slow group join cannot use the window up.
+- `oms-core/scripts/test-split-report.mjs` summarises both tasks' results: failures, skips, wall
+  times, and with `--baseline` the coverage and timing of a saved run.
 
 ---
 

@@ -180,14 +180,19 @@ oms/
 - Tests in `src/test/java/`
 - Use JUnit 5 (Jupiter)
 - Use Spring Boot Test for integration tests
-- Run tests: `./gradlew test`
+- Run tests: `./gradlew test` (unit, no Docker), `./gradlew integrationTest` (oms-core,
+  Testcontainers), `./gradlew check` (both). A class that needs Docker carries `@Tag("integration")`,
+  inherited from `AbstractKafkaPostgresIntegrationTest`
 
 ## Common Commands
 
 ### Build & Run
 ```bash
-# Build all projects
-./gradlew build
+# Quick build: compile, package and unit tests of every module (no oms-core integration tests)
+./gradlew buildAll
+
+# Everything: every module's check, oms-core integration tests included
+./gradlew checkAll
 
 # Build without tests (faster)
 ./gradlew build -x test
@@ -232,7 +237,8 @@ cd oms-contracts && ./gradlew build
 
 JPA entities in oms-core:
 
-- **Order** - Order state, versioned with `txNr` for optimistic locking
+- **Order** - Order state. `txNr` is the version of its latest event: the optimistic lock and the
+  transaction sequence published as `eventId` (orders) and `orderVersion` (executions)
 - **Execution** - Fills, unique on `(orderId, execId)`; each carries the order's `avgPx` as of that fill
 - **OrderEvent** - The append-only event log
 - **OutboxMessage** - Messages staged for Kafka

@@ -47,7 +47,7 @@ const orderFieldGroups: FieldGroups = {
   timing: {
     title: 'Timing',
     icon: 'time',
-    fields: ['sendingTime', 'transactTime', 'tifTimestamp'],
+    fields: ['sendingTime', 'transactTime'],
   },
   settlement: {
     title: 'Settlement',
@@ -163,7 +163,6 @@ const fieldDisplayNames: Record<string, string> = {
   positionEffect: 'Position Effect',
   sendingTime: 'Sending Time',
   transactTime: 'Transaction Time',
-  tifTimestamp: 'TIF Timestamp',
   account: 'Account',
   settlCurrency: 'Settlement Currency',
   priceType: 'Price Type',

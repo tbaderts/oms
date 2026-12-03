@@ -32,7 +32,7 @@ can never disagree:
 
 | Store | Table | What it holds | Detail |
 |---|---|---|---|
-| Current state | `orders` | The order as it is now, versioned with `txNr` (optimistic locking) | [Order](../../domain/model/order.md) |
+| Current state | `orders` | The order as it is now, versioned with `txNr`, the version of its latest event: its optimistic lock, and the transaction sequence published as `eventId` / `orderVersion` (SPEC-0088) | [Order](../../domain/model/order.md) |
 | Fills | `executions` | One row per fill, unique on `(orderId, execId)`, with the order's `avgPx` and version as of that fill | [Execution](../../domain/model/execution.md) |
 | Event log | `order_events` | One row per change: per-order `version`, the command, resulting state, a full order snapshot, metadata and a field diff | [Order Event](../../domain/model/order-event.md) |
 | Command log | `command_log` | Every command received and its outcome (applied, refused, failed) | [Command Log](../../domain/model/command-log.md) |

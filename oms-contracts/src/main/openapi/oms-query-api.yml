@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Digital Assets OMS Query API
-  version: 2.11.0
+  version: 3.0.0
   description: |
     Query (read-only) API for searching Orders with dynamic filtering, pagination, and sorting.
     
@@ -1028,6 +1028,10 @@ components:
         txNr:
           type: integer
           format: int64
+          description: >-
+            The order's transaction sequence: the order_events.version of its latest change, 0
+            before the first. Same value as eventVersion (which is absent at 0), as eventId on
+            oms_orders and as orderVersion on the execution topics (SPEC-0027). Prefer eventVersion.
         eventVersion:
           type: integer
           format: int64
@@ -1155,6 +1159,10 @@ components:
           type: string
           format: date-time
           x-java-type: java.time.Instant
+          description: >-
+            When the order may be expired (SPEC-0089). Set on every order from its time in force:
+            the next end of day for DAY and the session-bound times in force, the client's for
+            GOOD_TILL_DATE, received time + oms.expiry.gtc-max-days for GOOD_TILL_CANCEL.
         securityExchange:
           type: string
         text:
@@ -1163,10 +1171,6 @@ components:
           type: string
           maxLength: 255
           description: Latest reason the venue gave for refusing the order or a cancel request (FIX Text 58 from the venue). The client's own text stays in `text`.
-        tifTimestamp:
-          type: string
-          format: date-time
-          x-java-type: java.time.Instant
         orderReceivedTime:
           type: string
           format: date-time

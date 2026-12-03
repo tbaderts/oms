@@ -71,7 +71,8 @@ public class OrderMessageMapper {
                 .setSecurityExchange(order.getSecurityExchange())
                 .setText(order.getText())
                 .setRejectReason(order.getRejectReason())
-                .setTifTimestamp(order.getTifTimestamp())
+                // Deprecated, always null (SPEC-0089); it has no default, so the builder needs it set.
+                .setTifTimestamp(null)
                 .setState(mapState(order.getState()))
                 .setCancelState(mapCancelState(order.getCancelState()))
                 // SLA checkpoints, so downstream analytics can compute latency without joining back

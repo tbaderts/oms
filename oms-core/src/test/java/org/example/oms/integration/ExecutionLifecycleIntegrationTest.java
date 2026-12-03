@@ -39,6 +39,7 @@ import org.example.oms.service.lifecycle.OrderLifecycleCommandProcessor;
 import org.example.oms.service.command.OrderCreateCommandProcessor;
 import org.example.oms.service.execution.ExecutionCommandProcessor;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -62,6 +63,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
  */
 @SpringBootTest(classes = OmsApplication.class)
 @Testcontainers
+@Tag("integration")
 class ExecutionLifecycleIntegrationTest {
 
     @Container

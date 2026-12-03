@@ -14,6 +14,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.KafkaContainer;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
+import org.junit.jupiter.api.Tag;
 
 /**
  * Base for integration tests that need Postgres and Kafka.
@@ -24,6 +25,7 @@ import org.testcontainers.utility.DockerImageName;
  * first class's stopped containers, and every database call failed.
  */
 @SpringBootTest(classes = OmsApplication.class)
+@Tag("integration")
 public abstract class AbstractKafkaPostgresIntegrationTest {
 
     /**

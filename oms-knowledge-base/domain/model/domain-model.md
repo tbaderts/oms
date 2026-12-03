@@ -6,7 +6,7 @@ description: "Core domain entities and libraries that asset-class models extend,
 tags: [domain-model, entities, fix]
 status: draft
 version: "2.0"
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-02T12:00:00Z"
 ---
 # Domain Model Organization and OMS Core Libraries
 
@@ -272,15 +272,13 @@ private String exDestination;              // FIX Tag 100 - Execution destinatio
 |-------|------|---------|-------------|
 | `sendingTime` | `Instant` | 52 | Time order was sent |
 | `transactTime` | `Instant` | 60 | Transaction time |
-| `expireTime` | `Instant` | 126 | Expiration time for GTD orders |
-| `tifTimestamp` | `Instant` | N/A | Time-in-force timestamp |
+| `expireTime` | `Instant` | 126 | When the order may be expired: set on every order from its time in force (SPEC-0089) |
 
 ```java
 // Pattern: Timestamps
 private Instant sendingTime;              // FIX Tag 52
 private Instant transactTime;             // FIX Tag 60
-private Instant expireTime;               // FIX Tag 126 - For GTD orders
-private Instant tifTimestamp;             // TIF enforcement
+private Instant expireTime;               // FIX Tag 126 - every order, from its time in force (SPEC-0089)
 ```
 
 ### 3.11 State Management
@@ -421,8 +419,7 @@ public class Order implements Serializable {
     // Timestamps
     private Instant sendingTime;       // FIX Tag 52
     private Instant transactTime;      // FIX Tag 60
-    private Instant expireTime;        // FIX Tag 126
-    private Instant tifTimestamp;
+    private Instant expireTime;        // FIX Tag 126, every order (SPEC-0089)
 
     // State (mutable)
     @Setter private State state;

@@ -212,6 +212,28 @@ outbox stops publishing and the simulator cannot send.
 `TimeInForce`, `PriceType`, `ExecInst`, `HandlInst`, `PositionEffect`, `SecurityIDSource` —
 FIX value sets used by `Order`.
 
+### Order sequence
+
+Every outbound record carries the order's transaction sequence: `eventId` on `OrderMessage`, and
+`orderVersion` on `Execution` and `OrderExecution`. It is the `order_events.version` of the change
+the record publishes, and the order's `txNr` after that change (SPEC-0027). What a consumer can rely
+on (SPEC-0088, tested in `PublishedEventSequenceIntegrationTest`):
+
+- **Per order, starts at 1 and rises by exactly 1 per change.** Creation is 1. The topics are keyed
+  by `rootOrderId`, so one order's records arrive in that order on one partition.
+- **One number per change.** The `OrderMessage` of a fill or bust has the same `eventId` as the
+  `orderVersion` on its `Execution` and `OrderExecution` records.
+- **No gaps from refusals or races.** A refused command (illegal transition, stale
+  `expectedVersion`) or a writer that lost a race for the order appends no event and stages nothing,
+  so it uses up no number. Two concurrent fills get consecutive numbers.
+- **Repeats are only redeliveries.** The relay can publish a record twice after a failure. Such a
+  record is identical, so deduplicating on `(orderId, eventId)` (or
+  `(orderId, execId, orderVersion)`) is safe.
+
+Executions have no sequence of their own: a fill, bust or correction is a change of the order and
+is identified by `orderVersion`. The query API returns the same number as `eventVersion` (and
+`txNr`).
+
 ### Precision and versions
 
 Every price and quantity in every record (`Order`, `OrderMessage`, `Execution`,

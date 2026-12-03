@@ -6,7 +6,7 @@ description: "Order states and transitions across the full lifecycle, combining 
 tags: [order-lifecycle, state-machine, fix]
 status: draft
 version: "1.0"
-updated: "2026-11-25T12:00:00Z"
+updated: "2026-12-02T12:00:00Z"
 ---
 # Order Lifecycle Management Specification
 
@@ -361,9 +361,10 @@ ids from the OMS event it answers, so its answers are replay-safe.
 
 ### 4.10 LIVE → EXP (Time-in-Force Expired)
 
-> **As built (SPEC-0029).** `OrderExpireCmd` (ExecType=C) from LIVE or UNACK. The OMS expires GTD
-> orders when `expireTime` passes and DAY orders at end of day itself, without a cancel to the venue;
-> IOC remainders are cancelled by the venue (`OrderCancelCmd`). See
+> **As built (SPEC-0029, SPEC-0089).** `OrderExpireCmd` (ExecType=C) from LIVE or UNACK. Every order
+> carries an `expireTime` computed from its time in force when it is created, and the OMS expires it
+> when that passes, whatever the time in force, without a cancel to the venue; IOC remainders are
+> cancelled by the venue (`OrderCancelCmd`). See
 > [Order Expiry and Close](../../capabilities/order-expiry-and-close.md).
 
 **Business Trigger:** Order expires per time-in-force rules
@@ -484,7 +485,7 @@ NEW → UNACK → EXP (no liquidity, order expires)
 
 ### 5.5 GTD Order - Day End Expiration
 
-> **As built (SPEC-0029).** The OMS does not send a cancel request at expiry: its GTD expiry step
+> **As built (SPEC-0029, SPEC-0089).** The OMS does not send a cancel request at expiry: its expiry poll
 > moves the order to EXP when `expireTime` passes and publishes it, and the venue (the simulator)
 > stops working it on the published final state. With a real venue, a fill crossing that expiry
 > would be refused; see the known gaps in [Order Expiry and Close](../../capabilities/order-expiry-and-close.md).

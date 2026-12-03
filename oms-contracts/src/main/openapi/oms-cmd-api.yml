@@ -535,7 +535,9 @@ components:
           type: string
           format: date-time
           x-java-type: java.time.Instant
-          description: Order expiration time
+          description: >-
+            Order expiration time (FIX 126). Required, and in the future, for GOOD_TILL_DATE; ignored
+            for every other time in force, where the OMS computes it (SPEC-0089).
         securityExchange:
           type: string
           description: Security exchange

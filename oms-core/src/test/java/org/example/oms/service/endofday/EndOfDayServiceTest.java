@@ -9,7 +9,6 @@ import static org.mockito.Mockito.when;
 import java.time.Instant;
 import java.util.List;
 
-import org.example.common.model.TimeInForce;
 import org.example.common.model.cmd.Command;
 import org.example.oms.repository.OrderRepository;
 import org.example.oms.service.command.CommandDispatch;
@@ -35,7 +34,7 @@ class EndOfDayServiceTest {
 
     @Test
     void aFailingOrderDoesNotStopExpiryOrClose() {
-        when(orderRepository.findDayOrderIds(any())).thenReturn(List.of("DAY-BAD", "DAY-OK"));
+        when(orderRepository.findIdsDueToExpire(any(), any())).thenReturn(List.of("DAY-BAD", "DAY-OK"));
         when(orderRepository.findIdsUnchangedSince(any(), any())).thenReturn(List.of("DONE-BAD", "DONE-OK"));
         when(processor.dispatch(argThat((Command c) -> c != null && orderIdOf(c).endsWith("-BAD")), any()))
                 .thenThrow(new DataAccessResourceFailureException("connection reset"));
@@ -54,15 +53,26 @@ class EndOfDayServiceTest {
     }
 
     @Test
-    void gtdExpiryContinuesPastAFailingOrder() {
-        when(orderRepository.findIdsToExpire(any(), any(TimeInForce.class), any())).thenReturn(List.of("GTD-BAD", "GTD-OK"));
+    void expiryPollContinuesPastAFailingOrder() {
+        when(orderRepository.findIdsDueToExpire(any(), any())).thenReturn(List.of("GTD-BAD", "GTD-OK"));
         when(processor.dispatch(argThat((Command c) -> c != null && orderIdOf(c).equals("GTD-BAD")), any()))
                 .thenThrow(new IllegalStateException("boom"));
         when(processor.dispatch(argThat((Command c) -> c != null && orderIdOf(c).equals("GTD-OK")), any()))
                 .thenReturn(new CommandDispatch.Applied("ORD", "ORD", 2L, "applied", false));
 
-        assertEquals(1, expiry.expireDueGtd(NOW));
+        assertEquals(1, expiry.expireDue(NOW));
         assertEquals(1.0, meterRegistry.get("oms.end-of-day.failures").tag("step", "expire").counter().count());
+    }
+
+    /** SPEC-0089 design D5: end of day also closes the orders expired by its cutoff. */
+    @Test
+    void closesOrdersExpiredByTheCutoff() {
+        when(orderRepository.findIdsExpiredBy(NOW)).thenReturn(List.of("EXP-OK"));
+        when(processor.dispatch(any(), any())).thenReturn(new CommandDispatch.Applied("ORD", "ORD", 2L, "applied", false));
+
+        EndOfDayService.EndOfDayResult result = endOfDay.run(NOW);
+
+        assertEquals(1, result.closed());
     }
 
     private static String orderIdOf(Command command) {

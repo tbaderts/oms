@@ -237,11 +237,11 @@ class PointerOutboxIntegrationTest extends AbstractFillFlowIntegrationTest {
                             && executionError.contains("version " + missing),
                     "the error names the execution, the order and the version: " + executionError);
 
-            Thread.sleep(1_000); // further polls: the row behind it must stay held
+            Thread.sleep(TestWindows.QUIET.toMillis()); // further polls: the row behind it must stay held
             OutboxMessage behind = rowsOf(key).stream()
                     .filter(row -> row.getAggregateVersion() == missing + 1).findFirst().orElseThrow();
             assertEquals(0, behind.getAttempts(), "the row behind the broken pointer was never attempted");
-            assertTrue(records(orders, Duration.ofSeconds(2)).stream().noneMatch(r -> r instanceof OrderMessage m
+            assertTrue(records(orders, TestWindows.QUIET).stream().noneMatch(r -> r instanceof OrderMessage m
                             && orderId.equals(m.getOrderId()) && m.getEventId() >= missing),
                     "nothing at or behind the broken pointer was published");
         }

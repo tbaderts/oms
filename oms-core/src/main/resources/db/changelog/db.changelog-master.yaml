@@ -47,3 +47,5 @@ databaseChangeLog:
       file: db/changelog/023-order-trees.yaml
   - include:
       file: db/changelog/024-pending-replace.yaml
+  - include:
+      file: db/changelog/025-drop-tif-timestamp.yaml

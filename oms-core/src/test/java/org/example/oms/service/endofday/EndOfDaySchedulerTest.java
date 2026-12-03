@@ -60,10 +60,10 @@ class EndOfDaySchedulerTest {
         EndOfDayScheduler scheduler = scheduler("17:00", "America/New_York");
 
         scheduler.endOfDay();
-        scheduler.expireDueGtd();
+        scheduler.expireDue();
 
         verify(endOfDayService).run(NOW);
-        verify(orderExpiryService).expireDueGtd(NOW);
+        verify(orderExpiryService).expireDue(NOW);
     }
 
     /** SPEC-0048 AC-6: of several instances, only the scheduler leader runs the jobs. */
@@ -73,7 +73,7 @@ class EndOfDaySchedulerTest {
         EndOfDayScheduler scheduler = scheduler("17:00", "America/New_York");
 
         scheduler.endOfDay();
-        scheduler.expireDueGtd();
+        scheduler.expireDue();
 
         org.mockito.Mockito.verifyNoInteractions(endOfDayService, orderExpiryService);
     }

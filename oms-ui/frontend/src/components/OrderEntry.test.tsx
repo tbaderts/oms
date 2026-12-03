@@ -57,6 +57,9 @@ function fillLimitOrder() {
 
 const sentOrder = (call = 0) => mockCreateOrder.mock.calls[call][0].order;
 
+/** The compact clOrdId of SPEC-0090: UI-, local YYMMDD, -, 8 Crockford base32 characters. */
+const COMPACT_CL_ORD_ID = /^UI-\d{6}-[0-9A-HJKMNP-TV-Z]{8}$/;
+
 describe('OrderEntry (SPEC-0072)', () => {
   /** AC-1 */
   it('submits a limit order and shows the new order id', async () => {
@@ -75,7 +78,7 @@ describe('OrderEntry (SPEC-0072)', () => {
       symbol: 'AAPL', side: 'BUY', ordType: 'LIMIT', orderQty: 100, price: 170.5, account: 'ACC-1',
       timeInForce: 'DAY', sessionId: 'DESK-1',
     }));
-    expect(cmd.order.clOrdId).toMatch(/^UI-/);
+    expect(cmd.order.clOrdId).toMatch(COMPACT_CL_ORD_ID); // SPEC-0090 AC-7
   });
 
   /** AC-2 */
@@ -140,6 +143,7 @@ describe('OrderEntry (SPEC-0072)', () => {
 
     expect(sentOrder(1).clOrdId).toBe(sentOrder(0).clOrdId);
     expect(sentOrder(2).clOrdId).not.toBe(sentOrder(1).clOrdId);
+    [0, 1, 2].forEach(i => expect(sentOrder(i).clOrdId).toMatch(COMPACT_CL_ORD_ID)); // SPEC-0090 AC-6
   });
 
   /** AC-4: the earlier attempt of this very ticket was applied. */
@@ -215,6 +219,7 @@ describe('OrderEntry (SPEC-0072)', () => {
 
     await screen.findByText('Order ORD-4 created');
     expect(sentOrder(1).clOrdId).not.toBe(sentOrder(0).clOrdId);
+    [0, 1].forEach(i => expect(sentOrder(i).clOrdId).toMatch(COMPACT_CL_ORD_ID)); // SPEC-0090 AC-6
     expect(mockFindOrderByClOrdId).not.toHaveBeenCalled();
   });
 

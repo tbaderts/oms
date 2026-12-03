@@ -87,7 +87,7 @@ class CommandRetryBudgetIntegrationTest extends AbstractFillFlowIntegrationTest 
         org.junit.jupiter.api.Assertions.assertTrue(took.compareTo(retryFor) >= 0, "dead-lettered after " + took + ", before the window " + retryFor);
         double failures = failed() - failedBefore;
         org.junit.jupiter.api.Assertions.assertTrue(failures >= 4, "retried several times within the window, failed " + failures + " times");
-        Thread.sleep(1_000);
+        Thread.sleep(TestWindows.QUIET.toMillis());
         assertEquals(failures, failed() - failedBefore, 0.0, "no more attempts after the dead letter");
     }
 
@@ -114,7 +114,8 @@ class CommandRetryBudgetIntegrationTest extends AbstractFillFlowIntegrationTest 
                     }
                 }
             }
-            for (var record : consumer.poll(Duration.ofSeconds(1))) {
+            // read on for a duplicate (SPEC-0091 R1)
+            for (var record : consumer.poll(TestWindows.SETTLE)) {
                 if (key.equals(record.key())) {
                     count++;
                 }

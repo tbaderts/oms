@@ -118,7 +118,9 @@ class ExchangeSimulatorKafkaIntegrationTest extends AbstractKafkaIntegrationTest
             assertEquals("oms-exchange-simulator", header.getProducer());
         }
         assertEquals(orderId, accept.getOrderId());
-        assertEquals(orderId + "-F1", fill.getExecution().getExecId());
+        String execId = fill.getExecution().getExecId();
+        assertTrue(execId.matches("^[0-9A-HJKMNP-TV-Z]{26}$"), "a ULID execId (SPEC-0087): " + execId);
+        assertFalse(execId.contains(orderId), execId);
         assertEquals(0, new BigDecimal("100").compareTo(fill.getExecution().getLastQty()));
         assertEquals(0, new BigDecimal("170").compareTo(fill.getExecution().getLastPx()));
         assertEquals("F", fill.getExecution().getExecType());

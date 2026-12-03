@@ -1,6 +1,7 @@
 package org.example.oms.service.place.tasks;
 
-import java.util.UUID;
+import java.time.Clock;
+import java.time.Instant;
 
 import org.example.common.model.Leg;
 import org.example.common.model.OrdType;
@@ -9,8 +10,10 @@ import org.example.common.model.TimeInForce;
 import org.example.common.model.cmd.OrderPlaceCmd;
 import org.example.common.orchestration.Task;
 import org.example.common.orchestration.TaskResult;
+import org.example.common.util.OrderIds;
 import org.example.oms.model.OrderTaskContext;
 import org.example.oms.repository.OrderRepository;
+import org.example.oms.service.endofday.ExpireTimePolicy;
 import org.springframework.stereotype.Component;
 
 import lombok.RequiredArgsConstructor;
@@ -29,6 +32,8 @@ import lombok.RequiredArgsConstructor;
 public class BuildMarketOrderTask implements Task<OrderTaskContext> {
 
     private final OrderRepository orders;
+    private final ExpireTimePolicy expireTimePolicy;
+    private final Clock clock;
 
     @Override
     public TaskResult execute(OrderTaskContext context) {
@@ -41,7 +46,19 @@ public class BuildMarketOrderTask implements Task<OrderTaskContext> {
             number++;
         }
         OrdType ordType = command.getOrdType() != null ? OrdType.valueOf(command.getOrdType().name()) : client.getOrdType();
-        String orderId = "ORD-" + UUID.randomUUID();
+        String orderId = OrderIds.next(); // SPEC-0087
+        // Its own time in force gives its own expire time (a GTD one expires with the client order);
+        // without one it takes the client's time in force and expire time unchanged (SPEC-0089).
+        TimeInForce timeInForce;
+        Instant expireTime;
+        if (command.getTimeInForce() != null) {
+            timeInForce = TimeInForce.valueOf(command.getTimeInForce().name());
+            Instant receivedAt = context.getReceivedTime() != null ? context.getReceivedTime() : clock.instant();
+            expireTime = expireTimePolicy.expireTimeFor(timeInForce, client.getExpireTime(), receivedAt);
+        } else {
+            timeInForce = client.getTimeInForce();
+            expireTime = client.getExpireTime();
+        }
 
         Order market = Order.builder()
                 .orderId(orderId)
@@ -70,14 +87,12 @@ public class BuildMarketOrderTask implements Task<OrderTaskContext> {
                 .priceType(client.getPriceType())
                 .positionEffect(client.getPositionEffect())
                 .stopPx(client.getStopPx())
-                .expireTime(client.getExpireTime())
+                .expireTime(expireTime)
                 // the command's, or the client's
                 .ordType(ordType)
                 // A market order carries no limit price (design D17).
                 .price(ordType == OrdType.MARKET ? null : command.getPrice() != null ? command.getPrice() : client.getPrice())
-                .timeInForce(command.getTimeInForce() != null
-                        ? TimeInForce.valueOf(command.getTimeInForce().name())
-                        : client.getTimeInForce())
+                .timeInForce(timeInForce)
                 .exDestination(command.getExDestination() != null ? command.getExDestination() : client.getExDestination())
                 .build();
 

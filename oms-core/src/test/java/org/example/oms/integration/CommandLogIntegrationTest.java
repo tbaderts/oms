@@ -23,6 +23,7 @@ import org.example.oms.repository.CommandLogRepository;
 import org.example.oms.repository.OrderEventRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataAccessResourceFailureException;
@@ -49,6 +50,7 @@ import io.micrometer.core.instrument.MeterRegistry;
  */
 @SpringBootTest(classes = OmsApplication.class)
 @Testcontainers
+@Tag("integration")
 class CommandLogIntegrationTest {
 
     @Container

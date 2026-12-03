@@ -1,9 +1,9 @@
 package org.example.oms.service.command.tasks;
 
-import java.util.UUID;
 import java.util.function.Predicate;
 
 import org.example.common.model.Order;
+import org.example.common.util.OrderIds;
 import org.example.common.orchestration.ConditionalTask;
 import org.example.common.orchestration.TaskResult;
 import org.example.oms.model.OrderTaskContext;
@@ -23,8 +23,8 @@ public class AssignOrderIdTask implements ConditionalTask<OrderTaskContext> {
     public TaskResult execute(OrderTaskContext context) {
         Order order = context.getOrder();
 
-        // Generate unique order ID
-        String orderId = "ORD-" + UUID.randomUUID().toString();
+        // A compact, monotonic ULID (SPEC-0087)
+        String orderId = OrderIds.next();
 
         // Use builder to create updated order with ID
         Order updatedOrder = order.toBuilder().orderId(orderId).build();

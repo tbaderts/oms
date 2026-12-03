@@ -15,6 +15,7 @@ import org.example.oms.OmsApplication;
 import org.example.oms.repository.OrderRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -37,6 +38,7 @@ import com.jayway.jsonpath.JsonPath;
  */
 @SpringBootTest(classes = OmsApplication.class)
 @Testcontainers
+@Tag("integration")
 class OrderTreeQueryIntegrationTest {
 
     @Container

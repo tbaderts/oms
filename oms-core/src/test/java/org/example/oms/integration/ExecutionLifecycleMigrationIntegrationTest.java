@@ -12,6 +12,7 @@ import java.util.Map;
 
 import org.example.oms.OmsApplication;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -33,6 +34,7 @@ import liquibase.resource.ClassLoaderResourceAccessor;
  * SPEC-0018 with no command (matched by position).
  */
 @SpringBootTest(classes = OmsApplication.class)
+@Tag("integration")
 class ExecutionLifecycleMigrationIntegrationTest {
 
     private static final String ORDER_ID = "ORD-LEGACY-EXEC";

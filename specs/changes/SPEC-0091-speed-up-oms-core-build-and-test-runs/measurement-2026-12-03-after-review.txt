@@ -1,0 +1,27 @@
+SPEC-0091 measurement after the review fixes: ./gradlew check --rerun-tasks in oms-core, started 2026-12-03T10:18:29Z, exit 0
+BUILD SUCCESSFUL in 14m 2s
+test: 84 suites, 635 test cases, wall 16 s
+integrationTest: 90 suites, 393 test cases, wall 748 s
+  [PASS] no failed or errored test
+  [PASS] no skipped test except the opt-in load suite (skipped: org.example.oms.load.LoadSuiteRunnerTest#runsScriptedFlowAndWritesReport())
+  [PASS] test wall time < 180 s (AC-5) 16 s
+  [PASS] integrationTest wall time <= 750 s (AC-7) 748 s
+  [PASS] every one of the 1026 baseline test cases ran exactly as often as in the baseline (AC-2) missing 0, duplicated 0
+  [PASS] the 50 baseline tests of 2 s or more take <= 240 s (AC-6) 236.8 s, baseline 313.3 s
+    slowest now (baseline → now):
+       23.0 →  22.8  oms.integration.TwoInstanceIntegrationTest#contentionLeavesNothingDeadLettered()
+       17.6 →  14.6  oms.integration.TwoInstanceIntegrationTest#schedulersRunOnTheLeaderOnly()
+       13.2 →  13.2  oms.integration.TwoInstanceIntegrationTest#exactlyOneRelayLeaderAndTakeover()
+       12.9 →  11.9  oms.integration.TwoInstanceIntegrationTest#reconcilerRunsOnTheLeaderOnly()
+        7.2 →   9.3  oms.integration.CommandErrorPolicyIntegrationTest#concurrencyConflictNeverDeadLettered()
+       18.5 →   7.9  oms.integration.CommandErrorPolicyIntegrationTest#retryableFailurePastWindowDeadLettered()
+        4.4 →   6.4  oms.integration.OrderExecutionProjectionRenameMigrationTest#rollbackRestoresTheOriginalNames()
+        6.4 →   6.4  oms.integration.OrderTreeRippleIntegrationTest#endOfDayExpiresTheTreeAndKeepsTheClientFinished()
+        6.9 →   6.2  oms.integration.CommandRetryBudgetIntegrationTest#aRetryableNonConcurrencyFailureIsDeadLetteredAfterTheBudget()
+       14.8 →   6.0  oms.integration.OutboxHoldTwoInstanceIntegrationTest#rowsBehindAStuckRowAreHeld()
+        6.8 →   6.0  oms.integration.PointerOutboxIntegrationTest#aPointerWithNoTargetFailsAndHoldsItsAggregate()
+       10.4 →   5.9  oms.integration.OutboxDeadLetterIntegrationTest#transientOutageNeverDeadLettered()
+        6.0 →   5.8  oms.integration.RetentionLeadershipIntegrationTest#onlyTheSchedulerLeaderArchives()
+        5.3 →   5.3  oms.integration.PartitionMaintenanceIntegrationTest#aBlockedDropGivesUpAndTheNextRunDropsIt()
+        6.5 →   5.1  oms.integration.OrderVersionTwoInstanceIntegrationTest#kafkaFillRetriedAfterAConflict()
+report exit 0

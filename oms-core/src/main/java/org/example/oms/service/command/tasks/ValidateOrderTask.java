@@ -1,9 +1,11 @@
 package org.example.oms.service.command.tasks;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 
 import org.example.common.model.OrdType;
 import org.example.common.model.Order;
+import org.example.common.model.TimeInForce;
 import org.example.common.orchestration.Task;
 import org.example.common.orchestration.TaskExecutionException;
 import org.example.common.orchestration.TaskResult;
@@ -23,6 +25,7 @@ import lombok.extern.slf4j.Slf4j;
  *   <li>Order quantity must be positive
  *   <li>Limit orders must have a price
  *   <li>Symbol must not be empty
+ *   <li>A GOOD_TILL_DATE order has an expireTime in the future (SPEC-0089)
  *   <li>The parent, if named, is not a client order: market orders are placed from a client order with
  *       OrderPlaceCmd (SPEC-0022)
  * </ul>
@@ -35,6 +38,7 @@ import lombok.extern.slf4j.Slf4j;
 public class ValidateOrderTask implements Task<OrderTaskContext> {
 
     private final org.example.oms.repository.OrderRepository orderRepository;
+    private final Clock clock;
 
     @Override
     public TaskResult execute(OrderTaskContext context) throws TaskExecutionException {
@@ -94,6 +98,19 @@ public class ValidateOrderTask implements Task<OrderTaskContext> {
                 && order.getStopPx() == null) {
             context.markValidationFailed("Stop orders must have a stop price");
             return TaskResult.failed(getName(), "Stop orders must have a stop price");
+        }
+
+        // A GTD order expires at the client's time, so it needs one, still ahead (SPEC-0089). Every
+        // other time in force has its expireTime computed; a client's is ignored.
+        if (TimeInForce.GOOD_TILL_DATE == order.getTimeInForce()) {
+            if (order.getExpireTime() == null) {
+                context.markValidationFailed("expireTime is required for GOOD_TILL_DATE orders");
+                return TaskResult.failed(getName(), "expireTime is required for GOOD_TILL_DATE orders");
+            }
+            if (!order.getExpireTime().isAfter(clock.instant())) {
+                context.markValidationFailed("expireTime must be in the future for GOOD_TILL_DATE orders");
+                return TaskResult.failed(getName(), "expireTime must be in the future for GOOD_TILL_DATE orders");
+            }
         }
 
         // A market order under a client order would bypass the placement check (placeQty at most

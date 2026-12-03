@@ -25,7 +25,7 @@ public class OrderEvent {
     private String eventType;     // CREATE, UPDATE, CANCEL, FILL, SNAPSHOT, etc.
     private String orderId;
     private OrderDto order;
-    private Long eventId;         // Database event ID for deduplication
+    private Long eventId;         // The order's event-log version (OrderMessage.eventId, its txNr), for deduplication
     private Long sequenceNumber;
     private Instant timestamp;
     /** On the {@code SNAPSHOT_END} marker only: the number of orders matching the filter (SPEC-0057). */

@@ -125,7 +125,7 @@
     {
       "name": "orderVersion",
       "type": ["null", "long"],
-      "doc": "The order's event-log version this fill produced (order_events.version).",
+      "doc": "The order's transaction sequence (order_events.version, the order's txNr) of the change this record publishes; equals the eventId of the OrderMessage of the same change.",
       "default": null
     },
     {

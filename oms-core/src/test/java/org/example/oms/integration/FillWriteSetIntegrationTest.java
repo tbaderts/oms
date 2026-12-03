@@ -22,6 +22,7 @@ import org.example.oms.service.command.CommandOrigin;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -39,6 +40,7 @@ import jakarta.persistence.EntityManagerFactory;
  * fill's outbox rows stay in the table to be measured.
  */
 @SpringBootTest(classes = OmsApplication.class)
+@Tag("integration")
 class FillWriteSetIntegrationTest {
 
     /** Measured before SPEC-0047 (T-1): prepared statements for one fill. */

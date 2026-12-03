@@ -5,7 +5,7 @@ title: "Query API"
 description: "The contract-first query API: order search, one order and its tree, event and command logs, executions, and admin views; served by oms-core and the read-only query service."
 tags: [api, query, search]
 status: draft
-updated: "2026-11-30T12:00:00Z"
+updated: "2026-12-03T12:00:00Z"
 covers: ["openapi:/search", "openapi:/orders/{orderId}", "openapi:/orders/{orderId}/tree", "openapi:/admin/outbox/summary", "openapi:/admin/outbox/messages", "openapi:/admin/outbox/messages/{id}", "openapi:/admin/dead-letters", "openapi:/admin/dead-letters/{topic}/records", "openapi:/orders/{orderId}/commands", "openapi:/orders/{orderId}/events", "openapi:/executions", "openapi:/executions/search", "http:/api/query"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -36,6 +36,10 @@ or MKT, `placeQty` on client orders. A root order now names itself as `rootOrder
 
 Since 2.10.0 (SPEC-0023) each `OrderDto` also carries `pendingOrderQty` and `pendingPrice`: the values
 a pending replace asks for while cancelState is PMOD, null otherwise.
+
+**3.0.0 (SPEC-0089, breaking):** `OrderDto.tifTimestamp` is removed. It was never set (always
+null); oms-ui no longer reads it. `expireTime` is set on every order from its time in force and says
+when it may be expired ([Order Expiry and Close](../../capabilities/order-expiry-and-close.md)).
 
 Each `OrderDto` carries `eventVersion`: the order's latest event-log version, the same number its
 newest `oms_orders` message carries as `eventId` (absent when the order has no events).

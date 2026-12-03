@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -30,6 +31,7 @@ import liquibase.resource.ClassLoaderResourceAccessor;
  * migrated the rest of the way, as a real upgrade would be. No Spring context is needed.
  */
 @Testcontainers
+@Tag("integration")
 class DecimalPrecisionMigrationIntegrationTest {
 
     private static final String TAG = "before-008-decimal-precision";

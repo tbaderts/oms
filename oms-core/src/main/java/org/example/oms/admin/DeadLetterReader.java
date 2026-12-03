@@ -35,6 +35,7 @@ import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.errors.UnknownTopicOrPartitionException;
 import org.apache.kafka.common.header.Header;
 import org.apache.kafka.common.serialization.ByteArrayDeserializer;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.support.KafkaHeaders;
 import org.springframework.stereotype.Service;
@@ -88,20 +89,28 @@ public class DeadLetterReader {
     private final String bootstrapServers;
     private final String registryUrl;
     private final boolean enabled;
+    private final Duration deadline;
 
+    @Autowired
     public DeadLetterReader(
             @Value("${spring.kafka.bootstrap-servers}") String bootstrapServers,
             @Value("${spring.kafka.consumer.properties.schema.registry.url:}") String registryUrl,
             @Value("${kafka.enabled:false}") boolean enabled) {
+        this(bootstrapServers, registryUrl, enabled, DEADLINE);
+    }
+
+    /** With another deadline than {@link #DEADLINE}, so a test of the bound need not wait 8 s (SPEC-0091). */
+    DeadLetterReader(String bootstrapServers, String registryUrl, boolean enabled, Duration deadline) {
         this.bootstrapServers = bootstrapServers;
         this.registryUrl = registryUrl;
         this.enabled = enabled;
+        this.deadline = deadline;
     }
 
     /** Every topic ending in {@code .DLT}, by name, with its record count. */
     public List<DeadLetterTopic> topics() {
         ensureEnabled();
-        long deadline = System.nanoTime() + DEADLINE.toNanos();
+        long deadline = System.nanoTime() + this.deadline.toNanos();
         try (Admin admin = admin()) {
             Set<String> names = admin.listTopics().names().get(remaining(deadline), TimeUnit.MILLISECONDS).stream()
                     .filter(name -> name.endsWith(SUFFIX))
@@ -145,7 +154,7 @@ public class DeadLetterReader {
             throw new IllegalArgumentException("limit must be between 1 and " + MAX_LIMIT);
         }
         ensureEnabled();
-        long deadline = System.nanoTime() + DEADLINE.toNanos();
+        long deadline = System.nanoTime() + this.deadline.toNanos();
         List<TopicPartition> partitions;
         Map<TopicPartition, Long> earliest;
         Map<TopicPartition, Long> latest;
@@ -202,7 +211,7 @@ public class DeadLetterReader {
             while (nonEmpty.stream().anyMatch(tp -> consumer.position(tp, remainingDuration(deadline)) < latest.get(tp))) {
                 if (System.nanoTime() > deadline) {
                     throw new DeadLetterUnavailableException(
-                            "Timed out after " + DEADLINE.toSeconds() + " s reading " + topic + " from " + bootstrapServers);
+                            "Timed out after " + this.deadline.toSeconds() + " s reading " + topic + " from " + bootstrapServers);
                 }
                 for (ConsumerRecord<byte[], byte[]> record : consumer.poll(Duration.ofMillis(200))) {
                     TopicPartition tp = new TopicPartition(record.topic(), record.partition());
@@ -217,7 +226,7 @@ public class DeadLetterReader {
         return records;
     }
 
-    private static Map<TopicPartition, Long> offsets(Admin admin, List<TopicPartition> partitions, OffsetSpec spec, long deadline)
+    private Map<TopicPartition, Long> offsets(Admin admin, List<TopicPartition> partitions, OffsetSpec spec, long deadline)
             throws InterruptedException, ExecutionException, TimeoutException {
         Map<TopicPartition, OffsetSpec> request = new HashMap<>();
         partitions.forEach(tp -> request.put(tp, spec));
@@ -232,8 +241,8 @@ public class DeadLetterReader {
         return Admin.create(Map.of(
                 AdminClientConfig.BOOTSTRAP_SERVERS_CONFIG, bootstrapServers,
                 AdminClientConfig.CLIENT_ID_CONFIG, "oms-dead-letter-reader",
-                AdminClientConfig.REQUEST_TIMEOUT_MS_CONFIG, 5000,
-                AdminClientConfig.DEFAULT_API_TIMEOUT_MS_CONFIG, (int) DEADLINE.toMillis()));
+                AdminClientConfig.REQUEST_TIMEOUT_MS_CONFIG, requestTimeoutMillis(),
+                AdminClientConfig.DEFAULT_API_TIMEOUT_MS_CONFIG, (int) deadline.toMillis()));
     }
 
     /** No group id: the consumer is assigned partitions, joins no group and commits nothing. */
@@ -244,8 +253,8 @@ public class DeadLetterReader {
         config.put(ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, false);
         config.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, ByteArrayDeserializer.class);
         config.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, ByteArrayDeserializer.class);
-        config.put(ConsumerConfig.REQUEST_TIMEOUT_MS_CONFIG, 5000);
-        config.put(ConsumerConfig.DEFAULT_API_TIMEOUT_MS_CONFIG, (int) DEADLINE.toMillis());
+        config.put(ConsumerConfig.REQUEST_TIMEOUT_MS_CONFIG, requestTimeoutMillis());
+        config.put(ConsumerConfig.DEFAULT_API_TIMEOUT_MS_CONFIG, (int) deadline.toMillis());
         config.put(ConsumerConfig.MAX_POLL_RECORDS_CONFIG, MAX_LIMIT);
         return config;
     }
@@ -264,10 +273,15 @@ public class DeadLetterReader {
         return new DeadLetterUnavailableException(message, cause);
     }
 
-    private static long remaining(long deadline) throws TimeoutException {
+    /** One Kafka request may take 5 s, but never more than the whole deadline. */
+    private int requestTimeoutMillis() {
+        return (int) Math.min(5000, deadline.toMillis());
+    }
+
+    private long remaining(long deadline) throws TimeoutException {
         long millis = TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime());
         if (millis <= 0) {
-            throw new TimeoutException("deadline of " + DEADLINE.toSeconds() + " s passed");
+            throw new TimeoutException("deadline of " + this.deadline.toSeconds() + " s passed");
         }
         return millis;
     }

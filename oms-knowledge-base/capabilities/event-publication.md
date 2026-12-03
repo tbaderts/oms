@@ -4,7 +4,7 @@ title: "Event Publication"
 description: "Getting order and execution changes onto Kafka reliably through the transactional outbox."
 tags: [kafka, outbox, events]
 status: draft
-updated: "2026-11-25T20:00:00Z"
+updated: "2026-12-03T12:00:00Z"
 maturity: "implemented"
 commands: []
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
@@ -150,7 +150,7 @@ oms-core can run as several instances on one database and one broker.
   - `oms.leadership.held{role}` is 1 while the instance holds the role. Summed over instances it
     is 1 per role; 0 means nobody drains or runs the schedulers.
   - `oms.outbox.drains` counts the batches an instance claimed. It stays 0 on a follower.
-- **Schedulers.** End of day and GTD expiry run only on the instance holding the scheduler
+- **Schedulers.** End of day and the expiry poll run only on the instance holding the scheduler
   leadership, a second advisory lock.
 - **Next step, designed but not built: relay slices.** N relay leaders, leader `i` holding advisory
   lock `0x4F4D5310 + i` and claiming only rows with `abs(hashtext(aggregate_id)) % N = i`. All rows

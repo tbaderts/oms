@@ -1,0 +1,50 @@
+databaseChangeLog:
+  # ---------------------------------------------------------------------------
+  # SPEC-0089: every order carries expireTime, computed from its time in force,
+  # and expiry is driven by it alone. tif_timestamp was never written (always
+  # null), so it is dropped with no loss.
+  #
+  # The expiry poll now scans every open order by expire_time, not only GTD
+  # orders: an index on (state, expire_time) serves it.
+  #
+  # No context: the replica is migrated with this changelog too (SPEC-0052),
+  # after the primary, so the publisher drops the column first and the
+  # subscriber never lacks a column it is sent. expire_time is backfilled in
+  # Java at start-up (ExpireTimeBackfill), not here (design D3).
+  # ---------------------------------------------------------------------------
+  - changeSet:
+      id: 025-tag-before-drop-tif-timestamp
+      author: oms
+      changes:
+        - tagDatabase:
+            tag: before-025-drop-tif-timestamp
+  - changeSet:
+      id: 025-orders-drop-tif-timestamp
+      author: oms
+      changes:
+        - dropColumn:
+            tableName: orders
+            columnName: tif_timestamp
+      rollback:
+        - addColumn:
+            tableName: orders
+            columns:
+              - column:
+                  name: tif_timestamp
+                  type: TIMESTAMP WITH TIME ZONE
+  - changeSet:
+      id: 025-orders-expire-time-index
+      author: oms
+      changes:
+        - createIndex:
+            tableName: orders
+            indexName: idx_orders_state_expire_time
+            columns:
+              - column:
+                  name: state
+              - column:
+                  name: expire_time
+      rollback:
+        - dropIndex:
+            tableName: orders
+            indexName: idx_orders_state_expire_time

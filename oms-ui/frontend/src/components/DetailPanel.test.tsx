@@ -146,3 +146,25 @@ describe('DetailPanel execution layout', () => {
     expect(screen.getByRole('heading', { name: 'Additional Fields' })).toBeInTheDocument();
   });
 });
+
+// SPEC-0089 AC-10: an order shows when it may be expired; TIF Timestamp (never set, removed) is no
+// longer a timing field, even in a payload from an older server that still carries it.
+describe('DetailPanel expire time (SPEC-0089)', () => {
+  it('showsExpireTimeAndNoTifTimestamp', () => {
+    render(
+      <DetailPanel
+        data={{
+          orderId: 'ORD-1', symbol: 'MSFT', timeInForce: 'DAY', expireTime: '2026-12-02T22:00:00Z',
+          transactTime: '2026-12-02T15:00:00Z', tifTimestamp: '2026-12-02T15:00:00Z',
+        }}
+      />
+    );
+
+    const details = screen.getByRole('heading', { name: 'Order Details' }).closest('.detail-section') as HTMLElement;
+    expect(within(details).getByText('Expire Time')).toBeInTheDocument();
+    const timing = screen.getByRole('heading', { name: 'Timing' }).closest('.detail-section') as HTMLElement;
+    fireEvent.click(within(timing).getByRole('heading', { name: 'Timing' }));
+    expect(within(timing).getByText('Transaction Time')).toBeInTheDocument();
+    expect(within(timing).queryByText('TIF Timestamp')).toBeNull();
+  });
+});

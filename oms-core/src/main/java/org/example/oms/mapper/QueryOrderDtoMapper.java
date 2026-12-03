@@ -29,7 +29,6 @@ public interface QueryOrderDtoMapper {
     @Mapping(target = "transactTime", source = "transactTime", qualifiedByName = "toOffsetDateTime")
     @Mapping(target = "expireTime", source = "expireTime", qualifiedByName = "toOffsetDateTime")
     @Mapping(target = "sendingTime", source = "sendingTime", qualifiedByName = "toOffsetDateTime")
-    @Mapping(target = "tifTimestamp", source = "tifTimestamp", qualifiedByName = "toOffsetDateTime")
     @Mapping(
             target = "orderReceivedTime",
             source = "orderReceivedTime",

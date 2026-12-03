@@ -236,14 +236,15 @@ class ExpectedVersionIntegrationTest extends AbstractFillFlowIntegrationTest {
         int count = 0;
         try (KafkaConsumer<String, byte[]> consumer = new KafkaConsumer<>(config)) {
             consumer.subscribe(List.of(topic));
-            long deadline = System.nanoTime() + Duration.ofSeconds(3).toNanos();
-            while (System.nanoTime() < deadline) {
+            // nothing expected: read to the end, then watch (SPEC-0091 R2)
+            TestWindows.QuietWatch watch = new TestWindows.QuietWatch(consumer, TestWindows.QUIET);
+            do {
                 for (var record : consumer.poll(Duration.ofMillis(250))) {
                     if (key.equals(record.key())) {
                         count++;
                     }
                 }
-            }
+            } while (watch.keepReading());
         }
         return count;
     }

@@ -32,6 +32,9 @@ class CommandListenerKafkaIntegrationTest extends AbstractKafkaPostgresIntegrati
     @Autowired
     private ProducerFactory<Object, Object> producerFactory;
 
+    @Autowired
+    private org.springframework.jdbc.core.JdbcTemplate jdbc;
+
     @BeforeEach
     void cleanDatabase() {
         orderRepository.deleteAll();
@@ -92,6 +95,39 @@ class CommandListenerKafkaIntegrationTest extends AbstractKafkaPostgresIntegrati
                     && line.contains(commandId) && line.contains(correlationId)),
                 10_000),
             "Expected the processed line to name commandId and correlationId");
+    }
+
+    /** SPEC-0089 AC-5: a GTD create without expireTime over Kafka is consumed, logged and not persisted. */
+    @Test
+    void gtdCreateWithoutExpireTimeIsNotPersisted() throws Exception {
+        String clOrdId = "CL-GTD-" + UUID.randomUUID();
+        String commandId = "cmd-gtd-" + UUID.randomUUID();
+        org.example.common.model.msg.OrderCreateCmd command = new org.example.common.model.msg.OrderCreateCmd(
+                TestCommands.header(commandId),
+                org.example.common.model.msg.Order.newBuilder()
+                        .setClOrdId(clOrdId)
+                        .setSessionId("SES-GTD")
+                        .setAccount("ACC-GTD")
+                        .setSymbol("AAPL")
+                        .setSide(org.example.common.model.msg.Side.BUY)
+                        .setOrdType(org.example.common.model.msg.OrdType.LIMIT)
+                        .setPrice(new BigDecimal("170.00000000"))
+                        .setOrderQty(new BigDecimal("100.00000000"))
+                        .setTimeInForce(org.example.common.model.msg.TimeInForce.GOOD_TILL_DATE)
+                        .build());
+
+        TestCommands.commandTemplate(producerFactory).send("commands", clOrdId, command).get(10, TimeUnit.SECONDS);
+
+        assertTrue(
+            waitForCondition(
+                () -> jdbc.queryForObject("select count(*) from command_log where command_id = ? and outcome is not null",
+                        Integer.class, commandId) > 0,
+                15_000),
+            "Expected the create to be consumed and its outcome logged");
+        org.junit.jupiter.api.Assertions.assertEquals(0, jdbc.queryForObject(
+                "select count(*) from orders where cl_ord_id = ?", Integer.class, clOrdId));
+        org.junit.jupiter.api.Assertions.assertNotEquals("APPLIED", jdbc.queryForObject(
+                "select outcome from command_log where command_id = ? order by id desc limit 1", String.class, commandId));
     }
 
     private boolean waitForCondition(Check check, long timeoutMillis) throws InterruptedException {

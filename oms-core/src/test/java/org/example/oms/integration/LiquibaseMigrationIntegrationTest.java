@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.example.oms.OmsApplication;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -19,6 +20,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 @SpringBootTest(classes = OmsApplication.class)
 @Testcontainers
+@Tag("integration")
 class LiquibaseMigrationIntegrationTest {
 
     @Container
@@ -68,6 +70,22 @@ class LiquibaseMigrationIntegrationTest {
         assertColumnType("orders", "pending_price", "numeric");
         assertEquals(1, jdbcTemplate.queryForObject(
                 "select count(*) from databasechangelog where id = '024-orders-pending-replace'", Integer.class));
+    }
+
+    /**
+     * SPEC-0089 AC-9: the never-written tif_timestamp column is gone, and the expiry poll's
+     * (state, expire_time) index exists.
+     */
+    @Test
+    void ordersHasNoTifTimestampColumn() {
+        assertEquals(0, jdbcTemplate.queryForObject(
+                "select count(*) from information_schema.columns where table_schema = 'public' "
+                        + "and table_name = 'orders' and column_name = 'tif_timestamp'",
+                Integer.class));
+        assertColumnType("orders", "expire_time", "timestamp with time zone");
+        assertEquals(1, jdbcTemplate.queryForObject(
+                "select count(*) from pg_indexes where tablename = 'orders' and indexname = 'idx_orders_state_expire_time'",
+                Integer.class));
     }
 
     /**

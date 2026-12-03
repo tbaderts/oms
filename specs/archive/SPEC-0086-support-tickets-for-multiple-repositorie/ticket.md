@@ -55,3 +55,4 @@ maybe we do a follow ticket to address this in the spec driven process. so that 
 - 2026-12-01 12:11 — implement → verify
 - 2026-12-01 12:13 — verify run: pass
 - 2026-12-01 12:14 — verify → done
+- 2026-12-02 11:41 — archived

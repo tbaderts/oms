@@ -7,7 +7,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.example.common.model.State;
-import org.example.common.model.TimeInForce;
 import org.example.common.model.cmd.OrderExpireCmd;
 import org.example.oms.repository.OrderRepository;
 import org.example.oms.service.command.CommandDispatch;
@@ -22,8 +21,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Expires orders whose time in force has run out (SPEC-0029): GTD orders past their expiry time,
- * and DAY orders — including those without a time in force, the FIX default — at end of day.
+ * Expires orders whose time in force has run out (SPEC-0029, SPEC-0089): every open order whose
+ * {@code expireTime} — computed from its time in force when it was created — has passed, by the
+ * expiry poll or at end of day.
  *
  * <p>Each order is expired with an {@code OrderExpireCmd} through the lifecycle pipeline, in its own
  * transaction, exactly as a venue's expiry would be: an {@code EXP} event and a published order. The
@@ -59,15 +59,14 @@ public class OrderExpiryService {
     /** The orders one expiry pass expired, and how many it could not. */
     public record Expiry(List<String> expired, int failed) {}
 
-    /** Expires the open GTD orders whose expiry time is at or before {@code now}. */
-    public int expireDueGtd(Instant now) {
-        List<String> due = orderRepository.findIdsToExpire(OPEN, TimeInForce.GOOD_TILL_DATE, now);
-        return expire(due, now, "GTD expiry time reached").expired().size();
+    /** Expires the open orders whose expire time is at or before {@code now}; the expiry poll. */
+    public int expireDue(Instant now) {
+        return expire(orderRepository.findIdsDueToExpire(OPEN, now), now, "Expire time reached").expired().size();
     }
 
-    /** Expires the open DAY orders; end of day. */
-    public Expiry expireDayOrders(Instant now) {
-        return expire(orderRepository.findDayOrderIds(OPEN), now, "DAY order expired at end of day");
+    /** Expires the open orders due by the cutoff; end of day. */
+    public Expiry expireAtEndOfDay(Instant cutoff) {
+        return expire(orderRepository.findIdsDueToExpire(OPEN, cutoff), cutoff, "Expired at end of day");
     }
 
     private Expiry expire(List<String> orderIds, Instant now, String reason) {

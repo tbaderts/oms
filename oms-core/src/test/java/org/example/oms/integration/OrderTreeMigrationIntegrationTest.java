@@ -11,6 +11,7 @@ import java.util.Map;
 
 import org.example.oms.OmsApplication;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -31,6 +32,7 @@ import liquibase.resource.ClassLoaderResourceAccessor;
  * then does Spring start and apply the rest of the changelog, as a real upgrade would.
  */
 @SpringBootTest(classes = OmsApplication.class)
+@Tag("integration")
 class OrderTreeMigrationIntegrationTest {
 
     private static final String STANDALONE = "ORD-LEGACY-ROOT";

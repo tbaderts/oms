@@ -147,7 +147,6 @@ public class Order implements Serializable {
     private String text;
     /** The venue's latest reason for refusing the order or a cancel request; {@code text} is the client's. */
     private String rejectReason;
-    private Instant tifTimestamp;
 
     /*
      * SLA checkpoints, on the OMS clock. Named after the FIX TrdRegTimestamps model (tag 770) so a
