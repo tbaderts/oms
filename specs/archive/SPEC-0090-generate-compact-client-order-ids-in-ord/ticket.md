@@ -47,3 +47,4 @@ we need a more compact client order id for oms-ui order entry screen. adjust the
 - 2026-12-03 06:33 — autopilot switched off: no progress after 2 continuation prompts at stage verify
 - 2026-12-03 06:33 — verify → done
 - 2026-12-03 06:33 — autopilot off
+- 2026-12-04 13:28 — archived
