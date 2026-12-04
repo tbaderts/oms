@@ -46,3 +46,4 @@ in oms we have tiftimestamp and expiretime on the model. one of them is probably
 - 2026-12-03 06:41 — implement → verify
 - 2026-12-03 06:41 — verify → done
 - 2026-12-03 06:41 — autopilot off
+- 2026-12-04 13:28 — archived
