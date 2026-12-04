@@ -1,11 +1,13 @@
 ---
 type: Methodology
 title: "Continuous Integration and Delivery"
-description: "What runs automatically when the OMS changes: the spec-gates and OpenWiki GitHub workflows, the per-module verify commands the spec gates run, and what does not exist yet (build and test CI, image publishing, deployment)."
+description: "What runs automatically when the OMS changes: the build workflow that tests every module on push, the spec-gates and OpenWiki GitHub workflows, the per-module verify commands, and what does not exist yet (image publishing, deployment)."
 tags: [ci, cd, github-actions, quality-gates]
 status: draft
-updated: "2026-11-27T12:00:00Z"
+updated: "2026-12-04T14:30:00Z"
 sources:
+  - resource: "repo:.github/workflows/build.yml"
+  - resource: "repo:specs/tools/ci-workflow.test.mjs"
   - resource: "repo:.github/workflows/spec-gates.yml"
   - resource: "repo:.github/workflows/openwiki-update.yml"
   - resource: "repo:specs/config.json"
@@ -16,11 +18,31 @@ sources:
 
 | Workflow | Trigger | Does |
 |---|---|---|
+| `build` (`build.yml`, SPEC-0096) | push to `main`; pull requests | Builds and unit-tests every module, one job per module (below) |
+| `build`, integration job | nightly 02:00 UTC, manual (Actions tab), pull request labelled `run-integration` | Additionally runs oms-core's `integrationTest` (Testcontainers Postgres and Kafka) |
 | `spec-gates` | pull request | `node specs/tools/spec.mjs ci`: the policy rules on the PR diff, and every gate that active tickets have already passed |
 | `openwiki-update` | daily 08:00 UTC, manual | Regenerates the OpenWiki pages and opens a PR with them |
 
-The real quality gate is local: each module's `verify` commands in `specs/config.json`, which the
-spec workflow runs before a ticket can be verified:
+### The build workflow
+
+Every module is its own job, and none waits for another. A red run names the broken module, and
+one failure does not stop the rest. A failed Gradle job uploads its test reports as an artifact.
+
+| Job | Modules | Runs |
+|---|---|---|
+| `gradle` (Java 25, Temurin) | oms-contracts, oms-streaming-service, oms-exchange-simulator, oms-price-service, oms-ui | `./gradlew assemble check` in the module, as its `verify` |
+| `gradle` | oms-core | `./gradlew assemble test`: unit tests only, as in the root `buildAll` |
+| `npm` (Node 22) | oms-ui frontend; mission-control | `npm test`; `npm run typecheck && npm test` |
+| `node` (Node 22) | oms-knowledge-base; spec-tooling | `okf-check` (errors fail it, warnings do not); `node --test` in `specs/tools` |
+| `integration` | oms-core | `./gradlew integrationTest`; not on push |
+
+The unit jobs plus the integration job together are the root `checkAll`. The streaming service's
+and the exchange simulator's Testcontainers tests are not split from their unit tests, so they run
+on every push. `specs/tools/ci-workflow.test.mjs` fails if a module in `specs/config.json` has no
+job in `build.yml`, so a new module cannot be forgotten.
+
+The local quality gate is unchanged: each module's `verify` commands in `specs/config.json`, which
+the spec workflow runs before a ticket can be verified:
 
 | Module | Verify |
 |---|---|
@@ -31,11 +53,12 @@ spec workflow runs before a ticket can be verified:
 
 ## What does not exist yet
 
-- **No build-and-test CI.** Nothing compiles or tests the modules on a server.
+- **CI reports, it does not gate.** A red `build` run marks the commit and emails the pusher, but
+  nothing blocks a push: there is no branch protection or required check.
 - **`spec-gates` rarely runs.** Work goes straight to `main` without pull requests while the
   project has one maintainer, so a pull-request trigger does not fire.
 - **No image publishing or deployment pipeline.** Images are built locally by docker-compose
   ([Release and Deploy](release-and-deploy.md)).
 
 These are recorded in the [technical debt register](../architecture/technical-debt/technical-debt-register.md).
-A first CI ticket would run every module's verify on push to `main`.
+The register's former TD-13, "no build-and-test CI", was closed by SPEC-0096.

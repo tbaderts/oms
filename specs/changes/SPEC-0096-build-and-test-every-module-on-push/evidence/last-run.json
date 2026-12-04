@@ -1,0 +1,31 @@
+{
+  "ranAt": "2026-12-04T14:07:08.849Z",
+  "result": "pass",
+  "modules": [
+    "spec-tooling",
+    "oms-knowledge-base",
+    "oms-price-service"
+  ],
+  "fingerprint": "249c9745ae0de801",
+  "policy": {
+    "errors": [],
+    "warnings": [],
+    "scope": "changes since main (merge-base 917e4638)"
+  },
+  "commands": [
+    {
+      "module": "spec-tooling",
+      "command": "node --test",
+      "exitCode": 0,
+      "seconds": 23,
+      "log": "evidence/spec-tooling-1.log"
+    },
+    {
+      "module": "oms-price-service",
+      "command": "./gradlew check",
+      "exitCode": 0,
+      "seconds": 20,
+      "log": "evidence/oms-price-service-1.log"
+    }
+  ]
+}

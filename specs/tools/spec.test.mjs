@@ -187,7 +187,10 @@ test('install copies the engine and starter files once (SPEC-0086 AC-3)', () => 
   assert.match(JSON.stringify(settings.hooks.PreToolUse), /hook pre-tool/);
   assert.match(JSON.stringify(settings.hooks.Stop), /hook stop/);
   // the stamp names the source commit, marked dirty when the engine has uncommitted changes (review)
-  const dirty = git(OMS, 'status', '--porcelain', '--', 'specs/tools', 'specs/templates', '.claude').trim() !== '';
+  // The same files the engine stamps from (engineFiles), not the whole folders: an uncommitted file
+  // of this repository's own next to the engine (e.g. ci-workflow.test.mjs) is not engine drift.
+  const dirty = git(OMS, 'status', '--porcelain', '--', 'specs/tools/spec.mjs', 'specs/tools/settings-hooks.json',
+    'specs/templates', '.claude/skills/spec-*', '.claude/agents/spec-reviewer.md').trim() !== '';
   const stamp = fs.readFileSync(path.join(target, 'specs/tools/.spec-tooling'), 'utf8');
   assert.match(stamp, dirty ? /^installed from \S+ [0-9a-f]+-dirty on \d{4}-\d{2}-\d{2}/ : /^installed from \S+ [0-9a-f]+ on \d{4}-\d{2}-\d{2}/);
 });

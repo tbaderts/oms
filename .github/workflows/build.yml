@@ -1,0 +1,125 @@
+name: build
+
+# Builds and tests every module (SPEC-0096). Unit tests on every push to main; oms-core's
+# integration tests nightly, on a manual run, or on a pull request labelled run-integration.
+# Every module is its own job and none waits for another, so one failing module names itself and
+# does not stop the rest. specs/tools/ci-workflow.test.mjs checks that every module in
+# specs/config.json has a job here.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gradle:
+    name: ${{ matrix.module }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # oms-core: unit tests only, as in the root buildAll; the integration job runs the rest.
+          # The others: their verify command (check), which for oms-contracts includes the
+          # contract-folder guard (P-01).
+          - { module: oms-contracts,          tasks: "assemble check" }
+          - { module: oms-core,               tasks: "assemble test" }
+          - { module: oms-streaming-service,  tasks: "assemble check" }
+          - { module: oms-exchange-simulator, tasks: "assemble check" }
+          - { module: oms-price-service,      tasks: "assemble check" }
+          - { module: oms-ui,                 tasks: "assemble check" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build and test
+        working-directory: ${{ matrix.module }}
+        run: ./gradlew ${{ matrix.tasks }} --no-daemon
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports-${{ matrix.module }}
+          path: ${{ matrix.module }}/build/reports/tests/
+          if-no-files-found: ignore
+
+  npm:
+    name: ${{ matrix.module }} (npm)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { module: oms-ui,          dir: oms-ui/frontend, run: "npm test -- --watchAll=false --passWithNoTests" }
+          - { module: mission-control, dir: mission-control, run: "npm run typecheck && npm test" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ${{ matrix.dir }}/package-lock.json
+      - name: Install
+        working-directory: ${{ matrix.dir }}
+        run: npm ci
+      - name: Test
+        working-directory: ${{ matrix.dir }}
+        env:
+          CI: "true"
+        run: ${{ matrix.run }}
+
+  node:
+    name: ${{ matrix.module }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { module: oms-knowledge-base, run: "node tools/okf-check/okf-check.mjs oms-knowledge-base" }
+          - { module: spec-tooling,       run: "cd specs/tools && node --test" }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # okf-check dates its drift warnings from git history
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install okf-check
+        run: npm ci --prefix tools/okf-check
+      - name: Check
+        run: ${{ matrix.run }}
+
+  integration:
+    name: oms-core integration tests
+    if: >-
+      github.event_name == 'schedule' ||
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request' &&
+       contains(github.event.pull_request.labels.*.name, 'run-integration'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Integration tests (oms-core integrationTest)
+        working-directory: oms-core
+        run: ./gradlew integrationTest --no-daemon
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports-oms-core-integration
+          path: oms-core/build/reports/tests/
+          if-no-files-found: ignore

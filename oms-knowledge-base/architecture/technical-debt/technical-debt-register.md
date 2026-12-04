@@ -4,7 +4,7 @@ title: "Technical Debt Register"
 description: "Known shortcuts, gaps and open review findings of the OMS, each with its impact, where it is, and the planned fix or ticket; kept current by the tickets that add or remove debt."
 tags: [technical-debt, architecture, review, backlog]
 status: draft
-updated: "2026-11-30T12:00:00Z"
+updated: "2026-12-04T14:30:00Z"
 sources:
   - resource: "repo:oms-core/src/main/java/org/example/common/util/JsonHelper.java"
   - resource: "repo:docker-compose.yml"
@@ -31,7 +31,6 @@ Severity: **H** risks wrong behaviour or data, **M** costs effort or performance
 | TD-9 | L | No trading calendar and one end of day for the whole OMS | `EndOfDayScheduler` | Wrong expiry on holidays and across venues | Calendar and per-venue sessions when a real venue arrives |
 | TD-10 | L | SLA metrics have dashboards but no alert rules; `leg` is not populated, so client and market orders are not separated | [Order SLA Monitoring](../../capabilities/order-sla-monitoring.md) | Breaches are only seen by looking | Alert rules in Grafana; populate `leg` with order trees |
 | TD-11 | L | The knowledge index is built at startup only | `KnowledgeIndexService` | Knowledge base edits need a server restart | Watch the folder and re-index changed files |
-| TD-13 | M | No build-and-test CI; the only workflow with checks (`spec-gates`) triggers on pull requests, which the direct-to-main workflow does not use | `.github/workflows/` | A broken module is found only when someone runs its checks | Run every module's verify on push to `main` ([CI/CD](../../delivery/ci-cd.md)) |
 | TD-14 | M | The knowledge base checks (`okf-check`, its tests, `check-kb-refs`) are not in the `verify` list of `oms-knowledge-base` in `specs/config.json`, so `spec verify` does not run them | `specs/config.json` | A ticket can pass verify with a broken knowledge base | Add the three commands to the module's `verify` (a human change: gate config) |
 
 ## Findings of the November review, not re-verified here

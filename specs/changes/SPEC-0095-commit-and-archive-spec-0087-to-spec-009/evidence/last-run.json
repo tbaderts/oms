@@ -1,0 +1,23 @@
+{
+  "ranAt": "2026-12-04T13:34:26.632Z",
+  "result": "pass",
+  "modules": [
+    "spec-tooling",
+    "oms-knowledge-base"
+  ],
+  "fingerprint": "f16c3b13a3fd1308",
+  "policy": {
+    "errors": [],
+    "warnings": [],
+    "scope": "changes since main (merge-base 917e4638)"
+  },
+  "commands": [
+    {
+      "module": "spec-tooling",
+      "command": "node --test",
+      "exitCode": 0,
+      "seconds": 22,
+      "log": "evidence/spec-tooling-1.log"
+    }
+  ]
+}
