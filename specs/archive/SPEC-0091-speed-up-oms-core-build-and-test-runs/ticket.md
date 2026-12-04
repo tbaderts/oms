@@ -50,3 +50,4 @@ A gradle buildAll of oms now takes over 14 minutes. Go for options 2 and 4: (2) 
 - 2026-12-03 10:45 — verify run: pass
 - 2026-12-03 10:46 — implement → verify
 - 2026-12-03 10:46 — verify → done
+- 2026-12-04 13:28 — archived
