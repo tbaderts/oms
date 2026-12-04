@@ -47,3 +47,4 @@ Fix the 9 code-review findings on the SPEC-0089 order expiry change in oms-core:
 - 2026-12-04 06:52 — verify run: pass
 - 2026-12-04 06:52 — verify → done
 - 2026-12-04 06:52 — autopilot off
+- 2026-12-04 13:28 — archived
