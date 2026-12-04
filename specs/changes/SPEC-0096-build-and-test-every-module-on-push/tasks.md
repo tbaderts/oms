@@ -43,6 +43,9 @@
 - [x] **T-6** Run `spec verify` locally (AC-1, AC-2, AC-3, AC-7, AC-8)
   - files: none
   - verify: `node specs/tools/spec.mjs verify SPEC-0096` exits 0
+- [x] **T-8** Fix the failures of the first push run (c9e648b): restage the `gradlew` mode, track `oms-ui/frontend/package-lock.json`, build oms-ui with `CI=false`, and fix mission-control's `stubRegistry` for record references (AC-4, AC-7; design: Alternatives & Decisions, T-8)
+  - files: oms-price-service/gradlew (mode), oms-ui/frontend/.gitignore, oms-ui/frontend/package-lock.json, .github/workflows/build.yml, mission-control/test/support/stubRegistry.ts
+  - verify: in a clean worktree of c9e648b, `node --test` fails only the gradlew test, and with the staged mode it passes 22/22. In mission-control, `npm run typecheck` and `npx vitest run` pass (40/40). In oms-ui, `CI=true npm test` passes (389), and `CI=false gradlew assemble check` passes. `spec verify` exits 0
 - [ ] **T-7** Get real runs: block for the maintainer to review, commit and push, then start one manual run of `build`. Read both runs (AC-4, AC-5, AC-6)
   - files: none, unless a run shows a Linux-only build failure (see Notes)
   - verify: `node <D>/check-runs.mjs --push <pushed sha>` and `--dispatch` both exit 0
@@ -58,5 +61,7 @@
   uncommitted file under `specs/tools`, `specs/templates` or `.claude` as engine drift, while the
   engine (`cmdInstall`) only checks its engine files. The new, still uncommitted
   `ci-workflow.test.mjs` made it fail locally. The test now checks the same paths as the engine.
+- T-8 was added after the first push run (c9e648b, run 47371159120) failed in five jobs; see
+  design.md, Alternatives & Decisions. T-8 sits above T-7 because T-7 repeats with a new push.
 - T-1 was blocked once: the spec hook protects `specs/tools` while a ticket is on autopilot. The
   maintainer turned autopilot off (2026-12-04 14:02), and the ticket continues without it.

@@ -14,6 +14,21 @@ export function inlinedSchema(recordName: string): string {
   const files = readdirSync(AVRO_DIR).filter((f) => f.endsWith('.avsc'));
   const schemas = files.map((f) => JSON.parse(readFileSync(resolve(AVRO_DIR, f), 'utf8')));
   for (const s of schemas.filter((s) => s.type === 'enum')) avro.Type.forSchema(s, { registry });
+  // Then the records the target may reference (e.g. OrderNotice in OrderMessage), in dependency
+  // order: retry until a pass registers nothing new.
+  let pending = schemas.filter((s) => s.type === 'record' && s.name !== recordName);
+  while (pending.length) {
+    const left = pending.filter((s) => {
+      try {
+        avro.Type.forSchema(s, { registry });
+        return false;
+      } catch {
+        return true;
+      }
+    });
+    if (left.length === pending.length) break;
+    pending = left;
+  }
   const target = schemas.find((s) => s.name === recordName);
   if (!target) throw new Error(`no schema ${recordName} in ${AVRO_DIR}`);
   return JSON.stringify(avro.Type.forSchema(target, { registry }).schema());

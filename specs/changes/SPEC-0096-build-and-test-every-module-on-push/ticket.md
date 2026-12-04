@@ -5,12 +5,12 @@ type: chore
 status: blocked
 awaiting:
 autopilot: false
-modules: [spec-tooling, oms-knowledge-base, oms-price-service]
+modules: [spec-tooling, oms-knowledge-base, oms-price-service, oms-ui, mission-control]
 approvals: [proposal]
 owner: Toni Badertscher
 created: 2026-12-04
 blocked_from: implement
-blocked_reason: T-7 still has no GitHub run: unblocked at 15:41 without a note, and origin/main is still 8738b3f with the SPEC-0096 files uncommitted. Either commit + push main and start one manual 'build' run, then unblock with the sha; or unblock with the note 'commit and push' and I will commit the six files as 'ci: build and test every module on push (SPEC-0096)', push main (incl. SPEC-0095's 8 commits) and ask you only for the manual run.
+blocked_reason: T-7, second round. Push run 47371159120 (c9e648b): 6 green, 5 red, all fixed in the working tree (T-8, design.md Alternatives & Decisions): gradlew mode re-staged (it was missing from c9e648b), oms-ui/frontend/package-lock.json now tracked (.gitignore line removed), oms-ui Gradle build with CI=false in build.yml, mission-control stubRegistry fixed for OrderNotice (broken on main since SPEC-0094). spec verify PASS for all 5 modules. Please commit (incl. the staged gradlew mode and the new package-lock.json), git push origin main, start one manual 'build' run in Actions, then unblock.
 ---
 
 # SPEC-0096 — Build and test every module on push
@@ -41,3 +41,9 @@ Build and unit-test every module on push to main, with the integration tests nig
 - 2026-12-04 14:07 — blocked: T-7 needs real GitHub runs. Please review and commit the change (.github/workflows/build.yml, specs/tools/ci-workflow.test.mjs, specs/tools/spec.test.mjs, oms-price-service/gradlew mode, oms-knowledge-base/delivery/ci-cd.md, technical-debt-register.md), push main (this also pushes SPEC-0095's 8 archive commits), then start one manual run of 'build' from the Actions tab. Unblock with a note giving the pushed sha; I then run check-runs.mjs for AC-4..AC-6.
 - 2026-12-04 15:41 — unblocked → implement
 - 2026-12-04 15:41 — blocked: T-7 still has no GitHub run: unblocked at 15:41 without a note, and origin/main is still 8738b3f with the SPEC-0096 files uncommitted. Either commit + push main and start one manual 'build' run, then unblock with the sha; or unblock with the note 'commit and push' and I will commit the six files as 'ci: build and test every module on push (SPEC-0096)', push main (incl. SPEC-0095's 8 commits) and ask you only for the manual run.
+- 2026-12-04 15:48 — unblocked → implement
+- 2026-12-04 15:49 — blocked: T-7: c9e648b is committed locally but not pushed (origin/main = 8738b3f, main ahead 9), so GitHub has no build run. c9e648b also lost the gradlew execute bit (100644); I re-staged it as 100755, else the oms-price-service job fails with Permission denied. Please: git commit -m 'fix(oms-price-service): make gradlew executable (SPEC-0096)', git push origin main, start one manual 'build' run in Actions, then unblock (a note is optional; I read the sha from origin/main).
+- 2026-12-04 16:01 — unblocked → implement
+- 2026-12-04 16:07 — set modules = spec-tooling, oms-knowledge-base, oms-price-service, oms-ui, mission-control
+- 2026-12-04 16:09 — verify run: pass
+- 2026-12-04 16:09 — blocked: T-7, second round. Push run 47371159120 (c9e648b): 6 green, 5 red, all fixed in the working tree (T-8, design.md Alternatives & Decisions): gradlew mode re-staged (it was missing from c9e648b), oms-ui/frontend/package-lock.json now tracked (.gitignore line removed), oms-ui Gradle build with CI=false in build.yml, mission-control stubRegistry fixed for OrderNotice (broken on main since SPEC-0094). spec verify PASS for all 5 modules. Please commit (incl. the staged gradlew mode and the new package-lock.json), git push origin main, start one manual 'build' run in Actions, then unblock.

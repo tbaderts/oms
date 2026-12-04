@@ -267,6 +267,26 @@ None. No order behaviour changes. The workflow decides which jobs run from the e
   SPEC-0091 did for oms-core. This ticket does not.
 - **The label trigger includes `opened`, `synchronize` and `reopened`**, so a pull request also gets
   the unit jobs, and the integration job keeps running on later pushes to a labelled pull request.
+- **Changed during implementation (T-8), after the first push run (c9e648b, run 47371159120).**
+  - Six jobs passed: oms-contracts, oms-core, oms-streaming-service, oms-exchange-simulator and
+    oms-knowledge-base, and the integration job was skipped. Five jobs failed, for four reasons.
+    Each fix is small and changes no product behaviour, as the Risks section allows:
+  - *oms-price-service and spec-tooling:* the pushed commit had `oms-price-service/gradlew` at
+    100644. Gradle exited with 126, and the AC-7 test failed. T-2's mode change is staged again.
+  - *oms-ui (npm):* `oms-ui/frontend/.gitignore` excluded `package-lock.json`, so setup-node had
+    no cache key and `npm ci` had no lock file. The lock file is now tracked (checked to match
+    `package.json`), as mission-control's already is. Rejected: `npm install` without a lock file,
+    which is not reproducible.
+  - *oms-ui (Gradle):* with `CI=true`, which GitHub sets, `react-scripts build` turns eight
+    existing `react-hooks/exhaustive-deps` warnings into errors. The Build and test step sets
+    `CI=false` for oms-ui only, the same as developers' builds and the Docker build. Fixing the
+    hook dependencies changes UI behaviour and is a follow-up (SPEC-0110 rebuilds this frontend).
+  - *mission-control:* not a Linux problem. Its test helper `test/support/stubRegistry.ts`
+    registered only the enum schemas before the target, so `OrderMessage`'s new `OrderNotice`
+    record (SPEC-0094) was an undefined type, and `EventConsumer.test.ts` failed on every
+    platform. The helper now also registers the other records, in dependency order. This is the
+    kind of break the workflow exists to find. mission-control and oms-ui are added to the
+    ticket's modules, so `spec verify` covers them.
 
 ## Risks & Mitigations
 

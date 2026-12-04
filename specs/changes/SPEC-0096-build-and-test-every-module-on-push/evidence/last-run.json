@@ -1,31 +1,61 @@
 {
-  "ranAt": "2026-12-04T14:07:08.849Z",
+  "ranAt": "2026-12-04T16:09:10.305Z",
   "result": "pass",
   "modules": [
     "spec-tooling",
     "oms-knowledge-base",
-    "oms-price-service"
+    "oms-price-service",
+    "oms-ui",
+    "mission-control"
   ],
-  "fingerprint": "249c9745ae0de801",
+  "fingerprint": "c76721a46bc64068",
   "policy": {
     "errors": [],
     "warnings": [],
-    "scope": "changes since main (merge-base 917e4638)"
+    "scope": "changes since main (merge-base c9e648b0)"
   },
   "commands": [
     {
       "module": "spec-tooling",
       "command": "node --test",
       "exitCode": 0,
-      "seconds": 23,
+      "seconds": 27,
       "log": "evidence/spec-tooling-1.log"
     },
     {
       "module": "oms-price-service",
       "command": "./gradlew check",
       "exitCode": 0,
-      "seconds": 20,
+      "seconds": 4,
       "log": "evidence/oms-price-service-1.log"
+    },
+    {
+      "module": "oms-ui",
+      "command": "npm test -- --watchAll=false --passWithNoTests",
+      "exitCode": 0,
+      "seconds": 22,
+      "log": "evidence/oms-ui-1.log"
+    },
+    {
+      "module": "oms-ui",
+      "command": "..\\gradlew.bat -p .. check",
+      "exitCode": 0,
+      "seconds": 36,
+      "log": "evidence/oms-ui-2.log"
+    },
+    {
+      "module": "mission-control",
+      "command": "npm run typecheck",
+      "exitCode": 0,
+      "seconds": 7,
+      "log": "evidence/mission-control-1.log"
+    },
+    {
+      "module": "mission-control",
+      "command": "npm test",
+      "exitCode": 0,
+      "seconds": 13,
+      "log": "evidence/mission-control-2.log"
     }
   ]
 }
