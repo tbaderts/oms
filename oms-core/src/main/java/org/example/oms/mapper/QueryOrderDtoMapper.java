@@ -39,7 +39,24 @@ public interface QueryOrderDtoMapper {
             source = "marketSendTime",
             qualifiedByName = "toOffsetDateTime")
     @Mapping(target = "marketAckTime", source = "marketAckTime", qualifiedByName = "toOffsetDateTime")
+    @Mapping(target = "notices", source = "notices", qualifiedByName = "notices")
     OrderDto toOrderDto(Order order);
+
+    /** The order's notices (SPEC-0094): always a list, empty when it has none. */
+    @Named("notices")
+    default List<org.example.common.model.query.OrderNotice> toNotices(List<org.example.common.model.OrderNotice> notices) {
+        List<org.example.common.model.query.OrderNotice> mapped = new ArrayList<>();
+        if (notices != null) {
+            for (org.example.common.model.OrderNotice notice : notices) {
+                mapped.add(new org.example.common.model.query.OrderNotice()
+                        .type(notice.type())
+                        .severity(org.example.common.model.query.NoticeSeverity.valueOf(notice.severity().name()))
+                        .text(notice.text())
+                        .time(toOffsetDateTime(notice.time())));
+            }
+        }
+        return mapped;
+    }
 
     /** Converts Instant to OffsetDateTime using UTC. */
     @Named("toOffsetDateTime")

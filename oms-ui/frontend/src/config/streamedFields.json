@@ -21,6 +21,7 @@
     "expireTime",
     "text",
     "rejectReason",
+    "notices",
     "state",
     "cancelState"
   ],

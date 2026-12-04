@@ -34,7 +34,7 @@ class EndOfDayServiceTest {
 
     @Test
     void aFailingOrderDoesNotStopExpiryOrClose() {
-        when(orderRepository.findIdsDueToExpire(any(), any())).thenReturn(List.of("DAY-BAD", "DAY-OK"));
+        when(orderRepository.findDue(any(), any())).thenReturn(List.of(due("DAY-BAD"), due("DAY-OK")));
         when(orderRepository.findIdsUnchangedSince(any(), any())).thenReturn(List.of("DONE-BAD", "DONE-OK"));
         when(processor.dispatch(argThat((Command c) -> c != null && orderIdOf(c).endsWith("-BAD")), any()))
                 .thenThrow(new DataAccessResourceFailureException("connection reset"));
@@ -54,7 +54,7 @@ class EndOfDayServiceTest {
 
     @Test
     void expiryPollContinuesPastAFailingOrder() {
-        when(orderRepository.findIdsDueToExpire(any(), any())).thenReturn(List.of("GTD-BAD", "GTD-OK"));
+        when(orderRepository.findDue(any(), any())).thenReturn(List.of(due("GTD-BAD"), due("GTD-OK")));
         when(processor.dispatch(argThat((Command c) -> c != null && orderIdOf(c).equals("GTD-BAD")), any()))
                 .thenThrow(new IllegalStateException("boom"));
         when(processor.dispatch(argThat((Command c) -> c != null && orderIdOf(c).equals("GTD-OK")), any()))
@@ -73,6 +73,10 @@ class EndOfDayServiceTest {
         EndOfDayService.EndOfDayResult result = endOfDay.run(NOW);
 
         assertEquals(1, result.closed());
+    }
+
+    private static OrderRepository.DueOrder due(String orderId) {
+        return new OrderRepository.DueOrder(orderId, org.example.common.model.TimeInForce.DAY, NOW);
     }
 
     private static String orderIdOf(Command command) {

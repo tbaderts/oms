@@ -392,6 +392,14 @@ Expandable row detail for viewing complex nested objects:
 - **Syntax Highlighting**: Color-coded JSON for readability
 - **Collapsible**: Click again to collapse detail view
 
+**Notices (SPEC-0094).** An order's notices (expiries and refusals the OMS recorded; see
+[Order](../domain/model/order.md#notices-spec-0094)) have their own section, Notices, after Status,
+expanded by default. It lists every notice oldest first: local time, a severity badge (INFO, WARNING
+in the warning tone, ERROR in the danger tone), the type code and the text. "None" when there are
+none. Both blotters offer a **Notices** column showing the latest notice's text. The column is not
+sortable or filterable, since the query API does not search notices (`ColumnConfigService`,
+`FieldValue.noticeList`).
+
 ### 8. Order History (`OrderHistory.tsx`, SPEC-0074)
 
 An order's detail modal (`DetailModal.tsx`) has two tabs, **Details** (the detail panel) and

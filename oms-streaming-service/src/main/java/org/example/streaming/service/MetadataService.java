@@ -44,6 +44,7 @@ public class MetadataService {
                         field("exDestination", "String", "Execution destination", true, true),
                         field("text", "String", "Free text field", true, false),
                         field("rejectReason", "String", "Latest reason the venue refused the order or a cancel request", true, false),
+                        field("notices", "Notices", "What the OMS recorded about the order: expiries and refusals (SPEC-0094)", false, false),
                         field("sendingTime", "Timestamp", "Order sending time", true, true),
                         field("transactTime", "Timestamp", "Last transaction time", true, true),
                         field("expireTime", "Timestamp", "Order expiration time", true, true)

@@ -47,13 +47,16 @@ public class KafkaConfig {
     private String executionsTopic;
 
     /**
-     * Creates base consumer properties for Kafka receivers with Avro deserialization.
+     * Base consumer properties of both receivers. A group without a committed offset starts at
+     * {@code latest} (SPEC-0092; fills since SPEC-0071): history comes from the database snapshot each
+     * subscription takes, so replaying a topic would only resend past orders and fills as live
+     * events. Later starts resume from the committed offset.
      */
     private Map<String, Object> consumerProperties() {
         Map<String, Object> props = new HashMap<>();
         props.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, bootstrapServers);
         props.put(ConsumerConfig.GROUP_ID_CONFIG, groupId);
-        props.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
+        props.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "latest");
         props.put(ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, false);
         props.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
         props.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, ByteArrayDeserializer.class);
@@ -85,14 +88,9 @@ public class KafkaConfig {
         return KafkaReceiver.create(executionReceiverOptions(observationRegistry));
     }
 
-    /**
-     * Options for the fills topic. A first start reads new fills only ({@code latest}): history comes
-     * from the database snapshot each subscription takes, so replaying the topic would only resend
-     * past fills as live events. Later starts resume from the committed offset.
-     */
+    /** Options for the fills topic ({@code oms_executions}). */
     ReceiverOptions<String, byte[]> executionReceiverOptions(ObservationRegistry observationRegistry) {
-        return receiverOptions(executionsTopic, observationRegistry)
-                .consumerProperty(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "latest");
+        return receiverOptions(executionsTopic, observationRegistry);
     }
 
     /**

@@ -7,6 +7,7 @@ import EnumCellRenderer from './EnumCellRenderer';
 import { execTypeLabel, formatNumber, formatPrice, isPriceField } from '../services/fieldFormat';
 import { MetamodelService } from '../services/MetamodelService';
 import { DomainObjectType } from '../types/types';
+import { OrderNotice } from '../types/streaming';
 
 /** Fields shown as badges, like their grid cells (SPEC-0058). */
 export const BADGE_FIELDS = new Set(['side', 'ordType', 'state', 'cancelState', 'timeInForce']);
@@ -28,8 +29,37 @@ export function enumBadge(domainObject: DomainObjectType | undefined, field: str
   return <EnumCellRenderer value={value} valueFormatted={enumLabel(domainObject, field, value)} />;
 }
 
+/** The severity badge's class, written out so the stylesheet check finds each one. */
+const SEVERITY_CLASS: Record<string, string> = {
+  INFO: 'notice-info',
+  WARNING: 'notice-warning',
+  ERROR: 'notice-error',
+};
+
+/** The order's notices (SPEC-0094), oldest first: time, severity, type and text each. */
+export function noticeList(notices: OrderNotice[] | null | undefined): React.JSX.Element {
+  if (!notices || notices.length === 0) {
+    return <span className="value-null">None</span>;
+  }
+  return (
+    <ul className="notice-list">
+      {notices.map((notice, index) => (
+        <li key={index} className="notice">
+          <span className="notice-time">{dateTimeService.formatForDisplay(notice.time) || notice.time}</span>
+          <span className={`notice-severity ${SEVERITY_CLASS[notice.severity] ?? SEVERITY_CLASS.INFO}`}>{notice.severity}</span>
+          <span className="notice-type">{notice.type}</span>
+          <span className="notice-text">{notice.text}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** The value of field `key`, formatted for display. */
 export function formatFieldValue(key: string, value: any, domainObject?: DomainObjectType): React.JSX.Element | string {
+  if (key === 'notices') {
+    return noticeList(value);
+  }
   if (value === null || value === undefined) {
     return <span className="value-null">—</span>;
   }

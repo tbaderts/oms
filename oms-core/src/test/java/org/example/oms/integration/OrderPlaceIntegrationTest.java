@@ -102,7 +102,8 @@ class OrderPlaceIntegrationTest extends AbstractOrderTreeIntegrationTest {
 
     /**
      * SPEC-0089 AC-6: a market order without its own time in force carries its client order's expire
-     * time; with one (GTC under a DAY client), that time in force's.
+     * time; with one (IOC under a DAY client, DAY under a GTD client), that time in force's while it
+     * is the earlier (SPEC-0093 AC-7).
      */
     @Test
     void marketOrderExpireTimeFollowsItsTimeInForce() {
@@ -111,32 +112,96 @@ class OrderPlaceIntegrationTest extends AbstractOrderTreeIntegrationTest {
         assertTrue(clientExpiry != null, "every client order carries an expire time");
 
         CommandDispatch inherited = dispatch(placeCmd(clientId, "100"));
-        CommandDispatch gtc = dispatch(placeCmd(clientId, "100")
-                .timeInForce(org.example.common.model.cmd.TimeInForce.GOOD_TILL_CANCEL));
+        CommandDispatch ioc = dispatch(placeCmd(clientId, "100")
+                .timeInForce(org.example.common.model.cmd.TimeInForce.IMMEDIATE_OR_CANCEL));
 
         assertTrue(inherited instanceof CommandDispatch.Applied, inherited.toString());
         assertEquals(clientExpiry, order(((CommandDispatch.Applied) inherited).resultId()).getExpireTime());
-        assertTrue(gtc instanceof CommandDispatch.Applied, gtc.toString());
-        java.time.Instant gtcExpiry = order(((CommandDispatch.Applied) gtc).resultId()).getExpireTime();
-        assertTrue(gtcExpiry.isAfter(java.time.Instant.now().plus(java.time.Duration.ofDays(364))), gtcExpiry.toString());
+        assertTrue(ioc instanceof CommandDispatch.Applied, ioc.toString());
+        Order iocMarket = order(((CommandDispatch.Applied) ioc).resultId());
+        assertEquals(TimeInForce.IMMEDIATE_OR_CANCEL, iocMarket.getTimeInForce());
+        assertEquals(earlier(expireTimePolicy.nextCutoff(iocMarket.getOrderReceivedTime()), clientExpiry), iocMarket.getExpireTime());
 
-        // The AC's case: a DAY market order under a GTC client gets the DAY cutoff, not the client's expiry.
-        String gtcClientId = gtcClientOrder();
-        java.time.Instant gtcClientExpiry = order(gtcClientId).getExpireTime();
-        CommandDispatch day = dispatch(placeCmd(gtcClientId, "100")
+        // A DAY market order under a GTD client ten days out gets the DAY cutoff, not the client's expiry.
+        java.time.Instant gtdClientExpiry = java.time.Instant.now().plus(java.time.Duration.ofDays(10))
+                .truncatedTo(java.time.temporal.ChronoUnit.SECONDS);
+        String gtdClientId = gtdClientOrder(gtdClientExpiry);
+        CommandDispatch day = dispatch(placeCmd(gtdClientId, "100")
                 .timeInForce(org.example.common.model.cmd.TimeInForce.DAY));
         assertTrue(day instanceof CommandDispatch.Applied, day.toString());
         Order dayMarket = order(((CommandDispatch.Applied) day).resultId());
         assertEquals(TimeInForce.DAY, dayMarket.getTimeInForce());
         assertEquals(expireTimePolicy.nextCutoff(dayMarket.getOrderReceivedTime()), dayMarket.getExpireTime());
-        assertTrue(dayMarket.getExpireTime().isBefore(gtcClientExpiry));
+        assertTrue(dayMarket.getExpireTime().isBefore(gtdClientExpiry));
+    }
+
+    /**
+     * SPEC-0093 AC-7: a market order never outlives its client order. Its own time in force is capped at
+     * the client's expire time, a GTD one takes it, and a placement under a client order already due is
+     * refused without a market order.
+     */
+    @Test
+    void marketOrderExpiresNoLaterThanItsClientOrder() {
+        java.time.Instant clientExpiry = java.time.Instant.now().plusSeconds(60).truncatedTo(java.time.temporal.ChronoUnit.SECONDS);
+        String clientId = gtdClientOrder(clientExpiry);
+
+        CommandDispatch day = dispatch(placeCmd(clientId, "100").timeInForce(org.example.common.model.cmd.TimeInForce.DAY));
+        CommandDispatch gtd = dispatch(placeCmd(clientId, "100").timeInForce(org.example.common.model.cmd.TimeInForce.GOOD_TILL_DATE));
+
+        assertTrue(day instanceof CommandDispatch.Applied, day.toString());
+        Order dayMarket = order(((CommandDispatch.Applied) day).resultId());
+        assertEquals(earlier(expireTimePolicy.nextCutoff(dayMarket.getOrderReceivedTime()), clientExpiry), dayMarket.getExpireTime());
+        assertTrue(gtd instanceof CommandDispatch.Applied, gtd.toString());
+        assertEquals(clientExpiry, order(((CommandDispatch.Applied) gtd).resultId()).getExpireTime());
+
+        // The client order is due (not yet expired by the poll): a market order would expire at once.
+        jdbc.update("update orders set expire_time = ? where order_id = ?",
+                java.sql.Timestamp.from(java.time.Instant.now().minusSeconds(1)), clientId);
+        BigDecimal placeQty = order(clientId).getPlaceQty();
+        long orders = orderCount();
+
+        CommandDispatch refused = dispatch(placeCmd(clientId, "100").timeInForce(org.example.common.model.cmd.TimeInForce.DAY));
+
+        assertTrue(refused instanceof CommandDispatch.Refused, refused.toString());
+        assertTrue(refused.message().contains("expireTime"), refused.message());
+        assertEquals(orders, orderCount(), "no market order created");
+        assertEquals(0, placeQty.compareTo(order(clientId).getPlaceQty()));
+    }
+
+    /** SPEC-0093 AC-4: a placement with GOOD_TILL_CANCEL is refused like a create. */
+    @Test
+    void placementWithGoodTillCancelIsRefused() {
+        String clientId = createClientOrder("1000");
+        long orders = orderCount();
+
+        CommandDispatch gtc = dispatch(placeCmd(clientId, "100")
+                .timeInForce(org.example.common.model.cmd.TimeInForce.GOOD_TILL_CANCEL));
+
+        assertTrue(gtc instanceof CommandDispatch.Refused, gtc.toString());
+        assertTrue(gtc.message().contains(org.example.oms.service.command.tasks.ValidateOrderTask.GTC_NOT_SUPPORTED), gtc.message());
+        assertEquals(orders, orderCount(), "no market order created");
+        BigDecimal placeQty = order(clientId).getPlaceQty();
+        assertTrue(placeQty == null || placeQty.signum() == 0, "nothing placed: " + placeQty);
+
+        // Nor inherited from a GTC client order left from before (review finding 3).
+        jdbc.update("update orders set time_in_force = 'GOOD_TILL_CANCEL' where order_id = ?", clientId);
+        CommandDispatch inherited = dispatch(placeCmd(clientId, "100"));
+        assertTrue(inherited instanceof CommandDispatch.Refused, inherited.toString());
+        assertTrue(inherited.message().contains(org.example.oms.service.command.tasks.ValidateOrderTask.GTC_NOT_SUPPORTED), inherited.message());
+        assertEquals(orders, orderCount(), "no market order created");
     }
 
     @Autowired org.example.oms.service.endofday.ExpireTimePolicy expireTimePolicy;
 
-    private String gtcClientOrder() {
+    private static java.time.Instant earlier(java.time.Instant a, java.time.Instant b) {
+        return a.isBefore(b) ? a : b;
+    }
+
+    private String gtdClientOrder(java.time.Instant expireTime) {
         CommandDispatch outcome = dispatch(new org.example.common.model.cmd.OrderCreateCmd().type("OrderCreateCmd")
-                .order(newOrder("1000").leg(org.example.common.model.cmd.Leg.CLI).timeInForce(org.example.common.model.cmd.TimeInForce.GOOD_TILL_CANCEL)));
+                .order(newOrder("1000").leg(org.example.common.model.cmd.Leg.CLI)
+                        .timeInForce(org.example.common.model.cmd.TimeInForce.GOOD_TILL_DATE)
+                        .expireTime(expireTime.atOffset(java.time.ZoneOffset.UTC))));
         assertTrue(outcome instanceof CommandDispatch.Applied, outcome.toString());
         return ((CommandDispatch.Applied) outcome).orderId();
     }

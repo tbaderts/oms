@@ -15,6 +15,7 @@ const mockFields = [
   mockField('lastQty', 'number', { width: 100 }),
   mockField('transactTime', 'date'),
   mockField('manual', 'boolean'),
+  mockField('notices', 'notices', { displayName: 'Notices', sortable: false }),
 ];
 
 jest.mock('./MetamodelService', () => ({
@@ -70,7 +71,24 @@ describe('ColumnConfigService (SPEC-0060)', () => {
   });
 
   test('no column asks for an Enterprise filter', () => {
-    for (const c of columns()) expect(['agTextColumnFilter', 'agNumberColumnFilter', 'agDateColumnFilter']).toContain(c.filter);
+    // false: a column without a filter (notices, SPEC-0094).
+    for (const c of columns()) expect(['agTextColumnFilter', 'agNumberColumnFilter', 'agDateColumnFilter', false]).toContain(c.filter);
+  });
+});
+
+describe('ColumnConfigService notices (SPEC-0094)', () => {
+  // AC-8: the Notices column shows the latest notice's text and is neither sorted nor filtered.
+  test('notices column shows the latest notice text', () => {
+    const notices = col('notices');
+    expect(notices.headerName).toBe('Notices');
+    expect(notices.sortable).toBe(false);
+    expect(notices.filter).toBe(false);
+    const first = { type: 'CANCEL_REJECT', severity: 'WARNING', text: 'Too late to cancel', time: '2026-12-04T09:00:00Z' };
+    const latest = { type: 'CANCEL_REJECT', severity: 'WARNING', text: 'Still too late', time: '2026-12-04T10:00:00Z' };
+    expect(format('notices', [first, latest])).toBe('Still too late');
+    expect(format('notices', [])).toBe('');
+    expect(format('notices', null)).toBe('');
+    expect(format('notices', undefined)).toBe('');
   });
 });
 

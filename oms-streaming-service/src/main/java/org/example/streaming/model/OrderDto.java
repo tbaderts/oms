@@ -2,6 +2,7 @@ package org.example.streaming.model;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
@@ -51,7 +52,12 @@ public class OrderDto {
     private String exDestination;
     private String text;
     private String rejectReason;
-    
+    /** What the OMS recorded about the order, oldest first (SPEC-0094); empty when none. */
+    private List<Notice> notices;
+
+    /** One order notice: an expiry or a refusal (SPEC-0094). */
+    public record Notice(String type, String severity, String text, Instant time) {}
+
     private Instant sendingTime;
     private Instant transactTime;
     private Instant expireTime;

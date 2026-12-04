@@ -115,6 +115,28 @@ class KafkaEventStreamProviderTest {
                 .verify(Duration.ofSeconds(5));
     }
 
+    /** SPEC-0094 AC-8. Snapshot rows from the query API carry their notices; none is an empty list. */
+    @Test
+    void convertsQueryNotices() {
+        java.time.Instant time = java.time.Instant.parse("2026-12-04T10:00:00Z");
+        OrderDto withNotice = snapshotOrder("A", 1L).notices(java.util.List.of(new org.example.common.model.query.OrderNotice()
+                .type("VENUE_REJECT")
+                .severity(org.example.common.model.query.NoticeSeverity.ERROR)
+                .text("Unknown symbol ZZZZ")
+                .time(time.atOffset(java.time.ZoneOffset.UTC))));
+        OrderDto without = snapshotOrder("B", 1L).notices(null);
+        OmsQueryClient queryClient = mock(OmsQueryClient.class);
+        when(queryClient.fetchOrderSnapshot(any(), anyInt())).thenReturn(orderSnapshot(2, withNotice, without));
+        provider = startProvider(queryClient);
+
+        StepVerifier.create(provider.getOrderEventStream(StreamFilter.builder().includeSnapshot(true).build()).take(2))
+                .assertNext(event -> assertEquals(
+                        java.util.List.of(new org.example.streaming.model.OrderDto.Notice("VENUE_REJECT", "ERROR", "Unknown symbol ZZZZ", time)),
+                        event.getOrder().getNotices()))
+                .assertNext(event -> assertEquals(java.util.List.of(), event.getOrder().getNotices()))
+                .verifyComplete();
+    }
+
     /** SPEC-0057 AC-3. The order snapshot is the client's, limited, then the matching count. */
     @Test
     void orderSnapshotIsLimitedAndEndsWithMatchingCount() {
@@ -345,6 +367,216 @@ class KafkaEventStreamProviderTest {
                 .thenCancel()
                 .verify(Duration.ofSeconds(5));
         assertEquals(0.0, meters.counter("oms.streaming.subscriber.overflow", "route", "orders.stream").count());
+    }
+
+    /**
+     * SPEC-0092 AC-1. The service keeps no past events: an order whose events were consumed before the
+     * subscription, and which the snapshot no longer holds (its row was deleted), is not sent.
+     */
+    @Test
+    void consumedEventsForOrdersMissingFromTheSnapshotAreNotSent() {
+        OmsQueryClient queryClient = mock(OmsQueryClient.class);
+        when(queryClient.fetchOrderSnapshot(any(), anyInt()))
+                .thenReturn(orderSnapshot(1, snapshotOrder("A", 1L)));
+        provider = startProvider(queryClient);
+        emit("X", 1);
+        emit("X", 2);
+
+        StepVerifier.create(provider.getOrderEventStream(StreamFilter.withSnapshot())
+                        .map(KafkaEventStreamProviderTest::describe))
+                .expectNext("SNAPSHOT A 1", "SNAPSHOT_END 1")
+                .expectNoEvent(Duration.ofMillis(300))
+                .then(() -> emit("Y", 1))
+                .expectNext("UPDATE Y 1")
+                .thenCancel()
+                .verify(Duration.ofSeconds(5));
+    }
+
+    /** SPEC-0092 AC-2. The same for fills: a fill consumed earlier and gone from the database is not sent. */
+    @Test
+    void consumedFillsMissingFromTheSnapshotAreNotSent() {
+        OmsQueryClient queryClient = mock(OmsQueryClient.class);
+        when(queryClient.fetchExecutionSnapshot(any(), anyInt()))
+                .thenReturn(executionSnapshot(1, stored("A", "E1", 1L)));
+        provider = startProvider(queryClient);
+        emitFill("X", "E9", 1L);
+
+        StepVerifier.create(provider.getExecutionEventStream(StreamFilter.withSnapshot())
+                        .map(KafkaEventStreamProviderTest::describe))
+                .expectNext("SNAPSHOT A/E1 AAPL", "SNAPSHOT_END 1")
+                .expectNoEvent(Duration.ofMillis(300))
+                .then(() -> emitFill("Y", "E1", 1L))
+                .expectNext("F Y/E1 AAPL")
+                .thenCancel()
+                .verify(Duration.ofSeconds(5));
+    }
+
+    /** SPEC-0092 AC-3. Without a snapshot, a subscriber gets only events consumed after it subscribed. */
+    @Test
+    void liveOnlySubscriberGetsNoEarlierEvents() {
+        provider = startProvider(mock(OmsQueryClient.class));
+        emit("X", 1);
+        emitFill("X", "E1", 1L);
+
+        StepVerifier.create(provider.getOrderEventStream(StreamFilter.liveOnly()).map(KafkaEventStreamProviderTest::describe))
+                .expectSubscription()
+                .expectNoEvent(Duration.ofMillis(300))
+                .then(() -> emit("Y", 1))
+                .expectNext("UPDATE Y 1")
+                .thenCancel()
+                .verify(Duration.ofSeconds(5));
+        StepVerifier.create(provider.getExecutionEventStream(StreamFilter.liveOnly()).map(KafkaEventStreamProviderTest::describe))
+                .expectSubscription()
+                .expectNoEvent(Duration.ofMillis(300))
+                .then(() -> emitFill("Y", "E1", 1L))
+                .expectNext("F Y/E1 AAPL")
+                .thenCancel()
+                .verify(Duration.ofSeconds(5));
+    }
+
+    /**
+     * SPEC-0092 AC-4. The live stream is attached before the snapshot is read: order events consumed
+     * while the read is in progress are held and follow SNAPSHOT_END, all of them, in order — more
+     * than the 100 the former replay could cover.
+     */
+    @Test
+    void orderEventsDuringTheSnapshotReadFollowSnapshotEnd() {
+        Sinks.Empty<Void> snapshotRead = Sinks.empty();
+        OmsQueryClient queryClient = mock(OmsQueryClient.class);
+        when(queryClient.fetchOrderSnapshot(any(), anyInt()))
+                .thenReturn(heldOrderSnapshot(snapshotRead, snapshotOrder("A", 1L)));
+        provider = startProvider(queryClient);
+        java.util.List<String> during = new ArrayList<>();
+        for (int i = 1; i <= 150; i++) {
+            during.add("UPDATE O-" + i + " 1");
+        }
+
+        StepVerifier.create(provider.getOrderEventStream(StreamFilter.withSnapshot())
+                        .map(KafkaEventStreamProviderTest::describe))
+                .expectSubscription()
+                .then(() -> {
+                    for (int i = 1; i <= 150; i++) {
+                        emit("O-" + i, 1);
+                    }
+                    snapshotRead.tryEmitEmpty();
+                })
+                .expectNext("SNAPSHOT A 1", "SNAPSHOT_END 1")
+                .expectNextSequence(during)
+                .expectNoEvent(Duration.ofMillis(200))
+                .thenCancel()
+                .verify(Duration.ofSeconds(5));
+    }
+
+    /** SPEC-0092 AC-5. The same for fills consumed while the execution snapshot is read. */
+    @Test
+    void fillsDuringTheSnapshotReadFollowSnapshotEnd() {
+        Sinks.Empty<Void> snapshotRead = Sinks.empty();
+        OmsQueryClient queryClient = mock(OmsQueryClient.class);
+        when(queryClient.fetchExecutionSnapshot(any(), anyInt()))
+                .thenReturn(heldExecutionSnapshot(snapshotRead, stored("A", "E1", 1L)));
+        provider = startProvider(queryClient);
+        java.util.List<String> during = new ArrayList<>();
+        for (int i = 1; i <= 150; i++) {
+            during.add("F O-" + i + "/E1 AAPL");
+        }
+
+        StepVerifier.create(provider.getExecutionEventStream(StreamFilter.withSnapshot())
+                        .map(KafkaEventStreamProviderTest::describe))
+                .expectSubscription()
+                .then(() -> {
+                    for (int i = 1; i <= 150; i++) {
+                        emitFill("O-" + i, "E1", 1L);
+                    }
+                    snapshotRead.tryEmitEmpty();
+                })
+                .expectNext("SNAPSHOT A/E1 AAPL", "SNAPSHOT_END 1")
+                .expectNextSequence(during)
+                .expectNoEvent(Duration.ofMillis(200))
+                .thenCancel()
+                .verify(Duration.ofSeconds(5));
+    }
+
+    /**
+     * SPEC-0092 AC-6. An event consumed during the snapshot read, at or below the version the snapshot
+     * then shows for that order or fill, is already in it and is not sent; a newer one is.
+     */
+    @Test
+    void eventsDuringTheSnapshotReadAtOrBelowItsVersionAreDropped() {
+        Sinks.Empty<Void> ordersRead = Sinks.empty();
+        Sinks.Empty<Void> fillsRead = Sinks.empty();
+        OmsQueryClient queryClient = mock(OmsQueryClient.class);
+        when(queryClient.fetchOrderSnapshot(any(), anyInt()))
+                .thenReturn(heldOrderSnapshot(ordersRead, snapshotOrder("A", 3L)));
+        when(queryClient.fetchExecutionSnapshot(any(), anyInt()))
+                .thenReturn(heldExecutionSnapshot(fillsRead, stored("A", "E1", 3L)));
+        provider = startProvider(queryClient);
+
+        StepVerifier.create(provider.getOrderEventStream(StreamFilter.withSnapshot())
+                        .map(KafkaEventStreamProviderTest::describe))
+                .expectSubscription()
+                .then(() -> {
+                    emit("A", 2);
+                    emit("A", 3);
+                    emit("A", 4);
+                    ordersRead.tryEmitEmpty();
+                })
+                .expectNext("SNAPSHOT A 3", "SNAPSHOT_END 1", "UPDATE A 4")
+                .expectNoEvent(Duration.ofMillis(300))
+                .thenCancel()
+                .verify(Duration.ofSeconds(5));
+        StepVerifier.create(provider.getExecutionEventStream(StreamFilter.withSnapshot())
+                        .map(KafkaEventStreamProviderTest::describe))
+                .expectSubscription()
+                .then(() -> {
+                    emitFill("A", "E1", 3L);
+                    emitFill("A", "E2", 4L);
+                    fillsRead.tryEmitEmpty();
+                })
+                .expectNext("SNAPSHOT A/E1 AAPL", "SNAPSHOT_END 1", "F A/E2 AAPL")
+                .expectNoEvent(Duration.ofMillis(300))
+                .thenCancel()
+                .verify(Duration.ofSeconds(5));
+    }
+
+    /**
+     * SPEC-0092 AC-7. Events held during the snapshot read count toward the per-subscriber bound
+     * (SPEC-0057): a subscriber that requests nothing is cut off past it, and the overflow is counted.
+     */
+    @Test
+    void overflowDuringTheSnapshotReadEndsTheStream() {
+        Sinks.Empty<Void> snapshotRead = Sinks.empty();
+        OmsQueryClient queryClient = mock(OmsQueryClient.class);
+        when(queryClient.fetchOrderSnapshot(any(), anyInt()))
+                .thenReturn(heldOrderSnapshot(snapshotRead, snapshotOrder("A", 1L)));
+        provider = startProvider(queryClient);
+        ReflectionTestUtils.setField(provider, "maxPendingPerSubscriber", 5);
+
+        StepVerifier.create(provider.getOrderEventStream(StreamFilter.withSnapshot()), 0)
+                .expectSubscription()
+                .then(() -> {
+                    for (int i = 1; i <= 50; i++) {
+                        emit("O-" + i, 1);
+                    }
+                    snapshotRead.tryEmitEmpty();
+                })
+                .thenAwait(Duration.ofMillis(200))
+                .thenRequest(Long.MAX_VALUE)
+                .thenConsumeWhile(event -> true)
+                .expectError(IllegalStateException.class)
+                .verify(Duration.ofSeconds(5));
+        assertEquals(1.0, meters.counter("oms.streaming.subscriber.overflow", "route", "orders.stream").count());
+    }
+
+    /** An order snapshot whose rows are read only once {@code read} completes: a read in progress. */
+    private static OmsQueryClient.OrderSnapshot heldOrderSnapshot(Sinks.Empty<Void> read, OrderDto... rows) {
+        return new OmsQueryClient.OrderSnapshot(Flux.just(rows).delaySubscription(read.asMono()),
+                Mono.just((long) rows.length));
+    }
+
+    /** An execution snapshot whose rows are read only once {@code read} completes. */
+    private static OmsQueryClient.ExecutionSnapshot heldExecutionSnapshot(Sinks.Empty<Void> read, ExecutionDto... rows) {
+        return new OmsQueryClient.ExecutionSnapshot(Flux.just(rows).delaySubscription(read.asMono()),
+                Mono.just((long) rows.length));
     }
 
     private KafkaEventStreamProvider startProvider(OmsQueryClient queryClient) {

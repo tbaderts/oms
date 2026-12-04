@@ -10,6 +10,7 @@ import org.example.common.orchestration.TaskResult;
 import org.example.oms.model.OrderTaskContext;
 import org.example.oms.service.lifecycle.LifecycleAction;
 import org.example.oms.service.lifecycle.ReplaceValues;
+import org.example.oms.service.notice.OrderNotices;
 import org.example.oms.service.tree.FanOut;
 import org.example.oms.service.sla.OrderSlaRecorder;
 import org.springframework.stereotype.Component;
@@ -18,8 +19,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Applies a validated lifecycle action to the order: state, cancel state, open quantity and the
- * venue's reject reason. Executed quantity and the client's text are never touched; a cancelled order
+ * Applies a validated lifecycle action to the order: state, cancel state, open quantity, the
+ * venue's reject reason and the action's notice (SPEC-0094). Executed quantity and the client's text are never touched; a cancelled order
  * keeps what it filled. An acknowledgement also stamps the market-ack SLA with the time the command
  * crossed the OMS boundary (SPEC-0046).
  */
@@ -41,7 +42,8 @@ public class ApplyLifecycleActionTask implements Task<OrderTaskContext> {
         LifecycleAction action = context.getLifecycleAction();
         Order order = context.getOrder();
 
-        Order.OrderBuilder<?, ?> builder = order.toBuilder().transactTime(Instant.now());
+        Instant now = Instant.now();
+        Order.OrderBuilder<?, ?> builder = order.toBuilder().transactTime(now);
 
         if (action.getTargetState() != null) {
             builder.state(action.getTargetState());
@@ -63,6 +65,12 @@ public class ApplyLifecycleActionTask implements Task<OrderTaskContext> {
             case CLEAR -> builder.rejectReason(null);
             case NONE -> {}
         }
+        // The notice keeps the history rejectReason cannot: appended, never cleared (SPEC-0094).
+        LifecycleAction.NoticeKind notice = action.getNotice();
+        if (notice != null) {
+            String text = context.<String>get(REASON).filter(reason -> !reason.isBlank()).orElse(notice.defaultText());
+            builder.notices(OrderNotices.append(order.getNotices(), notice.type(), notice.severity(), text, now));
+        }
         applyReplace(action, order, context, builder);
 
         Order updated = builder.build();
@@ -76,14 +84,15 @@ public class ApplyLifecycleActionTask implements Task<OrderTaskContext> {
         context.setEvent(action.getEvent());
 
         log.info(
-                "Applied {} to order {}: state {} -> {}, cancelState {} -> {}, rejectReason={}",
+                "Applied {} to order {}: state {} -> {}, cancelState {} -> {}, rejectReason={}, notice={}",
                 action,
                 order.getOrderId(),
                 order.getState(),
                 updated.getState(),
                 order.getCancelState(),
                 updated.getCancelState(),
-                updated.getRejectReason());
+                updated.getRejectReason(),
+                notice != null ? notice.type() : null);
 
         return TaskResult.success(getName(), action + " applied to order " + order.getOrderId());
     }

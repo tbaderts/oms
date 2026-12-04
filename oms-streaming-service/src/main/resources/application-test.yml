@@ -8,8 +8,6 @@ streaming:
     enabled: false
   oms:
     base-url: http://localhost:8090
-  buffer:
-    max-size: 100
 
 logging:
   level:

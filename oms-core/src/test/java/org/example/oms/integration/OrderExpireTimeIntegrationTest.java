@@ -102,12 +102,18 @@ class OrderExpireTimeIntegrationTest extends AbstractOrderTreeIntegrationTest {
         assertEquals(ny(DAY, "17:00"), persistedExpireTime(orderId));
     }
 
-    // AC-3
+    // SPEC-0093 AC-4: GOOD_TILL_CANCEL is withdrawn; a new one is refused and nothing is stored.
     @Test
-    void gtcOrderCarriesMaxLifetime() {
-        String orderId = create(order(TimeInForce.GOOD_TILL_CANCEL, null), ny(DAY, "10:00"));
+    void goodTillCancelOrderIsRejected() {
+        var order = order(TimeInForce.GOOD_TILL_CANCEL, null);
+        long eventsBefore = jdbc.queryForObject("select count(*) from order_events", Long.class);
 
-        assertEquals(ny(DAY.plusDays(365), "17:00"), persistedExpireTime(orderId));
+        var result = orderCreateCommandProcessor.process(new OrderCreateCmd().type("OrderCreateCmd").order(order), ny(DAY, "10:00"));
+
+        assertFalse(result.isSuccess());
+        assertEquals(org.example.oms.service.command.tasks.ValidateOrderTask.GTC_NOT_SUPPORTED, result.getErrorMessage());
+        assertEquals(0, jdbc.queryForObject("select count(*) from orders where cl_ord_id = ?", Integer.class, order.getClOrdId()));
+        assertEquals(eventsBefore, jdbc.queryForObject("select count(*) from order_events", Long.class));
     }
 
     // AC-4

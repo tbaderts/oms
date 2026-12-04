@@ -23,4 +23,9 @@ sources:
 Introduced by SPEC-0003: `rejectReason` is stored on the order, mapped onto `OrderMessage` and
 listed in the order metamodel so the UI can show it.
 
+`rejectReason` holds only the latest refusal and a new cancel or replace request clears it. Since
+SPEC-0094 every refusal is also appended to the order's `notices` (`VENUE_REJECT`, `CANCEL_REJECT`,
+`REPLACE_REJECT`), which are never cleared, so the order keeps the whole history. See
+[Order](../../domain/model/order.md#notices-spec-0094).
+
 Capability: [order-rejection](../order-rejection.md).

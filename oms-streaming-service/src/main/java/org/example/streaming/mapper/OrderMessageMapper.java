@@ -2,6 +2,7 @@ package org.example.streaming.mapper;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 
 import org.example.common.model.msg.OrderMessage;
 import org.example.streaming.model.OrderDto;
@@ -53,6 +54,10 @@ public class OrderMessageMapper {
                 .exDestination(msg.getExDestination())
                 .text(msg.getText())
                 .rejectReason(msg.getRejectReason())
+                .notices(msg.getNotices() == null ? List.of() : msg.getNotices().stream()
+                        .map(n -> new OrderDto.Notice(
+                                n.getType(), n.getSeverity() != null ? n.getSeverity().name() : null, n.getText(), n.getTime()))
+                        .toList())
                 .sendingTime(msg.getSendingTime())
                 .transactTime(msg.getTransactTime())
                 .expireTime(msg.getExpireTime())

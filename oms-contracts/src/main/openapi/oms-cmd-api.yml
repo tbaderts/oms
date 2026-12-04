@@ -278,7 +278,7 @@ components:
             timeInForce:
               allOf:
                 - $ref: 'schema.yml#/components/schemas/TimeInForce'
-              description: Time in force of the market order; the client order's when absent
+              description: "Time in force of the market order; the client order's when absent. GOOD_TILL_CANCEL is refused (SPEC-0093): use GOOD_TILL_DATE with an expireTime"
             exDestination:
               type: string
               description: Venue of the market order; the client order's when absent
@@ -524,7 +524,7 @@ components:
         timeInForce:
           allOf:
             - $ref: 'schema.yml#/components/schemas/TimeInForce'
-          description: Time in force
+          description: "Time in force. GOOD_TILL_CANCEL is refused (SPEC-0093): use GOOD_TILL_DATE with an expireTime"
         exDestination:
           type: string
           description: Execution destination

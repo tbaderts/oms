@@ -227,7 +227,7 @@ private String underlyingSecurityType;     // FIX Tag 310
 |-------|------|---------|-------------|-------------|
 | `ordType` | `OrdType` | 40 | Order type | MARKET, LIMIT, STOP, STOP_LIMIT |
 | `side` | `Side` | 54 | Buy or sell | BUY, SELL, SELL_SHORT |
-| `timeInForce` | `TimeInForce` | 59 | Time-in-force | DAY, GTC, IOC, FOK, GTD |
+| `timeInForce` | `TimeInForce` | 59 | Time-in-force | DAY, GTC, IOC, FOK, GTD (GTC is in the enum but refused, SPEC-0093) |
 | `execInst` | `ExecInst` | 18 | Execution instructions | ALL_OR_NONE, WORK, etc. |
 | `handlInst` | `HandlInst` | 21 | Handling instructions | AUTOMATED, MANUAL |
 | `leg` | `Leg` | N/A | Order leg type | CLI (Client), MKT (Market) |
@@ -315,6 +315,7 @@ private Instant expireTime;               // FIX Tag 126 - every order, from its
 | `settlCurrency` | `String` | 120 | Settlement currency |
 | `text` | `String` | 58 | Free-form text/comments from the client |
 | `rejectReason` | `String` | 58 (venue) | Latest reason the venue refused the order or a cancel request (max 255) |
+| `notices` | `List<OrderNotice>` (jsonb) | — | What the OMS recorded about the order: expiries and refusals, oldest first, each with type, severity, text and time (SPEC-0094; see [Order](order.md#notices-spec-0094)) |
 | `positionEffect` | `PositionEffect` | 77 | OPEN, CLOSE position |
 
 ```java
@@ -322,6 +323,8 @@ private Instant expireTime;               // FIX Tag 126 - every order, from its
 private String settlCurrency;              // FIX Tag 120
 private String text;                       // FIX Tag 58 - Free text (client)
 private String rejectReason;               // FIX Tag 58 from the venue: latest refusal reason
+@JdbcTypeCode(SqlTypes.JSON) @Column(columnDefinition = "jsonb")
+private List<OrderNotice> notices;         // SPEC-0094: expiries and refusals, appended only
 @Enumerated(EnumType.STRING)
 private PositionEffect positionEffect;     // FIX Tag 77 - OPEN, CLOSE
 ```

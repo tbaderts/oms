@@ -15,7 +15,9 @@ import java.util.Optional;
 
 import org.example.common.model.CancelState;
 import org.example.common.model.Leg;
+import org.example.common.model.NoticeSeverity;
 import org.example.common.model.Order;
+import org.example.common.model.OrderNotice;
 import org.example.common.model.State;
 import org.example.common.state.OrderStateMachines;
 import org.example.oms.model.Event;
@@ -24,6 +26,7 @@ import org.example.oms.repository.OrderEventRepository;
 import org.example.oms.repository.OrderRepository;
 import org.example.oms.service.Cause;
 import org.example.oms.service.OrderEventAppender;
+import org.example.oms.service.notice.OrderNotices;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -143,5 +146,48 @@ class PendingRequestResolverTest {
         assertNull(c.getPendingPrice());
         assertEquals(CancelState.REJ, c.getCancelState());
         verify(appender).appendFollowUpEvent(any(), eq(Event.REPLACE_REJ), any(), eq(cause));
+    }
+
+    /** SPEC-0094 AC-5: a refused replace also leaves a notice on the client order. */
+    @Test
+    void refusedReplaceWritesNotice() {
+        when(events.findTopByOrderIdAndEventOrderByVersionDesc("C", Event.REPLACE_REQUEST))
+                .thenReturn(Optional.of(OrderEvent.builder().id(40L).build()));
+        when(orders.existsOpenChildRefusedReplaceSince("C", 40L)).thenReturn(true);
+
+        resolver.resolve(client(State.LIVE, CancelState.PMOD), null, cause);
+
+        Order c = resolved();
+        OrderNotice notice = single(c);
+        assertEquals(OrderNotices.REPLACE_REJECT, notice.type());
+        assertEquals(NoticeSeverity.WARNING, notice.severity());
+        assertEquals(c.getRejectReason(), notice.text());
+        assertEquals(c.getTransactTime(), notice.time());
+    }
+
+    /** SPEC-0094 AC-5: a refused cancel leaves a notice; a resolved cancel leaves none. */
+    @Test
+    void refusedCancelWritesNotice() {
+        when(orders.existsOpenChild("C")).thenReturn(true);
+
+        resolver.resolve(client(State.LIVE, CancelState.PCXL), null, cause);
+
+        Order c = resolved();
+        OrderNotice notice = single(c);
+        assertEquals(OrderNotices.CANCEL_REJECT, notice.type());
+        assertEquals(NoticeSeverity.WARNING, notice.severity());
+        assertEquals(c.getRejectReason(), notice.text());
+    }
+
+    @Test
+    void resolvedCancelWritesNoNotice() {
+        resolver.resolve(client(State.LIVE, CancelState.PCXL), null, cause);
+
+        assertNull(resolved().getNotices());
+    }
+
+    private static OrderNotice single(Order order) {
+        assertEquals(1, order.getNotices() == null ? 0 : order.getNotices().size(), "one notice: " + order.getNotices());
+        return order.getNotices().get(0);
     }
 }

@@ -22,6 +22,20 @@ class MetadataServiceTest {
         assertEquals("String", field.getDataType());
     }
 
+    /** SPEC-0094 AC-8: the stream lists the notices, neither sortable nor filterable. */
+    @Test
+    void listsNotices() {
+        ObjectMetadata.FieldMetadata field =
+                new MetadataService().getOrderMetadata().getFields().stream()
+                        .filter(f -> "notices".equals(f.getName()))
+                        .findFirst()
+                        .orElseThrow(() -> new AssertionError("Order metadata has no notices"));
+
+        assertEquals("Notices", field.getDataType());
+        assertFalse(field.isSortable());
+        assertFalse(field.isFilterable());
+    }
+
     /** SPEC-0041 AC-7: a fill is named by execId only; executionId was never populated. */
     @Test
     void executionMetadataHasNoExecutionId() {

@@ -329,6 +329,12 @@
       "name": "pendingPrice",
       "type": ["null", {"type": "bytes", "logicalType": "decimal", "precision": 18, "scale": 8}],
       "default": null
+    },
+    {
+      "doc": "What the OMS recorded about the order, oldest first, at most 50 (SPEC-0094). Empty when there is nothing; null from producers before SPEC-0094.",
+      "name": "notices",
+      "type": ["null", {"type": "array", "items": "org.example.common.model.msg.OrderNotice"}],
+      "default": null
     }
   ]
 }

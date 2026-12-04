@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.util.Optional;
 
 import org.example.common.model.CancelState;
+import org.example.common.model.NoticeSeverity;
 import org.example.common.model.Order;
 import org.example.common.model.State;
 import org.example.common.model.cmd.Command;
@@ -17,6 +18,7 @@ import org.example.oms.repository.OrderEventRepository;
 import org.example.oms.repository.OrderRepository;
 import org.example.oms.service.Cause;
 import org.example.oms.service.OrderEventAppender;
+import org.example.oms.service.notice.OrderNotices;
 import org.springframework.stereotype.Component;
 
 import lombok.RequiredArgsConstructor;
@@ -60,7 +62,8 @@ public class PendingRequestResolver {
             return Optional.empty();
         }
 
-        Order.OrderBuilder<?, ?> resolved = client.toBuilder().transactTime(Instant.now());
+        Instant now = Instant.now();
+        Order.OrderBuilder<?, ?> resolved = client.toBuilder().transactTime(now);
         Event event;
         if (pending == CancelState.PCXL) {
             boolean cancellable = client.getState() == State.LIVE
@@ -70,9 +73,11 @@ public class PendingRequestResolver {
                 resolved.state(State.CXL).cancelState(CancelState.CXL).leavesQty(BigDecimal.ZERO).rejectReason(null);
                 event = Event.CXL;
             } else {
-                resolved.cancelState(CancelState.REJ).rejectReason(client.getState() == State.LIVE
+                String reason = client.getState() == State.LIVE
                         ? "Market orders still open: a cancel was refused or a bust reopened one"
-                        : "Nothing left to cancel");
+                        : "Nothing left to cancel";
+                resolved.cancelState(CancelState.REJ).rejectReason(reason).notices(OrderNotices.append(
+                        client.getNotices(), OrderNotices.CANCEL_REJECT, NoticeSeverity.WARNING, reason, now));
                 event = Event.CXL_REJ;
             }
         } else {
@@ -81,8 +86,10 @@ public class PendingRequestResolver {
                     .orElse(0L);
             // Only a market order still working that refused decides (D12): one filled in full has answered.
             if (orders.existsOpenChildRefusedReplaceSince(client.getOrderId(), requestId)) {
+                String reason = "A market order refused the replace";
                 resolved.pendingOrderQty(null).pendingPrice(null).cancelState(CancelState.REJ)
-                        .rejectReason("A market order refused the replace");
+                        .rejectReason(reason).notices(OrderNotices.append(
+                                client.getNotices(), OrderNotices.REPLACE_REJECT, NoticeSeverity.WARNING, reason, now));
                 event = Event.REPLACE_REJ;
             } else {
                 if (client.getPendingPrice() != null) {

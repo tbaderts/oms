@@ -123,7 +123,7 @@ class StreamErrorPolicyIntegrationTest {
         orderSubscription = provider.getOrderEventStream(StreamFilter.liveOnly()).subscribe(orders::add);
         fillSubscription = provider.getExecutionEventStream(StreamFilter.liveOnly()).subscribe(fills::add);
 
-        // The fills receiver starts at the latest offset: wait until it is reading before testing.
+        // Both receivers start at the latest offset (SPEC-0092): wait until each is reading before testing.
         String probe = "PROBE-" + UUID.randomUUID();
         long deadline = System.nanoTime() + Duration.ofSeconds(30).toNanos();
         while (fills.stream().noneMatch(e -> probe.equals(e.getOrderId()))) {
@@ -131,6 +131,13 @@ class StreamErrorPolicyIntegrationTest {
                 throw new AssertionError("the fills receiver did not start");
             }
             sendFill(probe, probe + "-F1");
+            Thread.sleep(500);
+        }
+        while (orders.stream().noneMatch(e -> probe.equals(e.getOrderId()))) {
+            if (System.nanoTime() > deadline) {
+                throw new AssertionError("the orders receiver did not start");
+            }
+            sendOrder(probe);
             Thread.sleep(500);
         }
     }

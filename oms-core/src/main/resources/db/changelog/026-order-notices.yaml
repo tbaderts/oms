@@ -1,0 +1,28 @@
+databaseChangeLog:
+  # ---------------------------------------------------------------------------
+  # SPEC-0094: what the OMS records about an order (expiry, refusals) as a jsonb
+  # list of {type, severity, text, time}. Nullable, no backfill: existing orders
+  # have no notices.
+  #
+  # No context: the replica is migrated with this changelog too (SPEC-0052).
+  # ---------------------------------------------------------------------------
+  - changeSet:
+      id: 026-tag-before-order-notices
+      author: oms
+      changes:
+        - tagDatabase:
+            tag: before-026-order-notices
+  - changeSet:
+      id: 026-orders-notices
+      author: oms
+      changes:
+        - addColumn:
+            tableName: orders
+            columns:
+              - column:
+                  name: notices
+                  type: jsonb
+      rollback:
+        - dropColumn:
+            tableName: orders
+            columnName: notices

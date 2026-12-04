@@ -1,0 +1,27 @@
+{
+  "namespace": "org.example.common.model.msg",
+  "type": "record",
+  "name": "OrderNotice",
+  "doc": "Something the OMS recorded about an order (SPEC-0094): an expiry, a refusal. Never the client's text.",
+  "fields": [
+    {
+      "name": "type",
+      "type": "string",
+      "doc": "What it is about, e.g. EXPIRY, VENUE_REJECT, CANCEL_REJECT, REPLACE_REJECT. A free code: new kinds need no schema change."
+    },
+    {
+      "name": "severity",
+      "type": "org.example.common.model.msg.NoticeSeverity"
+    },
+    {
+      "name": "text",
+      "type": "string",
+      "doc": "Human-readable message, at most 255 characters."
+    },
+    {
+      "name": "time",
+      "type": {"type": "long", "logicalType": "timestamp-millis"},
+      "doc": "When the OMS recorded it."
+    }
+  ]
+}

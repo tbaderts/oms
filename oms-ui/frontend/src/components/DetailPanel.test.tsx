@@ -23,6 +23,39 @@ describe('DetailPanel', () => {
   });
 });
 
+// SPEC-0094 AC-8: the order's notices are listed in their own section, each with its time, severity,
+// type and text; an order without notices shows none and no error.
+describe('DetailPanel notices (SPEC-0094)', () => {
+  const notices = [
+    { type: 'CANCEL_REJECT', severity: 'WARNING', text: 'Too late to cancel', time: '2026-12-04T09:00:00Z' },
+    { type: 'EXPIRY', severity: 'INFO', text: 'DAY order expired at end of day', time: '2026-12-04T22:00:00Z' },
+  ];
+
+  it('lists every notice', () => {
+    render(<DetailPanel data={{ orderId: 'ORD-1', state: 'EXP', notices }} />);
+
+    const section = screen.getByRole('heading', { name: 'Notices' }).closest('.detail-section') as HTMLElement;
+    const rows = within(section).getAllByRole('listitem');
+    expect(rows).toHaveLength(2);
+    expect(within(rows[0]).getByText('Too late to cancel')).toBeInTheDocument();
+    expect(within(rows[0]).getByText('WARNING')).toBeInTheDocument();
+    expect(within(rows[0]).getByText('CANCEL_REJECT')).toBeInTheDocument();
+    expect(rows[0].querySelector('.notice-time')?.textContent).not.toBe('');
+    expect(within(rows[1]).getByText('DAY order expired at end of day')).toBeInTheDocument();
+    expect(within(rows[1]).getByText('INFO')).toBeInTheDocument();
+    expect(rows[1].querySelector('.notice-severity.notice-info')).not.toBeNull();
+    expect(rows[0].querySelector('.notice-severity.notice-warning')).not.toBeNull();
+  });
+
+  it('shows none without notices', () => {
+    render(<DetailPanel data={{ orderId: 'ORD-1', state: 'LIVE', notices: [] }} />);
+
+    const section = screen.getByRole('heading', { name: 'Notices' }).closest('.detail-section') as HTMLElement;
+    expect(within(section).getByText('None')).toBeInTheDocument();
+    expect(within(section).queryAllByRole('listitem')).toHaveLength(0);
+  });
+});
+
 // SPEC-0058 AC-5: section headers show an icon and their title; no text stands in for an icon.
 describe('DetailPanel section headers (SPEC-0058)', () => {
   it('section headers show an icon, not an abbreviation', () => {

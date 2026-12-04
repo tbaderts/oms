@@ -40,7 +40,11 @@ import reactor.kafka.receiver.KafkaReceiver;
  *       — what the database holds now. If oms-core cannot answer, the subscription ends with an
  *       error; there is no cached fallback.
  *   <li><b>Live:</b> {@code oms_orders} ({@code OrderMessage}) and {@code oms_executions}
- *       ({@code Execution}, the fill as the venue reported it).
+ *       ({@code Execution}, the fill as the venue reported it), each event sent to the subscribers
+ *       connected when it arrives. None is kept for later subscribers (SPEC-0092).
+ *   <li><b>Snapshot and live together:</b> the live part is attached when the subscription starts,
+ *       before the snapshot is read; events arriving during the read are held and follow
+ *       {@code SNAPSHOT_END}, within the per-subscriber bound (SPEC-0092).
  *   <li><b>Deduplication:</b> per subscription, against the versions its snapshot saw: a live event
  *       at or below them is already shown. A Kafka redelivery between snapshots is not filtered
  *       here; the client upserts rows by key.
@@ -50,6 +54,9 @@ import reactor.kafka.receiver.KafkaReceiver;
 @Slf4j
 @ConditionalOnProperty(prefix = "streaming.kafka", name = "enabled", havingValue = "true", matchIfMissing = true)
 public class KafkaEventStreamProvider implements EventStreamProvider {
+
+    /** The event type of a snapshot row. */
+    private static final String SNAPSHOT = "SNAPSHOT";
 
     private final KafkaReceiver<String, byte[]> orderMessageReceiver;
     private final KafkaReceiver<String, byte[]> executionReceiver;
@@ -68,10 +75,12 @@ public class KafkaEventStreamProvider implements EventStreamProvider {
     @Value("${streaming.subscriber.max-pending:10000}")
     private int maxPendingPerSubscriber = 10_000;
 
-    // Hot sinks broadcasting live events to every subscriber; a new subscriber gets the last 100,
-    // which covers events published while its snapshot was being read.
-    private final Sinks.Many<OrderEvent> orderEventSink = Sinks.many().replay().limit(100);
-    private final Sinks.Many<ExecutionEvent> executionEventSink = Sinks.many().replay().limit(100);
+    // Hot sinks broadcasting each live event to the subscribers connected when it arrives, and to no
+    // one else: nothing is kept for later subscribers (SPEC-0092; a replay of the last 100 used to
+    // resend events of orders since deleted). Each subscriber requests without limit through its own
+    // bounded buffer (boundedForSubscriber), so best-effort delivery drops nothing for a connected one.
+    private final Sinks.Many<OrderEvent> orderEventSink = Sinks.many().multicast().directBestEffort();
+    private final Sinks.Many<ExecutionEvent> executionEventSink = Sinks.many().multicast().directBestEffort();
 
     private volatile Disposable orderConsumerDisposable;
     private volatile Disposable executionConsumerDisposable;
@@ -182,16 +191,21 @@ public class KafkaEventStreamProvider implements EventStreamProvider {
                         snapshotVersions.put(order.getOrderId(), order.getEventId());
                     }
                 })
-                .map(order -> OrderEvent.fromOrder(order, "SNAPSHOT"))
+                .map(order -> OrderEvent.fromOrder(order, SNAPSHOT))
                 .concatWith(snapshot.matching().map(matching -> {
                     log.info("Order snapshot sent: limit={}, matching={}", limit, matching);
                     return OrderEvent.snapshotEnd(matching);
                 }));
-        Flux<OrderEvent> newLiveStream = liveStream.filter(event -> {
-            Long seen = snapshotVersions.get(event.getOrderId());
-            return seen == null || event.getEventId() == null || event.getEventId() > seen;
-        });
-        return snapshotStream.concatWith(boundedForSubscriber(newLiveStream, "orders.stream"));
+        // Live is attached now, before the snapshot is read, and its events are held until the snapshot
+        // has ended (SPEC-0092). They are judged only then, once every snapshot version is recorded.
+        return Flux.mergeSequential(snapshotStream, boundedForSubscriber(liveStream, "orders.stream"))
+                .filter(event -> {
+                    if (isSnapshotEvent(event.getEventType())) {
+                        return true;
+                    }
+                    Long seen = snapshotVersions.get(event.getOrderId());
+                    return seen == null || event.getEventId() == null || event.getEventId() > seen;
+                });
     }
 
     @Override
@@ -212,18 +226,27 @@ public class KafkaEventStreamProvider implements EventStreamProvider {
         Flux<ExecutionEvent> snapshotStream = snapshot.rows()
                 .doOnNext(exec -> snapshotVersions.put(executionKey(exec),
                         exec.getOrderVersion() != null ? exec.getOrderVersion() : Long.MAX_VALUE))
-                .map(exec -> ExecutionEvent.fromExecution(exec, "SNAPSHOT"))
+                .map(exec -> ExecutionEvent.fromExecution(exec, SNAPSHOT))
                 .concatWith(snapshot.matching().map(matching -> {
                     log.info("Execution snapshot sent: limit={}, matching={}", limit, matching);
                     return ExecutionEvent.snapshotEnd(matching);
                 }));
-        Flux<ExecutionEvent> newLiveStream = liveStream.filter(event -> {
-            ExecutionDto execution = event.getExecution();
-            Long seen = execution != null ? snapshotVersions.get(executionKey(execution)) : null;
-            Long version = execution != null ? execution.getOrderVersion() : null;
-            return seen == null || (version != null && version > seen);
-        });
-        return snapshotStream.concatWith(boundedForSubscriber(newLiveStream, "executions.stream"));
+        // As for orders: live attached first, held until SNAPSHOT_END, judged after it (SPEC-0092).
+        return Flux.mergeSequential(snapshotStream, boundedForSubscriber(liveStream, "executions.stream"))
+                .filter(event -> {
+                    if (isSnapshotEvent(event.getEventType())) {
+                        return true;
+                    }
+                    ExecutionDto execution = event.getExecution();
+                    Long seen = execution != null ? snapshotVersions.get(executionKey(execution)) : null;
+                    Long version = execution != null ? execution.getOrderVersion() : null;
+                    return seen == null || (version != null && version > seen);
+                });
+    }
+
+    /** The snapshot branch's own events, which the version check never drops. */
+    private static boolean isSnapshotEvent(String eventType) {
+        return SNAPSHOT.equals(eventType) || OrderEvent.SNAPSHOT_END.equals(eventType);
     }
 
     /** execId is unique per order only, so a fill is identified by both. */
@@ -258,6 +281,13 @@ public class KafkaEventStreamProvider implements EventStreamProvider {
                 .securityType(queryDto.getSecurityType())
                 .exDestination(queryDto.getExDestination())
                 .text(queryDto.getText())
+                .notices(queryDto.getNotices() == null ? java.util.List.of() : queryDto.getNotices().stream()
+                        .map(n -> new OrderDto.Notice(
+                                n.getType(),
+                                n.getSeverity() != null ? n.getSeverity().getValue() : null,
+                                n.getText(),
+                                n.getTime() != null ? n.getTime().toInstant() : null))
+                        .toList())
                 .sendingTime(queryDto.getSendingTime() != null ? queryDto.getSendingTime().toInstant() : null)
                 .transactTime(queryDto.getTransactTime() != null ? queryDto.getTransactTime().toInstant() : null)
                 .expireTime(queryDto.getExpireTime() != null ? queryDto.getExpireTime().toInstant() : null)

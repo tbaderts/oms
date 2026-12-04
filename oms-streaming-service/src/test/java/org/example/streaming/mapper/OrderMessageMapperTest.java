@@ -60,4 +60,22 @@ class OrderMessageMapperTest {
         assertEquals("Unknown symbol ZZZZ", dto.getRejectReason());
         assertEquals("Sample order", dto.getText());
     }
+
+    /** SPEC-0094 AC-8: the order's notices reach the blotter; none is an empty list. */
+    @Test
+    void mapsNotices() {
+        Instant time = Instant.parse("2026-12-04T10:00:00Z");
+        OrderMessage message = new OrderMessage();
+        message.setOrderId("ORD-1");
+        message.setNotices(List.of(new org.example.common.model.msg.OrderNotice(
+                "EXPIRY", org.example.common.model.msg.NoticeSeverity.INFO, "DAY order expired at end of day", time)));
+
+        OrderDto dto = mapper.toOrderDto(message);
+
+        assertEquals(List.of(new OrderDto.Notice("EXPIRY", "INFO", "DAY order expired at end of day", time)), dto.getNotices());
+
+        OrderMessage none = new OrderMessage();
+        none.setOrderId("ORD-2");
+        assertEquals(List.of(), mapper.toOrderDto(none).getNotices(), "null from an older producer is an empty list");
+    }
 }

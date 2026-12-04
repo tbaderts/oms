@@ -166,6 +166,27 @@ class ClientReplaceIntegrationTest extends AbstractOrderTreeIntegrationTest {
         assertEquals(0, new BigDecimal("171").compareTo(order(t.m1()).getPrice()));
     }
 
+    /** SPEC-0094 AC-5: the client order keeps a notice of the replace its market order refused. */
+    @Test
+    void refusedReplaceWritesNoticeOnClientOrder() throws Exception {
+        Tree t = tree();
+        appliedOk(requestReplace(t.c(), null, "171"));
+
+        appliedOk(venueReplace(t.m1()));
+        appliedOk(venueCancelReject(t.m2(), "Too late to replace"));
+
+        Order c = order(t.c());
+        assertEquals(CancelState.REJ, c.getCancelState());
+        assertEquals(1, c.getNotices().size(), "one notice: " + c.getNotices());
+        org.example.common.model.OrderNotice notice = c.getNotices().get(0);
+        assertEquals("REPLACE_REJECT", notice.type());
+        assertEquals(org.example.common.model.NoticeSeverity.WARNING, notice.severity());
+        assertEquals(c.getRejectReason(), notice.text());
+        Order m2 = order(t.m2());
+        assertEquals("Too late to replace", m2.getNotices().get(m2.getNotices().size() - 1).text(),
+                "the refusing market order has the venue's notice");
+    }
+
     /** AC-5: while C's price replace is pending (PMOD), another cancel or replace is refused. */
     @Test
     void requestWhilePriceReplacePendingIsRefused() throws Exception {

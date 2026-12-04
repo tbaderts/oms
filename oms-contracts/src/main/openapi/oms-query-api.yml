@@ -1009,6 +1009,35 @@ components:
           type: integer
           format: int64
           description: The version of that order's event. SPEC-0022, SPEC-0023.
+    NoticeSeverity:
+      type: string
+      description: How serious an order notice is (SPEC-0094).
+      enum:
+        - INFO
+        - WARNING
+        - ERROR
+    OrderNotice:
+      type: object
+      description: Something the OMS recorded about an order (SPEC-0094), such as an expiry or a refusal. Never the client's text.
+      required:
+        - type
+        - severity
+        - text
+        - time
+      properties:
+        type:
+          type: string
+          description: What it is about, e.g. EXPIRY, VENUE_REJECT, CANCEL_REJECT, REPLACE_REJECT. A free code; new kinds need no contract change.
+        severity:
+          $ref: '#/components/schemas/NoticeSeverity'
+        text:
+          type: string
+          maxLength: 255
+        time:
+          type: string
+          format: date-time
+          x-java-type: java.time.Instant
+          description: When the OMS recorded it.
     OrderDto:
       type: object
       description: Summary Order representation used in query responses.
@@ -1162,7 +1191,8 @@ components:
           description: >-
             When the order may be expired (SPEC-0089). Set on every order from its time in force:
             the next end of day for DAY and the session-bound times in force, the client's for
-            GOOD_TILL_DATE, received time + oms.expiry.gtc-max-days for GOOD_TILL_CANCEL.
+            GOOD_TILL_DATE, the received time for IMMEDIATE_OR_CANCEL and FILL_OR_KILL.
+            GOOD_TILL_CANCEL is refused (SPEC-0093).
         securityExchange:
           type: string
         text:
@@ -1171,6 +1201,11 @@ components:
           type: string
           maxLength: 255
           description: Latest reason the venue gave for refusing the order or a cancel request (FIX Text 58 from the venue). The client's own text stays in `text`.
+        notices:
+          type: array
+          description: What the OMS recorded about the order, oldest first, at most 50 (SPEC-0094). Empty when there is nothing. Returned, not searchable.
+          items:
+            $ref: '#/components/schemas/OrderNotice'
         orderReceivedTime:
           type: string
           format: date-time

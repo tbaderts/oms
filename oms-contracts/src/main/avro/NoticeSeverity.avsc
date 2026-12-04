@@ -1,0 +1,7 @@
+{
+  "namespace": "org.example.common.model.msg",
+  "type": "enum",
+  "name": "NoticeSeverity",
+  "doc": "How serious an order notice is (SPEC-0094).",
+  "symbols": ["INFO", "WARNING", "ERROR"]
+}

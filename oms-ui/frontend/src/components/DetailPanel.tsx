@@ -44,6 +44,12 @@ const orderFieldGroups: FieldGroups = {
     icon: 'status',
     fields: ['state', 'cancelState', 'rejectReason', 'positionEffect'],
   },
+  // What the OMS recorded about the order: expiries and refusals (SPEC-0094).
+  notices: {
+    title: 'Notices',
+    icon: 'status',
+    fields: ['notices'],
+  },
   timing: {
     title: 'Timing',
     icon: 'time',
@@ -111,7 +117,7 @@ interface Layout {
 
 const defaultLayout: Layout = {
   groups: orderFieldGroups,
-  expanded: ['identification', 'instrument', 'orderDetails', 'status'],
+  expanded: ['identification', 'instrument', 'orderDetails', 'status', 'notices'],
   hidden: new Set<string>(),
 };
 
@@ -160,6 +166,7 @@ const fieldDisplayNames: Record<string, string> = {
   state: 'State',
   cancelState: 'Cancel State',
   rejectReason: 'Reject Reason',
+  notices: 'Notices',
   positionEffect: 'Position Effect',
   sendingTime: 'Sending Time',
   transactTime: 'Transaction Time',

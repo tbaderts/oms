@@ -2,6 +2,7 @@ package org.example.oms.service.command.tasks;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.Instant;
 
 import org.example.common.model.OrdType;
 import org.example.common.model.Order;
@@ -25,7 +26,8 @@ import lombok.extern.slf4j.Slf4j;
  *   <li>Order quantity must be positive
  *   <li>Limit orders must have a price
  *   <li>Symbol must not be empty
- *   <li>A GOOD_TILL_DATE order has an expireTime in the future (SPEC-0089)
+ *   <li>GOOD_TILL_CANCEL is not accepted (SPEC-0093)
+ *   <li>A GOOD_TILL_DATE order has an expireTime after its received time (SPEC-0089, SPEC-0093)
  *   <li>The parent, if named, is not a client order: market orders are placed from a client order with
  *       OrderPlaceCmd (SPEC-0022)
  * </ul>
@@ -36,6 +38,9 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @lombok.RequiredArgsConstructor
 public class ValidateOrderTask implements Task<OrderTaskContext> {
+
+    /** The refusal of a GOOD_TILL_CANCEL order or placement (SPEC-0093). */
+    public static final String GTC_NOT_SUPPORTED = "GOOD_TILL_CANCEL is not supported: use GOOD_TILL_DATE with an expireTime";
 
     private final org.example.oms.repository.OrderRepository orderRepository;
     private final Clock clock;
@@ -100,14 +105,23 @@ public class ValidateOrderTask implements Task<OrderTaskContext> {
             return TaskResult.failed(getName(), "Stop orders must have a stop price");
         }
 
+        // GOOD_TILL_CANCEL is withdrawn: an order that never expires is a GTD with a far expireTime
+        // (SPEC-0093). The value stays in the contracts so that stored orders still read.
+        if (TimeInForce.GOOD_TILL_CANCEL == order.getTimeInForce()) {
+            context.markValidationFailed(GTC_NOT_SUPPORTED);
+            return TaskResult.failed(getName(), GTC_NOT_SUPPORTED);
+        }
+
         // A GTD order expires at the client's time, so it needs one, still ahead (SPEC-0089). Every
-        // other time in force has its expireTime computed; a client's is ignored.
+        // other time in force has its expireTime computed; a client's is ignored. "Ahead" is judged at
+        // the received time, the instant every other expire time is derived from (SPEC-0093 F8).
         if (TimeInForce.GOOD_TILL_DATE == order.getTimeInForce()) {
             if (order.getExpireTime() == null) {
                 context.markValidationFailed("expireTime is required for GOOD_TILL_DATE orders");
                 return TaskResult.failed(getName(), "expireTime is required for GOOD_TILL_DATE orders");
             }
-            if (!order.getExpireTime().isAfter(clock.instant())) {
+            Instant receivedAt = context.getReceivedTime() != null ? context.getReceivedTime() : clock.instant();
+            if (!order.getExpireTime().isAfter(receivedAt)) {
                 context.markValidationFailed("expireTime must be in the future for GOOD_TILL_DATE orders");
                 return TaskResult.failed(getName(), "expireTime must be in the future for GOOD_TILL_DATE orders");
             }

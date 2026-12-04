@@ -81,6 +81,24 @@ class MetamodelServiceTest {
         assertEquals("string", field.getType().toLowerCase());
     }
 
+    /** SPEC-0094: notices are returned, not searched: neither sortable nor filterable. */
+    @Test
+    void noticesNotSortableOrFilterable() {
+        MetamodelService service = new MetamodelService();
+        service.initialize();
+
+        FieldMetadataDto field = service.getEntityMetadata("Order").getFields().stream()
+                .filter(f -> "notices".equals(f.getName()))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("Order metamodel has no notices"));
+
+        assertEquals("Notices", field.getDisplayName());
+        assertEquals("notices", field.getType());
+        assertEquals(false, field.getSortable(), "not sortable");
+        assertEquals(false, field.getFilterable(), "not filterable");
+        assertTrue(field.getFilterOperations().isEmpty(), "no filter operations");
+    }
+
     /** SPEC-0041 AC-1: a fill is identified by execId, and every default column has data. */
     @Test
     void executionMetamodelUsesExecIdAndResolvableDefaults() {

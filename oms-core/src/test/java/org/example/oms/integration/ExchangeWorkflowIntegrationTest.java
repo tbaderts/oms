@@ -168,6 +168,25 @@ class ExchangeWorkflowIntegrationTest extends AbstractKafkaPostgresIntegrationTe
         assertTrue(executions(orderId).isEmpty());
     }
 
+    // SPEC-0094 AC-3: the venue's refusal is also a notice, next to rejectReason.
+    @Test
+    void rejectWritesVenueRejectNotice() throws Exception {
+        String orderId = createOrder(OrdType.MARKET, null, "100", null);
+
+        send(orderId, new OrderRejectCmd(TestCommands.header(), orderId, "Unknown symbol ZZZZ"));
+
+        awaitUntil(() -> state(orderId) == State.REJ, "order REJ");
+        Order order = order(orderId);
+        assertEquals("Unknown symbol ZZZZ", order.getRejectReason());
+        assertEquals(CLIENT_TEXT, order.getText());
+        assertEquals(1, order.getNotices().size(), "one notice: " + order.getNotices());
+        org.example.common.model.OrderNotice notice = order.getNotices().get(0);
+        assertEquals("VENUE_REJECT", notice.type());
+        assertEquals(org.example.common.model.NoticeSeverity.ERROR, notice.severity());
+        assertEquals("Unknown symbol ZZZZ", notice.text());
+        assertReplayMatches(orderId);
+    }
+
     // SPEC-0003 AC-6: the venue's reason reaches every reader of the order, not only the database.
     @Test
     void reject_reasonReachesOrdersTopicAndQueryApi() throws Exception {

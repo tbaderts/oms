@@ -70,6 +70,13 @@ public class ValidatePlacementTask implements Task<OrderTaskContext> {
         if (ordType == OrdType.LIMIT && price == null) {
             return refuse(context, "a limit market order needs a price");
         }
+        if (command.getTimeInForce() == org.example.common.model.cmd.TimeInForce.GOOD_TILL_CANCEL
+                || command.getTimeInForce() == null
+                        && client.getTimeInForce() == org.example.common.model.TimeInForce.GOOD_TILL_CANCEL) {
+            // GTC is withdrawn (SPEC-0093 AC-4): the same refusal as on create, also when the market
+            // order would inherit it from a GTC client order left from before.
+            return refuse(context, org.example.oms.service.command.tasks.ValidateOrderTask.GTC_NOT_SUPPORTED);
+        }
         return TaskResult.success(getName(), "Placement of " + qty + " fits the unplaced quantity " + unplaced);
     }
 

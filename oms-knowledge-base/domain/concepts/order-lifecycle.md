@@ -6,7 +6,7 @@ description: "Order states and transitions across the full lifecycle, combining 
 tags: [order-lifecycle, state-machine, fix]
 status: draft
 version: "1.0"
-updated: "2026-12-02T12:00:00Z"
+updated: "2026-12-03T12:00:00Z"
 ---
 # Order Lifecycle Management Specification
 
@@ -238,8 +238,8 @@ stateDiagram-v2
 
 **Implementation:** `OrderRejectCmd {orderId, text}` (REST `/api/command/execute` or the `commands`
 topic), processed by `OrderLifecycleCommandProcessor`. Allowed from UNACK and LIVE. Sets
-`leavesQty = 0`, stores the reason in `rejectReason` (the client's `text` is untouched), records
-event `REJ`. Sent by the
+`leavesQty = 0`, stores the reason in `rejectReason` (the client's `text` is untouched), appends a
+`VENUE_REJECT` / ERROR notice with the same text (SPEC-0094), records event `REJ`. Sent by the
 [exchange simulator](../../architecture/context/exchange-simulator.md) for unknown symbols, invalid quantities, sub-penny limits and limits through the price
 collar.
 
@@ -345,7 +345,7 @@ sequenceDiagram
 |---|---|---|---|
 | `OrderCancelRequestCmd` | state LIVE, leavesQty > 0, cancelState ≠ PCXL | cancelState → PCXL, rejectReason cleared | `CXL_REQUEST` |
 | `OrderCancelCmd` | state LIVE | state → CXL, cancelState → CXL, leavesQty → 0 (its reason is kept only in the event log) | `CXL` |
-| `OrderCancelRejectCmd` | cancelState = PCXL | cancelState → REJ, rejectReason ← reason | `CXL_REJ` |
+| `OrderCancelRejectCmd` | cancelState = PCXL | cancelState → REJ, rejectReason ← reason, `CANCEL_REJECT` notice appended (a refused replace: `REPLACE_REJECT`; SPEC-0094) | `CXL_REJ` |
 
 Fills are still accepted while a cancel is pending (§9.2): the venue cancels only what is still
 open. Each precondition stops holding once its command has been applied, so a redelivered command
@@ -361,10 +361,13 @@ ids from the OMS event it answers, so its answers are replay-safe.
 
 ### 4.10 LIVE → EXP (Time-in-Force Expired)
 
-> **As built (SPEC-0029, SPEC-0089).** `OrderExpireCmd` (ExecType=C) from LIVE or UNACK. Every order
-> carries an `expireTime` computed from its time in force when it is created, and the OMS expires it
-> when that passes, whatever the time in force, without a cancel to the venue; IOC remainders are
-> cancelled by the venue (`OrderCancelCmd`). See
+> **As built (SPEC-0029, SPEC-0089, SPEC-0093).** `OrderExpireCmd` (ExecType=C) from LIVE or UNACK.
+> Every order carries an `expireTime` computed from its time in force when it is created, and the
+> OMS expires it when that passes, whatever the time in force, without a cancel to the venue; IOC
+> remainders are cancelled by the venue (`OrderCancelCmd`). GOOD_TILL_CANCEL is not accepted; an
+> open order without an `expireTime`, or an open GTC order from before, is expired by the next
+> poll. The expiry's `text` says why, and the order keeps it as an `EXPIRY` / INFO notice
+> (SPEC-0094, [Order](../model/order.md#notices-spec-0094)). See
 > [Order Expiry and Close](../../capabilities/order-expiry-and-close.md).
 
 **Business Trigger:** Order expires per time-in-force rules

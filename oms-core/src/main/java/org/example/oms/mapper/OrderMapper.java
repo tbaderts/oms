@@ -39,6 +39,8 @@ public interface OrderMapper {
     @Mapping(target = "pendingOrderQty", ignore = true)
     @Mapping(target = "pendingPrice", ignore = true)
     @Mapping(target = "txNr", ignore = true)
+    // Only the OMS writes notices (SPEC-0094); a client cannot send one.
+    @Mapping(target = "notices", ignore = true)
     // SLA checkpoints are stamped by the OMS on its own clock and are deliberately absent from the
     // command contract. A client that could set its own ackTime could report any latency it liked.
     @Mapping(target = "orderReceivedTime", ignore = true)

@@ -78,4 +78,39 @@ class ValidateOrderTaskTest {
         assertEquals(TaskResult.Status.SUCCESS, task.execute(new OrderTaskContext(
                 valid().timeInForce(TimeInForce.DAY).expireTime(NOW.minusSeconds(60)).build())).getStatus());
     }
+
+    /**
+     * SPEC-0093 AC-8 (F8): "in the future" is judged at the command's received time, the instant its
+     * expire time is derived from, not at processing time. Received R, processed R+10 s: R+5 s is ahead.
+     */
+    @Test
+    void goodTillDateCheckedAgainstReceivedTime() throws Exception {
+        Instant received = NOW.minusSeconds(10);
+        OrderTaskContext context = new OrderTaskContext(
+                valid().timeInForce(TimeInForce.GOOD_TILL_DATE).expireTime(received.plusSeconds(5)).build());
+        context.setReceivedTime(received);
+
+        assertEquals(TaskResult.Status.SUCCESS, task.execute(context).getStatus(), context.getErrorMessage());
+    }
+
+    /** SPEC-0093 AC-8: an expire time at the received time is not in the future. */
+    @Test
+    void goodTillDateAtReceivedTimeRefused() throws Exception {
+        Instant received = NOW.minusSeconds(10);
+        OrderTaskContext context = new OrderTaskContext(
+                valid().timeInForce(TimeInForce.GOOD_TILL_DATE).expireTime(received).build());
+        context.setReceivedTime(received);
+
+        assertEquals(TaskResult.Status.FAILED, task.execute(context).getStatus());
+        assertEquals("expireTime must be in the future for GOOD_TILL_DATE orders", context.getErrorMessage());
+    }
+
+    /** SPEC-0093 AC-4 (F5): GOOD_TILL_CANCEL is withdrawn; GOOD_TILL_DATE replaces it. */
+    @Test
+    void refusesGoodTillCancel() throws Exception {
+        OrderTaskContext context = new OrderTaskContext(valid().timeInForce(TimeInForce.GOOD_TILL_CANCEL).build());
+
+        assertEquals(TaskResult.Status.FAILED, task.execute(context).getStatus());
+        assertEquals("GOOD_TILL_CANCEL is not supported: use GOOD_TILL_DATE with an expireTime", context.getErrorMessage());
+    }
 }

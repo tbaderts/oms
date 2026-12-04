@@ -19,8 +19,8 @@ import org.springframework.stereotype.Component;
  *       opening, at the close, good till crossing): the first end-of-day cutoff at or after the
  *       order was received.</li>
  *   <li>GOOD_TILL_DATE: the client's expire time. Without one (only legacy orders: a new one is
- *       refused), the GOOD_TILL_CANCEL rule, which is how such an order used to behave.</li>
- *   <li>GOOD_TILL_CANCEL: the cutoff on the received day plus {@code oms.expiry.gtc-max-days}.</li>
+ *       refused) there is none, and the expiry poll treats the order as due (SPEC-0093).</li>
+ *   <li>GOOD_TILL_CANCEL: withdrawn (SPEC-0093). Validation refuses it before this is reached.</li>
  * </ul>
  *
  * <p>The cutoff is {@code oms.end-of-day.time} in {@code oms.end-of-day.zone}, the same instant end
@@ -31,28 +31,27 @@ public class ExpireTimePolicy {
 
     private final LocalTime cutoffTime;
     private final ZoneId zone;
-    private final int gtcMaxDays;
 
     public ExpireTimePolicy(
             @Value("${oms.end-of-day.time:17:00}") String time,
-            @Value("${oms.end-of-day.zone:America/New_York}") ZoneId zone,
-            @Value("${oms.expiry.gtc-max-days:365}") int gtcMaxDays) {
-        if (gtcMaxDays < 1) {
-            throw new IllegalArgumentException("oms.expiry.gtc-max-days must be at least 1, was: " + gtcMaxDays);
-        }
+            @Value("${oms.end-of-day.zone:America/New_York}") ZoneId zone) {
         this.cutoffTime = EndOfDayTimes.parse(time);
         this.zone = zone;
-        this.gtcMaxDays = gtcMaxDays;
     }
 
-    /** The expire time of an order with this time in force received at {@code receivedAt}. */
+    /**
+     * The expire time of an order with this time in force received at {@code receivedAt}; for
+     * GOOD_TILL_DATE the client's, which may be null on a legacy order.
+     *
+     * @throws IllegalArgumentException for GOOD_TILL_CANCEL, which is not supported (SPEC-0093)
+     */
     public Instant expireTimeFor(TimeInForce timeInForce, Instant clientExpireTime, Instant receivedAt) {
         if (timeInForce == null) {
             return nextCutoff(receivedAt);
         }
         return switch (timeInForce) {
-            case GOOD_TILL_DATE -> clientExpireTime != null ? clientExpireTime : gtcExpireTime(receivedAt);
-            case GOOD_TILL_CANCEL -> gtcExpireTime(receivedAt);
+            case GOOD_TILL_DATE -> clientExpireTime;
+            case GOOD_TILL_CANCEL -> throw new IllegalArgumentException("GOOD_TILL_CANCEL is not supported");
             case DAY, IMMEDIATE_OR_CANCEL, FILL_OR_KILL, AT_THE_OPENING, AT_THE_CLOSE, GOOD_TILL_CROSSING ->
                     nextCutoff(receivedAt);
         };
@@ -68,9 +67,5 @@ public class ExpireTimePolicy {
         LocalDate day = t.atZone(zone).toLocalDate();
         Instant cutoff = cutoffOn(day);
         return cutoff.isBefore(t) ? cutoffOn(day.plusDays(1)) : cutoff;
-    }
-
-    private Instant gtcExpireTime(Instant receivedAt) {
-        return cutoffOn(receivedAt.atZone(zone).toLocalDate().plusDays(gtcMaxDays));
     }
 }

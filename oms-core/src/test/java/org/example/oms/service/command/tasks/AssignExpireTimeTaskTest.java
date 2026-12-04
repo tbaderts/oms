@@ -23,7 +23,7 @@ class AssignExpireTimeTaskTest {
     private static final Instant CLOCK = ny("2026-12-02T18:00");
 
     private final AssignExpireTimeTask task = new AssignExpireTimeTask(
-            new ExpireTimePolicy("17:00", NY, 365), Clock.fixed(CLOCK, ZoneOffset.UTC));
+            new ExpireTimePolicy("17:00", NY), Clock.fixed(CLOCK, ZoneOffset.UTC));
 
     private static Instant ny(String localDateTime) {
         return LocalDateTime.parse(localDateTime).atZone(NY).toInstant();
@@ -47,12 +47,6 @@ class AssignExpireTimeTaskTest {
     @Test
     void withoutReceivedTimeTheClockIsUsed() {
         assertEquals(ny("2026-12-03T17:00"), run(TimeInForce.DAY, null, null).getExpireTime());
-    }
-
-    // AC-3
-    @Test
-    void gtcOrderGetsItsMaximumLifetime() {
-        assertEquals(ny("2027-12-02T17:00"), run(TimeInForce.GOOD_TILL_CANCEL, null, RECEIVED).getExpireTime());
     }
 
     // AC-4

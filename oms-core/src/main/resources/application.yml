@@ -133,11 +133,6 @@ oms:
     zone: ${OMS_END_OF_DAY_ZONE:America/New_York}
     # The expiry poll, for every time in force (the name is kept from when only GTD was polled).
     gtd-poll-interval-ms: ${OMS_GTD_POLL_INTERVAL_MS:60000}
-  expiry:
-    # A GOOD_TILL_CANCEL order expires at the end-of-day cutoff this many days after it was received.
-    gtc-max-days: ${OMS_EXPIRY_GTC_MAX_DAYS:365}
-    # Fills in expireTime on orders created before SPEC-0089, at start-up. Off in the query profile.
-    backfill-enabled: ${OMS_EXPIRY_BACKFILL_ENABLED:true}
   # The archive replica (SPEC-0052): a logical replica that keeps the full order history, also for
   # CQRS reads (SPEC-0021). Off by default; docker-compose turns it on. Credentials and the primary's
   # conninfo come from the environment only.

@@ -131,12 +131,18 @@ public interface OrderRepository
     /** Orders currently in this state, for the orders-by-state gauge (SPEC-0038). */
     long countByState(State state);
 
+    /** An order due to expire, with what its expiry text needs to say why (SPEC-0093). */
+    record DueOrder(String orderId, org.example.common.model.TimeInForce timeInForce, Instant expireTime) {}
+
     /**
-     * Orders in these states whose expire time is at or before {@code now}, whatever their time in
-     * force (SPEC-0089: every order carries one).
+     * Orders in these states that are due by {@code t} (SPEC-0093): their expire time is at or before
+     * it, they have none (orders from before SPEC-0089 and GTD orders without one), or they are
+     * GOOD_TILL_CANCEL, which is no longer supported.
      */
-    @Query("select o.orderId from Order o where o.state in :states and o.expireTime <= :now order by o.id")
-    List<String> findIdsDueToExpire(Collection<State> states, Instant now);
+    @Query("select new org.example.oms.repository.OrderRepository$DueOrder(o.orderId, o.timeInForce, o.expireTime) "
+            + "from Order o where o.state in :states and (o.expireTime <= :t or o.expireTime is null "
+            + "or o.timeInForce = org.example.common.model.TimeInForce.GOOD_TILL_CANCEL) order by o.id")
+    List<DueOrder> findDue(Collection<State> states, Instant t);
 
     /**
      * Expired orders whose expire time is at or before the cutoff (SPEC-0089 design D5): end of day

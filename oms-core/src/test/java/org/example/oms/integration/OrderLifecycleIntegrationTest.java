@@ -270,6 +270,31 @@ class OrderLifecycleIntegrationTest {
         }
     }
 
+    // SPEC-0094 AC-4: rejectReason holds the latest refusal; the notices keep both, in order.
+    @Test
+    void cancelRejectsKeepNoticeHistory() throws Exception {
+        accept();
+        MockMvc mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext).build();
+        String cancelRequest = "{\"type\":\"OrderCancelRequestCmd\",\"version\":\"1.0.0\",\"orderId\":\"" + ORDER_ID + "\"}";
+        String cancelReject = "{\"type\":\"OrderCancelRejectCmd\",\"version\":\"1.0.0\",\"orderId\":\"" + ORDER_ID
+                + "\",\"text\":\"%s\"}";
+
+        for (String text : List.of("Too late to cancel", "Still too late")) {
+            mockMvc.perform(post("/api/command/execute").contentType(MediaType.APPLICATION_JSON).content(cancelRequest))
+                    .andExpect(status().isOk());
+            mockMvc.perform(post("/api/command/execute").contentType(MediaType.APPLICATION_JSON)
+                            .content(cancelReject.formatted(text)))
+                    .andExpect(status().isOk());
+        }
+
+        Order order = orderRepository.findByOrderId(ORDER_ID).orElseThrow();
+        assertEquals("Still too late", order.getRejectReason());
+        assertEquals(List.of("Too late to cancel", "Still too late"),
+                order.getNotices().stream().map(org.example.common.model.OrderNotice::text).toList());
+        assertTrue(order.getNotices().stream().allMatch(n -> "CANCEL_REJECT".equals(n.type())
+                && n.severity() == org.example.common.model.NoticeSeverity.WARNING), order.getNotices().toString());
+    }
+
     private void accept() {
         var result = orderLifecycleCommandProcessor.process(new OrderAcceptCmd(ORDER_ID, "OrderAcceptCmd"), Instant.now());
         assertTrue(result.isSuccess());

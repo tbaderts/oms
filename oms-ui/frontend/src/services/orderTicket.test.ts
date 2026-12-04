@@ -8,6 +8,7 @@ import {
   isOwnDuplicate,
   ticketSummary,
   OrderTicket,
+  TIMES_IN_FORCE,
 } from './orderTicket';
 
 const NOW = new Date('2026-11-24T10:00:00Z');
@@ -88,6 +89,18 @@ describe('validateTicket (SPEC-0072 AC-2)', () => {
   it('rejects an expire time in the past', () => {
     expect(validateTicket(limitTicket({ expireTime: '2026-11-24T09:00' }), NOW).expireTime)
       .toBe('Expire time must be in the future');
+  });
+
+  // SPEC-0093 AC-6: GOOD_TILL_DATE replaces GOOD_TILL_CANCEL, and needs an expire time.
+  it('offers GOOD_TILL_DATE, not GOOD_TILL_CANCEL', () => {
+    expect(TIMES_IN_FORCE).toContain('GOOD_TILL_DATE');
+    expect(TIMES_IN_FORCE).not.toContain('GOOD_TILL_CANCEL');
+  });
+
+  it('requires an expire time for GOOD_TILL_DATE', () => {
+    expect(validateTicket(limitTicket({ timeInForce: 'GOOD_TILL_DATE' }), NOW))
+      .toEqual({ expireTime: 'Expire time is required for Good till date' });
+    expect(validateTicket(limitTicket({ timeInForce: 'GOOD_TILL_DATE', expireTime: '2026-11-30T16:00' }), NOW)).toEqual({});
   });
 });
 

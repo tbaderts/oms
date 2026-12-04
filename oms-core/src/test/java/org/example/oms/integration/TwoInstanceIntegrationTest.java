@@ -177,9 +177,17 @@ class TwoInstanceIntegrationTest extends AbstractFillFlowIntegrationTest {
      */
     @Test
     void schedulersRunOnTheLeaderOnly() throws Exception {
+        // End of day runs for its nearest scheduled cutoff (SPEC-0093 F3), so the test fires it as the
+        // cron would, near a cutoff: one scheduled 1-2 minutes ahead in UTC, after the test is done.
+        // At an arbitrary time of day the nearest cutoff can be yesterday's, which leaves orders
+        // expired since then for the next end of day.
+        String cutoffSoon = java.time.LocalTime.now(ZoneOffset.UTC).plusMinutes(2)
+                .format(java.time.format.DateTimeFormatter.ofPattern("H:mm"));
         Map<String, Object> schedulers = Map.of(
                 "oms.end-of-day.enabled", "true",
-                "oms.end-of-day.gtd-poll-interval-ms", "500");
+                "oms.end-of-day.gtd-poll-interval-ms", "500",
+                "oms.end-of-day.time", cutoffSoon,
+                "oms.end-of-day.zone", "UTC");
         ConfigurableApplicationContext a = SecondInstance.startIsolated(environment, "sched", schedulers);
         ConfigurableApplicationContext b = SecondInstance.startIsolated(environment, "sched", schedulers);
         try {

@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.example.common.model.State;
+import org.example.common.model.TimeInForce;
 import org.example.common.model.cmd.OrderExpireCmd;
 import org.example.oms.repository.OrderRepository;
 import org.example.oms.service.command.CommandDispatch;
@@ -59,21 +60,42 @@ public class OrderExpiryService {
     /** The orders one expiry pass expired, and how many it could not. */
     public record Expiry(List<String> expired, int failed) {}
 
-    /** Expires the open orders whose expire time is at or before {@code now}; the expiry poll. */
+    /** Which run expires an order: the text says it (SPEC-0093 AC-9). */
+    private enum Mode { POLL, END_OF_DAY }
+
+    /** Expires the open orders due by {@code now}; the expiry poll. */
     public int expireDue(Instant now) {
-        return expire(orderRepository.findIdsDueToExpire(OPEN, now), now, "Expire time reached").expired().size();
+        return expire(orderRepository.findDue(OPEN, now), now, Mode.POLL).expired().size();
     }
 
     /** Expires the open orders due by the cutoff; end of day. */
     public Expiry expireAtEndOfDay(Instant cutoff) {
-        return expire(orderRepository.findIdsDueToExpire(OPEN, cutoff), cutoff, "Expired at end of day");
+        return expire(orderRepository.findDue(OPEN, cutoff), cutoff, Mode.END_OF_DAY);
     }
 
-    private Expiry expire(List<String> orderIds, Instant now, String reason) {
+    /**
+     * Why this order expires (SPEC-0093 AC-1, AC-5, AC-9). GTC first: it is withdrawn, whatever its
+     * expire time. An order without a time in force is a DAY order (the FIX default).
+     */
+    static String reason(OrderRepository.DueOrder order, Mode mode) {
+        if (order.timeInForce() == TimeInForce.GOOD_TILL_CANCEL) {
+            return "GOOD_TILL_CANCEL order expired: time in force no longer supported";
+        }
+        String tif = order.timeInForce() != null ? order.timeInForce().name() : TimeInForce.DAY.name();
+        if (order.expireTime() == null) {
+            return tif + " order expired: no expire time";
+        }
+        return mode == Mode.END_OF_DAY
+                ? tif + " order expired at end of day"
+                : tif + " order expired: expire time " + order.expireTime() + " reached";
+    }
+
+    private Expiry expire(List<OrderRepository.DueOrder> due, Instant now, Mode mode) {
         List<String> expired = new ArrayList<>();
         int failed = 0;
-        for (String orderId : orderIds) {
-            OrderExpireCmd command = new OrderExpireCmd().orderId(orderId).text(reason);
+        for (OrderRepository.DueOrder order : due) {
+            String orderId = order.orderId();
+            OrderExpireCmd command = new OrderExpireCmd().orderId(orderId).text(reason(order, mode));
             command.setType("OrderExpireCmd");
             command.setCommandId("EXP-" + orderId + "-" + DAY.format(now));
             try {
@@ -94,8 +116,8 @@ public class OrderExpiryService {
                 log.error("Expiry of order {} failed; retried on the next run", orderId, e);
             }
         }
-        if (!orderIds.isEmpty()) {
-            log.info("Expired {} of {} order(s), {} failed: {}", expired.size(), orderIds.size(), failed, reason);
+        if (!due.isEmpty()) {
+            log.info("Expired {} of {} order(s), {} failed ({})", expired.size(), due.size(), failed, mode);
         }
         return new Expiry(expired, failed);
     }

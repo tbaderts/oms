@@ -12,6 +12,7 @@ import org.example.common.model.msg.SecurityIDSource;
 import org.example.common.model.msg.Side;
 import org.example.common.model.msg.State;
 import org.example.common.model.msg.TimeInForce;
+import org.example.oms.service.notice.OrderNotices;
 import org.springframework.stereotype.Component;
 
 /**
@@ -94,7 +95,19 @@ public class OrderMessageMapper {
                 // The venue replace request: what a pending replace asks for (SPEC-0023).
                 .setPendingOrderQty(order.getPendingOrderQty())
                 .setPendingPrice(order.getPendingPrice())
+                // What the OMS recorded about the order (SPEC-0094): always a list, empty for none.
+                .setNotices(OrderNotices.orEmpty(order.getNotices()).stream()
+                        .map(OrderMessageMapper::mapNotice)
+                        .toList())
                 .build();
+    }
+
+    private static org.example.common.model.msg.OrderNotice mapNotice(org.example.common.model.OrderNotice notice) {
+        return new org.example.common.model.msg.OrderNotice(
+                notice.type(),
+                org.example.common.model.msg.NoticeSeverity.valueOf(notice.severity().name()),
+                notice.text(),
+                notice.time());
     }
 
     private ExecInst mapExecInst(org.example.common.model.ExecInst value) {

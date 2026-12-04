@@ -4,7 +4,7 @@ title: "Order Entry"
 description: "The Order Entry tab of the OMS UI: a new order's instrument, economics and account, checked before it is sent to oms-core as an OrderCreateCmd, with instrument lookup and quotes from a market data provider."
 tags: [ui, order-entry, market-data]
 status: draft
-updated: "2026-12-03T06:40:00Z"
+updated: "2026-12-03T12:00:00Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-24T18:00:00Z" }
 sources:
   - resource: "repo:oms-ui/frontend/src/components/OrderEntry.tsx"
@@ -25,7 +25,7 @@ oms-core validates and applies it, and the order appears in the order blotters l
 | Section | Fields |
 |---|---|
 | Instrument | Symbol (with lookup), the chosen instrument's name (sent as `securityDesc`), a quote panel |
-| Economics | Side (Buy, Sell, Sell short), order type (Limit, Market, Stop, Stop limit, Market on close), quantity, price (Limit, Stop limit), stop price (Stop, Stop limit), time in force (default Day), expire time, settlement currency |
+| Economics | Side (Buy, Sell, Sell short), order type (Limit, Market, Stop, Stop limit, Market on close), quantity, price (Limit, Stop limit), stop price (Stop, Stop limit), time in force (Day, the default; Good till date; Immediate or cancel; Fill or kill; At the opening. No Good till cancel: oms-core refuses it, SPEC-0093), expire time, settlement currency |
 | Account and routing | Account (free text; the last five used are suggested, per browser), destination, handling instruction (default Automated), text |
 
 A summary line ("BUY 100 AAPL LIMIT 170.5 DAY for ACC-1") sits above **Submit order**.
@@ -34,7 +34,8 @@ A summary line ("BUY 100 AAPL LIMIT 170.5 DAY for ACC-1") sits above **Submit or
 account required; quantity, price and stop price positive with at most 8 decimals and 15
 significant digits (what a JavaScript number carries exactly); a price for Limit
 and Stop limit, a stop price for Stop and Stop limit (the other fields are hidden and not sent); an
-expire time in the future. Errors show under their fields after the first submit attempt; nothing
+expire time in the future, required for Good till date ("Expire time is required for Good till
+date"). Errors show under their fields after the first submit attempt; nothing
 is sent while any remain.
 
 ## Submitting

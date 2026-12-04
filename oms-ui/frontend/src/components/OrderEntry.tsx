@@ -43,7 +43,7 @@ const ACCOUNTS_KEY = 'oms.orderEntry.accounts';
 const LABELS: Record<string, string> = {
   BUY: 'Buy', SELL: 'Sell', SELL_SHORT: 'Sell short',
   LIMIT: 'Limit', MARKET: 'Market', STOP: 'Stop', STOP_LIMIT: 'Stop limit', MARKET_ON_CLOSE: 'Market on close',
-  DAY: 'Day', GOOD_TILL_CANCEL: 'Good till cancel', IMMEDIATE_OR_CANCEL: 'Immediate or cancel',
+  DAY: 'Day', GOOD_TILL_DATE: 'Good till date', IMMEDIATE_OR_CANCEL: 'Immediate or cancel',
   FILL_OR_KILL: 'Fill or kill', AT_THE_OPENING: 'At the opening',
   AUTO: 'Automated', BROKER_INTERVENTION_OK: 'Broker intervention OK', MANUAL: 'Manual',
 };

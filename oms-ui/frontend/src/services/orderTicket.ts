@@ -6,7 +6,8 @@
 
 export const SIDES = ['BUY', 'SELL', 'SELL_SHORT'] as const;
 export const ORD_TYPES = ['LIMIT', 'MARKET', 'STOP', 'STOP_LIMIT', 'MARKET_ON_CLOSE'] as const;
-export const TIMES_IN_FORCE = ['DAY', 'GOOD_TILL_CANCEL', 'IMMEDIATE_OR_CANCEL', 'FILL_OR_KILL', 'AT_THE_OPENING'] as const;
+// GOOD_TILL_CANCEL is withdrawn: oms-core refuses it (SPEC-0093).
+export const TIMES_IN_FORCE = ['DAY', 'GOOD_TILL_DATE', 'IMMEDIATE_OR_CANCEL', 'FILL_OR_KILL', 'AT_THE_OPENING'] as const;
 export const HANDL_INSTS = ['AUTO', 'BROKER_INTERVENTION_OK', 'MANUAL'] as const;
 
 export type Side = (typeof SIDES)[number];
@@ -146,6 +147,9 @@ export function validateTicket(t: OrderTicket, now: Date = new Date()): FieldErr
     if (Number.isNaN(expires.getTime()) || expires.getTime() <= now.getTime()) {
       errors.expireTime = 'Expire time must be in the future';
     }
+  } else if (t.timeInForce === 'GOOD_TILL_DATE') {
+    // oms-core refuses a GTD order without one (SPEC-0089); say so before sending (SPEC-0093).
+    errors.expireTime = 'Expire time is required for Good till date';
   }
   return errors;
 }

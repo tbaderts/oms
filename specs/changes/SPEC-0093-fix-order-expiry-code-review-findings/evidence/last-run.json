@@ -1,0 +1,38 @@
+{
+  "ranAt": "2026-12-04T06:52:18.866Z",
+  "result": "pass",
+  "modules": [
+    "oms-core",
+    "oms-ui",
+    "oms-knowledge-base"
+  ],
+  "fingerprint": "cb8efcb02ea135e7",
+  "policy": {
+    "errors": [],
+    "warnings": [],
+    "scope": "changes since main (merge-base 13682436)"
+  },
+  "commands": [
+    {
+      "module": "oms-core",
+      "command": "./gradlew check",
+      "exitCode": 0,
+      "seconds": 876,
+      "log": "evidence/oms-core-1.log"
+    },
+    {
+      "module": "oms-ui",
+      "command": "npm test -- --watchAll=false --passWithNoTests",
+      "exitCode": 0,
+      "seconds": 30,
+      "log": "evidence/oms-ui-1.log"
+    },
+    {
+      "module": "oms-ui",
+      "command": "..\\gradlew.bat -p .. check",
+      "exitCode": 0,
+      "seconds": 34,
+      "log": "evidence/oms-ui-2.log"
+    }
+  ]
+}

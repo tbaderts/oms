@@ -17,6 +17,7 @@ import org.example.oms.service.endofday.ExpireTimePolicy;
 import org.springframework.stereotype.Component;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Builds the market order a placement creates (SPEC-0022) and makes it the context's order, so the
@@ -28,6 +29,7 @@ import lombok.RequiredArgsConstructor;
  * client's with the child's number, counted under the root lock; the (session, clOrdId) key backs it.
  */
 @Component
+@Slf4j
 @RequiredArgsConstructor
 public class BuildMarketOrderTask implements Task<OrderTaskContext> {
 
@@ -47,17 +49,32 @@ public class BuildMarketOrderTask implements Task<OrderTaskContext> {
         }
         OrdType ordType = command.getOrdType() != null ? OrdType.valueOf(command.getOrdType().name()) : client.getOrdType();
         String orderId = OrderIds.next(); // SPEC-0087
-        // Its own time in force gives its own expire time (a GTD one expires with the client order);
-        // without one it takes the client's time in force and expire time unchanged (SPEC-0089).
+        // Its own time in force gives its own expire time, but never later than the client order's: a
+        // market order cannot outlive what it works (SPEC-0093 F7). A GTD one expires with the client
+        // order, since OrderPlaceCmd carries no expire time. Without its own time in force it takes the
+        // client's time in force and expire time unchanged (SPEC-0089).
+        Instant receivedAt = context.getReceivedTime() != null ? context.getReceivedTime() : clock.instant();
+        Instant clientExpireTime = client.getExpireTime();
         TimeInForce timeInForce;
         Instant expireTime;
-        if (command.getTimeInForce() != null) {
-            timeInForce = TimeInForce.valueOf(command.getTimeInForce().name());
-            Instant receivedAt = context.getReceivedTime() != null ? context.getReceivedTime() : clock.instant();
-            expireTime = expireTimePolicy.expireTimeFor(timeInForce, client.getExpireTime(), receivedAt);
-        } else {
+        if (command.getTimeInForce() == null) {
             timeInForce = client.getTimeInForce();
-            expireTime = client.getExpireTime();
+            expireTime = clientExpireTime;
+        } else {
+            timeInForce = TimeInForce.valueOf(command.getTimeInForce().name());
+            if (timeInForce == TimeInForce.GOOD_TILL_DATE) {
+                expireTime = clientExpireTime;
+            } else {
+                Instant own = expireTimePolicy.expireTimeFor(timeInForce, null, receivedAt);
+                expireTime = clientExpireTime != null && clientExpireTime.isBefore(own) ? clientExpireTime : own;
+            }
+        }
+        if (expireTime == null || !expireTime.isAfter(receivedAt)) {
+            String message = "expireTime of client order " + client.getOrderId() + " is "
+                    + (clientExpireTime != null ? clientExpireTime : "missing") + ": the market order would expire at once";
+            log.warn("Placement refused: {}", message);
+            context.markValidationFailed(message);
+            return TaskResult.failed(getName(), message);
         }
 
         Order market = Order.builder()

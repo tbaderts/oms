@@ -32,7 +32,7 @@ class BuildMarketOrderTaskTest {
     private static final java.time.ZoneId NY = java.time.ZoneId.of("America/New_York");
     private static final Instant RECEIVED = java.time.LocalDateTime.parse("2026-12-02T10:00").atZone(NY).toInstant();
     private final BuildMarketOrderTask task = new BuildMarketOrderTask(orders,
-            new org.example.oms.service.endofday.ExpireTimePolicy("17:00", NY, 365),
+            new org.example.oms.service.endofday.ExpireTimePolicy("17:00", NY),
             java.time.Clock.fixed(RECEIVED, java.time.ZoneOffset.UTC));
 
     private final Order client = Order.builder()
@@ -42,7 +42,13 @@ class BuildMarketOrderTaskTest {
             .ordType(OrdType.LIMIT).price(new BigDecimal("170")).timeInForce(TimeInForce.DAY).exDestination("XNAS")
             .orderQty(new BigDecimal("1000")).placeQty(new BigDecimal("400")).cumQty(new BigDecimal("50"))
             .leavesQty(new BigDecimal("950")).ackTime(Instant.now()).text("client note")
+            // a DAY client order received at RECEIVED: that day's cutoff (SPEC-0089)
+            .expireTime(ny("2026-12-02T17:00"))
             .build();
+
+    private static Instant ny(String localDateTime) {
+        return java.time.LocalDateTime.parse(localDateTime).atZone(NY).toInstant();
+    }
 
     private OrderTaskContext context(OrderPlaceCmd command) {
         OrderTaskContext context = new OrderTaskContext(client);
@@ -113,52 +119,83 @@ class BuildMarketOrderTaskTest {
         assertEquals("CL-1-3", context.getOrder().getClOrdId());
     }
 
-    /** SPEC-0089 AC-6: a market order with its own time in force gets that one's expire time. */
-    @Test
-    void marketOrderWithOwnTimeInForceGetsItsOwnExpireTime() {
-        Order gtcClient = client.toBuilder().timeInForce(TimeInForce.GOOD_TILL_CANCEL)
-                .expireTime(Instant.parse("2027-12-02T22:00:00Z")).build();
-        OrderTaskContext context = new OrderTaskContext(gtcClient);
-        context.setCommand(new OrderPlaceCmd().orderId("C").orderQty(new BigDecimal("100"))
-                .timeInForce(org.example.common.model.cmd.TimeInForce.DAY));
-        context.put(PlaceOrderTask.CLIENT, gtcClient);
+    /** Places 100 from {@code from} with this time in force (null: none), received at RECEIVED. */
+    private OrderTaskContext place(Order from, org.example.common.model.cmd.TimeInForce timeInForce) {
+        OrderTaskContext context = new OrderTaskContext(from);
+        context.setCommand(new OrderPlaceCmd().orderId("C").orderQty(new BigDecimal("100")).timeInForce(timeInForce));
+        context.put(PlaceOrderTask.CLIENT, from);
         context.setReceivedTime(RECEIVED);
+        return context;
+    }
 
-        assertTrue(task.execute(context).isSuccess());
+    /**
+     * SPEC-0093 AC-7 (F7): a market order's own time in force cannot outlive its client order. A GTD
+     * client expiring at noon caps a DAY market order whose own rule gives 17:00.
+     */
+    @Test
+    void capsAtClientExpireTime() {
+        Instant noon = ny("2026-12-02T12:00");
+        OrderTaskContext context = place(client.toBuilder().timeInForce(TimeInForce.GOOD_TILL_DATE).expireTime(noon).build(),
+                org.example.common.model.cmd.TimeInForce.DAY);
+
+        assertTrue(task.execute(context).isSuccess(), context.getErrorMessage());
 
         assertEquals(TimeInForce.DAY, context.getOrder().getTimeInForce());
-        assertEquals(java.time.LocalDateTime.parse("2026-12-02T17:00").atZone(NY).toInstant(),
-                context.getOrder().getExpireTime());
+        assertEquals(noon, context.getOrder().getExpireTime());
     }
 
-    /** SPEC-0089 AC-6: without its own time in force, a market order inherits the client's expire time. */
+    /** SPEC-0093 AC-7: an own rule earlier than the client's expire time is kept. */
     @Test
-    void marketOrderWithoutTimeInForceInheritsClientExpireTime() {
-        Instant clientExpiry = Instant.parse("2027-12-02T22:00:00Z");
-        Order gtcClient = client.toBuilder().timeInForce(TimeInForce.GOOD_TILL_CANCEL).expireTime(clientExpiry).build();
-        OrderTaskContext context = new OrderTaskContext(gtcClient);
-        context.setCommand(new OrderPlaceCmd().orderId("C").orderQty(new BigDecimal("100")));
-        context.put(PlaceOrderTask.CLIENT, gtcClient);
+    void keepsEarlierOwnExpireTime() {
+        OrderTaskContext context = place(client.toBuilder().timeInForce(TimeInForce.GOOD_TILL_DATE)
+                .expireTime(ny("2026-12-10T17:00")).build(), org.example.common.model.cmd.TimeInForce.IMMEDIATE_OR_CANCEL);
 
-        assertTrue(task.execute(context).isSuccess());
+        assertTrue(task.execute(context).isSuccess(), context.getErrorMessage());
 
-        assertEquals(TimeInForce.GOOD_TILL_CANCEL, context.getOrder().getTimeInForce());
+        assertEquals(ny("2026-12-02T17:00"), context.getOrder().getExpireTime());
+    }
+
+    /** SPEC-0093 AC-7: a GTD market order expires with its client order (OrderPlaceCmd has no expire time). */
+    @Test
+    void goodTillDateTakesClientExpireTime() {
+        Instant clientExpiry = ny("2026-12-10T17:00");
+        OrderTaskContext context = place(client.toBuilder().expireTime(clientExpiry).build(),
+                org.example.common.model.cmd.TimeInForce.GOOD_TILL_DATE);
+
+        assertTrue(task.execute(context).isSuccess(), context.getErrorMessage());
+
+        assertEquals(TimeInForce.GOOD_TILL_DATE, context.getOrder().getTimeInForce());
         assertEquals(clientExpiry, context.getOrder().getExpireTime());
     }
 
-    /** SPEC-0089: a GTD market order expires with its client order. */
+    /** SPEC-0089 AC-6: without its own time in force, a market order inherits the client's. */
     @Test
-    void gtdMarketOrderTakesClientExpireTime() {
-        Instant clientExpiry = Instant.parse("2026-12-10T17:00:00Z");
-        Order dayClient = client.toBuilder().expireTime(clientExpiry).build();
-        OrderTaskContext context = new OrderTaskContext(dayClient);
-        context.setCommand(new OrderPlaceCmd().orderId("C").orderQty(new BigDecimal("100"))
-                .timeInForce(org.example.common.model.cmd.TimeInForce.GOOD_TILL_DATE));
-        context.put(PlaceOrderTask.CLIENT, dayClient);
+    void withoutTimeInForceInheritsClientTimeInForceAndExpireTime() {
+        Instant clientExpiry = ny("2026-12-10T17:00");
+        OrderTaskContext context = place(client.toBuilder().timeInForce(TimeInForce.GOOD_TILL_DATE)
+                .expireTime(clientExpiry).build(), null);
 
-        assertTrue(task.execute(context).isSuccess());
+        assertTrue(task.execute(context).isSuccess(), context.getErrorMessage());
 
+        assertEquals(TimeInForce.GOOD_TILL_DATE, context.getOrder().getTimeInForce());
         assertEquals(clientExpiry, context.getOrder().getExpireTime());
+    }
+
+    /**
+     * SPEC-0093 AC-7: a client order whose expire time is at or before the placement's received time
+     * (due, not yet expired by the poll) gives a market order that would expire at once: refused.
+     */
+    @Test
+    void refusesWhenClientExpireTimeHasPassed() {
+        for (org.example.common.model.cmd.TimeInForce tif : new org.example.common.model.cmd.TimeInForce[] {
+                null, org.example.common.model.cmd.TimeInForce.DAY, org.example.common.model.cmd.TimeInForce.GOOD_TILL_DATE}) {
+            OrderTaskContext context = place(client.toBuilder().expireTime(RECEIVED).build(), tif);
+
+            assertTrue(task.execute(context).isFailed(), String.valueOf(tif));
+
+            assertTrue(!context.isValidationPassed(), String.valueOf(tif));
+            assertTrue(context.getErrorMessage().contains("expireTime"), context.getErrorMessage());
+        }
     }
 
     /** SPEC-0087 AC-2: a market order gets a ULID id and still names its client order. */

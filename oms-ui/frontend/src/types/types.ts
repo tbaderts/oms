@@ -5,7 +5,7 @@ export type DomainObjectType = 'Order' | 'Execution' | 'Quote' | 'QuoteRequest';
 export interface FieldMetadata {
   name: string;
   displayName: string;
-  type: 'string' | 'number' | 'date' | 'boolean' | 'enum' | 'object';
+  type: 'string' | 'number' | 'date' | 'boolean' | 'enum' | 'object' | 'notices';
   required: boolean;
   enumValues?: Array<{ value: string; label: string }>;
   filterOperations?: string[];

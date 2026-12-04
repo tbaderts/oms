@@ -16,7 +16,8 @@ spring:
     bootstrap-servers: ${KAFKA_BROKERS:localhost:9092}
     consumer:
       group-id: ${CONSUMER_GROUP:streaming-service-group}
-      auto-offset-reset: earliest
+      # Not read by KafkaConfig, which sets it itself; kept equal to it (SPEC-0092).
+      auto-offset-reset: latest
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: io.confluent.kafka.serializers.KafkaAvroDeserializer
     properties:
@@ -38,13 +39,9 @@ streaming:
     connect-timeout-ms: 5000
     read-timeout-ms: 30000
   
-  # Buffer settings for backpressure (the service holds no orders or executions, SPEC-0071)
-  buffer:
-    replay-size: ${REPLAY_BUFFER_SIZE:100}
-    timeout-seconds: 30
-
-  # Per-subscriber bound (SPEC-0057): live events held for a client that has not requested them.
-  # Past it the client's stream ends with an error; the UI's Retry reloads with a snapshot.
+  # Per-subscriber bound (SPEC-0057): live events held for a client that has not requested them,
+  # including those arriving while its snapshot is read (SPEC-0092). Past it the client's stream ends
+  # with an error; the UI's Retry reloads with a snapshot. No events are kept between subscriptions.
   subscriber:
     max-pending: ${SUBSCRIBER_MAX_PENDING:10000}
 

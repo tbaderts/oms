@@ -90,7 +90,9 @@ public class EndOfDayScheduler {
             return;
         }
         try {
-            endOfDayService.run(clock.instant());
+            // The cutoff it was scheduled for, not the instant it fired: a trigger a few milliseconds
+            // early would otherwise miss the orders due at the cutoff (SPEC-0093 F3).
+            endOfDayService.run(EndOfDayTimes.nearestCutoff(clock.instant(), time, zone));
         } catch (RuntimeException e) {
             log.error("End of day failed", e);
         }

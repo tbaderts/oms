@@ -5,7 +5,7 @@ title: "Order"
 description: "The order aggregate: identity, instrument, economics, quantities, state and SLA timestamps, persisted in the orders table."
 tags: [order, entity, aggregate]
 status: draft
-updated: "2026-12-02T12:00:00Z"
+updated: "2026-12-03T12:00:00Z"
 entity: "Order"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -52,14 +52,42 @@ the OMS: every command targets one order, and every state change of an order is 
 |---|---|
 | Identity | `orderId` (assigned by the OMS unless the create carries one: a 26-character ULID since SPEC-0087, Crockford base32, upper case, no prefix, monotonic per instance and so roughly time-ordered; orders created before keep their `ORD-<uuid>` ids, so treat it as an opaque string; `OrderIds`), `parentOrderId`, `rootOrderId` (its own id for a root, since SPEC-0022), `sessionId`, `clOrdId`, `origClOrdId`, `account`, `leg` (`CLI` client order / `MKT` market order, MKT when a create gives none; SPEC-0022) |
 | Instrument | `symbol`, `securityId`, `securityIdSource`, `securityExchange`, `securityDesc`, `securityType`, `maturityMonthYear`, `strikePrice`, `putOrCall`, `underlyingSecurityType` |
-| Economics | `side`, `ordType`, `price`, `stopPx`, `priceType`, `timeInForce`, `expireTime` (when the order may be expired: set on every order from its time in force, SPEC-0089; see [Order Expiry and Close](../../capabilities/order-expiry-and-close.md)), `execInst`, `handlInst`, `positionEffect`, `settlCurrency`, `exDestination` |
+| Economics | `side`, `ordType`, `price`, `stopPx`, `priceType`, `timeInForce` (GOOD_TILL_CANCEL is refused, SPEC-0093), `expireTime` (when the order may be expired: set on every order from its time in force, SPEC-0089; an open order without one is due at once, SPEC-0093; see [Order Expiry and Close](../../capabilities/order-expiry-and-close.md)), `execInst`, `handlInst`, `positionEffect`, `settlCurrency`, `exDestination` |
 | Quantities | `orderQty`, `cashOrderQty`, `cumQty`, `leavesQty`, `placeQty` (a client order's quantity placed through its market orders), `allocQty` (not maintained), `avgPx` (fill-weighted, on every filled order since SPEC-0022) — see [Order Quantities](order-quantities.md) |
 | State | `state`, `cancelState` — see [Order State](order-state.md); `pendingOrderQty`, `pendingPrice`: the values a pending replace asks for, set while cancelState is PMOD and cleared when it is answered (SPEC-0023, changelog 024) |
-| Text | `text` (client free text, never changed by the OMS), `rejectReason` (latest venue refusal) |
+| Text | `text` (client free text, never changed by the OMS), `rejectReason` (latest refusal, cleared by a new request), `notices` (see below) |
 | Time | `sendingTime` (FIX 52, counterparty clock), `transactTime` (FIX 60, time of the latest business event), SLA checkpoints `orderReceivedTime`, `ackTime`, `marketSendTime`, `marketAckTime` (see [Order SLA Monitoring](../../capabilities/order-sla-monitoring.md)) |
 
 Field semantics follow FIX 4.4/5.0; the detailed field-by-field specification is in
 [Domain Model Organization](domain-model.md).
+
+## Notices (SPEC-0094)
+
+`notices` is what the OMS records about an order, kept apart from the client's `text`. It is a list,
+oldest first, stored as one `jsonb` column (`orders.notices`, changelog 026). It appears in the event
+snapshots, on `OrderMessage` and in the query API's `OrderDto`, and it is an empty list when there is
+nothing.
+
+- **A notice** has a `type`, a `severity` (`INFO`, `WARNING` or `ERROR`), a `text` (at most 255
+  characters) and a `time`.
+- **The type is a free code**, so a new kind needs no contract change. The OMS writes these:
+
+  | type | severity | written when | text |
+  |---|---|---|---|
+  | `EXPIRY` | INFO | the order expires: the OMS's expiry poll, end of day, or the venue | the expiry reason, e.g. "DAY order expired at end of day"; "Order expired" when none is given |
+  | `VENUE_REJECT` | ERROR | the venue rejects the order | the venue's reason, or "Order rejected" |
+  | `CANCEL_REJECT` | WARNING | a cancel request is refused, by the venue or, for a client order, by the OMS | the reason, or "Cancel rejected" |
+  | `REPLACE_REJECT` | WARNING | a replace request is refused, by the venue or, for a client order, by the OMS | the reason, or "Replace rejected" |
+
+- **Notices are only appended.** A later request never clears one, so the order keeps every refusal.
+  `rejectReason` still holds only the latest refusal and is cleared by a new cancel or replace
+  request.
+- **At most 50 per order**; the oldest go first.
+- **Who writes them:** `LifecycleAction` names the notice of each action, `ApplyLifecycleActionTask`
+  appends it, and `PendingRequestResolver` appends the refusals it resolves for a client order (all
+  through `OrderNotices`).
+- **Not searchable:** the query metamodel marks `notices` as neither sortable nor filterable. oms-ui
+  shows the latest text in a Notices column and every notice in the order detail panel.
 
 ## Related
 

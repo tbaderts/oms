@@ -5,7 +5,7 @@ title: "Streaming Service"
 description: "Spring Boot service that streams orders and executions to the UI over RSocket."
 tags: [component, rsocket, streaming]
 status: draft
-updated: "2026-11-25T20:00:00Z"
+updated: "2026-12-03T13:00:00Z"
 component: "streaming-service"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -23,11 +23,17 @@ snapshot from the oms-core Query API, and serves the RSocket routes `orders.stre
 `executions.stream` and `health` over WebSocket (port 7000). Capability:
 [Real-time Streaming](../../capabilities/real-time-streaming.md).
 
-**It holds no orders or executions (SPEC-0071).** Every snapshot is read from the database, through
-the query API, when a subscription asks for it, so what the blotter shows matches what the OMS
-stores: a fill deleted from `executions` is not shown again. The former in-memory caches, their
-startup load from the order-execution projection (SPEC-0067) and the routes that served them
-(`blotter.stream`, `orders.snapshot`, `executions.snapshot`) were removed in SPEC-0071.
+**It holds no orders or executions (SPEC-0071), and no past events (SPEC-0092).** Every snapshot is
+read from the database, through the query API, when a subscription asks for it, so what the blotter
+shows matches what the OMS stores: an order or fill deleted from the tables is not shown again after
+a reload. The former in-memory caches, their startup load from the order-execution projection
+(SPEC-0067) and the routes that served them (`blotter.stream`, `orders.snapshot`,
+`executions.snapshot`) were removed in SPEC-0071.
+
+Until SPEC-0092 the live sinks replayed their last 100 events to every new subscriber, to cover
+events published while its snapshot was read. That re-sent events of orders deleted since, or beyond
+the snapshot limit, and still lost events when more than 100 arrived during a read. Each live event
+now goes only to the subscribers connected when it arrives.
 
 ## Snapshots
 
@@ -39,13 +45,21 @@ startup load from the order-execution projection (SPEC-0067) and the routes that
   the `Execution` record, the fill as the venue reported it with its instrument (SPEC-0069),
   without its order's fields.
 - **Both:** at most the client's snapshot limit, then `SNAPSHOT_END` with the matching count (the
-  search's `totalElements`). Live events at or below the version the snapshot showed for that
-  order or fill are dropped for that subscription. A Kafka redelivery between snapshots is not
-  filtered on the server; oms-ui upserts the row by key and does not count it as new.
+  search's `totalElements`).
+  - **Live attached first (SPEC-0092).** The live part is subscribed when the subscription starts,
+    before the snapshot is read (`Flux.mergeSequential`). Events arriving during the read are held
+    and follow `SNAPSHOT_END`, in arrival order, however many there are, within the per-subscriber
+    bound (`streaming.subscriber.max-pending`).
+  - Live events at or below the version the snapshot showed for that order or fill are dropped for
+    that subscription, including those held during the read; they are judged after `SNAPSHOT_END`.
+  - A Kafka redelivery between snapshots is not filtered on the server; oms-ui upserts the row by
+    key and does not count it as new.
+  - A blotter left open while the tables are cleaned keeps its rows until it reloads.
 - **oms-core unreachable:** a subscription that asks for a snapshot ends with an error (the blotter
   shows it and reconnects); a live-only subscription is unaffected. There is no cached fallback.
-- **Kafka:** one consumer group; the executions receiver starts at `latest` when the group has no
-  offset on `oms_executions`, since history comes from the snapshot.
+- **Kafka:** one consumer group; both receivers start at `latest` when the group has no offset on
+  their topic (executions since SPEC-0071, orders since SPEC-0092), since history comes from the
+  snapshot.
 - **Kafka failures (SPEC-0077).** The receivers read values as bytes; each record is decoded and
   handled through `RecordErrorPolicy`, one at a time, following the
   [Kafka error policy](../patterns/kafka-messaging.md#error-policy-every-consumer-and-producer).

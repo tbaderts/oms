@@ -59,7 +59,23 @@ class KafkaConfigTest {
 
         assertEquals(List.of("oms_executions"), List.copyOf(options.subscriptionTopics()));
         assertEquals("latest", options.consumerProperty(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG));
-        assertEquals("earliest", config.receiverOptions("oms_orders", ObservationRegistry.create())
-                .consumerProperty(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG), "orders unchanged");
+    }
+
+    /**
+     * SPEC-0092 AC-8: a consumer group without a committed offset starts at {@code latest} on both
+     * topics. History comes from the snapshot; re-reading oms_orders would only resend old orders.
+     */
+    @Test
+    void bothReceiversStartAtLatest() {
+        KafkaConfig config = new KafkaConfig();
+        ReflectionTestUtils.setField(config, "bootstrapServers", "localhost:9092");
+        ReflectionTestUtils.setField(config, "groupId", "streaming-it");
+        ReflectionTestUtils.setField(config, "schemaRegistryUrl", "mock://streaming-it");
+        ReflectionTestUtils.setField(config, "executionsTopic", "oms_executions");
+
+        assertEquals("latest", config.receiverOptions("oms_orders", ObservationRegistry.create())
+                .consumerProperty(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG));
+        assertEquals("latest", config.executionReceiverOptions(ObservationRegistry.create())
+                .consumerProperty(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG));
     }
 }

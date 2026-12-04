@@ -195,6 +195,16 @@ public class MetamodelService {
         // Determine field type and operations
         String type = determineFieldType(fieldType, field);
         builder.type(type);
+        if (isOrder && fieldName.equals("notices")) {
+            // A jsonb list (SPEC-0094): returned with the order, not sorted or searched.
+            builder.type("notices");
+            builder.sortable(false);
+            builder.filterable(false);
+            builder.filterOperations(Collections.emptyList());
+            builder.required(false);
+            builder.width(determineColumnWidth(fieldName, "string"));
+            return builder.build();
+        }
 
         // Set filterability and operations based on OrderSpecifications support
         if (isOrder) {

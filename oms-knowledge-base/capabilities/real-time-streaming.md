@@ -4,7 +4,7 @@ title: "Real-time Streaming"
 description: "Pushing live orders and executions to the trade blotter over RSocket, after an initial snapshot."
 tags: [streaming, rsocket, trade-blotter]
 status: draft
-updated: "2026-11-30T16:00:00Z"
+updated: "2026-12-03T13:00:00Z"
 maturity: "implemented"
 commands: []
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
@@ -29,7 +29,12 @@ RSocket routes `orders.stream`, `executions.stream` and `health` (`TradeBlotterC
 snapshot comes from the oms-core [Query API](../domain/interfaces/query-api.md) at subscription time
 (orders: `/search`; executions: `/executions/search`); live updates from the `oms_orders` and
 `oms_executions` topics. Metadata over HTTP under `/trade-blotter`. The service holds no orders or
-executions (SPEC-0071): see [Streaming Service](../architecture/context/streaming-service.md).
+executions (SPEC-0071) and replays no past events to a new subscriber (SPEC-0092): see
+[Streaming Service](../architecture/context/streaming-service.md).
+
+The live part of a subscription is attached before its snapshot is read (SPEC-0092): events that
+arrive during the read are held and follow `SNAPSHOT_END`, then judged against the snapshot's
+versions as below.
 
 Fills come from `oms_executions` (since SPEC-0071; SPEC-0019 to SPEC-0070 read
 `oms_order_executions`, the fill with its order, which is for booking). Each event carries the
@@ -60,16 +65,18 @@ deduplication never applied to real snapshots.
     first, up to the limit (SPEC-0071; before, the in-memory cache).
   - `executions.stream` now honours `includeSnapshot`; without it, only live fills follow.
   - The filter is applied inside the provider, so it never drops the marker.
-  - The live sink replays its last events to a new subscriber. A replayed fill the snapshot
-    already accounted for, at the same or a lower `orderVersion`, is skipped.
+  - A live fill the snapshot already accounted for, at the same or a lower `orderVersion`, is
+    skipped, including one that arrived during the snapshot read.
 - **The marker.** After the last snapshot row, a `SNAPSHOT_END` event carries `snapshotTotal`:
   how many rows matched, including those beyond the limit. Live events follow it.
 
 **Back-pressure (SPEC-0057).**
 - oms-ui requests events in batches of 256, over RSocket REQUEST_N.
 - On the server, the live part of each stream holds at most `streaming.subscriber.max-pending`
-  (default 10,000, env `SUBSCRIBER_MAX_PENDING`) unrequested events for one subscriber. Past that,
-  its stream ends with an error, which the blotter shows with Retry.
+  (default 10,000, env `SUBSCRIBER_MAX_PENDING`) unrequested events for one subscriber, counted
+  from subscription time, so events held during the snapshot read count too (SPEC-0092). Past that,
+  its stream ends with an error, which the blotter shows with Retry. The merge of snapshot and live
+  prefetches up to 32 further events, so the effective bound is `max-pending` + 32.
 - Each overflow is logged at WARN and counted in `oms_streaming_subscriber_overflow_total{route}`.
 
 ## Use cases

@@ -16,7 +16,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 class ExpireTimePolicyTest {
 
     private static final ZoneId NY = ZoneId.of("America/New_York");
-    private final ExpireTimePolicy policy = new ExpireTimePolicy("17:00", NY, 365);
+    private final ExpireTimePolicy policy = new ExpireTimePolicy("17:00", NY);
 
     private static Instant ny(String localDateTime) {
         return LocalDateTime.parse(localDateTime).atZone(NY).toInstant();
@@ -63,21 +63,12 @@ class ExpireTimePolicyTest {
         assertEquals(ny("2026-12-02T17:00"), policy.expireTimeFor(tif, null, ny("2026-12-02T10:00")));
     }
 
-    // AC-3
+    // SPEC-0093 AC-4 (F5): GOOD_TILL_CANCEL is withdrawn and has no rule; validation refuses it first.
     @Test
-    void gtcExpiresAfterMaxDaysAtCutoff() {
-        assertEquals(ny("2027-12-02T17:00"),
-                policy.expireTimeFor(TimeInForce.GOOD_TILL_CANCEL, null, ny("2026-12-02T10:00")));
-        // received after the cutoff: still day D + 365, the received calendar day
-        assertEquals(ny("2027-12-02T17:00"),
-                policy.expireTimeFor(TimeInForce.GOOD_TILL_CANCEL, null, ny("2026-12-02T18:00")));
-    }
-
-    // AC-3
-    @Test
-    void gtcMaxDaysMustBePositive() {
-        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> new ExpireTimePolicy("17:00", NY, 0));
-        assertEquals(true, e.getMessage().contains("oms.expiry.gtc-max-days"));
+    void gtcHasNoRule() {
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> policy.expireTimeFor(TimeInForce.GOOD_TILL_CANCEL, null, ny("2026-12-02T10:00")));
+        assertEquals("GOOD_TILL_CANCEL is not supported", e.getMessage());
     }
 
     // AC-4: GTD keeps the client's value; other times in force ignore it.
@@ -88,16 +79,15 @@ class ExpireTimePolicyTest {
         assertEquals(ny("2026-12-02T17:00"), policy.expireTimeFor(TimeInForce.DAY, client, ny("2026-12-02T10:00")));
     }
 
-    // AC-8: a legacy GTD order without an expiry gets the GTC rule (it behaved as GTC).
+    // SPEC-0093: a GTD order without a client expiry (only legacy rows) has none; it is due at once.
     @Test
-    void gtdWithoutClientExpireTimeFallsBackToGtcRule() {
-        assertEquals(ny("2027-12-02T17:00"),
-                policy.expireTimeFor(TimeInForce.GOOD_TILL_DATE, null, ny("2026-12-02T10:00")));
+    void gtdWithoutClientExpireTimeHasNone() {
+        assertEquals(null, policy.expireTimeFor(TimeInForce.GOOD_TILL_DATE, null, ny("2026-12-02T10:00")));
     }
 
     @Test
     void badTimeIsRefusedWithThePropertyName() {
-        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> new ExpireTimePolicy("5pm", NY, 365));
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> new ExpireTimePolicy("5pm", NY));
         assertEquals(true, e.getMessage().contains("oms.end-of-day.time"));
     }
 }

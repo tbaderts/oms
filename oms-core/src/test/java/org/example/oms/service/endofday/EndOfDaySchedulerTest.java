@@ -66,6 +66,33 @@ class EndOfDaySchedulerTest {
         verify(orderExpiryService).expireDue(NOW);
     }
 
+    /**
+     * SPEC-0093 AC-3 (F3): a trigger that fires 10 ms before 17:00 New York runs end of day for the
+     * 17:00:00 cutoff, not for the instant it fired, so orders due at 17:00 are expired.
+     */
+    @Test
+    void endOfDayUsesTheScheduledCutoffWhenFiredEarly() {
+        Instant cutoff = Instant.parse("2026-12-03T22:00:00Z"); // 17:00 New York (EST)
+        EndOfDayScheduler scheduler = new EndOfDayScheduler(endOfDayService, orderExpiryService, leadership,
+                Clock.fixed(cutoff.minusMillis(10), ZoneOffset.UTC), "17:00", ZoneId.of("America/New_York"), 60_000);
+
+        scheduler.endOfDay();
+
+        verify(endOfDayService).run(cutoff);
+    }
+
+    /** SPEC-0093 AC-3 (F3): a late trigger still runs for that day's cutoff, not the next one. */
+    @Test
+    void endOfDayUsesTheScheduledCutoffWhenFiredLate() {
+        Instant cutoff = Instant.parse("2026-12-03T22:00:00Z");
+        EndOfDayScheduler scheduler = new EndOfDayScheduler(endOfDayService, orderExpiryService, leadership,
+                Clock.fixed(cutoff.plusMillis(250), ZoneOffset.UTC), "17:00", ZoneId.of("America/New_York"), 60_000);
+
+        scheduler.endOfDay();
+
+        verify(endOfDayService).run(cutoff);
+    }
+
     /** SPEC-0048 AC-6: of several instances, only the scheduler leader runs the jobs. */
     @Test
     void aFollowerRunsNeitherJob() {

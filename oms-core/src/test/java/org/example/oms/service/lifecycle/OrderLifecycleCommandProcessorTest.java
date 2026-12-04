@@ -14,6 +14,7 @@ import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 import org.example.common.model.CancelState;
@@ -269,6 +270,36 @@ class OrderLifecycleCommandProcessorTest {
         Order saved = savedOrder();
         assertEquals(CancelState.PCXL, saved.getCancelState());
         assertNull(saved.getRejectReason());
+        assertEquals(CLIENT_TEXT, saved.getText());
+    }
+
+    /**
+     * SPEC-0094 AC-4: rejectReason is the latest refusal and a new request clears it; the notices
+     * keep every refusal, in order.
+     */
+    @Test
+    void cancelRejectsKeepNoticeHistory() {
+        java.util.concurrent.atomic.AtomicReference<Order> current =
+                new java.util.concurrent.atomic.AtomicReference<>(order(State.LIVE, CancelState.PCXL, "100", "0", "100"));
+        when(orderRepository.findRootOrderIdByOrderId(ORDER_ID)).thenReturn(Optional.of(ORDER_ID));
+        when(orderRepository.findLockedByOrderId(ORDER_ID)).thenAnswer(call -> Optional.of(current.get()));
+        when(orderRepository.saveAndFlush(any(Order.class))).thenAnswer(call -> {
+            current.set(call.getArgument(0));
+            return call.getArgument(0);
+        });
+
+        assertTrue(processor.process(new OrderCancelRejectCmd(ORDER_ID, "OrderCancelRejectCmd").text("Too late to cancel"), Instant.now()).isSuccess());
+        assertTrue(processor.process(new OrderCancelRequestCmd(ORDER_ID, "OrderCancelRequestCmd"), Instant.now()).isSuccess());
+        assertNull(current.get().getRejectReason(), "the new request cleared rejectReason");
+        assertEquals(1, current.get().getNotices().size(), "but not the notice");
+        assertTrue(processor.process(new OrderCancelRejectCmd(ORDER_ID, "OrderCancelRejectCmd").text("Still too late"), Instant.now()).isSuccess());
+
+        Order saved = current.get();
+        assertEquals("Still too late", saved.getRejectReason());
+        assertEquals(List.of("Too late to cancel", "Still too late"),
+                saved.getNotices().stream().map(org.example.common.model.OrderNotice::text).toList());
+        assertTrue(saved.getNotices().stream().allMatch(n -> n.type().equals("CANCEL_REJECT")
+                && n.severity() == org.example.common.model.NoticeSeverity.WARNING), saved.getNotices().toString());
         assertEquals(CLIENT_TEXT, saved.getText());
     }
 

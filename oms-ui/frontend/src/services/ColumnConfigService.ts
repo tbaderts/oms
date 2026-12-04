@@ -91,6 +91,17 @@ export class ColumnConfigService {
       colDef.cellRenderer = EnumCellRenderer;
     }
 
+    if (field.name === 'notices') {
+      // A list (SPEC-0094): the column shows the latest notice's text; the detail panel lists them all.
+      colDef.headerName = 'Notices';
+      colDef.sortable = false;
+      colDef.filter = false;
+      colDef.valueFormatter = (params: any) => {
+        const notices = params.value;
+        return Array.isArray(notices) && notices.length > 0 ? notices[notices.length - 1].text ?? '' : '';
+      };
+    }
+
     if (isIdField(field.name)) {
       colDef.width = Math.max(field.width ?? 0, ID_COLUMN_WIDTH);
       colDef.minWidth = Math.max(field.minWidth ?? 0, ID_COLUMN_WIDTH);

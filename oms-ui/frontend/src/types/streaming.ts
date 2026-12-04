@@ -71,6 +71,16 @@ export interface ExecutionEvent {
 /**
  * Order DTO from streaming service (includes streaming-specific fields)
  */
+/** Something the OMS recorded about an order (SPEC-0094); never the client's text. */
+export interface OrderNotice {
+  /** A free code: EXPIRY, VENUE_REJECT, CANCEL_REJECT, REPLACE_REJECT, ... */
+  type: string;
+  severity: 'INFO' | 'WARNING' | 'ERROR';
+  text: string;
+  /** ISO-8601 instant. */
+  time: string;
+}
+
 export interface StreamingOrderDto {
   id?: string;
   orderId: string;
@@ -100,6 +110,8 @@ export interface StreamingOrderDto {
   text?: string | null;
   /** Latest reason the venue refused the order or a cancel request; `text` is the client's. */
   rejectReason?: string | null;
+  /** What the OMS recorded about the order, oldest first: expiries and refusals (SPEC-0094). */
+  notices?: OrderNotice[] | null;
   sendingTime?: string;
   transactTime?: string;
   expireTime?: string | null;

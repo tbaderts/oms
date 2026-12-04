@@ -23,9 +23,6 @@ kafka:
 oms:
   end-of-day:
     enabled: false
-  expiry:
-    # SPEC-0089: the expireTime backfill writes; the primary runs it, the replica receives it.
-    backfill-enabled: false
   partitions:
     enabled: false
   retention:

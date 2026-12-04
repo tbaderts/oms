@@ -49,3 +49,5 @@ databaseChangeLog:
       file: db/changelog/024-pending-replace.yaml
   - include:
       file: db/changelog/025-drop-tif-timestamp.yaml
+  - include:
+      file: db/changelog/026-order-notices.yaml

@@ -3,10 +3,13 @@ package org.example.common.model;
 import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 
 import org.apache.commons.lang3.builder.ReflectionToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringStyle;
 import org.hibernate.Hibernate;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
@@ -147,6 +150,14 @@ public class Order implements Serializable {
     private String text;
     /** The venue's latest reason for refusing the order or a cancel request; {@code text} is the client's. */
     private String rejectReason;
+
+    /**
+     * What the OMS recorded about the order, oldest first: expiries and refusals (SPEC-0094). Only
+     * ever appended, through {@code OrderNotices}; null or empty means none. Never the client's text.
+     */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
+    private List<OrderNotice> notices;
 
     /*
      * SLA checkpoints, on the OMS clock. Named after the FIX TrdRegTimestamps model (tag 770) so a
