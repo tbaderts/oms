@@ -40,3 +40,4 @@ order and execution have long primary keys and incosistent naming (ORD-). I'm th
 - 2026-12-02 13:21 — implement → verify
 - 2026-12-02 13:21 — verify → done
 - 2026-12-02 13:21 — autopilot off
+- 2026-12-04 13:27 — archived
