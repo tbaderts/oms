@@ -42,3 +42,4 @@ txnr is an attribute on entities that was originally supposed to carry a sequenc
 - 2026-12-02 14:34 — verify run: pass
 - 2026-12-02 14:34 — verify → done
 - 2026-12-02 14:34 — autopilot off
+- 2026-12-04 13:28 — archived

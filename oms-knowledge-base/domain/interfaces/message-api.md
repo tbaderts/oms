@@ -5,8 +5,8 @@ title: "Message API"
 description: "The asynchronous interface of the OMS: the Kafka topics it consumes and publishes, and the catalogue of Avro schemas on them, with keys, ordering, registration and evolution rules."
 tags: [kafka, topics, events, avro, schemas, contracts]
 status: draft
-updated: "2026-11-30T12:00:00Z"
-covers: ["kafka:oms_orders", "kafka:oms_executions", "kafka:oms_order_executions", "kafka:commands", "avro:CommandHeader", "avro:CommandResult", "avro:CommandStatus", "avro:OrderCreateCmd", "avro:OrderAcceptCmd", "avro:OrderRejectCmd", "avro:OrderCancelCmd", "avro:OrderCancelRequestCmd", "avro:OrderCancelRejectCmd", "avro:OrderExpireCmd", "avro:OrderCloseCmd", "avro:OrderPlaceCmd", "avro:OrderReplaceRequestCmd", "avro:OrderReplaceCmd", "avro:ExecutionCreateCmd", "avro:ExecutionBustCmd", "avro:ExecutionWhackCmd", "avro:ExecutionCorrectCmd", "avro:QuoteCreateCmd", "avro:QuoteRequestCreateCmd", "avro:Order", "avro:OrderMessage", "avro:Execution", "avro:OrderExecution", "avro:Quote", "avro:QuoteRequest", "avro:State", "avro:CancelState", "avro:Side", "avro:OrdType", "avro:TimeInForce", "avro:PriceType", "avro:ExecInst", "avro:HandlInst", "avro:PositionEffect", "avro:SecurityIDSource"]
+updated: "2026-12-04T12:30:00Z"
+covers: ["kafka:oms_orders", "kafka:oms_executions", "kafka:oms_order_executions", "kafka:commands", "avro:CommandHeader", "avro:CommandResult", "avro:CommandStatus", "avro:OrderCreateCmd", "avro:OrderAcceptCmd", "avro:OrderRejectCmd", "avro:OrderCancelCmd", "avro:OrderCancelRequestCmd", "avro:OrderCancelRejectCmd", "avro:OrderExpireCmd", "avro:OrderCloseCmd", "avro:OrderPlaceCmd", "avro:OrderReplaceRequestCmd", "avro:OrderReplaceCmd", "avro:ExecutionCreateCmd", "avro:ExecutionBustCmd", "avro:ExecutionWhackCmd", "avro:ExecutionCorrectCmd", "avro:QuoteCreateCmd", "avro:QuoteRequestCreateCmd", "avro:Order", "avro:OrderMessage", "avro:OrderNotice", "avro:NoticeSeverity", "avro:Execution", "avro:OrderExecution", "avro:Quote", "avro:QuoteRequest", "avro:State", "avro:CancelState", "avro:Side", "avro:OrdType", "avro:TimeInForce", "avro:PriceType", "avro:ExecInst", "avro:HandlInst", "avro:PositionEffect", "avro:SecurityIDSource"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T10:00:00Z" }
 sources:
   - resource: "repo:oms-core/src/main/resources/application.yml"
@@ -19,6 +19,8 @@ sources:
   - resource: "repo:oms-core/src/test/java/org/example/oms/integration/CommandListenerKafkaIntegrationTest.java"
   - resource: "repo:oms-contracts/src/main/avro/CommandHeader.avsc"
   - resource: "repo:oms-contracts/src/main/avro/OrderMessage.avsc"
+  - resource: "repo:oms-contracts/src/main/avro/OrderNotice.avsc"
+  - resource: "repo:oms-contracts/src/main/avro/NoticeSeverity.avsc"
   - resource: "repo:oms-contracts/src/registry/java/org/example/common/contracts/registry/SchemaRegistrar.java"
   - resource: "repo:oms-core/src/test/java/org/example/oms/mapper/AvroMessageMapperTest.java"
 ---
@@ -183,7 +185,12 @@ outbox stops publishing and the simulator cannot send.
   values a pending replace (cancelState PMOD) asks for, optional with a `null` default; the venue reads
   a change into PMOD as a replace request. A client order and its market orders are all published, keyed by
   the client order's id (the tree's root), so they arrive in commit order on one partition. The
-  exchange simulator works only messages with `leg` MKT.
+  exchange simulator works only messages with `leg` MKT. Since SPEC-0094 also `notices`: what the
+  OMS recorded about the order (expiry, refusals), oldest first, at most 50, as a list of
+  `OrderNotice` (`type`, a free code such as `EXPIRY` or `VENUE_REJECT`; `severity`, a
+  `NoticeSeverity` of `INFO`, `WARNING` or `ERROR`; `text`; `time`). Optional with a `null` default:
+  empty when there is nothing, null from producers before SPEC-0094
+  ([Order](../model/order.md#notices-spec-0094)).
 - `Order` (inside `OrderCreateCmd`) gains an optional `leg` (SPEC-0022).
 - `Execution` as published on `oms_executions` also carries `rootOrderId` (the record key) and
   `orderVersion` (the event-log version the fill produced), both optional (SPEC-0019).

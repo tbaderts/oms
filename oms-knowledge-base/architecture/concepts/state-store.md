@@ -5,7 +5,7 @@ title: "State Store"
 description: "How oms-core stores order state: the orders and executions tables, the append-only order_events log with snapshots, the command log, the transactional outbox and the projections, all written in one transaction."
 tags: [state-store, event-sourcing, persistence, outbox, cqrs]
 status: draft
-updated: "2026-11-29T16:00:00Z"
+updated: "2026-12-04T12:30:00Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/OrderEventAppender.java"
@@ -32,7 +32,7 @@ can never disagree:
 
 | Store | Table | What it holds | Detail |
 |---|---|---|---|
-| Current state | `orders` | The order as it is now, versioned with `txNr`, the version of its latest event: its optimistic lock, and the transaction sequence published as `eventId` / `orderVersion` (SPEC-0088) | [Order](../../domain/model/order.md) |
+| Current state | `orders` | The order as it is now, versioned with `txNr`, the version of its latest event: its optimistic lock, and the transaction sequence published as `eventId` / `orderVersion` (SPEC-0088). Its `notices` column (`jsonb`, changelog 026, SPEC-0094) holds what the OMS recorded about the order | [Order](../../domain/model/order.md) |
 | Fills | `executions` | One row per fill, unique on `(orderId, execId)`, with the order's `avgPx` and version as of that fill | [Execution](../../domain/model/execution.md) |
 | Event log | `order_events` | One row per change: per-order `version`, the command, resulting state, a full order snapshot, metadata and a field diff | [Order Event](../../domain/model/order-event.md) |
 | Command log | `command_log` | Every command received and its outcome (applied, refused, failed) | [Command Log](../../domain/model/command-log.md) |
