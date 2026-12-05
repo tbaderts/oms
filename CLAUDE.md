@@ -9,6 +9,8 @@ OMS (Order Management System) is a Java-based financial application for managing
 This is a multi-module project consisting of:
 
 - **oms-contracts** - Shared OpenAPI specs, Avro schemas, and the models generated from them
+- **oms-kafka-errors** - The Kafka error policy (classify, retry, dead-letter), a plain library shared
+  by every Kafka service (package `org.example.kafka.errors`)
 - **oms-core** - Main Java/Spring Boot application for order management
 - **oms-streaming-service** - Kafka-based streaming service
 - **oms-ui** - React-based frontend application
@@ -19,7 +21,9 @@ their own repository, [knowledge-server](https://github.com/tbaderts/knowledge-s
 (`kb-server`, `kb-explorer`); see [MCP Server Integration](#mcp-server-integration).
 
 The Gradle build is a **composite**: each module is an independent build, and the service modules
-include `oms-contracts` so they still build standalone.
+include `oms-contracts` (and the Kafka services `oms-kafka-errors`) so they still build standalone.
+Never copy the error-policy classes into a service: `./gradlew check` in oms-kafka-errors fails if
+one reappears.
 
 ## Technology Stack
 
@@ -141,6 +145,7 @@ oms/
 │   ├── src/main/openapi/        # OpenAPI specifications
 │   ├── src/main/avro/           # Avro schema definitions
 │   └── build.gradle
+├── oms-kafka-errors/            # Kafka error policy library — the only copy
 ├── oms-core/                    # Main OMS application
 │   ├── src/main/java/
 │   │   └── org/example/

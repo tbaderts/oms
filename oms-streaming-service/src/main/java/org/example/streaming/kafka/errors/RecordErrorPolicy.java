@@ -3,6 +3,9 @@ package org.example.streaming.kafka.errors;
 import java.time.Duration;
 import java.util.function.Consumer;
 
+import org.example.kafka.errors.ErrorClassifier;
+import org.example.kafka.errors.ErrorPolicyProperties;
+
 import reactor.core.publisher.Mono;
 import reactor.kafka.receiver.ReceiverRecord;
 import reactor.util.retry.Retry;

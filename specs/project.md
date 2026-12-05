@@ -22,8 +22,12 @@ It holds the OMS guidance that used to be written into the skills (SPEC-0086).
 
 ## Structure and closest examples
 
-- Modules: `oms-contracts` (contracts), `oms-core` (command and query service), `oms-streaming-service`,
+- Modules: `oms-contracts` (contracts), `oms-kafka-errors` (the Kafka error policy, a plain library
+  like oms-contracts), `oms-core` (command and query service), `oms-streaming-service`,
   `oms-exchange-simulator`, `oms-price-service`, `oms-ui`, `oms-knowledge-base`.
+- Shared Java code lives in a plain library build included with `includeBuild` (oms-contracts,
+  oms-kafka-errors), never as copies in the services. The Kafka error policy classes are imported
+  from `org.example.kafka.errors`.
 - Code paths: controllers in `oms-core/.../api`, command processors in `.../service/command`, tasks,
   state machine config, entities.
 - Closest example for a new command flow: `OrderAcceptCommandProcessor`, its tasks and

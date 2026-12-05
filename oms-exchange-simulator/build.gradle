@@ -38,6 +38,8 @@ ext {
 dependencies {
 	// Shared contracts: OrderMessage in, bare command records out.
 	implementation 'org.example.oms:oms-contracts'
+	// The Kafka error policy (SPEC-0077), one copy for every service (SPEC-0107).
+	implementation 'org.example.oms:oms-kafka-errors'
 
 	// The same artifacts and versions oms-core uses; nothing new to the repository.
 	implementation 'org.springframework.boot:spring-boot-starter-actuator'

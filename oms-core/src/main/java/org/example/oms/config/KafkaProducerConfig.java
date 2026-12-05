@@ -1,6 +1,6 @@
 package org.example.oms.config;
 
-import org.example.oms.kafka.errors.ErrorPolicyProperties;
+import org.example.kafka.errors.ErrorPolicyProperties;
 import org.springframework.boot.kafka.autoconfigure.DefaultKafkaProducerFactoryCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

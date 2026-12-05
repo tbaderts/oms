@@ -17,8 +17,8 @@ import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.locks.ReentrantLock;
 
-import org.example.oms.kafka.errors.ErrorClassifier;
-import org.example.oms.kafka.errors.ErrorPolicyProperties;
+import org.example.kafka.errors.ErrorClassifier;
+import org.example.kafka.errors.ErrorPolicyProperties;
 import org.example.oms.model.OutboxMessage;
 import org.example.oms.repository.OutboxRepository;
 import org.example.oms.service.leadership.Leadership;

@@ -10,8 +10,8 @@ import java.util.concurrent.TimeUnit;
 import org.apache.kafka.clients.admin.Admin;
 import org.apache.kafka.clients.admin.AdminClientConfig;
 import org.apache.kafka.clients.admin.NewTopic;
-import org.example.oms.kafka.errors.DeadLetterTopicProvisioner;
-import org.example.oms.kafka.errors.DeadLetters;
+import org.example.kafka.errors.DeadLetterTopicProvisioner;
+import org.example.kafka.errors.DeadLetters;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 

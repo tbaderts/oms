@@ -27,7 +27,7 @@ services oms-core, oms-streaming-service and oms-exchange-simulator follow it.
 | Contracts | `includeBuild('../oms-contracts')` in `settings.gradle`, so the service builds on its own and uses the shared models; never its own `src/main/openapi` or `src/main/avro` (P-01) | any service's `settings.gradle` |
 | JSON | Jackson 3 (`tools.jackson.*`), never `com.fasterxml.jackson` (P-12) | — |
 | Configuration | `application.yml` with every deployment value as `${ENV_VAR:default}`; a `dev` profile for compose | `oms-core/src/main/resources/application.yml` |
-| Kafka | Avro serdes with the Schema Registry, observation on, the rules of [Kafka Messaging](kafka-messaging.md) | `oms-exchange-simulator/src/main/resources/application.yml` |
+| Kafka | Avro serdes with the Schema Registry, observation on, the rules of [Kafka Messaging](kafka-messaging.md); the error policy from the shared library: `includeBuild('../oms-kafka-errors')` in `settings.gradle` and `implementation 'org.example.oms:oms-kafka-errors'`, never a copy of its classes (SPEC-0107) | `oms-exchange-simulator/src/main/resources/application.yml` |
 | Telemetry | `logback-spring.xml` with the `OTEL` appender, `OpenTelemetryLogging`, the OTLP settings and the correlation log pattern ([Logging and Tracing](logging-and-tracing.md)) | oms-core |
 | Health | Spring Boot Actuator `/actuator/health`; the Dockerfile's `HEALTHCHECK` calls it | oms-core |
 | Container | Two-stage `Dockerfile` on `eclipse-temurin:25-jre`, copying the boot jar from `build/libs` | `oms-core/Dockerfile` |

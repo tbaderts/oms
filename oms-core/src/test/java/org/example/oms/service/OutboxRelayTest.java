@@ -26,7 +26,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 
 import org.example.common.model.Order;
-import org.example.oms.kafka.errors.ErrorPolicyProperties;
+import org.example.kafka.errors.ErrorPolicyProperties;
 import org.example.oms.model.OutboxMessage;
 import org.example.oms.repository.OutboxRepository;
 import org.example.oms.service.leadership.Leadership;

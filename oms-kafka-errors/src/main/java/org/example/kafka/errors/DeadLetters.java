@@ -1,4 +1,4 @@
-package org.example.simulator.kafka.errors;
+package org.example.kafka.errors;
 
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -7,7 +7,6 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 
 import org.apache.kafka.common.header.Headers;
-import org.springframework.kafka.support.KafkaHeaders;
 
 /**
  * Where this service's dead letters go and what they carry (SPEC-0077).
@@ -19,6 +18,24 @@ import org.springframework.kafka.support.KafkaHeaders;
  * ({@code consumer} or {@code producer}) and {@code dlt-service}.
  */
 public final class DeadLetters {
+
+    /**
+     * Spring Kafka's dead-letter header names, spelled out: the library has no Spring Kafka, so a service
+     * without it (oms-streaming-service) can use them too (SPEC-0107 AC-7). Pinned against
+     * Spring's {@code KafkaHeaders.DLT_*} by {@code DeadLettersTest} and by oms-core's {@code DeadLetterHeaderNamesTest}.
+     */
+    public static final class DltHeaders {
+        public static final String DLT_EXCEPTION_FQCN = "kafka_dlt-exception-fqcn";
+        public static final String DLT_EXCEPTION_CAUSE_FQCN = "kafka_dlt-exception-cause-fqcn";
+        public static final String DLT_EXCEPTION_MESSAGE = "kafka_dlt-exception-message";
+        public static final String DLT_EXCEPTION_STACKTRACE = "kafka_dlt-exception-stacktrace";
+        public static final String DLT_ORIGINAL_TOPIC = "kafka_dlt-original-topic";
+        public static final String DLT_ORIGINAL_PARTITION = "kafka_dlt-original-partition";
+        public static final String DLT_ORIGINAL_OFFSET = "kafka_dlt-original-offset";
+        public static final String DLT_ORIGINAL_TIMESTAMP = "kafka_dlt-original-timestamp";
+
+        private DltHeaders() {}
+    }
 
     public static final String SUFFIX = ".DLT";
     public static final String HEADER_SOURCE = "dlt-source";
@@ -61,18 +78,30 @@ public final class DeadLetters {
      * writes them for consumers.
      */
     public void addFailure(Headers headers, String sourceTopic, Throwable failure, String side) {
-        headers.add(KafkaHeaders.DLT_EXCEPTION_FQCN, bytes(failure.getClass().getName()));
+        headers.add(DltHeaders.DLT_EXCEPTION_FQCN, bytes(failure.getClass().getName()));
         if (failure.getMessage() != null) {
-            headers.add(KafkaHeaders.DLT_EXCEPTION_MESSAGE, bytes(failure.getMessage()));
+            headers.add(DltHeaders.DLT_EXCEPTION_MESSAGE, bytes(failure.getMessage()));
         }
         Throwable root = ErrorClassifier.rootCause(failure);
         if (root != failure) {
-            headers.add(KafkaHeaders.DLT_EXCEPTION_CAUSE_FQCN, bytes(root.getClass().getName()));
+            headers.add(DltHeaders.DLT_EXCEPTION_CAUSE_FQCN, bytes(root.getClass().getName()));
         }
-        headers.add(KafkaHeaders.DLT_EXCEPTION_STACKTRACE, bytes(stackTrace(failure)));
-        headers.add(KafkaHeaders.DLT_ORIGINAL_TOPIC, bytes(sourceTopic));
-        headers.add(KafkaHeaders.DLT_ORIGINAL_TIMESTAMP, ByteBuffer.allocate(8).putLong(System.currentTimeMillis()).array());
+        headers.add(DltHeaders.DLT_EXCEPTION_STACKTRACE, bytes(stackTrace(failure)));
+        headers.add(DltHeaders.DLT_ORIGINAL_TOPIC, bytes(sourceTopic));
+        headers.add(DltHeaders.DLT_ORIGINAL_TIMESTAMP, ByteBuffer.allocate(8).putLong(System.currentTimeMillis()).array());
         addSource(headers, side);
+    }
+
+    /**
+     * The failure headers of a consumed record, as Spring's recoverer writes them: the failure, and where
+     * the record came from (topic, partition, offset, timestamp).
+     */
+    public void addConsumerFailure(Headers headers, String sourceTopic, int partition, long offset, long timestamp, Throwable failure) {
+        addFailure(headers, sourceTopic, failure, CONSUMER);
+        headers.remove(DltHeaders.DLT_ORIGINAL_TIMESTAMP);
+        headers.add(DltHeaders.DLT_ORIGINAL_TIMESTAMP, ByteBuffer.allocate(8).putLong(timestamp).array());
+        headers.add(DltHeaders.DLT_ORIGINAL_PARTITION, ByteBuffer.allocate(4).putInt(partition).array());
+        headers.add(DltHeaders.DLT_ORIGINAL_OFFSET, ByteBuffer.allocate(8).putLong(offset).array());
     }
 
     /** Frames shown per throwable, so that the causes fit in {@link #MAX_STACKTRACE}. */

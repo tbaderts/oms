@@ -1,4 +1,4 @@
-package org.example.simulator.kafka.errors;
+package org.example.kafka.errors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -18,8 +18,9 @@ import org.springframework.kafka.listener.ListenerExecutionFailedException;
 import org.springframework.kafka.support.serializer.DeserializationException;
 
 /**
- * SPEC-0077 AC-3: the table of what is and is not retried. The same table is pinned in the copies of
- * this class in oms-exchange-simulator and oms-streaming-service.
+ * SPEC-0077 AC-3: the table of what is and is not retried. The single copy (SPEC-0107): the union of the
+ * former oms-core, oms-exchange-simulator and oms-streaming-service copies. Spring Kafka is on the test
+ * classpath only, to pin its own exceptions.
  */
 class ErrorClassifierTest {
 
@@ -40,6 +41,7 @@ class ErrorClassifierTest {
         assertThat(ErrorClassifier.isRetryable(new RecordTooLargeException("big"))).isFalse();
         assertThat(ErrorClassifier.isRetryable(new DeserializationException("bad", new byte[0], false, null))).isFalse();
         assertThat(ErrorClassifier.isRetryable(new AvroRuntimeException("bad schema"))).isFalse();
+        assertThat(ErrorClassifier.isRetryable(new SerializationException("Unknown magic byte!"))).isFalse();
 
         // Retryable: everything transient, and IllegalStateException.
         assertThat(ErrorClassifier.isRetryable(new IllegalStateException("database unavailable"))).isTrue();
@@ -52,6 +54,7 @@ class ErrorClassifierTest {
         // The schema registry unreachable while (de)serializing: I/O below, so retryable.
         assertThat(ErrorClassifier.isRetryable(new SerializationException("Error retrieving Avro schema", new java.net.SocketTimeoutException()))).isTrue();
         assertThat(ErrorClassifier.isRetryable(new DeserializationException("registry", new byte[0], false, new ConnectException()))).isTrue();
+        assertThat(ErrorClassifier.isRetryable(new SerializationException("registry", new ConnectException()))).isTrue();
         assertThat(ErrorClassifier.isRetryable(new SerializationException("bad", new java.nio.file.AccessDeniedException("/x")))).isFalse();
         assertThat(ErrorClassifier.isRetryable(new RuntimeException("unknown"))).isTrue();
     }
@@ -64,6 +67,12 @@ class ErrorClassifierTest {
         assertThat(ErrorClassifier.notRetryableCause(wrapped)).isInstanceOf(NullPointerException.class);
         assertThat(ErrorClassifier.isRetryable(new CompletionException(new SQLException("denied", "42501")))).isFalse();
         assertThat(ErrorClassifier.rootCause(wrapped)).isInstanceOf(NullPointerException.class);
+
+        // The same without Spring Kafka's wrapper (a reactor-kafka service).
+        Exception plain = new RuntimeException("listener failed",
+                new RuntimeException("dispatch", new NullPointerException("order")));
+        assertThat(ErrorClassifier.isRetryable(plain)).isFalse();
+        assertThat(ErrorClassifier.notRetryableCause(plain)).isInstanceOf(NullPointerException.class);
     }
 
     @Test

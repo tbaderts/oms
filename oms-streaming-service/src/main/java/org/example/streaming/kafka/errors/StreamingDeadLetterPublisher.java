@@ -2,6 +2,8 @@ package org.example.streaming.kafka.errors;
 
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.producer.ProducerRecord;
+import org.example.kafka.errors.DeadLetterMetrics;
+import org.example.kafka.errors.DeadLetters;
 
 import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.Mono;

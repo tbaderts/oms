@@ -1,4 +1,4 @@
-package org.example.streaming.kafka.errors;
+package org.example.kafka.errors;
 
 import java.time.Duration;
 import java.util.List;

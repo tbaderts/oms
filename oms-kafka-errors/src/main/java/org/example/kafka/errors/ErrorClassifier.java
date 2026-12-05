@@ -1,4 +1,4 @@
-package org.example.streaming.kafka.errors;
+package org.example.kafka.errors;
 
 import java.io.IOException;
 import java.sql.SQLException;
@@ -7,7 +7,7 @@ import java.util.Set;
 
 /**
  * Decides whether a Kafka client failure can succeed on a retry (SPEC-0077). The same table is used
- * by every service; keep the copies in oms-core and oms-exchange-simulator in step
+ * by every service: this is the single copy, in oms-kafka-errors (SPEC-0107)
  * ({@code ErrorClassifierTest} pins it).
  *
  * <p>Not retryable, when anywhere in the cause chain:

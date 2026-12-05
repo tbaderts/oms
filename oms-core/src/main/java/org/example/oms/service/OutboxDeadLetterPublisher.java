@@ -9,9 +9,9 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 import org.apache.kafka.clients.producer.ProducerRecord;
-import org.example.oms.kafka.errors.DeadLetterMetrics;
+import org.example.kafka.errors.DeadLetterMetrics;
 import org.example.oms.kafka.errors.DeadLetterSender;
-import org.example.oms.kafka.errors.DeadLetters;
+import org.example.kafka.errors.DeadLetters;
 import org.example.oms.model.OutboxMessage;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.kafka.autoconfigure.KafkaProperties;

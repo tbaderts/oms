@@ -4,6 +4,10 @@ rootProject.name = 'oms'
 // standalone. Listing it here too makes it addressable from the aggregate tasks below.
 includeBuild('oms-contracts')
 
+// The Kafka error policy library (SPEC-0107): included by each service's own settings.gradle;
+// listed here for the aggregate tasks.
+includeBuild('oms-kafka-errors')
+
 includeBuild('oms-core')
 includeBuild('oms-streaming-service')
 includeBuild('oms-exchange-simulator')

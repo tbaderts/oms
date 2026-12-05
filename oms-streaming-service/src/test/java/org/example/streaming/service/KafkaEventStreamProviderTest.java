@@ -592,7 +592,7 @@ class KafkaEventStreamProviderTest {
                 executionReceiver,
                 decoder,
                 new org.example.streaming.kafka.errors.RecordErrorPolicy(
-                        new org.example.streaming.kafka.errors.ErrorPolicyProperties("oms-streaming-service",
+                        new org.example.kafka.errors.ErrorPolicyProperties("oms-streaming-service",
                                 Duration.ofSeconds(1), Duration.ofMillis(50), Duration.ofMillis(200), 2.0),
                         mock(org.example.streaming.kafka.errors.StreamingDeadLetterPublisher.class)),
                 queryClient,

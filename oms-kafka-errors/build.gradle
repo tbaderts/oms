@@ -1,0 +1,60 @@
+/*
+ * oms-kafka-errors — the Kafka error policy (SPEC-0077), once, for every service (SPEC-0107).
+ * A plain library like oms-contracts: no bootJar, included by each service's settings.gradle.
+ * It must not depend on Spring Kafka at runtime: oms-streaming-service has none (reactor-kafka).
+ */
+plugins {
+    id 'java-library'
+    id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'org.example.oms'
+version = '0.0.1-SNAPSHOT'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+configurations {
+    compileOnly {
+        extendsFrom annotationProcessor
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencyManagement {
+    imports {
+        mavenBom "org.springframework.boot:spring-boot-dependencies:4.1.0"
+    }
+}
+
+dependencies {
+    // On the public surface (Headers, Admin config, MeterRegistry, @ConfigurationProperties, BackOff).
+    api 'org.apache.kafka:kafka-clients'
+    api 'io.micrometer:micrometer-core'
+    api 'org.springframework.boot:spring-boot'      // brings spring-core (BackOff) and spring-context
+    implementation 'org.slf4j:slf4j-api'
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    // Test only: ErrorClassifierTest pins Spring Kafka's own exceptions. Never main/api (AC-7).
+    testImplementation 'org.springframework.kafka:spring-kafka'
+    // Test only: ErrorClassifierTest pins the Avro error by class (the classifier matches it by name).
+    testImplementation 'org.apache.avro:avro:1.12.1'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+    // NoServiceCopiesTest (SPEC-0107 AC-3) scans the sibling modules' src trees, which are not inputs of
+    // this build: never let Gradle skip the tests as up to date or restore them from a build cache, or a
+    // new service copy would go unseen.
+    outputs.upToDateWhen { false }
+    outputs.cacheIf { false }
+}

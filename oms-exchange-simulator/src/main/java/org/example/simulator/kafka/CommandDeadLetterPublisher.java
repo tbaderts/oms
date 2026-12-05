@@ -5,9 +5,9 @@ import java.util.concurrent.CompletableFuture;
 
 import org.apache.avro.specific.SpecificRecord;
 import org.apache.kafka.clients.producer.ProducerRecord;
-import org.example.simulator.kafka.errors.DeadLetterMetrics;
+import org.example.kafka.errors.DeadLetterMetrics;
+import org.example.kafka.errors.DeadLetters;
 import org.example.simulator.kafka.errors.DeadLetterProducer;
-import org.example.simulator.kafka.errors.DeadLetters;
 import org.springframework.boot.kafka.autoconfigure.KafkaProperties;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;

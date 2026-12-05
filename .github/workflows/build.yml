@@ -29,6 +29,7 @@ jobs:
           # The others: their verify command (check), which for oms-contracts includes the
           # contract-folder guard (P-01).
           - { module: oms-contracts,          tasks: "assemble check" }
+          - { module: oms-kafka-errors,       tasks: "assemble check" }
           - { module: oms-core,               tasks: "assemble test" }
           - { module: oms-streaming-service,  tasks: "assemble check" }
           - { module: oms-exchange-simulator, tasks: "assemble check" }

@@ -1,5 +1,8 @@
 package org.example.oms.kafka.errors;
 
+import org.example.kafka.errors.DeadLetterMetrics;
+import org.example.kafka.errors.DeadLetters;
+import org.example.kafka.errors.ErrorPolicyProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

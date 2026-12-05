@@ -1,19 +1,23 @@
-package org.example.streaming.kafka.errors;
+package org.example.kafka.errors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import java.io.InputStream;
 import java.time.Duration;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.context.properties.source.MapConfigurationPropertySource;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.util.backoff.BackOffExecution;
-import org.yaml.snakeyaml.Yaml;
 
-/** SPEC-0077 AC-10: the error policy binds from kafka.error-policy.* with the shared defaults. */
+/**
+ * SPEC-0077 AC-10: the error policy binds from kafka.error-policy.* with the shared defaults. Each service
+ * pins its own application.yml in its ErrorPolicyYamlTest (SPEC-0107).
+ */
 class ErrorPolicyPropertiesTest {
 
     private static ErrorPolicyProperties bind(Map<String, String> values) {
@@ -36,20 +40,6 @@ class ErrorPolicyPropertiesTest {
                 "kafka.error-policy.max-interval", "PT1S",
                 "kafka.error-policy.multiplier", "3"));
         assertThat(set).isEqualTo(new ErrorPolicyProperties("svc", Duration.ofSeconds(10), Duration.ofMillis(100), Duration.ofSeconds(1), 3.0));
-    }
-
-    @Test
-    void theServiceYamlNamesItselfAndUsesTheSharedDefaults() throws Exception {
-        try (InputStream in = getClass().getResourceAsStream("/application.yml")) {
-            Map<String, Object> yaml = new Yaml().load(in);
-            @SuppressWarnings("unchecked")
-            Map<String, Object> policy = (Map<String, Object>) ((Map<String, Object>) yaml.get("kafka")).get("error-policy");
-            assertThat(policy).containsEntry("service-name", "oms-streaming-service")
-                    .containsEntry("retry-for", "${KAFKA_RETRY_FOR:PT2M}")
-                    .containsEntry("initial-interval", "${KAFKA_RETRY_INITIAL:PT0.5S}")
-                    .containsEntry("max-interval", "${KAFKA_RETRY_MAX:PT30S}")
-                    .containsEntry("multiplier", 2.0);
-        }
     }
 
     @Test
@@ -80,5 +70,28 @@ class ErrorPolicyPropertiesTest {
         assertThat(p.backOffBefore(1)).isEqualTo(Duration.ofMillis(500));
         assertThat(p.backOffBefore(2)).isEqualTo(Duration.ofSeconds(1));
         assertThat(p.backOffBefore(9)).isEqualTo(Duration.ofSeconds(1));
+    }
+
+    @Configuration
+    @EnableConfigurationProperties(ErrorPolicyProperties.class)
+    static class PolicyConfig {
+    }
+
+    /** SPEC-0107 AC-6: a max-interval above retry-for still fails startup, with the same message. */
+    @Test
+    void startupFailsWhenMaxIntervalExceedsRetryFor() {
+        new ApplicationContextRunner()
+                .withUserConfiguration(PolicyConfig.class)
+                .withPropertyValues("kafka.error-policy.service-name=svc",
+                        "kafka.error-policy.retry-for=PT10S",
+                        "kafka.error-policy.max-interval=PT30S")
+                .run(context -> {
+                    assertThat(context).hasFailed();
+                    Throwable root = context.getStartupFailure();
+                    while (root.getCause() != null) {
+                        root = root.getCause();
+                    }
+                    assertThat(root).hasMessage("kafka.error-policy.max-interval must be <= retry-for");
+                });
     }
 }

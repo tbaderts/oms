@@ -4,6 +4,7 @@ plugins {
 
 def includedBuildNames = [
     'oms-contracts',
+    'oms-kafka-errors',
     'oms-core',
     'oms-streaming-service',
     'oms-exchange-simulator',
@@ -11,8 +12,8 @@ def includedBuildNames = [
     'oms-price-service'
 ]
 
-// oms-contracts is a plain library, so it has no bootJar task.
-def bootJarBuildNames = includedBuildNames - 'oms-contracts'
+// oms-contracts and oms-kafka-errors are plain libraries, so they have no bootJar task.
+def bootJarBuildNames = includedBuildNames - 'oms-contracts' - 'oms-kafka-errors'
 
 def includedTaskRefs = { taskPath, buildNames = includedBuildNames ->
     buildNames.collect { buildName ->

@@ -4,20 +4,21 @@ title: "Kafka Messaging"
 description: "How services consume and produce Kafka messages in the OMS: Avro records from oms-contracts, one error policy for every client (retry what may succeed for a configurable window, dead-letter what cannot), consumers that decode and dispatch in one transaction, and producers that only publish through the transactional outbox."
 tags: [pattern, kafka, avro, consumer, producer, outbox, dead-letter, retry]
 status: draft
-updated: "2026-11-25T20:00:00Z"
+updated: "2026-12-05T08:00:00Z"
 sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/config/CommandListener.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/config/KafkaConsumerConfig.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/config/CommandBackOffs.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/kafka/errors/ErrorClassifier.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/kafka/errors/ErrorPolicyProperties.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/kafka/errors/DeadLetters.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/kafka/errors/DeadLetterTopicProvisioner.java"
+  - resource: "repo:oms-kafka-errors/src/main/java/org/example/kafka/errors/ErrorClassifier.java"
+  - resource: "repo:oms-kafka-errors/src/main/java/org/example/kafka/errors/ErrorPolicyProperties.java"
+  - resource: "repo:oms-kafka-errors/src/main/java/org/example/kafka/errors/DeadLetters.java"
+  - resource: "repo:oms-kafka-errors/src/main/java/org/example/kafka/errors/DeadLetterTopicProvisioner.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/OutboxDeadLetterPublisher.java"
   - resource: "repo:oms-exchange-simulator/src/main/java/org/example/simulator/kafka/errors/KafkaErrorHandlingConfig.java"
   - resource: "repo:oms-exchange-simulator/src/main/java/org/example/simulator/kafka/CommandGateway.java"
   - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/kafka/errors/RecordErrorPolicy.java"
   - resource: "repo:oms-core/src/test/java/org/example/oms/kafka/errors/KafkaClientCoverageTest.java"
+  - resource: "repo:oms-kafka-errors/src/test/java/org/example/kafka/errors/NoServiceCopiesTest.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/config/KafkaTopicProvisioner.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/OutboxRelay.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/MessagePublisher.java"
@@ -43,10 +44,19 @@ documented on the [Message API](../../domain/interfaces/message-api.md); the rea
 
 ## Error policy (every consumer and producer)
 
-Every Kafka client in every service follows one policy (SPEC-0077). Each service has its own copy of
-the `kafka.errors` package (`ErrorClassifier`, `ErrorPolicyProperties`, `DeadLetters`,
-`DeadLetterMetrics`, `DeadLetterTopicProvisioner`). The copies are kept identical, with the same unit
-tests.
+Every Kafka client in every service follows one policy (SPEC-0077). The policy exists once, in the
+plain library `oms-kafka-errors` (package `org.example.kafka.errors`, SPEC-0107): `ErrorClassifier`,
+`ErrorPolicyProperties`, `DeadLetters`, `DeadLetterMetrics` and `DeadLetterTopicProvisioner`, with
+their unit tests.
+
+- oms-core, oms-streaming-service and oms-exchange-simulator pull it in like oms-contracts
+  (`includeBuild('../oms-kafka-errors')` in their own `settings.gradle`, so each still builds
+  standalone). Each keeps only its wiring: error handlers, dead-letter senders and bean configuration.
+- The library's `NoServiceCopiesTest` fails its `check`, naming the file, if a service module carries
+  one of the five classes again.
+- The library has no Spring Kafka, so `DeadLetters.DltHeaders` spells out Spring's `kafka_dlt-*`
+  header names; tests pin them to Spring's `KafkaHeaders.DLT_*`. A service without Spring Kafka
+  (oms-streaming-service) uses these constants.
 
 - **Retryable or not.** `ErrorClassifier` looks at the whole cause chain.
   - **Not retryable**, dead-lettered at once: `NullPointerException`, `ClassCastException`,

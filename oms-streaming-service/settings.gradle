@@ -1,3 +1,7 @@
 rootProject.name = 'oms-streaming-service'
 
 includeBuild('../oms-contracts')
+
+// The Kafka error policy (SPEC-0077), one copy for every service (SPEC-0107). Like oms-contracts,
+// included here so `cd oms-streaming-service && ./gradlew build` works on its own.
+includeBuild('../oms-kafka-errors')

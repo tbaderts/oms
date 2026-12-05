@@ -1,4 +1,4 @@
-package org.example.streaming.kafka.errors;
+package org.example.kafka.errors;
 
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;

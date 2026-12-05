@@ -3,3 +3,6 @@ rootProject.name = 'oms-core'
 // Keeps `cd oms-core && ./gradlew build` working on its own; the root composite picks this up
 // transitively rather than including oms-contracts a second time.
 includeBuild('../oms-contracts')
+
+// The Kafka error policy (SPEC-0077), one copy for every service (SPEC-0107); same pattern as above.
+includeBuild('../oms-kafka-errors')

@@ -2,8 +2,8 @@ package org.example.oms.config;
 
 import java.util.List;
 
-import org.example.oms.kafka.errors.DeadLetterTopicProvisioner;
-import org.example.oms.kafka.errors.DeadLetters;
+import org.example.kafka.errors.DeadLetterTopicProvisioner;
+import org.example.kafka.errors.DeadLetters;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;

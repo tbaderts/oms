@@ -2,11 +2,11 @@
 id: SPEC-0107
 title: Extract the Kafka error policy into a library
 type: refactor
-status: proposal
+status: done
 awaiting:
 autopilot: false
-modules: [oms-core, oms-streaming-service, oms-exchange-simulator]
-approvals: []
+modules: [oms-kafka-errors, oms-core, oms-streaming-service, oms-exchange-simulator]
+approvals: [proposal]
 owner: Toni Badertscher
 created: 2026-12-04
 blocked_from:
@@ -25,3 +25,15 @@ Extract the Kafka error policy classes into a shared library module consumed lik
 ## Log
 
 - 2026-12-04 created
+- 2026-12-05 06:03 — proposal gate passed; awaiting human approval
+- 2026-12-05 06:12 — proposal approved by Toni Badertscher
+- 2026-12-05 06:12 — proposal → design
+- 2026-12-05 06:20 — design → plan
+- 2026-12-05 06:20 — blocked: design ready for human review
+- 2026-12-05 06:28 — unblocked → plan
+- 2026-12-05 06:30 — plan → implement
+- 2026-12-05 06:55 — set modules = oms-kafka-errors, oms-core, oms-streaming-service, oms-exchange-simulator
+- 2026-12-05 07:15 — verify run: pass
+- 2026-12-05 07:27 — implement → verify
+- 2026-12-05 07:32 — verify run: pass
+- 2026-12-05 07:33 — verify → done

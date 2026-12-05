@@ -1,4 +1,4 @@
-package org.example.simulator.kafka.errors;
+package org.example.kafka.errors;
 
 import java.time.Duration;
 

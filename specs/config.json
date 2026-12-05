@@ -36,6 +36,16 @@
         "oms-price-service"
       ]
     },
+    "oms-kafka-errors": {
+      "verify": [
+        "./gradlew check"
+      ],
+      "impacts": [
+        "oms-core",
+        "oms-streaming-service",
+        "oms-exchange-simulator"
+      ]
+    },
     "oms-core": {
       "verify": [
         "./gradlew check"
