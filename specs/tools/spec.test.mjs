@@ -190,7 +190,7 @@ test('install copies the engine and starter files once (SPEC-0086 AC-3)', () => 
   // The same files the engine stamps from (engineFiles), not the whole folders: an uncommitted file
   // of this repository's own next to the engine (e.g. ci-workflow.test.mjs) is not engine drift.
   const dirty = git(OMS, 'status', '--porcelain', '--', 'specs/tools/spec.mjs', 'specs/tools/settings-hooks.json',
-    'specs/templates', '.claude/skills/spec-*', '.claude/agents/spec-reviewer.md').trim() !== '';
+    'specs/templates/*.md', '.claude/skills/spec-*/SKILL.md', '.claude/agents/spec-reviewer.md').trim() !== '';
   const stamp = fs.readFileSync(path.join(target, 'specs/tools/.spec-tooling'), 'utf8');
   assert.match(stamp, dirty ? /^installed from \S+ [0-9a-f]+-dirty on \d{4}-\d{2}-\d{2}/ : /^installed from \S+ [0-9a-f]+ on \d{4}-\d{2}-\d{2}/);
 });

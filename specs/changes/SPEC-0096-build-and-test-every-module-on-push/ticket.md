@@ -2,15 +2,15 @@
 id: SPEC-0096
 title: Build and test every module on push
 type: chore
-status: blocked
+status: done
 awaiting:
 autopilot: false
 modules: [spec-tooling, oms-knowledge-base, oms-price-service, oms-ui, mission-control]
 approvals: [proposal]
 owner: Toni Badertscher
 created: 2026-12-04
-blocked_from: implement
-blocked_reason: T-7, second round. Push run 47371159120 (c9e648b): 6 green, 5 red, all fixed in the working tree (T-8, design.md Alternatives & Decisions): gradlew mode re-staged (it was missing from c9e648b), oms-ui/frontend/package-lock.json now tracked (.gitignore line removed), oms-ui Gradle build with CI=false in build.yml, mission-control stubRegistry fixed for OrderNotice (broken on main since SPEC-0094). spec verify PASS for all 5 modules. Please commit (incl. the staged gradlew mode and the new package-lock.json), git push origin main, start one manual 'build' run in Actions, then unblock.
+blocked_from:
+blocked_reason:
 ---
 
 # SPEC-0096 — Build and test every module on push
@@ -47,3 +47,12 @@ Build and unit-test every module on push to main, with the integration tests nig
 - 2026-12-04 16:07 — set modules = spec-tooling, oms-knowledge-base, oms-price-service, oms-ui, mission-control
 - 2026-12-04 16:09 — verify run: pass
 - 2026-12-04 16:09 — blocked: T-7, second round. Push run 47371159120 (c9e648b): 6 green, 5 red, all fixed in the working tree (T-8, design.md Alternatives & Decisions): gradlew mode re-staged (it was missing from c9e648b), oms-ui/frontend/package-lock.json now tracked (.gitignore line removed), oms-ui Gradle build with CI=false in build.yml, mission-control stubRegistry fixed for OrderNotice (broken on main since SPEC-0094). spec verify PASS for all 5 modules. Please commit (incl. the staged gradlew mode and the new package-lock.json), git push origin main, start one manual 'build' run in Actions, then unblock.
+- 2026-12-04 16:17 — unblocked → implement
+- 2026-12-04 16:21 — blocked: T-7, round 3. Push run 47374322440 (a84ba9f): 9 of 11 jobs green incl. oms-ui, oms-ui (npm) and mission-control; integration skipped. Only oms-price-service (exit 126) and spec-tooling (AC-7 test) fail: gradlew is still 100644 on origin, because the commit tool used for c9e648b and a84ba9f drops the staged mode (core.filemode=false). It is staged as 100755 again. Please commit it from a terminal, without re-adding: git commit -m 'fix(oms-price-service): make gradlew executable (SPEC-0096)' -- oms-price-service/gradlew ; then git push origin main ; then Actions > build > Run workflow ; then unblock.
+- 2026-12-05 05:17 — unblocked → implement
+- 2026-12-05 05:20 — blocked: T-7: push run 47483037661 (67d653b) is green: AC-4 and AC-5 PASS (10/10 module jobs, integration skipped). AC-6 still needs one manual run: GitHub > Actions > build > Run workflow (branch main). Unblock once it has started; I'll wait for it to finish.
+- 2026-12-05 05:26 — unblocked → implement
+- 2026-12-05 05:38 — implement → verify
+- 2026-12-05 05:40 — verify run: fail
+- 2026-12-05 05:44 — verify run: pass
+- 2026-12-05 05:45 — verify → done

@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-04T16:09:10.305Z",
+  "ranAt": "2026-12-05T05:44:22.983Z",
   "result": "pass",
   "modules": [
     "spec-tooling",
@@ -8,18 +8,18 @@
     "oms-ui",
     "mission-control"
   ],
-  "fingerprint": "c76721a46bc64068",
+  "fingerprint": "e2cddee0eaa0f65d",
   "policy": {
     "errors": [],
     "warnings": [],
-    "scope": "changes since main (merge-base c9e648b0)"
+    "scope": "changes since main (merge-base 67d653b1)"
   },
   "commands": [
     {
       "module": "spec-tooling",
       "command": "node --test",
       "exitCode": 0,
-      "seconds": 27,
+      "seconds": 31,
       "log": "evidence/spec-tooling-1.log"
     },
     {
@@ -33,14 +33,14 @@
       "module": "oms-ui",
       "command": "npm test -- --watchAll=false --passWithNoTests",
       "exitCode": 0,
-      "seconds": 22,
+      "seconds": 27,
       "log": "evidence/oms-ui-1.log"
     },
     {
       "module": "oms-ui",
       "command": "..\\gradlew.bat -p .. check",
       "exitCode": 0,
-      "seconds": 36,
+      "seconds": 24,
       "log": "evidence/oms-ui-2.log"
     },
     {
@@ -54,7 +54,7 @@
       "module": "mission-control",
       "command": "npm test",
       "exitCode": 0,
-      "seconds": 13,
+      "seconds": 14,
       "log": "evidence/mission-control-2.log"
     }
   ]

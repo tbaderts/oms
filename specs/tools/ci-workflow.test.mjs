@@ -64,11 +64,14 @@ test('triggers on push to main, nightly, manually and on labelled pull requests 
 
 test('integration job runs only nightly, manually or with the run-integration label (SPEC-0096 AC-1)', () => {
   const { jobs } = workflow();
-  const cond = jobs.integration?.if ?? '';
-  for (const word of ["'schedule'", "'workflow_dispatch'", "'run-integration'"]) {
-    assert.ok(cond.includes(word), `integration.if names ${word}`);
-  }
-  assert.ok(!cond.includes("'push'"), 'integration.if does not name push');
+  // Exactly these three disjuncts, so a looser condition (`|| true`, an unlabelled pull_request) fails.
+  const cond = (jobs.integration?.if ?? '').replace(/\s+/g, ' ').trim();
+  assert.equal(
+    cond,
+    "github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || " +
+      "(github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'run-integration'))",
+    'integration.if is exactly: schedule, workflow_dispatch, or a pull request labelled run-integration',
+  );
   assert.ok(
     jobs.integration.steps.some((s) => s.name === INTEGRATION_STEP && /gradlew integrationTest\b/.test(s.run ?? '')),
     `integration job has the step "${INTEGRATION_STEP}"`,

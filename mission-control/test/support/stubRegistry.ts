@@ -31,7 +31,12 @@ export function inlinedSchema(recordName: string): string {
   }
   const target = schemas.find((s) => s.name === recordName);
   if (!target) throw new Error(`no schema ${recordName} in ${AVRO_DIR}`);
-  return JSON.stringify(avro.Type.forSchema(target, { registry }).schema());
+  try {
+    return JSON.stringify(avro.Type.forSchema(target, { registry }).schema());
+  } catch (e) {
+    const names = pending.map((s) => s.name).join(', ');
+    throw new Error(`${recordName}: ${(e as Error).message}${names ? ` (records not registered: ${names})` : ''}`);
+  }
 }
 
 /** A record of the named schema with every field not given set to a type-valid placeholder (null where nullable). */

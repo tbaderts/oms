@@ -1,0 +1,26 @@
+SPEC-0096 AC-3: real red runs of `build`, as read through the public GitHub API during T-7.
+The runs were deleted from GitHub afterwards (both ids now return HTTP 404), so this is the record.
+
+run 47374322440  event=push  head_sha=a84ba9fff974cfc3fd10ee396aebae5641d4b38c
+  GET /repos/tbaderts/oms/actions/runs/47374322440 (2026-12-04 16:20 UTC): status=completed, conclusion=failure
+  jobs (GET .../runs/47374322440/jobs), every job ran to completion despite the two failures:
+    oms-knowledge-base: completed/success
+    mission-control (npm): completed/success
+    oms-ui: completed/success
+    oms-price-service: completed/failure   (step "Build and test", exit 126: gradlew not executable)
+    oms-contracts: completed/success
+    spec-tooling: completed/failure        (step "Check": AC-7 test, gradlew mode 100644)
+    oms-core: completed/success
+    oms-exchange-simulator: completed/success
+    oms-streaming-service: completed/success
+    oms-ui (npm): completed/success
+    oms-core integration tests: completed/skipped
+
+run 47371159120  event=push  head_sha=c9e648b0c083fbc0558bca190f326cb1af647327
+  jobs (GET .../runs/47371159120/jobs, 2026-12-04 ~16:05 UTC):
+    oms-knowledge-base, oms-core, oms-contracts, oms-streaming-service, oms-exchange-simulator: success
+    spec-tooling: failure (Check), mission-control (npm): failure (Test),
+    oms-ui (npm): failure (setup-node: no lock file), oms-price-service: failure (Build and test, exit 126),
+    oms-ui: failure (Build and test: react-scripts lint with CI=true)
+    oms-core integration tests: skipped
+  Fixed by T-8 (design.md, Alternatives & Decisions).
