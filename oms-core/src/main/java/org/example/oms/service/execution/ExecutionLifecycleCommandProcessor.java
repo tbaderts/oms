@@ -12,6 +12,7 @@ import org.example.common.orchestration.TaskOrchestrator.PipelineResult;
 import org.example.common.orchestration.TaskPipeline;
 import org.example.oms.model.OrderTaskContext;
 import org.example.oms.service.PipelineResults;
+import org.example.oms.service.ProcessorResult;
 import org.example.oms.service.command.tasks.CheckExpectedVersionTask;
 import org.example.oms.service.execution.tasks.ApplyExecutionLifecycleTask;
 import org.example.oms.service.execution.tasks.ProjectTask;
@@ -26,8 +27,6 @@ import org.springframework.transaction.interceptor.TransactionAspectSupport;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import io.micrometer.observation.annotation.Observed;
-import lombok.Builder;
-import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -57,7 +56,7 @@ public class ExecutionLifecycleCommandProcessor {
 
     @Transactional
     @Observed(name = "oms.execution-lifecycle-processor.process")
-    public ExecutionLifecycleResult process(Command command, Instant receivedTime) {
+    public ProcessorResult process(Command command, Instant receivedTime) {
         ExecutionLifecycleAction action;
         String orderId;
         String execId;
@@ -110,53 +109,51 @@ public class ExecutionLifecycleCommandProcessor {
             context.put(TreeLock.ROOT, locked.root());
         }
 
-        PipelineResult result = orchestrator.execute(buildPipeline(), context);
+        PipelineResult result = orchestrator.execute(pipeline(), context);
         if (!result.isSuccess()) {
             markRollbackOnly();
             PipelineResults.rethrowConcurrencyFailure(result);
             String reason = PipelineResults.refusalReason(result, context, action + " failed");
             log.warn("{} of execution {} refused for order {}: {}", action, execId, orderId, reason);
-            return ExecutionLifecycleResult.builder()
+            return ProcessorResult.builder()
                     .success(false)
                     .duplicate(PipelineResults.isDuplicate(result, context))
                     .orderId(orderId)
-                    .execId(execId)
+                    .resultId(execId)
                     .action(action)
                     .errorMessage(reason)
                     .build();
         }
 
         String resultExecId = correction != null ? correction.execId() : execId;
-        return ExecutionLifecycleResult.builder()
+        return ProcessorResult.builder()
                 .success(true)
                 .orderId(orderId)
-                .execId(resultExecId)
+                .resultId(resultExecId)
                 .action(action)
                 .eventVersion(context.getOrDefault("eventVersion", null))
                 .build();
     }
 
-    private TaskPipeline<OrderTaskContext> buildPipeline() {
-        return TaskPipeline.<OrderTaskContext>builder("ExecutionLifecyclePipeline")
-                .addTask(deduplicateCommandTask)
-                .addTask(checkExpectedVersionTask)
-                .addTask(validateTask)
-                .addTask(applyTask)
-                .addTask(recordTask)
-                .addTask(projectTask)
-                .addTask(rippleToParentTask)
-                .sortByOrder(true)
-                .stopOnFailure(true)
-                .build();
+    /** The ExecutionLifecyclePipeline, in the order its tasks run. The only place that order is declared. */
+    public TaskPipeline<OrderTaskContext> pipeline() {
+        return TaskPipeline.of("ExecutionLifecyclePipeline",
+                deduplicateCommandTask,
+                checkExpectedVersionTask,
+                validateTask,
+                applyTask,
+                recordTask,
+                projectTask,
+                rippleToParentTask);
     }
 
-    private static ExecutionLifecycleResult refused(
+    private static ProcessorResult refused(
             String orderId, String execId, ExecutionLifecycleAction action, String reason) {
         log.warn("{} of execution {} refused for order {}: {}", action, execId, orderId, reason);
-        return ExecutionLifecycleResult.builder()
+        return ProcessorResult.builder()
                 .success(false)
                 .orderId(orderId)
-                .execId(execId)
+                .resultId(execId)
                 .action(action)
                 .errorMessage(reason)
                 .build();
@@ -167,19 +164,5 @@ public class ExecutionLifecycleCommandProcessor {
         if (TransactionSynchronizationManager.isActualTransactionActive()) {
             TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
         }
-    }
-
-    @Builder
-    @Getter
-    public static class ExecutionLifecycleResult {
-        private final boolean success;
-        /** Refused because the order already applied the command's commandId. */
-        private final boolean duplicate;
-        private final String orderId;
-        /** The execution taken off, or the correcting execution for a correction. */
-        private final String execId;
-        private final ExecutionLifecycleAction action;
-        private final Long eventVersion;
-        private final String errorMessage;
     }
 }

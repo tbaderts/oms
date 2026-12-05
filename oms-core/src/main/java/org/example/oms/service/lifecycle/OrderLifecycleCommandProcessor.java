@@ -13,15 +13,18 @@ import org.example.common.model.cmd.OrderRejectCmd;
 import org.example.common.orchestration.TaskOrchestrator;
 import org.example.common.orchestration.TaskOrchestrator.PipelineResult;
 import org.example.common.orchestration.TaskPipeline;
-import org.example.common.orchestration.TaskResult;
 import org.example.oms.model.OrderTaskContext;
 import org.example.oms.service.PipelineResults;
+import org.example.oms.service.ProcessorResult;
+import org.example.oms.service.command.tasks.CheckExpectedVersionTask;
 import org.example.oms.service.command.tasks.PublishOrderEventTask;
 import org.example.oms.service.lifecycle.tasks.ApplyLifecycleActionTask;
 import org.example.oms.service.lifecycle.tasks.DeduplicateCommandTask;
 import org.example.oms.service.lifecycle.tasks.LoadOrderTask;
 import org.example.oms.service.lifecycle.tasks.SaveOrderTask;
 import org.example.oms.service.lifecycle.tasks.ValidateLifecycleActionTask;
+import org.example.oms.service.tree.FanOutToChildrenTask;
+import org.example.oms.service.tree.RippleToParentTask;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,8 +32,6 @@ import org.springframework.transaction.interceptor.TransactionAspectSupport;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import io.micrometer.observation.annotation.Observed;
-import lombok.Builder;
-import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -57,13 +58,13 @@ public class OrderLifecycleCommandProcessor {
     private final TaskOrchestrator orchestrator;
     private final LoadOrderTask loadOrderTask;
     private final DeduplicateCommandTask deduplicateCommandTask;
-    private final org.example.oms.service.command.tasks.CheckExpectedVersionTask checkExpectedVersionTask;
+    private final CheckExpectedVersionTask checkExpectedVersionTask;
     private final ValidateLifecycleActionTask validateLifecycleActionTask;
     private final ApplyLifecycleActionTask applyLifecycleActionTask;
     private final SaveOrderTask saveOrderTask;
     private final PublishOrderEventTask publishOrderEventTask;
-    private final org.example.oms.service.tree.RippleToParentTask rippleToParentTask;
-    private final org.example.oms.service.tree.FanOutToChildrenTask fanOutToChildrenTask;
+    private final RippleToParentTask rippleToParentTask;
+    private final FanOutToChildrenTask fanOutToChildrenTask;
 
     /**
      * Applies a lifecycle command.
@@ -75,7 +76,7 @@ public class OrderLifecycleCommandProcessor {
      */
     @Transactional
     @Observed(name = "oms.order-lifecycle-processor.process")
-    public OrderLifecycleResult process(Command command, Instant receivedTime) {
+    public ProcessorResult process(Command command, Instant receivedTime) {
         LifecycleAction action;
         String orderId;
         String text;
@@ -147,13 +148,13 @@ public class OrderLifecycleCommandProcessor {
             context.put(ReplaceValues.KEY, replaceValues);
         }
 
-        PipelineResult result = orchestrator.execute(buildPipeline(), context);
+        PipelineResult result = orchestrator.execute(pipeline(), context);
 
         if (!result.isSuccess()) {
             markRollbackOnly();
             PipelineResults.rethrowConcurrencyFailure(result);
             log.warn("{} refused for orderId={}: {}", action, orderId, context.getErrorMessage());
-            return OrderLifecycleResult.builder()
+            return ProcessorResult.builder()
                     .success(false)
                     .duplicate(PipelineResults.isDuplicate(result, context))
                     .orderId(orderId)
@@ -169,28 +170,27 @@ public class OrderLifecycleCommandProcessor {
                 context.getOrder().getState(),
                 context.getOrder().getCancelState());
 
-        return OrderLifecycleResult.builder()
+        return ProcessorResult.builder()
                 .success(true)
                 .orderId(orderId)
+                .resultId(orderId)
                 .action(action)
                 .eventVersion(context.getOrDefault("eventVersion", null))
                 .build();
     }
 
-    private TaskPipeline<OrderTaskContext> buildPipeline() {
-        return TaskPipeline.<OrderTaskContext>builder("OrderLifecyclePipeline")
-                .addTask(loadOrderTask)
-                .addTask(deduplicateCommandTask)
-                .addTask(checkExpectedVersionTask)
-                .addTask(validateLifecycleActionTask)
-                .addTask(applyLifecycleActionTask)
-                .addTask(saveOrderTask)
-                .addTask(publishOrderEventTask)
-                .addTask(fanOutToChildrenTask)
-                .addTask(rippleToParentTask)
-                .sortByOrder(true)
-                .stopOnFailure(true)
-                .build();
+    /** The OrderLifecyclePipeline, in the order its tasks run. The only place that order is declared. */
+    public TaskPipeline<OrderTaskContext> pipeline() {
+        return TaskPipeline.of("OrderLifecyclePipeline",
+                loadOrderTask,
+                deduplicateCommandTask,
+                checkExpectedVersionTask,
+                validateLifecycleActionTask,
+                applyLifecycleActionTask,
+                saveOrderTask,
+                publishOrderEventTask,
+                fanOutToChildrenTask,
+                rippleToParentTask);
     }
 
     /** Rolls back whatever earlier tasks wrote; a refused command must leave no trace. */
@@ -203,18 +203,5 @@ public class OrderLifecycleCommandProcessor {
 
     private static String errorMessage(OrderTaskContext context, PipelineResult result) {
         return PipelineResults.refusalReason(result, context, "Lifecycle command failed");
-    }
-
-    @Builder
-    @Getter
-    public static class OrderLifecycleResult {
-        private final boolean success;
-        /** Refused because the order already applied the command's commandId (SPEC-0046). */
-        private final boolean duplicate;
-        /** The version of the event it appended, when applied. */
-        private final Long eventVersion;
-        private final String orderId;
-        private final LifecycleAction action;
-        private final String errorMessage;
     }
 }

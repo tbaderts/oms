@@ -33,9 +33,4 @@ public class AssignExpireTimeTask implements Task<OrderTaskContext> {
         context.setOrder(order.toBuilder().expireTime(expireTime).build());
         return TaskResult.success(getName(), "Expire time " + expireTime);
     }
-
-    @Override
-    public int getOrder() {
-        return 250; // after the id, before the state
-    }
 }

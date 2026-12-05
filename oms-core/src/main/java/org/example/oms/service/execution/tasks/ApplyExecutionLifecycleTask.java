@@ -97,9 +97,4 @@ public class ApplyExecutionLifecycleTask implements Task<OrderTaskContext> {
     private static BigDecimal orZero(BigDecimal value) {
         return value != null ? value : BigDecimal.ZERO;
     }
-
-    @Override
-    public int getOrder() {
-        return 200;
-    }
 }

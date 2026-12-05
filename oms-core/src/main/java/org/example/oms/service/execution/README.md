@@ -17,20 +17,31 @@ The pipeline follows the **Task Orchestration Framework** pattern with these com
 
 ## Pipeline Flow
 
+The sequence is declared once, in `ExecutionCommandProcessor#pipeline()`
+(`TaskPipeline.of("ExecutionProcessingPipeline", …)`), and runs in exactly that order. Tasks carry
+no order value. `CommandPipelineSequenceTest` pins it.
+
 ```mermaid
 graph LR
-    A[Execution Report] --> B[ValidateExecutionTask]
+    A[Execution Report] --> A1[DeduplicateCommandTask]
+    A1 --> A2[CheckExpectedVersionTask]
+    A2 --> B[ValidateExecutionTask]
     B --> C[CalculateOrderQuantitiesTask]
     C --> D[DetermineOrderStateTask]
     D --> E[PersistExecutionTask]
     E --> F[UpdateOrderTask]
     F --> G[PublishExecutionEventTask]
-    G --> H[Result]
+    G --> G1[ProjectTask]
+    G1 --> G2[RippleToParentTask]
+    G2 --> H[ProcessorResult]
 ```
+
+The numbered sections below describe the core fill tasks. `DeduplicateCommandTask`,
+`CheckExpectedVersionTask`, `ProjectTask` and `RippleToParentTask` are shared with other pipelines.
 
 ## Tasks
 
-### 1. ValidateExecutionTask (Order: 100)
+### 1. ValidateExecutionTask
 
 **Purpose**: Validates execution fields and business rules before processing.
 
@@ -44,7 +55,7 @@ graph LR
 
 ---
 
-### 2. CalculateOrderQuantitiesTask (Order: 200)
+### 2. CalculateOrderQuantitiesTask
 
 **Purpose**: Calculates updated order quantities based on the execution.
 
@@ -64,7 +75,7 @@ avgPx = (previous_cumQty × previous_avgPx + lastQty × lastPx) / cumQty
 
 ---
 
-### 3. DetermineOrderStateTask (Order: 300)
+### 3. DetermineOrderStateTask
 
 **Purpose**: Determines the new order state based on fill status.
 
@@ -77,7 +88,7 @@ avgPx = (previous_cumQty × previous_avgPx + lastQty × lastPx) / cumQty
 
 ---
 
-### 4. PersistExecutionTask (Order: 400)
+### 4. PersistExecutionTask
 
 **Purpose**: Persists the execution report to the database.
 
@@ -91,7 +102,7 @@ avgPx = (previous_cumQty × previous_avgPx + lastQty × lastPx) / cumQty
 
 ---
 
-### 5. UpdateOrderTask (Order: 500)
+### 5. UpdateOrderTask
 
 **Purpose**: Updates the order entity with calculated quantities and state.
 
@@ -112,7 +123,7 @@ avgPx = (previous_cumQty × previous_avgPx + lastQty × lastPx) / cumQty
 
 ---
 
-### 6. PublishExecutionEventTask (Order: 600)
+### 6. PublishExecutionEventTask
 
 **Purpose**: Publishes execution event for downstream consumers.
 
@@ -132,17 +143,17 @@ avgPx = (previous_cumQty × previous_avgPx + lastQty × lastPx) / cumQty
 
 `ExecutionLifecycleCommandProcessor` takes an execution off its order again: `ExecutionBustCmd` (the
 venue broke the trade), `ExecutionWhackCmd` (an operator cancelled it) and `ExecutionCorrectCmd` (a
-correcting execution replaces it). It locks the tree's root, then runs:
+correcting execution replaces it). It locks the tree's root, then runs the tasks `ExecutionLifecycleCommandProcessor#pipeline()` declares, in this order:
 
-| Order | Task | Does |
+| # | Task | Does |
 |---|---|---|
-| 75 | `DeduplicateCommandTask` | Refuses a command id the order already applied |
-| 80 | `CheckExpectedVersionTask` | The optional expected version |
-| 100 | `ValidateExecutionLifecycleTask` | The execution exists and is APPLIED; a correction's values, its `execId`, and no overfill of the order or its client |
-| 200 | `ApplyExecutionLifecycleTask` | `cumQty`, `leavesQty` (nothing open on a finished order), `avgPx` from the applied executions, FILLED ↔ LIVE; saves the order |
-| 500 | `RecordExecutionLifecycleTask` | `OrderEventAppender.recordExecutionLifecycle`: the `EXEC_*` event, the status, the correcting execution, the record on `oms_executions` |
-| 700 | `ProjectTask` | The projection row and the `OrderExecution` (ExecType H or G, `execRefId`) |
-| 1000 | `RippleToParentTask` | The client order: `CHILD_EXEC_BUST` / `CHILD_EXEC_CORRECT` |
+| 1 | `DeduplicateCommandTask` | Refuses a command id the order already applied |
+| 2 | `CheckExpectedVersionTask` | The optional expected version |
+| 3 | `ValidateExecutionLifecycleTask` | The execution exists and is APPLIED; a correction's values, its `execId`, and no overfill of the order or its client |
+| 4 | `ApplyExecutionLifecycleTask` | `cumQty`, `leavesQty` (nothing open on a finished order), `avgPx` from the applied executions, FILLED ↔ LIVE; saves the order |
+| 5 | `RecordExecutionLifecycleTask` | `OrderEventAppender.recordExecutionLifecycle`: the `EXEC_*` event, the status, the correcting execution, the record on `oms_executions` |
+| 6 | `ProjectTask` | The projection row and the `OrderExecution` (ExecType H or G, `execRefId`) |
+| 7 | `RippleToParentTask` | The client order: `CHILD_EXEC_BUST` / `CHILD_EXEC_CORRECT` |
 
 A refusal is a result, rolled back, with its reason. See
 `oms-knowledge-base/capabilities/execution-processing.md`.
@@ -153,9 +164,9 @@ A refusal is a result, rolled back, with its reason. See
 @Autowired
 private ExecutionCommandProcessor executionProcessor;
 
-public void handleExecutionReport(Execution execution) {
+public void handleExecutionReport(Execution execution, ExecutionCreateCmd command) {
     // Process the execution
-    ExecutionProcessingResult result = executionProcessor.process(execution);
+    ProcessorResult result = executionProcessor.process(execution, command);
     
     if (result.isSuccess()) {
         log.info("Execution processed successfully");
@@ -221,7 +232,7 @@ public class ExecutionPipelineIntegrationTest {
         Execution execution = createExecution(order.getOrderId());
         
         // When
-        ExecutionProcessingResult result = processor.process(execution);
+        ProcessorResult result = processor.process(execution, fillCommand);
         
         // Then
         assertTrue(result.isSuccess());
@@ -288,7 +299,7 @@ INFO  - Pipeline execution completed - Success: true, Duration: 45ms
 
 3. **Conditional Tasks**: Use `ConditionalTask` for optional logic (persistence, event publishing)
 
-4. **Task Ordering**: Use explicit `getOrder()` values (100, 200, 300...) to control execution sequence
+4. **Task Ordering**: The sequence is the list in `ExecutionCommandProcessor#pipeline()` and nothing else; tasks carry no order value. To insert a task, add it at its place in that list and in the pinned sequence in `CommandPipelineSequenceTest`
 
 5. **Error Messages**: Provide clear, actionable error messages for debugging
 

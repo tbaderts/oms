@@ -144,9 +144,4 @@ public class ValidateExecutionTask implements Task<OrderTaskContext> {
     private static String blankToNull(String value) {
         return value == null || value.isBlank() ? null : value;
     }
-
-    @Override
-    public int getOrder() {
-        return 100; // Execute early in the pipeline
-    }
 }

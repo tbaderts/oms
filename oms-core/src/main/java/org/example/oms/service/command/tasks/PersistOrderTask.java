@@ -90,9 +90,4 @@ public class PersistOrderTask implements ConditionalTask<OrderTaskContext> {
     public String getSkipReason(OrderTaskContext context) {
         return "Order validation failed, skipping persistence: " + context.getErrorMessage();
     }
-
-    @Override
-    public int getOrder() {
-        return 400; // Execute after state is set
-    }
 }

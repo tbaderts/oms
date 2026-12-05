@@ -8,10 +8,12 @@ import org.example.common.orchestration.TaskOrchestrator;
 import org.example.common.orchestration.TaskPipeline;
 import org.example.oms.model.OrderTaskContext;
 import org.example.oms.service.PipelineResults;
+import org.example.oms.service.ProcessorResult;
 import org.example.oms.service.command.tasks.CheckExpectedVersionTask;
 import org.example.oms.service.command.tasks.PersistOrderTask;
 import org.example.oms.service.command.tasks.PublishOrderEventTask;
 import org.example.oms.service.command.tasks.SetOrderStateTask;
+import org.example.oms.service.lifecycle.tasks.DeduplicateCommandTask;
 import org.example.oms.service.place.tasks.BuildMarketOrderTask;
 import org.example.oms.service.place.tasks.PlaceOrderTask;
 import org.example.oms.service.place.tasks.RecordPlacementTask;
@@ -21,8 +23,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.interceptor.TransactionAspectSupport;
 
 import io.micrometer.observation.annotation.Observed;
-import lombok.Builder;
-import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -50,7 +50,7 @@ public class OrderPlaceCommandProcessor {
 
     private final TaskOrchestrator orchestrator;
     private final PlaceOrderTask placeOrderTask;
-    private final org.example.oms.service.lifecycle.tasks.DeduplicateCommandTask deduplicateCommandTask;
+    private final DeduplicateCommandTask deduplicateCommandTask;
     private final CheckExpectedVersionTask checkExpectedVersionTask;
     private final ValidatePlacementTask validatePlacementTask;
     private final BuildMarketOrderTask buildMarketOrderTask;
@@ -61,67 +61,49 @@ public class OrderPlaceCommandProcessor {
 
     @Transactional
     @Observed(name = "oms.order-place-processor.process")
-    public OrderPlaceResult process(OrderPlaceCmd command, Instant receivedTime) {
+    public ProcessorResult process(OrderPlaceCmd command, Instant receivedTime) {
         log.info("Processing OrderPlaceCmd: {} of client order {}", command.getOrderQty(), command.getOrderId());
 
         OrderTaskContext context = new OrderTaskContext();
         context.setCommand(command);
         context.setReceivedTime(receivedTime);
-        PipelineResult result = orchestrator.execute(buildPipeline(), context);
+        PipelineResult result = orchestrator.execute(pipeline(), context);
 
         if (!result.isSuccess()) {
             TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
             PipelineResults.rethrowConcurrencyFailure(result);
             String reason = PipelineResults.refusalReason(result, context, "Placement failed");
             log.warn("OrderPlaceCmd refused for client order {}: {}", command.getOrderId(), reason);
-            return OrderPlaceResult.builder()
+            return ProcessorResult.builder()
                     .success(false)
                     .duplicate(PipelineResults.isDuplicate(result, context))
                     .notFound(context.<Boolean>get(PlaceOrderTask.NOT_FOUND).orElse(false))
-                    .clientOrderId(command.getOrderId())
+                    .orderId(command.getOrderId())
                     .errorMessage(reason)
                     .build();
         }
 
         String marketOrderId = context.getOrder().getOrderId();
         log.info("Placed market order {} for {} of client order {}", marketOrderId, command.getOrderQty(), command.getOrderId());
-        return OrderPlaceResult.builder()
+        return ProcessorResult.builder()
                 .success(true)
-                .clientOrderId(command.getOrderId())
-                .marketOrderId(marketOrderId)
+                .orderId(command.getOrderId())
+                .resultId(marketOrderId)
                 .eventVersion(context.<Long>get(RecordPlacementTask.CLIENT_EVENT_VERSION).orElse(null))
                 .build();
     }
 
-    private TaskPipeline<OrderTaskContext> buildPipeline() {
-        return TaskPipeline.<OrderTaskContext>builder("OrderPlacementPipeline")
-                .addTask(placeOrderTask)
-                .addTask(deduplicateCommandTask)
-                .addTask(checkExpectedVersionTask)
-                .addTask(validatePlacementTask)
-                .addTask(buildMarketOrderTask)
-                .addTask(setOrderStateTask)
-                .addTask(persistOrderTask)
-                .addTask(publishOrderEventTask)
-                .addTask(recordPlacementTask)
-                .sortByOrder(true)
-                .stopOnFailure(true)
-                .build();
-    }
-
-    @Builder
-    @Getter
-    public static class OrderPlaceResult {
-        private final boolean success;
-        /** Refused because the client order already recorded this commandId. */
-        private final boolean duplicate;
-        /** Refused because the client order does not exist. */
-        private final boolean notFound;
-        private final String clientOrderId;
-        /** The market order created, when applied. */
-        private final String marketOrderId;
-        /** The version of the client order's PLACE event, when applied. */
-        private final Long eventVersion;
-        private final String errorMessage;
+    /** The OrderPlacementPipeline, in the order its tasks run. The only place that order is declared. */
+    public TaskPipeline<OrderTaskContext> pipeline() {
+        return TaskPipeline.of("OrderPlacementPipeline",
+                placeOrderTask,
+                deduplicateCommandTask,
+                checkExpectedVersionTask,
+                validatePlacementTask,
+                buildMarketOrderTask,
+                setOrderStateTask,
+                persistOrderTask,
+                publishOrderEventTask,
+                recordPlacementTask);
     }
 }

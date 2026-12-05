@@ -69,9 +69,4 @@ public class ProjectTask implements Task<OrderTaskContext> {
                 getName(),
                 String.format("%d projection(s) applied for orderId=%s v%d", projections.size(), order.getOrderId(), version));
     }
-
-    @Override
-    public int getOrder() {
-        return 700; // After PublishExecutionEventTask, which assigns the event version
-    }
 }

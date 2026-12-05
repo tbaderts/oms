@@ -111,9 +111,4 @@ public class SetOrderStateTask implements Task<OrderTaskContext> {
 
         return TaskResult.success(getName(), "Order state set to " + target);
     }
-
-    @Override
-    public int getOrder() {
-        return 300;
-    }
 }

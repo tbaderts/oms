@@ -28,10 +28,10 @@ import org.example.common.model.cmd.OrderCancelRequestCmd;
 import org.example.common.model.msg.Execution;
 import org.example.common.model.msg.OrderExecution;
 import org.example.common.model.msg.OrderMessage;
+import org.example.oms.service.ProcessorResult;
 import org.example.oms.mapper.OrderMapper;
 import org.example.oms.model.OrderEvent;
 import org.example.oms.service.execution.ExecutionCommandProcessor;
-import org.example.oms.service.execution.ExecutionCommandProcessor.ExecutionProcessingResult;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -253,7 +253,7 @@ class PublishedEventSequenceIntegrationTest extends AbstractOrderTreeIntegration
     }
 
     /** A fill through the real pipeline, as the REST controller and the Kafka listener call it. */
-    private ExecutionProcessingResult fillThroughPipeline(String orderId, String execId, String qty) {
+    private ProcessorResult fillThroughPipeline(String orderId, String execId, String qty) {
         ExecutionCreateCmd command = new ExecutionCreateCmd()
                 .type("ExecutionCreateCmd")
                 .execution(new org.example.common.model.cmd.Execution().symbol("AAPL")

@@ -5,6 +5,9 @@ package org.example.common.orchestration;
  * can be composed into pipelines for complex business logic. Each task receives a {@link
  * TaskContext} containing shared state and produces a {@link TaskResult}.
  *
+ * <p>A task does not decide where it runs: its position comes only from the pipeline declaration
+ * that lists it ({@link TaskPipeline#of}).
+ *
  * @param <T> the type of the TaskContext used by this task
  */
 public interface Task<T extends TaskContext> {
@@ -25,15 +28,5 @@ public interface Task<T extends TaskContext> {
      */
     default String getName() {
         return this.getClass().getSimpleName();
-    }
-
-    /**
-     * Determines the order/priority of this task when multiple tasks are registered. Lower values
-     * execute first.
-     *
-     * @return the execution order priority (default: 0)
-     */
-    default int getOrder() {
-        return 0;
     }
 }

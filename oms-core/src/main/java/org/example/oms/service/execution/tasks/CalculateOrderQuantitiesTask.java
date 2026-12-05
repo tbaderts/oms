@@ -98,9 +98,4 @@ public class CalculateOrderQuantitiesTask implements Task<OrderTaskContext> {
 
         return TaskResult.success(getName(), "Order quantities calculated successfully");
     }
-
-    @Override
-    public int getOrder() {
-        return 200;
-    }
 }

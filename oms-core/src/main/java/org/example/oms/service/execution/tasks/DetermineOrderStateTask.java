@@ -82,9 +82,4 @@ public class DetermineOrderStateTask implements Task<OrderTaskContext> {
                         "Order state determined: %s -> %s (leavesQty=%s)",
                         currentState, newState, calculatedLeavesQty));
     }
-
-    @Override
-    public int getOrder() {
-        return 300;
-    }
 }

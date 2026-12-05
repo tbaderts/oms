@@ -273,9 +273,4 @@ public class ValidateLifecycleActionTask implements Task<OrderTaskContext> {
     private static boolean isPositive(BigDecimal value) {
         return value != null && value.signum() > 0;
     }
-
-    @Override
-    public int getOrder() {
-        return 100;
-    }
 }

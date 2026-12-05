@@ -122,9 +122,4 @@ public class ValidateExecutionLifecycleTask implements Task<OrderTaskContext> {
     private static BigDecimal orZero(BigDecimal value) {
         return value != null ? value : BigDecimal.ZERO;
     }
-
-    @Override
-    public int getOrder() {
-        return 100;
-    }
 }

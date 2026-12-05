@@ -43,11 +43,6 @@ class CheckExpectedVersionTaskTest {
         assertEquals("Expected version 3 but the order is new (version 0)", refused.getMessage());
     }
 
-    @Test
-    void runsAfterDeduplication() {
-        assertEquals(80, task.getOrder(), "after DeduplicateCommandTask (75), before validation (100)");
-    }
-
     private TaskResult run(org.example.common.model.cmd.Command command, Order order) {
         OrderTaskContext context = new OrderTaskContext(order);
         context.setCommand(command);

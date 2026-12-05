@@ -10,7 +10,10 @@ import org.example.common.orchestration.TaskPipeline;
 import org.example.oms.mapper.OrderMapper;
 import org.example.oms.model.OrderTaskContext;
 import org.example.oms.service.PipelineResults;
+import org.example.oms.service.ProcessorResult;
+import org.example.oms.service.command.tasks.AssignExpireTimeTask;
 import org.example.oms.service.command.tasks.AssignOrderIdTask;
+import org.example.oms.service.command.tasks.CheckExpectedVersionTask;
 import org.example.oms.service.command.tasks.PersistOrderTask;
 import org.example.oms.service.command.tasks.PublishOrderEventTask;
 import org.example.oms.service.command.tasks.SetOrderStateTask;
@@ -27,8 +30,9 @@ import lombok.extern.slf4j.Slf4j;
  * Command processor for handling OrderCreateCmd. Assembles and executes a task pipeline to process
  * new order creation requests.
  *
- * <p>The order creation pipeline consists of 6 ordered tasks:
+ * <p>The order creation pipeline runs these tasks, in the order {@link #pipeline()} declares:
  * <ol>
+ *   <li>CheckExpectedVersionTask - Refuses the command if its expected version does not match</li>
  *   <li>ValidateOrderTask - Validates order fields and business rules</li>
  *   <li>AssignOrderIdTask - Assigns unique orderId</li>
  *   <li>AssignExpireTimeTask - Sets expireTime from the time in force (SPEC-0089)</li>
@@ -50,9 +54,9 @@ public class OrderCreateCommandProcessor {
     private final OrderMapper orderMapper;
     private final ValidateOrderTask validateOrderTask;
     private final AssignOrderIdTask assignOrderIdTask;
-    private final org.example.oms.service.command.tasks.AssignExpireTimeTask assignExpireTimeTask;
+    private final AssignExpireTimeTask assignExpireTimeTask;
     private final SetOrderStateTask setOrderStateTask;
-    private final org.example.oms.service.command.tasks.CheckExpectedVersionTask checkExpectedVersionTask;
+    private final CheckExpectedVersionTask checkExpectedVersionTask;
     private final PersistOrderTask persistOrderTask;
     private final PublishOrderEventTask publishOrderEventTask;
 
@@ -67,13 +71,12 @@ public class OrderCreateCommandProcessor {
      */
     @Transactional
     @Observed(name = "oms.order-create-processor.process")
-    public OrderCreateResult process(OrderCreateCmd command, Instant receivedTime) {
+    public ProcessorResult process(OrderCreateCmd command, Instant receivedTime) {
         log.info("Processing OrderCreateCmd: {}", command.getOrder().getClOrdId());
 
         OrderTaskContext context = createContext(command);
         context.setReceivedTime(receivedTime);
-        TaskPipeline<OrderTaskContext> pipeline = buildPipeline();
-        PipelineResult result = orchestrator.execute(pipeline, context);
+        PipelineResult result = orchestrator.execute(pipeline(), context);
 
         logPipelineResult(result);
 
@@ -100,18 +103,16 @@ public class OrderCreateCommandProcessor {
         return context;
     }
 
-    private TaskPipeline<OrderTaskContext> buildPipeline() {
-        return TaskPipeline.<OrderTaskContext>builder("OrderCreationPipeline")
-                .addTask(checkExpectedVersionTask)
-                .addTask(validateOrderTask)
-                .addTask(assignOrderIdTask)
-                .addTask(assignExpireTimeTask)
-                .addTask(setOrderStateTask)
-                .addTask(persistOrderTask)
-                .addTask(publishOrderEventTask)
-                .sortByOrder(true)
-                .stopOnFailure(true)
-                .build();
+    /** The OrderCreationPipeline, in the order its tasks run. The only place that order is declared. */
+    public TaskPipeline<OrderTaskContext> pipeline() {
+        return TaskPipeline.of("OrderCreationPipeline",
+                checkExpectedVersionTask,
+                validateOrderTask,
+                assignOrderIdTask,
+                assignExpireTimeTask,
+                setOrderStateTask,
+                persistOrderTask,
+                publishOrderEventTask);
     }
 
     private void logPipelineResult(PipelineResult result) {
@@ -135,38 +136,23 @@ public class OrderCreateCommandProcessor {
                                         taskResult.getMessage()));
     }
 
-    private OrderCreateResult createResult(
+    private ProcessorResult createResult(
             PipelineResult pipelineResult, OrderTaskContext context) {
-        return OrderCreateResult.builder()
-                .success(pipelineResult.isSuccess())
-                .duplicate(!pipelineResult.isSuccess() && PipelineResults.isDuplicate(pipelineResult, context))
+        if (!pipelineResult.isSuccess()) {
+            // A refused create never got an order: the id assigned in the pipeline was rolled back.
+            return ProcessorResult.builder()
+                    .success(false)
+                    .duplicate(PipelineResults.isDuplicate(pipelineResult, context))
+                    .errorMessage(PipelineResults.refusalReason(pipelineResult, context, null))
+                    .build();
+        }
+        String orderId = context.getOrder().getOrderId();
+        return ProcessorResult.builder()
+                .success(true)
+                .orderId(orderId)
+                .resultId(orderId)
                 .eventVersion(context.getOrDefault("eventVersion", null))
                 .order(context.getOrder())
-                .orderId(context.getOrder() != null ? context.getOrder().getOrderId() : null)
-                .errorMessage(pipelineResult.isSuccess() ? null : PipelineResults.refusalReason(pipelineResult, context, null))
-                .executionTimeMs(pipelineResult.getExecutionTime().toMillis())
-                .tasksExecuted(pipelineResult.getTaskResults().size())
-                .tasksSucceeded((int) pipelineResult.getSuccessCount())
-                .tasksFailed((int) pipelineResult.getFailedCount())
-                .tasksSkipped((int) pipelineResult.getSkippedCount())
                 .build();
-    }
-
-    @lombok.Builder
-    @lombok.Getter
-    public static class OrderCreateResult {
-        private final boolean success;
-        /** Refused because the commandId was already applied (SPEC-0046). */
-        private final boolean duplicate;
-        /** The version of the NEW_ORDER event, when applied. */
-        private final Long eventVersion;
-        private final Order order;
-        private final String orderId;
-        private final String errorMessage;
-        private final long executionTimeMs;
-        private final int tasksExecuted;
-        private final int tasksSucceeded;
-        private final int tasksFailed;
-        private final int tasksSkipped;
     }
 }

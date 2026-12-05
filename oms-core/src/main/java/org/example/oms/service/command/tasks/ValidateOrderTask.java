@@ -147,9 +147,4 @@ public class ValidateOrderTask implements Task<OrderTaskContext> {
 
         return TaskResult.success(getName(), "Order validation passed");
     }
-
-    @Override
-    public int getOrder() {
-        return 100; // Execute early in the pipeline
-    }
 }

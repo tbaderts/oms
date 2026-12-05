@@ -27,7 +27,6 @@ import java.util.stream.Stream;
 import org.apache.avro.specific.SpecificRecord;
 
 import org.apache.kafka.clients.consumer.ConsumerRecord;
-import org.example.common.model.Order;
 import org.example.common.model.cmd.Command;
 import org.example.common.model.cmd.ExecutionCreateCmd;
 import org.example.common.model.cmd.OrderAcceptCmd;
@@ -38,6 +37,7 @@ import org.example.common.model.cmd.OrderCreateCmd;
 import org.example.common.model.cmd.OrderRejectCmd;
 import org.example.common.model.msg.CommandHeader;
 import org.example.common.model.msg.QuoteCreateCmd;
+import org.example.oms.service.ProcessorResult;
 import org.example.oms.mapper.CommandHeaderMapper;
 import org.example.oms.mapper.OrderMapper;
 import org.example.oms.model.CommandSource;
@@ -49,11 +49,8 @@ import org.example.oms.service.place.OrderPlaceCommandProcessor;
 import org.example.oms.service.commandlog.CommandLogWriter;
 import org.example.oms.service.lifecycle.LifecycleAction;
 import org.example.oms.service.command.OrderCreateCommandProcessor;
-import org.example.oms.service.command.OrderCreateCommandProcessor.OrderCreateResult;
 import org.example.oms.service.execution.ExecutionCommandProcessor;
-import org.example.oms.service.execution.ExecutionCommandProcessor.ExecutionProcessingResult;
 import org.example.oms.service.lifecycle.OrderLifecycleCommandProcessor;
-import org.example.oms.service.lifecycle.OrderLifecycleCommandProcessor.OrderLifecycleResult;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -137,7 +134,7 @@ class CommandListenerTest {
         org.example.common.model.cmd.Order mappedOrder = new org.example.common.model.cmd.Order().clOrdId("C1");
         when(orderMapper.toCmdOrder(avroOrder)).thenReturn(mappedOrder);
         when(orderCreateCommandProcessor.process(any(), any()))
-                .thenReturn(OrderCreateResult.builder().success(true).orderId("ORD-1").executionTimeMs(5).build());
+                .thenReturn(ProcessorResult.builder().success(true).orderId("ORD-1").resultId("ORD-1").build());
 
         commandListener.handle(new org.example.common.model.msg.OrderCreateCmd(header("c-create"), avroOrder), Instant.now());
 
@@ -155,7 +152,7 @@ class CommandListenerTest {
         when(orderMapper.toCmdOrder(any(org.example.common.model.msg.Order.class)))
                 .thenReturn(new org.example.common.model.cmd.Order().sessionId(null).clOrdId("C1"));
         when(orderCreateCommandProcessor.process(any(), any()))
-                .thenReturn(OrderCreateResult.builder().success(false).errorMessage("SessionId is required").build());
+                .thenReturn(ProcessorResult.builder().success(false).errorMessage("SessionId is required").build());
 
         assertDoesNotThrow(() -> commandListener.handle(
                 new org.example.common.model.msg.OrderCreateCmd(header("c-1"), new org.example.common.model.msg.Order()), Instant.now()));
@@ -164,7 +161,7 @@ class CommandListenerTest {
     @Test
     void orderAccept_isDelegatedWithItsHeader() {
         when(orderLifecycleCommandProcessor.process(any(), any()))
-                .thenReturn(OrderLifecycleResult.builder().success(true).orderId("ORD-2").action(LifecycleAction.ACCEPT).build());
+                .thenReturn(ProcessorResult.builder().success(true).orderId("ORD-2").resultId("ORD-2").action(LifecycleAction.ACCEPT).build());
 
         commandListener.handle(new org.example.common.model.msg.OrderAcceptCmd(header("c-ack"), "ORD-2"), Instant.now());
 
@@ -189,18 +186,11 @@ class CommandListenerTest {
         org.example.common.model.cmd.Execution mappedExecution =
                 new org.example.common.model.cmd.Execution().execId("EX-1").orderId("ORD-1");
         org.example.common.model.Execution execution = mock(org.example.common.model.Execution.class);
-        ExecutionProcessingResult result = mock(ExecutionProcessingResult.class);
-        org.example.common.model.Execution resultExecution = mock(org.example.common.model.Execution.class);
-        Order resultOrder = mock(Order.class);
+        ProcessorResult result = ProcessorResult.builder().success(true).orderId("ORD-1").resultId("EX-1").build();
 
         when(orderMapper.toCmdExecution(avroExecution)).thenReturn(mappedExecution);
         when(orderMapper.toExecution(mappedExecution)).thenReturn(execution);
         when(executionCommandProcessor.process(eq(execution), any())).thenReturn(result);
-        when(result.isSuccess()).thenReturn(true);
-        when(result.getExecution()).thenReturn(resultExecution);
-        when(resultExecution.getExecId()).thenReturn("EX-1");
-        when(result.getOrder()).thenReturn(resultOrder);
-        when(resultOrder.getOrderId()).thenReturn("ORD-1");
 
         commandListener.handle(new org.example.common.model.msg.ExecutionCreateCmd(header("c-fill"), avroExecution), Instant.now());
 
@@ -214,7 +204,7 @@ class CommandListenerTest {
     @Test
     void eachLifecycleCommand_isDelegatedWithItsFieldsAndHeaderCommandId() {
         when(orderLifecycleCommandProcessor.process(any(), any()))
-                .thenReturn(OrderLifecycleResult.builder().success(true).orderId("ORD-5").build());
+                .thenReturn(ProcessorResult.builder().success(true).orderId("ORD-5").resultId("ORD-5").build());
 
         commandListener.handle(new org.example.common.model.msg.OrderRejectCmd(header("C-REJ"), "ORD-5", "Unknown symbol"), Instant.now());
         commandListener.handle(new org.example.common.model.msg.OrderCancelCmd(header("C-CXL"), "ORD-5", null), Instant.now());
@@ -243,7 +233,7 @@ class CommandListenerTest {
     @Test
     void replaceRequestAndReplace_areDelegatedWithTheirFieldsAndHeader() {
         when(orderLifecycleCommandProcessor.process(any(), any()))
-                .thenReturn(OrderLifecycleResult.builder().success(true).orderId("ORD-9").build());
+                .thenReturn(ProcessorResult.builder().success(true).orderId("ORD-9").resultId("ORD-9").build());
 
         commandListener.handle(new org.example.common.model.msg.OrderReplaceRequestCmd(
                 header("C-REPLREQ"), "ORD-9", new java.math.BigDecimal("80"), new java.math.BigDecimal("172")), Instant.now());
@@ -270,8 +260,8 @@ class CommandListenerTest {
     void executionLifecycleCommands_areMappedWithTheirFieldsAndHeader() {
         var processor = executionLifecycleCommandProcessor;
         when(processor.process(any(), any())).thenReturn(
-                org.example.oms.service.execution.ExecutionLifecycleCommandProcessor.ExecutionLifecycleResult.builder()
-                        .success(true).orderId("ORD-7").execId("E1").build());
+                ProcessorResult.builder()
+                        .success(true).orderId("ORD-7").resultId("E1").build());
         commandListener.handle(new org.example.common.model.msg.ExecutionBustCmd(header("C-BUST"), "E1", "ORD-7"), Instant.now());
         commandListener.handle(new org.example.common.model.msg.ExecutionWhackCmd(header("C-WHACK"), "E2", "ORD-7"), Instant.now());
         commandListener.handle(new org.example.common.model.msg.ExecutionCorrectCmd(header("C-CORR"), "ORD-7", "E3", "E3-C",
@@ -291,7 +281,7 @@ class CommandListenerTest {
     @Test
     void expireAndClose_areDelegatedWithTheirFieldsAndHeader() {
         when(orderLifecycleCommandProcessor.process(any(), any()))
-                .thenReturn(OrderLifecycleResult.builder().success(true).orderId("ORD-8").build());
+                .thenReturn(ProcessorResult.builder().success(true).orderId("ORD-8").resultId("ORD-8").build());
 
         commandListener.handle(new org.example.common.model.msg.OrderExpireCmd(header("C-EXP"), "ORD-8", "Time in force expired"), Instant.now());
         commandListener.handle(new org.example.common.model.msg.OrderCloseCmd(header("C-CLOSE"), "ORD-8", "End of day"), Instant.now());
@@ -313,7 +303,7 @@ class CommandListenerTest {
     @Test
     void refusedLifecycleCommand_isAcknowledged() {
         when(orderLifecycleCommandProcessor.process(any(), any()))
-                .thenReturn(OrderLifecycleResult.builder().success(false).orderId("ORD-6")
+                .thenReturn(ProcessorResult.builder().success(false).orderId("ORD-6")
                         .errorMessage("CANCEL not allowed for order ORD-6 in state CXL/CXL").build());
 
         // A duplicate delivery is refused by the processor; returning normally lets the container
@@ -342,7 +332,7 @@ class CommandListenerTest {
         when(commandDecoder.decode("commands", bytes))
                 .thenReturn(new org.example.common.model.msg.OrderAcceptCmd(header("c-ack"), "ORD-2"));
         when(orderLifecycleCommandProcessor.process(any(), any()))
-                .thenReturn(OrderLifecycleResult.builder().success(true).orderId("ORD-2").action(LifecycleAction.ACCEPT).build());
+                .thenReturn(ProcessorResult.builder().success(true).orderId("ORD-2").resultId("ORD-2").action(LifecycleAction.ACCEPT).build());
 
         commandListener.consume(new ConsumerRecord<>("commands", 0, 0L, "ORD-2", bytes));
 
@@ -353,7 +343,7 @@ class CommandListenerTest {
     @Test
     void duplicateIsAcknowledgedAndCountedRefused() {
         when(orderLifecycleCommandProcessor.process(any(), any()))
-                .thenReturn(OrderLifecycleResult.builder().success(false).duplicate(true).orderId("ORD-9")
+                .thenReturn(ProcessorResult.builder().success(false).duplicate(true).orderId("ORD-9")
                         .errorMessage("Duplicate command C-9 for order ORD-9").build());
 
         assertDoesNotThrow(() -> commandListener.handle(
@@ -367,8 +357,8 @@ class CommandListenerTest {
     @Test
     void countsAppliedRefusedFailed() {
         when(orderLifecycleCommandProcessor.process(any(), any()))
-                .thenReturn(OrderLifecycleResult.builder().success(true).orderId("ORD-7").build())
-                .thenReturn(OrderLifecycleResult.builder().success(false).orderId("ORD-7")
+                .thenReturn(ProcessorResult.builder().success(true).orderId("ORD-7").resultId("ORD-7").build())
+                .thenReturn(ProcessorResult.builder().success(false).orderId("ORD-7")
                         .errorMessage("Duplicate command C-1").build())
                 .thenThrow(new IllegalStateException("database down"));
         when(commandDecoder.decode(eq("commands"), any())).thenThrow(new UndecodableCommandException("not Avro", null));
@@ -401,7 +391,7 @@ class CommandListenerTest {
                 // What a processor logs inside the command's processing carries the ids too.
                 assertEquals("c-mdc", MDC.get("commandId"));
                 assertEquals("ROOT-1", MDC.get("correlationId"));
-                return OrderLifecycleResult.builder().success(true).orderId("ORD-2").action(LifecycleAction.ACCEPT).build();
+                return ProcessorResult.builder().success(true).orderId("ORD-2").resultId("ORD-2").action(LifecycleAction.ACCEPT).build();
             });
 
             commandListener.handle(new org.example.common.model.msg.OrderAcceptCmd(header("c-mdc"), "ORD-2"), Instant.now());

@@ -6,7 +6,7 @@ description: "Workflows for processing execution reports from venues and brokers
 tags: [executions, execution-report, fix]
 status: draft
 version: "1.0"
-updated: "2026-11-30T12:00:00Z"
+updated: "2026-12-05T10:00:00Z"
 ---
 # Execution Reporting Specification
 
@@ -176,14 +176,14 @@ flowchart TD
 
 **Pipeline Configuration:**
 - **Stop on Failure**: `true` (any task failure aborts pipeline)
-- **Task Ordering**: Sorted by `getOrder()` value (100, 200, 300, 400, 500, 600)
+- **Task Ordering**: The list declared in `ExecutionCommandProcessor#pipeline()` (`TaskPipeline.of("ExecutionProcessingPipeline", …)`) is the order the tasks run, and the only source of it (SPEC-0108): DeduplicateCommandTask, CheckExpectedVersionTask, ValidateExecutionTask, CalculateOrderQuantitiesTask, DetermineOrderStateTask, PersistExecutionTask, UpdateOrderTask, PublishExecutionEventTask, ProjectTask, RippleToParentTask. Tasks carry no order value; `CommandPipelineSequenceTest` pins the sequence
 - **Transaction Boundary**: Entire pipeline wrapped in `@Transactional`
 
 ---
 
 ### 3.2 Task 1: ValidateExecutionTask
 
-**Order:** 100 (executes first)
+**Position:** 3, after deduplication and the expected-version check
 **Purpose:** Validate execution report fields and business rules
 
 **Validation Rules:**
@@ -233,7 +233,7 @@ public class ValidateExecutionTask implements Task<OrderTaskContext> {
 
 ### 3.3 Task 2: CalculateOrderQuantitiesTask
 
-**Order:** 200
+**Position:** 4
 **Purpose:** Calculate new cumQty and leavesQty based on execution
 
 **Calculation Logic:**
@@ -286,7 +286,7 @@ Constraint: newCumQty ≤ orderQty (prevent over-execution)
 
 ### 3.4 Task 3: DetermineOrderStateTask
 
-**Order:** 300
+**Position:** 5
 **Purpose:** Determine target order state based on execution and quantities
 
 **State Transition Logic:**
@@ -329,7 +329,7 @@ public class DetermineOrderStateTask implements Task<OrderTaskContext> {
 
 ### 3.5 Task 4: PersistExecutionTask
 
-**Order:** 400
+**Position:** 6
 **Purpose:** Save execution record to database
 
 ```java
@@ -364,7 +364,7 @@ public class PersistExecutionTask implements Task<OrderTaskContext> {
 
 ### 3.6 Task 5: UpdateOrderTask
 
-**Order:** 500
+**Position:** 7
 **Purpose:** Update order entity with calculated quantities and state
 
 ```java
@@ -411,7 +411,7 @@ public class UpdateOrderTask implements Task<OrderTaskContext> {
 
 ### 3.7 Task 6: PublishExecutionEventTask
 
-**Order:** 600 (executes last)
+**Position:** 8, followed by ProjectTask and RippleToParentTask
 **Purpose:** Publish execution event to Kafka for downstream consumers
 
 ```java
@@ -1179,7 +1179,7 @@ void testPipelineFailureRollback() {
 
     // When: Process execution (will fail validation)
     // A fill is always applied with the command that reported it (SPEC-0046).
-    ExecutionProcessingResult result = executionProcessor.process(execution, TestCommands.fillOf(execution));
+    ProcessorResult result = executionProcessor.process(execution, TestCommands.fillOf(execution));
 
     // Then: Pipeline failed, transaction rolled back
     assertThat(result.isSuccess()).isFalse();

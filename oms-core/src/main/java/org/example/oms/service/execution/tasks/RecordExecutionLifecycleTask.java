@@ -65,9 +65,4 @@ public class RecordExecutionLifecycleTask implements Task<OrderTaskContext> {
                 .securityIdSource(target.getSecurityIdSource())
                 .build();
     }
-
-    @Override
-    public int getOrder() {
-        return 500;
-    }
 }

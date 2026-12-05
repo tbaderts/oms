@@ -5,7 +5,7 @@ title: "Task Orchestration Framework Specification"
 description: "Spring-based framework for composing business logic from ordered, reusable task components."
 tags: [task-orchestration, framework, spring]
 status: draft
-updated: "2026-11-29T10:00:00Z"
+updated: "2026-12-05T10:00:00Z"
 ---
 # Task Orchestration Framework Specification
 
@@ -82,15 +82,15 @@ The `Task<T>` interface defines the contract for all tasks in the framework.
 public interface Task<T extends TaskContext> {
     TaskResult execute(T context) throws TaskExecutionException;
     default String getName() { ... }
-    default int getOrder() { ... }
 }
 ```
 
 **Key Features:**
 - Generic type parameter for type-safe context handling
 - `execute()` method performs the task logic
-- `getName()` provides task identification for logging
-- `getOrder()` determines execution priority (lower values execute first)
+- `getName()` provides task identification for logging, metrics and spans
+- A task has no order value: where it runs is decided only by the pipeline declaration that lists
+  it (SPEC-0108, see [Task order](#task-order-the-declaration-is-the-order))
 
 ### 2. ConditionalTask Interface
 
@@ -177,22 +177,62 @@ Defines a sequence of tasks to execute.
 public class TaskPipeline<T extends TaskContext> {
     private final String name;
     private final List<Task<T>> tasks;
-    private boolean stopOnFailure;
-    private boolean sortByOrder;
+    private boolean stopOnFailure;   // default true
+
+    public static <T extends TaskContext> TaskPipeline<T> of(String name, Task<T>... tasks) { ... }
+    public TaskPipeline<T> validate() { ... }
 }
 ```
 
-**Builder Pattern:**
+**Declaring a pipeline** (the form the command processors use):
 ```java
-TaskPipeline<OrderTaskContext> pipeline = 
-    TaskPipeline.<OrderTaskContext>builder("MyPipeline")
-        .addTask(task1)
-        .addTask(task2)
-        .addTasks(List.of(task3, task4))
-        .stopOnFailure(true)
-        .sortByOrder(true)
-        .build();
+TaskPipeline<OrderTaskContext> pipeline = TaskPipeline.of("MyPipeline",
+        task1,
+        task2,
+        task3);   // runs task1, task2, task3, in that order; stops on the first failure
 ```
+
+The fluent forms `builder(name)…build()` and `create(name).addTask(…)` remain for tests and
+special cases. Both keep the tasks in the order they were added; nothing sorts them.
+
+#### Task order: the declaration is the order
+
+Since SPEC-0108 the order in which a pipeline lists its tasks is the order they run, and it is the
+only source of order. Tasks carry no order value, and a pipeline never sorts its tasks.
+
+A declaration is checked by `TaskPipeline#validate()`, which `build()`, `of(…)` and
+`TaskOrchestrator#execute` all call. It throws `IllegalArgumentException`, naming the pipeline, when:
+
+| Malformed declaration | Message |
+|---|---|
+| no task | `Pipeline 'OrderLifecyclePipeline' declares no tasks` |
+| a `null` task | `Pipeline 'OrderLifecyclePipeline': task at position 3 is null` (1-based) |
+| the same task instance twice | `Pipeline 'OrderLifecyclePipeline' declares SaveOrderTask twice (positions 6 and 8)` |
+
+The orchestrator validates before it logs or observes anything, so a malformed pipeline runs no task
+and records no metric or span.
+
+**The five command pipelines.** Each command processor declares its sequence in a public
+`pipeline()` method, the only place that order is stated:
+
+| Pipeline | Declared in | Sequence |
+|---|---|---|
+| `OrderCreationPipeline` | `OrderCreateCommandProcessor#pipeline()` | CheckExpectedVersionTask, ValidateOrderTask, AssignOrderIdTask, AssignExpireTimeTask, SetOrderStateTask, PersistOrderTask, PublishOrderEventTask |
+| `OrderPlacementPipeline` | `OrderPlaceCommandProcessor#pipeline()` | PlaceOrderTask, DeduplicateCommandTask, CheckExpectedVersionTask, ValidatePlacementTask, BuildMarketOrderTask, SetOrderStateTask, PersistOrderTask, PublishOrderEventTask, RecordPlacementTask |
+| `OrderLifecyclePipeline` | `OrderLifecycleCommandProcessor#pipeline()` | LoadOrderTask, DeduplicateCommandTask, CheckExpectedVersionTask, ValidateLifecycleActionTask, ApplyLifecycleActionTask, SaveOrderTask, PublishOrderEventTask, FanOutToChildrenTask, RippleToParentTask |
+| `ExecutionProcessingPipeline` | `ExecutionCommandProcessor#pipeline()` | DeduplicateCommandTask, CheckExpectedVersionTask, ValidateExecutionTask, CalculateOrderQuantitiesTask, DetermineOrderStateTask, PersistExecutionTask, UpdateOrderTask, PublishExecutionEventTask, ProjectTask, RippleToParentTask |
+| `ExecutionLifecyclePipeline` | `ExecutionLifecycleCommandProcessor#pipeline()` | DeduplicateCommandTask, CheckExpectedVersionTask, ValidateExecutionLifecycleTask, ApplyExecutionLifecycleTask, RecordExecutionLifecycleTask, ProjectTask, RippleToParentTask |
+
+**Inserting a task:** add it at its place in the processor's `pipeline()` list, and extend the
+pinned sequence in `CommandPipelineSequenceTest` (oms-core, `org.example.oms.service`), which runs
+each declaration and compares the `task <name>` observations with the expected list. A task shared
+by several pipelines can sit at a different position in each.
+
+**What a processor returns.** All five processors return one shared type,
+`org.example.oms.service.ProcessorResult`: `success`, `duplicate`, `notFound`, `orderId` (the order
+the command addresses), `resultId` (the id the API reports), `eventVersion`, `errorMessage`, and for
+some flows `action`, `order` and `execution`. The command registry's handlers (SPEC-0106) read it
+the same way for every command type.
 
 ### 6. TaskOrchestrator
 
@@ -336,42 +376,19 @@ public class ValidateInventoryTask implements ConditionalTask<OrderTaskContext> 
 
 ### Pattern 3: Ordered Task Execution
 
+The tasks themselves say nothing about order; the declaration does (SPEC-0108).
+
 ```java
-@Component
-public class EarlyValidationTask implements Task<OrderTaskContext> {
-    @Override
-    public int getOrder() {
-        return 100; // Execute early
-    }
-    
-    @Override
-    public TaskResult execute(OrderTaskContext context) {
-        // Early validation
-        return TaskResult.success(getName());
-    }
+// In the processor: the one place this sequence is stated
+public TaskPipeline<OrderTaskContext> pipeline() {
+    return TaskPipeline.of("OrderedPipeline",
+            earlyValidationTask,   // runs first
+            latePublishTask);      // runs last
 }
-
-@Component
-public class LatePublishTask implements Task<OrderTaskContext> {
-    @Override
-    public int getOrder() {
-        return 900; // Execute late
-    }
-    
-    @Override
-    public TaskResult execute(OrderTaskContext context) {
-        // Publishing logic
-        return TaskResult.success(getName());
-    }
-}
-
-// In service
-TaskPipeline<OrderTaskContext> pipeline = 
-    TaskPipeline.<OrderTaskContext>builder("OrderedPipeline")
-        .addTasks(lateTask, earlyTask) // Order doesn't matter
-        .sortByOrder(true) // Will execute in order: early -> late
-        .build();
 ```
+
+Reversing the two arguments reverses the order they run in. Listing a task twice, a `null` task or
+no task at all fails when the pipeline is built.
 
 ### Pattern 4: Error Handling Strategies
 
@@ -669,26 +686,10 @@ public void testPipelineWithMockedTasks() {
 
 ### Pipeline Optimization
 
-```java
-// Avoid creating new pipelines on every execution
-@Component
-public class OrderService {
-    
-    private final TaskPipeline<OrderTaskContext> standardPipeline;
-    
-    @Autowired
-    public OrderService(List<Task<OrderTaskContext>> tasks) {
-        this.standardPipeline = TaskPipeline.<OrderTaskContext>builder("Standard")
-            .addTasks(tasks)
-            .sortByOrder(true)
-            .build();
-    }
-    
-    public PipelineResult process(OrderTaskContext context) {
-        return orchestrator.execute(standardPipeline, context);
-    }
-}
-```
+The command processors build their pipeline per command with `TaskPipeline.of(…)`: one list of at
+most ten tasks and an identity check, negligible next to the database round trips. Do not build a
+pipeline from an injected `List<Task<…>>`: its order would be the bean registration order, not a
+declared sequence.
 
 ## Observability
 
@@ -749,7 +750,7 @@ because the task runs in the task observation's scope.
 5. **Error Messages**: Provide clear, actionable error messages
 6. **Logging**: Log at appropriate levels (debug for start/end, info for key events)
 7. **Testing**: Unit test tasks individually, integration test pipelines
-8. **Ordering**: Use explicit `getOrder()` values for critical sequences
+8. **Ordering**: Declare the sequence once, in the processor's `pipeline()`, and pin it in `CommandPipelineSequenceTest`
 9. **Context Cleanup**: Remove temporary attributes when no longer needed
 10. **Documentation**: Document task purposes and dependencies clearly
 

@@ -430,9 +430,11 @@ class ExecutionLifecycleIntegrationTest {
                 new OrderCreateCmd().type("OrderCreateCmd").order(order), Instant.now());
         assertTrue(created.isSuccess(), created.getErrorMessage());
         String orderId = created.getOrderId();
+        assertEquals(orderId, created.getResultId(), "a create reports the new order");
         var accepted = orderLifecycleCommandProcessor.process(
                 new OrderAcceptCmd(orderId, "OrderAcceptCmd"), Instant.now());
         assertTrue(accepted.isSuccess(), accepted.getErrorMessage());
+        assertEquals(orderId, accepted.getResultId(), "an order lifecycle command reports the order");
         return orderId;
     }
 
@@ -445,7 +447,9 @@ class ExecutionLifecycleIntegrationTest {
                 .lastPx(new BigDecimal(lastPx))
                 .execType("F")
                 .build());
-        assertTrue(result.isSuccess(), () -> "fill " + execId + " failed: " + result.getTaskResults());
+        assertTrue(result.isSuccess(), () -> "fill " + execId + " failed: " + result.getErrorMessage());
+        assertEquals(execId, result.getResultId(), "a fill reports its execution");
+        assertEquals(orderId, result.getOrderId());
     }
 
     OrderEvent lastEvent(String orderId) {

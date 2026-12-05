@@ -29,12 +29,12 @@ import org.example.common.model.cmd.OrderCloseCmd;
 import org.example.common.model.cmd.OrderExpireCmd;
 import org.example.common.model.cmd.OrderRejectCmd;
 import org.example.common.orchestration.TaskOrchestrator;
+import org.example.oms.service.ProcessorResult;
 import org.example.oms.model.Event;
 import org.example.oms.repository.OrderEventRepository;
 import org.example.oms.repository.OrderRepository;
 import org.example.oms.service.OrderEventAppender;
 import org.example.oms.service.command.tasks.PublishOrderEventTask;
-import org.example.oms.service.lifecycle.OrderLifecycleCommandProcessor.OrderLifecycleResult;
 import org.example.oms.service.lifecycle.tasks.ApplyLifecycleActionTask;
 import org.example.oms.service.lifecycle.tasks.DeduplicateCommandTask;
 import org.example.oms.service.lifecycle.tasks.LoadOrderTask;
@@ -107,10 +107,12 @@ class OrderLifecycleCommandProcessorTest {
                 .build());
         OrderAcceptCmd command = new OrderAcceptCmd(ORDER_ID, "OrderAcceptCmd");
 
-        OrderLifecycleResult result = processor.process(command, received);
+        ProcessorResult result = processor.process(command, received);
 
         assertTrue(result.isSuccess(), result.getErrorMessage());
         assertEquals(LifecycleAction.ACCEPT, result.getAction());
+        assertEquals(ORDER_ID, result.getOrderId());
+        assertEquals(ORDER_ID, result.getResultId(), "an order lifecycle command reports the order");
         Order saved = savedOrder();
         assertEquals(State.LIVE, saved.getState());
         assertEquals(received, saved.getMarketAckTime(), "the ack is stamped with the observed ingress time");
@@ -125,7 +127,7 @@ class OrderLifecycleCommandProcessorTest {
     void accept_onAnythingButUnack_refused(State state) {
         givenOrder(order(state, null, "100", "0", "100"));
 
-        OrderLifecycleResult result = processor.process(new OrderAcceptCmd(ORDER_ID, "OrderAcceptCmd"), Instant.now());
+        ProcessorResult result = processor.process(new OrderAcceptCmd(ORDER_ID, "OrderAcceptCmd"), Instant.now());
 
         assertFalse(result.isSuccess());
         verify(orderRepository, never()).saveAndFlush(any());
@@ -137,7 +139,7 @@ class OrderLifecycleCommandProcessorTest {
         givenOrder(order(State.UNACK, null, "100", "0", "100"));
         when(orderEventRepository.existsByOrderIdAndCommandId(ORDER_ID, "A-1")).thenReturn(true);
 
-        OrderLifecycleResult result = processor.process(
+        ProcessorResult result = processor.process(
                 new OrderAcceptCmd(ORDER_ID, "OrderAcceptCmd").commandId("A-1"), Instant.now());
 
         assertFalse(result.isSuccess());
@@ -154,7 +156,7 @@ class OrderLifecycleCommandProcessorTest {
         givenOrder(order(State.UNACK, null, "100", "0", "100"));
         OrderRejectCmd command = new OrderRejectCmd(ORDER_ID, "OrderRejectCmd").text("Unknown symbol ZZZZ");
 
-        OrderLifecycleResult result = processor.process(command, Instant.now());
+        ProcessorResult result = processor.process(command, Instant.now());
 
         assertTrue(result.isSuccess(), result.getErrorMessage());
         Order saved = savedOrder();
@@ -170,7 +172,7 @@ class OrderLifecycleCommandProcessorTest {
         givenOrder(order(State.LIVE, CancelState.PCXL, "100", "40", "60"));
         OrderCancelCmd command = new OrderCancelCmd(ORDER_ID, "OrderCancelCmd");
 
-        OrderLifecycleResult result = processor.process(command, Instant.now());
+        ProcessorResult result = processor.process(command, Instant.now());
 
         assertTrue(result.isSuccess(), result.getErrorMessage());
         Order saved = savedOrder();
@@ -186,7 +188,7 @@ class OrderLifecycleCommandProcessorTest {
         givenOrder(order(State.LIVE, null, "100", "0", "100"));
         OrderCancelRequestCmd command = new OrderCancelRequestCmd(ORDER_ID, "OrderCancelRequestCmd");
 
-        OrderLifecycleResult result = processor.process(command, Instant.now());
+        ProcessorResult result = processor.process(command, Instant.now());
 
         assertTrue(result.isSuccess(), result.getErrorMessage());
         Order saved = savedOrder();
@@ -202,7 +204,7 @@ class OrderLifecycleCommandProcessorTest {
         OrderCancelRejectCmd command =
                 new OrderCancelRejectCmd(ORDER_ID, "OrderCancelRejectCmd").text("Unknown order");
 
-        OrderLifecycleResult result = processor.process(command, Instant.now());
+        ProcessorResult result = processor.process(command, Instant.now());
 
         assertTrue(result.isSuccess(), result.getErrorMessage());
         Order saved = savedOrder();
@@ -350,7 +352,7 @@ class OrderLifecycleCommandProcessorTest {
         givenOrder(order(state, CancelState.PCXL, "100", "40", "60"));
         OrderExpireCmd command = new OrderExpireCmd(ORDER_ID, "OrderExpireCmd").text("Time in force expired");
 
-        OrderLifecycleResult result = processor.process(command, Instant.now());
+        ProcessorResult result = processor.process(command, Instant.now());
 
         assertTrue(result.isSuccess(), result.getErrorMessage());
         Order saved = savedOrder();
@@ -374,7 +376,7 @@ class OrderLifecycleCommandProcessorTest {
         givenOrder(order(State.LIVE, null, "100", "40", "60"));
         OrderCloseCmd command = new OrderCloseCmd(ORDER_ID, "OrderCloseCmd").text("Closed by operations");
 
-        OrderLifecycleResult result = processor.process(command, Instant.now());
+        ProcessorResult result = processor.process(command, Instant.now());
 
         assertTrue(result.isSuccess(), result.getErrorMessage());
         Order saved = savedOrder();
@@ -391,7 +393,7 @@ class OrderLifecycleCommandProcessorTest {
         givenOrder(order(state, null, "100", "40", "0"));
         OrderCloseCmd command = new OrderCloseCmd(ORDER_ID, "OrderCloseCmd").text("End of day");
 
-        OrderLifecycleResult result = processor.process(command, Instant.now());
+        ProcessorResult result = processor.process(command, Instant.now());
 
         assertTrue(result.isSuccess(), result.getErrorMessage());
         Order saved = savedOrder();
@@ -441,7 +443,7 @@ class OrderLifecycleCommandProcessorTest {
     void unknownOrder_refused() {
         when(orderRepository.findRootOrderIdByOrderId(ORDER_ID)).thenReturn(Optional.empty());
 
-        OrderLifecycleResult result =
+        ProcessorResult result =
                 processor.process(new OrderCancelCmd(ORDER_ID, "OrderCancelCmd"), Instant.now());
 
         assertFalse(result.isSuccess());
@@ -451,7 +453,7 @@ class OrderLifecycleCommandProcessorTest {
 
     @Test
     void blankOrderId_refused() {
-        OrderLifecycleResult result =
+        ProcessorResult result =
                 processor.process(new OrderRejectCmd("", "OrderRejectCmd"), Instant.now());
 
         assertFalse(result.isSuccess());
@@ -479,7 +481,7 @@ class OrderLifecycleCommandProcessorTest {
         givenOrder(order(State.LIVE, CancelState.REJ, "100", "0", "100"));
         when(orderEventRepository.existsByOrderIdAndCommandId(ORDER_ID, "CR-1")).thenReturn(true);
 
-        OrderLifecycleResult result =
+        ProcessorResult result =
                 processor.process(
                         new OrderCancelRequestCmd(ORDER_ID, "OrderCancelRequestCmd").commandId("CR-1"),
                         Instant.now());
@@ -494,7 +496,7 @@ class OrderLifecycleCommandProcessorTest {
         givenOrder(order(State.LIVE, CancelState.REJ, "100", "0", "100"));
         when(orderEventRepository.existsByOrderIdAndCommandId(ORDER_ID, "CR-2")).thenReturn(false);
 
-        OrderLifecycleResult result =
+        ProcessorResult result =
                 processor.process(
                         new OrderCancelRequestCmd(ORDER_ID, "OrderCancelRequestCmd").commandId("CR-2"),
                         Instant.now());
@@ -530,7 +532,7 @@ class OrderLifecycleCommandProcessorTest {
     // ----------------------------------------------------------------------------------------
 
     private void assertRefused(Command command) {
-        OrderLifecycleResult result = processor.process(command, Instant.now());
+        ProcessorResult result = processor.process(command, Instant.now());
 
         assertFalse(result.isSuccess(), "expected refusal for " + command);
         assertTrue(result.getErrorMessage().contains("not allowed"), result.getErrorMessage());

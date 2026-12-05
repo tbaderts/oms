@@ -22,17 +22,13 @@ import org.example.common.model.Order;
 import org.example.common.model.cmd.Command;
 import org.example.common.model.cmd.OrderAcceptCmd;
 import org.example.common.model.cmd.OrderCancelCmd;
+import org.example.oms.service.ProcessorResult;
 import org.example.oms.mapper.OrderMapper;
-import org.example.oms.service.command.OrderCreateCommandProcessor.OrderCreateResult;
 import org.example.oms.service.execution.ExecutionCommandProcessor;
-import org.example.oms.service.execution.ExecutionCommandProcessor.ExecutionProcessingResult;
 import org.example.oms.service.execution.ExecutionLifecycleCommandProcessor;
-import org.example.oms.service.execution.ExecutionLifecycleCommandProcessor.ExecutionLifecycleResult;
 import org.example.oms.service.lifecycle.LifecycleAction;
 import org.example.oms.service.lifecycle.OrderLifecycleCommandProcessor;
-import org.example.oms.service.lifecycle.OrderLifecycleCommandProcessor.OrderLifecycleResult;
 import org.example.oms.service.place.OrderPlaceCommandProcessor;
-import org.example.oms.service.place.OrderPlaceCommandProcessor.OrderPlaceResult;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -90,16 +86,16 @@ class CommandRegistryTest {
     void eachTypeRoutesToItsProcessor(Command command) {
         String name = command.getClass().getSimpleName();
         Execution mapped = Execution.builder().execId("EX-1").orderId("ORD-1").build();
-        lenient().when(create.process(any(), any())).thenReturn(OrderCreateResult.builder().success(true).orderId("ORD-1").build());
+        lenient().when(create.process(any(), any())).thenReturn(ProcessorResult.builder().success(true).orderId("ORD-1").resultId("ORD-1").build());
         lenient().when(orderMapper.toExecution(any())).thenReturn(mapped);
-        lenient().when(fill.process(any(), any())).thenReturn(ExecutionProcessingResult.builder()
-                .success(true).order(Order.builder().orderId("ORD-1").build()).execution(mapped).build());
-        lenient().when(place.process(any(), any())).thenReturn(OrderPlaceResult.builder()
-                .success(true).clientOrderId("ORD-1").marketOrderId("ORD-2").build());
-        lenient().when(lifecycle.process(any(), any())).thenReturn(OrderLifecycleResult.builder()
-                .success(true).orderId("ORD-1").action(LifecycleAction.CANCEL).build());
-        lenient().when(executionLifecycle.process(any(), any())).thenReturn(ExecutionLifecycleResult.builder()
-                .success(true).orderId("ORD-1").execId("EX-1").build());
+        lenient().when(fill.process(any(), any())).thenReturn(ProcessorResult.builder()
+                .success(true).orderId("ORD-1").resultId("EX-1").order(Order.builder().orderId("ORD-1").build()).execution(mapped).build());
+        lenient().when(place.process(any(), any())).thenReturn(ProcessorResult.builder()
+                .success(true).orderId("ORD-1").resultId("ORD-2").build());
+        lenient().when(lifecycle.process(any(), any())).thenReturn(ProcessorResult.builder()
+                .success(true).orderId("ORD-1").resultId("ORD-1").action(LifecycleAction.CANCEL).build());
+        lenient().when(executionLifecycle.process(any(), any())).thenReturn(ProcessorResult.builder()
+                .success(true).orderId("ORD-1").resultId("EX-1").build());
 
         CommandType<?, ?> type = registry.find(command).orElseThrow();
         var applied = assertInstanceOf(CommandDispatch.Applied.class, type.handle(command, REST));

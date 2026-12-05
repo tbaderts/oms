@@ -49,9 +49,4 @@ public class PlaceOrderTask implements Task<OrderTaskContext> {
         context.put(CLIENT, client);
         return TaskResult.success(getName(), "Locked client order " + orderId);
     }
-
-    @Override
-    public int getOrder() {
-        return 50;
-    }
 }

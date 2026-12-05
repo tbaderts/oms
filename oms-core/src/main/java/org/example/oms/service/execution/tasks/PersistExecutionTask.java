@@ -98,9 +98,4 @@ public class PersistExecutionTask implements ConditionalTask<OrderTaskContext> {
     public String getSkipReason(OrderTaskContext context) {
         return "No execution present in context";
     }
-
-    @Override
-    public int getOrder() {
-        return 400; // Execute after state determination
-    }
 }

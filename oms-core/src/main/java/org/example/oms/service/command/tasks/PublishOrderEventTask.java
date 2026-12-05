@@ -60,9 +60,4 @@ public class PublishOrderEventTask implements ConditionalTask<OrderTaskContext> 
     public String getSkipReason(OrderTaskContext context) {
         return "Order not yet persisted, skipping event publication";
     }
-
-    @Override
-    public int getOrder() {
-        return 500; // Execute after persistence
-    }
 }

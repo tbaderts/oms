@@ -52,9 +52,4 @@ public class AssignOrderIdTask implements ConditionalTask<OrderTaskContext> {
     public String getSkipReason(OrderTaskContext context) {
         return "Order already has an ID: " + context.getOrder().getOrderId();
     }
-
-    @Override
-    public int getOrder() {
-        return 200; // Execute after validation
-    }
 }

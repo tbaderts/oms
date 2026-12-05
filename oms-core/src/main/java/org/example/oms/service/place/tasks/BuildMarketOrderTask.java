@@ -118,9 +118,4 @@ public class BuildMarketOrderTask implements Task<OrderTaskContext> {
         context.put("orderId", orderId);
         return TaskResult.success(getName(), "Market order " + orderId + " built from " + client.getOrderId());
     }
-
-    @Override
-    public int getOrder() {
-        return 200;
-    }
 }

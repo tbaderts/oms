@@ -96,9 +96,4 @@ public class UpdateOrderTask implements ConditionalTask<OrderTaskContext> {
     public String getSkipReason(OrderTaskContext context) {
         return "No order present in context";
     }
-
-    @Override
-    public int getOrder() {
-        return 500;
-    }
 }

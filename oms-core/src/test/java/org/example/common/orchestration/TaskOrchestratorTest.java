@@ -23,15 +23,14 @@ class TaskOrchestratorTest {
     }
 
     @Test
-    void testExecuteEmptyPipeline() {
+    void rejectsEmptyPipeline() {
         TaskContext context = new TaskContext();
         TaskPipeline<TaskContext> pipeline = TaskPipeline.create("EmptyPipeline");
 
-        TaskOrchestrator.PipelineResult result = orchestrator.execute(pipeline, context);
+        IllegalArgumentException thrown =
+                assertThrows(IllegalArgumentException.class, () -> orchestrator.execute(pipeline, context));
 
-        assertTrue(result.isSuccess());
-        assertEquals(0, result.getTaskResults().size());
-        assertEquals(0, result.getSuccessCount());
+        assertEquals("Pipeline 'EmptyPipeline' declares no tasks", thrown.getMessage());
     }
 
     @Test
@@ -50,6 +49,8 @@ class TaskOrchestratorTest {
         assertEquals(1, result.getSuccessCount());
         assertEquals(0, result.getFailedCount());
         verify(task, times(1)).execute(context);
+        assertNotNull(result.getExecutionTime());
+        assertTrue(result.getExecutionTime().toMillis() >= 0);
     }
 
     @Test
@@ -213,17 +214,6 @@ class TaskOrchestratorTest {
         assertEquals(1, result.getFailedCount());
         assertEquals(1, result.getSkippedCount());
         assertTrue(result.hasFailures());
-    }
-
-    @Test
-    void testPipelineExecutionTime() {
-        TaskContext context = new TaskContext();
-        TaskPipeline<TaskContext> pipeline = TaskPipeline.create("TimingPipeline");
-
-        TaskOrchestrator.PipelineResult result = orchestrator.execute(pipeline, context);
-
-        assertNotNull(result.getExecutionTime());
-        assertTrue(result.getExecutionTime().toMillis() >= 0);
     }
 
     // Helper implementation of ConditionalTask for testing

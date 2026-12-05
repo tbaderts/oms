@@ -6,7 +6,7 @@ description: "Predicate-based, composable validation framework for orders, execu
 tags: [validation, framework, business-rules]
 status: draft
 version: "1.0"
-updated: "2026-11-24T12:00:00Z"
+updated: "2026-12-05T10:00:00Z"
 ---
 # Validation Rules Framework Specification
 
@@ -1019,11 +1019,6 @@ public class ValidateOrderTask implements Task<OrderTaskContext> {
         // Default to EQUITY for now
         return AssetClass.EQUITY;
     }
-
-    @Override
-    public int getOrder() {
-        return 100; // Execute early in the pipeline
-    }
 }
 ```
 
@@ -1099,11 +1094,6 @@ public class ValidateExecutionTask implements Task<OrderTaskContext> {
 
         log.info("Execution validation passed for execId={}", execution.getExecID());
         return TaskResult.success(getName(), "Execution validation passed");
-    }
-
-    @Override
-    public int getOrder() {
-        return 100; // Execute early in the pipeline
     }
 }
 ```

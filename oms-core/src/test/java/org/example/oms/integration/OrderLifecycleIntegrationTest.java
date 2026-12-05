@@ -26,6 +26,7 @@ import org.example.common.model.State;
 import org.example.common.model.cmd.OrderAcceptCmd;
 import org.example.common.model.cmd.OrderCancelRejectCmd;
 import org.example.common.model.cmd.OrderCancelRequestCmd;
+import org.example.oms.service.ProcessorResult;
 import org.example.oms.OmsApplication;
 import org.example.oms.model.Event;
 import org.example.oms.model.OrderEvent;
@@ -244,7 +245,7 @@ class OrderLifecycleIntegrationTest {
         CountDownLatch start = new CountDownLatch(1);
         ExecutorService pool = Executors.newFixedThreadPool(2);
         try {
-            List<Future<OrderLifecycleCommandProcessor.OrderLifecycleResult>> copies = new ArrayList<>();
+            List<Future<ProcessorResult>> copies = new ArrayList<>();
             for (int i = 0; i < 2; i++) {
                 copies.add(pool.submit(() -> {
                     start.await();
@@ -253,11 +254,11 @@ class OrderLifecycleIntegrationTest {
             }
             start.countDown();
 
-            List<OrderLifecycleCommandProcessor.OrderLifecycleResult> results = new ArrayList<>();
+            List<ProcessorResult> results = new ArrayList<>();
             for (var copy : copies) {
                 results.add(copy.get(10, TimeUnit.SECONDS));
             }
-            assertEquals(1, results.stream().filter(OrderLifecycleCommandProcessor.OrderLifecycleResult::isSuccess).count());
+            assertEquals(1, results.stream().filter(ProcessorResult::isSuccess).count());
             var refused = results.stream().filter(r -> !r.isSuccess()).findFirst().orElseThrow();
             assertTrue(refused.getErrorMessage().contains("Duplicate command C-AC7"), refused.getErrorMessage());
             assertEquals(

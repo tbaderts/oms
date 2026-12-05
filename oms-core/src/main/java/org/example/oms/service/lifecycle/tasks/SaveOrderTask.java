@@ -30,9 +30,4 @@ public class SaveOrderTask implements Task<OrderTaskContext> {
         context.setOrder(saved);
         return TaskResult.success(getName(), "Order saved: " + saved.getOrderId());
     }
-
-    @Override
-    public int getOrder() {
-        return 400;
-    }
 }

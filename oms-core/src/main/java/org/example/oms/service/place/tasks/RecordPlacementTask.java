@@ -50,9 +50,4 @@ public class RecordPlacementTask implements Task<OrderTaskContext> {
         context.put(CLIENT_EVENT_VERSION, version);
         return TaskResult.success(getName(), "Client order " + client.getOrderId() + " placed " + market.getOrderQty());
     }
-
-    @Override
-    public int getOrder() {
-        return 600;
-    }
 }

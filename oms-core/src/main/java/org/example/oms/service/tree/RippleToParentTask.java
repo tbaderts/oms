@@ -192,9 +192,4 @@ public class RippleToParentTask implements ConditionalTask<OrderTaskContext> {
     private static BigDecimal orZero(BigDecimal value) {
         return value != null ? value : BigDecimal.ZERO;
     }
-
-    @Override
-    public int getOrder() {
-        return 1000; // last in both the lifecycle and the fill pipelines
-    }
 }

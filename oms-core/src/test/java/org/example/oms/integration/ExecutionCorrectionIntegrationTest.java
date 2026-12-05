@@ -33,6 +33,8 @@ class ExecutionCorrectionIntegrationTest extends AbstractOrderTreeIntegrationTes
         MockHttpServletResponse response = postCommand(correctJson(s, s + "-E1", s + "-E1-C", "250", "171"));
 
         assertEquals(200, response.getStatus(), response.getContentAsString());
+        // The API reports the correcting execution (ProcessorResult#resultId, SPEC-0108).
+        assertTrue(response.getContentAsString().contains("\"id\":\"" + s + "-E1-C\""), response.getContentAsString());
         assertEquals(ExecutionStatus.CORRECTED, execution(s, s + "-E1").getStatus());
         Execution c = execution(s, s + "-E1-C");
         assertEquals(ExecutionStatus.APPLIED, c.getStatus());

@@ -95,9 +95,4 @@ public class FanOutToChildrenTask implements ConditionalTask<OrderTaskContext> {
         return TaskResult.success(getName(), (replace ? "replace" : "cancel") + " asked of " + children.size()
                 + " market orders");
     }
-
-    @Override
-    public int getOrder() {
-        return 600; // after the client's request is recorded, before any ripple
-    }
 }

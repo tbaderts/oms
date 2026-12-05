@@ -51,9 +51,4 @@ public class DeduplicateCommandTask implements Task<OrderTaskContext> {
 
         return TaskResult.success(getName(), "Command " + commandId + " not yet applied");
     }
-
-    @Override
-    public int getOrder() {
-        return 75;
-    }
 }

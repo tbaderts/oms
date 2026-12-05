@@ -94,9 +94,4 @@ public class PublishExecutionEventTask implements ConditionalTask<OrderTaskConte
         }
         return "Order and execution required for event publishing";
     }
-
-    @Override
-    public int getOrder() {
-        return 600; // Execute after order update
-    }
 }

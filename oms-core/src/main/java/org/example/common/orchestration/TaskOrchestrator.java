@@ -128,8 +128,11 @@ public class TaskOrchestrator {
      * @param context the task context
      * @param <T> the type of the task context
      * @return the pipeline execution result
+     * @throws IllegalArgumentException if the pipeline's declaration is malformed ({@link
+     *     TaskPipeline#validate()}); then no task runs and nothing is observed
      */
     public <T extends TaskContext> PipelineResult execute(TaskPipeline<T> pipeline, T context) {
+        pipeline.validate();
         logger.info("Starting pipeline execution: {}", pipeline.getName());
         Instant startTime = Instant.now();
 

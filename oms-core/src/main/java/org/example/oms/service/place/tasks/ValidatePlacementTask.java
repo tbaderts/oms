@@ -85,9 +85,4 @@ public class ValidatePlacementTask implements Task<OrderTaskContext> {
         context.markValidationFailed(message);
         return TaskResult.failed(getName(), message);
     }
-
-    @Override
-    public int getOrder() {
-        return 100;
-    }
 }

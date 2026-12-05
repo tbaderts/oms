@@ -9,6 +9,8 @@ import org.example.common.orchestration.TaskPipeline;
 import org.example.oms.model.OrderTaskContext;
 import org.example.oms.service.tree.TreeLock;
 import org.example.oms.service.PipelineResults;
+import org.example.oms.service.ProcessorResult;
+import org.example.oms.service.command.tasks.CheckExpectedVersionTask;
 import org.example.oms.service.execution.tasks.CalculateOrderQuantitiesTask;
 import org.example.oms.service.execution.tasks.DetermineOrderStateTask;
 import org.example.oms.service.execution.tasks.PersistExecutionTask;
@@ -17,6 +19,7 @@ import org.example.oms.service.execution.tasks.PublishExecutionEventTask;
 import org.example.oms.service.execution.tasks.UpdateOrderTask;
 import org.example.oms.service.execution.tasks.ValidateExecutionTask;
 import org.example.oms.service.lifecycle.tasks.DeduplicateCommandTask;
+import org.example.oms.service.tree.RippleToParentTask;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.interceptor.TransactionAspectSupport;
@@ -29,8 +32,10 @@ import lombok.extern.slf4j.Slf4j;
  * Command processor for handling execution reports. Assembles and executes a task pipeline to
  * process order fills and update order state accordingly.
  *
- * <p>The execution pipeline consists of 7 ordered tasks:
+ * <p>The execution pipeline runs these tasks, in the order {@link #pipeline()} declares:
  * <ol>
+ *   <li>DeduplicateCommandTask - Refuses a command the order already applied</li>
+ *   <li>CheckExpectedVersionTask - Refuses the command if its expected version does not match</li>
  *   <li>ValidateExecutionTask - Validates execution report fields</li>
  *   <li>CalculateOrderQuantitiesTask - Calculates cumQty, leavesQty</li>
  *   <li>DetermineOrderStateTask - Determines new order state</li>
@@ -38,9 +43,10 @@ import lombok.extern.slf4j.Slf4j;
  *   <li>UpdateOrderTask - Updates order with new quantities and state</li>
  *   <li>PublishExecutionEventTask - Publishes event to outbox</li>
  *   <li>ProjectTask - Updates the projections and stages their messages (SPEC-0020)</li>
+ *   <li>RippleToParentTask - Carries the fill up to the client order</li>
  * </ol>
  *
- * @see <a href="file:///oms-knowledge-base/domain/concepts/execution-reporting.md">Execution Reporting - 6-Task Pipeline</a>
+ * @see <a href="file:///oms-knowledge-base/domain/concepts/execution-reporting.md">Execution Reporting - Task Pipeline</a>
  * @see <a href="file:///oms-knowledge-base/domain/concepts/order-lifecycle.md">Order Lifecycle - State Transitions</a>
  */
 @Service
@@ -52,14 +58,14 @@ public class ExecutionCommandProcessor {
     private final TreeLock treeLock;
     private final ValidateExecutionTask validateExecutionTask;
     private final DeduplicateCommandTask deduplicateCommandTask;
-    private final org.example.oms.service.command.tasks.CheckExpectedVersionTask checkExpectedVersionTask;
+    private final CheckExpectedVersionTask checkExpectedVersionTask;
     private final CalculateOrderQuantitiesTask calculateOrderQuantitiesTask;
     private final DetermineOrderStateTask determineOrderStateTask;
     private final PersistExecutionTask persistExecutionTask;
     private final UpdateOrderTask updateOrderTask;
     private final PublishExecutionEventTask publishExecutionEventTask;
     private final ProjectTask projectTask;
-    private final org.example.oms.service.tree.RippleToParentTask rippleToParentTask;
+    private final RippleToParentTask rippleToParentTask;
 
     /**
      * Applies a fill.
@@ -70,7 +76,7 @@ public class ExecutionCommandProcessor {
      */
     @Transactional
     @Observed(name = "oms.execution-processor.process")
-    public ExecutionProcessingResult process(Execution execution, Command command) {
+    public ProcessorResult process(Execution execution, Command command) {
         java.util.Objects.requireNonNull(command, "A fill is always applied with the command that reported it");
         log.info(
                 "Processing execution report: orderId={}, execId={}, lastQty={}, lastPx={}",
@@ -89,8 +95,7 @@ public class ExecutionCommandProcessor {
             context.put(TreeLock.ROOT, locked.root());
         }
         context.setCommand(command);
-        TaskPipeline<OrderTaskContext> pipeline = buildPipeline();
-        PipelineResult result = orchestrator.execute(pipeline, context);
+        PipelineResult result = orchestrator.execute(pipeline(), context);
 
         logPipelineResult(result);
 
@@ -108,7 +113,7 @@ public class ExecutionCommandProcessor {
             PipelineResults.rethrowConcurrencyFailure(result);
         }
 
-        return createResult(result, context);
+        return createResult(result, context, execution);
     }
 
     /**
@@ -133,21 +138,19 @@ public class ExecutionCommandProcessor {
         return context;
     }
 
-    private TaskPipeline<OrderTaskContext> buildPipeline() {
-        return TaskPipeline.<OrderTaskContext>builder("ExecutionProcessingPipeline")
-                .addTask(deduplicateCommandTask)
-                .addTask(checkExpectedVersionTask)
-                .addTask(validateExecutionTask)
-                .addTask(calculateOrderQuantitiesTask)
-                .addTask(determineOrderStateTask)
-                .addTask(persistExecutionTask)
-                .addTask(updateOrderTask)
-                .addTask(publishExecutionEventTask)
-                .addTask(projectTask)
-                .addTask(rippleToParentTask)
-                .sortByOrder(true)
-                .stopOnFailure(true)
-                .build();
+    /** The ExecutionProcessingPipeline, in the order its tasks run. The only place that order is declared. */
+    public TaskPipeline<OrderTaskContext> pipeline() {
+        return TaskPipeline.of("ExecutionProcessingPipeline",
+                deduplicateCommandTask,
+                checkExpectedVersionTask,
+                validateExecutionTask,
+                calculateOrderQuantitiesTask,
+                determineOrderStateTask,
+                persistExecutionTask,
+                updateOrderTask,
+                publishExecutionEventTask,
+                projectTask,
+                rippleToParentTask);
     }
 
     private void logPipelineResult(PipelineResult result) {
@@ -175,32 +178,24 @@ public class ExecutionCommandProcessor {
         }
     }
 
-    private ExecutionProcessingResult createResult(
-            PipelineResult result, OrderTaskContext context) {
-        return ExecutionProcessingResult.builder()
-                .success(result.isSuccess())
-                .duplicate(!result.isSuccess() && PipelineResults.isDuplicate(result, context))
+    private ProcessorResult createResult(
+            PipelineResult result, OrderTaskContext context, Execution reported) {
+        if (!result.isSuccess()) {
+            return ProcessorResult.builder()
+                    .success(false)
+                    .duplicate(PipelineResults.isDuplicate(result, context))
+                    // The order the command names.
+                    .orderId(reported.getOrderId())
+                    .errorMessage(PipelineResults.refusalReason(result, context, "Execution processing failed"))
+                    .build();
+        }
+        return ProcessorResult.builder()
+                .success(true)
+                .orderId(context.getOrder().getOrderId())
+                .resultId(context.getExecution().getExecId())
                 .eventVersion(context.getOrDefault("eventVersion", null))
-                .errorMessage(result.isSuccess() ? null : PipelineResults.refusalReason(result, context, null))
-                .executionTime(result.getExecutionTime())
                 .order(context.getOrder())
                 .execution(context.getExecution())
-                .taskResults(result.getTaskResults())
                 .build();
-    }
-
-    @lombok.Builder
-    @lombok.Getter
-    public static class ExecutionProcessingResult {
-        private final boolean success;
-        /** Refused because the order already applied the command's commandId (SPEC-0046). */
-        private final boolean duplicate;
-        /** The version of the fill event, when applied. */
-        private final Long eventVersion;
-        private final String errorMessage;
-        private final java.time.Duration executionTime;
-        private final Order order;
-        private final Execution execution;
-        private final java.util.List<org.example.common.orchestration.TaskResult> taskResults;
     }
 }

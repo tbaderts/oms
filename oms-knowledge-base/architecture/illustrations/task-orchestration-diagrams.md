@@ -5,7 +5,7 @@ title: "Task Orchestration Framework - Architecture Diagrams"
 description: "Architecture, class and sequence diagrams of the task orchestration framework."
 tags: [task-orchestration, framework, diagrams]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-05T10:00:00Z"
 ---
 # Task Orchestration Framework - Architecture Diagrams
 
@@ -75,7 +75,6 @@ classDiagram
         <<interface>>
         +execute(context) TaskResult
         +getName() String
-        +getOrder() int
     }
     
     class ConditionalTask {
@@ -119,7 +118,9 @@ classDiagram
         -String name
         -List~Task~ tasks
         -boolean stopOnFailure
+        +of(name, tasks...)$ TaskPipeline
         +addTask(task) TaskPipeline
+        +validate() TaskPipeline
         +build() TaskPipeline
     }
     

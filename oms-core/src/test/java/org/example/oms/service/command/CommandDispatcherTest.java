@@ -26,16 +26,14 @@ import org.example.common.model.cmd.OrderCloseCmd;
 import org.example.common.model.cmd.OrderAcceptCmd;
 import org.example.common.model.cmd.OrderCancelRequestCmd;
 import org.example.common.model.cmd.OrderCreateCmd;
+import org.example.oms.service.ProcessorResult;
 import org.example.oms.mapper.OrderMapper;
 import org.example.oms.model.CommandSource;
-import org.example.oms.service.command.OrderCreateCommandProcessor.OrderCreateResult;
 import org.example.oms.service.commandlog.CommandLogWriter;
 import org.example.oms.service.execution.ExecutionCommandProcessor;
-import org.example.oms.service.execution.ExecutionCommandProcessor.ExecutionProcessingResult;
 import org.example.oms.service.execution.ExecutionLifecycleCommandProcessor;
 import org.example.oms.service.lifecycle.LifecycleAction;
 import org.example.oms.service.lifecycle.OrderLifecycleCommandProcessor;
-import org.example.oms.service.lifecycle.OrderLifecycleCommandProcessor.OrderLifecycleResult;
 import org.example.oms.service.place.OrderPlaceCommandProcessor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -76,8 +74,8 @@ class CommandDispatcherTest {
     @Test
     void appliedLifecycleCommandIsLoggedWithItsEventVersion() {
         var command = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd").commandId("C-1");
-        when(lifecycle.process(command, RECEIVED)).thenReturn(OrderLifecycleResult.builder()
-                .success(true).orderId("ORD-1").action(LifecycleAction.CANCEL_REQUEST).eventVersion(3L).build());
+        when(lifecycle.process(command, RECEIVED)).thenReturn(ProcessorResult.builder()
+                .success(true).orderId("ORD-1").resultId("ORD-1").action(LifecycleAction.CANCEL_REQUEST).eventVersion(3L).build());
 
         var applied = assertInstanceOf(CommandDispatch.Applied.class, dispatcher.dispatch(command, REST));
 
@@ -91,8 +89,8 @@ class CommandDispatcherTest {
     @Test
     void acceptKeepsItsMessages() {
         var command = new OrderAcceptCmd("ORD-2", "OrderAcceptCmd");
-        when(lifecycle.process(command, RECEIVED)).thenReturn(OrderLifecycleResult.builder()
-                .success(true).orderId("ORD-2").action(LifecycleAction.ACCEPT).eventVersion(2L).build());
+        when(lifecycle.process(command, RECEIVED)).thenReturn(ProcessorResult.builder()
+                .success(true).orderId("ORD-2").resultId("ORD-2").action(LifecycleAction.ACCEPT).eventVersion(2L).build());
 
         var applied = assertInstanceOf(CommandDispatch.Applied.class, dispatcher.dispatch(command, REST));
 
@@ -102,7 +100,7 @@ class CommandDispatcherTest {
     @Test
     void refusedCommandIsLoggedAsRefusedWithItsReason() {
         var command = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd");
-        when(lifecycle.process(command, RECEIVED)).thenReturn(OrderLifecycleResult.builder()
+        when(lifecycle.process(command, RECEIVED)).thenReturn(ProcessorResult.builder()
                 .success(false).orderId("ORD-1").action(LifecycleAction.CANCEL_REQUEST)
                 .errorMessage("CANCEL_REQUEST not allowed").build());
 
@@ -117,7 +115,7 @@ class CommandDispatcherTest {
     @Test
     void duplicateIsARefusalMarkedDuplicate() {
         var command = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd").commandId("C-1");
-        when(lifecycle.process(command, RECEIVED)).thenReturn(OrderLifecycleResult.builder()
+        when(lifecycle.process(command, RECEIVED)).thenReturn(ProcessorResult.builder()
                 .success(false).duplicate(true).orderId("ORD-1").action(LifecycleAction.CANCEL_REQUEST)
                 .errorMessage("Duplicate command C-1 for order ORD-1").build());
 
@@ -161,11 +159,11 @@ class CommandDispatcherTest {
                 .execution(new org.example.common.model.cmd.Execution().execId("EX-1").orderId("ORD-1"));
         Execution mapped = Execution.builder().execId("EX-1").orderId("ORD-1").build();
         when(orderMapper.toExecution(fill.getExecution())).thenReturn(mapped);
-        when(execution.process(mapped, fill)).thenReturn(ExecutionProcessingResult.builder()
-                .success(true).order(Order.builder().orderId("ORD-1").build()).execution(mapped).eventVersion(4L).build());
+        when(execution.process(mapped, fill)).thenReturn(ProcessorResult.builder()
+                .success(true).orderId("ORD-1").resultId("EX-1").order(Order.builder().orderId("ORD-1").build()).execution(mapped).eventVersion(4L).build());
         var created = new OrderCreateCmd().type("OrderCreateCmd");
-        when(create.process(created, RECEIVED)).thenReturn(OrderCreateResult.builder()
-                .success(true).orderId("ORD-9").eventVersion(1L).build());
+        when(create.process(created, RECEIVED)).thenReturn(ProcessorResult.builder()
+                .success(true).orderId("ORD-9").resultId("ORD-9").eventVersion(1L).build());
 
         var appliedFill = assertInstanceOf(CommandDispatch.Applied.class, dispatcher.dispatch(fill, REST));
         var appliedCreate = assertInstanceOf(CommandDispatch.Applied.class, dispatcher.dispatch(created, REST));

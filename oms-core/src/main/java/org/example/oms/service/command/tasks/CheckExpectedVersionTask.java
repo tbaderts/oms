@@ -44,9 +44,4 @@ public class CheckExpectedVersionTask implements Task<OrderTaskContext> {
         log.warn("Command refused on version: {}", message);
         return TaskResult.failed(getName(), message);
     }
-
-    @Override
-    public int getOrder() {
-        return 80;
-    }
 }

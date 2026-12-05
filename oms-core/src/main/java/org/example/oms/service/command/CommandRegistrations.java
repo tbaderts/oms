@@ -23,9 +23,9 @@ import org.example.common.model.cmd.OrderRejectCmd;
 import org.example.common.model.cmd.OrderReplaceCmd;
 import org.example.common.model.cmd.OrderReplaceRequestCmd;
 import org.example.common.model.cmd.TimeInForce;
-import org.example.common.orchestration.TaskResult;
 import org.example.oms.mapper.OrderMapper;
 import org.example.oms.service.OrderEventAppender;
+import org.example.oms.service.ProcessorResult;
 import org.example.oms.service.execution.ExecutionCommandProcessor;
 import org.example.oms.service.execution.ExecutionLifecycleCommandProcessor;
 import org.example.oms.service.lifecycle.LifecycleAction;
@@ -181,10 +181,10 @@ public class CommandRegistrations {
     }
 
     private static CommandDispatch created(OrderCreateCommandProcessor processor, OrderCreateCmd command, CommandOrigin origin) {
-        var result = processor.process(command, origin.receivedAt());
+        ProcessorResult result = processor.process(command, origin.receivedAt());
         if (result.isSuccess()) {
             return new CommandDispatch.Applied(
-                    result.getOrderId(), result.getOrderId(), result.getEventVersion(),
+                    result.getOrderId(), result.getResultId(), result.getEventVersion(),
                     "Order created successfully: " + result.getOrderId(), true);
         }
         // A refused create never got an order: the id assigned in the pipeline was rolled back.
@@ -194,55 +194,54 @@ public class CommandRegistrations {
 
     private static CommandDispatch filled(ExecutionCommandProcessor processor, OrderMapper orderMapper, ExecutionCreateCmd fill) {
         var execution = orderMapper.toExecution(fill.getExecution());
-        var result = processor.process(execution, fill);
+        ProcessorResult result = processor.process(execution, fill);
         if (result.isSuccess()) {
             return new CommandDispatch.Applied(
-                    result.getOrder().getOrderId(), result.getExecution().getExecId(), result.getEventVersion(),
+                    result.getOrderId(), result.getResultId(), result.getEventVersion(),
                     "Execution processed successfully", true);
         }
-        String reason = result.getErrorMessage() != null
-                ? result.getErrorMessage()
-                : firstFailure(result.getTaskResults(), "Execution processing failed");
+        // The processor falls back to "Execution processing failed" when no task gave a reason.
+        String reason = result.getErrorMessage() != null ? result.getErrorMessage() : "Execution processing failed";
         // The reason in the answer too: a client refused on its expected version (SPEC-0050), or on
         // anything else, learns why.
         String message = reason.startsWith("Execution processing failed") ? reason : "Execution processing failed: " + reason;
-        return refused(fill, fillOrderId(fill), reason, result.isDuplicate(), message);
+        return refused(fill, result.getOrderId(), reason, result.isDuplicate(), message);
     }
 
     private static CommandDispatch placed(OrderPlaceCommandProcessor processor, OrderPlaceCmd command, CommandOrigin origin) {
-        var result = processor.process(command, origin.receivedAt());
+        ProcessorResult result = processor.process(command, origin.receivedAt());
         if (result.isSuccess()) {
             // Logged under the client order the command addresses, with its PLACE version; the API
             // reports the new market order's id (SPEC-0022).
             return new CommandDispatch.Applied(
-                    result.getClientOrderId(), result.getMarketOrderId(), result.getEventVersion(),
-                    "Market order " + result.getMarketOrderId() + " placed for client order " + result.getClientOrderId(),
+                    result.getOrderId(), result.getResultId(), result.getEventVersion(),
+                    "Market order " + result.getResultId() + " placed for client order " + result.getOrderId(),
                     true);
         }
         return new CommandDispatch.Refused(
-                result.getClientOrderId(), result.getErrorMessage(), result.isDuplicate(),
+                result.getOrderId(), result.getErrorMessage(), result.isDuplicate(),
                 OrderEventAppender.commandIdOf(command), "Placement refused: " + result.getErrorMessage(),
                 result.isNotFound());
     }
 
     private static CommandDispatch executionLifecycle(
             ExecutionLifecycleCommandProcessor processor, Command command, CommandOrigin origin) {
-        var result = processor.process(command, origin.receivedAt());
+        ProcessorResult result = processor.process(command, origin.receivedAt());
         if (result.isSuccess()) {
             return new CommandDispatch.Applied(
-                    result.getOrderId(), result.getExecId(), result.getEventVersion(),
-                    result.getAction() + " applied to order " + result.getOrderId() + ", execution " + result.getExecId(),
+                    result.getOrderId(), result.getResultId(), result.getEventVersion(),
+                    result.getAction() + " applied to order " + result.getOrderId() + ", execution " + result.getResultId(),
                     false);
         }
         return refused(command, result.getOrderId(), result.getErrorMessage(), result.isDuplicate(), result.getErrorMessage());
     }
 
     private static CommandDispatch lifecycle(OrderLifecycleCommandProcessor processor, Command command, CommandOrigin origin) {
-        var result = processor.process(command, origin.receivedAt());
+        ProcessorResult result = processor.process(command, origin.receivedAt());
         boolean accept = result.getAction() == LifecycleAction.ACCEPT;
         if (result.isSuccess()) {
             return new CommandDispatch.Applied(
-                    result.getOrderId(), result.getOrderId(), result.getEventVersion(),
+                    result.getOrderId(), result.getResultId(), result.getEventVersion(),
                     accept
                             ? "Order accepted successfully: " + result.getOrderId()
                             : result.getAction() + " applied to order " + result.getOrderId(),
@@ -255,11 +254,5 @@ public class CommandRegistrations {
     private static CommandDispatch.Refused refused(
             Command command, String orderId, String reason, boolean duplicate, String message) {
         return new CommandDispatch.Refused(orderId, reason, duplicate, OrderEventAppender.commandIdOf(command), message);
-    }
-
-    private static String firstFailure(List<TaskResult> results, String fallback) {
-        return results == null
-                ? fallback
-                : results.stream().filter(TaskResult::isFailed).map(TaskResult::getMessage).findFirst().orElse(fallback);
     }
 }

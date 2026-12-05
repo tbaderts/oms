@@ -75,12 +75,6 @@ class ProjectTaskTest {
         assertTrue(e.getMessage().contains("a_view"), e.getMessage());
     }
 
-    @Test
-    void runsAfterThePublishTask() {
-        assertTrue(new ProjectTask(List.of(), appender).getOrder()
-                > new PublishExecutionEventTask(appender).getOrder());
-    }
-
     private static OrderTaskContext context() {
         OrderTaskContext context = new OrderTaskContext(Order.builder().orderId("ORD-1").build());
         context.setExecution(Execution.builder().orderId("ORD-1").execId("EX-1").build());

@@ -159,9 +159,4 @@ public class ApplyLifecycleActionTask implements Task<OrderTaskContext> {
     private static String truncate(String reason) {
         return reason.length() <= MAX_REASON_LENGTH ? reason : reason.substring(0, MAX_REASON_LENGTH);
     }
-
-    @Override
-    public int getOrder() {
-        return 300;
-    }
 }

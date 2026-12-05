@@ -43,7 +43,7 @@ final class TestCommands {
     }
 
     /** Applies a fill with its command. */
-    static org.example.oms.service.execution.ExecutionCommandProcessor.ExecutionProcessingResult applyFill(
+    static org.example.oms.service.ProcessorResult applyFill(
             org.example.oms.service.execution.ExecutionCommandProcessor processor, org.example.common.model.Execution execution) {
         return processor.process(execution, fillOf(execution));
     }

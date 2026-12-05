@@ -16,6 +16,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import org.example.common.model.Order;
 import org.example.common.model.cmd.CommandStatus;
 import org.example.common.model.cmd.OrderCancelRequestCmd;
+import org.example.oms.service.ProcessorResult;
 import org.example.oms.service.lifecycle.LifecycleAction;
 import org.example.oms.service.lifecycle.OrderLifecycleCommandProcessor;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -89,10 +90,10 @@ class CommandControllerWebMvcTest {
     @Test
     void executeCommand_withOrderCreateCmd_returnsCreated() throws Exception {
         var result =
-                OrderCreateCommandProcessor.OrderCreateResult.builder()
+                ProcessorResult.builder()
                         .success(true)
                         .orderId("ORD-100")
-                        .executionTimeMs(10)
+                        .resultId("ORD-100")
                         .build();
         when(orderCreateCommandProcessor.process(any(), any())).thenReturn(result);
 
@@ -115,9 +116,10 @@ class CommandControllerWebMvcTest {
     @Test
     void executeCommand_withOrderAcceptCmd_returnsOk() throws Exception {
         // Accept is a lifecycle action since SPEC-0046.
-        var result = OrderLifecycleCommandProcessor.OrderLifecycleResult.builder()
+        var result = ProcessorResult.builder()
                 .success(true)
                 .orderId("ORD-101")
+                .resultId("ORD-101")
                 .action(LifecycleAction.ACCEPT)
                 .build();
         when(orderLifecycleCommandProcessor.process(any(), any())).thenReturn(result);
@@ -134,9 +136,10 @@ class CommandControllerWebMvcTest {
     @Test
     void cancelRequest_success_returns200Ok() throws Exception {
         when(orderLifecycleCommandProcessor.process(any(), any()))
-                .thenReturn(OrderLifecycleCommandProcessor.OrderLifecycleResult.builder()
+                .thenReturn(ProcessorResult.builder()
                         .success(true)
                         .orderId("ORD-200")
+                        .resultId("ORD-200")
                         .action(LifecycleAction.CANCEL_REQUEST)
                         .build());
 
@@ -155,7 +158,7 @@ class CommandControllerWebMvcTest {
     @ValueSource(strings = {"OrderRejectCmd", "OrderCancelCmd", "OrderCancelRequestCmd", "OrderCancelRejectCmd"})
     void lifecycleCommand_failure_returns400Failed(String type) throws Exception {
         when(orderLifecycleCommandProcessor.process(any(), any()))
-                .thenReturn(OrderLifecycleCommandProcessor.OrderLifecycleResult.builder()
+                .thenReturn(ProcessorResult.builder()
                         .success(false)
                         .orderId("ORD-201")
                         .errorMessage("CANCEL not allowed for order ORD-201 in state FILLED/null")
@@ -180,7 +183,7 @@ class CommandControllerWebMvcTest {
                 .orElseThrow()
                 .value();
         when(orderCreateCommandProcessor.process(any(), any()))
-                .thenReturn(OrderCreateCommandProcessor.OrderCreateResult.builder().success(true).orderId("ORD-300").build());
+                .thenReturn(ProcessorResult.builder().success(true).orderId("ORD-300").resultId("ORD-300").build());
 
         mockMvc.perform(post("/api/command/execute").contentType(MediaType.APPLICATION_JSON).content(example))
                 .andExpect(status().isCreated());
@@ -226,7 +229,7 @@ class CommandControllerWebMvcTest {
     @Test
     void lifecycleCommand_duplicate_returns409DuplicateCommand() throws Exception {
         when(orderLifecycleCommandProcessor.process(any(), any()))
-                .thenReturn(OrderLifecycleCommandProcessor.OrderLifecycleResult.builder()
+                .thenReturn(ProcessorResult.builder()
                         .success(false)
                         .duplicate(true)
                         .orderId("ORD-204")
@@ -270,8 +273,8 @@ class CommandControllerWebMvcTest {
     /** SPEC-0106 AC-2: a refused placement is a placement-refused problem detail. */
     @Test
     void placementRefusal_isPlacementRefusedProblem() throws Exception {
-        when(orderPlaceCommandProcessor.process(any(), any())).thenReturn(OrderPlaceCommandProcessor.OrderPlaceResult.builder()
-                .success(false).clientOrderId("ORD-300").errorMessage("Nothing left to place").build());
+        when(orderPlaceCommandProcessor.process(any(), any())).thenReturn(ProcessorResult.builder()
+                .success(false).orderId("ORD-300").errorMessage("Nothing left to place").build());
 
         mockMvc.perform(post("/api/command/execute")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -289,8 +292,8 @@ class CommandControllerWebMvcTest {
     })
     void executionLifecycleRefusal_isExecutionRefusedProblem(String body) throws Exception {
         when(executionLifecycleCommandProcessor.process(any(), any())).thenReturn(
-                ExecutionLifecycleCommandProcessor.ExecutionLifecycleResult.builder()
-                        .success(false).orderId("ORD-301").execId("E1").errorMessage("Execution E1 not found").build());
+                ProcessorResult.builder()
+                        .success(false).orderId("ORD-301").resultId("E1").errorMessage("Execution E1 not found").build());
 
         mockMvc.perform(post("/api/command/execute").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest())
@@ -300,8 +303,8 @@ class CommandControllerWebMvcTest {
     /** SPEC-0106 AC-2: a placement on an unknown client order is 404 not-found. */
     @Test
     void placementNotFound_is404() throws Exception {
-        when(orderPlaceCommandProcessor.process(any(), any())).thenReturn(OrderPlaceCommandProcessor.OrderPlaceResult.builder()
-                .success(false).notFound(true).clientOrderId("ORD-404").errorMessage("Order not found: ORD-404").build());
+        when(orderPlaceCommandProcessor.process(any(), any())).thenReturn(ProcessorResult.builder()
+                .success(false).notFound(true).orderId("ORD-404").errorMessage("Order not found: ORD-404").build());
 
         mockMvc.perform(post("/api/command/execute")
                         .contentType(MediaType.APPLICATION_JSON)
