@@ -110,6 +110,13 @@ public class Order implements Serializable {
     @Column(name = "pending_price")
     private BigDecimal pendingPrice;
 
+    /**
+     * The price-service last that valued a MARKET order at creation, for the pre-trade limits
+     * (SPEC-0103); null for every other order and for MARKET orders created before SPEC-0103.
+     */
+    @Column(name = "reference_px")
+    private BigDecimal referencePx;
+
     @Enumerated(EnumType.STRING)
     private PositionEffect positionEffect;
 

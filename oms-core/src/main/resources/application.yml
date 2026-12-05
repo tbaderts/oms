@@ -160,6 +160,13 @@ oms:
     batch-size: ${OMS_RETENTION_BATCH_SIZE:200}
     interval-ms: ${OMS_RETENTION_INTERVAL_MS:600000}
     require-analytics: ${OMS_RETENTION_REQUIRE_ANALYTICS:false}
+  # Pre-trade limits (SPEC-0103): a MARKET order is valued at the price service's last price. No
+  # answer within connect + read timeout (about 4 s) refuses the order (fail closed).
+  pre-trade:
+    price-service:
+      url: ${OMS_PRICE_SERVICE_URL:http://localhost:8098}
+      connect-timeout: ${OMS_PRICE_SERVICE_CONNECT_TIMEOUT:1s}
+      read-timeout: ${OMS_PRICE_SERVICE_READ_TIMEOUT:3s}
 
 management:
   endpoint:

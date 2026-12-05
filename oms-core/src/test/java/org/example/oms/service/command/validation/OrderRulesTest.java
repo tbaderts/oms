@@ -24,7 +24,14 @@ import org.example.common.model.OrdType;
 import org.example.common.model.Order;
 import org.example.common.model.Side;
 import org.example.common.model.TimeInForce;
+import org.example.oms.model.AccountLimit;
+import org.example.oms.repository.AccountLimitRepository;
 import org.example.oms.repository.OrderRepository;
+import org.example.oms.service.limits.PreTradeLimitMetrics;
+import org.example.oms.service.limits.PreTradeLimitService;
+import org.example.oms.service.limits.ReferencePrice;
+import org.example.oms.service.limits.ReferencePriceSource;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.example.oms.service.ReferenceDataService;
 import org.example.oms.service.command.tasks.ValidateOrderTask;
 import org.junit.jupiter.api.Test;
@@ -121,10 +128,35 @@ class OrderRulesTest {
                 valid().parentOrderId("MKT-PARENT"),
                 "Order CLI-PARENT is a client order: place market orders for it with OrderPlaceCmd",
                 valid().parentOrderId("CLI-PARENT")));
+        // SPEC-0103: ACC-1 may trade 1,000 a time, 100,000 USD notional, 150,000 USD open exposure, of
+        // which 100,000 is open; ACC-NOLIM has no limits. The price service quotes AAPL at 50, has no
+        // quote for NOQ and is unavailable for DOWN. PreTradeLimitRulesTest covers them in depth.
+        CASES.put("account-has-limits", RuleCase.of(valid(), "Account ACC-NOLIM has no pre-trade limits",
+                valid().account("ACC-NOLIM")));
+        CASES.put("limit-currency-matches", RuleCase.of(valid().settlCurrency("USD"),
+                "Account ACC-1: settlement currency CHF differs from its pre-trade limit currency USD",
+                valid().settlCurrency("CHF")));
+        CASES.put("reference-price-available", new RuleCase(valid().ordType(OrdType.MARKET).price(null).build(), List.of(
+                new Refusal(valid().ordType(OrdType.MARKET).price(null).symbol("NOQ").build(),
+                        "No reference price is available for NOQ: the price service has no quote"),
+                new Refusal(valid().ordType(OrdType.MARKET).price(null).symbol("DOWN").build(),
+                        "No reference price is available for DOWN: the price service is unavailable"))));
+        CASES.put("max-order-qty", RuleCase.of(valid().orderQty(new BigDecimal("1000")).price(new BigDecimal("1")),
+                "Account ACC-1: order quantity 1001 exceeds the maximum order quantity limit of 1000",
+                valid().orderQty(new BigDecimal("1001")).price(new BigDecimal("1"))));
+        CASES.put("max-order-notional", RuleCase.of(valid().orderQty(new BigDecimal("1000")).price(new BigDecimal("100")),
+                "Account ACC-1: order notional 100010 USD exceeds the maximum order notional limit of 100000 USD",
+                valid().orderQty(new BigDecimal("1000")).price(new BigDecimal("100.01"))));
+        CASES.put("max-open-exposure", RuleCase.of(valid().orderQty(new BigDecimal("500")).price(new BigDecimal("100")),
+                "Account ACC-1: open exposure 100000 USD plus this order's 60000 USD exceeds the maximum open "
+                        + "exposure limit of 150000 USD",
+                valid().orderQty(new BigDecimal("600")).price(new BigDecimal("100"))));
     }
 
     final ReferenceDataService referenceData = mock(ReferenceDataService.class);
     final OrderRepository orderRepository = mock(OrderRepository.class);
+    final AccountLimitRepository accountLimits = mock(AccountLimitRepository.class);
+    final ReferencePriceSource prices = mock(ReferencePriceSource.class);
     final OrderRules orderRules;
 
     OrderRulesTest() {
@@ -136,7 +168,18 @@ class OrderRulesTest {
                 .thenReturn(Optional.of(Order.builder().orderId("CLI-PARENT").leg(Leg.CLI).build()));
         when(orderRepository.findByOrderId("MKT-PARENT"))
                 .thenReturn(Optional.of(Order.builder().orderId("MKT-PARENT").leg(Leg.MKT).build()));
-        orderRules = new OrderRules(referenceData, orderRepository);
+        AccountLimit limit = AccountLimit.builder().account("ACC-1").maxOrderQty(new BigDecimal("1000.00000000"))
+                .maxOrderNotional(new BigDecimal("100000.00000000")).maxOpenExposure(new BigDecimal("150000.00000000"))
+                .currency("USD").build();
+        when(accountLimits.findById("ACC-1")).thenReturn(Optional.of(limit));
+        when(accountLimits.findLockedByAccount("ACC-1")).thenReturn(Optional.of(limit));
+        when(orderRepository.sumOpenExposure("ACC-1")).thenReturn(new BigDecimal("100000"));
+        when(prices.lastPrice("AAPL")).thenReturn(ReferencePrice.quoted(new BigDecimal("50")));
+        when(prices.lastPrice("NOQ")).thenReturn(ReferencePrice.noQuote());
+        when(prices.lastPrice("DOWN")).thenReturn(ReferencePrice.unavailable());
+        orderRules = new OrderRules(referenceData, orderRepository, new PreTradeLimitService(
+                accountLimits, orderRepository, prices, new PreTradeLimitMetrics(new SimpleMeterRegistry()),
+                mock(jakarta.persistence.EntityManager.class)));
     }
 
     static Stream<String> ruleIds() {

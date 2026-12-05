@@ -4,7 +4,7 @@ title: "Order Capture"
 description: "Taking a new client order into the OMS: validation, identity, initial state, persistence and the first event."
 tags: [order-capture, orders, commands]
 status: draft
-updated: "2026-12-05T14:00:00Z"
+updated: "2026-12-05T16:00:00Z"
 maturity: "implemented"
 commands: ["OrderCreateCmd", "OrderPlaceCmd"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
@@ -33,7 +33,7 @@ Client systems and traders (via the [Command API](../domain/interfaces/command-a
 ## Behaviour
 
 `OrderCreateCommandProcessor` runs a task pipeline:
-`ValidateOrderTask` (the declared order rules of [FR-002](functional-requirements/FR-002-validate-new-orders.md), including a known and active instrument and account, SPEC-0102) → `AssignOrderIdTask` → `SetOrderStateTask` (NEW → UNACK, quantities, SLA
+`ValidateOrderTask` (the declared order rules of [FR-002](functional-requirements/FR-002-validate-new-orders.md), including a known and active instrument and account, SPEC-0102, and last the account's pre-trade limits of [FR-057](functional-requirements/FR-057-enforce-pre-trade-limits.md), SPEC-0103) → `AssignOrderIdTask` → `SetOrderStateTask` (NEW → UNACK, quantities, SLA
 checkpoints) → `PersistOrderTask` → `PublishOrderEventTask`. Any failure rolls the whole command
 back. See [Task Orchestration Framework](../framework/task-orchestrator.md) and
 [its diagrams](../architecture/illustrations/task-orchestration-diagrams.md).
@@ -121,6 +121,7 @@ two levels. Quantities follow the
 
 - [FR-001 Accept new orders](functional-requirements/FR-001-accept-new-orders.md)
 - [FR-002 Validate new orders](functional-requirements/FR-002-validate-new-orders.md)
+- [FR-057 Enforce pre-trade limits per account](functional-requirements/FR-057-enforce-pre-trade-limits.md)
 - [FR-003 Record order creation as an event](functional-requirements/FR-003-record-order-creation.md)
 - [FR-004 Reject duplicate client order ids](functional-requirements/FR-004-reject-duplicate-client-order-id.md)
 - [NFR-001 Idempotent command handling](non-functional-requirements/NFR-001-idempotent-command-handling.md)

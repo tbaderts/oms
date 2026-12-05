@@ -27,7 +27,27 @@ class ValidateOrderTaskTest {
         ReferenceDataService referenceData = org.mockito.Mockito.mock(ReferenceDataService.class);
         org.mockito.Mockito.when(referenceData.isActiveInstrument(org.mockito.ArgumentMatchers.anyString())).thenReturn(true);
         org.mockito.Mockito.when(referenceData.isActiveAccount(org.mockito.ArgumentMatchers.anyString())).thenReturn(true);
-        return new OrderRules(referenceData, org.mockito.Mockito.mock(org.example.oms.repository.OrderRepository.class));
+        org.example.oms.repository.OrderRepository orders = org.mockito.Mockito.mock(org.example.oms.repository.OrderRepository.class);
+        return new OrderRules(referenceData, orders, generousLimits(orders));
+    }
+
+    /** SPEC-0103: every account has high USD limits and nothing open; the price service quotes 100. */
+    private static org.example.oms.service.limits.PreTradeLimitService generousLimits(
+            org.example.oms.repository.OrderRepository orders) {
+        org.example.oms.repository.AccountLimitRepository accountLimits =
+                org.mockito.Mockito.mock(org.example.oms.repository.AccountLimitRepository.class);
+        java.util.Optional<org.example.oms.model.AccountLimit> limit = java.util.Optional.of(
+                org.example.oms.model.AccountLimit.builder().account("ACC-1").maxOrderQty(new java.math.BigDecimal("10000000"))
+                        .maxOrderNotional(new java.math.BigDecimal("1000000000"))
+                        .maxOpenExposure(new java.math.BigDecimal("10000000000000")).currency("USD").build());
+        org.mockito.Mockito.when(accountLimits.findById(org.mockito.ArgumentMatchers.anyString())).thenReturn(limit);
+        org.mockito.Mockito.when(accountLimits.findLockedByAccount(org.mockito.ArgumentMatchers.anyString())).thenReturn(limit);
+        org.mockito.Mockito.when(orders.sumOpenExposure(org.mockito.ArgumentMatchers.anyString())).thenReturn(java.math.BigDecimal.ZERO);
+        org.example.oms.service.limits.ReferencePriceSource prices = symbol ->
+                org.example.oms.service.limits.ReferencePrice.quoted(new java.math.BigDecimal("100"));
+        return new org.example.oms.service.limits.PreTradeLimitService(accountLimits, orders, prices,
+                new org.example.oms.service.limits.PreTradeLimitMetrics(new io.micrometer.core.instrument.simple.SimpleMeterRegistry()),
+                org.mockito.Mockito.mock(jakarta.persistence.EntityManager.class));
     }
 
     private static Order.OrderBuilder<?, ?> valid() {

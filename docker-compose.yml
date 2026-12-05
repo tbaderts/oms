@@ -17,6 +17,7 @@ services:
       - postgres
       - postgres-replica
       - alloy
+      - price-service
     env_file:
       - oms-core/.env
     environment:
@@ -36,6 +37,8 @@ services:
       KAFKA_AUTO_REGISTER_SCHEMAS: "true"
       # Browser-facing origins allowed to call oms-core directly (oms-ui SPA, CRA dev server)
       CORS_ALLOWED_ORIGINS: http://localhost:8080,http://localhost:3000
+      # Values MARKET orders for the pre-trade limits (SPEC-0103); without an answer they are refused.
+      OMS_PRICE_SERVICE_URL: http://price-service:8098
     ports:
       - "8090:8090"
     networks:

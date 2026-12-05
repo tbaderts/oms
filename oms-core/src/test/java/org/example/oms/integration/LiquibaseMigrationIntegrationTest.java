@@ -194,6 +194,40 @@ class LiquibaseMigrationIntegrationTest {
         assertTrue(index.contains("(order_id, received_at)"), () -> "index definition: " + index);
     }
 
+    /**
+     * SPEC-0103: per-account pre-trade limits, the MARKET order's reference price, the exposure index,
+     * and default USD limits for every seeded account (the repository's tests, scripts and load suite).
+     */
+    @Test
+    void accountLimitsAreAppliedAndSeededForEveryAccount() {
+        assertTableExists("account_limit");
+        assertColumnType("account_limit", "max_order_qty", "numeric");
+        assertColumnType("account_limit", "max_order_notional", "numeric");
+        assertColumnType("account_limit", "max_open_exposure", "numeric");
+        assertColumnType("orders", "reference_px", "numeric");
+        assertConstraintExists("ck_account_limit_positive");
+        assertConstraintExists("fk_account_limit_account");
+        String index = jdbcTemplate.queryForObject(
+                "select coalesce(max(indexdef), '') from pg_indexes where schemaname = 'public'"
+                        + " and indexname = 'idx_orders_account_state'",
+                String.class);
+        assertTrue(index.contains("(account, state)"), () -> "index definition: " + index);
+
+        for (String account : List.of("load-account", "ACC-PERF", "ACC-SMOKE", "ACC-EXP", "ACC-1", "A1")) {
+            Map<String, Object> limit = jdbcTemplate.queryForMap(
+                    "select max_order_qty, max_order_notional, max_open_exposure, currency from account_limit"
+                            + " where account = ?",
+                    account);
+            assertEquals(0, new java.math.BigDecimal("10000000").compareTo((java.math.BigDecimal) limit.get("max_order_qty")), account);
+            assertEquals(0, new java.math.BigDecimal("1000000000").compareTo((java.math.BigDecimal) limit.get("max_order_notional")), account);
+            assertEquals(0, new java.math.BigDecimal("10000000000000").compareTo((java.math.BigDecimal) limit.get("max_open_exposure")), account);
+            assertEquals("USD", limit.get("currency"), account);
+        }
+        assertEquals(
+                jdbcTemplate.queryForObject("select count(*) from account", Long.class),
+                jdbcTemplate.queryForObject("select count(*) from account_limit", Long.class));
+    }
+
     private void assertTableExists(String tableName) {
         Integer exists = jdbcTemplate.queryForObject(
                 "select count(*) from information_schema.tables where table_schema = 'public' and table_name = ?",

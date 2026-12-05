@@ -5,7 +5,7 @@ title: "Validate new orders"
 description: "A new order breaking a declared order rule (required fields, positive quantity, price and stop price, time in force, known and active instrument and account) is refused; every rule has its own test."
 tags: [functional, order-capture]
 status: draft
-updated: "2026-12-05T14:00:00Z"
+updated: "2026-12-05T16:00:00Z"
 id: "FR-002"
 priority: "must"
 implementation: "implemented"
@@ -52,6 +52,7 @@ fails.
 | 16 | `instrument-known` | all | `Unknown or inactive instrument: <symbol>` |
 | 17 | `account-known` | all | `Unknown or inactive account: <account>` |
 | 18 | `no-market-order-under-client-order` | a `parentOrderId` is given | `Order <parentOrderId> is a client order: place market orders for it with OrderPlaceCmd` |
+| 19–24 | `account-has-limits`, `limit-currency-matches`, `reference-price-available`, `max-order-qty`, `max-order-notional`, `max-open-exposure` | creates (not a resent one) | the account's pre-trade limits: see [FR-057](FR-057-enforce-pre-trade-limits.md) (SPEC-0103) |
 
 Rules 16 and 17 check the [reference data](../../domain/model/reference-data.md): the symbol and
 the account must name active rows of the `instrument` and `account` tables. Rules 10–12 and 16–17

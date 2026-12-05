@@ -41,6 +41,8 @@ public interface OrderMapper {
     @Mapping(target = "txNr", ignore = true)
     // Only the OMS writes notices (SPEC-0094); a client cannot send one.
     @Mapping(target = "notices", ignore = true)
+    // Set by the OMS from the price service when it values a MARKET order (SPEC-0103), never by a client.
+    @Mapping(target = "referencePx", ignore = true)
     // SLA checkpoints are stamped by the OMS on its own clock and are deliberately absent from the
     // command contract. A client that could set its own ackTime could report any latency it liked.
     @Mapping(target = "orderReceivedTime", ignore = true)

@@ -6,7 +6,7 @@ description: "Predicate-based, composable validation framework for orders, execu
 tags: [validation, framework, business-rules]
 status: draft
 version: "1.0"
-updated: "2026-12-05T10:00:00Z"
+updated: "2026-12-05T16:00:00Z"
 ---
 # Validation Rules Framework Specification
 
@@ -27,6 +27,15 @@ updated: "2026-12-05T10:00:00Z"
 > Validation on the generated API models. A failed check fails the pipeline and is reported as
 > described in [Exception Handling](exception-handling.md). Treat the rest of this document as the
 > target design for when the rules outgrow the tasks.
+>
+> Since SPEC-0103 the list ends with six **pre-trade limit** rules, for creates only:
+> `account-has-limits`, `limit-currency-matches`, `reference-price-available`, `max-order-qty`,
+> `max-order-notional` and `max-open-exposure`
+> ([FR-057](../capabilities/functional-requirements/FR-057-enforce-pre-trade-limits.md)). A rule now
+> sees the pipeline's `OrderTaskContext` as well as the order (`OrderRuleInput.context`): the limit
+> rules share the values they compute through its metadata, and store a MARKET order's reference
+> price on its order. `PreTradeLimitService` does their arithmetic, the price-service call and the
+> per-account lock.
 
 **Author:** OMS Team
 

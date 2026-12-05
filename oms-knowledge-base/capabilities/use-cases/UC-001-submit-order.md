@@ -4,7 +4,7 @@ title: "Submit a new order"
 description: "A trader or client system hands a new order to the OMS, which validates it, gives it an id and sends it towards the market."
 tags: [use-case]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-05T16:00:00Z"
 id: "UC-001"
 actors: [/capabilities/actors/trader.md, /capabilities/actors/client-system.md]
 capability: "/capabilities/order-capture.md"
@@ -30,6 +30,7 @@ Capability: [order-capture](../order-capture.md). Actors: [Trader](../actors/tra
 ## Alternative Flows
 
 - Validation fails: the command is refused with the reason (400 over REST); no order is stored.
+- The order would breach its account's pre-trade limits (order quantity, order notional, open exposure), the account has no limits, or a MARKET order cannot be priced: the command is refused with the limit and the values; no order is stored.
 - The client order id is already used in the session: the command is refused as a duplicate.
 - The same command is delivered twice: the second is refused by its `commandId`; nothing changes.
 - The command carries an `expectedVersion` that does not match: it is refused.
@@ -43,6 +44,7 @@ Capability: [order-capture](../order-capture.md). Actors: [Trader](../actors/tra
 
 - [FR-001](../functional-requirements/FR-001-accept-new-orders.md)
 - [FR-002](../functional-requirements/FR-002-validate-new-orders.md)
+- [FR-057](../functional-requirements/FR-057-enforce-pre-trade-limits.md)
 - [FR-003](../functional-requirements/FR-003-record-order-creation.md)
 - [FR-004](../functional-requirements/FR-004-reject-duplicate-client-order-id.md)
 - [FR-050](../functional-requirements/FR-050-refuse-stale-version-commands.md)

@@ -1,0 +1,110 @@
+databaseChangeLog:
+  # ---------------------------------------------------------------------------
+  # SPEC-0103: per-account pre-trade limits (maximum order quantity, maximum
+  # order notional, maximum open exposure, in one currency), checked by the
+  # limit rules of order creation. An account without a row here is refused
+  # (fail closed): a new account needs its own limit row in its own changeset.
+  #
+  # orders.reference_px is the price-service last that valued a MARKET order at
+  # creation; the exposure sum values open MARKET orders with it. Nullable, no
+  # backfill: orders from before this changelog have none and count zero.
+  #
+  # No context: the replica is migrated with this changelog too (SPEC-0052).
+  # ---------------------------------------------------------------------------
+  - changeSet:
+      id: 028-tag-before-account-limits
+      author: oms
+      changes:
+        - tagDatabase:
+            tag: before-028-account-limits
+  - changeSet:
+      id: 028-create-account-limit
+      author: oms
+      changes:
+        - createTable:
+            tableName: account_limit
+            columns:
+              - column:
+                  name: account
+                  type: varchar(255)
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_account_limit
+              - column:
+                  name: max_order_qty
+                  type: numeric(18,8)
+                  constraints:
+                    nullable: false
+              # Notional columns are wider than prices: quantity times price can pass 10 integer digits.
+              - column:
+                  name: max_order_notional
+                  type: numeric(28,8)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: max_open_exposure
+                  type: numeric(28,8)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: currency
+                  type: varchar(3)
+                  constraints:
+                    nullable: false
+        - sql:
+            sql: >
+              ALTER TABLE account_limit ADD CONSTRAINT ck_account_limit_positive
+              CHECK (max_order_qty > 0 AND max_order_notional > 0 AND max_open_exposure > 0)
+        - addForeignKeyConstraint:
+            baseTableName: account_limit
+            baseColumnNames: account
+            referencedTableName: account
+            referencedColumnNames: account_id
+            constraintName: fk_account_limit_account
+      rollback:
+        - dropTable:
+            tableName: account_limit
+  - changeSet:
+      id: 028-orders-reference-px
+      author: oms
+      changes:
+        - addColumn:
+            tableName: orders
+            columns:
+              - column:
+                  name: reference_px
+                  type: numeric(18,8)
+      rollback:
+        - dropColumn:
+            tableName: orders
+            columnName: reference_px
+  - changeSet:
+      id: 028-orders-account-state-index
+      author: oms
+      changes:
+        - createIndex:
+            tableName: orders
+            indexName: idx_orders_account_state
+            columns:
+              - column:
+                  name: account
+              - column:
+                  name: state
+      rollback:
+        - dropIndex:
+            tableName: orders
+            indexName: idx_orders_account_state
+  - changeSet:
+      id: 028-seed-account-limits
+      author: oms
+      changes:
+        # Every account of the reference data (SPEC-0102) gets generous USD limits, so the
+        # repository's tests, scripts, UI and load suite keep working.
+        - sql:
+            sql: >
+              INSERT INTO account_limit (account, max_order_qty, max_order_notional, max_open_exposure, currency)
+              SELECT a.account_id, 10000000, 1000000000, 10000000000000, 'USD' FROM account a
+              ON CONFLICT (account) DO NOTHING
+      rollback:
+        - sql:
+            sql: DELETE FROM account_limit

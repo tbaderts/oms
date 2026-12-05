@@ -8,6 +8,9 @@ import org.apache.kafka.clients.admin.Admin;
 import org.apache.kafka.clients.admin.AdminClientConfig;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.example.oms.OmsApplication;
+import org.junit.jupiter.api.AfterEach;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Import;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -25,6 +28,7 @@ import org.junit.jupiter.api.Tag;
  * first class's stopped containers, and every database call failed.
  */
 @SpringBootTest(classes = OmsApplication.class)
+@Import(StubReferencePrices.class)
 @Tag("integration")
 public abstract class AbstractKafkaPostgresIntegrationTest {
 
@@ -62,6 +66,20 @@ public abstract class AbstractKafkaPostgresIntegrationTest {
     static final List<String> OUTBOUND_TOPICS = List.of("orders", "oms_executions", "oms_order_executions");
 
     static final int OUTBOUND_PARTITIONS = 3;
+
+    /**
+     * The price service of these tests (SPEC-0103), absent when a class turns the stub off. Quotes
+     * {@link StubReferencePrices.Stub#DEFAULT_PRICE} unless a test says otherwise; reset after each test.
+     */
+    @Autowired(required = false)
+    protected StubReferencePrices.Stub referencePrices;
+
+    @AfterEach
+    void resetReferencePrices() {
+        if (referencePrices != null) {
+            referencePrices.reset();
+        }
+    }
 
     static {
         postgres.start();

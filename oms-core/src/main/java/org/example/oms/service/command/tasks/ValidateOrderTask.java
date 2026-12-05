@@ -48,7 +48,7 @@ public class ValidateOrderTask implements Task<OrderTaskContext> {
         }
 
         Instant receivedAt = context.getReceivedTime() != null ? context.getReceivedTime() : clock.instant();
-        OrderRuleInput input = new OrderRuleInput(order, receivedAt);
+        OrderRuleInput input = new OrderRuleInput(order, receivedAt, context);
         for (OrderRule rule : orderRules.rules()) {
             Optional<String> refusal = rule.evaluate(input);
             if (refusal.isPresent()) {

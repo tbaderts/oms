@@ -128,6 +128,25 @@ public interface OrderRepository
 
     boolean existsBySessionIdAndClOrdId(String sessionId, String clOrdId);
 
+    /**
+     * The account's open exposure for the pre-trade limits (SPEC-0103): the gross notional of its open
+     * orders' remaining quantity, {@code leavesQty × check price}, buys and sells added. Open is NEW,
+     * UNACK or LIVE. The check price is {@code price} for LIMIT and STOP_LIMIT, {@code stopPx} for STOP
+     * and the stored {@code referencePx} otherwise (null before SPEC-0103, so such an order adds
+     * nothing). A market order placed from a client order is left out: the client order's own
+     * {@code leavesQty} already counts it. Zero when there is none. Read under the account's limit lock.
+     */
+    @Query("select coalesce(sum(o.leavesQty * case "
+            + "when o.ordType in (org.example.common.model.OrdType.LIMIT, org.example.common.model.OrdType.STOP_LIMIT) then o.price "
+            + "when o.ordType = org.example.common.model.OrdType.STOP then o.stopPx "
+            + "else o.referencePx end), 0) "
+            + "from Order o where o.account = :account "
+            + "and o.state in (org.example.common.model.State.NEW, org.example.common.model.State.UNACK, "
+            + "org.example.common.model.State.LIVE) "
+            + "and not exists (select p.id from Order p where p.orderId = o.parentOrderId "
+            + "and p.leg = org.example.common.model.Leg.CLI)")
+    java.math.BigDecimal sumOpenExposure(@org.springframework.data.repository.query.Param("account") String account);
+
     /** Orders currently in this state, for the orders-by-state gauge (SPEC-0038). */
     long countByState(State state);
 

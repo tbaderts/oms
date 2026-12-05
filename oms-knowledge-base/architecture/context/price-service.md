@@ -4,7 +4,7 @@ title: "Price Service"
 description: "Owns market data for the other services: instrument search from a local list, quotes from Alpha Vantage within a request budget, and end-of-day closes from files as the fallback."
 tags: [component, price-service, market-data, alpha-vantage, reference-data]
 status: draft
-updated: "2026-11-26T15:00:00Z"
+updated: "2026-12-05T16:00:00Z"
 component: "price-service"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-26T15:00:00Z" }
 sources:
@@ -26,6 +26,15 @@ the market data provider's key and the only cache of its answers. It serves the
 [oms-ui](oms-ui.md), for order entry, and to the [Exchange Simulator](exchange-simulator.md), for
 reference prices. Neither of those calls a provider any more. Context:
 [System Context](system-context.md).
+
+Since SPEC-0103 **oms-core** is a consumer too: it values a MARKET order for the
+[pre-trade limits](../../capabilities/functional-requirements/FR-057-enforce-pre-trade-limits.md) at
+the quote's `last` (`GET /api/market-data/quotes/{symbol}`, `PriceServiceReferencePriceSource`).
+- Only MARKET orders are priced this way; priced orders never call the service.
+- Timeouts connect 1 s, read 3 s (`oms.pre-trade.price-service.*`, URL `OMS_PRICE_SERVICE_URL`,
+  `http://price-service:8098` in compose).
+- **Fail closed:** a 404, a quote without a positive `last`, an error or no answer refuses the order.
+  No retry and no cache in oms-core; this service's own cache and end-of-day closes keep it cheap.
 
 ## 1. Why it exists
 

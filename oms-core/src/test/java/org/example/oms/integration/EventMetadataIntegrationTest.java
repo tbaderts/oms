@@ -211,6 +211,9 @@ class EventMetadataIntegrationTest extends AbstractFillFlowIntegrationTest {
      */
     @Test
     void theEndpointReturnsChangesWithExactDecimals() throws Exception {
+        // Ten integer digits are above the seed's pre-trade limits (SPEC-0103): give the account room.
+        ReferenceDataFixtures.accountWithLimits(jdbc, "ACC-META", new BigDecimal("9999999999"),
+                new BigDecimal("10000000000000"), new BigDecimal("100000000000000"), "USD");
         var order = new org.example.common.model.cmd.Order()
                 .clOrdId("CL-" + UUID.randomUUID()).sessionId("SES-META").account("ACC-META").symbol("AAPL")
                 .side(Side.BUY).ordType(OrdType.LIMIT).price(new BigDecimal("170")).orderQty(new BigDecimal("9999999999"))

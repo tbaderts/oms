@@ -5,7 +5,7 @@ title: "Glossary"
 description: "Definitions of the OMS domain and technical terms used across the knowledge base."
 tags: [glossary, terms, fix]
 status: draft
-updated: "2026-12-05T14:00:00Z"
+updated: "2026-12-05T16:00:00Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
   - resource: "repo:oms-contracts/src/main/avro/State.avsc"
@@ -32,8 +32,11 @@ sources:
 | Leg | Whether an order is the client (`CLI`) or market (`MKT`) side of a trade |
 | Instrument | What an order trades, named by `symbol`; must be an active row of the `instrument` reference table when the order is created (see [Reference Data](reference-data.md)) |
 | Lifecycle action | Reject, cancel, cancel request or cancel reject applied to an existing order |
+| Open exposure | An account's gross notional at risk: the sum of `leavesQty × check price` over its NEW, UNACK and LIVE orders, buys and sells added; a market order placed from a client order counts once, through its client order (SPEC-0103, [FR-057](../../capabilities/functional-requirements/FR-057-enforce-pre-trade-limits.md)) |
+| Order notional | `orderQty × check price`, the check price being `price` (LIMIT, STOP_LIMIT), `stopPx` (STOP) or the reference price (MARKET) (SPEC-0103) |
 | orderQty | Quantity ordered (FIX 38) |
 | Outbox | Table of messages staged for Kafka in the same transaction as the change |
+| Reference price | The price service's last that values a MARKET order for the pre-trade limits, stored on the order as `referencePx` (SPEC-0103) |
 | Replay | Rebuilding an order from its event log |
 | SLA checkpoint | A timestamp on the order used to measure latency (received, ack, market send, market ack) |
 | State / cancel state | See [Order State](order-state.md) |

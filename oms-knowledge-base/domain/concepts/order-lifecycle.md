@@ -6,7 +6,7 @@ description: "Order states and transitions across the full lifecycle, combining 
 tags: [order-lifecycle, state-machine, fix]
 status: draft
 version: "1.0"
-updated: "2026-12-03T12:00:00Z"
+updated: "2026-12-05T16:00:00Z"
 ---
 # Order Lifecycle Management Specification
 
@@ -460,19 +460,25 @@ sequenceDiagram
 
 ### 5.3 Order Rejection - Pre-Trade Validation Failure
 
+> **As built (SPEC-0102, SPEC-0103).** A create that fails validation or a pre-trade limit is
+> refused before anything is stored: no order row, no event, no REJ state. The answer is HTTP 400
+> with a `CommandResult` of status `FAILED` (on Kafka: `REFUSED` in the command log, acknowledged).
+> The limits are per account: maximum order quantity, maximum order notional and maximum open
+> exposure ([FR-057](../../capabilities/functional-requirements/FR-057-enforce-pre-trade-limits.md)).
+> The diagram below shows that flow; the FIX-style "State = REJ" of the original design is not built.
+
 ```mermaid
 sequenceDiagram
     participant Client
     participant OMS
 
-    Client->>OMS: NewOrder (AAPL, 10000000 shares)
-    OMS->>OMS: Validate (NEW)
-    OMS->>OMS: Risk Check FAILED (Position Limit)
-    OMS->>OMS: State = REJ
-    OMS->>Client: Reject (58=Position limit exceeded)
+    Client->>OMS: OrderCreateCmd (ACC-1, AAPL, LIMIT 1001 @ 100)
+    OMS->>OMS: Order rules (FR-002)
+    OMS->>OMS: Pre-trade limits FAILED (max-order-qty)
+    OMS->>Client: 400 FAILED "Account ACC-1: order quantity 1001 exceeds the maximum order quantity limit of 1000"
 ```
 
-**States:** NEW → REJ
+**States:** none (nothing is stored)
 
 ### 5.4 IOC Order - Immediate Fill or Expire
 

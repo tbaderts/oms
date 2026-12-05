@@ -4,7 +4,7 @@ title: "Reference Data"
 description: "The instrument and account lists oms-core checks a new order against: tables instrument and account, seeded by Liquibase, where only active rows are accepted."
 tags: [reference-data, instrument, account, validation, entity]
 status: draft
-updated: "2026-12-05T14:00:00Z"
+updated: "2026-12-05T16:00:00Z"
 entity: "Instrument, Account"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-12-05T14:00:00Z" }
 sources:
@@ -57,3 +57,28 @@ The seed covers every value the repository's own clients send, so they keep work
 
 `ReferenceDataSeedTest` pins the values used outside CI, so removing one fails the build. A test
 that needs an account unique to its run registers it first (`ReferenceDataFixtures.activeAccount`).
+
+## Pre-trade limits
+
+Since SPEC-0103 every account also needs a row in `account_limit` (changelog `028-account-limits.yaml`,
+entity `AccountLimit`), or its orders are refused
+([FR-057](../../capabilities/functional-requirements/FR-057-enforce-pre-trade-limits.md)):
+
+| Column | Type | Meaning |
+|---|---|---|
+| `account` | `varchar(255)`, primary key `pk_account_limit`, foreign key `fk_account_limit_account` → `account(account_id)` | the account |
+| `max_order_qty` | `numeric(18,8)` | largest `orderQty` of one order |
+| `max_order_notional` | `numeric(28,8)` | largest `orderQty × check price` of one order |
+| `max_open_exposure` | `numeric(28,8)` | largest open exposure, the new order included |
+| `currency` | `varchar(3)` | currency of the two amounts |
+
+- All values positive (`ck_account_limit_positive`) and not null.
+- **Seed:** every account of the reference data gets the same generous USD limits: order quantity
+  10,000,000, order notional 1,000,000,000 and open exposure 10,000,000,000,000. The repository's
+  tests, scripts, UI journey and load suite stay far below them.
+- **A new account needs its own limit row**, in the same new changeset that adds it; without one
+  its orders are refused (fail closed). `ReferenceDataFixtures.activeAccount` gives a test account
+  the seed's limits; `accountWithLimits` and `accountWithoutLimits` set others.
+- Read-only to the application, like the lists above. The exposure check locks the account's row
+  (`SELECT … FOR UPDATE`) to serialise creates for one account.
+- `orders(account, state)` is indexed (`idx_orders_account_state`) for the exposure sum.
