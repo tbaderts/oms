@@ -5,7 +5,7 @@ title: "Command Log"
 description: "Every command the OMS receives, from REST, Kafka or its own scheduler, and what became of it: applied, refused or failed."
 tags: [audit, command, entity]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-05T09:00:00Z"
 entity: "CommandLogEntry"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
@@ -32,7 +32,7 @@ Table `command_log`, entity `CommandLogEntry`, one row per **attempt**:
 |---|---|
 | `commandId` | The command's commandId, when it had one. Not unique: a retried Kafka command is logged once per attempt |
 | `type` | The command type, e.g. `OrderCancelRequestCmd` |
-| `orderId` | The order it named. Null for an `OrderCreateCmd` that was refused, which never got an order id |
+| `orderId` | The order it named. Null for an `OrderCreateCmd` that was refused, which never got an order id. For a failed command it is read from the command before any processor ran, as the type's `CommandRegistry` entry declares (SPEC-0106); `ExecutionCreateCmd` names it in `execution.orderId`. Null for a command type with no registry entry (unsupported) |
 | `receivedAt` | When it crossed the OMS boundary (also the SLA checkpoint) |
 | `source` | `REST`, `KAFKA` or `SCHEDULER` |
 | `principal` | Who sent it: the Kafka header's `producer`, or `oms-core:end-of-day` / `oms-core:expiry`. Null on REST until authentication exists |

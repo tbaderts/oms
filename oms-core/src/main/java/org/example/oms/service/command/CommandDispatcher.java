@@ -1,25 +1,7 @@
 package org.example.oms.service.command;
 
-import java.util.List;
-
 import org.example.common.model.cmd.Command;
-import org.example.common.model.cmd.ExecutionCreateCmd;
-import org.example.common.model.cmd.OrderAcceptCmd;
-import org.example.common.model.cmd.OrderCancelCmd;
-import org.example.common.model.cmd.OrderCancelRejectCmd;
-import org.example.common.model.cmd.OrderCancelRequestCmd;
-import org.example.common.model.cmd.OrderCloseCmd;
-import org.example.common.model.cmd.OrderPlaceCmd;
-import org.example.common.model.cmd.OrderCreateCmd;
-import org.example.common.model.cmd.OrderExpireCmd;
-import org.example.common.model.cmd.OrderRejectCmd;
-import org.example.common.orchestration.TaskResult;
-import org.example.oms.mapper.OrderMapper;
-import org.example.oms.service.OrderEventAppender;
 import org.example.oms.service.commandlog.CommandLogWriter;
-import org.example.oms.service.execution.ExecutionCommandProcessor;
-import org.example.oms.service.lifecycle.LifecycleAction;
-import org.example.oms.service.lifecycle.OrderLifecycleCommandProcessor;
 import org.springframework.core.NestedExceptionUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,7 +14,9 @@ import lombok.extern.slf4j.Slf4j;
 
 /**
  * The one place a command is routed to its processor, and its outcome logged (SPEC-0046). Every
- * entry point (REST, the Kafka listener, the scheduled jobs) dispatches here.
+ * entry point (REST, the Kafka listener, the scheduled jobs) dispatches here. Which processor handles
+ * a command, and which order it names, is its type's entry in the {@link CommandRegistry}
+ * (SPEC-0106).
  *
  * <p>The dispatch opens the command's transaction, which the processor joins:
  *
@@ -51,14 +35,9 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class CommandDispatcher {
 
-    private final OrderCreateCommandProcessor orderCreateCommandProcessor;
-    private final ExecutionCommandProcessor executionCommandProcessor;
-    private final OrderLifecycleCommandProcessor orderLifecycleCommandProcessor;
-    private final org.example.oms.service.place.OrderPlaceCommandProcessor orderPlaceCommandProcessor;
-    private final OrderMapper orderMapper;
+    private final CommandRegistry commandRegistry;
     private final CommandLogWriter commandLog;
     private final EntityManager entityManager;
-    private final org.example.oms.service.execution.ExecutionLifecycleCommandProcessor executionLifecycleCommandProcessor;
 
     @Transactional
     public CommandDispatch dispatch(Command command, CommandOrigin origin) {
@@ -103,111 +82,20 @@ public class CommandDispatcher {
     }
 
     private CommandDispatch route(Command command, CommandOrigin origin) {
-        if (command instanceof OrderCreateCmd create) {
-            var result = orderCreateCommandProcessor.process(create, origin.receivedAt());
-            if (result.isSuccess()) {
-                return new CommandDispatch.Applied(
-                        result.getOrderId(), result.getOrderId(), result.getEventVersion(),
-                        "Order created successfully: " + result.getOrderId(), true);
-            }
-            // A refused create never got an order: the id assigned in the pipeline was rolled back.
-            return refused(command, null, result.getErrorMessage(), result.isDuplicate(),
-                    "Order creation failed: " + result.getErrorMessage());
-        }
+        return commandRegistry.find(command)
+                .map(type -> type.handle(command, origin))
+                .orElseGet(() -> unsupported(command));
+    }
 
-        if (command instanceof ExecutionCreateCmd fill) {
-            var execution = orderMapper.toExecution(fill.getExecution());
-            var result = executionCommandProcessor.process(execution, fill);
-            if (result.isSuccess()) {
-                return new CommandDispatch.Applied(
-                        result.getOrder().getOrderId(), result.getExecution().getExecId(), result.getEventVersion(),
-                        "Execution processed successfully", true);
-            }
-            String reason = result.getErrorMessage() != null
-                    ? result.getErrorMessage()
-                    : firstFailure(result.getTaskResults(), "Execution processing failed");
-            // The reason in the answer too: a client refused on its expected version (SPEC-0050), or on
-            // anything else, learns why.
-            String message = reason.startsWith("Execution processing failed") ? reason : "Execution processing failed: " + reason;
-            return refused(command, orderIdOf(command), reason, result.isDuplicate(), message);
-        }
-
-        if (command instanceof OrderPlaceCmd place) {
-            var result = orderPlaceCommandProcessor.process(place, origin.receivedAt());
-            if (result.isSuccess()) {
-                // Logged under the client order the command addresses, with its PLACE version; the API
-                // reports the new market order's id (SPEC-0022).
-                return new CommandDispatch.Applied(
-                        result.getClientOrderId(), result.getMarketOrderId(), result.getEventVersion(),
-                        "Market order " + result.getMarketOrderId() + " placed for client order " + result.getClientOrderId(),
-                        true);
-            }
-            return new CommandDispatch.Refused(
-                    result.getClientOrderId(), result.getErrorMessage(), result.isDuplicate(),
-                    OrderEventAppender.commandIdOf(command), "Placement refused: " + result.getErrorMessage(),
-                    result.isNotFound());
-        }
-        if (org.example.oms.service.execution.ExecutionLifecycleCommandProcessor.supports(command)) {
-            // A bust, whack or correction of one execution (SPEC-0030).
-            var result = executionLifecycleCommandProcessor.process(command, origin.receivedAt());
-            if (result.isSuccess()) {
-                return new CommandDispatch.Applied(
-                        result.getOrderId(), result.getExecId(), result.getEventVersion(),
-                        result.getAction() + " applied to order " + result.getOrderId() + ", execution " + result.getExecId(),
-                        false);
-            }
-            return refused(command, result.getOrderId(), result.getErrorMessage(), result.isDuplicate(), result.getErrorMessage());
-        }
-        if (OrderLifecycleCommandProcessor.supports(command)) {
-            var result = orderLifecycleCommandProcessor.process(command, origin.receivedAt());
-            boolean accept = result.getAction() == LifecycleAction.ACCEPT;
-            if (result.isSuccess()) {
-                return new CommandDispatch.Applied(
-                        result.getOrderId(), result.getOrderId(), result.getEventVersion(),
-                        accept
-                                ? "Order accepted successfully: " + result.getOrderId()
-                                : result.getAction() + " applied to order " + result.getOrderId(),
-                        false);
-            }
-            return refused(command, result.getOrderId(), result.getErrorMessage(), result.isDuplicate(),
-                    accept ? "Order acceptance failed: " + result.getErrorMessage() : result.getErrorMessage());
-        }
-
+    private CommandDispatch unsupported(Command command) {
         String type = CommandLogWriter.typeOf(command);
         log.warn("Unsupported command type: {}", type);
         return new CommandDispatch.Unsupported(orderIdOf(command), type, "Command type not yet implemented: " + type);
     }
 
-    private static CommandDispatch.Refused refused(
-            Command command, String orderId, String reason, boolean duplicate, String message) {
-        return new CommandDispatch.Refused(orderId, reason, duplicate, OrderEventAppender.commandIdOf(command), message);
-    }
-
     /** The order a command names, before any processor ran; null for a create, which has none yet. */
-    static String orderIdOf(Command command) {
-        return switch (command) {
-            case ExecutionCreateCmd cmd -> cmd.getExecution() != null ? cmd.getExecution().getOrderId() : null;
-            case OrderAcceptCmd cmd -> cmd.getOrderId();
-            case OrderRejectCmd cmd -> cmd.getOrderId();
-            case OrderCancelCmd cmd -> cmd.getOrderId();
-            case OrderCancelRequestCmd cmd -> cmd.getOrderId();
-            case OrderCancelRejectCmd cmd -> cmd.getOrderId();
-            case OrderExpireCmd cmd -> cmd.getOrderId();
-            case OrderCloseCmd cmd -> cmd.getOrderId();
-            case org.example.common.model.cmd.OrderReplaceRequestCmd cmd -> cmd.getOrderId();
-            case org.example.common.model.cmd.OrderReplaceCmd cmd -> cmd.getOrderId();
-            case OrderPlaceCmd cmd -> cmd.getOrderId();
-            case org.example.common.model.cmd.ExecutionBustCmd cmd -> cmd.getOrderId();
-            case org.example.common.model.cmd.ExecutionWhackCmd cmd -> cmd.getOrderId();
-            case org.example.common.model.cmd.ExecutionCorrectCmd cmd -> cmd.getOrderId();
-            case null, default -> null;
-        };
-    }
-
-    private static String firstFailure(List<TaskResult> results, String fallback) {
-        return results == null
-                ? fallback
-                : results.stream().filter(TaskResult::isFailed).map(TaskResult::getMessage).findFirst().orElse(fallback);
+    private String orderIdOf(Command command) {
+        return commandRegistry.orderIdOf(command);
     }
 
     private static String reasonOf(Throwable e) {

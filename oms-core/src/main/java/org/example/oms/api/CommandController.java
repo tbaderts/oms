@@ -1,5 +1,6 @@
 package org.example.oms.api;
 
+import java.net.URI;
 import java.time.Instant;
 
 import org.example.common.api.ExecuteApi;
@@ -10,6 +11,7 @@ import org.example.oms.service.DuplicateCommandException;
 import org.example.oms.service.command.CommandDispatch;
 import org.example.oms.service.command.CommandDispatcher;
 import org.example.oms.service.command.CommandOrigin;
+import org.example.oms.service.command.CommandRegistry;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -30,7 +32,8 @@ import lombok.extern.slf4j.Slf4j;
  *
  * <ul>
  *   <li>applied: 201 when it created an order or an execution, 200 otherwise;
- *   <li>refused: 400, or 409 {@code urn:oms:error:duplicate-command} when the order already applied
+ *   <li>refused: 400 (a problem detail when the type's registry entry names a problem type), 404
+ *       for a placement on an unknown order, or 409 {@code urn:oms:error:duplicate-command} when the order already applied
  *       the command's commandId;
  *   <li>unsupported type: 501;
  *   <li>an exception: whatever {@link GlobalExceptionHandler} makes of it (409 for a concurrent
@@ -45,6 +48,7 @@ import lombok.extern.slf4j.Slf4j;
 public class CommandController implements ExecuteApi {
 
     private final CommandDispatcher commandDispatcher;
+    private final CommandRegistry commandRegistry;
 
     @Override
     @Operation(
@@ -90,19 +94,14 @@ public class CommandController implements ExecuteApi {
             case CommandDispatch.Refused refused when refused.notFound() -> {
                 log.warn("Command refused: {}", refused.reason());
                 throw new CommandRefusedException(
-                        HttpStatus.NOT_FOUND, java.net.URI.create("urn:oms:error:not-found"), refused.reason());
+                        HttpStatus.NOT_FOUND, URI.create("urn:oms:error:not-found"), refused.reason());
             }
-            case CommandDispatch.Refused refused when command instanceof org.example.common.model.cmd.OrderPlaceCmd -> {
+            // A placement's or an execution lifecycle command's refusal is a problem detail too
+            // (SPEC-0022 D14, SPEC-0030 D9): its type's registry entry names the problem type (SPEC-0106).
+            case CommandDispatch.Refused refused when commandRegistry.refusalProblemType(command).isPresent() -> {
                 log.warn("Command refused: {}", refused.reason());
                 throw new CommandRefusedException(
-                        HttpStatus.BAD_REQUEST, java.net.URI.create("urn:oms:error:placement-refused"), refused.reason());
-            }
-            // A bust, whack or correction refused is a problem detail too (SPEC-0030 D9).
-            case CommandDispatch.Refused refused
-                    when org.example.oms.service.execution.ExecutionLifecycleCommandProcessor.supports(command) -> {
-                log.warn("Command refused: {}", refused.reason());
-                throw new CommandRefusedException(
-                        HttpStatus.BAD_REQUEST, java.net.URI.create("urn:oms:error:execution-refused"), refused.reason());
+                        HttpStatus.BAD_REQUEST, commandRegistry.refusalProblemType(command).get(), refused.reason());
             }
             case CommandDispatch.Refused refused -> {
                 log.warn("Command refused: {}", refused.reason());

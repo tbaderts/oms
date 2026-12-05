@@ -65,19 +65,6 @@ public class OrderLifecycleCommandProcessor {
     private final org.example.oms.service.tree.RippleToParentTask rippleToParentTask;
     private final org.example.oms.service.tree.FanOutToChildrenTask fanOutToChildrenTask;
 
-    /** Whether this processor handles the given command type. */
-    public static boolean supports(Command command) {
-        return command instanceof OrderAcceptCmd
-                || command instanceof OrderRejectCmd
-                || command instanceof OrderCancelCmd
-                || command instanceof OrderCancelRequestCmd
-                || command instanceof OrderCancelRejectCmd
-                || command instanceof OrderExpireCmd
-                || command instanceof OrderCloseCmd
-                || command instanceof org.example.common.model.cmd.OrderReplaceRequestCmd
-                || command instanceof org.example.common.model.cmd.OrderReplaceCmd;
-    }
-
     /**
      * Applies a lifecycle command.
      *

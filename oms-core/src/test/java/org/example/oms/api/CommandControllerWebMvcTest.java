@@ -1,6 +1,7 @@
 package org.example.oms.api;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -23,6 +24,12 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.example.oms.mapper.OrderMapper;
 import org.example.oms.service.command.CommandDispatcher;
+import org.example.oms.service.command.CommandRegistrations;
+import org.example.oms.service.command.CommandRegistry;
+import org.example.oms.service.command.CommandType;
+import org.example.oms.service.execution.ExecutionLifecycleCommandProcessor;
+import org.example.oms.service.place.OrderPlaceCommandProcessor;
+import jakarta.persistence.EntityManager;
 import org.example.oms.service.commandlog.CommandLogWriter;
 import org.example.oms.service.command.OrderCreateCommandProcessor;
 import org.example.oms.service.execution.ExecutionCommandProcessor;
@@ -55,13 +62,26 @@ class CommandControllerWebMvcTest {
         @Mock
     private CommandLogWriter commandLogWriter;
 
+        @Mock
+    private OrderPlaceCommandProcessor orderPlaceCommandProcessor;
+
+        @Mock
+    private ExecutionLifecycleCommandProcessor executionLifecycleCommandProcessor;
+
         @BeforeEach
         void setup() {
                 // The real dispatcher over mocked processors: routing and answers are exercised end to end.
-                CommandController commandController = new CommandController(new CommandDispatcher(
-                                orderCreateCommandProcessor, executionCommandProcessor, orderLifecycleCommandProcessor, org.mockito.Mockito.mock(org.example.oms.service.place.OrderPlaceCommandProcessor.class),
-                                orderMapper, commandLogWriter, org.mockito.Mockito.mock(jakarta.persistence.EntityManager.class), org.mockito.Mockito.mock(org.example.oms.service.execution.ExecutionLifecycleCommandProcessor.class)));
-                mockMvc = MockMvcBuilders.standaloneSetup(commandController)
+                mockMvc = mockMvc(CommandRegistrations.types(
+                                orderCreateCommandProcessor, executionCommandProcessor, orderPlaceCommandProcessor,
+                                orderLifecycleCommandProcessor, executionLifecycleCommandProcessor, orderMapper));
+        }
+
+        /** The real dispatcher and controller over a real registry of these entries. */
+        private MockMvc mockMvc(java.util.List<CommandType<?, ?>> types) {
+                CommandRegistry registry = new CommandRegistry(types);
+                CommandController commandController = new CommandController(
+                                new CommandDispatcher(registry, commandLogWriter, mock(EntityManager.class)), registry);
+                return MockMvcBuilders.standaloneSetup(commandController)
                                 .setControllerAdvice(new GlobalExceptionHandler())
                                 .build();
         }
@@ -245,5 +265,67 @@ class CommandControllerWebMvcTest {
                         .content("{\"type\":\"OrderCancelCmd\",\"orderId\":\"ORD-203\"}"))
                 .andExpect(status().isConflict())
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.retryable").value(true));
+    }
+
+    /** SPEC-0106 AC-2: a refused placement is a placement-refused problem detail. */
+    @Test
+    void placementRefusal_isPlacementRefusedProblem() throws Exception {
+        when(orderPlaceCommandProcessor.process(any(), any())).thenReturn(OrderPlaceCommandProcessor.OrderPlaceResult.builder()
+                .success(false).clientOrderId("ORD-300").errorMessage("Nothing left to place").build());
+
+        mockMvc.perform(post("/api/command/execute")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"OrderPlaceCmd\",\"orderId\":\"ORD-300\",\"orderQty\":10,\"ordType\":\"MARKET\",\"exDestination\":\"XNAS\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.type").value("urn:oms:error:placement-refused"));
+    }
+
+    /** SPEC-0106 AC-2: a refused bust, whack or correction is an execution-refused problem detail. */
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "{\"type\":\"ExecutionBustCmd\",\"orderId\":\"ORD-301\",\"executionId\":\"E1\"}",
+        "{\"type\":\"ExecutionWhackCmd\",\"orderId\":\"ORD-301\",\"executionId\":\"E1\"}",
+        "{\"type\":\"ExecutionCorrectCmd\",\"orderId\":\"ORD-301\",\"execRefId\":\"E1\",\"execId\":\"E1-C\",\"lastQty\":1,\"lastPx\":1}"
+    })
+    void executionLifecycleRefusal_isExecutionRefusedProblem(String body) throws Exception {
+        when(executionLifecycleCommandProcessor.process(any(), any())).thenReturn(
+                ExecutionLifecycleCommandProcessor.ExecutionLifecycleResult.builder()
+                        .success(false).orderId("ORD-301").execId("E1").errorMessage("Execution E1 not found").build());
+
+        mockMvc.perform(post("/api/command/execute").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.type").value("urn:oms:error:execution-refused"));
+    }
+
+    /** SPEC-0106 AC-2: a placement on an unknown client order is 404 not-found. */
+    @Test
+    void placementNotFound_is404() throws Exception {
+        when(orderPlaceCommandProcessor.process(any(), any())).thenReturn(OrderPlaceCommandProcessor.OrderPlaceResult.builder()
+                .success(false).notFound(true).clientOrderId("ORD-404").errorMessage("Order not found: ORD-404").build());
+
+        mockMvc.perform(post("/api/command/execute")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"OrderPlaceCmd\",\"orderId\":\"ORD-404\",\"orderQty\":10,\"ordType\":\"MARKET\",\"exDestination\":\"XNAS\"}"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.type").value("urn:oms:error:not-found"));
+    }
+
+    /** SPEC-0106 AC-6: a type without a registry entry answers 501 and is processed nowhere. */
+    @Test
+    void unregisteredType_returns501() throws Exception {
+        MockMvc partial = mockMvc(CommandRegistrations.types(
+                        orderCreateCommandProcessor, executionCommandProcessor, orderPlaceCommandProcessor,
+                        orderLifecycleCommandProcessor, executionLifecycleCommandProcessor, orderMapper)
+                .stream().filter(type -> !type.name().equals("OrderCloseCmd")).toList());
+
+        partial.perform(post("/api/command/execute")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"OrderCloseCmd\",\"orderId\":\"ORD-302\"}"))
+                .andExpect(status().isNotImplemented())
+                .andExpect(jsonPath("$.status").value(CommandStatus.FAILED.name()))
+                .andExpect(jsonPath("$.message").value("Command type not yet implemented"));
+
+        verify(orderLifecycleCommandProcessor, never()).process(any(), any());
+        verify(commandLogWriter).refused(any(), any(), any(), org.mockito.ArgumentMatchers.eq("Command type not yet implemented: OrderCloseCmd"));
     }
 }

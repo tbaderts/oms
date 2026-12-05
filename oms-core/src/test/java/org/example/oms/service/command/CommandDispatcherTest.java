@@ -8,15 +8,21 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.Instant;
+import java.util.List;
+import java.util.stream.Stream;
 
 import org.example.common.model.Execution;
 import org.example.common.model.Order;
+import org.example.common.model.cmd.Command;
 import org.example.common.model.cmd.ExecutionCreateCmd;
+import org.example.common.model.cmd.OrderCloseCmd;
 import org.example.common.model.cmd.OrderAcceptCmd;
 import org.example.common.model.cmd.OrderCancelRequestCmd;
 import org.example.common.model.cmd.OrderCreateCmd;
@@ -26,12 +32,16 @@ import org.example.oms.service.command.OrderCreateCommandProcessor.OrderCreateRe
 import org.example.oms.service.commandlog.CommandLogWriter;
 import org.example.oms.service.execution.ExecutionCommandProcessor;
 import org.example.oms.service.execution.ExecutionCommandProcessor.ExecutionProcessingResult;
+import org.example.oms.service.execution.ExecutionLifecycleCommandProcessor;
 import org.example.oms.service.lifecycle.LifecycleAction;
 import org.example.oms.service.lifecycle.OrderLifecycleCommandProcessor;
 import org.example.oms.service.lifecycle.OrderLifecycleCommandProcessor.OrderLifecycleResult;
+import org.example.oms.service.place.OrderPlaceCommandProcessor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -50,6 +60,8 @@ class CommandDispatcherTest {
     @Mock private ExecutionCommandProcessor execution;
     @Mock private OrderLifecycleCommandProcessor lifecycle;
     @Mock private OrderMapper orderMapper;
+    @Mock private OrderPlaceCommandProcessor place;
+    @Mock private ExecutionLifecycleCommandProcessor executionLifecycle;
     @Mock private CommandLogWriter log;
     @Mock private jakarta.persistence.EntityManager entityManager;
 
@@ -57,7 +69,8 @@ class CommandDispatcherTest {
 
     @BeforeEach
     void setUp() {
-        dispatcher = new CommandDispatcher(create, execution, lifecycle, org.mockito.Mockito.mock(org.example.oms.service.place.OrderPlaceCommandProcessor.class), orderMapper, log, entityManager, org.mockito.Mockito.mock(org.example.oms.service.execution.ExecutionLifecycleCommandProcessor.class));
+        dispatcher = new CommandDispatcher(new CommandRegistry(CommandRegistrations.types(
+                create, execution, place, lifecycle, executionLifecycle, orderMapper)), log, entityManager);
     }
 
     @Test
@@ -163,5 +176,42 @@ class CommandDispatcherTest {
         assertEquals("Order created successfully: ORD-9", appliedCreate.message());
         verify(log).applied(fill, REST, "ORD-1", 4L);
         verify(log).applied(created, REST, "ORD-9", 1L);
+    }
+
+    static Stream<Command> samples() {
+        return CommandSamples.all().stream();
+    }
+
+    /** SPEC-0106 AC-3: a processor that throws leaves a FAILED row naming the order the command names. */
+    @ParameterizedTest
+    @MethodSource("samples")
+    void failureLogsTheOrderIdOfEveryRegisteredType(Command command) {
+        IllegalStateException boom = new IllegalStateException("database down");
+        lenient().when(create.process(any(), any())).thenThrow(boom);
+        lenient().when(execution.process(any(), any())).thenThrow(boom);
+        lenient().when(place.process(any(), any())).thenThrow(boom);
+        lenient().when(lifecycle.process(any(), any())).thenThrow(boom);
+        lenient().when(executionLifecycle.process(any(), any())).thenThrow(boom);
+
+        assertSame(boom, assertThrows(IllegalStateException.class, () -> dispatcher.dispatch(command, REST)));
+
+        verify(log).failed(command, REST, CommandSamples.orderIdOf(command), "database down");
+    }
+
+    /** SPEC-0106 AC-6: a type without a registry entry is unsupported, logged refused, and processed nowhere. */
+    @Test
+    void unregisteredType_isUnsupportedAndLoggedRefused() {
+        List<CommandType<?, ?>> withoutClose = CommandRegistrations.types(create, execution, place, lifecycle, executionLifecycle, orderMapper)
+                .stream().filter(type -> type.model() != OrderCloseCmd.class).toList();
+        var partial = new CommandDispatcher(new CommandRegistry(withoutClose), log, entityManager);
+        var command = new OrderCloseCmd("ORD-1", "OrderCloseCmd");
+
+        var unsupported = assertInstanceOf(CommandDispatch.Unsupported.class, partial.dispatch(command, REST));
+
+        assertEquals("Command type not yet implemented: OrderCloseCmd", unsupported.message());
+        // Without an entry nothing knows where the type keeps its order id.
+        assertEquals(null, unsupported.orderId());
+        verify(log).refused(command, REST, null, "Command type not yet implemented: OrderCloseCmd");
+        verifyNoInteractions(create, execution, place, lifecycle, executionLifecycle);
     }
 }

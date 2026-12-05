@@ -426,12 +426,6 @@ class OrderLifecycleCommandProcessorTest {
     }
 
     @Test
-    void expireAndClose_areLifecycleCommands() {
-        assertTrue(OrderLifecycleCommandProcessor.supports(new OrderExpireCmd(ORDER_ID, "OrderExpireCmd")));
-        assertTrue(OrderLifecycleCommandProcessor.supports(new OrderCloseCmd(ORDER_ID, "OrderCloseCmd")));
-    }
-
-    @Test
     void cancelReject_withoutPendingCancel_refused() {
         givenOrder(order(State.LIVE, null, "100", "0", "100"));
         assertRefused(new OrderCancelRejectCmd(ORDER_ID, "OrderCancelRejectCmd"));

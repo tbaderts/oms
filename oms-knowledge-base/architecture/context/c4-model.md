@@ -5,7 +5,7 @@ title: "C4 Model"
 description: "Curated C4 views of the OMS: system context, containers, messaging topology, storage and the order round trip. The authoritative architecture diagrams."
 tags: [architecture, c4, system-context, containers, kafka, diagrams]
 status: draft
-updated: "2026-12-01T12:00:00Z"
+updated: "2026-12-05T09:00:00Z"
 generated: { by: claude/claude-opus-5-5, at: "2026-12-01T12:00:00Z" }
 sources:
   - resource: "repo:docker-compose.yml"
@@ -195,7 +195,9 @@ flowchart LR
   ([ADR-005](../decisions/ADR-005-transactional-outbox.md)). A committed change is never lost, and a
   rolled-back one is never published.
 - **`commands` is the only way in over Kafka.** It is dispatched by the same `CommandDispatcher` as
-  REST, with the same command log and duplicate detection.
+  REST, with the same command log and duplicate detection. Between the entry points and the
+  processors sits the `CommandRegistry`: one entry per command type, naming its Avro mapping and its
+  processor ([Kafka Messaging](../patterns/kafka-messaging.md#adding-a-command-type)).
 - All payloads are Avro, with schemas in `oms-contracts` and the Schema Registry.
 
 ## 4. Storage

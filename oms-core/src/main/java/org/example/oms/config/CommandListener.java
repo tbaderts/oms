@@ -6,21 +6,12 @@ import org.apache.avro.Schema;
 import org.apache.avro.specific.SpecificRecord;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.example.common.model.cmd.Command;
-import org.example.common.model.cmd.ExecutionCreateCmd;
-import org.example.common.model.cmd.OrderAcceptCmd;
-import org.example.common.model.cmd.OrderCancelCmd;
-import org.example.common.model.cmd.OrderCancelRejectCmd;
-import org.example.common.model.cmd.OrderCancelRequestCmd;
-import org.example.common.model.cmd.OrderCreateCmd;
-import org.example.common.model.cmd.OrderCloseCmd;
-import org.example.common.model.cmd.OrderExpireCmd;
-import org.example.common.model.cmd.OrderRejectCmd;
 import org.example.common.model.msg.CommandHeader;
 import org.example.oms.mapper.CommandHeaderMapper;
-import org.example.oms.mapper.OrderMapper;
 import org.example.oms.service.command.CommandDispatch;
 import org.example.oms.service.command.CommandDispatcher;
 import org.example.oms.service.command.CommandOrigin;
+import org.example.oms.service.command.CommandRegistry;
 import org.slf4j.MDC;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.kafka.annotation.KafkaListener;
@@ -58,7 +49,7 @@ import lombok.extern.slf4j.Slf4j;
         matchIfMissing = false)
 public class CommandListener {
 
-    private final OrderMapper orderMapper;
+    private final CommandRegistry commandRegistry;
     private final CommandHeaderMapper commandHeaderMapper;
     private final CommandDecoder commandDecoder;
     private final CommandDispatcher commandDispatcher;
@@ -128,92 +119,13 @@ public class CommandListener {
         }
     }
 
-    /** The command a record carries, in the command API's model, with the header's ids copied in. */
+    /**
+     * The command a record carries, in the command API's model, with the header's ids copied in. A
+     * record of a type without a registry entry throws: a contract problem, not a transient fault, so
+     * it goes to the DLT with its original bytes rather than being dropped (SPEC-0106).
+     */
     private Command toCommand(SpecificRecord command) {
-        return switch (command) {
-            // Mapped explicitly: Jackson's convertValue fails on Avro records (getSchema()).
-            case org.example.common.model.msg.OrderCreateCmd msgCmd ->
-                    commandHeaderMapper.apply(
-                            msgCmd.getHeader(), new OrderCreateCmd().order(orderMapper.toCmdOrder(msgCmd.getOrder())));
-            case org.example.common.model.msg.ExecutionCreateCmd msgCmd ->
-                    commandHeaderMapper.apply(
-                            msgCmd.getHeader(),
-                            new ExecutionCreateCmd().execution(orderMapper.toCmdExecution(msgCmd.getExecution())));
-            case org.example.common.model.msg.OrderAcceptCmd msgCmd ->
-                    commandHeaderMapper.apply(msgCmd.getHeader(), new OrderAcceptCmd().orderId(msgCmd.getOrderId()));
-            case org.example.common.model.msg.OrderRejectCmd msgCmd ->
-                    commandHeaderMapper.apply(
-                            msgCmd.getHeader(), new OrderRejectCmd().orderId(msgCmd.getOrderId()).text(msgCmd.getText()));
-            case org.example.common.model.msg.OrderCancelCmd msgCmd ->
-                    commandHeaderMapper.apply(
-                            msgCmd.getHeader(), new OrderCancelCmd().orderId(msgCmd.getOrderId()).text(msgCmd.getText()));
-            case org.example.common.model.msg.OrderCancelRequestCmd msgCmd ->
-                    commandHeaderMapper.apply(msgCmd.getHeader(), new OrderCancelRequestCmd().orderId(msgCmd.getOrderId()));
-            case org.example.common.model.msg.OrderCancelRejectCmd msgCmd ->
-                    commandHeaderMapper.apply(
-                            msgCmd.getHeader(),
-                            new OrderCancelRejectCmd().orderId(msgCmd.getOrderId()).text(msgCmd.getText()));
-            case org.example.common.model.msg.OrderExpireCmd msgCmd ->
-                    commandHeaderMapper.apply(
-                            msgCmd.getHeader(), new OrderExpireCmd().orderId(msgCmd.getOrderId()).text(msgCmd.getText()));
-            case org.example.common.model.msg.OrderCloseCmd msgCmd ->
-                    commandHeaderMapper.apply(
-                            msgCmd.getHeader(), new OrderCloseCmd().orderId(msgCmd.getOrderId()).text(msgCmd.getText()));
-            case org.example.common.model.msg.OrderReplaceRequestCmd msgCmd ->
-                    commandHeaderMapper.apply(
-                            msgCmd.getHeader(),
-                            new org.example.common.model.cmd.OrderReplaceRequestCmd()
-                                    .orderId(msgCmd.getOrderId())
-                                    .orderQty(msgCmd.getOrderQty())
-                                    .price(msgCmd.getPrice()));
-            case org.example.common.model.msg.ExecutionBustCmd msgCmd ->
-                    commandHeaderMapper.apply(
-                            msgCmd.getHeader(),
-                            new org.example.common.model.cmd.ExecutionBustCmd()
-                                    .orderId(msgCmd.getOrderId())
-                                    .executionId(msgCmd.getExecutionId()));
-            case org.example.common.model.msg.ExecutionWhackCmd msgCmd ->
-                    commandHeaderMapper.apply(
-                            msgCmd.getHeader(),
-                            new org.example.common.model.cmd.ExecutionWhackCmd()
-                                    .orderId(msgCmd.getOrderId())
-                                    .executionId(msgCmd.getExecutionId()));
-            case org.example.common.model.msg.ExecutionCorrectCmd msgCmd ->
-                    commandHeaderMapper.apply(
-                            msgCmd.getHeader(),
-                            new org.example.common.model.cmd.ExecutionCorrectCmd()
-                                    .orderId(msgCmd.getOrderId())
-                                    .execRefId(msgCmd.getExecRefId())
-                                    .execId(msgCmd.getExecId())
-                                    .lastQty(msgCmd.getLastQty())
-                                    .lastPx(msgCmd.getLastPx())
-                                    .transactTime(msgCmd.getTransactTime() != null
-                                            ? java.time.OffsetDateTime.ofInstant(msgCmd.getTransactTime(), java.time.ZoneOffset.UTC)
-                                            : null));
-            case org.example.common.model.msg.OrderReplaceCmd msgCmd ->
-                    commandHeaderMapper.apply(
-                            msgCmd.getHeader(),
-                            new org.example.common.model.cmd.OrderReplaceCmd().orderId(msgCmd.getOrderId()).text(msgCmd.getText()));
-            case org.example.common.model.msg.OrderPlaceCmd msgCmd ->
-                    commandHeaderMapper.apply(
-                            msgCmd.getHeader(),
-                            new org.example.common.model.cmd.OrderPlaceCmd()
-                                    .orderId(msgCmd.getOrderId())
-                                    .orderQty(msgCmd.getOrderQty())
-                                    .ordType(msgCmd.getOrdType() != null
-                                            ? org.example.common.model.cmd.OrdType.valueOf(msgCmd.getOrdType().name())
-                                            : null)
-                                    .price(msgCmd.getPrice())
-                                    .timeInForce(msgCmd.getTimeInForce() != null
-                                            ? org.example.common.model.cmd.TimeInForce.valueOf(msgCmd.getTimeInForce().name())
-                                            : null)
-                                    .exDestination(msgCmd.getExDestination()));
-            default ->
-                    // A command type without a handler is a contract problem, not a transient fault.
-                    // Throwing sends it to the DLT with its original bytes rather than dropping it.
-                    throw new IllegalArgumentException(
-                            "Unsupported command type: " + command.getClass().getName());
-        };
+        return commandHeaderMapper.apply(headerOf(command), commandRegistry.fromAvro(command));
     }
 
     /** Every command record starts with its header (SPEC-0025); null for any other record. */

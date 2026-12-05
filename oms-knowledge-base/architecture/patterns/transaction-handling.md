@@ -4,9 +4,10 @@ title: "Transaction Handling"
 description: "One command, one database transaction: how oms-core bounds transactions, locks an order, appends events and stages outbox messages together, and what happens on refusal, failure and concurrent change."
 tags: [pattern, transactions, concurrency, locking, outbox]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-05T09:00:00Z"
 sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/command/CommandDispatcher.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/service/command/CommandRegistrations.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/lifecycle/OrderLifecycleCommandProcessor.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/execution/ExecutionCommandProcessor.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/repository/OrderRepository.java"
@@ -25,9 +26,11 @@ written by the outbox relay after commit
 ## Where the boundary is
 
 - REST (`CommandController`) and Kafka (`CommandListener`) both call
-  `CommandDispatcher.dispatch`, which is `@Transactional`. It routes to the processor
-  (`OrderCreateCommandProcessor`, `ExecutionCommandProcessor`, `OrderLifecycleCommandProcessor`),
-  whose own `@Transactional` joins the same transaction.
+  `CommandDispatcher.dispatch`, which is `@Transactional`. It routes through the `CommandRegistry`
+  to the processor named by the command type's entry (`OrderCreateCommandProcessor`,
+  `ExecutionCommandProcessor`, `OrderPlaceCommandProcessor`, `OrderLifecycleCommandProcessor`,
+  `ExecutionLifecycleCommandProcessor`), whose own `@Transactional` joins the same transaction. A
+  type with no entry is answered "not yet implemented" (REST 501) and logged `REFUSED` (SPEC-0106).
 - The processor runs its task pipeline inside that transaction
   ([Task Orchestrator](../../framework/task-orchestrator.md)). A failing task fails the pipeline,
   and the transaction rolls back.

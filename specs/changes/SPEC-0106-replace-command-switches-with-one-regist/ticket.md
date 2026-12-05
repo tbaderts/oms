@@ -2,11 +2,11 @@
 id: SPEC-0106
 title: Replace command switches with one registry
 type: refactor
-status: proposal
+status: done
 awaiting:
 autopilot: false
 modules: [oms-core]
-approvals: []
+approvals: [proposal]
 owner: Toni Badertscher
 created: 2026-12-04
 blocked_from:
@@ -25,3 +25,14 @@ Declare each command type once in a registry, with its Avro mapping, its order i
 ## Log
 
 - 2026-12-04 created
+- 2026-12-05 06:03 — proposal gate passed; awaiting human approval
+- 2026-12-05 06:12 — proposal approved by Toni Badertscher
+- 2026-12-05 06:12 — proposal → design
+- 2026-12-05 06:20 — design → plan
+- 2026-12-05 06:20 — blocked: design ready for human review
+- 2026-12-05 06:28 — unblocked → plan
+- 2026-12-05 06:30 — plan → implement
+- 2026-12-05 08:01 — verify run: fail
+- 2026-12-05 08:14 — verify run: pass
+- 2026-12-05 08:15 — implement → verify
+- 2026-12-05 08:16 — verify → done

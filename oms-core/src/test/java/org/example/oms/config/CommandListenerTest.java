@@ -3,20 +3,28 @@ package org.example.oms.config;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.notNull;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.lang.reflect.Method;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Arrays;
+import java.util.stream.Stream;
+
+import org.apache.avro.specific.SpecificRecord;
 
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.example.common.model.Order;
@@ -33,7 +41,11 @@ import org.example.common.model.msg.QuoteCreateCmd;
 import org.example.oms.mapper.CommandHeaderMapper;
 import org.example.oms.mapper.OrderMapper;
 import org.example.oms.model.CommandSource;
+import org.example.oms.service.command.CommandDispatch;
 import org.example.oms.service.command.CommandDispatcher;
+import org.example.oms.service.command.CommandRegistrations;
+import org.example.oms.service.command.CommandRegistry;
+import org.example.oms.service.place.OrderPlaceCommandProcessor;
 import org.example.oms.service.commandlog.CommandLogWriter;
 import org.example.oms.service.lifecycle.LifecycleAction;
 import org.example.oms.service.command.OrderCreateCommandProcessor;
@@ -44,6 +56,9 @@ import org.example.oms.service.lifecycle.OrderLifecycleCommandProcessor;
 import org.example.oms.service.lifecycle.OrderLifecycleCommandProcessor.OrderLifecycleResult;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -51,6 +66,7 @@ import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 
 import ch.qos.logback.classic.Logger;
+import jakarta.persistence.EntityManager;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -72,6 +88,7 @@ class CommandListenerTest {
 
     @Mock private CommandLogWriter commandLogWriter;
     @Mock private org.example.oms.service.execution.ExecutionLifecycleCommandProcessor executionLifecycleCommandProcessor;
+    @Mock private OrderPlaceCommandProcessor orderPlaceCommandProcessor;
 
     private CommandListener commandListener;
 
@@ -79,13 +96,19 @@ class CommandListenerTest {
     @org.junit.jupiter.api.BeforeEach
     void setUp() {
         commandListener = new CommandListener(
-                orderMapper,
+                registry(),
                 commandHeaderMapper,
                 commandDecoder,
                 new CommandDispatcher(
-                        orderCreateCommandProcessor, executionCommandProcessor, orderLifecycleCommandProcessor, org.mockito.Mockito.mock(org.example.oms.service.place.OrderPlaceCommandProcessor.class),
-                        orderMapper, commandLogWriter, org.mockito.Mockito.mock(jakarta.persistence.EntityManager.class), executionLifecycleCommandProcessor),
+                        registry(),
+                        commandLogWriter, mock(EntityManager.class)),
                 meterRegistry);
+    }
+
+    private CommandRegistry registry() {
+        return new CommandRegistry(CommandRegistrations.types(
+                orderCreateCommandProcessor, executionCommandProcessor, orderPlaceCommandProcessor,
+                orderLifecycleCommandProcessor, executionLifecycleCommandProcessor, orderMapper));
     }
 
     static CommandHeader header(String commandId) {
@@ -410,5 +433,105 @@ class CommandListenerTest {
                 () -> commandListener.consume(new ConsumerRecord<>("commands", 0, 0L, "K", bytes)));
 
         verify(orderLifecycleCommandProcessor, never()).process(any(), any());
+    }
+
+    /** One record of each registered type, its fields set from the setters' types. */
+    static Stream<SpecificRecord> registeredRecords() {
+        return Stream.of(
+                        org.example.common.model.msg.OrderCreateCmd.class, org.example.common.model.msg.OrderAcceptCmd.class,
+                        org.example.common.model.msg.ExecutionCreateCmd.class, org.example.common.model.msg.OrderRejectCmd.class,
+                        org.example.common.model.msg.OrderCancelCmd.class, org.example.common.model.msg.OrderCancelRequestCmd.class,
+                        org.example.common.model.msg.OrderCancelRejectCmd.class, org.example.common.model.msg.OrderExpireCmd.class,
+                        org.example.common.model.msg.OrderCloseCmd.class, org.example.common.model.msg.OrderPlaceCmd.class,
+                        org.example.common.model.msg.OrderReplaceRequestCmd.class, org.example.common.model.msg.OrderReplaceCmd.class,
+                        org.example.common.model.msg.ExecutionBustCmd.class, org.example.common.model.msg.ExecutionWhackCmd.class,
+                        org.example.common.model.msg.ExecutionCorrectCmd.class)
+                .map(CommandListenerTest::sample);
+    }
+
+    private static SpecificRecord sample(Class<? extends SpecificRecord> type) {
+        try {
+            SpecificRecord record = type.getDeclaredConstructor().newInstance();
+            for (org.apache.avro.Schema.Field field : record.getSchema().getFields()) {
+                Method setter = setter(type, field.name());
+                Class<?> param = setter.getParameterTypes()[0];
+                Object value;
+                if (field.name().equals("header")) {
+                    value = header("C-" + type.getSimpleName());
+                } else if (param == String.class || param == CharSequence.class) {
+                    value = field.name() + "-" + type.getSimpleName();
+                } else if (param == BigDecimal.class) {
+                    value = new BigDecimal("12.5");
+                } else if (param == Instant.class) {
+                    value = SENT_AT;
+                } else if (param.isEnum()) {
+                    value = param.getEnumConstants()[param.getEnumConstants().length - 1];
+                } else {
+                    value = param.getDeclaredConstructor().newInstance();
+                }
+                setter.invoke(record, value);
+            }
+            return record;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(type.getName(), e);
+        }
+    }
+
+    private static Method setter(Class<?> type, String field) {
+        String name = "set" + Character.toUpperCase(field.charAt(0)) + field.substring(1);
+        return Arrays.stream(type.getMethods())
+                .filter(m -> m.getName().equals(name) && m.getParameterCount() == 1)
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException(type.getSimpleName() + " has no " + name));
+    }
+
+    private static Object get(Object bean, String field) throws ReflectiveOperationException {
+        return bean.getClass().getMethod("get" + Character.toUpperCase(field.charAt(0)) + field.substring(1)).invoke(bean);
+    }
+
+    /**
+     * SPEC-0106 AC-1: every registered record reaches the dispatcher as the command-API model of the
+     * same type, with its fields and its header, and is counted applied or refused under its type.
+     */
+    @ParameterizedTest
+    @MethodSource("registeredRecords")
+    void eachRegisteredType_isMappedWithItsHeaderAndCounted(SpecificRecord record) throws ReflectiveOperationException {
+        String type = record.getClass().getSimpleName();
+        org.example.common.model.cmd.Order mappedOrder = new org.example.common.model.cmd.Order().clOrdId("C1");
+        org.example.common.model.cmd.Execution mappedExecution = new org.example.common.model.cmd.Execution().execId("E1").orderId("ORD-1");
+        lenient().when(orderMapper.toCmdOrder(any(org.example.common.model.msg.Order.class))).thenReturn(mappedOrder);
+        lenient().when(orderMapper.toCmdExecution(any(org.example.common.model.msg.Execution.class))).thenReturn(mappedExecution);
+        CommandDispatcher dispatcher = mock(CommandDispatcher.class);
+        when(dispatcher.dispatch(any(), any())).thenReturn(
+                new CommandDispatch.Applied("ORD-1", "ORD-1", 1L, "applied", false),
+                new CommandDispatch.Refused("ORD-1", "no", false, "C-" + type, "no"));
+        CommandListener listener = new CommandListener(registry(), commandHeaderMapper, commandDecoder, dispatcher, meterRegistry);
+
+        listener.handle(record, Instant.now());
+        listener.handle(record, Instant.now());
+
+        ArgumentCaptor<Command> captor = ArgumentCaptor.forClass(Command.class);
+        verify(dispatcher, org.mockito.Mockito.times(2)).dispatch(captor.capture(), argThat(o -> o.source() == CommandSource.KAFKA));
+        Command cmd = captor.getValue();
+        assertEquals(type, cmd.getClass().getSimpleName());
+        assertEquals("org.example.common.model.cmd", cmd.getClass().getPackageName());
+        assertTrue(hasHeader(cmd, type, "C-" + type), "header of " + type);
+        for (org.apache.avro.Schema.Field field : record.getSchema().getFields()) {
+            if (field.name().equals("header")) {
+                continue;
+            }
+            Object avro = get(record, field.name());
+            Object model = get(cmd, field.name());
+            String what = type + "." + field.name();
+            switch (avro) {
+                case Instant instant -> assertEquals(OffsetDateTime.ofInstant(instant, ZoneOffset.UTC), model, what);
+                case Enum<?> e -> assertEquals(e.name(), ((Enum<?>) model).name(), what);
+                case org.example.common.model.msg.Order o -> assertSame(mappedOrder, model, what);
+                case org.example.common.model.msg.Execution x -> assertSame(mappedExecution, model, what);
+                default -> assertEquals(avro, model, what);
+            }
+        }
+        assertEquals(1.0, consumed(type, "applied"));
+        assertEquals(1.0, consumed(type, "refused"));
     }
 }

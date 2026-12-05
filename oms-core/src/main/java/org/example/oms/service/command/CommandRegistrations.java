@@ -1,0 +1,265 @@
+package org.example.oms.service.command;
+
+import java.net.URI;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.List;
+
+import org.example.common.model.cmd.Command;
+import org.example.common.model.cmd.ExecutionBustCmd;
+import org.example.common.model.cmd.ExecutionCorrectCmd;
+import org.example.common.model.cmd.ExecutionCreateCmd;
+import org.example.common.model.cmd.ExecutionWhackCmd;
+import org.example.common.model.cmd.OrdType;
+import org.example.common.model.cmd.OrderAcceptCmd;
+import org.example.common.model.cmd.OrderCancelCmd;
+import org.example.common.model.cmd.OrderCancelRejectCmd;
+import org.example.common.model.cmd.OrderCancelRequestCmd;
+import org.example.common.model.cmd.OrderCloseCmd;
+import org.example.common.model.cmd.OrderCreateCmd;
+import org.example.common.model.cmd.OrderExpireCmd;
+import org.example.common.model.cmd.OrderPlaceCmd;
+import org.example.common.model.cmd.OrderRejectCmd;
+import org.example.common.model.cmd.OrderReplaceCmd;
+import org.example.common.model.cmd.OrderReplaceRequestCmd;
+import org.example.common.model.cmd.TimeInForce;
+import org.example.common.orchestration.TaskResult;
+import org.example.oms.mapper.OrderMapper;
+import org.example.oms.service.OrderEventAppender;
+import org.example.oms.service.execution.ExecutionCommandProcessor;
+import org.example.oms.service.execution.ExecutionLifecycleCommandProcessor;
+import org.example.oms.service.lifecycle.LifecycleAction;
+import org.example.oms.service.lifecycle.OrderLifecycleCommandProcessor;
+import org.example.oms.service.place.OrderPlaceCommandProcessor;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+/**
+ * Every command type oms-core handles, declared once (SPEC-0106): its command-API model, its Avro
+ * record and mapping, the order it names, its processor and how the processor's result becomes a
+ * {@link CommandDispatch}, and the problem type of its REST refusal.
+ *
+ * <p>Adding a command type: add it to the contracts in oms-contracts, then one entry here.
+ * {@code CommandRegistryCompletenessTest} fails until the entry exists.
+ *
+ * <p>The Avro records share their simple names with the command-API models, so they are written
+ * fully qualified here: this is the one place both packages meet.
+ */
+@Configuration(proxyBeanMethods = false)
+public class CommandRegistrations {
+
+    static final URI PLACEMENT_REFUSED = URI.create("urn:oms:error:placement-refused");
+    static final URI EXECUTION_REFUSED = URI.create("urn:oms:error:execution-refused");
+
+    @Bean
+    CommandRegistry commandRegistry(
+            OrderCreateCommandProcessor create,
+            ExecutionCommandProcessor fill,
+            OrderPlaceCommandProcessor place,
+            OrderLifecycleCommandProcessor lifecycle,
+            ExecutionLifecycleCommandProcessor executionLifecycle,
+            OrderMapper orderMapper) {
+        return new CommandRegistry(types(create, fill, place, lifecycle, executionLifecycle, orderMapper));
+    }
+
+    /**
+     * Every command type oms-core handles, once, in the order of the command API's discriminator
+     * mapping. Public so that tests can build a real registry over mocked processors.
+     */
+    public static List<CommandType<?, ?>> types(
+            OrderCreateCommandProcessor create,
+            ExecutionCommandProcessor fill,
+            OrderPlaceCommandProcessor place,
+            OrderLifecycleCommandProcessor lifecycle,
+            ExecutionLifecycleCommandProcessor executionLifecycle,
+            OrderMapper orderMapper) {
+        // Mapped explicitly: Jackson's convertValue fails on Avro records (getSchema()).
+        return List.of(
+                CommandType.of(OrderCreateCmd.class, org.example.common.model.msg.OrderCreateCmd.class)
+                        .fromAvro(m -> new OrderCreateCmd().order(orderMapper.toCmdOrder(m.getOrder())))
+                        // A create names no order yet.
+                        .orderId(c -> null)
+                        .handler((c, origin) -> created(create, c, origin))
+                        .build(),
+                CommandType.of(OrderAcceptCmd.class, org.example.common.model.msg.OrderAcceptCmd.class)
+                        .fromAvro(m -> new OrderAcceptCmd().orderId(m.getOrderId()))
+                        .orderId(OrderAcceptCmd::getOrderId)
+                        .handler((c, origin) -> lifecycle(lifecycle, c, origin))
+                        .build(),
+                CommandType.of(ExecutionCreateCmd.class, org.example.common.model.msg.ExecutionCreateCmd.class)
+                        .fromAvro(m -> new ExecutionCreateCmd().execution(orderMapper.toCmdExecution(m.getExecution())))
+                        .orderId(CommandRegistrations::fillOrderId)
+                        .handler((c, origin) -> filled(fill, orderMapper, c))
+                        .build(),
+                CommandType.of(OrderRejectCmd.class, org.example.common.model.msg.OrderRejectCmd.class)
+                        .fromAvro(m -> new OrderRejectCmd().orderId(m.getOrderId()).text(m.getText()))
+                        .orderId(OrderRejectCmd::getOrderId)
+                        .handler((c, origin) -> lifecycle(lifecycle, c, origin))
+                        .build(),
+                CommandType.of(OrderCancelCmd.class, org.example.common.model.msg.OrderCancelCmd.class)
+                        .fromAvro(m -> new OrderCancelCmd().orderId(m.getOrderId()).text(m.getText()))
+                        .orderId(OrderCancelCmd::getOrderId)
+                        .handler((c, origin) -> lifecycle(lifecycle, c, origin))
+                        .build(),
+                CommandType.of(OrderCancelRequestCmd.class, org.example.common.model.msg.OrderCancelRequestCmd.class)
+                        .fromAvro(m -> new OrderCancelRequestCmd().orderId(m.getOrderId()))
+                        .orderId(OrderCancelRequestCmd::getOrderId)
+                        .handler((c, origin) -> lifecycle(lifecycle, c, origin))
+                        .build(),
+                CommandType.of(OrderCancelRejectCmd.class, org.example.common.model.msg.OrderCancelRejectCmd.class)
+                        .fromAvro(m -> new OrderCancelRejectCmd().orderId(m.getOrderId()).text(m.getText()))
+                        .orderId(OrderCancelRejectCmd::getOrderId)
+                        .handler((c, origin) -> lifecycle(lifecycle, c, origin))
+                        .build(),
+                CommandType.of(OrderExpireCmd.class, org.example.common.model.msg.OrderExpireCmd.class)
+                        .fromAvro(m -> new OrderExpireCmd().orderId(m.getOrderId()).text(m.getText()))
+                        .orderId(OrderExpireCmd::getOrderId)
+                        .handler((c, origin) -> lifecycle(lifecycle, c, origin))
+                        .build(),
+                CommandType.of(OrderCloseCmd.class, org.example.common.model.msg.OrderCloseCmd.class)
+                        .fromAvro(m -> new OrderCloseCmd().orderId(m.getOrderId()).text(m.getText()))
+                        .orderId(OrderCloseCmd::getOrderId)
+                        .handler((c, origin) -> lifecycle(lifecycle, c, origin))
+                        .build(),
+                CommandType.of(OrderPlaceCmd.class, org.example.common.model.msg.OrderPlaceCmd.class)
+                        .fromAvro(m -> new OrderPlaceCmd()
+                                .orderId(m.getOrderId())
+                                .orderQty(m.getOrderQty())
+                                .ordType(m.getOrdType() != null ? OrdType.valueOf(m.getOrdType().name()) : null)
+                                .price(m.getPrice())
+                                .timeInForce(m.getTimeInForce() != null ? TimeInForce.valueOf(m.getTimeInForce().name()) : null)
+                                .exDestination(m.getExDestination()))
+                        .orderId(OrderPlaceCmd::getOrderId)
+                        .handler((c, origin) -> placed(place, c, origin))
+                        // A placement's refusal is a problem detail (SPEC-0022, design D14).
+                        .refusalProblemType(PLACEMENT_REFUSED)
+                        .build(),
+                CommandType.of(OrderReplaceRequestCmd.class, org.example.common.model.msg.OrderReplaceRequestCmd.class)
+                        .fromAvro(m -> new OrderReplaceRequestCmd()
+                                .orderId(m.getOrderId())
+                                .orderQty(m.getOrderQty())
+                                .price(m.getPrice()))
+                        .orderId(OrderReplaceRequestCmd::getOrderId)
+                        .handler((c, origin) -> lifecycle(lifecycle, c, origin))
+                        .build(),
+                CommandType.of(OrderReplaceCmd.class, org.example.common.model.msg.OrderReplaceCmd.class)
+                        .fromAvro(m -> new OrderReplaceCmd().orderId(m.getOrderId()).text(m.getText()))
+                        .orderId(OrderReplaceCmd::getOrderId)
+                        .handler((c, origin) -> lifecycle(lifecycle, c, origin))
+                        .build(),
+                // A bust, whack or correction of one execution (SPEC-0030); refused as a problem detail (D9).
+                CommandType.of(ExecutionBustCmd.class, org.example.common.model.msg.ExecutionBustCmd.class)
+                        .fromAvro(m -> new ExecutionBustCmd().orderId(m.getOrderId()).executionId(m.getExecutionId()))
+                        .orderId(ExecutionBustCmd::getOrderId)
+                        .handler((c, origin) -> executionLifecycle(executionLifecycle, c, origin))
+                        .refusalProblemType(EXECUTION_REFUSED)
+                        .build(),
+                CommandType.of(ExecutionWhackCmd.class, org.example.common.model.msg.ExecutionWhackCmd.class)
+                        .fromAvro(m -> new ExecutionWhackCmd().orderId(m.getOrderId()).executionId(m.getExecutionId()))
+                        .orderId(ExecutionWhackCmd::getOrderId)
+                        .handler((c, origin) -> executionLifecycle(executionLifecycle, c, origin))
+                        .refusalProblemType(EXECUTION_REFUSED)
+                        .build(),
+                CommandType.of(ExecutionCorrectCmd.class, org.example.common.model.msg.ExecutionCorrectCmd.class)
+                        .fromAvro(m -> new ExecutionCorrectCmd()
+                                .orderId(m.getOrderId())
+                                .execRefId(m.getExecRefId())
+                                .execId(m.getExecId())
+                                .lastQty(m.getLastQty())
+                                .lastPx(m.getLastPx())
+                                .transactTime(m.getTransactTime() != null
+                                        ? OffsetDateTime.ofInstant(m.getTransactTime(), ZoneOffset.UTC)
+                                        : null))
+                        .orderId(ExecutionCorrectCmd::getOrderId)
+                        .handler((c, origin) -> executionLifecycle(executionLifecycle, c, origin))
+                        .refusalProblemType(EXECUTION_REFUSED)
+                        .build());
+    }
+
+    private static String fillOrderId(ExecutionCreateCmd fill) {
+        return fill.getExecution() != null ? fill.getExecution().getOrderId() : null;
+    }
+
+    private static CommandDispatch created(OrderCreateCommandProcessor processor, OrderCreateCmd command, CommandOrigin origin) {
+        var result = processor.process(command, origin.receivedAt());
+        if (result.isSuccess()) {
+            return new CommandDispatch.Applied(
+                    result.getOrderId(), result.getOrderId(), result.getEventVersion(),
+                    "Order created successfully: " + result.getOrderId(), true);
+        }
+        // A refused create never got an order: the id assigned in the pipeline was rolled back.
+        return refused(command, null, result.getErrorMessage(), result.isDuplicate(),
+                "Order creation failed: " + result.getErrorMessage());
+    }
+
+    private static CommandDispatch filled(ExecutionCommandProcessor processor, OrderMapper orderMapper, ExecutionCreateCmd fill) {
+        var execution = orderMapper.toExecution(fill.getExecution());
+        var result = processor.process(execution, fill);
+        if (result.isSuccess()) {
+            return new CommandDispatch.Applied(
+                    result.getOrder().getOrderId(), result.getExecution().getExecId(), result.getEventVersion(),
+                    "Execution processed successfully", true);
+        }
+        String reason = result.getErrorMessage() != null
+                ? result.getErrorMessage()
+                : firstFailure(result.getTaskResults(), "Execution processing failed");
+        // The reason in the answer too: a client refused on its expected version (SPEC-0050), or on
+        // anything else, learns why.
+        String message = reason.startsWith("Execution processing failed") ? reason : "Execution processing failed: " + reason;
+        return refused(fill, fillOrderId(fill), reason, result.isDuplicate(), message);
+    }
+
+    private static CommandDispatch placed(OrderPlaceCommandProcessor processor, OrderPlaceCmd command, CommandOrigin origin) {
+        var result = processor.process(command, origin.receivedAt());
+        if (result.isSuccess()) {
+            // Logged under the client order the command addresses, with its PLACE version; the API
+            // reports the new market order's id (SPEC-0022).
+            return new CommandDispatch.Applied(
+                    result.getClientOrderId(), result.getMarketOrderId(), result.getEventVersion(),
+                    "Market order " + result.getMarketOrderId() + " placed for client order " + result.getClientOrderId(),
+                    true);
+        }
+        return new CommandDispatch.Refused(
+                result.getClientOrderId(), result.getErrorMessage(), result.isDuplicate(),
+                OrderEventAppender.commandIdOf(command), "Placement refused: " + result.getErrorMessage(),
+                result.isNotFound());
+    }
+
+    private static CommandDispatch executionLifecycle(
+            ExecutionLifecycleCommandProcessor processor, Command command, CommandOrigin origin) {
+        var result = processor.process(command, origin.receivedAt());
+        if (result.isSuccess()) {
+            return new CommandDispatch.Applied(
+                    result.getOrderId(), result.getExecId(), result.getEventVersion(),
+                    result.getAction() + " applied to order " + result.getOrderId() + ", execution " + result.getExecId(),
+                    false);
+        }
+        return refused(command, result.getOrderId(), result.getErrorMessage(), result.isDuplicate(), result.getErrorMessage());
+    }
+
+    private static CommandDispatch lifecycle(OrderLifecycleCommandProcessor processor, Command command, CommandOrigin origin) {
+        var result = processor.process(command, origin.receivedAt());
+        boolean accept = result.getAction() == LifecycleAction.ACCEPT;
+        if (result.isSuccess()) {
+            return new CommandDispatch.Applied(
+                    result.getOrderId(), result.getOrderId(), result.getEventVersion(),
+                    accept
+                            ? "Order accepted successfully: " + result.getOrderId()
+                            : result.getAction() + " applied to order " + result.getOrderId(),
+                    false);
+        }
+        return refused(command, result.getOrderId(), result.getErrorMessage(), result.isDuplicate(),
+                accept ? "Order acceptance failed: " + result.getErrorMessage() : result.getErrorMessage());
+    }
+
+    private static CommandDispatch.Refused refused(
+            Command command, String orderId, String reason, boolean duplicate, String message) {
+        return new CommandDispatch.Refused(orderId, reason, duplicate, OrderEventAppender.commandIdOf(command), message);
+    }
+
+    private static String firstFailure(List<TaskResult> results, String fallback) {
+        return results == null
+                ? fallback
+                : results.stream().filter(TaskResult::isFailed).map(TaskResult::getMessage).findFirst().orElse(fallback);
+    }
+}

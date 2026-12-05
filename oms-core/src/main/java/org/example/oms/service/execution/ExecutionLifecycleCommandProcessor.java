@@ -55,47 +55,33 @@ public class ExecutionLifecycleCommandProcessor {
     private final ProjectTask projectTask;
     private final RippleToParentTask rippleToParentTask;
 
-    /** Whether this processor handles the given command type. */
-    public static boolean supports(Command command) {
-        return command instanceof ExecutionBustCmd
-                || command instanceof ExecutionWhackCmd
-                || command instanceof ExecutionCorrectCmd;
-    }
-
-    /** The order a command addresses, or null. */
-    public static String orderIdOf(Command command) {
-        return switch (command) {
-            case ExecutionBustCmd cmd -> cmd.getOrderId();
-            case ExecutionWhackCmd cmd -> cmd.getOrderId();
-            case ExecutionCorrectCmd cmd -> cmd.getOrderId();
-            case null, default -> null;
-        };
-    }
-
     @Transactional
     @Observed(name = "oms.execution-lifecycle-processor.process")
     public ExecutionLifecycleResult process(Command command, Instant receivedTime) {
         ExecutionLifecycleAction action;
+        String orderId;
         String execId;
         ExecutionCorrection correction = null;
         switch (command) {
             case ExecutionBustCmd cmd -> {
                 action = ExecutionLifecycleAction.BUST;
+                orderId = cmd.getOrderId();
                 execId = cmd.getExecutionId();
             }
             case ExecutionWhackCmd cmd -> {
                 action = ExecutionLifecycleAction.WHACK;
+                orderId = cmd.getOrderId();
                 execId = cmd.getExecutionId();
             }
             case ExecutionCorrectCmd cmd -> {
                 action = ExecutionLifecycleAction.CORRECT;
+                orderId = cmd.getOrderId();
                 execId = cmd.getExecRefId();
                 correction = new ExecutionCorrection(cmd.getExecId(), cmd.getLastQty(), cmd.getLastPx(),
                         cmd.getTransactTime() != null ? cmd.getTransactTime().toInstant() : null);
             }
             default -> throw new IllegalArgumentException("Not an execution lifecycle command: " + command.getClass().getName());
         }
-        String orderId = orderIdOf(command);
         log.info("Processing {} of execution {} on order {}, receivedTime={}", action, execId, orderId, receivedTime);
 
         if (orderId == null || orderId.isBlank()) {
