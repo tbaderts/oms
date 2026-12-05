@@ -4,7 +4,7 @@ title: "Technical Debt Register"
 description: "Known shortcuts, gaps and open review findings of the OMS, each with its impact, where it is, and the planned fix or ticket; kept current by the tickets that add or remove debt."
 tags: [technical-debt, architecture, review, backlog]
 status: draft
-updated: "2026-12-05T12:00:00Z"
+updated: "2026-12-05T14:00:00Z"
 sources:
   - resource: "repo:docker-compose.yml"
   - resource: "repo:oms-core/src/main/java/org/example/oms/api/OrderQueryController.java"
@@ -22,7 +22,6 @@ Severity: **H** risks wrong behaviour or data, **M** costs effort or performance
 
 | # | Sev | Debt | Where | Impact | Fix |
 |---|---|---|---|---|---|
-| TD-4 | H | Order validation is a hard-coded task, tested for one rule only; the designed rule engine is not built | `ValidateOrderTask`, [Validation Engine](../../framework/validation-engine.md), FR-002 (partial) | Untested rules can regress silently | Test every rule in `ValidateOrderTaskTest`; build the engine when rules multiply |
 | TD-6 | M | The Order Lifecycle specification disagrees with the state machine (NEW → REJ, NEW → CXL, UNACK → FILLED) | [Order Lifecycle](../../domain/concepts/order-lifecycle.md), `OrderStateMachineConfig` | Readers and agents can build on transitions the code refuses | Decide which is right; rewrite the specification or change the machine |
 | TD-7 | M | `order_events`, `executions` and `outbox` grow without bound; `CLOSED` drives no archival | schema, `EndOfDayService` | Storage and query cost grow forever | SPEC-0052 (blocked) |
 | TD-8 | M | The RSocket routes of the streaming service are not tested over RSocket: `TradeBlotterExecutionStreamTest` calls the controller methods directly, so routing, payload encoding and the snapshot-then-stream merge over the wire are untested | `TradeBlotterController` | The blotter's live path can break unnoticed | Route tests with an RSocket requester |
@@ -43,6 +42,12 @@ From the [event sourcing and CQRS review](../assessments/event-sourcing-cqrs-rev
 - **F-19** (L) no aggregate-level test fixture.
 
 ## Resolved since the reviews
+
+TD-4, order validation as a hard-coded task tested for one rule only (review finding C-2), left this
+register in SPEC-0102: the order rules are a declared list (`OrderRules`) evaluated by
+`ValidateOrderTask`, every rule id has a pass and a refuse case in `OrderRulesTest` with a guard that
+fails when a rule has none, and the missing rules (positive price and stop price, a price on
+STOP_LIMIT, known and active instrument and account) were added. FR-002 is implemented.
 
 TD-1, Jackson 2 (`com.fasterxml.jackson.databind`) in `JsonHelper` against policy P-12, left this
 register in SPEC-0109: `JsonHelper` now uses Jackson 3 (`tools.jackson.databind`), so no Jackson 2

@@ -1,0 +1,34 @@
+symbol,name,active
+AAPL,Apple Inc,true
+MSFT,Microsoft Corporation,true
+IBM,International Business Machines Corp,true
+NVDA,NVIDIA Corporation,true
+INTC,Intel Corporation,true
+ORCL,Oracle Corp,true
+BTCUSD,Bitcoin / US Dollar,true
+ADBE,Adobe Inc,true
+AMD,Advanced Micro Devices,true
+AMZN,Amazon.com Inc,true
+BAC,Bank of America Corp,true
+COST,Costco Wholesale Corp,true
+CSCO,Cisco Systems Inc,true
+CVX,Chevron Corp,true
+DIS,Walt Disney Co,true
+GOOGL,Alphabet Inc Class A,true
+HD,Home Depot Inc,true
+JNJ,Johnson & Johnson,true
+JPM,JPMorgan Chase & Co,true
+KO,Coca-Cola Co,true
+MA,Mastercard Inc,true
+MCD,McDonald's Corp,true
+META,Meta Platforms Inc,true
+NFLX,Netflix Inc,true
+NKE,Nike Inc,true
+PFE,Pfizer Inc,true
+PG,Procter & Gamble Co,true
+PYPL,PayPal Holdings Inc,true
+QCOM,Qualcomm Inc,true
+TSLA,Tesla Inc,true
+V,Visa Inc,true
+WMT,Walmart Inc,true
+XOM,Exxon Mobil Corp,true

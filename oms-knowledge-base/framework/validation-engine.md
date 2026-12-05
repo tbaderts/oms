@@ -10,11 +10,18 @@ updated: "2026-12-05T10:00:00Z"
 ---
 # Validation Rules Framework Specification
 
-> **Implementation status (reviewed 2026-11-14).** The rule engine this document designs
+> **Implementation status (reviewed 2026-12-05).** The generic rule engine this document designs
 > (`ValidationEngine`, `ValidationRule`, `ValidationResult`, the rule factories and the
-> asset-class rules) is **not built**. Validation today is done by tasks in the command pipelines:
-> `ValidateOrderTask` (required fields, positive quantity, price for limit orders, stop price for
-> stop orders), `ValidateExecutionTask` (required fields, positive quantity and price, a LIVE order,
+> asset-class rules) is **not built**. Validation today is done by tasks in the command pipelines.
+> Since SPEC-0102, order creation is rule-based in a smaller form: `OrderRules` declares the order
+> rules as one list of `OrderRule` records (id, applies-to predicate, check predicate, message),
+> and `ValidateOrderTask` evaluates them in order and refuses on the first that fails — required
+> fields, positive quantity, positive price and stop price, prices for LIMIT / STOP / STOP_LIMIT,
+> time in force, a known and active instrument and account in the
+> [reference data](../domain/model/reference-data.md), and no market order under a client order
+> (the list with messages is in
+> [FR-002](../capabilities/functional-requirements/FR-002-validate-new-orders.md); every rule id has
+> its own test in `OrderRulesTest`). The other tasks are `ValidateExecutionTask` (required fields, positive quantity and price, a LIVE order,
 > and since SPEC-0069 an instrument: the fill must carry `symbol` or `securityId`, and neither may
 > differ from the order's where both have one) and `ValidateLifecycleActionTask`, plus Jakarta Bean
 > Validation on the generated API models. A failed check fails the pipeline and is reported as

@@ -5,7 +5,7 @@ title: "Order"
 description: "The order aggregate: identity, instrument, economics, quantities, state and SLA timestamps, persisted in the orders table."
 tags: [order, entity, aggregate]
 status: draft
-updated: "2026-12-03T12:00:00Z"
+updated: "2026-12-05T14:00:00Z"
 entity: "Order"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -51,7 +51,7 @@ the OMS: every command targets one order, and every state change of an order is 
 | Group | Fields |
 |---|---|
 | Identity | `orderId` (assigned by the OMS unless the create carries one: a 26-character ULID since SPEC-0087, Crockford base32, upper case, no prefix, monotonic per instance and so roughly time-ordered; orders created before keep their `ORD-<uuid>` ids, so treat it as an opaque string; `OrderIds`), `parentOrderId`, `rootOrderId` (its own id for a root, since SPEC-0022), `sessionId`, `clOrdId`, `origClOrdId`, `account`, `leg` (`CLI` client order / `MKT` market order, MKT when a create gives none; SPEC-0022) |
-| Instrument | `symbol`, `securityId`, `securityIdSource`, `securityExchange`, `securityDesc`, `securityType`, `maturityMonthYear`, `strikePrice`, `putOrCall`, `underlyingSecurityType` |
+| Instrument | `symbol` (must name an active row of the [instrument reference data](reference-data.md) at creation, as `account` must name an active account; SPEC-0102), `securityId`, `securityIdSource`, `securityExchange`, `securityDesc`, `securityType`, `maturityMonthYear`, `strikePrice`, `putOrCall`, `underlyingSecurityType` |
 | Economics | `side`, `ordType`, `price`, `stopPx`, `priceType`, `timeInForce` (GOOD_TILL_CANCEL is refused, SPEC-0093), `expireTime` (when the order may be expired: set on every order from its time in force, SPEC-0089; an open order without one is due at once, SPEC-0093; see [Order Expiry and Close](../../capabilities/order-expiry-and-close.md)), `execInst`, `handlInst`, `positionEffect`, `settlCurrency`, `exDestination` |
 | Quantities | `orderQty`, `cashOrderQty`, `cumQty`, `leavesQty`, `placeQty` (a client order's quantity placed through its market orders), `allocQty` (not maintained), `avgPx` (fill-weighted, on every filled order since SPEC-0022) — see [Order Quantities](order-quantities.md) |
 | State | `state`, `cancelState` — see [Order State](order-state.md); `pendingOrderQty`, `pendingPrice`: the values a pending replace asks for, set while cancelState is PMOD and cleared when it is answered (SPEC-0023, changelog 024) |

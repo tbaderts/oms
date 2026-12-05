@@ -130,6 +130,46 @@ class CommandListenerKafkaIntegrationTest extends AbstractKafkaPostgresIntegrati
                 "select outcome from command_log where command_id = ? order by id desc limit 1", String.class, commandId));
     }
 
+    /**
+     * SPEC-0102 AC-3 on the Kafka path: a create for an unknown instrument is consumed and refused (a
+     * REFUSED outcome is acknowledged, not dead-lettered), its reason names the symbol, and no order is
+     * persisted.
+     */
+    @Test
+    void createForUnknownInstrumentIsNotPersisted() throws Exception {
+        String clOrdId = "CL-ZZZZ-" + UUID.randomUUID();
+        String commandId = "cmd-zzzz-" + UUID.randomUUID();
+        org.example.common.model.msg.OrderCreateCmd command = new org.example.common.model.msg.OrderCreateCmd(
+                TestCommands.header(commandId),
+                org.example.common.model.msg.Order.newBuilder()
+                        .setClOrdId(clOrdId)
+                        .setSessionId("SES-KAFKA")
+                        .setAccount("ACC-KAFKA")
+                        .setSymbol("ZZZZ")
+                        .setSide(org.example.common.model.msg.Side.BUY)
+                        .setOrdType(org.example.common.model.msg.OrdType.LIMIT)
+                        .setPrice(new BigDecimal("170.00000000"))
+                        .setOrderQty(new BigDecimal("100.00000000"))
+                        .setTimeInForce(org.example.common.model.msg.TimeInForce.DAY)
+                        .build());
+
+        TestCommands.commandTemplate(producerFactory).send("commands", clOrdId, command).get(10, TimeUnit.SECONDS);
+
+        assertTrue(
+            waitForCondition(
+                () -> jdbc.queryForObject("select count(*) from command_log where command_id = ? and outcome is not null",
+                        Integer.class, commandId) > 0,
+                15_000),
+            "Expected the create to be consumed and its outcome logged");
+        org.junit.jupiter.api.Assertions.assertEquals(0, jdbc.queryForObject(
+                "select count(*) from orders where cl_ord_id = ?", Integer.class, clOrdId));
+        java.util.Map<String, Object> logged = jdbc.queryForMap(
+                "select outcome, reason from command_log where command_id = ? order by id desc limit 1", commandId);
+        org.junit.jupiter.api.Assertions.assertEquals("REFUSED", logged.get("outcome"));
+        assertTrue(String.valueOf(logged.get("reason")).contains("Unknown or inactive instrument: ZZZZ"),
+                String.valueOf(logged.get("reason")));
+    }
+
     private boolean waitForCondition(Check check, long timeoutMillis) throws InterruptedException {
         long started = System.currentTimeMillis();
         while (System.currentTimeMillis() - started < timeoutMillis) {

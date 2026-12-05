@@ -1,0 +1,59 @@
+---
+type: Domain Concept
+title: "Reference Data"
+description: "The instrument and account lists oms-core checks a new order against: tables instrument and account, seeded by Liquibase, where only active rows are accepted."
+tags: [reference-data, instrument, account, validation, entity]
+status: draft
+updated: "2026-12-05T14:00:00Z"
+entity: "Instrument, Account"
+generated: { by: claude-code/claude-opus-5-5, at: "2026-12-05T14:00:00Z" }
+sources:
+  - resource: "repo:oms-core/src/main/java/org/example/oms/model/Instrument.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/model/Account.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/service/ReferenceDataService.java"
+  - resource: "repo:oms-core/src/main/resources/db/changelog/027-reference-data.yaml"
+  - resource: "repo:oms-core/src/main/resources/db/changelog/data/027-instruments.csv"
+  - resource: "repo:oms-core/src/main/resources/db/changelog/data/027-accounts.csv"
+  - resource: "repo:oms-core/src/test/java/org/example/oms/model/ReferenceDataSeedTest.java"
+  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/OrderValidationIntegrationTest.java"
+---
+# Reference Data
+
+oms-core keeps two reference lists (SPEC-0102). A new order's `symbol` must name an active
+instrument and its `account` an active account, or the create is refused by the order rules
+`instrument-known` and `account-known` (see [FR-002](../../capabilities/functional-requirements/FR-002-validate-new-orders.md)).
+
+| Table | Key | Columns | Entity |
+|---|---|---|---|
+| `instrument` | `symbol` (primary key `pk_instrument`) | `name`, `active` (not null, default true) | `Instrument` |
+| `account` | `account_id` (primary key `pk_account`) | `name`, `active` (not null, default true) | `Account` |
+
+- **Active.** Only a row with `active = true` is accepted. An inactive row is refused exactly like a
+  missing one: `Unknown or inactive instrument: <symbol>` / `Unknown or inactive account: <account>`.
+  Matching is exact and case-sensitive.
+- **Read-only to the application.** `ReferenceDataService` answers `isActiveInstrument` and
+  `isActiveAccount` with one primary-key query each, uncached. There is no API or UI to maintain the
+  lists: a new instrument or account, or a deactivation, is a **new Liquibase changeset**, never an
+  edit of changelog `027-reference-data.yaml`.
+- **No foreign key from `orders`.** The check belongs to order creation, not to the schema: stored
+  orders may name values that were never seeded, and placed market orders inherit the client
+  order's already-checked values.
+- **Replica.** The changelog has no context, so the archive replica gets the tables and rows from it
+  too; they are not in the `oms_history` publication.
+- **Only `symbol`.** `securityId` is not checked: there is no symbology mapping. The list is not
+  synchronised with oms-price-service's `InstrumentCatalog`.
+
+## The seed
+
+The seed covers every value the repository's own clients send, so they keep working:
+
+- **Instruments (33):** AAPL, MSFT, IBM, NVDA, INTC, ORCL, BTCUSD and the order generator's
+  30 US equities (ADBE … XOM).
+- **Accounts:** `ACC-SMOKE` (the lgtm and query-service smoke scripts, and the oms-ui browser e2e
+  journey of SPEC-0110), `ACC-PERF` (instrumentation-overhead.ps1), `load-account` (the SPEC-0101
+  load suite), `replay-account`, `mc-account` (mission-control), `golden-account`, `test-account`
+  (the OpenAPI example), `account-01` … `account-10` (order generator, API templates), and the test
+  accounts `A1`, `ACC`, `ACC-1`, `ACC-2`, `ACCT-1` and `ACC-<name>` used by oms-core's tests.
+
+`ReferenceDataSeedTest` pins the values used outside CI, so removing one fails the build. A test
+that needs an account unique to its run registers it first (`ReferenceDataFixtures.activeAccount`).

@@ -18,8 +18,8 @@ import lombok.extern.slf4j.Slf4j;
 
 /**
  * Checks a placement against its client order (SPEC-0022): the client order must be a LIVE client
- * order (leg CLI), the quantity positive and at most the unplaced quantity (orderQty - placeQty), and a
- * limit market order must have a price. The quantity check runs under the tree's root lock
+ * order (leg CLI), the quantity positive and at most the unplaced quantity (orderQty - placeQty), a
+ * price the placement carries positive (SPEC-0102), and a limit market order must have a price. The quantity check runs under the tree's root lock
  * ({@link PlaceOrderTask}), so it cannot race another placement. A market order's pending orderQty
  * increase is reserved against the unplaced quantity until the venue answers (SPEC-0023 D6).
  */
@@ -64,6 +64,9 @@ public class ValidatePlacementTask implements Task<OrderTaskContext> {
             return refuse(context, "placement of " + qty.stripTrailingZeros().toPlainString()
                     + " exceeds the unplaced quantity " + unplaced.stripTrailingZeros().toPlainString()
                     + " of client order " + client.getOrderId());
+        }
+        if (command.getPrice() != null && command.getPrice().signum() <= 0) {
+            return refuse(context, "price must be positive"); // SPEC-0102 AC-6
         }
         OrdType ordType = command.getOrdType() != null ? OrdType.valueOf(command.getOrdType().name()) : client.getOrdType();
         BigDecimal price = command.getPrice() != null ? command.getPrice() : client.getPrice();

@@ -7,7 +7,7 @@ Part of [the parent section](../index.md). Back to the [knowledge base index](..
 ## Documents
 
 - [FR-001 Accept new orders](FR-001-accept-new-orders.md) — An OrderCreateCmd received over REST or Kafka creates an order with an OMS orderId in state UNACK with its whole quantity open. *(implemented)*
-- [FR-002 Validate new orders](FR-002-validate-new-orders.md) — A new order missing a required field, with a non-positive quantity, a limit order without price or a stop order without stop price is refused. *(partial)*
+- [FR-002 Validate new orders](FR-002-validate-new-orders.md) — A new order breaking a declared order rule (required fields, positive quantity, price and stop price, time in force, known and active instrument and account) is refused; every rule has its own test. *(implemented)*
 - [FR-003 Record order creation as an event](FR-003-record-order-creation.md) — Creating an order appends a NEW_ORDER event (version 1) and stages the order for publication in the same transaction. *(implemented)*
 - [FR-004 Reject duplicate client order ids](FR-004-reject-duplicate-client-order-id.md) — A second order with the same clOrdId in the same session is refused and the first order is unchanged. *(implemented)*
 - [FR-005 Move acknowledged orders to LIVE](FR-005-acknowledge-orders.md) — An OrderAcceptCmd for an UNACK order moves it to LIVE, records an ACK event, stamps the market-ack time and stages the order for publication. *(implemented)*

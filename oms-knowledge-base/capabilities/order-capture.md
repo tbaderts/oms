@@ -4,7 +4,7 @@ title: "Order Capture"
 description: "Taking a new client order into the OMS: validation, identity, initial state, persistence and the first event."
 tags: [order-capture, orders, commands]
 status: draft
-updated: "2026-11-30T12:00:00Z"
+updated: "2026-12-05T14:00:00Z"
 maturity: "implemented"
 commands: ["OrderCreateCmd", "OrderPlaceCmd"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
@@ -33,7 +33,7 @@ Client systems and traders (via the [Command API](../domain/interfaces/command-a
 ## Behaviour
 
 `OrderCreateCommandProcessor` runs a task pipeline:
-`ValidateOrderTask` → `AssignOrderIdTask` → `SetOrderStateTask` (NEW → UNACK, quantities, SLA
+`ValidateOrderTask` (the declared order rules of [FR-002](functional-requirements/FR-002-validate-new-orders.md), including a known and active instrument and account, SPEC-0102) → `AssignOrderIdTask` → `SetOrderStateTask` (NEW → UNACK, quantities, SLA
 checkpoints) → `PersistOrderTask` → `PublishOrderEventTask`. Any failure rolls the whole command
 back. See [Task Orchestration Framework](../framework/task-orchestrator.md) and
 [its diagrams](../architecture/illustrations/task-orchestration-diagrams.md).
@@ -141,9 +141,8 @@ two levels. Quantities follow the
 
 ## Known gaps
 
-- `ValidateOrderTaskTest` covers only the sessionId rule; the other validation rules are untested (FR-002 is `partial`).
-- The predicate-based validation framework described in [Validation Rules](../framework/validation-engine.md)
-  is not what `ValidateOrderTask` uses; it checks fields directly.
+- The generic predicate-based validation framework described in [Validation Rules](../framework/validation-engine.md)
+  is not built; order rules are a declared list (`OrderRules`, SPEC-0102) evaluated by `ValidateOrderTask`.
 - Differences from [Order Lifecycle](../domain/concepts/order-lifecycle.md), which reads as current behaviour:
   - §4.2 "NEW → REJ (Validation Failed)": an invalid order is not persisted in state REJ; the command
     fails with 400 and nothing is stored.

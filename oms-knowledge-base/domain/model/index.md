@@ -16,4 +16,5 @@ Part of [Domain](../index.md). Back to the [knowledge base index](../../index.md
 - [Order State](order-state.md) — The order states and cancel states, what each means, and the transitions the state machine and lifecycle actions allow as built.
 - [Order](order.md) — The order aggregate: identity, instrument, economics, quantities, state and SLA timestamps, persisted in the orders table.
 - [Outbox Message](outbox-message.md) — A message staged in the outbox table in the same transaction as a state change, later published to Kafka by the outbox relay.
+- [Reference Data](reference-data.md) — The instrument and account lists oms-core checks a new order against: tables instrument and account, seeded by Liquibase, where only active rows are accepted.
 - [Quote and Quote Request](quote-and-quote-request.md) — Quote requests and quotes as they exist today: Avro schemas and commands only, with no entity, processor or API behind them.

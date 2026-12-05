@@ -12,15 +12,23 @@ import org.example.common.model.Side;
 import org.example.common.model.TimeInForce;
 import org.example.common.orchestration.TaskResult;
 import org.example.oms.model.OrderTaskContext;
+import org.example.oms.service.ReferenceDataService;
+import org.example.oms.service.command.validation.OrderRules;
 import org.junit.jupiter.api.Test;
 
 class ValidateOrderTaskTest {
 
     private static final Instant NOW = Instant.parse("2026-12-02T15:00:00Z");
 
-    private final ValidateOrderTask task = new ValidateOrderTask(
-            org.mockito.Mockito.mock(org.example.oms.repository.OrderRepository.class),
-            Clock.fixed(NOW, ZoneOffset.UTC));
+    private final ValidateOrderTask task = new ValidateOrderTask(orderRules(), Clock.fixed(NOW, ZoneOffset.UTC));
+
+    /** The real rule list, with every instrument and account known (SPEC-0102). */
+    private static OrderRules orderRules() {
+        ReferenceDataService referenceData = org.mockito.Mockito.mock(ReferenceDataService.class);
+        org.mockito.Mockito.when(referenceData.isActiveInstrument(org.mockito.ArgumentMatchers.anyString())).thenReturn(true);
+        org.mockito.Mockito.when(referenceData.isActiveAccount(org.mockito.ArgumentMatchers.anyString())).thenReturn(true);
+        return new OrderRules(referenceData, org.mockito.Mockito.mock(org.example.oms.repository.OrderRepository.class));
+    }
 
     private static Order.OrderBuilder<?, ?> valid() {
         return Order.builder()
@@ -112,5 +120,42 @@ class ValidateOrderTaskTest {
 
         assertEquals(TaskResult.Status.FAILED, task.execute(context).getStatus());
         assertEquals("GOOD_TILL_CANCEL is not supported: use GOOD_TILL_DATE with an expireTime", context.getErrorMessage());
+    }
+
+    /** SPEC-0102 AC-2: a STOP_LIMIT order needs a price. */
+    @Test
+    void stopLimitWithoutPriceIsRefused() throws Exception {
+        OrderTaskContext context = new OrderTaskContext(
+                valid().ordType(OrdType.STOP_LIMIT).stopPx(new java.math.BigDecimal("160")).build());
+
+        assertEquals(TaskResult.Status.FAILED, task.execute(context).getStatus());
+        assertEquals("Stop-limit orders must have a price", context.getErrorMessage());
+    }
+
+    /** SPEC-0102 AC-2: the stop price of a STOP or STOP_LIMIT order must be positive. */
+    @Test
+    void stopWithNonPositiveStopPxIsRefused() throws Exception {
+        for (OrdType ordType : new OrdType[] {OrdType.STOP, OrdType.STOP_LIMIT}) {
+            for (String stopPx : new String[] {"0", "-1"}) {
+                OrderTaskContext context = new OrderTaskContext(valid().ordType(ordType)
+                        .price(new java.math.BigDecimal("170")).stopPx(new java.math.BigDecimal(stopPx)).build());
+
+                assertEquals(TaskResult.Status.FAILED, task.execute(context).getStatus(), ordType + " " + stopPx);
+                assertEquals("Stop price must be positive", context.getErrorMessage());
+            }
+        }
+    }
+
+    /** SPEC-0102 AC-8: the first failing rule in declared order gives the message. */
+    @Test
+    void firstFailingRuleWins() throws Exception {
+        OrderTaskContext context = new OrderTaskContext(
+                valid().symbol(null).ordType(OrdType.LIMIT).price(java.math.BigDecimal.ZERO).build());
+
+        TaskResult result = task.execute(context);
+
+        assertEquals(TaskResult.Status.FAILED, result.getStatus());
+        assertEquals("Symbol is required", result.getMessage());
+        assertEquals("Symbol is required", context.getErrorMessage());
     }
 }

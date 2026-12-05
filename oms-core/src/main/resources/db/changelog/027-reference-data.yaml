@@ -1,0 +1,109 @@
+databaseChangeLog:
+  # ---------------------------------------------------------------------------
+  # SPEC-0102: instrument and account reference data. An order's symbol and
+  # account must name an active row at creation (rules instrument-known and
+  # account-known). Read-only to the application; a change is a new changeset,
+  # never an edit of these. No foreign key from orders: stored orders may name
+  # values that were never seeded.
+  #
+  # No context: the replica is migrated with this changelog too (SPEC-0052).
+  # Not added to publication oms_history: the replica gets the rows from here.
+  # ---------------------------------------------------------------------------
+  - changeSet:
+      id: 027-tag-before-reference-data
+      author: oms
+      changes:
+        - tagDatabase:
+            tag: before-027-reference-data
+  - changeSet:
+      id: 027-instrument-table
+      author: oms
+      changes:
+        - createTable:
+            tableName: instrument
+            columns:
+              - column:
+                  name: symbol
+                  type: varchar(255)
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_instrument
+              - column:
+                  name: name
+                  type: varchar(255)
+              - column:
+                  name: active
+                  type: boolean
+                  defaultValueBoolean: true
+                  constraints:
+                    nullable: false
+      rollback:
+        - dropTable:
+            tableName: instrument
+  - changeSet:
+      id: 027-account-table
+      author: oms
+      changes:
+        - createTable:
+            tableName: account
+            columns:
+              - column:
+                  name: account_id
+                  type: varchar(255)
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_account
+              - column:
+                  name: name
+                  type: varchar(255)
+              - column:
+                  name: active
+                  type: boolean
+                  defaultValueBoolean: true
+                  constraints:
+                    nullable: false
+      rollback:
+        - dropTable:
+            tableName: account
+  - changeSet:
+      id: 027-instrument-seed
+      author: oms
+      changes:
+        - loadData:
+            tableName: instrument
+            file: db/changelog/data/027-instruments.csv
+            separator: ","
+            columns:
+              - column:
+                  name: symbol
+                  type: STRING
+              - column:
+                  name: name
+                  type: STRING
+              - column:
+                  name: active
+                  type: BOOLEAN
+      rollback:
+        - delete:
+            tableName: instrument
+  - changeSet:
+      id: 027-account-seed
+      author: oms
+      changes:
+        - loadData:
+            tableName: account
+            file: db/changelog/data/027-accounts.csv
+            separator: ","
+            columns:
+              - column:
+                  name: account_id
+                  type: STRING
+              - column:
+                  name: name
+                  type: STRING
+              - column:
+                  name: active
+                  type: BOOLEAN
+      rollback:
+        - delete:
+            tableName: account

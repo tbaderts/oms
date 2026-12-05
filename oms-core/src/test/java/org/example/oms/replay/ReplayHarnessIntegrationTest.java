@@ -85,7 +85,9 @@ class ReplayHarnessIntegrationTest {
     @BeforeEach
     void emptySourceAndStartTarget() {
         List<String> tables = jdbc.queryForList(
-                "select tablename from pg_tables where schemaname = 'public' and tablename not like 'databasechangelog%'",
+                // The reference data (SPEC-0102) stays: later test classes share this database and its seed.
+                "select tablename from pg_tables where schemaname = 'public' and tablename not like 'databasechangelog%'"
+                        + " and tablename not in ('instrument', 'account')",
                 String.class);
         jdbc.execute("truncate table " + String.join(", ", tables) + " cascade");
         target = ReplayTarget.start(freshDatabase(), postgres.getUsername(), postgres.getPassword());

@@ -252,6 +252,26 @@ class OrderPlaceIntegrationTest extends AbstractOrderTreeIntegrationTest {
         assertEquals(orders, orderCount(), "no market order created");
     }
 
+    /** SPEC-0102 AC-6: a placement carrying a non-positive price is refused; nothing is placed. */
+    @Test
+    void refusesNonPositivePlacementPrice() throws Exception {
+        String clientId = createClientOrder("1000");
+        long version = order(clientId).getTxNr();
+
+        for (String price : List.of("0", "-1")) {
+            MvcResult result = mockMvc().perform(post("/api/command/execute")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"type\":\"OrderPlaceCmd\",\"commandId\":\"" + UUID.randomUUID() + "\",\"orderId\":\""
+                                    + clientId + "\",\"orderQty\":100,\"price\":" + price + "}"))
+                    .andReturn();
+            assertProblem(result, 400, "urn:oms:error:placement-refused", "price must be positive");
+        }
+
+        assertEquals(0, BigDecimal.ZERO.compareTo(order(clientId).getPlaceQty()));
+        assertEquals(version, order(clientId).getTxNr());
+        assertEquals(0, children(clientId), "no market order created");
+    }
+
     /** AC-5. */
     @Test
     void refusesUnknownMarketAndFinishedTargets() throws Exception {

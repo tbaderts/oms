@@ -12,6 +12,8 @@ import java.util.List;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.ResultActions;
 
 import com.jayway.jsonpath.JsonPath;
@@ -25,11 +27,13 @@ import com.jayway.jsonpath.JsonPath;
  */
 class ExecutionViewQueryIntegrationTest extends AbstractFillFlowIntegrationTest {
 
+    @Autowired JdbcTemplate jdbc;
+
     @Test
     void filtersByOrderRootAccountAndTime() throws Exception {
         String run = UUID.randomUUID().toString().substring(0, 8);
-        String accountA = "ACC-QA-" + run;
-        String accountB = "ACC-QB-" + run;
+        String accountA = ReferenceDataFixtures.activeAccount(jdbc, "ACC-QA-" + run);
+        String accountB = ReferenceDataFixtures.activeAccount(jdbc, "ACC-QB-" + run);
         String rootId = "ROOT-Q-" + run;
         String orderA = createLiveOrder(null, accountA);
         String orderB = createLiveOrder(rootId, accountB);
@@ -71,7 +75,7 @@ class ExecutionViewQueryIntegrationTest extends AbstractFillFlowIntegrationTest 
     /** SPEC-0067 AC-4: order=newest returns the newest fills first, and limit keeps the newest. */
     @Test
     void orderNewestReturnsNewestFirst() throws Exception {
-        String account = "ACC-QN-" + UUID.randomUUID().toString().substring(0, 8);
+        String account = ReferenceDataFixtures.activeAccount(jdbc, "ACC-QN-" + UUID.randomUUID().toString().substring(0, 8));
         String orderA = createLiveOrder(null, account);
         String orderB = createLiveOrder(null, account);
         String a1 = orderA + "-1";
@@ -114,7 +118,7 @@ class ExecutionViewQueryIntegrationTest extends AbstractFillFlowIntegrationTest 
     /** SPEC-0067 AC-4: without order, or with order=oldest, the result is as before. */
     @Test
     void orderOldestIsTheDefault() throws Exception {
-        String account = "ACC-QO-" + UUID.randomUUID().toString().substring(0, 8);
+        String account = ReferenceDataFixtures.activeAccount(jdbc, "ACC-QO-" + UUID.randomUUID().toString().substring(0, 8));
         String orderId = createLiveOrder(null, account);
         String f1 = orderId + "-1";
         String f2 = orderId + "-2";

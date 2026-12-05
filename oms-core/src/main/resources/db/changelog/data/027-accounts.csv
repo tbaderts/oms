@@ -1,0 +1,55 @@
+account_id,name,active
+ACC-SMOKE,Smoke scripts and the oms-ui e2e journey (SPEC-0110),true
+ACC-PERF,instrumentation-overhead.ps1,true
+load-account,Load suite (SPEC-0101),true
+replay-account,Replay harness,true
+mc-account,mission-control default,true
+golden-account,Golden test data,true
+test-account,OpenAPI example on CommandController,true
+account-01,order-generator notebook and OpenAPI example,true
+account-02,order-generator notebook and OpenAPI example,true
+account-03,order-generator notebook and OpenAPI example,true
+account-04,order-generator notebook and OpenAPI example,true
+account-05,order-generator notebook and OpenAPI example,true
+account-06,order-generator notebook and OpenAPI example,true
+account-07,order-generator notebook and OpenAPI example,true
+account-08,order-generator notebook and OpenAPI example,true
+account-09,order-generator notebook and OpenAPI example,true
+account-10,order-generator notebook and OpenAPI example,true
+A1,Test account,true
+ACC,Test account,true
+ACC-1,Test account,true
+ACC-2,Test account,true
+ACCT-1,Test account,true
+ACC-CL,Test account,true
+ACC-CQ,Test account,true
+ACC-DLT,Test account,true
+ACC-DUP,Test account,true
+ACC-EOD,Test account,true
+ACC-ES,Test account,true
+ACC-EVT,Test account,true
+ACC-EXCH,Test account,true
+ACC-EXP,Test account,true
+ACC-GTD,Test account,true
+ACC-HDR,Test account,true
+ACC-HOLD,Test account,true
+ACC-HOT,Test account,true
+ACC-INSTR,Test account,true
+ACC-KAFKA,Test account,true
+ACC-LC,Test account,true
+ACC-META,Test account,true
+ACC-OE,Test account,true
+ACC-OLD,Test account,true
+ACC-OTLP,Test account,true
+ACC-PREC,Test account,true
+ACC-PRJ,Test account,true
+ACC-Q,Test account,true
+ACC-SEARCH,Test account,true
+ACC-SPREAD,Test account,true
+ACC-TRC,Test account,true
+ACC-TREE,Test account,true
+ACC-TWO,Test account,true
+ACC-UPCAST,Test account,true
+ACC-VER,Test account,true
+ACC-W,Test account,true
+ACC-WS,Test account,true

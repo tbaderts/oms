@@ -5,7 +5,7 @@ title: "Glossary"
 description: "Definitions of the OMS domain and technical terms used across the knowledge base."
 tags: [glossary, terms, fix]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-05T14:00:00Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
   - resource: "repo:oms-contracts/src/main/avro/State.avsc"
@@ -17,6 +17,7 @@ sources:
 | Term | Definition |
 |---|---|
 | Ack (acknowledgement) | The market's confirmation that it accepted an order; moves the order to LIVE |
+| Account | Who an order is for; must be an active row of the `account` reference table when the order is created (see [Reference Data](reference-data.md)) |
 | Aggregate | The unit of consistency in the OMS; here, one order with its events |
 | Allocation | Distributing an executed quantity to accounts (planned, see [Block Allocation](../../capabilities/block-allocation.md)) |
 | Cancel request | A client's request to cancel the open quantity (FIX OrderCancelRequest, 35=F) |
@@ -29,6 +30,7 @@ sources:
 | ExecType | FIX field 150: kind of execution report (new, fill, cancel, reject, …) |
 | leavesQty | Quantity still open (FIX 151) |
 | Leg | Whether an order is the client (`CLI`) or market (`MKT`) side of a trade |
+| Instrument | What an order trades, named by `symbol`; must be an active row of the `instrument` reference table when the order is created (see [Reference Data](reference-data.md)) |
 | Lifecycle action | Reject, cancel, cancel request or cancel reject applied to an existing order |
 | orderQty | Quantity ordered (FIX 38) |
 | Outbox | Table of messages staged for Kafka in the same transaction as the change |
