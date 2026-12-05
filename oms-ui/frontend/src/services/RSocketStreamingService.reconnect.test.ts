@@ -11,9 +11,9 @@ interface FakeSocket {
 let mockSockets: FakeSocket[] = [];
 let mockConnectOutcomes: Array<'ok' | 'fail'> = [];
 
-jest.mock('rsocket-websocket-client', () => ({ __esModule: true, default: function FakeTransport() { return {}; } }));
-jest.mock('rsocket-core', () => {
-  const actual = jest.requireActual('rsocket-core');
+vi.mock('rsocket-websocket-client', () => ({ __esModule: true, default: function FakeTransport() { return {}; } }));
+vi.mock('rsocket-core', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('rsocket-core')>();
   class FakeClient {
     connect() {
       return {
@@ -55,7 +55,7 @@ describe('RSocketStreamingService reconnect', () => {
   let states: string[];
 
   beforeEach(() => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     mockSockets = [];
     mockConnectOutcomes = [];
     (RSocketStreamingService as any).instance = null;
@@ -66,14 +66,14 @@ describe('RSocketStreamingService reconnect', () => {
 
   afterEach(() => {
     service.disconnect();
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   /** Runs pending timers and lets the promises they start settle. */
   const advance = async (ms: number) => {
     const step = 250;
     for (let elapsed = 0; elapsed < ms; elapsed += step) {
-      jest.advanceTimersByTime(Math.min(step, ms - elapsed));
+      vi.advanceTimersByTime(Math.min(step, ms - elapsed));
       for (let i = 0; i < 5; i++) await Promise.resolve();
     }
   };

@@ -1,28 +1,29 @@
+import type { Mock, MockedClass } from 'vitest';
 // OMSApiService.test.ts - Tests for REST endpoint usage and page-shape normalization
 import { OMSApiService } from './OMSApiService';
 import { ApiClient } from './ApiClient';
 import { ConfigService } from './ConfigService';
 
 // Mock ApiClient (axios wrapper)
-jest.mock('./ApiClient');
-const MockedApiClient = ApiClient as jest.MockedClass<typeof ApiClient>;
+vi.mock('./ApiClient');
+const MockedApiClient = ApiClient as MockedClass<typeof ApiClient>;
 
 // Mock ConfigService so OMSApiService.initialize() does not hit the network
-jest.mock('./ConfigService', () => ({
+vi.mock('./ConfigService', () => ({
   ConfigService: {
-    getConfig: jest.fn(),
+    getConfig: vi.fn(),
   },
 }));
 
-const mockedGetConfig = ConfigService.getConfig as jest.Mock;
+const mockedGetConfig = ConfigService.getConfig as Mock;
 
 describe('OMSApiService', () => {
   let apiService: OMSApiService;
-  let mockGet: jest.Mock;
-  let mockPost: jest.Mock;
+  let mockGet: Mock;
+  let mockPost: Mock;
 
   beforeEach(async () => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     mockedGetConfig.mockResolvedValue({
       appName: 'OMS Admin Tool',
       apiBaseUrl: 'http://localhost:8090',
@@ -30,8 +31,8 @@ describe('OMSApiService', () => {
     (OMSApiService as any).instance = null;
     (OMSApiService as any).initPromise = null;
 
-    mockGet = jest.fn();
-    mockPost = jest.fn();
+    mockGet = vi.fn();
+    mockPost = vi.fn();
     MockedApiClient.mockImplementation(() => ({ get: mockGet, post: mockPost }) as unknown as ApiClient);
 
     apiService = await OMSApiService.getInstance();

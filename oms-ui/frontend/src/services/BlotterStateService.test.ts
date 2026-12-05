@@ -83,7 +83,7 @@ describe('BlotterStateService', () => {
   });
 
   it('notifies listeners when state is saved', () => {
-    const listener = jest.fn();
+    const listener = vi.fn();
     service.addStateChangeListener('Order', listener);
 
     service.saveState('Order', orderState);

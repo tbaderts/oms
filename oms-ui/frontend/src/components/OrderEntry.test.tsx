@@ -4,9 +4,9 @@ import { render, screen, waitFor, fireEvent, within } from '@testing-library/rea
 import OrderEntry from './OrderEntry';
 import { MARKET_DATA_UNAVAILABLE } from '../services/MarketDataService';
 
-const mockCreateOrder = jest.fn();
-const mockFindOrderByClOrdId = jest.fn();
-jest.mock('../services/OMSApiService', () => ({
+const mockCreateOrder = vi.fn();
+const mockFindOrderByClOrdId = vi.fn();
+vi.mock('../services/OMSApiService', () => ({
   OMSApiService: {
     getInstance: async () => ({
       createOrder: (...args: any[]) => mockCreateOrder(...args),
@@ -15,17 +15,17 @@ jest.mock('../services/OMSApiService', () => ({
   },
 }));
 
-const mockSearch = jest.fn();
-const mockQuote = jest.fn();
-jest.mock('../services/MarketDataService', () => ({
-  ...jest.requireActual('../services/MarketDataService'),
+const mockSearch = vi.fn();
+const mockQuote = vi.fn();
+vi.mock('../services/MarketDataService', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../services/MarketDataService')>()),
   MarketDataService: {
     search: (...args: any[]) => mockSearch(...args),
     quote: (...args: any[]) => mockQuote(...args),
   },
 }));
 
-jest.mock('../services/ConfigService', () => ({
+vi.mock('../services/ConfigService', () => ({
   ConfigService: {
     getConfig: async () => ({ appName: 'OMS', apiBaseUrl: '' }),
     getOrderEntrySessionId: () => 'DESK-1',
@@ -33,7 +33,7 @@ jest.mock('../services/ConfigService', () => ({
 }));
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  vi.clearAllMocks();
   window.localStorage.clear();
   mockSearch.mockResolvedValue({ instruments: [], source: 'BUILT_IN' });
   mockQuote.mockResolvedValue(null);

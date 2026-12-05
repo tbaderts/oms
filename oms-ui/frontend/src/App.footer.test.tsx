@@ -3,11 +3,11 @@ import { render, screen, waitFor } from '@testing-library/react';
 import App from './App';
 
 // SPEC-0058 AC-6: the footer shows the current year from the clock, not a hard-coded one.
-jest.mock('./components/OrderBlotter', () => () => null);
-jest.mock('./components/ExecutionBlotter', () => () => null);
-jest.mock('./components/StreamingOrderBlotter', () => () => null);
-jest.mock('./components/StreamingExecutionBlotter', () => () => null);
-jest.mock('./services/ConfigService', () => ({
+vi.mock('./components/OrderBlotter', () => ({ default: () => null }));
+vi.mock('./components/ExecutionBlotter', () => ({ default: () => null }));
+vi.mock('./components/StreamingOrderBlotter', () => ({ default: () => null }));
+vi.mock('./components/StreamingExecutionBlotter', () => ({ default: () => null }));
+vi.mock('./services/ConfigService', () => ({
   ConfigService: {
     getConfig: async () => ({ appName: 'OMS Admin Tool' }),
     getFeatureFlags: () => ({ quotesEnabled: false, quoteRequestsEnabled: false, streamingEnabled: true }),
@@ -16,10 +16,10 @@ jest.mock('./services/ConfigService', () => ({
 }));
 
 describe('footer (SPEC-0058)', () => {
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => vi.restoreAllMocks());
 
   it('shows the current year', async () => {
-    jest.spyOn(Date.prototype, 'getFullYear').mockReturnValue(2031);
+    vi.spyOn(Date.prototype, 'getFullYear').mockReturnValue(2031);
 
     render(<App />);
 

@@ -69,7 +69,7 @@
     "oms-ui": {
       "cwd": "oms-ui/frontend",
       "verify": [
-        "npm test -- --watchAll=false --passWithNoTests",
+        "npm test",
         "..\\gradlew.bat -p .. check"
       ]
     },

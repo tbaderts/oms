@@ -6,12 +6,12 @@ import App from './App';
 // The live blotters are real; the streaming service is mocked to count subscriptions and to emit
 // events while a blotter is hidden. The REST blotters are stubbed.
 
-jest.mock('ag-grid-react', () => ({ AgGridReact: () => null }));
-jest.mock('./theme/agGridTheme', () => ({ omsGridTheme: {} }));
-jest.mock('./components/OrderBlotter', () => (props: any) => (
+vi.mock('ag-grid-react', () => ({ AgGridReact: () => null }));
+vi.mock('./theme/agGridTheme', () => ({ omsGridTheme: {} }));
+vi.mock('./components/OrderBlotter', () => ({ default: (props: any) => (
   <div className="rest-order-blotter" data-active={String(props.active)}>REST orders</div>
-));
-jest.mock('./components/ExecutionBlotter', () => () => <div className="rest-execution-blotter">REST executions</div>);
+) }));
+vi.mock('./components/ExecutionBlotter', () => ({ default: () => <div className="rest-execution-blotter">REST executions</div> }));
 
 let mockOrderSubscriptions = 0;
 let mockExecutionSubscriptions = 0;
@@ -45,13 +45,13 @@ const mockStreamingService = {
     return mockStream();
   },
 };
-jest.mock('./services/RSocketStreamingService', () => ({
+vi.mock('./services/RSocketStreamingService', () => ({
   RSocketStreamingService: {
     getInstance: () => mockStreamingService,
     normalizeOrderEvent: (event: any) => ({ ...event.order, id: event.order.orderId }),
   },
 }));
-jest.mock('./services/ConfigService', () => ({
+vi.mock('./services/ConfigService', () => ({
   ConfigService: {
     getConfig: async () => ({ appName: 'OMS', streamingUrl: 'ws://test', maxStreamingRows: 2000 }),
     getFeatureFlags: () => ({ quotesEnabled: false, quoteRequestsEnabled: false, streamingEnabled: true }),
@@ -61,7 +61,7 @@ jest.mock('./services/ConfigService', () => ({
   DEFAULT_MAX_STREAMING_ROWS: 2000,
   getMaxStreamingRows: () => 2000,
 }));
-jest.mock('./services/MetamodelService', () => ({
+vi.mock('./services/MetamodelService', () => ({
   MetamodelService: {
     getInstance: () => ({
       getMetamodelAsync: async () => undefined,
@@ -69,10 +69,10 @@ jest.mock('./services/MetamodelService', () => ({
     }),
   },
 }));
-jest.mock('./services/ColumnConfigService', () => ({
+vi.mock('./services/ColumnConfigService', () => ({
   ColumnConfigService: { getInstance: () => ({ getColumnConfig: () => [] }) },
 }));
-jest.mock('./services/BlotterStateService', () => ({
+vi.mock('./services/BlotterStateService', () => ({
   BlotterStateService: { getInstance: () => ({ getState: () => null, saveState: () => undefined }) },
 }));
 

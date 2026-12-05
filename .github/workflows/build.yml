@@ -44,10 +44,6 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Build and test
         working-directory: ${{ matrix.module }}
-        env:
-          # react-scripts turns lint warnings into errors when CI=true; oms-ui's React build is
-          # built here as it is locally and in Docker (follow-up: fix its exhaustive-deps warnings).
-          CI: ${{ matrix.module == 'oms-ui' && 'false' || 'true' }}
         run: ./gradlew ${{ matrix.tasks }} --no-daemon
       - name: Upload test reports
         if: failure()
@@ -64,7 +60,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { module: oms-ui,          dir: oms-ui/frontend, run: "npm test -- --watchAll=false --passWithNoTests" }
+          - { module: oms-ui,          dir: oms-ui/frontend, run: "npm test" }
           - { module: mission-control, dir: mission-control, run: "npm run typecheck && npm test" }
     steps:
       - uses: actions/checkout@v4

@@ -1,0 +1,32 @@
+{
+  "ranAt": "2026-12-05T07:37:53.791Z",
+  "result": "pass",
+  "modules": [
+    "oms-ui"
+  ],
+  "fingerprint": "ccce66efc1c9f915",
+  "policy": {
+    "errors": [],
+    "warnings": [
+      "[R10 P-17] oms-ui/build.gradle: build or dependency change: record the decision in design.md (Alternatives & Decisions)",
+      "[R10 P-17] oms-ui/frontend/package.json: build or dependency change: record the decision in design.md (Alternatives & Decisions)"
+    ],
+    "scope": "changes since main (merge-base 89402725)"
+  },
+  "commands": [
+    {
+      "module": "oms-ui",
+      "command": "npm test",
+      "exitCode": 0,
+      "seconds": 19,
+      "log": "evidence/oms-ui-1.log"
+    },
+    {
+      "module": "oms-ui",
+      "command": "..\\gradlew.bat -p .. check",
+      "exitCode": 0,
+      "seconds": 25,
+      "log": "evidence/oms-ui-2.log"
+    }
+  ]
+}

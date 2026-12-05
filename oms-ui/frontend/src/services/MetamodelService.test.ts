@@ -1,24 +1,25 @@
+import type { Mock } from 'vitest';
 import { MetamodelService } from './MetamodelService';
 import { MetamodelCacheService } from './MetamodelCacheService';
 import { BackendMetamodelApiService } from './BackendMetamodelApiService';
 import { MetamodelMappingService } from './MetamodelMappingService';
 
-jest.mock('./BackendMetamodelApiService');
-jest.mock('./MetamodelMappingService');
+vi.mock('./BackendMetamodelApiService');
+vi.mock('./MetamodelMappingService');
 
 describe('MetamodelService', () => {
   const metadata = { displayName: 'Orders', fields: [], defaultColumns: [] } as any;
 
   beforeEach(() => {
     MetamodelCacheService.getInstance().clear();
-    (BackendMetamodelApiService.getInstance as jest.Mock).mockResolvedValue({
-      getEntityMetadata: jest.fn().mockResolvedValue({}),
+    (BackendMetamodelApiService.getInstance as Mock).mockResolvedValue({
+      getEntityMetadata: vi.fn().mockResolvedValue({}),
     });
-    (MetamodelMappingService.mapBackendMetadataToFrontend as jest.Mock).mockReturnValue(metadata);
+    (MetamodelMappingService.mapBackendMetadataToFrontend as Mock).mockReturnValue(metadata);
   });
 
   afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   // A streaming blotter re-renders on every update and reads the metamodel synchronously; if the
@@ -28,7 +29,7 @@ describe('MetamodelService', () => {
     await service.getMetamodelAsync('Order' as any);
 
     const later = Date.now() + 24 * 60 * 60 * 1000;
-    jest.spyOn(Date, 'now').mockReturnValue(later);
+    vi.spyOn(Date, 'now').mockReturnValue(later);
 
     expect(service.getMetamodel('Order' as any)).toBe(metadata);
   });

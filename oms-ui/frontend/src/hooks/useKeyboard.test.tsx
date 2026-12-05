@@ -35,7 +35,7 @@ const Shortcuts = ({ enabled, onF }: { enabled: boolean; onF: () => void }) => {
 
 describe('useDialog (SPEC-0059)', () => {
   test('calls onClose on Escape only', () => {
-    const onClose = jest.fn();
+    const onClose = vi.fn();
     const { unmount } = render(<Dialog onClose={onClose} />);
     fireEvent.keyDown(document, { key: 'Enter' });
     expect(onClose).not.toHaveBeenCalled();
@@ -58,7 +58,7 @@ describe('useDialog (SPEC-0059)', () => {
   });
 
   test('a dialog in a hidden view ignores Escape', () => {
-    const onClose = jest.fn();
+    const onClose = vi.fn();
     render(<div hidden><Dialog onClose={onClose} /></div>);
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(onClose).not.toHaveBeenCalled();
@@ -67,7 +67,7 @@ describe('useDialog (SPEC-0059)', () => {
 
 describe('useShortcuts (SPEC-0059)', () => {
   test('runs the mapped key, case-insensitive', () => {
-    const onF = jest.fn();
+    const onF = vi.fn();
     render(<Shortcuts enabled onF={onF} />);
     fireEvent.keyDown(document.body, { key: 'f' });
     fireEvent.keyDown(document.body, { key: 'F' });
@@ -75,14 +75,14 @@ describe('useShortcuts (SPEC-0059)', () => {
   });
 
   test('a focused checkbox does not swallow shortcuts', () => {
-    const onF = jest.fn();
+    const onF = vi.fn();
     render(<Shortcuts enabled onF={onF} />);
     fireEvent.keyDown(screen.getByLabelText('check'), { key: 'f' });
     expect(onF).toHaveBeenCalledTimes(1);
   });
 
   test('ignores keys typed in a text input, with modifiers, while disabled or while a shown dialog is open', () => {
-    const onF = jest.fn();
+    const onF = vi.fn();
     const { rerender } = render(<Shortcuts enabled onF={onF} />);
     fireEvent.keyDown(screen.getByLabelText('text'), { key: 'f' });
     fireEvent.keyDown(document.body, { key: 'f', ctrlKey: true });
@@ -98,7 +98,7 @@ describe('useShortcuts (SPEC-0059)', () => {
   });
 
   test('a dialog left open in a hidden view does not block shortcuts', () => {
-    const onF = jest.fn();
+    const onF = vi.fn();
     render(<Shortcuts enabled onF={onF} />);
     const hiddenView = document.createElement('div');
     hiddenView.hidden = true;

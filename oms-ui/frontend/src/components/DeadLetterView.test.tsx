@@ -3,10 +3,10 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import DeadLetterView from './DeadLetterView';
 
-const mockTopics = jest.fn();
-const mockRecords = jest.fn();
+const mockTopics = vi.fn();
+const mockRecords = vi.fn();
 
-jest.mock('../services/OMSApiService', () => ({
+vi.mock('../services/OMSApiService', () => ({
   OMSApiService: {
     getInstance: async () => ({
       getDeadLetterTopics: (...args: any[]) => mockTopics(...args),

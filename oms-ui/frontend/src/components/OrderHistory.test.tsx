@@ -5,10 +5,10 @@ import OrderHistory from './OrderHistory';
 import { formatNumber, formatPrice } from '../services/fieldFormat';
 import { dateTimeService } from '../services/DateTimeService';
 
-const mockGetOrderEvents = jest.fn();
-const mockGetOrderCommands = jest.fn();
+const mockGetOrderEvents = vi.fn();
+const mockGetOrderCommands = vi.fn();
 
-jest.mock('../services/OMSApiService', () => ({
+vi.mock('../services/OMSApiService', () => ({
   OMSApiService: {
     getInstance: async () => ({
       getOrderEvents: (...args: any[]) => mockGetOrderEvents(...args),

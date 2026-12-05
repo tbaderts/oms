@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import React from 'react';
 import { render } from '@testing-library/react';
 import IdCell from './IdCell';
@@ -20,9 +23,7 @@ describe('IdCell (SPEC-0059)', () => {
 
 // jsdom does not lay out text, so the start-truncation is asserted on the stylesheet itself (AC-4).
 test('the stylesheet truncates the start and keeps the id left-to-right', () => {
-  const fs = require('fs');
-  const path = require('path');
-  const css: string = fs.readFileSync(path.join(__dirname, 'IdCell.scss'), 'utf8');
+  const css: string = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'IdCell.scss'), 'utf8');
   const rule = (selector: RegExp) => css.match(selector)?.[1] ?? '';
   const cell = rule(/\.id-cell\s*\{([\s\S]*?)\n\}/);
   for (const decl of ['direction: rtl', 'text-overflow: ellipsis', 'overflow: hidden', 'white-space: nowrap']) {

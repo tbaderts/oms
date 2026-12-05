@@ -7,7 +7,7 @@ import { ColDef, GridApi } from 'ag-grid-community';
 import { OMS_GRID_MODULES } from './gridModules';
 import { LIVE_DEFAULT_COL_DEF, sortNewestFirst } from './gridOptions';
 
-jest.mock('./agGridTheme', () => ({ omsGridTheme: 'legacy' }));
+vi.mock('./agGridTheme', () => ({ omsGridTheme: 'legacy' }));
 
 const renderGrid = async (columnDefs: ColDef[], rows: any[]) => {
   let api: GridApi | null = null;

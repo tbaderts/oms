@@ -50,7 +50,7 @@ const mockMetamodels: Record<string, { primaryKey: string; fields: { name: strin
   },
 };
 
-jest.mock('../services/MetamodelService', () => ({
+vi.mock('../services/MetamodelService', () => ({
   MetamodelService: {
     getInstance: () => ({
       getMetamodel: (domainObject: string) => {
@@ -123,10 +123,10 @@ async function runGrid(modules: Module[], scenario: Scenario, entity: Entity): P
   const logged: string[] = [];
   const missing: string[] = [];
   const failures: string[] = [];
-  const spy = jest.spyOn(console, 'error').mockImplementation((...args: unknown[]) => {
+  const spy = vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => {
     logged.push(args.map(String).join(' '));
   });
-  const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   let api: GridApi | undefined;
   const columnDefs: ColDef[] = ColumnConfigService.getInstance().getAllColumnConfig(entity.name);
   const live = scenario === 'live';

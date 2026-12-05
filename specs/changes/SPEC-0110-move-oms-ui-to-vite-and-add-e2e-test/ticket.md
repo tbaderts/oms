@@ -2,11 +2,11 @@
 id: SPEC-0110
 title: Move oms-ui to Vite and add e2e test
 type: chore
-status: proposal
+status: done
 awaiting:
 autopilot: false
 modules: [oms-ui]
-approvals: []
+approvals: [proposal]
 owner: Toni Badertscher
 created: 2026-12-04
 blocked_from:
@@ -25,3 +25,16 @@ Move oms-ui from Create React App to Vite, and add one browser end-to-end test f
 ## Log
 
 - 2026-12-04 created
+- 2026-12-05 06:04 — proposal gate passed; awaiting human approval
+- 2026-12-05 06:13 — proposal approved by Toni Badertscher
+- 2026-12-05 06:13 — proposal → design
+- 2026-12-05 06:22 — design → plan
+- 2026-12-05 06:22 — blocked: design ready for human review
+- 2026-12-05 06:28 — unblocked → plan
+- 2026-12-05 06:30 — plan → implement
+- 2026-12-05 07:13 — verify run: pass
+- 2026-12-05 07:13 — implement → verify
+- 2026-12-05 07:33 — reopened at implement: reviewer: npm test intermittently exits 1 on an unhandled rejection from App.test.jsx after jsdom teardown
+- 2026-12-05 07:37 — implement → verify
+- 2026-12-05 07:37 — verify run: pass
+- 2026-12-05 07:43 — verify → done

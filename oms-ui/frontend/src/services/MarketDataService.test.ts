@@ -1,7 +1,7 @@
 // MarketDataService.test.ts - instrument lookup and quotes from oms-ui's backend (SPEC-0072)
 import { MarketDataService, MARKET_DATA_UNAVAILABLE } from './MarketDataService';
 
-const fetchMock = jest.fn();
+const fetchMock = vi.fn();
 
 beforeEach(() => {
   fetchMock.mockReset();

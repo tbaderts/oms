@@ -80,7 +80,7 @@ describe('DetailPanel section headers (SPEC-0058)', () => {
 
 // SPEC-0058 (review): the detail modal's badges read like the grid's: the metamodel label, in the
 // same tone, not the raw code ("SELL_SHORT").
-jest.mock('../services/MetamodelService', () => ({
+vi.mock('../services/MetamodelService', () => ({
   MetamodelService: {
     getInstance: () => ({
       getMetamodel: () => ({

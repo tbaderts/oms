@@ -4,13 +4,13 @@ import Blotter from './Blotter';
 
 // AG Grid is stubbed: the test reads the rows and the getRowId the blotter hands it.
 let mockGridProps: any = null;
-jest.mock('ag-grid-react', () => ({
+vi.mock('ag-grid-react', () => ({
   AgGridReact: (props: any) => {
     mockGridProps = props;
     return null;
   },
 }));
-jest.mock('../theme/agGridTheme', () => ({ omsGridTheme: {} }));
+vi.mock('../theme/agGridTheme', () => ({ omsGridTheme: {} }));
 
 const mockExecutions = {
   content: [
@@ -32,11 +32,11 @@ const mockPagedExecutions = (page: number) => ({
   page: { totalElements: 250, totalPages: 3, size: 100, number: page },
 });
 
-// Plain variables, not jest.fn: CRA's jest config resets mock implementations before each test.
+// Plain variables, not vi.fn: mocks are reset before each test (mockReset in vite.config.mts).
 let mockGetExecutionsCalls: any[][] = [];
 let mockGetOrdersCalls: any[][] = [];
 let mockResponse: any = mockExecutions;
-jest.mock('../services/OMSApiService', () => ({
+vi.mock('../services/OMSApiService', () => ({
   OMSApiService: {
     getInstance: async () => ({
       getExecutions: async (...args: any[]) => {
@@ -50,7 +50,7 @@ jest.mock('../services/OMSApiService', () => ({
     }),
   },
 }));
-jest.mock('../services/MetamodelService', () => ({
+vi.mock('../services/MetamodelService', () => ({
   MetamodelService: {
     getInstance: () => ({
       getMetamodelAsync: async () => undefined,
@@ -59,7 +59,7 @@ jest.mock('../services/MetamodelService', () => ({
     }),
   },
 }));
-jest.mock('../services/ColumnConfigService', () => ({
+vi.mock('../services/ColumnConfigService', () => ({
   ColumnConfigService: {
     getInstance: () => ({
       getColumnConfig: (_domain: string, columns: string[]) => {
@@ -69,7 +69,7 @@ jest.mock('../services/ColumnConfigService', () => ({
     }),
   },
 }));
-jest.mock('../services/BlotterStateService', () => ({
+vi.mock('../services/BlotterStateService', () => ({
   BlotterStateService: {
     getInstance: () => ({
       getState: () => mockSavedState,
@@ -152,14 +152,14 @@ describe('Blotter shared state with the live blotter (SPEC-0056)', () => {
   });
 
   it('does not auto-refresh while hidden', async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     try {
       const { rerender } = render(<Blotter domainObject="Execution" active />);
       await waitFor(() => expect(mockGetExecutionsCalls.length).toBeGreaterThan(0));
       fireEvent.click(screen.getByLabelText('Auto-refresh'));
       const tick = async () => {
         await act(async () => {
-          jest.advanceTimersByTime(31_000);
+          vi.advanceTimersByTime(31_000);
           for (let i = 0; i < 5; i++) await Promise.resolve();
         });
       };
@@ -176,7 +176,7 @@ describe('Blotter shared state with the live blotter (SPEC-0056)', () => {
       await tick();
       expect(mockGetExecutionsCalls.length).toBe(calls);
     } finally {
-      jest.useRealTimers();
+      vi.useRealTimers();
     }
   });
 });

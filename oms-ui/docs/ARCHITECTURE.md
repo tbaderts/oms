@@ -106,15 +106,17 @@ The Spring Boot layer is intentionally minimal:
 
 ```mermaid
 graph TD
-    Start([🏁 gradlew build]) --> npmInstall["📦 npmInstall<br/>(--legacy-peer-deps)"]
-    npmInstall --> buildReact["🔨 buildReact<br/>(react-app-rewired build)"]
+    Start([🏁 gradlew build]) --> npmInstall["📦 npmInstall<br/>(.npmrc legacy-peer-deps)"]
+    npmInstall --> buildReact["🔨 buildReact<br/>(tsc --noEmit && vite build)"]
     buildReact --> copyReactBuild["📁 copyReactBuild<br/>frontend/build → resources/main/static"]
     copyReactBuild --> processResources["📋 processResources"]
     processResources --> bootJar["📦 bootJar<br/>(SPA embedded in executable JAR)"]
     bootJar --> End([🎯 oms-ui JAR])
 ```
 
-`config-overrides.js` adds the `Buffer` webpack polyfill required by the rsocket libraries.
+Vite builds into `frontend/build` (`vite.config.mts`). The rsocket libraries need the npm `buffer`
+package and a global `Buffer`: `vite.config.mts` aliases `buffer` to the npm package and
+`src/polyfills.ts`, imported first by `src/index.tsx`, sets `globalThis.Buffer` (SPEC-0110).
 
 ## Request Flows
 
@@ -164,12 +166,15 @@ sequenceDiagram
 
 ## Testing
 
-- **Frontend** — Jest + React Testing Library. Unit tests cover filter conversion (`filterUtils`), token persistence (`AuthTokenService`), blotter state persistence (`BlotterStateService`), REST endpoint usage and page normalization (`OMSApiService`), and stream filter conversion (`RSocketStreamingService`).
-- **Backend** — Spring Boot context smoke test (`OmsUiApplicationTests`).
+- **Frontend** — Vitest (jsdom) + React Testing Library, `npm test`. Unit tests cover filter conversion (`filterUtils`), token persistence (`AuthTokenService`), blotter state persistence (`BlotterStateService`), REST endpoint usage and page normalization (`OMSApiService`), and stream filter conversion (`RSocketStreamingService`).
+- **Backend** — Spring Boot context smoke test (`OmsUiApplicationTests`) and `StaticFrontendTest`, which
+  checks that the jar serves the Vite `index.html` and every script and stylesheet it references.
+- **Browser e2e** — one Playwright test (`frontend/e2e/order-fill.spec.ts`, `npm run e2e`) against a
+  running compose stack: order entry → FILLED in the Orders blotter → fill in the Executions
+  blotter. On demand only; see the README.
 
 ## Known Trade-offs / Future Work
 
-- **CRA toolchain** (`react-scripts` + `react-app-rewired`) is deprecated; migration to Vite is recommended (sibling modules already use Vite).
 - **rsocket libraries** are pre-release (`0.0.29-alpha.0`) and require Buffer polyfills.
-- In production the browser calls `oms-core` directly using `apiBaseUrl`, which requires CORS on `oms-core` (dev hides this behind the CRA proxy).
+- In production the browser calls `oms-core` directly using `apiBaseUrl`, which requires CORS on `oms-core` (the Vite dev server proxies `/api` to `localhost:8090`).
 - Quotes / Quote Requests blotters are placeholders behind feature flags.

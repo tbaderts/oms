@@ -3,11 +3,11 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import OutboxView from './OutboxView';
 
-const mockSummary = jest.fn();
-const mockMessages = jest.fn();
-const mockMessage = jest.fn();
+const mockSummary = vi.fn();
+const mockMessages = vi.fn();
+const mockMessage = vi.fn();
 
-jest.mock('../services/OMSApiService', () => ({
+vi.mock('../services/OMSApiService', () => ({
   OMSApiService: {
     getInstance: async () => ({
       getOutboxSummary: (...args: any[]) => mockSummary(...args),

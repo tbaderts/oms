@@ -1,6 +1,29 @@
 import { render, screen } from '@testing-library/react';
 import App from './App';
 
+// The shell renders the real blotters. Their start-up reads the config and the metamodel; served by
+// mocks, it settles while the test runs. Over HTTP it settled after jsdom was torn down, which Jest
+// ignored and Vitest reports as an unhandled rejection that fails the run (SPEC-0110).
+vi.mock('./services/ConfigService', async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    ConfigService: {
+      getConfig: async () => ({ appName: 'OMS Admin Tool', apiBaseUrl: '', streamingUrl: 'ws://test' }),
+      getFeatureFlags: () => actual.DEFAULT_FEATURE_FLAGS,
+    },
+  };
+});
+vi.mock('./services/MetamodelService', () => ({
+  MetamodelService: {
+    getInstance: () => ({
+      getMetamodelAsync: async () => undefined,
+      getMetamodel: () => ({ displayName: 'Blotter', defaultColumns: ['orderId'], fields: [], primaryKey: 'orderId' }),
+      getFilterableFields: () => [],
+    }),
+  },
+}));
+
 test('renders OMS UI navigation', () => {
   render(<App />);
   const logoElement = screen.getByLabelText(/Acme Capital Logo/i);

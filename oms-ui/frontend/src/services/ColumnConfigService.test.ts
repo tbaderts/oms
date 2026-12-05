@@ -18,7 +18,7 @@ const mockFields = [
   mockField('notices', 'notices', { displayName: 'Notices', sortable: false }),
 ];
 
-jest.mock('./MetamodelService', () => ({
+vi.mock('./MetamodelService', () => ({
   MetamodelService: {
     getInstance: () => ({
       getMetamodel: () => ({ name: 'Execution', displayName: 'Executions', fields: mockFields, defaultColumns: mockFields.map(f => f.name), primaryKey: 'id' }),

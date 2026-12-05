@@ -3,10 +3,10 @@ aliases: [oms-framework/testing-patterns]
 type: Specification
 title: "Testing Patterns Specification"
 description: "Testing conventions for the OMS: unit, integration and end-to-end tiers, fixtures and Testcontainers."
-tags: [testing, junit, testcontainers]
+tags: [testing, junit, testcontainers, vitest, playwright]
 status: stable
 version: "1.0"
-updated: "2026-12-03T12:00:00Z"
+updated: "2026-12-05T08:00:00Z"
 ---
 # Testing Patterns Specification
 
@@ -49,6 +49,33 @@ quick build (root `build` too), and `./gradlew checkAll` runs each module's `che
   (`TestWindows.QuietWatch`), so a slow group join cannot use the window up.
 - `oms-core/scripts/test-split-report.mjs` summarises both tasks' results: failures, skips, wall
   times, and with `--baseline` the coverage and timing of a saved run.
+
+## oms-ui: unit tests and the browser end-to-end test
+
+Since SPEC-0110 the oms-ui frontend (`oms-ui/frontend`) builds with Vite and tests with Vitest.
+
+| Command (in `oms-ui/frontend`) | Runs | Needs |
+|---|---|---|
+| `npm test` | every `src/**/*.test.*` and the tooling tests in `scripts/` and `e2e/*.test.ts`, once, in jsdom (Vitest + React Testing Library); the oms-ui `verify` command and the CI `npm` job | nothing |
+| `npm run e2e` | the Playwright browser tests, `e2e/*.spec.ts`, in Chromium | a running compose stack; `npx playwright install chromium` once |
+
+- **Unit tests** mock with `vi.*` (`vi.mock`, `vi.fn`, `vi.spyOn`). Mocks are reset before each
+  test (`mockReset: true`, as CRA's Jest preset did). A mocked module with a default export returns
+  `{ default: … }`; a partial mock uses `vi.mock(path, async (importOriginal) => …)`.
+- **The browser e2e test** (`e2e/order-fill.spec.ts`) is the trader's main journey with nothing
+  mocked: it enters a MARKET BUY in the Order Entry tab, then waits for the order to show FILLED
+  with `cumQty` equal to the quantity in the streaming Orders blotter and for its fill in the
+  Executions blotter, all within 30 s of submitting. It identifies the order by the `clOrdId` the UI
+  generated (read from the submit request) and the `orderId` in the "created" banner.
+  - Target and order: `E2E_BASE_URL` (default `http://localhost:8080`, the compose `oms-ui`),
+    `E2E_SYMBOL` (`AAPL`), `E2E_ACCOUNT` (`ACC-SMOKE`), `E2E_QTY` (`10`), the same order as the
+    smoke scripts. Tickets that change reference data, limits, sessions or authentication keep
+    this journey passing.
+  - If nothing answers at `E2E_BASE_URL`, global setup stops the run at once with an error naming
+    the URL. A failure names the step that did not complete (e.g. `order … not FILLED`) and keeps
+    a screenshot and `trace.zip` under `test-results/`.
+  - It runs on demand and its result is recorded in a ticket's verification. It is not in
+    `npm test`, the `verify` command or CI, which has no compose stack.
 
 ---
 

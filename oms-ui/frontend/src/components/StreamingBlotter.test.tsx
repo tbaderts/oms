@@ -26,8 +26,8 @@ const mockCreateGrid = (getRowId: (params: any) => string) => {
   };
   return { rows, transactions, api };
 };
-jest.mock('ag-grid-react', () => {
-  const mockReact = require('react');
+vi.mock('ag-grid-react', async () => {
+  const mockReact = await import('react');
   return {
     AgGridReact: (props: any) => {
       mockGridProps = props;
@@ -48,7 +48,7 @@ const gridRows = () => Array.from(mockGrid?.rows.values() ?? []);
 // itself to see what one frame does (SPEC-0057).
 let mockManualFrames = false;
 let mockFrames: Array<() => void> = [];
-jest.mock('../services/frameScheduler', () => ({
+vi.mock('../services/frameScheduler', () => ({
   scheduleFrame: (callback: () => void) => {
     if (mockManualFrames) {
       mockFrames.push(callback);
@@ -62,9 +62,9 @@ const runFrames = () => {
   mockFrames = [];
   frames.forEach(frame => frame());
 };
-jest.mock('../theme/agGridTheme', () => ({ omsGridTheme: {} }));
+vi.mock('../theme/agGridTheme', () => ({ omsGridTheme: {} }));
 
-// Plain functions, not jest.fn: CRA's jest config resets mock implementations before each test.
+// Plain functions, not vi.fn: mocks are reset before each test (mockReset in vite.config.mts).
 let mockExecutionCallbacks: any = null;
 let mockStateListener: ((state: string) => void) | null = null;
 // The shared connection: connect and disconnect change its state and tell the listener.
@@ -104,21 +104,21 @@ const mockStreamingService = {
     return { unsubscribe: () => { mockUnsubscribeCalls++; }, isActive: () => mockSubscriptionActive };
   },
 };
-jest.mock('../services/RSocketStreamingService', () => ({
+vi.mock('../services/RSocketStreamingService', () => ({
   RSocketStreamingService: {
     getInstance: () => mockStreamingService,
     normalizeOrderEvent: (event: any) => ({ ...event.order, id: event.order.orderId }),
   },
 }));
 let mockOrderCallbacks: any = null;
-jest.mock('../services/ConfigService', () => ({
+vi.mock('../services/ConfigService', () => ({
   ConfigService: { getConfig: async () => ({ streamingUrl: 'ws://test', maxStreamingRows: mockMaxStreamingRows }) },
   DEFAULT_STREAMING_URL: 'ws://test',
   DEFAULT_MAX_STREAMING_ROWS: 2000,
   getMaxStreamingRows: () => (typeof mockMaxStreamingRows === 'number' && mockMaxStreamingRows > 0 ? mockMaxStreamingRows : 2000),
 }));
 let mockMaxStreamingRows: number | undefined = 2000;
-jest.mock('../services/MetamodelService', () => ({
+vi.mock('../services/MetamodelService', () => ({
   MetamodelService: {
     getInstance: () => ({
       getMetamodelAsync: async () => undefined,
@@ -137,7 +137,7 @@ jest.mock('../services/MetamodelService', () => ({
     }),
   },
 }));
-jest.mock('../services/ColumnConfigService', () => ({
+vi.mock('../services/ColumnConfigService', () => ({
   ColumnConfigService: {
     getInstance: () => ({
       getColumnConfig: (_domain: string, columns: string[]) => {
@@ -147,7 +147,7 @@ jest.mock('../services/ColumnConfigService', () => ({
     }),
   },
 }));
-jest.mock('../services/BlotterStateService', () => ({
+vi.mock('../services/BlotterStateService', () => ({
   BlotterStateService: {
     getInstance: () => ({
       getState: () => mockSavedState,
@@ -429,7 +429,7 @@ describe('StreamingBlotter rolling window (SPEC-0054)', () => {
   // marker, then reaches the grid in one transaction, oldest first.
   it('adds the snapshot in one transaction at its end', async () => {
     mockMaxStreamingRows = 3;
-    const info = jest.spyOn(console, 'info').mockImplementation(() => undefined);
+    const info = vi.spyOn(console, 'info').mockImplementation(() => undefined);
     await renderAndSubscribe();
     expect(mockSnapshotLimits[mockSnapshotLimits.length - 1]).toBe(3);
     const transactionsBefore = mockGrid!.transactions.length;
@@ -717,7 +717,7 @@ describe('StreamingBlotter rolling window (SPEC-0054)', () => {
     render(<StreamingBlotter domainObject="Execution" onFlush={n => flushed.push(n)} />);
     await waitFor(() => expect(mockExecutionCallbacks).not.toBeNull());
     await waitFor(() => expect(mockGrid).not.toBeNull());
-    const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     mockGrid!.api.applyTransaction = () => undefined; // as AG Grid does without the module
 
     act(() => mockExecutionCallbacks.onNext(fill('O-1', 'E-1')));

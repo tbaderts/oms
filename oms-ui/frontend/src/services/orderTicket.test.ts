@@ -244,7 +244,7 @@ describe('compact clOrdId (SPEC-0090)', () => {
     }
   };
   const stubCrypto = (bytes: number[]) => ({
-    getRandomValues: jest.fn((buf: Uint8Array) => { buf.set(bytes); return buf; }),
+    getRandomValues: vi.fn((buf: Uint8Array) => { buf.set(bytes); return buf; }),
   });
 
   /** AC-1, AC-3, AC-4: the Web Crypto branch every supported browser takes. */

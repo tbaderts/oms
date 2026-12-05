@@ -12,7 +12,7 @@ describe('DetailModal (SPEC-0058)', () => {
   });
 
   it('closes from the header icon button, which has a name', () => {
-    const onClose = jest.fn();
+    const onClose = vi.fn();
     const { container } = render(<DetailModal data={{ orderId: 'ORD-1' }} title="Order details" onClose={onClose} />);
 
     const close = container.querySelector('.modal-header button') as HTMLElement;
@@ -26,7 +26,7 @@ describe('DetailModal (SPEC-0058)', () => {
 // SPEC-0059 AC-6: Escape closes the modal; other keys do not.
 describe('DetailModal keyboard (SPEC-0059)', () => {
   it('Escape closes', () => {
-    const onClose = jest.fn();
+    const onClose = vi.fn();
     render(<DetailModal data={{ orderId: 'ORD-1' }} title="Order details" onClose={onClose} />);
     expect(screen.getByRole('dialog', { name: 'Order details' }).getAttribute('aria-modal')).toBe('true');
     fireEvent.keyDown(document, { key: 'a' });
@@ -37,10 +37,10 @@ describe('DetailModal keyboard (SPEC-0059)', () => {
 });
 
 // SPEC-0074 AC-8, AC-9: an order's details offer a History view, fetched only when selected.
-const mockGetOrderEvents = jest.fn();
-const mockGetOrderCommands = jest.fn();
+const mockGetOrderEvents = vi.fn();
+const mockGetOrderCommands = vi.fn();
 
-jest.mock('../services/OMSApiService', () => ({
+vi.mock('../services/OMSApiService', () => ({
   OMSApiService: {
     getInstance: async () => ({
       getOrderEvents: (...args: any[]) => mockGetOrderEvents(...args),

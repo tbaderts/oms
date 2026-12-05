@@ -5,7 +5,7 @@ title: "User Interface Specification: OMS Admin Tool"
 description: "React and AG Grid admin tool for viewing and managing orders, executions, quotes and quote requests."
 tags: [ui, react, ag-grid]
 status: draft
-updated: "2026-11-25T20:00:00Z"
+updated: "2026-12-05T08:00:00Z"
 ---
 # User Interface Specification: OMS Admin Tool
 
@@ -45,7 +45,7 @@ This allows the React app to dynamically discover the OMS backend URL based on t
 
 Built with modern React patterns using functional components and hooks:
 
-- **React 19**: functional components and hooks, built with react-scripts
+- **React 19**: functional components and hooks, built with Vite (SPEC-0110)
 - **TypeScript**: Type-safe component and service development
 - **AG Grid Community**: High-performance data grid with filtering, sorting, and virtual scrolling
 - **React Router**: Not currently used (single-page with tab navigation)

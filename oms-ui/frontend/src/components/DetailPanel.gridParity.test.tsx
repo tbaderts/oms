@@ -6,7 +6,7 @@ import { fireEvent, render } from '@testing-library/react';
 import DetailPanel from './DetailPanel';
 import { ColumnConfigService } from '../services/ColumnConfigService';
 
-jest.mock('../services/MetamodelService', () => ({
+vi.mock('../services/MetamodelService', () => ({
   MetamodelService: {
     getInstance: () => ({
       getMetamodel: () => ({

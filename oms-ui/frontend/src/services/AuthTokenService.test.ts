@@ -53,7 +53,7 @@ describe('AuthTokenService', () => {
   });
 
   it('notifies listeners on token changes', () => {
-    const listener = jest.fn();
+    const listener = vi.fn();
     service.addTokenChangeListener(listener);
 
     service.setToken('notify-token');

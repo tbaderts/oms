@@ -8,7 +8,7 @@ import { GridApi } from 'ag-grid-community';
 import { DATE_FILTER_PARAMS, dateFilterToConditions, localDayComparator } from './dateFilter';
 import { OMS_GRID_MODULES } from '../theme/gridModules';
 
-jest.mock('../theme/agGridTheme', () => ({ omsGridTheme: 'legacy' }));
+vi.mock('../theme/agGridTheme', () => ({ omsGridTheme: 'legacy' }));
 
 /** Local midnight of a calendar day, as the instant the backend receives. Zone-independent tests. */
 const startOf = (y: number, m: number, d: number) => new Date(y, m - 1, d).toISOString();

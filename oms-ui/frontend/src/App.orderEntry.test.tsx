@@ -5,18 +5,18 @@ import App from './App';
 // SPEC-0072: the Order Entry tab. The blotters and the form are stubbed; the form's own behaviour
 // is tested in OrderEntry.test.tsx.
 
-jest.mock('./components/OrderBlotter', () => () => <div>REST orders</div>);
-jest.mock('./components/ExecutionBlotter', () => () => <div>REST executions</div>);
-jest.mock('./components/StreamingOrderBlotter', () => () => <div>Live orders</div>);
-jest.mock('./components/StreamingExecutionBlotter', () => () => <div>Live executions</div>);
-jest.mock('./components/OrderEntry', () => (props: any) => (
+vi.mock('./components/OrderBlotter', () => ({ default: () => <div>REST orders</div> }));
+vi.mock('./components/ExecutionBlotter', () => ({ default: () => <div>REST executions</div> }));
+vi.mock('./components/StreamingOrderBlotter', () => ({ default: () => <div>Live orders</div> }));
+vi.mock('./components/StreamingExecutionBlotter', () => ({ default: () => <div>Live executions</div> }));
+vi.mock('./components/OrderEntry', () => ({ default: (props: any) => (
   <div>
     <label htmlFor="stub-symbol">Symbol</label>
     <input id="stub-symbol" />
     <button onClick={props.onShowOrders}>View in Orders</button>
   </div>
-));
-jest.mock('./services/ConfigService', () => ({
+) }));
+vi.mock('./services/ConfigService', () => ({
   ConfigService: {
     getConfig: async () => ({ appName: 'OMS' }),
     getFeatureFlags: () => ({ quotesEnabled: false, quoteRequestsEnabled: false, streamingEnabled: true }),

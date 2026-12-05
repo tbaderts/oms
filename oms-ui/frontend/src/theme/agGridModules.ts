@@ -9,5 +9,5 @@ import { ModuleRegistry, ValidationModule } from 'ag-grid-community';
 import { OMS_GRID_MODULES } from './gridModules';
 
 ModuleRegistry.registerModules(
-  process.env.NODE_ENV === 'production' ? OMS_GRID_MODULES : [...OMS_GRID_MODULES, ValidationModule],
+  import.meta.env.PROD ? OMS_GRID_MODULES : [...OMS_GRID_MODULES, ValidationModule],
 );

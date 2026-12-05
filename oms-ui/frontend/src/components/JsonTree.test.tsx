@@ -76,7 +76,7 @@ describe('JsonTree (SPEC-0074)', () => {
   });
 
   it('copies the raw JSON', async () => {
-    const writeText = jest.fn().mockResolvedValue(undefined);
+    const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     render(<JsonTree value={command} label="Command" />);
 
@@ -89,7 +89,7 @@ describe('JsonTree (SPEC-0074)', () => {
   });
 
   it('says so when copying fails', async () => {
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText: jest.fn().mockRejectedValue(new Error('denied')) }, configurable: true });
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: vi.fn().mockRejectedValue(new Error('denied')) }, configurable: true });
     render(<JsonTree value={command} label="Command" />);
 
     await act(async () => {

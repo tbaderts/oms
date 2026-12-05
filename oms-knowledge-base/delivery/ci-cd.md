@@ -32,14 +32,16 @@ one failure does not stop the rest. A failed Gradle job uploads its test reports
 |---|---|---|
 | `gradle` (Java 25, Temurin) | oms-contracts, oms-kafka-errors, oms-streaming-service, oms-exchange-simulator, oms-price-service, oms-ui | `./gradlew assemble check` in the module, as its `verify` |
 | `gradle` | oms-core | `./gradlew assemble test`: unit tests only, as in the root `buildAll` |
-| `npm` (Node 22) | oms-ui frontend; mission-control | `npm test`; `npm run typecheck && npm test` |
+| `npm` (Node 22) | oms-ui frontend; mission-control | `npm test` (Vitest, one run); `npm run typecheck && npm test` |
 | `node` (Node 22) | oms-knowledge-base; spec-tooling | `okf-check` (errors fail it, warnings do not); `node --test` in `specs/tools` |
 | `integration` | oms-core | `./gradlew integrationTest`; not on push |
 
 The unit jobs plus the integration job together are the root `checkAll`. The streaming service's
 and the exchange simulator's Testcontainers tests are not split from their unit tests, so they run
 on every push. `specs/tools/ci-workflow.test.mjs` fails if a module in `specs/config.json` has no
-job in `build.yml`, so a new module cannot be forgotten.
+job in `build.yml`, so a new module cannot be forgotten. oms-ui's browser end-to-end test
+(`npm run e2e`, SPEC-0110) is not in CI: it needs the compose stack, which CI does not start, so it
+is run on demand ([Testing](testing.md)).
 
 The local quality gate is unchanged: each module's `verify` commands in `specs/config.json`, which
 the spec workflow runs before a ticket can be verified:

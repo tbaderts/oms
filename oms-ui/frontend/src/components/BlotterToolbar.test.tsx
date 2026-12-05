@@ -4,9 +4,9 @@ import BlotterToolbar from './BlotterToolbar';
 
 describe('BlotterToolbar (SPEC-0059)', () => {
   it('renders the shared part and the mode actions', () => {
-    const onFilters = jest.fn();
-    const onColumns = jest.fn();
-    const onAutoSize = jest.fn();
+    const onFilters = vi.fn();
+    const onColumns = vi.fn();
+    const onAutoSize = vi.fn();
     render(
       <BlotterToolbar
         mode="live"

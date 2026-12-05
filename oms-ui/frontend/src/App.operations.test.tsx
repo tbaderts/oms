@@ -5,12 +5,12 @@ import App from './App';
 // SPEC-0075: the Outbox and Dead letters tabs. The blotters are stubbed; the views are real, over a
 // mocked API, so the tabs' loading on demand and their independence are exercised end to end.
 
-jest.mock('./components/OrderBlotter', () => () => <div>REST orders</div>);
-jest.mock('./components/ExecutionBlotter', () => () => <div>REST executions</div>);
-jest.mock('./components/StreamingOrderBlotter', () => () => <div>Live orders</div>);
-jest.mock('./components/StreamingExecutionBlotter', () => () => <div>Live executions</div>);
-jest.mock('./components/OrderEntry', () => () => <div>Order entry</div>);
-jest.mock('./services/ConfigService', () => ({
+vi.mock('./components/OrderBlotter', () => ({ default: () => <div>REST orders</div> }));
+vi.mock('./components/ExecutionBlotter', () => ({ default: () => <div>REST executions</div> }));
+vi.mock('./components/StreamingOrderBlotter', () => ({ default: () => <div>Live orders</div> }));
+vi.mock('./components/StreamingExecutionBlotter', () => ({ default: () => <div>Live executions</div> }));
+vi.mock('./components/OrderEntry', () => ({ default: () => <div>Order entry</div> }));
+vi.mock('./services/ConfigService', () => ({
   ConfigService: {
     getConfig: async () => ({ appName: 'OMS' }),
     getFeatureFlags: () => ({ quotesEnabled: false, quoteRequestsEnabled: false, streamingEnabled: true }),
@@ -18,17 +18,17 @@ jest.mock('./services/ConfigService', () => ({
   DEFAULT_FEATURE_FLAGS: { quotesEnabled: false, quoteRequestsEnabled: false, streamingEnabled: true },
 }));
 
-const mockSummary = jest.fn();
-const mockMessages = jest.fn();
-const mockTopics = jest.fn();
-const mockRecords = jest.fn();
+const mockSummary = vi.fn();
+const mockMessages = vi.fn();
+const mockTopics = vi.fn();
+const mockRecords = vi.fn();
 
-jest.mock('./services/OMSApiService', () => ({
+vi.mock('./services/OMSApiService', () => ({
   OMSApiService: {
     getInstance: async () => ({
       getOutboxSummary: (...args: any[]) => mockSummary(...args),
       getOutboxMessages: (...args: any[]) => mockMessages(...args),
-      getOutboxMessage: jest.fn(),
+      getOutboxMessage: vi.fn(),
       getDeadLetterTopics: (...args: any[]) => mockTopics(...args),
       getDeadLetterRecords: (...args: any[]) => mockRecords(...args),
     }),

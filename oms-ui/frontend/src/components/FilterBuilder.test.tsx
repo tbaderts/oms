@@ -2,7 +2,7 @@ import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import FilterBuilder from './FilterBuilder';
 
-jest.mock('../services/MetamodelService', () => {
+vi.mock('../services/MetamodelService', () => {
   const mockMeta = {
     name: 'Order', displayName: 'Orders', primaryKey: 'id', defaultColumns: ['orderId'],
     fields: [{ name: 'orderId', displayName: 'Order Id', type: 'string', required: false, filterable: true, sortable: true }],
@@ -17,7 +17,7 @@ jest.mock('../services/MetamodelService', () => {
 // SPEC-0059 AC-6: Escape closes the dialog; other keys do not.
 describe('FilterBuilder keyboard (SPEC-0059)', () => {
   it('Escape closes', () => {
-    const onClose = jest.fn();
+    const onClose = vi.fn();
     render(<FilterBuilder domainObject="Order" currentFilters={[]} onApply={() => undefined} onClose={onClose} />);
     expect(screen.getByRole('dialog').getAttribute('aria-modal')).toBe('true');
     fireEvent.keyDown(document, { key: 'x' });

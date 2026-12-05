@@ -21,7 +21,7 @@ The OMS Admin UI is a metamodel-driven blotter application:
 - **AG Grid Community 36** (data grid, shared theme)
 - **Axios** (REST client with OAuth bearer-token injection)
 - **rsocket-core / rsocket-websocket-client** (real-time streaming)
-- **SCSS** component styles, react-app-rewired CRA build
+- **SCSS** component styles, **Vite 6** build and dev server, **Vitest** unit tests, **Playwright** e2e test (SPEC-0110)
 
 ## Project Structure
 
@@ -37,8 +37,12 @@ oms-ui/
 │       └── HealthController.java   # Health check API
 ├── src/main/resources/application.yml
 └── frontend/                       # React SPA
-    ├── config-overrides.js         # Webpack overrides (Buffer polyfill for rsocket)
+    ├── index.html                  # Vite entry page
+    ├── vite.config.mts             # Build (→ build/), dev server (:3000, /api → :8090), Vitest
+    ├── playwright.config.ts        # Browser e2e test config (npm run e2e)
+    ├── e2e/                        # order-fill.spec.ts: order entry → FILLED → executions
     └── src/
+        ├── polyfills.ts            # Global Buffer for the rsocket libraries (imported first)
         ├── App.tsx                 # Shell: header, tabs, REST/Streaming mode toggle
         ├── components/             # Blotter, StreamingBlotter, FilterBuilder,
         │                           #   ColumnSelector, DetailModal/Panel,
@@ -54,8 +58,8 @@ oms-ui/
 
 The Gradle build orchestrates both the Java and JavaScript builds:
 
-1. **npmInstall** — installs Node dependencies (`--legacy-peer-deps`)
-2. **buildReact** — production build of the React app
+1. **npmInstall** — installs Node dependencies (`frontend/.npmrc` sets `legacy-peer-deps`)
+2. **buildReact** — `npm run build`: type check (`tsc --noEmit`) and Vite production build into `frontend/build`
 3. **copyReactBuild** — copies `frontend/build` into Spring Boot static resources
 4. **processResources / bootJar** — packages everything into an executable JAR
 
@@ -70,9 +74,35 @@ The Gradle build orchestrates both the Java and JavaScript builds:
 
 ```powershell
 cd oms-ui/frontend
-npm test            # Jest + React Testing Library (watch mode)
-npm test -- --watchAll=false --ci   # single run
+npm start           # Vite dev server on http://localhost:3000, /api proxied to oms-core on :8090
+npm test            # Vitest + React Testing Library, single run (the spec verify and CI command)
+npm run test:watch  # watch mode
+npm run lint        # ESLint hook rules, on demand (not part of build, test or CI)
+node scripts/bundle-size.js   # after npm run build: raw and gzipped size of the main entry bundle
 ```
+
+The compose stack's Grafana also listens on port 3000; with it running, `npm start` stops with
+"Port 3000 is already in use"; stop Grafana, or use `npx vite --port 3001` for a session.
+
+### Browser End-to-End Test (SPEC-0110)
+
+One Playwright test drives the trader's main journey through the real UI and the running stack:
+it enters a MARKET BUY in Order Entry, waits for the order to show FILLED (cumQty = quantity) in
+the streaming Orders blotter and for its fill in the Executions blotter, within 30 s of submitting.
+
+```powershell
+docker compose up -d                       # from the repository root; oms-ui on :8080
+cd oms-ui/frontend
+npx playwright install chromium            # once
+npm run e2e
+```
+
+- `E2E_BASE_URL` (default `http://localhost:8080`), `E2E_SYMBOL` (`AAPL`), `E2E_ACCOUNT`
+  (`ACC-SMOKE`), `E2E_QTY` (`10`) override the target and the order.
+- If nothing answers at the base URL the run stops at once with an error naming it.
+- A failure names the step that did not complete and keeps a screenshot and `trace.zip` under
+  `test-results/` (`npx playwright show-trace <file>`).
+- It runs on demand only: not in `npm test`, the spec verify command or CI.
 
 ## Configuration
 
