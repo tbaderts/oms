@@ -15,6 +15,8 @@ import org.example.common.model.query.OrderEventDto;
 import org.example.common.model.query.OrderEventType;
 import org.example.oms.model.Event;
 import org.example.oms.model.OrderEvent;
+import org.example.oms.model.OrderSnapshots;
+import org.example.oms.service.eventlog.OrderSnapshotCodec;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
 
@@ -29,7 +31,8 @@ class OrderEventDtoMapperTest {
     private final OrderEventDtoMapper mapper =
             new OrderEventDtoMapperImpl(
                     Mappers.getMapper(QueryOrderDtoMapper.class),
-                    new CommandJsonConverter(JsonMapper.builder().build()));
+                    new CommandJsonConverter(JsonMapper.builder().build()),
+                    new OrderSnapshotDtoConverter(new OrderSnapshotCodec(), Mappers.getMapper(QueryOrderDtoMapper.class)));
 
     @Test
     void eventKindsMatchContract() {
@@ -50,7 +53,8 @@ class OrderEventDtoMapperTest {
                 .transaction(command)
                 .commandId("CMD-2")
                 .resultingState(State.LIVE)
-                .orderSnapshot(Order.builder().orderId("ORD-1").state(State.LIVE).txNr(2).build())
+                .orderSnapshot(OrderSnapshots.json(Order.builder().orderId("ORD-1").state(State.LIVE).txNr(2).build()))
+                .schemaVersion(2)
                 .timeStamp(recorded)
                 .build();
 

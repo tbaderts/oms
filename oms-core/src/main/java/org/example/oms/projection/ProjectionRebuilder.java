@@ -8,10 +8,12 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.example.common.model.Execution;
+import org.example.common.model.Order;
 import org.example.oms.model.Event;
 import org.example.oms.model.OrderEvent;
 import org.example.oms.repository.ExecutionRepository;
 import org.example.oms.repository.OrderEventRepository;
+import org.example.oms.service.eventlog.OrderSnapshotCodec;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -49,13 +51,16 @@ public class ProjectionRebuilder {
     private final ExecutionRepository executionRepository;
     private final EntityManager entityManager;
     private final MeterRegistry meterRegistry;
+    private final OrderSnapshotCodec snapshotCodec;
 
     public ProjectionRebuilder(
             List<Projection> projections,
             OrderEventRepository orderEventRepository,
             ExecutionRepository executionRepository,
             EntityManager entityManager,
-            MeterRegistry meterRegistry) {
+            MeterRegistry meterRegistry,
+            OrderSnapshotCodec snapshotCodec) {
+        this.snapshotCodec = snapshotCodec;
         this.projections = projections.stream().collect(Collectors.toMap(Projection::name, p -> p));
         this.orderEventRepository = orderEventRepository;
         this.executionRepository = executionRepository;
@@ -105,11 +110,14 @@ public class ProjectionRebuilder {
             List<Execution> executions = executionsByOrder.getOrDefault(order.getKey(), List.of());
             List<OrderEvent> fills = order.getValue();
             for (OrderEvent fill : fills) {
+                // Through the upcasting codec (SPEC-0111); a row of a newer schema version fails the
+                // rebuild, which rolls back.
+                Order snapshot = snapshotCodec.decode(fill);
                 Execution execution = REVERSAL_EVENTS.contains(fill.getEvent())
-                        ? reversalRecord(fill, executions)
+                        ? reversalRecord(fill, snapshot, executions)
                         : match(fill, executions);
                 projection.project(new ProjectionContext(
-                        fill.getOrderSnapshot(), execution, fill.getVersion(), fill.getTransaction(), fill.getTimeStamp()));
+                        snapshot, execution, fill.getVersion(), fill.getTransaction(), fill.getTimeStamp()));
                 projected.add(new Projection.Fill(order.getKey(), execution.getExecId()));
                 rows++;
             }
@@ -127,7 +135,7 @@ public class ProjectionRebuilder {
      * execution taken off, as ExecType H naming itself, with the order's quantities after the event; for a
      * correction the correcting execution, which refers to the corrected one and was applied at this version.
      */
-    private static Execution reversalRecord(OrderEvent event, List<Execution> executions) {
+    private static Execution reversalRecord(OrderEvent event, Order snapshot, List<Execution> executions) {
         if (event.getEvent() == Event.EXEC_CORRECT) {
             return executions.stream()
                     .filter(e -> event.getExecId() != null && event.getExecId().equals(e.getExecRefId())
@@ -138,7 +146,6 @@ public class ProjectionRebuilder {
                             event.getVersion(), event.getOrderId(), event.getExecId())));
         }
         Execution taken = match(event, executions);
-        var snapshot = event.getOrderSnapshot();
         return taken.toBuilder()
                 .execType("H")
                 .execRefId(taken.getExecId())

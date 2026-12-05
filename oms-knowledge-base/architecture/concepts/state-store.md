@@ -5,7 +5,7 @@ title: "State Store"
 description: "How oms-core stores order state: the orders and executions tables, the append-only order_events log with snapshots, the command log, the transactional outbox and the projections, all written in one transaction."
 tags: [state-store, event-sourcing, persistence, outbox, cqrs]
 status: draft
-updated: "2026-12-04T12:30:00Z"
+updated: "2026-12-05T12:00:00Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/OrderEventAppender.java"
@@ -18,6 +18,9 @@ sources:
   - resource: "repo:oms-core/src/test/java/org/example/oms/service/OrderReplayServiceTest.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/model/OrderEventSchemaVersion.java"
   - resource: "repo:oms-core/src/test/java/org/example/oms/replay/StoredEventDecoder.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/service/eventlog/OrderSnapshotCodec.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/service/eventlog/SnapshotUpcasters.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/service/eventlog/TxNrIsEventVersionStep.java"
   - resource: "repo:oms-core/src/main/resources/application-query.yml"
   - resource: "repo:oms-core/src/main/java/org/example/oms/config/QueryProfileGuard.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/health/ReplicationHealthIndicator.java"
@@ -65,33 +68,78 @@ can never disagree:
   (`OrderRepository.findByRootOrderId`, `findByParentOrderId`). Every order is its own root today;
   parent and child orders are planned ([Order Grouping](../../domain/concepts/order-grouping.md)).
 
-## Event schema versions and upcasting (SPEC-0024)
+## Event schema versions and upcasting (SPEC-0024, SPEC-0111)
 
-The `transaction` (command) and `order_snapshot` columns hold JSON of the generated models, and
-`Order` ignores unknown properties, so a renamed or removed field would be lost silently when an old
-row is read. Every row therefore records the schema version its JSON was written in:
+The `transaction` (command) and `order_snapshot` columns hold JSON of the models, and `Order`
+ignores unknown properties, so a renamed or removed field would be lost silently when an old row is
+read. Every row therefore records the schema version its JSON was written in, and every reader
+brings an older row up to the current version before decoding it.
 
 - **Column.** `order_events.schema_version INTEGER NULL` (changelog
   `014-order-events-schema-version.yaml`), mapped as `OrderEvent.schemaVersion`.
-- **Writer.** `OrderEventAppender` stamps `OrderEventSchemaVersion.CURRENT` on every event. That
-  constant is the only place that knows the current version, which is **1**.
+- **Current version: 2.** `OrderEventSchemaVersion.CURRENT` is the only place that knows it.
+  `OrderEventAppender` stamps it on every event.
 - **Rows without a version** were written before the column existed and are **version 1**. There is
-  no backfill.
-- **Upcasting.** A row of an older version is brought up to `CURRENT` before it is decoded, by one
-  pure JSON transformation per version step (v1→v2, v2→v3, …), applied in order. Each step is
-  documented here when it is added, with a golden fixture of the old shape. Version 1 is the only
-  version so far, so no steps exist yet.
-- **Newer than the build.** A row whose version is newer than `CURRENT` is refused, not decoded.
-- **Where the rule lives.** `StoredEventDecoder` (oms-core test scope, `org.example.oms.replay`),
-  used by the golden-fixture test and the replay harness
-  ([Testing](../../delivery/testing.md#replay-harness-and-golden-event-fixtures)).
-- **Production readers do not apply it yet.** Hibernate and `OrderReplayService` decode the JSON
-  straight into the models. That is harmless while version 1 is the only version; before the first
-  bump, the production read paths must decode through the same rule (for example by moving
-  `StoredEventDecoder` to main code).
-- **Bumping the version.** (1) Increment `OrderEventSchemaVersion.CURRENT`. (2) Add the upcast step to
-  `StoredEventDecoder` and make the production readers use it. (3) Commit a fixture of the old shape
-  under `oms-core/src/test/resources/fixtures/order-events/`. (4) Document the step in this section.
+  no backfill. Stored rows are never rewritten: upcasting happens on read only, and the log stays
+  append-only.
+- **The steps.** One pure JSON transformation per version step, applied in order to the snapshot
+  before it becomes an `Order`:
+  - **v1 → v2, `TxNrIsEventVersionStep` (SPEC-0111).** The snapshot's `txNr` is set to the row's
+    `version`. Before SPEC-0027 a snapshot's `txNr` was an older counter; since then the two are
+    equal, so the step changes nothing on rows written after it. It also sets `txNr` on a v1
+    snapshot that has none.
+  - **Commands.** The version covers the `transaction` column too, but v1 → v2 is the identity on
+    commands. A command step comes when a command's shape changes.
+- **Where the rule lives** (oms-core, `org.example.oms.service.eventlog`):
+  - `SnapshotUpcasters.STEPS`, the one place steps are registered;
+  - `SnapshotUpcastChain`, which validates the steps and applies them;
+  - `OrderSnapshotCodec`, the production decoder and the only encoder of `order_snapshot`. It owns
+    its Jackson 3 mapper and reads untyped decimals as `BigDecimal`, so an upcast tree keeps every
+    digit of a price or quantity.
+  - `OrderEvent.orderSnapshot` is the raw JSON (`String`), so no code can get an `Order` from a row
+    without going through the codec.
+  - The test-scope `StoredEventDecoder` (golden fixtures, replay harness) delegates to the codec, so
+    there is no second copy of the rule.
+- **Production readers.** All four read the snapshot through `OrderSnapshotCodec`:
+  - replay: `OrderReplayService.replay` and `replayAt`, and so `EventLogReconciler`;
+  - the event history, `GET /api/query/orders/{orderId}/events` (`OrderSnapshotDtoConverter`);
+  - projection rebuild (`ProjectionRebuilder`);
+  - outbox pointers, which the relay resolves from the snapshot (`OutboxPayloads`).
+
+  For a pre-SPEC-0027 row, each of them now gives `txNr` equal to the event version. The ad hoc
+  patch that `replayAt` used to apply is gone.
+- **Encoding of new rows.** The codec, not Hibernate's JSON mapper, writes new snapshots. Field names
+  and values are the same. Only the text form of instants differs: rows written before SPEC-0111
+  hold epoch-second decimals (`1796456278.761277399`), new rows hold ISO-8601 strings. Both builds
+  read both forms, so a rollback is safe.
+- **Refusals.**
+  - *Unknown version* (below 1): `IllegalStateException`. The query API answers with the generic
+    500 problem.
+  - *Newer than the build* (above `CURRENT`): `UnsupportedEventSchemaVersionException`, refused
+    before the JSON is parsed. Its message names the order, the event version, the stored version and
+    `CURRENT`. What each reader does with it:
+    - the query API answers a 500 problem with `type` `urn:oms:error:unsupported-event-schema-version`
+      and the properties `storedVersion` and `currentVersion`;
+    - an outbox pointer fails resolution, so the relay retries it, then dead-letters and parks it,
+      and nothing is published. Redriving it is SPEC-0099;
+    - a projection rebuild fails and rolls back, leaving the projection unchanged;
+    - `replay` throws. A scheduled reconciliation run logs the failure.
+
+    Such rows appear only when an older build reads the log of a newer one, for example during a
+    rollback.
+  - *Missing step:* a chain without a step for some version below `CURRENT`, with a step at or beyond
+    `CURRENT`, or with two steps from one version fails when it is built. The codec bean then fails,
+    so the application context does not start.
+- **Adding a step** (a rename, a type change or a removal of an `Order` field; additive fields need
+  none):
+  1. Increment `OrderEventSchemaVersion.CURRENT`.
+  2. Write the step (`SnapshotUpcastStep`, `fromVersion()` = the old version) and add it to
+     `SnapshotUpcasters.STEPS`.
+  3. Commit a golden fixture of the old shape under
+     `oms-core/src/test/resources/fixtures/order-events/`.
+  4. Prove the step with a test in the style of `SnapshotUpcastRecipeTest`: every fixture is upcast,
+     the value is under its new name and type, and no value is lost.
+  5. Document the step in this section.
 
 ## Retention and the archive replica (SPEC-0052)
 

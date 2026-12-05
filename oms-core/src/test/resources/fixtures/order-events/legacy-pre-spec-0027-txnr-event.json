@@ -1,0 +1,38 @@
+{
+  "order_id": "ORD-GOLDEN-2",
+  "version": 3,
+  "event": "PARTIAL_FILL",
+  "exec_id": "GOLDEN-EXEC-2",
+  "resulting_state": "LIVE",
+  "transaction": {
+    "type": "ExecutionCreateCmd",
+    "version": "1.0.0",
+    "execution": {
+      "execId": "GOLDEN-EXEC-2",
+      "orderId": "ORD-GOLDEN-2",
+      "execType": "F",
+      "lastQty": 40.00,
+      "lastPx": 99.50,
+      "cumQty": 40.00,
+      "leavesQty": 60.00,
+      "lastMkt": "XNAS",
+      "transactTime": "2025-03-14T14:02:07.250Z"
+    }
+  },
+  "order_snapshot": {
+    "orderId": "ORD-GOLDEN-2",
+    "txNr": 17,
+    "clOrdId": "20250314-golden-002",
+    "account": "golden-account",
+    "symbol": "INTC",
+    "side": "SELL",
+    "ordType": "LIMIT",
+    "orderQty": 100.0000,
+    "price": 99.5000,
+    "cumQty": 40.0000,
+    "leavesQty": 60.0000,
+    "avgPx": 99.500000,
+    "transactTime": "2025-03-14T14:02:07.250Z",
+    "state": "LIVE"
+  }
+}

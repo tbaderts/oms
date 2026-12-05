@@ -17,6 +17,8 @@ import org.example.oms.mapper.AvroPayloadCodec;
 import org.example.oms.model.Event;
 import org.example.oms.model.OrderEvent;
 import org.example.oms.model.OrderEventSchemaVersion;
+import org.example.oms.model.OrderSnapshots;
+import org.example.oms.service.eventlog.OrderSnapshotCodec;
 import org.example.oms.repository.OrderEventRepository;
 import org.example.oms.repository.OrderRepository;
 import org.example.oms.repository.OutboxRepository;
@@ -53,7 +55,8 @@ class OrderEventAppenderTest {
                 mock(org.example.oms.repository.ExecutionRepository.class),
                 new org.example.oms.mapper.ExecutionMessageMapper(),
                 mock(OutboxNudge.class),
-                null);
+                null,
+                new OrderSnapshotCodec());
     }
 
     // AC-2
@@ -68,7 +71,7 @@ class OrderEventAppenderTest {
         ArgumentCaptor<OrderEvent> event = ArgumentCaptor.forClass(OrderEvent.class);
         verify(orderEventRepository).saveAndFlush(event.capture());
         assertEquals(5L, event.getValue().getVersion());
-        assertEquals(5L, event.getValue().getOrderSnapshot().getTxNr(), "the snapshot is the order after the event");
+        assertEquals(5L, OrderSnapshots.decode(event.getValue()).getTxNr(), "the snapshot is the order after the event");
         verifyNoMoreInteractions(orderEventRepository);
     }
 

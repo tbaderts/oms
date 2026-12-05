@@ -1261,17 +1261,36 @@ outbox tests.
 
 **Golden event fixtures.**
 - `oms-core/src/test/resources/fixtures/order-events/*.json` holds `order_events` rows in column
-  shape (`order_id`, `version`, `event`, `transaction`, `order_snapshot`). They have no
-  `schema_version`, as legacy rows have none.
+  shape (`order_id`, `version`, `event`, `transaction`, `order_snapshot`, and `schema_version` where
+  the row had one). There are five:
+  - `legacy-create-event.json` and `legacy-execution-event.json`: legacy rows without
+    `schema_version` and without a snapshot `txNr`;
+  - `legacy-hibernate-epoch-instants-event.json` (SPEC-0111): a legacy snapshot in the form Hibernate
+    wrote before SPEC-0111, with instants as epoch-second decimals to the nanosecond. It proves that
+    the upcast path keeps them exact;
+  - `legacy-pre-spec-0027-txnr-event.json` (SPEC-0111): a legacy row whose snapshot `txNr` (17) is
+    the old counter, not its `version` (3);
+  - `v2-fill-event.json` (SPEC-0111): a row stamped `schema_version` 2, with `txNr` equal to its
+    `version`.
 - Each fixture holds only fields the model of its time could write.
-- `OrderEventSchemaVersionTest` decodes each fixture through `StoredEventDecoder` and asserts:
-  - that it is version 1;
-  - that its command's type and orderId, and its snapshot, match the fixture;
-  - that it loses no field on read (`legacyFixtureLosesNoFieldOnRead`): every field and value
-    of the fixture must come back when the decoded command and snapshot are encoded again.
-    Without that check, the models' ignore-unknown would drop a renamed field silently.
+- `OrderEventSchemaVersionTest` decodes each fixture through `StoredEventDecoder`, which delegates
+  the snapshot to the production `OrderSnapshotCodec`, so the fixtures exercise the rule every
+  production reader applies. It asserts:
+  - that a legacy fixture reads as version 1 and the v2 fixture as version 2;
+  - that its command's type and orderId, and its snapshot, match the fixture, with `txNr` equal to
+    the event version;
+  - that it loses no field on read (`fixtureLosesNoFieldOnRead`): every field and value of the
+    fixture must come back when the decoded command and snapshot are encoded again. The one
+    documented correction, the v1 → v2 step's `txNr` := `version`, is applied to the fixture before
+    the comparison. Without that check, the models' ignore-unknown would drop a renamed field
+    silently.
+- `SnapshotUpcastRecipeTest` is the recipe for a non-additive change. A test-only step (2 → 3)
+  renames `clOrdId` to `clientOrderId` and turns `transactTime` from an ISO string into an
+  epoch-millis number. Every fixture, upcast through the production steps plus that one, has the
+  value under its new name and type, and no value is lost.
 - A model change that breaks an old shape therefore fails here first. The fix is an upcast step
-  plus a new fixture, never an edit to an existing fixture.
+  plus a new fixture and a recipe-style test, never an edit to an existing fixture
+  ([State Store](../architecture/concepts/state-store.md), "Event schema versions and upcasting").
 
 ---
 

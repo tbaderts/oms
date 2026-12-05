@@ -52,7 +52,7 @@ class OutboxRelayTest {
     private static final int MAX_ATTEMPTS = 3;
 
     /** Resolves every row to itself: the fake publisher records rows, not records (SPEC-0047). */
-    private static final OutboxPayloads PASS_THROUGH = new OutboxPayloads(null, null, null, null, null) {
+    private static final OutboxPayloads PASS_THROUGH = new OutboxPayloads(null, null, null, null, null, null) {
         @Override
         public Map<OutboxMessage, Resolution> resolve(List<OutboxMessage> rows) {
             Map<OutboxMessage, Resolution> resolved = new java.util.HashMap<>();

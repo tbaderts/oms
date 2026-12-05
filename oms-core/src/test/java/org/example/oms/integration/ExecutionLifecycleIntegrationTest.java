@@ -173,7 +173,7 @@ class ExecutionLifecycleIntegrationTest {
         assertEquals(State.LIVE, event.getResultingState());
         assertEquals(commandId, event.getCommandId(), "the caller's command is stored");
         assertEquals(commandId, event.getTransaction().getCommandId());
-        assertEquals(0, new BigDecimal("60").compareTo(event.getOrderSnapshot().getCumQty()));
+        assertEquals(0, new BigDecimal("60").compareTo(org.example.oms.model.OrderSnapshots.decode(event).getCumQty()));
 
         Execution busted = execution(orderId, ex1);
         assertEquals(ExecutionStatus.BUSTED, busted.getStatus());

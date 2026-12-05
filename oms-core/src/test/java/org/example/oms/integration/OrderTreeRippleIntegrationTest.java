@@ -181,7 +181,7 @@ class OrderTreeRippleIntegrationTest extends AbstractOrderTreeIntegrationTest {
         assertTrue(clientEvents.contains(Event.EXP) && clientEvents.contains(Event.CHILD_EXP), clientEvents.toString());
         for (OrderEvent event : events(client)) {
             if (event.getResultingState() == State.EXP || event.getResultingState() == State.CLOSED) {
-                assertEquals(0, BigDecimal.ZERO.compareTo(event.getOrderSnapshot().getLeavesQty()),
+                assertEquals(0, BigDecimal.ZERO.compareTo(org.example.oms.model.OrderSnapshots.decode(event).getLeavesQty()),
                         event.getEvent() + " v" + event.getVersion() + " reopened the client order");
             }
         }

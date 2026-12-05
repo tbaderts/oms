@@ -121,7 +121,7 @@ class OrderExecutionPublicationIntegrationTest extends AbstractKafkaPostgresInte
             assertEquals(version, oe.getOrderVersion(), "orderVersion of " + oe.getExecId());
 
             OrderEvent fillEvent = event(orderId, version);
-            Order asOfFill = fillEvent.getOrderSnapshot();
+            Order asOfFill = org.example.oms.model.OrderSnapshots.decode(fillEvent);
             org.example.common.model.Execution fill =
                     executionRepository.findAll().stream()
                             .filter(e -> oe.getExecId().equals(e.getExecId()))
@@ -282,7 +282,7 @@ class OrderExecutionPublicationIntegrationTest extends AbstractKafkaPostgresInte
                 .findFirst()
                 .orElseThrow();
         // Since SPEC-0020 the projection stages it as a generic payload: the encoded record.
-        var snapshot = event(orderId, version).getOrderSnapshot();
+        var snapshot = org.example.oms.model.OrderSnapshots.decode(event(orderId, version));
         var record = orderExecutionMessageMapper.toOrderExecutionMessage(fill, snapshot, version, Instant.now());
         messagePublisher.publishAsync(OutboxMessage.builder()
                 .id(-1L)

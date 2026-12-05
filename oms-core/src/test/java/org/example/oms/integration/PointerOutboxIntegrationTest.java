@@ -64,6 +64,11 @@ class PointerOutboxIntegrationTest extends AbstractFillFlowIntegrationTest {
     @Autowired OutboxRelay relay;
     @Autowired OutboxPayloads outboxPayloads;
     @Value("${kafka.outbox.max-attempts}") int maxAttempts;
+    @Autowired org.example.oms.service.eventlog.OrderSnapshotCodec snapshotCodec;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
+
+    /** A plain mapper: the stored JSON decoded with no upcasting. */
+    private static final tools.jackson.databind.json.JsonMapper PLAIN = tools.jackson.databind.json.JsonMapper.builder().build();
 
     private final List<String> plantedKeys = new ArrayList<>();
 
@@ -245,6 +250,94 @@ class PointerOutboxIntegrationTest extends AbstractFillFlowIntegrationTest {
                             && orderId.equals(m.getOrderId()) && m.getEventId() >= missing),
                     "nothing at or behind the broken pointer was published");
         }
+    }
+
+    /**
+     * SPEC-0111 AC-3, AC-5: a pointer to an order_events row stored as schema version 1 with a
+     * pre-SPEC-0027 txNr publishes the event version as its eventId and every other value as stored
+     * (the snapshot goes through the upcasting codec), and the stored row is left byte-for-byte as it
+     * was.
+     */
+    @Test
+    void aLegacyPointerPublishesTheEventVersion() throws Exception {
+        try (Consumer<Object, Object> orders = subscribed(ORDERS)) {
+            relay.stop();
+            String orderId;
+            Object expected;
+            String storedBefore;
+            try {
+                orderId = createLiveOrder();
+                assertTrue(rowsOf(orderId).stream().anyMatch(row -> row.getAggregateVersion() == 1
+                                && row.getAggregateType() == OutboxMessage.AggregateType.ORDER && row.getOrderPayload() == null),
+                        "the create event's ORDER pointer waits for the relay");
+                Order asCreated = PLAIN.readValue(storedSnapshot(orderId, 1), Order.class);
+                expected = wire(orderMessageMapper.toOrderMessage(asCreated, 1));
+
+                assertEquals(1, jdbc.update("update order_events set schema_version = null, "
+                        + "order_snapshot = jsonb_set(order_snapshot, '{txNr}', '17') where order_id = ? and version = 1", orderId));
+                storedBefore = storedRow(orderId, 1);
+            } finally {
+                relay.start();
+            }
+
+            String published = orderId;
+            Object record = awaitRecord(orders, r -> r instanceof OrderMessage m && published.equals(m.getOrderId()) && m.getEventId() == 1);
+            assertEquals(1L, ((OrderMessage) record).getEventId(), "the event version, not the stale counter 17");
+            assertEquals(expected, record, "every other value as stored");
+            awaitUntil(() -> rowsOf(published).isEmpty(), "the order published");
+            assertEquals(storedBefore, storedRow(orderId, 1), "the stored row is unchanged");
+        }
+    }
+
+    /**
+     * SPEC-0111 AC-6: a pointer to an order_events row of a newer schema version than this build reads
+     * fails with an error naming both versions, is dead-lettered and parked once its retry window
+     * passes, and nothing is published for it.
+     */
+    @Test
+    void aPointerToANewerRowFailsAndPublishesNothing() throws Exception {
+        String orderId = createLiveOrder();
+        awaitUntil(() -> rowsOf(orderId).isEmpty(), "the order published");
+        Order order = orderRepository.findByOrderId(orderId).orElseThrow();
+        String key = OrderEventAppender.partitionKey(order);
+        long version = order.getTxNr();
+        int newer = snapshotCodec.currentVersion() + 1;
+
+        jdbc.update("update order_events set schema_version = ? where order_id = ? and version = ?", newer, orderId, version);
+        try (Consumer<Object, Object> orders = subscribed(ORDERS)) {
+            OutboxMessage pointer = outboxRepository.save(OutboxMessage.builder()
+                    .aggregateType(OutboxMessage.AggregateType.ORDER)
+                    .aggregateId(key)
+                    .orderId(orderId)
+                    .topic(ORDERS)
+                    .aggregateVersion(version)
+                    .createdAt(Instant.now())
+                    .attempts(0)
+                    .build());
+            plantedKeys.add(key);
+
+            awaitUntil(() -> outboxRepository.findById(pointer.getId()).orElseThrow().isParked(),
+                    "the pointer to a newer row was dead-lettered once its retry window passed");
+            String error = outboxRepository.findById(pointer.getId()).orElseThrow().getLastError();
+            assertTrue(error.contains("schema version " + newer) && error.contains("CURRENT " + snapshotCodec.currentVersion()),
+                    "the error names both versions: " + error);
+            assertTrue(records(orders, TestWindows.QUIET).stream().noneMatch(r -> r instanceof OrderMessage m
+                            && orderId.equals(m.getOrderId())),
+                    "nothing was published for the newer row");
+        } finally {
+            jdbc.update("update order_events set schema_version = ? where order_id = ? and version = ?",
+                    snapshotCodec.currentVersion(), orderId, version);
+        }
+    }
+
+    private String storedSnapshot(String orderId, long version) {
+        return jdbc.queryForObject("select order_snapshot::text from order_events where order_id = ? and version = ?",
+                String.class, orderId, version);
+    }
+
+    private String storedRow(String orderId, long version) {
+        return jdbc.queryForObject("select order_snapshot::text || '|' || coalesce(schema_version::text, 'null') "
+                + "from order_events where order_id = ? and version = ?", String.class, orderId, version);
     }
 
     // --- helpers -------------------------------------------------------------------------------

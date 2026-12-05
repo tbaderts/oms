@@ -5,7 +5,7 @@ title: "OMS Target Architecture"
 description: "Event sourcing and CQRS in the OMS as it will be once the planned changes (SPEC-0021 to SPEC-0030 and the November review) are in: principles, storage, command processing, publication, reads, scaling. A plan, not a description of today."
 tags: [architecture, target, event-sourcing, cqrs, roadmap]
 status: draft
-updated: "2026-11-30T12:00:00Z"
+updated: "2026-12-05T12:00:00Z"
 ---
 # OMS Target Architecture
 
@@ -122,7 +122,7 @@ history of both is in `order_events`.
 |---|---|---|
 | `orders` | current state of every order, any leg | `order_id` unique; `tx_nr` is the version of the latest event; `root_order_id`, `parent_order_id`, `leg` link a tree |
 | `executions` | current state of every execution | `(order_id, execid)` unique; `order_version` = the version that applied it; `status` APPLIED / BUSTED / CORRECTED; `exec_ref_id`, `busted_at_version`; `root_order_id` for the Kafka key |
-| `order_events` | append-only stream per order | `(order_id, version)` unique and contiguous from 1; `event`; `exec_id` when the event is about one execution; `command_id` unique per order; `correlation_id`, `causation_id`, `principal`, `source`; `transaction` (the command as received); `changes` (fields that differ from the previous snapshot); `resulting_state`; `order_snapshot`; `schema_version`; partitioned by month |
+| `order_events` | append-only stream per order | `(order_id, version)` unique and contiguous from 1; `event`; `exec_id` when the event is about one execution; `command_id` unique per order; `correlation_id`, `causation_id`, `principal`, `source`; `transaction` (the command as received); `changes` (fields that differ from the previous snapshot); `resulting_state`; `order_snapshot`; `schema_version` (current 2; upcast on read, SPEC-0111); partitioned by month |
 | `command_log` | every ask and its outcome | `command_id`, `type`, `order_id`, `received_at`, `source`, `principal`, `outcome` APPLIED / REFUSED / FAILED, `reason`, `event_version`; written in its own transaction so it survives a rollback |
 | `outbox` | messages staged for Kafka | `topic`, `aggregate_id` (the Kafka key, root order id), `aggregate_type`; ORDER and EXECUTION rows are **pointers** `(order_id, aggregate_version)` to the event; PROJECTION rows carry an Avro payload and the writer schema id; deleted on broker ack |
 | `order_execution_projection` | tier-1 read model: one row per fill with the order as of that fill | `(order_id, execid, order_version)` unique; the row and the published `OrderExecution` record are built from the same object |

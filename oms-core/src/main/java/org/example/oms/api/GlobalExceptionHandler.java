@@ -82,6 +82,23 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     /**
+     * A stored event of a newer schema version than this build reads (SPEC-0111). The request is valid
+     * but this build cannot serve it, and retrying on it will not help; the detail names both versions.
+     */
+    @ExceptionHandler(org.example.oms.service.eventlog.UnsupportedEventSchemaVersionException.class)
+    public ProblemDetail handleUnsupportedEventSchemaVersion(
+            org.example.oms.service.eventlog.UnsupportedEventSchemaVersionException ex) {
+        log.error("Unsupported event schema version: {}", ex.getMessage());
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, ex.getMessage());
+        problem.setType(URI.create("urn:oms:error:unsupported-event-schema-version"));
+        problem.setTitle("Unsupported Event Schema Version");
+        problem.setProperty("storedVersion", ex.storedVersion());
+        problem.setProperty("currentVersion", ex.currentVersion());
+        problem.setProperty("timestamp", Instant.now());
+        return problem;
+    }
+
+    /**
      * Request bodies that break the contract (a required field missing, a string too short). The
      * format is the one in framework/exception-handling.md: every failing field, keyed by its path
      * (e.g. {@code order.sessionId}), so the caller can see what to fix. Spring's default body only

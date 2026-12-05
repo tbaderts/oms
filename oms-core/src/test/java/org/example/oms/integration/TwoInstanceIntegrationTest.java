@@ -342,7 +342,7 @@ class TwoInstanceIntegrationTest extends AbstractFillFlowIntegrationTest {
             // SPEC-0047 AC-8: each record read back through a pointer is the stored snapshot of its version.
             for (Object record : orderMessages.get(orderId)) {
                 long version = ((OrderMessage) record).getEventId();
-                var snapshot = orderEventRepository.findByOrderIdAndVersion(orderId, version).orElseThrow().getOrderSnapshot();
+                var snapshot = org.example.oms.model.OrderSnapshots.decode(orderEventRepository.findByOrderIdAndVersion(orderId, version).orElseThrow());
                 assertEquals(wire(orderMessageMapper.toOrderMessage(snapshot, version)), record, orderId + " v" + version);
             }
         }

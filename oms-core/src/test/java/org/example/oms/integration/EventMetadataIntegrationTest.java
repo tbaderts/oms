@@ -142,8 +142,8 @@ class EventMetadataIntegrationTest extends AbstractFillFlowIntegrationTest {
         // compared to the microsecond: a snapshot keeps the nanoseconds of Instant.now(), the row the
         // fill loaded keeps what Postgres stores (rounded to the microsecond), so the two only differ
         // below a microsecond.
-        JsonNode before = micros(JSON.valueToTree(history.get(history.size() - 2).getOrderSnapshot()));
-        JsonNode after = micros(JSON.valueToTree(fill.getOrderSnapshot()));
+        JsonNode before = micros(JSON.valueToTree(org.example.oms.model.OrderSnapshots.decode(history.get(history.size() - 2))));
+        JsonNode after = micros(JSON.valueToTree(org.example.oms.model.OrderSnapshots.decode(fill)));
         assertEquals(names(OrderChanges.diff(before, after)), names(changes), "no unchanged field is listed; snapshot diff " + OrderChanges.diff(before, after));
     }
 
@@ -154,7 +154,7 @@ class EventMetadataIntegrationTest extends AbstractFillFlowIntegrationTest {
 
         OrderEvent created = orderEventRepository.findByOrderIdOrderByVersionAsc(orderId).getFirst();
         JsonNode changes = JSON.readTree(created.getChanges());
-        JsonNode snapshot = JSON.valueToTree(created.getOrderSnapshot());
+        JsonNode snapshot = JSON.valueToTree(org.example.oms.model.OrderSnapshots.decode(created));
 
         Set<String> set = new TreeSet<>();
         snapshot.propertyNames().forEach(name -> {

@@ -8,6 +8,7 @@ import org.example.common.model.Order;
 import org.example.oms.model.OrderEvent;
 import org.example.oms.repository.ExecutionRepository;
 import org.example.oms.repository.OrderEventRepository;
+import org.example.oms.service.eventlog.OrderSnapshotCodec;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,6 +32,7 @@ public class OrderReplayService {
 
     private final OrderEventRepository orderEventRepository;
     private final ExecutionRepository executionRepository;
+    private final OrderSnapshotCodec snapshotCodec;
 
     /** The order as it stood after the most recent recorded event. */
     public Optional<Order> replay(String orderId) {
@@ -38,16 +40,14 @@ public class OrderReplayService {
     }
 
     /**
-     * The order as it stood after the given version. Its version is the event's: snapshots written
-     * before the order version became the event version (SPEC-0027) carry an older counter.
+     * The order as it stood after the given version, decoded through the upcasting codec (SPEC-0111),
+     * so its version is the event's even on rows written before SPEC-0027.
      */
     public Optional<Order> replayAt(String orderId, long version) {
         return orderEventRepository
                 .findFirstByOrderIdAndVersionLessThanEqualOrderByVersionDesc(orderId, version)
-                // A copy: the stored snapshot is part of the append-only log and is never changed.
-                .map(event -> event.getOrderSnapshot() == null
-                        ? null
-                        : event.getOrderSnapshot().toBuilder().txNr(event.getVersion()).build());
+                // A new object each read: the stored snapshot is part of the append-only log and never changes.
+                .map(snapshotCodec::decode);
     }
 
     /**

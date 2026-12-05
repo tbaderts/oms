@@ -20,6 +20,7 @@ import org.example.oms.projection.StagedMessage;
 import org.example.oms.repository.ExecutionRepository;
 import org.example.oms.repository.OrderEventRepository;
 import org.example.oms.repository.OutboxRepository;
+import org.example.oms.service.eventlog.OrderSnapshotCodec;
 import org.example.oms.service.metrics.OrderFlowMetrics;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -58,6 +59,7 @@ public class OrderEventAppender {
     private final StateMachine<ExecutionStatus> executionStatuses = ExecutionStatusMachineConfig.create();
     private final OutboxNudge outboxNudge;
     private final WriterSchemaIds writerSchemaIds;
+    private final OrderSnapshotCodec snapshotCodec;
 
     public OrderEventAppender(
             OrderEventRepository orderEventRepository,
@@ -69,7 +71,9 @@ public class OrderEventAppender {
             ExecutionRepository executionRepository,
             ExecutionMessageMapper executionMessageMapper,
             OutboxNudge outboxNudge,
-            WriterSchemaIds writerSchemaIds) {
+            WriterSchemaIds writerSchemaIds,
+            OrderSnapshotCodec snapshotCodec) {
+        this.snapshotCodec = snapshotCodec;
         this.orderEventRepository = orderEventRepository;
         this.outboxRepository = outboxRepository;
         this.orderTopic = orderTopic;
@@ -163,7 +167,7 @@ public class OrderEventAppender {
                         .commandId(recordCommandId ? commandIdOf(command) : null)
                         .execId(execId)
                         .resultingState(order.getState())
-                        .orderSnapshot(order)
+                        .orderSnapshot(snapshotCodec.encode(order))
                         .schemaVersion(OrderEventSchemaVersion.CURRENT)
                         .correlationId(command != null ? command.getCorrelationId() : null)
                         .causationId(command != null ? command.getCausationId() : null)

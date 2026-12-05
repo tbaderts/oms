@@ -4,7 +4,6 @@ import java.time.Instant;
 
 import org.apache.commons.lang3.builder.ReflectionToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringStyle;
-import org.example.common.model.Order;
 import org.example.common.model.State;
 import org.example.common.model.cmd.Command;
 import org.hibernate.Hibernate;
@@ -89,10 +88,15 @@ public class OrderEvent {
     @Column(name = "resulting_state")
     private State resultingState;
 
-    /** The order as it stood immediately after this event. */
+    /**
+     * The order as it stood immediately after this event, as the stored JSON at this row's
+     * {@link #schemaVersion}. Kept raw so that no reader gets an {@code Order} without upcasting it:
+     * decode it with {@code OrderSnapshotCodec}, which brings it to the current schema version first
+     * (SPEC-0111).
+     */
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb", name = "order_snapshot")
-    private Order orderSnapshot;
+    private String orderSnapshot;
 
     /**
      * The schema version of this event's command and snapshot JSON, stamped by the appender

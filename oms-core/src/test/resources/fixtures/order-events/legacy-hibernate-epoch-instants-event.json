@@ -1,0 +1,40 @@
+{
+  "order_id": "ORD-GOLDEN-4",
+  "version": 4,
+  "event": "PARTIAL_FILL",
+  "exec_id": "GOLDEN-EXEC-4",
+  "resulting_state": "LIVE",
+  "transaction": {
+    "type": "ExecutionCreateCmd",
+    "version": "1.0.0",
+    "execution": {
+      "execId": "GOLDEN-EXEC-4",
+      "orderId": "ORD-GOLDEN-4",
+      "execType": "F",
+      "lastQty": 10.00,
+      "lastPx": 170.25,
+      "cumQty": 30.00,
+      "leavesQty": 70.00,
+      "lastMkt": "XSIM",
+      "transactTime": "2026-12-05T07:37:58.761277Z"
+    }
+  },
+  "order_snapshot": {
+    "orderId": "ORD-GOLDEN-4",
+    "txNr": 4,
+    "clOrdId": "20261205-golden-004",
+    "account": "golden-account",
+    "symbol": "AAPL",
+    "side": "BUY",
+    "ordType": "LIMIT",
+    "orderQty": 100.0000,
+    "price": 170.2500,
+    "cumQty": 30.0000,
+    "leavesQty": 70.0000,
+    "avgPx": 170.083333,
+    "sendingTime": 1796456275.100000000,
+    "transactTime": 1796456278.761277399,
+    "orderReceivedTime": 1796456275.102345678,
+    "state": "LIVE"
+  }
+}

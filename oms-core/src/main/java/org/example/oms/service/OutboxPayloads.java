@@ -12,6 +12,7 @@ import org.example.oms.model.OrderEvent;
 import org.example.oms.model.OutboxMessage;
 import org.example.oms.repository.ExecutionRepository;
 import org.example.oms.repository.OrderEventRepository;
+import org.example.oms.service.eventlog.OrderSnapshotCodec;
 import org.springframework.stereotype.Component;
 
 /**
@@ -50,13 +51,16 @@ public class OutboxPayloads {
     private final OrderMessageMapper orderMessageMapper;
     private final ExecutionMessageMapper executionMessageMapper;
     private final OutboxRecordMapper outboxRecordMapper;
+    private final OrderSnapshotCodec snapshotCodec;
 
     public OutboxPayloads(
             OrderEventRepository orderEventRepository,
             ExecutionRepository executionRepository,
             OrderMessageMapper orderMessageMapper,
             ExecutionMessageMapper executionMessageMapper,
-            OutboxRecordMapper outboxRecordMapper) {
+            OutboxRecordMapper outboxRecordMapper,
+            OrderSnapshotCodec snapshotCodec) {
+        this.snapshotCodec = snapshotCodec;
         this.orderEventRepository = orderEventRepository;
         this.executionRepository = executionRepository;
         this.orderMessageMapper = orderMessageMapper;
@@ -113,7 +117,9 @@ public class OutboxPayloads {
                     "Outbox row %d: order_events row for order %s version %d has no snapshot",
                     row.getId(), row.getOrderId(), row.getAggregateVersion()));
         }
-        return event.getOrderSnapshot();
+        // Through the upcasting codec (SPEC-0111): a row of a newer schema version is refused here and
+        // the row fails resolution, so nothing decoded from it is published.
+        return snapshotCodec.decode(event);
     }
 
     private Execution executionOf(OutboxMessage row) {

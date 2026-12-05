@@ -5,7 +5,7 @@ title: "Query API"
 description: "The contract-first query API: order search, one order and its tree, event and command logs, executions, and admin views; served by oms-core and the read-only query service."
 tags: [api, query, search]
 status: draft
-updated: "2026-12-03T12:00:00Z"
+updated: "2026-12-05T12:00:00Z"
 covers: ["openapi:/search", "openapi:/orders/{orderId}", "openapi:/orders/{orderId}/tree", "openapi:/admin/outbox/summary", "openapi:/admin/outbox/messages", "openapi:/admin/outbox/messages/{id}", "openapi:/admin/dead-letters", "openapi:/admin/dead-letters/{topic}/records", "openapi:/orders/{orderId}/commands", "openapi:/orders/{orderId}/events", "openapi:/executions", "openapi:/executions/search", "http:/api/query"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -111,6 +111,13 @@ uncontracted event-log endpoint outside `/api/query`, which no longer exists. Th
 API Explorer follow-up reads it. Since 2.2.0 (SPEC-0044), the optional query parameter `execId`
 narrows the result to the entries about one execution: its fill and any bust, correction or whack
 of it, matched on `order_events.exec_id`. An execId the order does not have gives `200 []`.
+
+Since SPEC-0111 each `orderSnapshot` is the stored snapshot brought to the current event schema
+version before it is mapped. For entries recorded before SPEC-0027, its `txNr` therefore equals the
+entry's `version`. If an entry was written by a newer build than the one answering, the response is a
+`500` problem with `type` `urn:oms:error:unsupported-event-schema-version`, and its `storedVersion`
+and `currentVersion` properties name both versions. No partial snapshot is returned. See
+[State Store](../../architecture/concepts/state-store.md), "Event schema versions and upcasting".
 
 ## Fills with their order
 

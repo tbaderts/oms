@@ -2,52 +2,51 @@ package org.example.oms.replay;
 
 import org.example.common.model.Order;
 import org.example.common.model.cmd.Command;
-import org.example.oms.model.OrderEventSchemaVersion;
+import org.example.oms.service.eventlog.OrderSnapshotCodec;
+import org.example.oms.service.eventlog.SnapshotUpcasters;
 
+import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Reads the stored command and snapshot JSON of an {@code order_events} row under the upcasting
- * rule (SPEC-0024, documented in oms-knowledge-base/architecture/concepts/state-store.md):
+ * rule (SPEC-0024, SPEC-0111, documented in oms-knowledge-base/architecture/concepts/state-store.md):
  *
  * <ul>
  *   <li>a row without {@code schema_version} was written before the column existed and is version
  *       1;
- *   <li>a row of an older version is brought to {@link OrderEventSchemaVersion#CURRENT} by the
- *       upcast steps, one per version, applied in order to the JSON before it is decoded. Version 1
- *       is the only version so far, so there is no step yet; the first bump adds one here, with a
- *       golden fixture of the old shape;
+ *   <li>a row of an older version is brought to the current version by the upcast steps registered
+ *       in {@link SnapshotUpcasters}, one per version, applied in order to the snapshot JSON before
+ *       it is decoded. The steps are the identity on the command;
  *   <li>a row of a newer version than this build knows is refused: decoding it with an older model
  *       would drop what the newer one added.
  * </ul>
  *
- * <p>The golden-fixture test and the replay harness's reader both decode through this class, so the
- * rule lives in one place.
+ * <p>The snapshot is decoded by the production {@link OrderSnapshotCodec}, so the golden-fixture
+ * test, the replay harness and every production reader apply the same rule; there is no second copy.
  */
 public final class StoredEventDecoder {
 
+    private static final OrderSnapshotCodec PRODUCTION = new OrderSnapshotCodec();
+
     private final ObjectMapper json;
+    private final OrderSnapshotCodec codec;
 
     public StoredEventDecoder() {
-        this(JsonMapper.builder().build());
+        this(PRODUCTION);
     }
 
-    public StoredEventDecoder(ObjectMapper json) {
-        this.json = json;
+    /** A decoder whose snapshots go through the given codec, e.g. one with a test-only step. */
+    public StoredEventDecoder(OrderSnapshotCodec codec) {
+        this.json = JsonMapper.builder().enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS).build();
+        this.codec = codec;
     }
 
-    /** The schema version a row is read as: its stored value, or 1 when it has none. */
+    /** The schema version a row is read as by the production rule: its stored value, or 1 when it has none. */
     public static int effectiveVersion(Integer stored) {
-        if (stored == null) {
-            return 1;
-        }
-        if (stored > OrderEventSchemaVersion.CURRENT) {
-            throw new IllegalStateException("Event JSON of schema version " + stored
-                    + " is newer than this build reads (" + OrderEventSchemaVersion.CURRENT + ")");
-        }
-        return stored;
+        return PRODUCTION.effectiveVersion(stored);
     }
 
     /** Decodes one row from its columns, as read from the database. */
@@ -60,15 +59,10 @@ public final class StoredEventDecoder {
             Integer schemaVersion,
             String transactionJson,
             String snapshotJson) {
-        return decode(
-                id,
-                orderId,
-                version,
-                event,
-                resultingState,
-                schemaVersion,
-                transactionJson == null ? null : json.readTree(transactionJson),
-                snapshotJson == null ? null : json.readTree(snapshotJson));
+        int readAs = codec.effectiveVersion(schemaVersion);
+        Command command = transactionJson == null ? null : json.readValue(transactionJson, Command.class);
+        Order order = codec.decode(snapshotJson, schemaVersion, version, orderId);
+        return new StoredEvent(id, orderId, version, event, resultingState, readAs, schemaVersion == null, command, order);
     }
 
     /**
@@ -83,24 +77,8 @@ public final class StoredEventDecoder {
                 text(row, "event"),
                 text(row, "resulting_state"),
                 row.hasNonNull("schema_version") ? row.get("schema_version").asInt() : null,
-                row.get("transaction"),
-                row.get("order_snapshot"));
-    }
-
-    private StoredEvent decode(
-            long id,
-            String orderId,
-            long version,
-            String event,
-            String resultingState,
-            Integer schemaVersion,
-            JsonNode transaction,
-            JsonNode snapshot) {
-        int readAs = effectiveVersion(schemaVersion);
-        // Upcast steps from readAs to CURRENT go here, in version order. There are none yet.
-        Command command = isNull(transaction) ? null : json.treeToValue(transaction, Command.class);
-        Order order = isNull(snapshot) ? null : json.treeToValue(snapshot, Order.class);
-        return new StoredEvent(id, orderId, version, event, resultingState, readAs, schemaVersion == null, command, order);
+                isNull(row.get("transaction")) ? null : row.get("transaction").toString(),
+                isNull(row.get("order_snapshot")) ? null : row.get("order_snapshot").toString());
     }
 
     private static boolean isNull(JsonNode node) {
