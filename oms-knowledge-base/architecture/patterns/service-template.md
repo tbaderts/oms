@@ -4,7 +4,7 @@ title: "Service Template"
 description: "The shape every Java microservice in the OMS repository shares: Gradle composite build with oms-contracts, Java 25 and Spring Boot 4.1, configuration by environment variable, OTLP telemetry, actuator health, a two-stage Dockerfile and an entry in the root docker-compose.yml."
 tags: [pattern, microservice, template, spring-boot, gradle, docker]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-05T12:00:00Z"
 sources:
   - resource: "repo:oms-core/build.gradle"
   - resource: "repo:oms-core/settings.gradle"
@@ -37,6 +37,7 @@ services oms-core, oms-streaming-service and oms-exchange-simulator follow it.
 
 ## Known deviations
 
-- Jackson 2 (`com.fasterxml.jackson.databind`) is still used by `JsonHelper` (oms-core); see the
-  [technical debt register](../technical-debt/technical-debt-register.md). Jackson 3 keeps its
-  annotations in `com.fasterxml.jackson.annotation`, so those imports are fine.
+- None for Jackson: no service imports Jackson 2 data binding (`com.fasterxml.jackson.databind`)
+  any more; `JsonHelper` moved to Jackson 3 in SPEC-0109. Jackson 3 keeps its annotations in
+  `com.fasterxml.jackson.annotation`, so those imports are fine. Open deviations are in the
+  [technical debt register](../technical-debt/technical-debt-register.md).

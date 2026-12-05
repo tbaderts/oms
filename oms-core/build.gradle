@@ -3,6 +3,8 @@ plugins {
 	id 'org.springframework.boot' version '4.1.0'
 	id 'io.spring.dependency-management' version '1.1.7'
 	id 'org.openapi.generator' version '7.24.0'
+	// SPEC-0109: coverage report of test and integrationTest together (report only, no threshold).
+	id 'jacoco'
 }
 
 group = 'org.example.oms'
@@ -68,6 +70,9 @@ dependencies {
 	testImplementation "org.testcontainers:junit-jupiter:${testcontainersVersion}"
 	testImplementation "org.testcontainers:kafka:${testcontainersVersion}"
 	testImplementation "org.testcontainers:postgresql:${testcontainersVersion}"
+	// SPEC-0109: architecture tests for P-06, P-09, P-10 and P-11 (org.example.oms.architecture).
+	// Pinned: must read Java 25 class files.
+	testImplementation 'com.tngtech.archunit:archunit:1.4.2'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
@@ -200,6 +205,28 @@ def integrationTest = tasks.register('integrationTest', Test) {
 	}
 }
 
+jacoco {
+	// Pinned: must read Java 25 class files (0.8.14 or later).
+	toolVersion = '0.8.14'
+}
+
+// SPEC-0109: one coverage report from the unit and the integration tests. Report only: no coverage
+// verification task and no threshold rules are wired, so no coverage value fails the build.
+// Written to build/reports/jacoco/test/jacocoTestReport.xml and build/reports/jacoco/test/html/.
+// buildAll runs only `test`, so it neither starts integration tests nor produces this report.
+tasks.named('jacocoTestReport', JacocoReport) {
+	description = 'Coverage of test and integrationTest together (SPEC-0109); no threshold.'
+	dependsOn tasks.named('test'), integrationTest
+	executionData.setFrom(files(
+			tasks.named('test').map { it.extensions.getByType(JacocoTaskExtension).destinationFile },
+			integrationTest.map { it.extensions.getByType(JacocoTaskExtension).destinationFile }))
+	reports {
+		xml.required = true
+		html.required = true
+	}
+}
+
 tasks.named('check') {
 	dependsOn integrationTest
+	dependsOn tasks.named('jacocoTestReport')
 }

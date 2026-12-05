@@ -68,7 +68,7 @@ automatically; existing tickets fail their next gate until they address it.
 - **Rule:** the command path stages messages in the outbox (`OutboxMessage`); only `OutboxRelay`
   (via `MessagePublisher`) publishes to Kafka. No `KafkaTemplate` in services or processors.
 - **Why:** publishing directly lets the database and Kafka disagree after a failure.
-- **Check:** auto `R04`.
+- **Check:** auto `R04`; build: `KafkaOutboxArchitectureTest` (oms-core `./gradlew test`, SPEC-0109).
 
 ### P-07 — Schema changes through new Liquibase changesets
 
@@ -92,7 +92,7 @@ automatically; existing tickets fail their next gate until they address it.
 - **Rule:** writes go through the command API and command processors; the query API is read-only and
   never mutates state. Command and query models stay separate even though they share tables.
 - **Why:** keeps the read path scalable on replicas and the write path auditable.
-- **Check:** review.
+- **Check:** build: `CommandQuerySeparationArchitectureTest` (oms-core `./gradlew test`, SPEC-0109); review.
 
 ### P-10 — State transitions go through the state machine and task pipeline
 
@@ -100,7 +100,9 @@ automatically; existing tickets fail their next gate until they address it.
   (validate → set state → persist → publish), e.g. `SetOrderStateTask`, not ad-hoc setters in
   controllers or services. New transitions are added to the state machine configuration.
 - **Why:** illegal transitions and skipped validation are the most expensive OMS bugs.
-- **Check:** review against `oms-knowledge-base/framework/state-machine.md` and
+- **Check:** build: `StateTransitionArchitectureTest` (oms-core `./gradlew test`, SPEC-0109; its exception
+  list needs a reason per entry and may only shrink); review against
+  `oms-knowledge-base/framework/state-machine.md` and
   `task-orchestrator.md`.
 
 ### P-11 — Layering and conventions
@@ -109,14 +111,14 @@ automatically; existing tickets fail their next gate until they address it.
   boilerplate, constructor injection, packages `org.example.<module>.<layer>`. Follow the closest
   existing example rather than inventing a new pattern.
 - **Why:** consistency is what lets humans and agents change the code safely.
-- **Check:** review.
+- **Check:** build: `LayeringArchitectureTest` (oms-core `./gradlew test`, SPEC-0109); review.
 
 ### P-12 — Jackson 3 only
 
 - **Rule:** use `tools.jackson.*` for data binding. Only `com.fasterxml.jackson.annotation` (kept by
   Jackson 3) may be imported from `com.fasterxml`.
 - **Why:** mixing Jackson 2 and 3 mappers gives inconsistent serialization and classpath conflicts.
-- **Check:** auto `R03` (new lines only; known legacy: `JsonHelper`).
+- **Check:** auto `R03`.
 
 ### P-13 — Errors and validation follow the framework specs
 

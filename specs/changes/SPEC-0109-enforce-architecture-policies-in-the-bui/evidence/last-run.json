@@ -1,0 +1,25 @@
+{
+  "ranAt": "2026-12-05T11:22:46.195Z",
+  "result": "pass",
+  "modules": [
+    "oms-core",
+    "oms-knowledge-base"
+  ],
+  "fingerprint": "9ebf00428fb78c91",
+  "policy": {
+    "errors": [],
+    "warnings": [
+      "[R10 P-17] oms-core/build.gradle: build or dependency change: record the decision in design.md (Alternatives & Decisions)"
+    ],
+    "scope": "changes since main (merge-base cfb733ac)"
+  },
+  "commands": [
+    {
+      "module": "oms-core",
+      "command": "./gradlew check",
+      "exitCode": 0,
+      "seconds": 790,
+      "log": "evidence/oms-core-1.log"
+    }
+  ]
+}

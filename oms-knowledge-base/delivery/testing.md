@@ -3,10 +3,10 @@ aliases: [oms-framework/testing-patterns]
 type: Specification
 title: "Testing Patterns Specification"
 description: "Testing conventions for the OMS: unit, integration and end-to-end tiers, fixtures and Testcontainers."
-tags: [testing, junit, testcontainers, vitest, playwright]
+tags: [testing, junit, testcontainers, vitest, playwright, archunit, jacoco]
 status: stable
 version: "1.0"
-updated: "2026-12-05T08:00:00Z"
+updated: "2026-12-05T12:00:00Z"
 ---
 # Testing Patterns Specification
 
@@ -49,6 +49,43 @@ quick build (root `build` too), and `./gradlew checkAll` runs each module's `che
   (`TestWindows.QuietWatch`), so a slow group join cannot use the window up.
 - `oms-core/scripts/test-split-report.mjs` summarises both tasks' results: failures, skips, wall
   times, and with `--baseline` the coverage and timing of a saved run.
+
+### Architecture tests
+
+Four architecture policies of `specs/policies/architecture-policies.md` fail the build instead of
+relying on review (SPEC-0109). They are ArchUnit rules over oms-core's production classes
+(`build/classes/java/main`, generated sources compiled into oms-core included), in
+`org.example.oms.architecture`, run as plain, untagged JUnit tests in `./gradlew test` (no Docker):
+
+| Test | Policy | Rule |
+|---|---|---|
+| `KafkaOutboxArchitectureTest` | P-06 | only `OutboxRelay`, `MessagePublisher`, `Kafka*Config` and the named Kafka error-policy classes use a Kafka producer, `MessagePublisher` or `DeadLetterSender` |
+| `CommandQuerySeparationArchitectureTest` | P-09 | query controllers and `*QueryService` / `*ReadService` reach no command processor, task, `OrderEventAppender`, outbox staging or command model; the command controller uses no query model |
+| `StateTransitionArchitectureTest` | P-10 | `Order` state and cancel state are set (builder, setter or method reference) only by pipeline `Task`s, or by a class on the exception list |
+| `LayeringArchitectureTest` | P-11 | controllers use no repository, JDBC or `EntityManager`; repositories use no service or controller; constructor injection only; every class in `org.example.oms..` or `org.example.common..` |
+
+- **Reading a failure.** The message starts with `Rule 'P-NN …' was violated`, followed by one line
+  per violation naming the class, member and source line. Fix the code; do not loosen the rule.
+- **The rules, their allowed sets and the exception list** are in `ArchitectureRules`. The P-10
+  exception list (`STATE_WRITE_EXCEPTIONS`, today only `PendingRequestResolver`) needs a reason per
+  entry and may only shrink: `exceptionListHasNoStaleEntries` fails when a listed class no longer
+  sets state.
+- **A new Kafka publisher** outside the outbox is a P-06 exception. It is decided in its ticket's
+  design (SPEC-0099's dead-letter redrive is the expected first case) and then added to
+  `KAFKA_ALLOWED_CLASSES` as one entry with its reason and ticket id. The patterns are not widened.
+- **Fixtures.** Each rule has a deliberately bad class in `org.example.archfixtures` (outside the
+  component-scanned packages, so no Spring test context picks one up) and a test proving the rule
+  reports it, naming the policy and the class.
+
+### Coverage
+
+The `jacoco` plugin records coverage in both test tasks. `./gradlew jacocoTestReport` (which runs
+`test` and `integrationTest`) and `./gradlew check` write one report from both:
+`build/reports/jacoco/test/jacocoTestReport.xml` and `build/reports/jacoco/test/html/index.html`.
+`node oms-core/scripts/coverage-report-check.mjs` checks that both exist and that the
+integration-only `OrderSpecifications` has covered lines, then prints the module's line coverage.
+Coverage is reported, not enforced: there is no threshold yet. `buildAll` runs only `test` and
+produces no report.
 
 ## oms-ui: unit tests and the browser end-to-end test
 
@@ -1139,6 +1176,8 @@ void executionReport_whenOrderFilled_shouldUpdateQuantities() {
 
 ### Test Coverage Guidelines
 
+- Coverage is reported (see [Coverage](#coverage)), not enforced: no build fails on a coverage value
+  until a threshold is decided from the baseline.
 - **Unit tests**: 80%+ coverage for service layer and business logic
 - **Integration tests**: Cover critical workflows and edge cases
 - **E2E tests**: Cover primary user journeys
@@ -1256,9 +1295,10 @@ outbox tests.
 # Run tests continuously
 ./gradlew test --continuous
 
-# Generate test report
-./gradlew test jacocoTestReport
-# Report: build/reports/jacoco/test/html/index.html
+# Coverage of test and integrationTest together (needs Docker); check produces it too
+./gradlew jacocoTestReport     # or: ./gradlew check
+# Reports: build/reports/jacoco/test/jacocoTestReport.xml and build/reports/jacoco/test/html/index.html
+node scripts/coverage-report-check.mjs   # both reports exist, integration data included
 ```
 
 ### Test Execution Configuration

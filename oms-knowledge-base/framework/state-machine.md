@@ -6,7 +6,7 @@ description: "Generic, type-safe framework for declaring and validating domain s
 tags: [state-machine, framework, validation]
 status: stable
 version: "1.0"
-updated: "2026-11-30T10:00:00Z"
+updated: "2026-12-05T12:00:00Z"
 ---
 # State Machine Framework Specification
 
@@ -708,8 +708,8 @@ See `StateMachineTest.java` for comprehensive test coverage including:
 # Run specific test class
 ./gradlew test --tests "StateMachineTest"
 
-# Run with coverage
-./gradlew test jacocoTestReport
+# Coverage of unit and integration tests (SPEC-0109; needs Docker), see delivery/testing.md
+./gradlew jacocoTestReport
 ```
 
 ---

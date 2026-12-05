@@ -4,9 +4,8 @@ title: "Technical Debt Register"
 description: "Known shortcuts, gaps and open review findings of the OMS, each with its impact, where it is, and the planned fix or ticket; kept current by the tickets that add or remove debt."
 tags: [technical-debt, architecture, review, backlog]
 status: draft
-updated: "2026-12-04T14:30:00Z"
+updated: "2026-12-05T12:00:00Z"
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/common/util/JsonHelper.java"
   - resource: "repo:docker-compose.yml"
   - resource: "repo:oms-core/src/main/java/org/example/oms/api/OrderQueryController.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/command/tasks/ValidateOrderTask.java"
@@ -23,7 +22,6 @@ Severity: **H** risks wrong behaviour or data, **M** costs effort or performance
 
 | # | Sev | Debt | Where | Impact | Fix |
 |---|---|---|---|---|---|
-| TD-1 | M | Jackson 2 (`com.fasterxml.jackson.databind`) still used, against policy P-12 | `JsonHelper` (oms-core) | Two JSON stacks, different defaults | Port to `tools.jackson.databind` |
 | TD-4 | H | Order validation is a hard-coded task, tested for one rule only; the designed rule engine is not built | `ValidateOrderTask`, [Validation Engine](../../framework/validation-engine.md), FR-002 (partial) | Untested rules can regress silently | Test every rule in `ValidateOrderTaskTest`; build the engine when rules multiply |
 | TD-6 | M | The Order Lifecycle specification disagrees with the state machine (NEW → REJ, NEW → CXL, UNACK → FILLED) | [Order Lifecycle](../../domain/concepts/order-lifecycle.md), `OrderStateMachineConfig` | Readers and agents can build on transitions the code refuses | Decide which is right; rewrite the specification or change the machine |
 | TD-7 | M | `order_events`, `executions` and `outbox` grow without bound; `CLOSED` drives no archival | schema, `EndOfDayService` | Storage and query cost grow forever | SPEC-0052 (blocked) |
@@ -45,6 +43,10 @@ From the [event sourcing and CQRS review](../assessments/event-sourcing-cqrs-rev
 - **F-19** (L) no aggregate-level test fixture.
 
 ## Resolved since the reviews
+
+TD-1, Jackson 2 (`com.fasterxml.jackson.databind`) in `JsonHelper` against policy P-12, left this
+register in SPEC-0109: `JsonHelper` now uses Jackson 3 (`tools.jackson.databind`), so no Jackson 2
+data-binding import is left in oms-core.
 
 TD-2, an unused Qdrant container in compose (left over from before the knowledge server moved to an
 embedded Lucene index), was removed in SPEC-0061.

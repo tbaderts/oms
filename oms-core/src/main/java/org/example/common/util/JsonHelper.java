@@ -1,20 +1,23 @@
 package org.example.common.util;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
-public class JsonHelper {
+/**
+ * JSON for diagnostics and tests, with the same defaults as the application's Jackson 3 mapper
+ * (SPEC-0109: ported from Jackson 2, closing TD-1).
+ */
+public final class JsonHelper {
+
+    private static final JsonMapper MAPPER = JsonMapper.builder().findAndAddModules().build();
 
     private JsonHelper() {
         // Prevent instantiation
     }
 
-    private static final ObjectMapper objectMapper = new ObjectMapper();
-
+    /**
+     * @throws tools.jackson.core.JacksonException (unchecked) if the value cannot be serialized
+     */
     public static String toJson(Object object) {
-        try {
-            return objectMapper.writeValueAsString(object);
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
+        return MAPPER.writeValueAsString(object);
     }
 }
