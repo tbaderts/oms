@@ -6,8 +6,9 @@ x-otlp-env: &otlp-env
   TRACING_SAMPLING_PROBABILITY: "1.0"
   DEPLOYMENT_ENVIRONMENT: compose
 
-# oms-core and the query service validate bearer tokens from the keycloak service (SPEC-0097). The
-# issuer is the browser-facing URL every token names; the signing keys are fetched in-network.
+# oms-core, the query service and the streaming service (SPEC-0105) validate bearer tokens from the
+# keycloak service (SPEC-0097). The issuer is the browser-facing URL every token names; the signing
+# keys are fetched in-network.
 x-auth-resource-server-env: &auth-resource-server-env
   OMS_AUTH_ISSUER_URI: http://localhost:8180/realms/oms
   OMS_AUTH_JWK_SET_URI: http://keycloak:8180/realms/oms/protocol/openid-connect/certs
@@ -99,10 +100,11 @@ services:
       - broker
       - schema-registry
       - alloy
+      - keycloak
     env_file:
       - oms-streaming-service/.env
     environment:
-      <<: *otlp-env
+      <<: [*otlp-env, *auth-resource-server-env]
       # Overrides for in-network container hostnames (oms-streaming-service/.env targets host-native execution)
       KAFKA_BROKERS: broker:29092
       KAFKA_ENABLED: ${KAFKA_ENABLED:-true}
@@ -110,10 +112,8 @@ services:
       SERVER_PORT: 8092
       SCHEMA_REGISTRY_URL: http://schema-registry:8081
       OMS_CORE_URL: http://oms-core:8090
-      # Its snapshot reads of oms-core's query API carry a client-credentials token (SPEC-0097).
-      OMS_AUTH_TOKEN_URI: http://keycloak:8180/realms/oms/protocol/openid-connect/token
-      OMS_AUTH_CLIENT_ID: oms-streaming-service
-      OMS_AUTH_CLIENT_SECRET: ${OMS_STREAMING_CLIENT_SECRET:-dev-streaming-secret}
+      # Stream subscriptions carry the subscriber's token, validated with the same issuer and keys as
+      # oms-core; the snapshot read forwards it, so oms-core applies the subscriber's accounts (SPEC-0105).
     ports:
       - "8092:8092"   # HTTP
       - "7000:7000"   # RSocket WebSocket
@@ -184,8 +184,9 @@ services:
   # Development identity provider (SPEC-0097, ADR-007): issues the tokens oms-core accepts. Realm "oms"
   # is imported from oms-core/keycloak/oms-realm.json at start: realm roles oms-client, oms-trader,
   # oms-venue and oms-ops (SPEC-0098); users trader-1 (oms-client, oms-trader) and ops-1 (oms-ops); clients
-  # oms-ui, oms-streaming-service (no OMS role), oms-dev-tools (oms-client), oms-venue-dev (oms-venue) and
-  # oms-ops-dev (oms-ops). The secrets are dev defaults, overridable from a root .env
+  # oms-ui, oms-dev-tools (oms-client), oms-venue-dev (oms-venue) and oms-ops-dev (oms-ops). Account
+  # entitlements (SPEC-0105) are the oms_accounts claim: trader-1 lists every seeded account (group
+  # oms-dev-accounts), ops-1 and the three client-credentials clients get "*" (every account). The secrets are dev defaults, overridable from a root .env
   # like GF_SECURITY_ADMIN_PASSWORD. Admin console: http://localhost:8180 (admin / KEYCLOAK_ADMIN_PASSWORD).
   keycloak:
     image: quay.io/keycloak/keycloak:26.4
@@ -200,7 +201,6 @@ services:
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       # Substituted into the realm export at import.
       OMS_DEV_USER_PASSWORD: ${OMS_DEV_USER_PASSWORD:-trader-1}
-      OMS_STREAMING_CLIENT_SECRET: ${OMS_STREAMING_CLIENT_SECRET:-dev-streaming-secret}
       OMS_DEV_TOOLS_CLIENT_SECRET: ${OMS_DEV_TOOLS_CLIENT_SECRET:-dev-tools-secret}
       OMS_DEV_OPS_PASSWORD: ${OMS_DEV_OPS_PASSWORD:-ops-1}
       OMS_VENUE_DEV_SECRET: ${OMS_VENUE_DEV_SECRET:-dev-venue-secret}

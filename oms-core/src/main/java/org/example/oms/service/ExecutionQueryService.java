@@ -3,6 +3,8 @@ package org.example.oms.service;
 import java.util.Map;
 import org.example.common.model.Execution;
 import org.example.oms.repository.ExecutionRepository;
+import org.example.oms.security.AccountEntitlement;
+import org.example.oms.security.AccountEntitlementSpecifications;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -30,9 +32,16 @@ public class ExecutionQueryService {
 
     private final ExecutionRepository repository;
 
-    public Page<Execution> search(Map<String, String> filters, Integer page, Integer size, String sort) {
+    /**
+     * Only fills of orders whose account the reader is entitled to match, in the query itself, so the
+     * page and its total count hold entitled fills only (SPEC-0105).
+     */
+    public Page<Execution> search(Map<String, String> filters, Integer page, Integer size, String sort,
+            AccountEntitlement entitlement) {
         log.info("Searching executions with filters: {}, page: {}, size: {}, sort: {}", filters, page, size, sort);
-        return repository.findAll(ExecutionSpecifications.dynamic(filters), pageable(page, size, sort));
+        return repository.findAll(
+                ExecutionSpecifications.dynamic(filters).and(AccountEntitlementSpecifications.executions(entitlement)),
+                pageable(page, size, sort));
     }
 
     private static Pageable pageable(Integer page, Integer size, String sort) {

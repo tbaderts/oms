@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Digital Assets OMS Query API
-  version: 3.2.0
+  version: 3.3.0
   description: |
     Query (read-only) API for searching Orders with dynamic filtering, pagination, and sorting.
     
@@ -48,6 +48,16 @@ info:
       - Every operation of this API is served both by oms-core and by the read-only query service
         on the replica, which also keeps orders archived from oms-core.
 
+    Entitlements (SPEC-0105):
+      - Every order and execution read returns only rows whose order `account` is in the
+        reader's `oms_accounts` access-token claim; the value `*` means all accounts.
+      - Rows of orders without an account are visible only to all-accounts readers. A reader
+        without the claim sees nothing (deny by default).
+      - An `account` filter is intersected with the entitlement: filtering on an account the
+        reader is not entitled to gives an empty result, not an error.
+      - A single-order read of an order the reader is not entitled to answers 404, exactly like an
+        unknown order.
+
     Operations (SPEC-0075, tag Admin, read-only). Requires role `oms-ops` (SPEC-0098):
       - `/admin/outbox/*` shows the messages waiting in the outbox and their state (pending, stuck,
         held behind a stuck message).
@@ -68,6 +78,9 @@ paths:
           - ?symbol=BTCUSD&side=BUY
           - ?price__between=100,200&state=LIVE
           - ?orderId__like=test&page=0&size=20&sort=transactTime,DESC
+
+        Only orders whose account the reader is entitled to are returned, and `totalElements`
+        counts only those (SPEC-0105).
       tags:
         - Orders
       parameters:
@@ -110,7 +123,8 @@ paths:
       description: |
         The order with this business orderId, with its eventVersion (null before its first event).
         404 (problem detail) when no order has this id: unknown, or archived on an instance that
-        reads the primary. The query service on the replica keeps archived orders.
+        reads the primary. The query service on the replica keeps archived orders. An order of an
+        account the reader is not entitled to answers the same 404 (SPEC-0105).
       tags:
         - Orders
       parameters:
@@ -128,7 +142,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/OrderDto'
         '404':
-          description: No order with this orderId (RFC 7807 problem detail, type urn:oms:error:not-found)
+          description: No order with this orderId that the reader is entitled to see (RFC 7807 problem detail, type urn:oms:error:not-found)
           content:
             application/problem+json:
               schema:
@@ -145,7 +159,9 @@ paths:
         grandchildren and deeper), as a flat list: the root first, then the others in creation
         order. Rebuild the hierarchy from parentOrderId. An order without children gives a list
         holding only itself. Pass the root's orderId: a non-root order returns only itself, since
-        descendants carry the root's id. 404 (problem detail) when no order has this id.
+        descendants carry the root's id. 404 (problem detail) when no order has this id that the
+        reader is entitled to see; nodes of accounts the reader is not entitled to are omitted
+        (SPEC-0105).
       tags:
         - Orders
       parameters:
@@ -165,7 +181,7 @@ paths:
                 items:
                   $ref: '#/components/schemas/OrderDto'
         '404':
-          description: No order with this orderId (RFC 7807 problem detail, type urn:oms:error:not-found)
+          description: No order with this orderId that the reader is entitled to see (RFC 7807 problem detail, type urn:oms:error:not-found)
           content:
             application/problem+json:
               schema:
@@ -180,8 +196,9 @@ paths:
       description: |
         Every entry of the order's event log, in ascending `version` (the order in which the
         changes happened). With `execId`, only the entries about that execution: its fill and any
-        bust, correction or whack of it. Returns an empty array when no events match; whether the
-        order exists is answered by `searchOrders`.
+        bust, correction or whack of it. Returns an empty array when no events match. A reader not
+        entitled to all accounts gets 404 for an order it is not entitled to see or that does not
+        exist; an all-accounts reader gets an empty array for an unknown order (SPEC-0105).
       tags:
         - Orders
       parameters:
@@ -208,6 +225,15 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/OrderEventDto'
+        '404':
+          description: >-
+            For a reader not entitled to all accounts: no order with this orderId that the reader
+            is entitled to see (RFC 7807 problem detail, type urn:oms:error:not-found). Readers
+            entitled to all accounts get an empty array for an unknown order, as before.
+          content:
+            application/problem+json:
+              schema:
+                type: object
         '500':
           description: Internal server error
 
@@ -219,7 +245,9 @@ paths:
         Every command received for the order and what became of it (applied, refused or failed),
         oldest first: by `receivedAt`, then in the order they were logged. A command that failed and
         was retried appears once per attempt. Returns an empty array when nothing was logged for the
-        order id.
+        order id. A reader not entitled to all accounts gets 404 for an order it is not entitled to
+        see or that does not exist; an all-accounts reader gets an empty array for an unknown order
+        (SPEC-0105).
       tags:
         - Orders
       parameters:
@@ -238,6 +266,15 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/CommandLogEntryDto'
+        '404':
+          description: >-
+            For a reader not entitled to all accounts: no order with this orderId that the reader
+            is entitled to see (RFC 7807 problem detail, type urn:oms:error:not-found). Readers
+            entitled to all accounts get an empty array for an unknown order, as before.
+          content:
+            application/problem+json:
+              schema:
+                type: object
         '500':
           description: Internal server error
 
@@ -250,7 +287,9 @@ paths:
         newest first with `order=newest` (`transactTime`, or when the fill was recorded if it has
         none; then storage order). Filters
         combine with AND; the time filters apply to `transactTime` only, so fills without one never
-        match them. Returns an empty array when nothing matches.
+        match them. Returns an empty array when nothing matches. Only fills of orders whose account
+        the reader is entitled to are returned; an `account` filter is intersected with the
+        entitlement (SPEC-0105).
       tags:
         - Executions
       parameters:
@@ -329,7 +368,8 @@ paths:
         orders (SPEC-0070). All query parameters except page, size and sort are filters: `field`
         (equals), `field__like`, `field__gt|gte|lt|lte`, `field__between=a,b`. Unknown filter
         fields are ignored. Newest stored fill first unless `sort` says otherwise; sorting by a
-        field an execution does not have is a 400.
+        field an execution does not have is a 400. Only fills of orders whose account the reader is
+        entitled to are returned, and `totalElements` counts only those (SPEC-0105).
       tags:
         - Executions
       parameters:

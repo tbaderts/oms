@@ -83,7 +83,7 @@ The package layout is clean and follows a standard layered approach. Controllers
 | Request-Response | `orders.snapshot` | One-time snapshot of current orders |
 | Request-Response | `executions.snapshot` | One-time snapshot of current executions |
 | Request-Response | `health` | Health check |
-| SSE (REST) | `GET /api/test/orders/stream` | Test endpoint for browser debugging |
+| ~~SSE (REST)~~ | ~~`GET /api/test/orders/stream`~~ | Removed in SPEC-0105: it streamed every order without a token |
 | REST | `GET /trade-blotter/metadata` | Field metadata for UI filter builders |
 | REST | `GET /trade-blotter/status` | Cache size and service status |
 
@@ -243,7 +243,7 @@ None of the endpoints (RSocket, REST metadata, test endpoints) require authentic
 
 `TestStreamController` has no profile guard. It will be active in production, exposing:
 
-- `/api/test/orders/stream` (SSE stream of all orders)
+- `/api/test/orders/stream` (SSE stream of all orders; removed in SPEC-0105)
 - `/api/test/orders/snapshot` (all cached orders)
 - `/api/test/health` and `/api/test/ping`
 

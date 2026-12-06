@@ -4,7 +4,7 @@ title: "Local Docker Stack"
 description: "The root docker-compose.yml: every OMS module and the infrastructure it needs (PostgreSQL, Kafka with Schema Registry, the Grafana LGTM stack), with ports, how to start, rebuild and reset it, and its known oddities."
 tags: [infrastructure, docker, docker-compose, local-development]
 status: draft
-updated: "2026-12-06T14:00:00Z"
+updated: "2026-12-06T15:00:00Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
   - resource: "repo:docker-compose.yml"
@@ -86,13 +86,12 @@ is kept, so re-create the container after changing the file: `docker compose rm 
   token's `realm_access.roles`. What each may do:
   [Command API](../domain/interfaces/command-api.md#roles-per-command-type).
 - **User `trader-1`** for oms-ui, password `$OMS_DEV_USER_PASSWORD` (default `trader-1`); roles
-  `oms-client` and `oms-trader`.
+  `oms-client` and `oms-trader`; entitled to every seeded account (group `oms-dev-accounts`,
+  SPEC-0105).
 - **User `ops-1`** for oms-ui's Outbox and Dead letters tabs, password `$OMS_DEV_OPS_PASSWORD`
-  (default `ops-1`); role `oms-ops`.
+  (default `ops-1`); role `oms-ops`; entitled to every account (group `oms-all-accounts`).
 - **Client `oms-ui`:** public, authorization code with PKCE, redirects to `localhost:8080` and
   `localhost:3000`.
-- **Client `oms-streaming-service`:** confidential, client credentials, secret
-  `$OMS_STREAMING_CLIENT_SECRET` (default `dev-streaming-secret`). No OMS role: it only reads queries.
 - **Client `oms-dev-tools`:** confidential, client credentials, secret
   `$OMS_DEV_TOOLS_CLIENT_SECRET` (default `dev-tools-secret`); for the scripts, the notebook, the
   `.http` templates and the load suite; role `oms-client`.
@@ -103,6 +102,13 @@ is kept, so re-create the container after changing the file: `docker compose rm 
   `dev-ops-secret`); role `oms-ops`, for operator commands, `/actuator/prometheus` and
   `/actuator/metrics` (`Get-OmsOpsAuthHeader` in `OmsAuth.psm1`, `opsToken` in `lifecycle.http`, the
   load suite's ops token).
+- **Account entitlements (SPEC-0105):** the access token's `oms_accounts` claim lists the
+  accounts a caller may read through the query API and the streams; `*` means every account. Users
+  get it from their groups' `oms_accounts` attribute (oms-ui's mapper aggregates them); the
+  client-credentials clients `oms-dev-tools`, `oms-venue-dev` and `oms-ops-dev` carry a hardcoded
+  `["*"]`. A token without the claim reads nothing. To restrict a user, give them a group with
+  fewer accounts. oms-streaming-service has no client any more: it validates each subscriber's token
+  and reads the snapshot with it.
 - **Admin console:** `http://localhost:8180`, `admin` / `$KEYCLOAK_ADMIN_PASSWORD` (default `admin`).
 
 The defaults are development values like `GF_SECURITY_ADMIN_PASSWORD`; override them in a root
@@ -150,6 +156,6 @@ only with a profile, such as Control Center and pgAdmin, show as DOWN while they
 
 `powershell -File oms-core/scripts/query-service-smoke-test.ps1` checks the query service (SPEC-0021): `oms-query` healthy on 8093, an order sent to oms-core readable there within 10 s, its command API absent (404), its metrics in Mimir under `service_name="oms-query"`, and that its API needs a bearer token while health does not (SPEC-0097) (exit 0 when every check passes).
 
-`powershell -File oms-core/scripts/auth-smoke-test.ps1` checks authentication across the stack (SPEC-0097): an order created with a dev-tools token arrives in a new streaming subscription's snapshot, which oms-streaming-service read from oms-core with its own client-credentials token.
+`powershell -File oms-core/scripts/auth-smoke-test.ps1` checks authentication across the stack (SPEC-0097, SPEC-0105): an order created with a dev-tools token arrives in a new streaming subscription's snapshot, which oms-streaming-service read from oms-core with the subscriber's token (the dev-tools token, sent as RSocket bearer metadata); the same subscription without a token is refused.
 
 The scripts get their tokens from `oms-core/scripts/OmsAuth.psm1` (`Get-OmsAuthHeader`).

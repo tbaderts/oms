@@ -20,8 +20,8 @@ import org.springframework.stereotype.Component;
 public class ExecutionMessageMapper {
 
     /**
-     * @param order the order as of this fill, for its root; null for outbox rows staged before
-     *     SPEC-0019, which then publish the execution's own order id as the root
+     * @param order the order as of this fill, for its root and account; null for outbox rows staged
+     *     before SPEC-0019, which then publish the execution's own order id as the root and no account
      * @param orderVersion the event-log version the fill produced
      */
     public org.example.common.model.msg.Execution toExecutionMessage(
@@ -31,15 +31,21 @@ public class ExecutionMessageMapper {
         }
 
         return toExecutionMessageUnderRoot(
-                execution, order != null ? OrderMessageMapper.rootOrderIdOf(order) : execution.getOrderId(), orderVersion);
+                execution,
+                order != null ? OrderMessageMapper.rootOrderIdOf(order) : execution.getOrderId(),
+                order != null ? order.getAccount() : null,
+                orderVersion);
     }
 
     /**
      * Maps an execution read back for an EXECUTION pointer row (SPEC-0047), whose root order id is
-     * the row's Kafka key: no order snapshot is needed.
+     * the row's Kafka key.
+     *
+     * @param account the order's account as of the fill (SPEC-0105), so consumers can filter fills
+     *     by account; null when unknown
      */
     public org.example.common.model.msg.Execution toExecutionMessageUnderRoot(
-            Execution execution, String rootOrderId, long orderVersion) {
+            Execution execution, String rootOrderId, String account, long orderVersion) {
         if (execution == null) {
             return null;
         }
@@ -60,6 +66,7 @@ public class ExecutionMessageMapper {
                 .setTransactTime(execution.getTransactTime())
                 .setSymbol(execution.getSymbol())
                 .setSecurityId(execution.getSecurityId())
+                .setAccount(account)
                 .setSecurityIdSource(execution.getSecurityIdSource() == null
                         ? null
                         : org.example.common.model.msg.SecurityIDSource.valueOf(execution.getSecurityIdSource().name()))

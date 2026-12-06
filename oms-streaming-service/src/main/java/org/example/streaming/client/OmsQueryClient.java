@@ -39,22 +39,10 @@ import tools.jackson.databind.JsonNode;
  * 
  * <p>Supports dynamic filtering using the same filter format as the
  * streaming API, which maps to Query API parameters.
- * 
- * <h2>Usage</h2>
- * <pre>{@code
- * // Fetch all orders
- * omsQueryClient.fetchAllOrders()
- *     .doOnNext(order -> log.debug("Fetched order: {}", order.getOrderId()))
- *     .subscribe();
- * 
- * // Fetch with filter
- * StreamFilter filter = StreamFilter.and(
- *     FilterCondition.eq("symbol", "INTC"),
- *     FilterCondition.eq("side", "BUY")
- * );
- * omsQueryClient.fetchOrdersWithFilter(filter)
- *     .subscribe();
- * }</pre>
+ *
+ * <p>Every request carries the subscriber's own bearer token (SPEC-0105), so oms-core applies the
+ * subscriber's account entitlement to the snapshot: rows, paging and the matching count hold only
+ * what the subscriber may see. The service has no token of its own.
  */
 @Component
 @Slf4j
@@ -73,63 +61,16 @@ public class OmsQueryClient {
     public OmsQueryClient(
             ObjectProvider<WebClient.Builder> webClientBuilderProvider,
             @Value("${streaming.oms.base-url}") String baseUrl,
-            @Value("${streaming.oms.max-buffer-size-mb:16}") int maxBufferSizeMb,
-            ClientCredentialsTokenProvider tokens) {
+            @Value("${streaming.oms.max-buffer-size-mb:16}") int maxBufferSizeMb) {
         int maxBufferSize = maxBufferSizeMb * 1024 * 1024;
         WebClient.Builder webClientBuilder = webClientBuilderProvider.getIfAvailable(WebClient::builder);
         this.webClient = webClientBuilder
                 .baseUrl(baseUrl)
-                // oms-core's query API needs a bearer token (SPEC-0097).
-                .filter(new BearerTokenExchangeFilter(tokens))
                 .codecs(configurer -> configurer
                         .defaultCodecs()
                         .maxInMemorySize(maxBufferSize))
                 .build();
         log.info("OMS Query Client initialized with baseUrl: {}, maxBufferSize: {}MB", baseUrl, maxBufferSizeMb);
-    }
-
-    /**
-     * Fetches all orders from OMS Core Query API.
-     * 
-     * <p>Uses pagination to retrieve all orders efficiently. Continues fetching
-     * until all pages are retrieved.
-     * 
-     * @return Flux of OrderDto representing all orders
-     */
-    public Flux<OrderDto> fetchAllOrders() {
-        return fetchOrdersWithFilter(null);
-    }
-
-    /**
-     * Fetches orders matching the specified filter from OMS Core Query API.
-     * 
-     * <p>Converts StreamFilter to Query API parameters and uses pagination
-     * to retrieve all matching orders.
-     * 
-     * @param filter optional filter criteria (null = fetch all)
-     * @return Flux of OrderDto matching the filter
-     */
-    public Flux<OrderDto> fetchOrdersWithFilter(StreamFilter filter) {
-        Map<String, String> filterParams = filter != null ? filter.toQueryParams() : Map.of();
-        
-        log.info("fetchOrdersWithFilter called with filter: {}, params: {}", filter, filterParams);
-        
-        return fetchOrdersPage(0, DEFAULT_PAGE_SIZE, filterParams)
-                .expand(pagedResult -> {
-                    log.info("Expanding page: currentPage={}, totalPages={}, contentSize={}", 
-                            pagedResult.getPage() != null ? pagedResult.getPage().getNumber() : "null",
-                            pagedResult.getPage() != null ? pagedResult.getPage().getTotalPages() : "null",
-                            pagedResult.getContent() != null ? pagedResult.getContent().size() : 0);
-                    if (pagedResult.getPage() != null && 
-                        pagedResult.getPage().getNumber() < pagedResult.getPage().getTotalPages() - 1) {
-                        return fetchOrdersPage(pagedResult.getPage().getNumber() + 1, DEFAULT_PAGE_SIZE, filterParams);
-                    }
-                    return Mono.empty();
-                })
-                .flatMapIterable(PagedOrderDto::getContent)
-                .doOnSubscribe(s -> log.info("Starting to fetch orders from OMS Core with filter: {}", filterParams))
-                .doOnComplete(() -> log.info("Completed fetching orders from OMS Core"))
-                .doOnError(e -> log.error("Error fetching orders from OMS Core", e));
     }
 
     /**
@@ -144,11 +85,12 @@ public class OmsQueryClient {
      *
      * @param filter optional filter criteria (null = all orders)
      * @param limit the most rows to return, at least 0
+     * @param bearerToken the subscriber's access token, sent on every page request (SPEC-0105)
      */
-    public OrderSnapshot fetchOrderSnapshot(StreamFilter filter, int limit) {
+    public OrderSnapshot fetchOrderSnapshot(StreamFilter filter, int limit, String bearerToken) {
         Map<String, String> filterParams = filter != null ? filter.toQueryParams() : Map.of();
         int pageSize = Math.clamp(limit, 1, DEFAULT_PAGE_SIZE);
-        Mono<PagedOrderDto> firstPage = fetchOrdersPage(0, pageSize, filterParams).cache();
+        Mono<PagedOrderDto> firstPage = fetchOrdersPage(0, pageSize, filterParams, bearerToken).cache();
         Mono<Long> matching = firstPage.map(OmsQueryClient::matchingOf);
         if (limit <= 0) {
             return new OrderSnapshot(Flux.empty(), matching);
@@ -162,7 +104,7 @@ public class OmsQueryClient {
                     boolean morePages = page.getNumber() < page.getTotalPages() - 1;
                     boolean belowLimit = (long) (page.getNumber() + 1) * pageSize < limit;
                     return morePages && belowLimit
-                            ? fetchOrdersPage(page.getNumber() + 1, pageSize, filterParams)
+                            ? fetchOrdersPage(page.getNumber() + 1, pageSize, filterParams, bearerToken)
                             : Mono.empty();
                 })
                 .flatMapIterable(PagedOrderDto::getContent)
@@ -181,37 +123,6 @@ public class OmsQueryClient {
     }
 
     /**
-     * Fetches orders with a specific filter (legacy method - kept for compatibility).
-     * 
-     * @param symbol optional symbol filter
-     * @param side optional side filter (BUY, SELL)
-     * @param state optional state filter
-     * @return Flux of OrderDto matching the filter
-     */
-    public Flux<OrderDto> fetchOrders(String symbol, String side, String state) {
-        Map<String, String> filterParams = new java.util.HashMap<>();
-        if (symbol != null && !symbol.isEmpty()) {
-            filterParams.put("symbol", symbol);
-        }
-        if (side != null && !side.isEmpty()) {
-            filterParams.put("side", side);
-        }
-        if (state != null && !state.isEmpty()) {
-            filterParams.put("state", state);
-        }
-        
-        return fetchOrdersPage(0, DEFAULT_PAGE_SIZE, filterParams)
-                .expand(pagedResult -> {
-                    if (pagedResult.getPage() != null && 
-                        pagedResult.getPage().getNumber() < pagedResult.getPage().getTotalPages() - 1) {
-                        return fetchOrdersPage(pagedResult.getPage().getNumber() + 1, DEFAULT_PAGE_SIZE, filterParams);
-                    }
-                    return Mono.empty();
-                })
-                .flatMapIterable(PagedOrderDto::getContent);
-    }
-
-    /**
      * A bounded execution snapshot (SPEC-0071): at most {@code limit} stored fills, newest first, and
      * the number of fills matching the filter, from the execution search (SPEC-0070).
      */
@@ -225,11 +136,12 @@ public class OmsQueryClient {
      * {@code GET /api/query/executions/search}, the same way {@link #fetchOrderSnapshot} reads orders:
      * pages of at most {@value #DEFAULT_PAGE_SIZE}, newest (highest id) first, stopping at the limit.
      * The stream filter's conditions are the search's filters. {@code limit} 0 fetches only the count.
+     * Every page request carries {@code bearerToken}, the subscriber's access token (SPEC-0105).
      */
-    public ExecutionSnapshot fetchExecutionSnapshot(StreamFilter filter, int limit) {
+    public ExecutionSnapshot fetchExecutionSnapshot(StreamFilter filter, int limit, String bearerToken) {
         Map<String, String> filterParams = filter != null ? filter.toQueryParams() : Map.of();
         int pageSize = Math.clamp(limit, 1, DEFAULT_PAGE_SIZE);
-        Mono<ExecutionPage> firstPage = fetchExecutionsPage(0, pageSize, filterParams).cache();
+        Mono<ExecutionPage> firstPage = fetchExecutionsPage(0, pageSize, filterParams, bearerToken).cache();
         Mono<Long> matching = firstPage.map(ExecutionPage::totalElements);
         if (limit <= 0) {
             return new ExecutionSnapshot(Flux.empty(), matching);
@@ -239,7 +151,7 @@ public class OmsQueryClient {
                     boolean morePages = page.number() < page.totalPages() - 1;
                     boolean belowLimit = (long) (page.number() + 1) * pageSize < limit;
                     return morePages && belowLimit
-                            ? fetchExecutionsPage(page.number() + 1, pageSize, filterParams)
+                            ? fetchExecutionsPage(page.number() + 1, pageSize, filterParams, bearerToken)
                             : Mono.empty();
                 })
                 .flatMapIterable(ExecutionPage::rows)
@@ -250,7 +162,8 @@ public class OmsQueryClient {
         return new ExecutionSnapshot(rows, matching);
     }
 
-    private Mono<ExecutionPage> fetchExecutionsPage(int page, int size, Map<String, String> filterParams) {
+    private Mono<ExecutionPage> fetchExecutionsPage(int page, int size, Map<String, String> filterParams,
+            String bearerToken) {
         return webClient.get()
                 .uri(uriBuilder -> {
                     UriBuilder builder = uriBuilder
@@ -262,6 +175,7 @@ public class OmsQueryClient {
                     return builder.build();
                 })
                 .accept(MediaType.APPLICATION_JSON)
+                .headers(headers -> headers.setBearerAuth(bearerToken))
                 .retrieve()
                 .bodyToMono(JsonNode.class)
                 .timeout(Duration.ofMillis(readTimeoutMs))
@@ -305,7 +219,8 @@ public class OmsQueryClient {
     /**
      * Fetches a single page of orders with dynamic filter parameters.
      */
-    private Mono<PagedOrderDto> fetchOrdersPage(int page, int size, Map<String, String> filterParams) {
+    private Mono<PagedOrderDto> fetchOrdersPage(int page, int size, Map<String, String> filterParams,
+            String bearerToken) {
         return webClient.get()
                 .uri(uriBuilder -> {
                     UriBuilder builder = uriBuilder
@@ -320,6 +235,7 @@ public class OmsQueryClient {
                     return builder.build();
                 })
                 .accept(MediaType.APPLICATION_JSON)
+                .headers(headers -> headers.setBearerAuth(bearerToken))
                 .retrieve()
                 .bodyToMono(JsonNode.class)
                 .map(this::toPagedOrderDto)

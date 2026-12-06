@@ -491,6 +491,38 @@ None for state: no state transitions, task-pipeline steps or command validation 
     modules and verify commands already cover oms-contracts, oms-core, oms-streaming-service and
     oms-ui.
 
+- **Changed during implementation:**
+  - *The resolver reads a `Jwt` principal, not a `JwtAuthenticationToken`.* The ambient test caller
+    (`EveryRoleCaller`, behind `@WithEveryOmsRole`) must carry `*` but stay a non-JWT authentication,
+    because `CommandLogIntegrationTest` asserts that such a caller records no principal. Any
+    authenticated `Authentication` whose principal is a `Jwt` is read; anything else is `NONE`.
+    Behaviour for real requests is unchanged: the resource server's token has a `Jwt` principal.
+  - *Handlers read the token from `ReactiveSecurityContextHolder`, not `@AuthenticationPrincipal`.*
+    The reactive `AuthenticationPrincipalArgumentResolver` for RSocket needs
+    `spring-security-messaging`, a further dependency; the security context already holds the
+    `Jwt`. `RSocketConfig` is unchanged.
+  - *Realm: per-client hardcoded mappers and group attributes, no `oms-entitlements` client scope.*
+    A new default scope would have to be listed on every client, replacing their default-scope
+    lists in the hand-edited realm, and Keycloak 26's user profile drops unmanaged user attributes
+    on import. So `oms-dev-tools`, `oms-venue-dev` and `oms-ops-dev` carry a hardcoded
+    `oms_accounts = ["*"]`, and `oms-ui` has a user-attribute mapper with `aggregate.attrs` that
+    reads group attributes: `oms-dev-accounts` (every seeded account, `trader-1`) and
+    `oms-all-accounts` (`*`, `ops-1`). The `oms-streaming-service` client was removed.
+  - *Env names are `OMS_AUTH_*`, as in oms-core,* not `OIDC_ISSUER_URI` / `OIDC_AUDIENCE`: the
+    streaming service reuses compose's `auth-resource-server-env` anchor.
+  - *0097's hand-written `ClientCredentialsTokenProvider` and `BearerTokenExchangeFilter` were
+    deleted*, with their test: the snapshot calls set the subscriber's token on each request.
+  - *`TestStreamControllerTest` is a `@SpringBootTest` on a random port* (Boot 4 has no WebFlux test
+    slice module here), asserting `/api/test/orders/stream` is 404 and `/api/test/health` 200.
+  - *Fixture accounts are unique per run* (`A1-<run>`, `A2-<run>`, registered as active reference
+    data), so orders other integration tests leave in the shared database cannot match.
+  - *Query API version 3.2.0 → 3.3.0*, for the new 404 responses on `/events` and `/commands`.
+  - *`OrderEventQueryIntegrationTest`, `OrderTreeQueryIntegrationTest` and
+    `QuerySearchVersionIntegrationTest` got `@WithEveryOmsRole`*: as standalone `@SpringBootTest`s
+    they ran with no caller, which now reads nothing. Their assertions are unchanged.
+  - *`auth-smoke-test.ps1` and `FILTERED_STREAMING.md`'s `rsc` examples send `--authBearer`*, and
+    the script also checks that a subscription without a token is refused.
+
 ## Risks & Mitigations
 
 - **Existing tests and scripts break under deny-by-default.**

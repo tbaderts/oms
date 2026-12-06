@@ -68,6 +68,22 @@ class ExecutionMessageMapperTest {
         assertEquals("CORRECTED", mapper.toExecutionDto(trade).getStatus(), "G without execRefId, from before SPEC-0030");
     }
 
+    /**
+     * SPEC-0105 AC-7: the record's account is kept on the DTO to filter live fills by the
+     * subscriber's entitlement, and is not sent to the UI (the wire shape stays as SPEC-0071 set it).
+     */
+    @Test
+    void mapsAccountForFilteringButNotOnTheWire() {
+        Execution record = fill();
+        record.setAccount("A1");
+
+        ExecutionDto dto = mapper.toExecutionDto(record);
+
+        assertEquals("A1", dto.getAccount());
+        JsonNode json = JsonMapper.builder().build().valueToTree(dto);
+        assertTrue(!json.has("account"), "account is not on the wire: " + json);
+    }
+
     /** In streaming mode too, every default column of the blotter has data (SPEC-0041 AC-7). */
     @Test
     void executionDtoCarriesAllBlotterDefaultColumns() {

@@ -1,11 +1,13 @@
-# Authentication smoke test: SPEC-0097 AC-6.
+# Authentication smoke test: SPEC-0097 AC-6, SPEC-0105.
 # Against the running compose stack (docker compose up -d --build), checks that the streaming
-# service's snapshot calls to oms-core carry a token:
+# service's snapshot calls to oms-core carry the subscriber's token:
 #   1. an order is created on oms-core with a dev-tools token (OmsAuth.psm1, client oms-dev-tools);
 #   2. once the order is LIVE (so no further event for it is published), an RSocket subscription to
 #      orders.stream on oms-streaming-service, filtered on that clOrdId with includeSnapshot=true,
-#      receives the order (tools/rsc-0.9.1.jar). It can only come from the snapshot, which the
-#      streaming service reads from oms-core's query API with its own client-credentials token;
+#      receives the order (tools/rsc-0.9.1.jar, the dev-tools token as bearer authentication
+#      metadata, SPEC-0105). It can only come from the snapshot, which the streaming service reads
+#      from oms-core's query API with that same token. The same subscription without a token is
+#      refused (SPEC-0105);
 #   3. oms-core refused no request meanwhile: its oms_api_authentication_failures_total counter
 #      (every reason) did not move, and the streaming service logged no 401 or token failure.
 # Exit 0 when every check passes, 1 otherwise. Run from anywhere:
@@ -78,13 +80,15 @@ if ($orderId) {
     }
     Add-Result 'order LIVE before subscribing' $live
 }
-if ($live) {
-    $data = '{"filters":[{"field":"clOrdId","operator":"EQ","value":"' + $clOrdId + '"}],"includeSnapshot":true}'
+# One orders.stream subscription through rsc; -Token adds bearer authentication metadata (SPEC-0105).
+function Invoke-OrdersStream {
+    param([string]$Data, [string]$Token)
     $psi = New-Object System.Diagnostics.ProcessStartInfo
     $psi.FileName = 'java'
+    $auth = if ($Token) { "--authBearer $Token " } else { '' }
     # Windows command-line quoting: a literal " inside an argument is \".
-    $psi.Arguments = ('-jar "{0}" --stream --route orders.stream --take 1 --data "{1}" {2}' -f `
-        (Resolve-Path $Rsc), $data.Replace('"', '\"'), $Stream)
+    $psi.Arguments = ('-jar "{0}" --stream --route orders.stream --take 1 {1}--data "{2}" {3}' -f `
+        (Resolve-Path $Rsc), $auth, $Data.Replace('"', '\"'), $Stream)
     $psi.UseShellExecute = $false
     $psi.RedirectStandardOutput = $true
     $psi.RedirectStandardError = $true
@@ -95,12 +99,23 @@ if ($live) {
         $process.Kill()
         $process.WaitForExit()
     }
-    $output = $stdout.Result + $stderr.Result
+    return $stdout.Result + $stderr.Result
+}
+$anonymous = ''
+if ($live) {
+    $data = '{"filters":[{"field":"clOrdId","operator":"EQ","value":"' + $clOrdId + '"}],"includeSnapshot":true}'
+    $output = Invoke-OrdersStream -Data $data -Token (Get-OmsToken)
     $found = $output.Contains($clOrdId)
+    $anonymous = Invoke-OrdersStream -Data $data
 }
 $detail = if ($found) { 'received' } else { ($output -replace '\s+', ' ').Trim() }
 if ($detail.Length -gt 300) { $detail = $detail.Substring(0, 300) }
 Add-Result "order received on orders.stream within ${StreamTimeoutSeconds}s" $found $detail
+if ($live) {
+    $anonDetail = ($anonymous -replace '\s+', ' ').Trim()
+    if ($anonDetail.Length -gt 200) { $anonDetail = $anonDetail.Substring(0, 200) }
+    Add-Result 'orders.stream without a token refused (SPEC-0105)' (-not $anonymous.Contains($clOrdId)) $anonDetail
+}
 
 # 3. No request refused meanwhile
 Write-Host "3. no authentication failure on oms-core or oms-streaming-service"

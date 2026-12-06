@@ -4,7 +4,7 @@ title: "Query Engine"
 description: "How oms-core answers queries: dynamic filters translated into JPA Specifications on the orders table, paging and sorting, the read services behind the Query API, and the rules a new query follows."
 tags: [query, cqrs, jpa, specification, framework]
 status: draft
-updated: "2026-11-29T16:00:00Z"
+updated: "2026-12-06T12:00:00Z"
 sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/OrderQueryService.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/OrderSpecifications.java"
@@ -12,6 +12,9 @@ sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/api/OrderQueryController.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/api/ExecutionViewController.java"
   - resource: "repo:oms-core/src/test/java/org/example/oms/integration/OrderSpecificationsIntegrationTest.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/security/AccountEntitlementResolver.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/security/AccountEntitlementSpecifications.java"
+  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/QueryEntitlementIntegrationTest.java"
 ---
 # Query Engine
 
@@ -45,11 +48,42 @@ answered.
   state. A client that needs to see its own change waits until search returns the order at the
   version its command result named (read-your-writes, SPEC-0050).
 
+## Entitlements
+
+Every order and execution read answers only for the accounts the reader is entitled to (SPEC-0105,
+policy P-16).
+
+- **Where the accounts come from.** The validated token's `oms_accounts` claim
+  (`oms.security.entitlements.accounts-claim`), read by `AccountEntitlementResolver`. It may be a
+  list or a single string; values are trimmed and blanks dropped. `*` anywhere means every account.
+  No claim, or an empty one, means no account at all: deny by default. Only the verified
+  authentication is read, so the claim cannot be spoofed by the request.
+- **Filtering in SQL.** `AccountEntitlementSpecifications` turns the entitlement into a predicate
+  that is ANDed onto the query's own, so pages and `totalElements` count only entitled rows:
+  - orders and the order-execution projection: `account IN (…)`;
+  - stored fills (`executions` has no account column): `orderId IN (select orderId from orders
+    where account IN (…))`. MKT legs carry their client order's account.
+
+  An order with a null account never matches `IN`, so only all-accounts readers see it.
+- **The `account` filter** is intersected with the entitlement: `?account=A2` for a reader of `A1`
+  is an empty page, not an error.
+- **Single-order reads.** `/orders/{id}` and `/tree` answer 404 for another account's order exactly
+  as for an unknown one; a tree omits nodes of accounts the reader may not see. On `/events` and
+  `/commands` a reader that is not entitled to every account gets the same 404 for an unknown or
+  unentitled order; an all-accounts reader keeps the empty array for an unknown order, so ops and
+  scripts still see command-log rows of refused commands for orders that never existed.
+- **Same rule on both instances.** The controllers and services are shared, so the read-only query
+  service applies it too, archived orders included.
+- **Cost.** There is no `(account, id)` index; a restricted search walks the default `id DESC` order
+  and filters. A watch item in the
+  [technical-debt register](../architecture/technical-debt/technical-debt-register.md) says when to
+  add one.
+
 ## Other reads
 
 | Read | Endpoint | Served by |
 |---|---|---|
-| One order | `GET /api/query/orders/{orderId}` | `OrderQueryController` → `OrderQueryService.findOrder` (`orders`; 404 when unknown; SPEC-0021) |
+| One order | `GET /api/query/orders/{orderId}` | `OrderQueryController` → `OrderQueryService.findOrder` (`orders`; 404 when unknown or not entitled; SPEC-0021, SPEC-0105) |
 | An order tree by root | `GET /api/query/orders/{orderId}/tree` | `OrderQueryController` → `OrderQueryService.findTree`: the root, then every order with that `rootOrderId` by id (SPEC-0021) |
 | An order's event log | `GET /api/query/orders/{orderId}/events` | `OrderQueryController` → `OrderEventReadService` (`order_events`) |
 | An order's command log | `GET /api/query/orders/{orderId}/commands` | `OrderQueryController` → `CommandLogReadService` (`command_log`) |
@@ -65,6 +99,9 @@ answered.
    read-only (`@Transactional(readOnly = true)`) service in `.../service`.
 3. Read through a repository or a projection table. Never call command processors or change state
    from a query.
+   - Apply the reader's entitlement: the controller passes `AccountEntitlementResolver.current()` to
+     the service, which ANDs `AccountEntitlementSpecifications` onto its query (SPEC-0105). A new
+     read of orders or fills that skips it leaks other accounts' data.
 4. Prove it with an integration test against PostgreSQL (see
    [Testing](../delivery/testing.md)), as `OrderSpecificationsIntegrationTest` does for filters.
 5. **It must run read-only.** The query service runs every query on a read-only session (below).

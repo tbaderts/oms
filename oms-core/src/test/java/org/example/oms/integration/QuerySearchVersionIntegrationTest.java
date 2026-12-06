@@ -32,6 +32,8 @@ import org.testcontainers.junit.jupiter.Testcontainers;
  * <p>Replaces SPEC-0018's isolation check: with two queries the version had to be read in the same
  * REPEATABLE_READ snapshot as the order; with one there is nothing to keep consistent.
  */
+// Reads the query API without the security chain, entitled to every account (SPEC-0105).
+@org.example.oms.testsupport.WithEveryOmsRole
 @SpringBootTest(classes = OmsApplication.class)
 @Testcontainers
 @Tag("integration")

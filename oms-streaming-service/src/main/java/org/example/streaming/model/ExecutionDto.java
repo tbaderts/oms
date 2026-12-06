@@ -3,6 +3,7 @@ package org.example.streaming.model;
 import java.math.BigDecimal;
 import java.time.Instant;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 import lombok.AllArgsConstructor;
@@ -50,4 +51,12 @@ public class ExecutionDto {
 
     /** The order's event-log version this fill produced; with execId, the dedup key (SPEC-0019). */
     private Long orderVersion;
+
+    /**
+     * The account of the fill's order, from the record (SPEC-0105): live fills reach only subscribers
+     * entitled to it. Not sent to the UI. Null on records written before SPEC-0105 and on snapshot
+     * rows, which oms-core has already filtered.
+     */
+    @JsonIgnore
+    private String account;
 }

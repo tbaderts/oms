@@ -78,6 +78,10 @@ cd ..\oms-streaming-service
 | `streaming.kafka.topics.executions` | executions | Executions topic (Avro) |
 | `streaming.kafka.enabled` | true | Enable/disable Kafka |
 | `streaming.oms.base-url` | http://localhost:8090 | OMS Core base URL |
+| `spring.security.oauth2.resourceserver.jwt.issuer-uri` (`OMS_AUTH_ISSUER_URI`) | http://localhost:8180/realms/oms | Token issuer (SPEC-0105) |
+| `spring.security.oauth2.resourceserver.jwt.jwk-set-uri` (`OMS_AUTH_JWK_SET_URI`) | issuer's certs | Signing keys |
+| `spring.security.oauth2.resourceserver.jwt.audiences` (`OMS_AUTH_AUDIENCE`) | oms-core | Required audience |
+| `streaming.security.entitlements.accounts-claim` | oms_accounts | Claim listing the subscriber's accounts (`*` = all) |
 
 ## Endpoints
 
@@ -97,6 +101,12 @@ cd ..\oms-streaming-service
 | `orders.stream` | Request-Stream | Stream order events |
 | `executions.stream` | Request-Stream | Stream execution events |
 | `health` | Request-Response | Health check |
+
+**Authentication (SPEC-0105).** `orders.stream` and `executions.stream` need the caller's bearer
+token on every request, as `message/x.rsocket.authentication.v0` metadata next to the route;
+without a valid token the stream ends with an error. `health` needs none. The snapshot is read from
+the Query API with the subscriber's token, and live events are filtered to the accounts in its
+`oms_accounts` claim.
 
 ## Filtering
 
@@ -132,21 +142,28 @@ Clients can apply filters when subscribing to streams:
 ## Client Connection Example (JavaScript)
 
 ```javascript
-import { RSocketClient } from 'rsocket-core';
+import { RSocketClient, BufferEncoders, encodeCompositeMetadata, encodeRoute, encodeBearerAuthMetadata,
+  MESSAGE_RSOCKET_COMPOSITE_METADATA, MESSAGE_RSOCKET_ROUTING, MESSAGE_RSOCKET_AUTHENTICATION } from 'rsocket-core';
 import RSocketWebSocketClient from 'rsocket-websocket-client';
 
+// oms-ui's RSocketStreamingService is the full version; accessToken comes from the identity provider.
 const client = new RSocketClient({
+  setup: { dataMimeType: 'application/json', metadataMimeType: MESSAGE_RSOCKET_COMPOSITE_METADATA.string,
+    keepAlive: 30000, lifetime: 90000 },
   transport: new RSocketWebSocketClient({
     url: 'ws://localhost:7000/trade-blotter/stream'
-  })
+  }, BufferEncoders)
 });
 
 client.connect().subscribe({
   onComplete: rsocket => {
     // Stream orders
     rsocket.requestStream({
-      data: { logicalOperator: 'AND', filters: [] },
-      metadata: Buffer.from('orders.stream')
+      data: Buffer.from(JSON.stringify({ logicalOperator: 'AND', filters: [] })),
+      metadata: encodeCompositeMetadata([
+        [MESSAGE_RSOCKET_ROUTING, encodeRoute('orders.stream')],
+        [MESSAGE_RSOCKET_AUTHENTICATION, encodeBearerAuthMetadata(accessToken)],
+      ])
     }).subscribe({
       onNext: event => console.log('Order event:', event),
       onError: error => console.error('Error:', error)

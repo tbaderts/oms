@@ -45,6 +45,10 @@ import reactor.kafka.receiver.KafkaReceiver;
  *   <li><b>Snapshot and live together:</b> the live part is attached when the subscription starts,
  *       before the snapshot is read; events arriving during the read are held and follow
  *       {@code SNAPSHOT_END}, within the per-subscriber bound (SPEC-0092).
+ *   <li><b>Entitlements (SPEC-0105):</b> each stream is for a {@link Subscriber}. Its snapshot is
+ *       read with the subscriber's own token, so oms-core returns only entitled rows; its live events
+ *       are limited to the subscriber's entitled accounts by the record's {@code account}. A record
+ *       without an account reaches all-accounts subscribers only.
  *   <li><b>Deduplication:</b> per subscription, against the versions its snapshot saw: a live event
  *       at or below them is already shown. A Kafka redelivery between snapshots is not filtered
  *       here; the client upserts rows by key.
@@ -168,12 +172,15 @@ public class KafkaEventStreamProvider implements EventStreamProvider {
     }
 
     @Override
-    public Flux<OrderEvent> getOrderEventStream(StreamFilter filter) {
+    public Flux<OrderEvent> getOrderEventStream(StreamFilter filter, Subscriber subscriber) {
         log.info("Creating order event stream with filter: {}", filter);
         Predicate<OrderEvent> filterPredicate = filter != null && !filter.isEmpty()
                 ? filterService.createOrderEventPredicate(filter)
                 : event -> true;
-        Flux<OrderEvent> liveStream = orderEventSink.asFlux().filter(filterPredicate);
+        // Live events only: the snapshot is already entitled by oms-core, and SNAPSHOT_END is not live.
+        Predicate<OrderEvent> entitled = event -> subscriber.entitlement().permits(
+                event.getOrder() != null ? event.getOrder().getAccount() : null);
+        Flux<OrderEvent> liveStream = orderEventSink.asFlux().filter(filterPredicate.and(entitled));
 
         if (filter == null || !filter.isIncludeSnapshot()) {
             return boundedForSubscriber(liveStream, "orders.stream");
@@ -183,7 +190,7 @@ public class KafkaEventStreamProvider implements EventStreamProvider {
         // or below the snapshot's version is already reflected in it, or older (SPEC-0018).
         Map<String, Long> snapshotVersions = new ConcurrentHashMap<>();
         int limit = filter.effectiveSnapshotLimit();
-        OmsQueryClient.OrderSnapshot snapshot = omsQueryClient.fetchOrderSnapshot(filter, limit);
+        OmsQueryClient.OrderSnapshot snapshot = omsQueryClient.fetchOrderSnapshot(filter, limit, subscriber.bearerToken());
         Flux<OrderEvent> snapshotStream = snapshot.rows()
                 .map(this::convertQueryDtoToOrderDto)
                 .doOnNext(order -> {
@@ -209,10 +216,12 @@ public class KafkaEventStreamProvider implements EventStreamProvider {
     }
 
     @Override
-    public Flux<ExecutionEvent> getExecutionEventStream(StreamFilter filter) {
+    public Flux<ExecutionEvent> getExecutionEventStream(StreamFilter filter, Subscriber subscriber) {
         // The filter is applied here, not by the caller, so that it never drops the marker (SPEC-0057).
         Predicate<ExecutionEvent> filterPredicate = filterService.createExecutionEventPredicate(filter);
-        Flux<ExecutionEvent> liveStream = executionEventSink.asFlux().filter(filterPredicate);
+        Predicate<ExecutionEvent> entitled = event -> subscriber.entitlement().permits(
+                event.getExecution() != null ? event.getExecution().getAccount() : null);
+        Flux<ExecutionEvent> liveStream = executionEventSink.asFlux().filter(filterPredicate.and(entitled));
 
         if (filter == null || !filter.isIncludeSnapshot()) {
             return boundedForSubscriber(liveStream, "executions.stream");
@@ -222,7 +231,7 @@ public class KafkaEventStreamProvider implements EventStreamProvider {
         // (SPEC-0057 AC-8). The newest matching fills come from the execution search (SPEC-0071).
         Map<String, Long> snapshotVersions = new ConcurrentHashMap<>();
         int limit = filter.effectiveSnapshotLimit();
-        OmsQueryClient.ExecutionSnapshot snapshot = omsQueryClient.fetchExecutionSnapshot(filter, limit);
+        OmsQueryClient.ExecutionSnapshot snapshot = omsQueryClient.fetchExecutionSnapshot(filter, limit, subscriber.bearerToken());
         Flux<ExecutionEvent> snapshotStream = snapshot.rows()
                 .doOnNext(exec -> snapshotVersions.put(executionKey(exec),
                         exec.getOrderVersion() != null ? exec.getOrderVersion() : Long.MAX_VALUE))

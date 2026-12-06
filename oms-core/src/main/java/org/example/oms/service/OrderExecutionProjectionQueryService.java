@@ -6,6 +6,8 @@ import java.util.List;
 
 import org.example.oms.model.OrderExecutionProjectionRow;
 import org.example.oms.repository.OrderExecutionProjectionRepository;
+import org.example.oms.security.AccountEntitlement;
+import org.example.oms.security.AccountEntitlementSpecifications;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
@@ -17,7 +19,9 @@ import lombok.RequiredArgsConstructor;
 /**
  * Reads the order-execution projection for the query API (SPEC-0020). Filters combine with AND;
  * results are oldest first, or newest first (SPEC-0067), by transactTime (projection time for fills
- * without one), then by storage order. The time filters apply to transactTime only.
+ * without one), then by storage order. The time filters apply to transactTime only. Only fills of
+ * accounts the reader is entitled to are returned; an account filter is intersected with that
+ * (SPEC-0105).
  */
 @Service
 @RequiredArgsConstructor
@@ -28,7 +32,7 @@ public class OrderExecutionProjectionQueryService {
 
     public List<OrderExecutionProjectionRow> find(
             String orderId, String rootOrderId, String account, Instant from, Instant to, int limit,
-            ExecutionOrder order) {
+            ExecutionOrder order, AccountEntitlement entitlement) {
         Specification<OrderExecutionProjectionRow> filters = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
             if (orderId != null) {
@@ -57,6 +61,7 @@ public class OrderExecutionProjectionQueryService {
             }
             return cb.and(predicates.toArray(Predicate[]::new));
         };
-        return repository.findAll(filters, PageRequest.of(0, limit)).getContent();
+        return repository.findAll(filters.and(AccountEntitlementSpecifications.projection(entitlement)),
+                PageRequest.of(0, limit)).getContent();
     }
 }

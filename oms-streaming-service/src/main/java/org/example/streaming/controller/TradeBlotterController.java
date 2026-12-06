@@ -3,12 +3,17 @@ package org.example.streaming.controller;
 import org.example.streaming.model.ExecutionEvent;
 import org.example.streaming.model.OrderEvent;
 import org.example.streaming.model.StreamFilter;
+import org.example.streaming.security.AccountEntitlement;
 import org.example.streaming.service.EventStreamProvider;
+import org.example.streaming.service.Subscriber;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.core.context.ReactiveSecurityContextHolder;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Controller;
 
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -30,14 +35,24 @@ import reactor.core.publisher.Mono;
  * orders or executions (SPEC-0071), so {@code blotter.stream}, {@code orders.snapshot} and
  * {@code executions.snapshot}, which served the former cache, are gone.
  *
+ * <p>Both streams need the subscriber's bearer token (SPEC-0105, {@code RSocketSecurityConfig}): the
+ * snapshot is read from oms-core with that token, and live events are limited to the accounts in its
+ * {@code oms_accounts} claim.
+ *
  * @see EventStreamProvider
  */
 @Controller
 @Slf4j
-@RequiredArgsConstructor
 public class TradeBlotterController {
 
     private final EventStreamProvider eventStreamProvider;
+    private final String accountsClaim;
+
+    public TradeBlotterController(EventStreamProvider eventStreamProvider,
+            @Value("${streaming.security.entitlements.accounts-claim:oms_accounts}") String accountsClaim) {
+        this.eventStreamProvider = eventStreamProvider;
+        this.accountsClaim = accountsClaim;
+    }
 
     /**
      * Streams order events to the client.
@@ -57,7 +72,13 @@ public class TradeBlotterController {
      */
     @MessageMapping("orders.stream")
     public Flux<OrderEvent> streamOrders(@Payload(required = false) StreamFilter filter) {
-        log.info("Client subscribed to orders stream with filter: {}, isEmpty: {}, includeSnapshot: {}", 
+        return currentToken().flatMapMany(jwt -> streamOrders(filter, jwt));
+    }
+
+    private Flux<OrderEvent> streamOrders(StreamFilter filter, Jwt jwt) {
+        Subscriber subscriber = subscriber(jwt);
+        log.info("Client subscribed to orders stream: principal={}, accounts={}, filter: {}, isEmpty: {}, includeSnapshot: {}",
+                principal(jwt), subscriber.entitlement().size(),
                 filter, 
                 filter != null ? filter.isEmpty() : "null",
                 filter != null ? filter.isIncludeSnapshot() : "null");
@@ -70,7 +91,7 @@ public class TradeBlotterController {
         log.info("Using effective filter: {}, isEmpty: {}, includeSnapshot: {}", 
                 effectiveFilter, effectiveFilter.isEmpty(), effectiveFilter.isIncludeSnapshot());
         
-        return eventStreamProvider.getOrderEventStream(effectiveFilter)
+        return eventStreamProvider.getOrderEventStream(effectiveFilter, subscriber)
                 .doOnSubscribe(sub -> log.debug("Orders stream subscription started"))
                 .doOnCancel(() -> log.debug("Orders stream subscription cancelled"))
                 .doOnError(error -> log.error("Error in orders stream", error));
@@ -84,12 +105,18 @@ public class TradeBlotterController {
      */
     @MessageMapping("executions.stream")
     public Flux<ExecutionEvent> streamExecutions(@Payload(required = false) StreamFilter filter) {
-        log.info("Client subscribed to executions stream with filter: {}", filter);
+        return currentToken().flatMapMany(jwt -> streamExecutions(filter, jwt));
+    }
+
+    private Flux<ExecutionEvent> streamExecutions(StreamFilter filter, Jwt jwt) {
+        Subscriber subscriber = subscriber(jwt);
+        log.info("Client subscribed to executions stream: principal={}, accounts={}, filter: {}",
+                principal(jwt), subscriber.entitlement().size(), filter);
 
         // As for orders: a snapshot unless the client asks for none, filtered inside the provider so
         // that the SNAPSHOT_END marker is not dropped (SPEC-0057).
         StreamFilter effectiveFilter = filter != null ? filter : StreamFilter.withSnapshot();
-        return eventStreamProvider.getExecutionEventStream(effectiveFilter)
+        return eventStreamProvider.getExecutionEventStream(effectiveFilter, subscriber)
                 .doOnSubscribe(sub -> log.debug("Executions stream subscription started"))
                 .doOnCancel(() -> log.debug("Executions stream subscription cancelled"))
                 .doOnError(error -> log.error("Error in executions stream", error));
@@ -103,5 +130,34 @@ public class TradeBlotterController {
     @MessageMapping("health")
     public Mono<String> health() {
         return Mono.just("OK");
+    }
+
+    /**
+     * The request's validated token, which RSocket security put in the reactive security context
+     * before the handler ran ({@code RSocketSecurityConfig}). Without one (the routes are
+     * authenticated, so only if the configuration were changed) the stream fails: never a stream for
+     * no one in particular.
+     */
+    private static Mono<Jwt> currentToken() {
+        return ReactiveSecurityContextHolder.getContext()
+                .map(SecurityContext::getAuthentication)
+                .filter(authentication -> authentication.getPrincipal() instanceof Jwt)
+                .map(authentication -> (Jwt) authentication.getPrincipal())
+                .switchIfEmpty(Mono.error(() -> new org.springframework.security.access.AccessDeniedException(
+                        "A stream needs an authenticated subscriber")));
+    }
+
+    /** The subscriber of a validated token: its entitlement and the token to read the snapshot with. */
+    private Subscriber subscriber(Jwt jwt) {
+        return new Subscriber(AccountEntitlement.from(jwt, accountsClaim), jwt != null ? jwt.getTokenValue() : null);
+    }
+
+    /** For logs: preferred_username, else sub. */
+    private static String principal(Jwt jwt) {
+        if (jwt == null) {
+            return null;
+        }
+        String name = jwt.getClaimAsString("preferred_username");
+        return name != null ? name : jwt.getSubject();
     }
 }

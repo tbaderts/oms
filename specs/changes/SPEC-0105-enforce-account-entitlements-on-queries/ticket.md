@@ -2,7 +2,7 @@
 id: SPEC-0105
 title: Enforce account entitlements on queries and streams
 type: feature
-status: implement
+status: done
 awaiting:
 autopilot: false
 modules: [oms-contracts, oms-core, oms-streaming-service, oms-ui, oms-knowledge-base]
@@ -33,3 +33,6 @@ Enforce account entitlements on queries and streams, so a reader sees only the o
 - 2026-12-05 06:24 — blocked: design ready for human review
 - 2026-12-05 06:28 — unblocked → plan
 - 2026-12-05 06:32 — plan → implement
+- 2026-12-06 11:34 — verify run: pass
+- 2026-12-06 11:35 — implement → verify
+- 2026-12-06 11:35 — verify → done

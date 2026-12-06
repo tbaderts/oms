@@ -1,6 +1,10 @@
 // RSocketStreamingService.test.ts - Tests for UI-to-stream filter conversion
 import { Buffer } from 'buffer';
+import { decodeAuthMetadata, decodeCompositeMetadata, decodeRoutes } from 'rsocket-core';
 import { RSocketStreamingService, STREAM_BATCH } from './RSocketStreamingService';
+
+/** Lets the stream request go out: it waits for the access token first (SPEC-0105). */
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 import { FilterCondition } from '../types/types';
 
 describe('RSocketStreamingService.convertToStreamFilter', () => {
@@ -98,7 +102,7 @@ describe('RSocketStreamingService stream demand (SPEC-0057)', () => {
 
   beforeEach(() => {
     (RSocketStreamingService as any).instance = null;
-    service = RSocketStreamingService.getInstance();
+    service = RSocketStreamingService.getInstance(undefined, async () => 'test-token');
     requests = [];
     subscriber = null;
     (service as any).socket = {
@@ -123,9 +127,10 @@ describe('RSocketStreamingService stream demand (SPEC-0057)', () => {
   it.each([
     ['orders', (cb: any) => service.subscribeToOrders(service.convertToStreamFilter([], true, 2000), cb), { eventType: 'UPDATE', orderId: 'O-1' }],
     ['executions', (cb: any) => service.subscribeToExecutions(service.convertToStreamFilter([], true, 2000), cb), { eventType: 'NEW', orderId: 'O-1', execId: 'E-1' }],
-  ])('requests %s in bounded batches', (_name, subscribe: any, event) => {
+  ])('requests %s in bounded batches', async (_name, subscribe: any, event) => {
     let processed = 0;
     subscribe({ onNext: () => { processed++; }, onError: () => undefined, onComplete: () => undefined });
+    await flush();
 
     expect(requests).toEqual([STREAM_BATCH]);
     deliver(STREAM_BATCH / 2 - 1, event);
@@ -140,16 +145,70 @@ describe('RSocketStreamingService stream demand (SPEC-0057)', () => {
     expect(requests.reduce((a, b) => a + b, 0) - processed).toBeLessThanOrEqual(STREAM_BATCH);
   });
 
-  it('sends the snapshot limit with the filter', () => {
+  it('sends the snapshot limit with the filter', async () => {
     service.subscribeToOrders(service.convertToStreamFilter([], true, 2000), {
       onNext: () => undefined, onError: () => undefined, onComplete: () => undefined,
     });
+    await flush();
 
     expect(sentPayload).toEqual({ logicalOperator: 'AND', filters: [], includeSnapshot: true, snapshotLimit: 2000 });
   });
 
   it('sends no snapshot limit when none is given', () => {
     expect(service.convertToStreamFilter([], true)).not.toHaveProperty('snapshotLimit');
+  });
+});
+
+// SPEC-0105 AC-7: orders.stream and executions.stream need the user's bearer token, sent in each
+// request's composite metadata next to the route, fetched fresh for each subscription.
+describe('RSocketStreamingService stream authentication (SPEC-0105)', () => {
+  const noop = { onNext: () => undefined, onError: () => undefined, onComplete: () => undefined };
+
+  const entries = (metadata: Buffer) => {
+    const found: Record<string, Buffer> = {};
+    for (const entry of decodeCompositeMetadata(metadata)) {
+      found[entry.mimeType] = entry.content;
+    }
+    return found;
+  };
+
+  it('sends bearer auth metadata with each stream request', async () => {
+    let issued = 0;
+    (RSocketStreamingService as any).instance = null;
+    const service = RSocketStreamingService.getInstance(undefined, async () => `token-${++issued}`);
+    const sent: Buffer[] = [];
+    (service as any).socket = {
+      requestStream: (payload: any) => {
+        sent.push(payload.metadata);
+        return { subscribe: (s: any) => s.onSubscribe({ request: () => undefined, cancel: () => undefined }) };
+      },
+    };
+
+    service.subscribeToOrders(service.convertToStreamFilter([], true), noop);
+    service.subscribeToExecutions(service.convertToStreamFilter([], true), noop);
+    await flush();
+
+    expect(sent).toHaveLength(2);
+    const routes = ['orders.stream', 'executions.stream'];
+    sent.forEach((metadata, i) => {
+      const found = entries(metadata);
+      expect([...decodeRoutes(found['message/x.rsocket.routing.v0'])]).toEqual([routes[i]]);
+      const auth = decodeAuthMetadata(found['message/x.rsocket.authentication.v0']);
+      expect(auth.type.string).toBe('bearer');
+      expect(auth.payload.toString()).toBe(`token-${i + 1}`);
+    });
+  });
+
+  it('sends no request once unsubscribed while the token is fetched', async () => {
+    (RSocketStreamingService as any).instance = null;
+    const service = RSocketStreamingService.getInstance(undefined, async () => 'late-token');
+    let requested = 0;
+    (service as any).socket = { requestStream: () => { requested++; return { subscribe: () => undefined }; } };
+
+    service.subscribeToOrders(service.convertToStreamFilter([], true), noop).unsubscribe();
+    await flush();
+
+    expect(requested).toBe(0);
   });
 });
 

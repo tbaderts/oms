@@ -5,7 +5,7 @@ title: "Message API"
 description: "The asynchronous interface of the OMS: the Kafka topics it consumes and publishes, and the catalogue of Avro schemas on them, with keys, ordering, registration and evolution rules."
 tags: [kafka, topics, events, avro, schemas, contracts]
 status: draft
-updated: "2026-12-04T12:30:00Z"
+updated: "2026-12-06T12:00:00Z"
 covers: ["kafka:oms_orders", "kafka:oms_executions", "kafka:oms_order_executions", "kafka:commands", "avro:CommandHeader", "avro:CommandResult", "avro:CommandStatus", "avro:OrderCreateCmd", "avro:OrderAcceptCmd", "avro:OrderRejectCmd", "avro:OrderCancelCmd", "avro:OrderCancelRequestCmd", "avro:OrderCancelRejectCmd", "avro:OrderExpireCmd", "avro:OrderCloseCmd", "avro:OrderPlaceCmd", "avro:OrderReplaceRequestCmd", "avro:OrderReplaceCmd", "avro:ExecutionCreateCmd", "avro:ExecutionBustCmd", "avro:ExecutionWhackCmd", "avro:ExecutionCorrectCmd", "avro:QuoteCreateCmd", "avro:QuoteRequestCreateCmd", "avro:Order", "avro:OrderMessage", "avro:OrderNotice", "avro:NoticeSeverity", "avro:Execution", "avro:OrderExecution", "avro:Quote", "avro:QuoteRequest", "avro:State", "avro:CancelState", "avro:Side", "avro:OrdType", "avro:TimeInForce", "avro:PriceType", "avro:ExecInst", "avro:HandlInst", "avro:PositionEffect", "avro:SecurityIDSource"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T10:00:00Z" }
 sources:
@@ -193,7 +193,9 @@ outbox stops publishing and the simulator cannot send.
   ([Order](../model/order.md#notices-spec-0094)).
 - `Order` (inside `OrderCreateCmd`) gains an optional `leg` (SPEC-0022).
 - `Execution` as published on `oms_executions` also carries `rootOrderId` (the record key) and
-  `orderVersion` (the event-log version the fill produced), both optional (SPEC-0019).
+  `orderVersion` (the event-log version the fill produced), both optional (SPEC-0019), and the
+  order's `account` as of the fill, optional (SPEC-0105): the streaming service filters live fills
+  by it. Records written before SPEC-0105 have none.
 - `Execution` and `OrderExecution` carry an optional `execRefId` (FIX ExecRefID 19, SPEC-0030). On a bust
   or whack (ExecType H) it names the execution taken off, which is also the record's `execId`; on a
   correction (G) two records are published on `oms_executions`: the execution corrected, naming itself,

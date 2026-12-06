@@ -137,16 +137,23 @@ cd oms-streaming-service
 
 ### Test Commands
 
+Every stream needs a bearer token (SPEC-0105). Fetch one from the development identity provider
+and pass it with `--authBearer`, for example:
+
+```bash
+TOKEN=$(curl -s -u oms-dev-tools:dev-tools-secret -d grant_type=client_credentials \n  http://localhost:8180/realms/oms/protocol/openid-connect/token | jq -r .access_token)
+```
+
 #### 1. Unfiltered Stream (all orders with snapshot)
 
 ```bash
-rsc --stream --route orders.stream ws://localhost:7000/rsocket
+rsc --stream --authBearer "$TOKEN" --route orders.stream ws://localhost:7000/rsocket
 ```
 
 #### 2. Filter by Symbol (e.g., INTC orders only)
 
 ```bash
-rsc --stream --route orders.stream \
+rsc --stream --authBearer "$TOKEN" --route orders.stream \
   --data '{"filters":[{"field":"symbol","operator":"EQ","value":"INTC"}],"includeSnapshot":true}' \
   ws://localhost:7000/rsocket
 ```
@@ -154,7 +161,7 @@ rsc --stream --route orders.stream \
 #### 3. Filter by Side (BUY orders only)
 
 ```bash
-rsc --stream --route orders.stream \
+rsc --stream --authBearer "$TOKEN" --route orders.stream \
   --data '{"filters":[{"field":"side","operator":"EQ","value":"BUY"}],"includeSnapshot":true}' \
   ws://localhost:7000/rsocket
 ```
@@ -162,7 +169,7 @@ rsc --stream --route orders.stream \
 #### 4. Filter by State (LIVE orders)
 
 ```bash
-rsc --stream --route orders.stream \
+rsc --stream --authBearer "$TOKEN" --route orders.stream \
   --data '{"filters":[{"field":"state","operator":"EQ","value":"LIVE"}],"includeSnapshot":true}' \
   ws://localhost:7000/rsocket
 ```
@@ -170,7 +177,7 @@ rsc --stream --route orders.stream \
 #### 5. Price Range Filter (BETWEEN)
 
 ```bash
-rsc --stream --route orders.stream \
+rsc --stream --authBearer "$TOKEN" --route orders.stream \
   --data '{"filters":[{"field":"price","operator":"BETWEEN","value":"100","value2":"200"}],"includeSnapshot":true}' \
   ws://localhost:7000/rsocket
 ```
@@ -178,7 +185,7 @@ rsc --stream --route orders.stream \
 #### 6. Multiple Conditions (AND)
 
 ```bash
-rsc --stream --route orders.stream \
+rsc --stream --authBearer "$TOKEN" --route orders.stream \
   --data '{"logicalOperator":"AND","filters":[{"field":"symbol","operator":"EQ","value":"AAPL"},{"field":"side","operator":"EQ","value":"BUY"},{"field":"state","operator":"EQ","value":"LIVE"}],"includeSnapshot":true}' \
   ws://localhost:7000/rsocket
 ```
@@ -186,7 +193,7 @@ rsc --stream --route orders.stream \
 #### 7. Multiple Symbols (OR)
 
 ```bash
-rsc --stream --route orders.stream \
+rsc --stream --authBearer "$TOKEN" --route orders.stream \
   --data '{"logicalOperator":"OR","filters":[{"field":"symbol","operator":"EQ","value":"AAPL"},{"field":"symbol","operator":"EQ","value":"MSFT"}],"includeSnapshot":true}' \
   ws://localhost:7000/rsocket
 ```
@@ -194,7 +201,7 @@ rsc --stream --route orders.stream \
 #### 8. Large Orders Only (quantity > 1000)
 
 ```bash
-rsc --stream --route orders.stream \
+rsc --stream --authBearer "$TOKEN" --route orders.stream \
   --data '{"filters":[{"field":"orderQty","operator":"GT","value":"1000"}],"includeSnapshot":true}' \
   ws://localhost:7000/rsocket
 ```
@@ -202,7 +209,7 @@ rsc --stream --route orders.stream \
 #### 9. Live Stream Only (no snapshot)
 
 ```bash
-rsc --stream --route orders.stream \
+rsc --stream --authBearer "$TOKEN" --route orders.stream \
   --data '{"filters":[{"field":"symbol","operator":"EQ","value":"INTC"}],"includeSnapshot":false}' \
   ws://localhost:7000/rsocket
 ```
@@ -216,7 +223,7 @@ rsc --request --route health ws://localhost:7000/rsocket
 #### 11. Execution Stream
 
 ```bash
-rsc --stream --route executions.stream ws://localhost:7000/rsocket
+rsc --stream --authBearer "$TOKEN" --route executions.stream ws://localhost:7000/rsocket
 ```
 
 ### PowerShell Examples
@@ -227,32 +234,36 @@ For Windows PowerShell, use **backslash escaping** for JSON quotes:
 # Change to workspace directory
 cd c:\data\workspace\oms
 
+# Streams need a bearer token (SPEC-0105); the dev-tools client is entitled to every account
+Import-Module .\oms-core\scripts\OmsAuth.psm1
+$token = Get-OmsToken
+
 # Filter by symbol (INTC)
-java -jar .\tools\rsc-0.9.1.jar --stream --route orders.stream --dataMimeType "application/json" --data '{\"filters\":[{\"field\":\"symbol\",\"operator\":\"EQ\",\"value\":\"INTC\"}],\"includeSnapshot\":true}' ws://localhost:7000/rsocket
+java -jar .\tools\rsc-0.9.1.jar --stream --authBearer $token --route orders.stream --dataMimeType "application/json" --data '{\"filters\":[{\"field\":\"symbol\",\"operator\":\"EQ\",\"value\":\"INTC\"}],\"includeSnapshot\":true}' ws://localhost:7000/rsocket
 
 # Filter by side (BUY orders)
-java -jar .\tools\rsc-0.9.1.jar --stream --route orders.stream --dataMimeType "application/json" --data '{\"filters\":[{\"field\":\"side\",\"operator\":\"EQ\",\"value\":\"BUY\"}],\"includeSnapshot\":true}' ws://localhost:7000/rsocket
+java -jar .\tools\rsc-0.9.1.jar --stream --authBearer $token --route orders.stream --dataMimeType "application/json" --data '{\"filters\":[{\"field\":\"side\",\"operator\":\"EQ\",\"value\":\"BUY\"}],\"includeSnapshot\":true}' ws://localhost:7000/rsocket
 
 # Filter by state (LIVE orders)
-java -jar .\tools\rsc-0.9.1.jar --stream --route orders.stream --dataMimeType "application/json" --data '{\"filters\":[{\"field\":\"state\",\"operator\":\"EQ\",\"value\":\"LIVE\"}],\"includeSnapshot\":true}' ws://localhost:7000/rsocket
+java -jar .\tools\rsc-0.9.1.jar --stream --authBearer $token --route orders.stream --dataMimeType "application/json" --data '{\"filters\":[{\"field\":\"state\",\"operator\":\"EQ\",\"value\":\"LIVE\"}],\"includeSnapshot\":true}' ws://localhost:7000/rsocket
 
 # Multiple filters (INTC + BUY)
-java -jar .\tools\rsc-0.9.1.jar --stream --route orders.stream --dataMimeType "application/json" --data '{\"logicalOperator\":\"AND\",\"filters\":[{\"field\":\"symbol\",\"operator\":\"EQ\",\"value\":\"INTC\"},{\"field\":\"side\",\"operator\":\"EQ\",\"value\":\"BUY\"}],\"includeSnapshot\":true}' ws://localhost:7000/rsocket
+java -jar .\tools\rsc-0.9.1.jar --stream --authBearer $token --route orders.stream --dataMimeType "application/json" --data '{\"logicalOperator\":\"AND\",\"filters\":[{\"field\":\"symbol\",\"operator\":\"EQ\",\"value\":\"INTC\"},{\"field\":\"side\",\"operator\":\"EQ\",\"value\":\"BUY\"}],\"includeSnapshot\":true}' ws://localhost:7000/rsocket
 
 # Price range (BETWEEN)
-java -jar .\tools\rsc-0.9.1.jar --stream --route orders.stream --dataMimeType "application/json" --data '{\"filters\":[{\"field\":\"price\",\"operator\":\"BETWEEN\",\"value\":\"30\",\"value2\":\"50\"}],\"includeSnapshot\":true}' ws://localhost:7000/rsocket
+java -jar .\tools\rsc-0.9.1.jar --stream --authBearer $token --route orders.stream --dataMimeType "application/json" --data '{\"filters\":[{\"field\":\"price\",\"operator\":\"BETWEEN\",\"value\":\"30\",\"value2\":\"50\"}],\"includeSnapshot\":true}' ws://localhost:7000/rsocket
 
 # Unfiltered stream (all orders with snapshot)
-java -jar .\tools\rsc-0.9.1.jar --stream --route orders.stream --dataMimeType "application/json" --data '{\"includeSnapshot\":true}' ws://localhost:7000/rsocket
+java -jar .\tools\rsc-0.9.1.jar --stream --authBearer $token --route orders.stream --dataMimeType "application/json" --data '{\"includeSnapshot\":true}' ws://localhost:7000/rsocket
 
 # Live stream only (no snapshot)
-java -jar .\tools\rsc-0.9.1.jar --stream --route orders.stream --dataMimeType "application/json" --data '{\"includeSnapshot\":false}' ws://localhost:7000/rsocket
+java -jar .\tools\rsc-0.9.1.jar --stream --authBearer $token --route orders.stream --dataMimeType "application/json" --data '{\"includeSnapshot\":false}' ws://localhost:7000/rsocket
 
 # Health check
 java -jar .\tools\rsc-0.9.1.jar --request --route health ws://localhost:7000/rsocket
 
 # Execution stream
-java -jar .\tools\rsc-0.9.1.jar --stream --route executions.stream --dataMimeType "application/json" --data '{\"includeSnapshot\":true}' ws://localhost:7000/rsocket
+java -jar .\tools\rsc-0.9.1.jar --stream --authBearer $token --route executions.stream --dataMimeType "application/json" --data '{\"includeSnapshot\":true}' ws://localhost:7000/rsocket
 
 ```
 

@@ -14,6 +14,7 @@ import org.example.oms.mapper.QueryExecutionDtoMapper;
 import org.example.oms.service.ExecutionOrder;
 import org.example.oms.service.ExecutionQueryService;
 import org.example.oms.service.OrderExecutionProjectionQueryService;
+import org.example.oms.security.AccountEntitlementResolver;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -43,6 +44,7 @@ public class ExecutionViewController implements ExecutionsApi {
     private final ExecutionQueryService executionQueryService;
     private final QueryExecutionDtoMapper executionMapper;
     private final ObjectProvider<HttpServletRequest> requestProvider;
+    private final AccountEntitlementResolver entitlements;
 
     @Override
     public ResponseEntity<List<ExecutionViewDto>> getExecutions(
@@ -60,7 +62,8 @@ public class ExecutionViewController implements ExecutionsApi {
                 transactTimeFrom != null ? transactTimeFrom.toInstant() : null,
                 transactTimeTo != null ? transactTimeTo.toInstant() : null,
                 limit != null ? limit : DEFAULT_LIMIT,
-                ExecutionOrder.of(order))));
+                ExecutionOrder.of(order),
+                entitlements.current())));
     }
 
     /** Every query parameter except page, size and sort is a filter, as in the order search. */
@@ -74,6 +77,6 @@ public class ExecutionViewController implements ExecutionsApi {
                         .filter(e -> e.getValue() != null && e.getValue().length > 0)
                         .collect(Collectors.toMap(Map.Entry::getKey, e -> e.getValue()[0]));
         return ResponseEntity.ok(
-                executionMapper.toPagedExecutionDto(executionQueryService.search(filters, page, size, sort)));
+                executionMapper.toPagedExecutionDto(executionQueryService.search(filters, page, size, sort, entitlements.current())));
     }
 }

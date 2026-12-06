@@ -161,7 +161,35 @@ public final class TestJwtIssuer implements AutoCloseable {
         return sign(foreignKey, claims(user));
     }
 
-    /** The claims of a valid token for this user, to be changed by the caller. */
+    /**
+     * A valid token for this user holding these OMS roles and entitled to exactly these accounts
+     * (SPEC-0105): {@code null} leaves the {@code oms_accounts} claim out (a reader entitled to
+     * nothing), an empty list is an empty claim, {@code List.of("*")} is every account.
+     */
+    public String tokenForAccounts(String user, List<String> accounts, OmsRole... roles) {
+        Map<String, Object> claims = claims(user);
+        claims.put("realm_access", Map.of("roles", Arrays.stream(roles).map(OmsRole::roleName).toList()));
+        if (accounts == null) {
+            claims.remove(ACCOUNTS_CLAIM);
+        } else {
+            claims.put(ACCOUNTS_CLAIM, List.copyOf(accounts));
+        }
+        return token(claims);
+    }
+
+    /** {@code Authorization} header value for {@link #tokenForAccounts(String, List, OmsRole...)}. */
+    public String bearerForAccounts(String user, List<String> accounts, OmsRole... roles) {
+        return "Bearer " + tokenForAccounts(user, accounts, roles);
+    }
+
+    /** The entitlement claim (SPEC-0105). */
+    public static final String ACCOUNTS_CLAIM = "oms_accounts";
+
+    /**
+     * The claims of a valid token for this user, to be changed by the caller. Entitled to every
+     * account ({@code oms_accounts: ["*"]}, SPEC-0105), so tests that are not about entitlements see
+     * every order; entitlement tests use {@link #tokenForAccounts(String, List, OmsRole...)}.
+     */
     public Map<String, Object> claims(String user) {
         Map<String, Object> claims = new LinkedHashMap<>();
         Instant now = Instant.now();
@@ -169,6 +197,7 @@ public final class TestJwtIssuer implements AutoCloseable {
         claims.put("aud", List.of(AUDIENCE));
         claims.put("sub", UUID.nameUUIDFromBytes(user.getBytes(StandardCharsets.UTF_8)).toString());
         claims.put("preferred_username", user);
+        claims.put(ACCOUNTS_CLAIM, List.of("*"));
         claims.put("iat", now);
         claims.put("exp", now.plus(Duration.ofMinutes(5)));
         return claims;

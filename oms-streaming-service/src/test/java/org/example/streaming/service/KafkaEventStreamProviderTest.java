@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -43,6 +44,15 @@ import reactor.test.StepVerifier;
  * deduplication is per subscription, against the versions its snapshot saw (SPEC-0018, SPEC-0057).
  */
 class KafkaEventStreamProviderTest {
+
+    private static final String TOKEN = "subscriber-token";
+
+    /** A subscriber entitled to every account (SPEC-0105), which every test not about entitlements uses. */
+    private static final Subscriber ALL_ACCOUNTS = new Subscriber(org.example.streaming.security.AccountEntitlement.ALL, TOKEN);
+
+    /** A subscriber entitled to account A1 only (SPEC-0105). */
+    private static final Subscriber A1_ONLY = new Subscriber(
+            org.example.streaming.security.AccountEntitlement.of(java.util.Set.of("A1")), "a1-token");
 
     private final Sinks.Many<ReceiverRecord<String, byte[]>> orderRecords =
             Sinks.many().unicast().onBackpressureBuffer();
@@ -95,12 +105,12 @@ class KafkaEventStreamProviderTest {
     @Test
     void snapshotDeduplicatesLiveEventsPerOrderByVersion() {
         OmsQueryClient queryClient = mock(OmsQueryClient.class);
-        when(queryClient.fetchOrderSnapshot(any(), anyInt()))
+        when(queryClient.fetchOrderSnapshot(any(), anyInt(), any()))
                 .thenReturn(orderSnapshot(2, snapshotOrder("A", 3L), snapshotOrder("B", 1L)));
         provider = startProvider(queryClient);
 
         StepVerifier.create(
-                        provider.getOrderEventStream(StreamFilter.builder().includeSnapshot(true).build())
+                        provider.getOrderEventStream(StreamFilter.builder().includeSnapshot(true).build(), ALL_ACCOUNTS)
                                 .map(KafkaEventStreamProviderTest::describe))
                 .expectNext("SNAPSHOT A 3", "SNAPSHOT B 1", "SNAPSHOT_END 2")
                 .then(() -> {
@@ -126,10 +136,10 @@ class KafkaEventStreamProviderTest {
                 .time(time.atOffset(java.time.ZoneOffset.UTC))));
         OrderDto without = snapshotOrder("B", 1L).notices(null);
         OmsQueryClient queryClient = mock(OmsQueryClient.class);
-        when(queryClient.fetchOrderSnapshot(any(), anyInt())).thenReturn(orderSnapshot(2, withNotice, without));
+        when(queryClient.fetchOrderSnapshot(any(), anyInt(), any())).thenReturn(orderSnapshot(2, withNotice, without));
         provider = startProvider(queryClient);
 
-        StepVerifier.create(provider.getOrderEventStream(StreamFilter.builder().includeSnapshot(true).build()).take(2))
+        StepVerifier.create(provider.getOrderEventStream(StreamFilter.builder().includeSnapshot(true).build(), ALL_ACCOUNTS).take(2))
                 .assertNext(event -> assertEquals(
                         java.util.List.of(new org.example.streaming.model.OrderDto.Notice("VENUE_REJECT", "ERROR", "Unknown symbol ZZZZ", time)),
                         event.getOrder().getNotices()))
@@ -142,11 +152,11 @@ class KafkaEventStreamProviderTest {
     void orderSnapshotIsLimitedAndEndsWithMatchingCount() {
         OmsQueryClient queryClient = mock(OmsQueryClient.class);
         StreamFilter filter = StreamFilter.builder().includeSnapshot(true).snapshotLimit(2).build();
-        when(queryClient.fetchOrderSnapshot(filter, 2))
+        when(queryClient.fetchOrderSnapshot(eq(filter), eq(2), eq(TOKEN)))
                 .thenReturn(orderSnapshot(8300, snapshotOrder("C", 1L), snapshotOrder("B", 1L)));
         provider = startProvider(queryClient);
 
-        StepVerifier.create(provider.getOrderEventStream(filter).map(KafkaEventStreamProviderTest::describe))
+        StepVerifier.create(provider.getOrderEventStream(filter, ALL_ACCOUNTS).map(KafkaEventStreamProviderTest::describe))
                 .expectNext("SNAPSHOT C 1", "SNAPSHOT B 1", "SNAPSHOT_END 8300")
                 .then(() -> emit("D", 1))
                 .expectNext("UPDATE D 1")
@@ -163,15 +173,15 @@ class KafkaEventStreamProviderTest {
         OmsQueryClient queryClient = mock(OmsQueryClient.class);
         StreamFilter filter = StreamFilter.builder().includeSnapshot(true).snapshotLimit(2)
                 .filters(StreamFilter.eq("symbol", "AAPL").getFilters()).build();
-        when(queryClient.fetchExecutionSnapshot(filter, 2))
+        when(queryClient.fetchExecutionSnapshot(eq(filter), eq(2), eq(TOKEN)))
                 .thenReturn(executionSnapshot(7, stored("B", "E1", 5L), stored("A", "E2", 2L)));
         provider = startProvider(queryClient);
 
-        StepVerifier.create(provider.getExecutionEventStream(filter).map(KafkaEventStreamProviderTest::describe))
+        StepVerifier.create(provider.getExecutionEventStream(filter, ALL_ACCOUNTS).map(KafkaEventStreamProviderTest::describe))
                 .expectNext("SNAPSHOT B/E1 AAPL", "SNAPSHOT A/E2 AAPL", "SNAPSHOT_END 7")
                 .thenCancel()
                 .verify(Duration.ofSeconds(5));
-        verify(queryClient).fetchExecutionSnapshot(filter, 2);
+        verify(queryClient).fetchExecutionSnapshot(eq(filter), eq(2), eq(TOKEN));
     }
 
     /**
@@ -181,18 +191,82 @@ class KafkaEventStreamProviderTest {
     @Test
     void executionSnapshotIsReadAtEachSubscription() {
         OmsQueryClient queryClient = mock(OmsQueryClient.class);
-        when(queryClient.fetchExecutionSnapshot(any(), anyInt()))
+        when(queryClient.fetchExecutionSnapshot(any(), anyInt(), any()))
                 .thenReturn(executionSnapshot(2, stored("A", "E2", 2L), stored("A", "E1", 1L)))
                 .thenReturn(executionSnapshot(1, stored("A", "E2", 2L)));
         provider = startProvider(queryClient);
         StreamFilter withSnapshot = StreamFilter.withSnapshot();
 
-        StepVerifier.create(provider.getExecutionEventStream(withSnapshot).map(KafkaEventStreamProviderTest::describe))
+        StepVerifier.create(provider.getExecutionEventStream(withSnapshot, ALL_ACCOUNTS).map(KafkaEventStreamProviderTest::describe))
                 .expectNext("SNAPSHOT A/E2 AAPL", "SNAPSHOT A/E1 AAPL", "SNAPSHOT_END 2")
                 .thenCancel()
                 .verify(Duration.ofSeconds(5));
-        StepVerifier.create(provider.getExecutionEventStream(withSnapshot).map(KafkaEventStreamProviderTest::describe))
+        StepVerifier.create(provider.getExecutionEventStream(withSnapshot, ALL_ACCOUNTS).map(KafkaEventStreamProviderTest::describe))
                 .expectNext("SNAPSHOT A/E2 AAPL", "SNAPSHOT_END 1")
+                .thenCancel()
+                .verify(Duration.ofSeconds(5));
+    }
+
+    /**
+     * SPEC-0105 AC-7. Live orders and fills reach a subscriber only for its entitled accounts; an
+     * all-accounts subscriber gets every one, including records without an account, which a
+     * restricted subscriber never gets. The snapshot comes from oms-core (already entitled, read with
+     * the subscriber's token) and SNAPSHOT_END is never dropped.
+     */
+    @Test
+    void liveEventsFilteredByEntitlement() {
+        OmsQueryClient queryClient = mock(OmsQueryClient.class);
+        when(queryClient.fetchOrderSnapshot(any(), anyInt(), eq("a1-token")))
+                .thenReturn(orderSnapshot(1, snapshotOrder("S", 1L)));
+        when(queryClient.fetchExecutionSnapshot(any(), anyInt(), eq("a1-token")))
+                .thenReturn(executionSnapshot(1, stored("S", "S-E1", 1L)));
+        provider = startProvider(queryClient);
+
+        StepVerifier.create(provider.getOrderEventStream(StreamFilter.withSnapshot(), A1_ONLY)
+                        .map(KafkaEventStreamProviderTest::describe))
+                .expectNext("SNAPSHOT S 1", "SNAPSHOT_END 1")
+                .then(() -> {
+                    emitFor("X", 1, "A1");
+                    emitFor("Y", 1, "A2");
+                    emitFor("Z", 1, null);
+                })
+                .expectNext("UPDATE X 1")
+                .expectNoEvent(Duration.ofMillis(300))
+                .thenCancel()
+                .verify(Duration.ofSeconds(5));
+
+        StepVerifier.create(provider.getExecutionEventStream(StreamFilter.withSnapshot(), A1_ONLY)
+                        .map(KafkaEventStreamProviderTest::describe))
+                .expectNext("SNAPSHOT S/S-E1 AAPL", "SNAPSHOT_END 1")
+                .then(() -> {
+                    emitFillFor("X", "X-E1", 2L, "A1");
+                    emitFillFor("Y", "Y-E1", 2L, "A2");
+                    emitFillFor("Z", "Z-E1", 2L, null);
+                })
+                .expectNext("F X/X-E1 AAPL")
+                .expectNoEvent(Duration.ofMillis(300))
+                .thenCancel()
+                .verify(Duration.ofSeconds(5));
+
+        StepVerifier.create(provider.getOrderEventStream(StreamFilter.liveOnly(), ALL_ACCOUNTS)
+                        .map(KafkaEventStreamProviderTest::describe))
+                .then(() -> {
+                    emitFor("X", 2, "A1");
+                    emitFor("Y", 2, "A2");
+                    emitFor("Z", 2, null);
+                })
+                .expectNext("UPDATE X 2", "UPDATE Y 2", "UPDATE Z 2")
+                .thenCancel()
+                .verify(Duration.ofSeconds(5));
+
+        StepVerifier.create(provider.getExecutionEventStream(StreamFilter.liveOnly(), ALL_ACCOUNTS)
+                        .map(KafkaEventStreamProviderTest::describe))
+                .then(() -> {
+                    emitFillFor("X", "X-E2", 3L, "A1");
+                    emitFillFor("Y", "Y-E2", 3L, "A2");
+                    emitFillFor("Z", "Z-E2", 3L, null);
+                })
+                .expectNext("F X/X-E2 AAPL", "F Y/Y-E2 AAPL", "F Z/Z-E2 AAPL")
                 .thenCancel()
                 .verify(Duration.ofSeconds(5));
     }
@@ -202,7 +276,7 @@ class KafkaEventStreamProviderTest {
     void liveExecutionsComeFromTheExecutionRecord() {
         provider = startProvider(mock(OmsQueryClient.class));
 
-        StepVerifier.create(provider.getExecutionEventStream(StreamFilter.liveOnly()))
+        StepVerifier.create(provider.getExecutionEventStream(StreamFilter.liveOnly(), ALL_ACCOUNTS))
                 .then(() -> emitFill("A", "E1", 3L))
                 .assertNext(event -> {
                     assertEquals("F", event.getEventType());
@@ -223,11 +297,11 @@ class KafkaEventStreamProviderTest {
     @Test
     void liveFillAtOrBelowTheSnapshotVersionIsNotEmitted() {
         OmsQueryClient queryClient = mock(OmsQueryClient.class);
-        when(queryClient.fetchExecutionSnapshot(any(), anyInt()))
+        when(queryClient.fetchExecutionSnapshot(any(), anyInt(), any()))
                 .thenReturn(executionSnapshot(1, stored("A", "E1", 3L)));
         provider = startProvider(queryClient);
 
-        StepVerifier.create(provider.getExecutionEventStream(StreamFilter.withSnapshot())
+        StepVerifier.create(provider.getExecutionEventStream(StreamFilter.withSnapshot(), ALL_ACCOUNTS)
                         .map(KafkaEventStreamProviderTest::describe))
                 .expectNext("SNAPSHOT A/E1 AAPL", "SNAPSHOT_END 1")
                 .then(() -> {
@@ -256,7 +330,7 @@ class KafkaEventStreamProviderTest {
                         org.example.streaming.model.FilterCondition.eq("status", "APPLIED")))
                 .build();
 
-        StepVerifier.create(provider.getExecutionEventStream(aaplApplied).map(KafkaEventStreamProviderTest::describe))
+        StepVerifier.create(provider.getExecutionEventStream(aaplApplied, ALL_ACCOUNTS).map(KafkaEventStreamProviderTest::describe))
                 .then(() -> {
                     emitFill("A", "E1", 1L, "MSFT");
                     emitFill("A", "E2", 2L, "AAPL");
@@ -267,7 +341,7 @@ class KafkaEventStreamProviderTest {
                 .verify(Duration.ofSeconds(5));
         StepVerifier.create(provider.getExecutionEventStream(StreamFilter.builder().includeSnapshot(false)
                                 .filters(java.util.List.of(org.example.streaming.model.FilterCondition.eq("status", "BUSTED")))
-                                .build())
+                                .build(), ALL_ACCOUNTS)
                         .map(KafkaEventStreamProviderTest::describe))
                 .then(() -> emitFill("B", "E1", 1L, "AAPL"))
                 .expectNoEvent(Duration.ofMillis(300))
@@ -280,17 +354,17 @@ class KafkaEventStreamProviderTest {
     void snapshotFailsWhenOmsCoreFails() {
         OmsQueryClient queryClient = mock(OmsQueryClient.class);
         IllegalStateException down = new IllegalStateException("oms-core down");
-        when(queryClient.fetchOrderSnapshot(any(), anyInt()))
+        when(queryClient.fetchOrderSnapshot(any(), anyInt(), any()))
                 .thenReturn(new OmsQueryClient.OrderSnapshot(Flux.error(down), Mono.error(down)));
-        when(queryClient.fetchExecutionSnapshot(any(), anyInt()))
+        when(queryClient.fetchExecutionSnapshot(any(), anyInt(), any()))
                 .thenReturn(new OmsQueryClient.ExecutionSnapshot(Flux.error(down), Mono.error(down)));
         provider = startProvider(queryClient);
         emit("A", 1);
 
-        StepVerifier.create(provider.getOrderEventStream(StreamFilter.withSnapshot()))
+        StepVerifier.create(provider.getOrderEventStream(StreamFilter.withSnapshot(), ALL_ACCOUNTS))
                 .expectErrorMessage("oms-core down")
                 .verify(Duration.ofSeconds(5));
-        StepVerifier.create(provider.getExecutionEventStream(StreamFilter.withSnapshot()))
+        StepVerifier.create(provider.getExecutionEventStream(StreamFilter.withSnapshot(), ALL_ACCOUNTS))
                 .expectErrorMessage("oms-core down")
                 .verify(Duration.ofSeconds(5));
     }
@@ -301,7 +375,7 @@ class KafkaEventStreamProviderTest {
         OmsQueryClient queryClient = mock(OmsQueryClient.class);
         provider = startProvider(queryClient);
 
-        StepVerifier.create(provider.getExecutionEventStream(StreamFilter.liveOnly())
+        StepVerifier.create(provider.getExecutionEventStream(StreamFilter.liveOnly(), ALL_ACCOUNTS)
                         .map(KafkaEventStreamProviderTest::describe))
                 .then(() -> emitFill("A", "E2", 2L))
                 .recordWith(ArrayList::new)
@@ -311,7 +385,7 @@ class KafkaEventStreamProviderTest {
                 .expectNext("F A/E2 AAPL")
                 .thenCancel()
                 .verify(Duration.ofSeconds(5));
-        StepVerifier.create(provider.getOrderEventStream(StreamFilter.liveOnly()).map(KafkaEventStreamProviderTest::describe))
+        StepVerifier.create(provider.getOrderEventStream(StreamFilter.liveOnly(), ALL_ACCOUNTS).map(KafkaEventStreamProviderTest::describe))
                 .then(() -> emit("O", 1))
                 .expectNext("UPDATE O 1")
                 .thenCancel()
@@ -337,7 +411,7 @@ class KafkaEventStreamProviderTest {
         provider = startProvider(mock(OmsQueryClient.class));
         ReflectionTestUtils.setField(provider, "maxPendingPerSubscriber", 5);
 
-        StepVerifier.create(provider.getOrderEventStream(StreamFilter.liveOnly()), 0)
+        StepVerifier.create(provider.getOrderEventStream(StreamFilter.liveOnly(), ALL_ACCOUNTS), 0)
                 .then(() -> {
                     for (int i = 1; i <= 10; i++) {
                         emit("O-" + i, 1);
@@ -357,7 +431,7 @@ class KafkaEventStreamProviderTest {
         provider = startProvider(mock(OmsQueryClient.class));
         ReflectionTestUtils.setField(provider, "maxPendingPerSubscriber", 5);
 
-        StepVerifier.create(provider.getOrderEventStream(StreamFilter.liveOnly()))
+        StepVerifier.create(provider.getOrderEventStream(StreamFilter.liveOnly(), ALL_ACCOUNTS))
                 .then(() -> {
                     for (int i = 1; i <= 20; i++) {
                         emit("O-" + i, 1);
@@ -376,13 +450,13 @@ class KafkaEventStreamProviderTest {
     @Test
     void consumedEventsForOrdersMissingFromTheSnapshotAreNotSent() {
         OmsQueryClient queryClient = mock(OmsQueryClient.class);
-        when(queryClient.fetchOrderSnapshot(any(), anyInt()))
+        when(queryClient.fetchOrderSnapshot(any(), anyInt(), any()))
                 .thenReturn(orderSnapshot(1, snapshotOrder("A", 1L)));
         provider = startProvider(queryClient);
         emit("X", 1);
         emit("X", 2);
 
-        StepVerifier.create(provider.getOrderEventStream(StreamFilter.withSnapshot())
+        StepVerifier.create(provider.getOrderEventStream(StreamFilter.withSnapshot(), ALL_ACCOUNTS)
                         .map(KafkaEventStreamProviderTest::describe))
                 .expectNext("SNAPSHOT A 1", "SNAPSHOT_END 1")
                 .expectNoEvent(Duration.ofMillis(300))
@@ -396,12 +470,12 @@ class KafkaEventStreamProviderTest {
     @Test
     void consumedFillsMissingFromTheSnapshotAreNotSent() {
         OmsQueryClient queryClient = mock(OmsQueryClient.class);
-        when(queryClient.fetchExecutionSnapshot(any(), anyInt()))
+        when(queryClient.fetchExecutionSnapshot(any(), anyInt(), any()))
                 .thenReturn(executionSnapshot(1, stored("A", "E1", 1L)));
         provider = startProvider(queryClient);
         emitFill("X", "E9", 1L);
 
-        StepVerifier.create(provider.getExecutionEventStream(StreamFilter.withSnapshot())
+        StepVerifier.create(provider.getExecutionEventStream(StreamFilter.withSnapshot(), ALL_ACCOUNTS)
                         .map(KafkaEventStreamProviderTest::describe))
                 .expectNext("SNAPSHOT A/E1 AAPL", "SNAPSHOT_END 1")
                 .expectNoEvent(Duration.ofMillis(300))
@@ -418,14 +492,14 @@ class KafkaEventStreamProviderTest {
         emit("X", 1);
         emitFill("X", "E1", 1L);
 
-        StepVerifier.create(provider.getOrderEventStream(StreamFilter.liveOnly()).map(KafkaEventStreamProviderTest::describe))
+        StepVerifier.create(provider.getOrderEventStream(StreamFilter.liveOnly(), ALL_ACCOUNTS).map(KafkaEventStreamProviderTest::describe))
                 .expectSubscription()
                 .expectNoEvent(Duration.ofMillis(300))
                 .then(() -> emit("Y", 1))
                 .expectNext("UPDATE Y 1")
                 .thenCancel()
                 .verify(Duration.ofSeconds(5));
-        StepVerifier.create(provider.getExecutionEventStream(StreamFilter.liveOnly()).map(KafkaEventStreamProviderTest::describe))
+        StepVerifier.create(provider.getExecutionEventStream(StreamFilter.liveOnly(), ALL_ACCOUNTS).map(KafkaEventStreamProviderTest::describe))
                 .expectSubscription()
                 .expectNoEvent(Duration.ofMillis(300))
                 .then(() -> emitFill("Y", "E1", 1L))
@@ -443,7 +517,7 @@ class KafkaEventStreamProviderTest {
     void orderEventsDuringTheSnapshotReadFollowSnapshotEnd() {
         Sinks.Empty<Void> snapshotRead = Sinks.empty();
         OmsQueryClient queryClient = mock(OmsQueryClient.class);
-        when(queryClient.fetchOrderSnapshot(any(), anyInt()))
+        when(queryClient.fetchOrderSnapshot(any(), anyInt(), any()))
                 .thenReturn(heldOrderSnapshot(snapshotRead, snapshotOrder("A", 1L)));
         provider = startProvider(queryClient);
         java.util.List<String> during = new ArrayList<>();
@@ -451,7 +525,7 @@ class KafkaEventStreamProviderTest {
             during.add("UPDATE O-" + i + " 1");
         }
 
-        StepVerifier.create(provider.getOrderEventStream(StreamFilter.withSnapshot())
+        StepVerifier.create(provider.getOrderEventStream(StreamFilter.withSnapshot(), ALL_ACCOUNTS)
                         .map(KafkaEventStreamProviderTest::describe))
                 .expectSubscription()
                 .then(() -> {
@@ -472,7 +546,7 @@ class KafkaEventStreamProviderTest {
     void fillsDuringTheSnapshotReadFollowSnapshotEnd() {
         Sinks.Empty<Void> snapshotRead = Sinks.empty();
         OmsQueryClient queryClient = mock(OmsQueryClient.class);
-        when(queryClient.fetchExecutionSnapshot(any(), anyInt()))
+        when(queryClient.fetchExecutionSnapshot(any(), anyInt(), any()))
                 .thenReturn(heldExecutionSnapshot(snapshotRead, stored("A", "E1", 1L)));
         provider = startProvider(queryClient);
         java.util.List<String> during = new ArrayList<>();
@@ -480,7 +554,7 @@ class KafkaEventStreamProviderTest {
             during.add("F O-" + i + "/E1 AAPL");
         }
 
-        StepVerifier.create(provider.getExecutionEventStream(StreamFilter.withSnapshot())
+        StepVerifier.create(provider.getExecutionEventStream(StreamFilter.withSnapshot(), ALL_ACCOUNTS)
                         .map(KafkaEventStreamProviderTest::describe))
                 .expectSubscription()
                 .then(() -> {
@@ -505,13 +579,13 @@ class KafkaEventStreamProviderTest {
         Sinks.Empty<Void> ordersRead = Sinks.empty();
         Sinks.Empty<Void> fillsRead = Sinks.empty();
         OmsQueryClient queryClient = mock(OmsQueryClient.class);
-        when(queryClient.fetchOrderSnapshot(any(), anyInt()))
+        when(queryClient.fetchOrderSnapshot(any(), anyInt(), any()))
                 .thenReturn(heldOrderSnapshot(ordersRead, snapshotOrder("A", 3L)));
-        when(queryClient.fetchExecutionSnapshot(any(), anyInt()))
+        when(queryClient.fetchExecutionSnapshot(any(), anyInt(), any()))
                 .thenReturn(heldExecutionSnapshot(fillsRead, stored("A", "E1", 3L)));
         provider = startProvider(queryClient);
 
-        StepVerifier.create(provider.getOrderEventStream(StreamFilter.withSnapshot())
+        StepVerifier.create(provider.getOrderEventStream(StreamFilter.withSnapshot(), ALL_ACCOUNTS)
                         .map(KafkaEventStreamProviderTest::describe))
                 .expectSubscription()
                 .then(() -> {
@@ -524,7 +598,7 @@ class KafkaEventStreamProviderTest {
                 .expectNoEvent(Duration.ofMillis(300))
                 .thenCancel()
                 .verify(Duration.ofSeconds(5));
-        StepVerifier.create(provider.getExecutionEventStream(StreamFilter.withSnapshot())
+        StepVerifier.create(provider.getExecutionEventStream(StreamFilter.withSnapshot(), ALL_ACCOUNTS)
                         .map(KafkaEventStreamProviderTest::describe))
                 .expectSubscription()
                 .then(() -> {
@@ -546,12 +620,12 @@ class KafkaEventStreamProviderTest {
     void overflowDuringTheSnapshotReadEndsTheStream() {
         Sinks.Empty<Void> snapshotRead = Sinks.empty();
         OmsQueryClient queryClient = mock(OmsQueryClient.class);
-        when(queryClient.fetchOrderSnapshot(any(), anyInt()))
+        when(queryClient.fetchOrderSnapshot(any(), anyInt(), any()))
                 .thenReturn(heldOrderSnapshot(snapshotRead, snapshotOrder("A", 1L)));
         provider = startProvider(queryClient);
         ReflectionTestUtils.setField(provider, "maxPendingPerSubscriber", 5);
 
-        StepVerifier.create(provider.getOrderEventStream(StreamFilter.withSnapshot()), 0)
+        StepVerifier.create(provider.getOrderEventStream(StreamFilter.withSnapshot(), ALL_ACCOUNTS), 0)
                 .expectSubscription()
                 .then(() -> {
                     for (int i = 1; i <= 50; i++) {
@@ -617,6 +691,34 @@ class KafkaEventStreamProviderTest {
         fill.setLastQty(BigDecimal.TEN);
         fill.setExecType("F");
         fill.setOrderVersion(orderVersion);
+        fillRecords.tryEmitNext(new ReceiverRecord<>(
+                new ConsumerRecord<>("oms_executions", 0, orderVersion, orderId, decoder.encode(fill)),
+                mock(ReceiverOffset.class)));
+    }
+
+    /** A live order message of this account (SPEC-0105). */
+    private void emitFor(String orderId, long eventId, String account) {
+        OrderMessage message = new OrderMessage();
+        message.setOrderId(orderId);
+        message.setRootOrderId(orderId);
+        message.setEventId(eventId);
+        message.setAccount(account);
+        orderRecords.tryEmitNext(new ReceiverRecord<>(
+                new ConsumerRecord<>("oms_orders", 0, eventId, orderId, decoder.encode(message)),
+                mock(ReceiverOffset.class)));
+    }
+
+    /** A live fill of an order of this account (SPEC-0105). */
+    private void emitFillFor(String orderId, String execId, long orderVersion, String account) {
+        Execution fill = new Execution();
+        fill.setOrderId(orderId);
+        fill.setRootOrderId(orderId);
+        fill.setExecId(execId);
+        fill.setSymbol("AAPL");
+        fill.setLastQty(BigDecimal.TEN);
+        fill.setExecType("F");
+        fill.setOrderVersion(orderVersion);
+        fill.setAccount(account);
         fillRecords.tryEmitNext(new ReceiverRecord<>(
                 new ConsumerRecord<>("oms_executions", 0, orderVersion, orderId, decoder.encode(fill)),
                 mock(ReceiverOffset.class)));

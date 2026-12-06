@@ -142,6 +142,10 @@ oms:
   security:
     # Claim holding the caller's roles (SPEC-0098); dotted path into the JWT. Keycloak realm roles.
     roles-claim: ${OMS_SECURITY_ROLES_CLAIM:realm_access.roles}
+    entitlements:
+      # Claim listing the accounts a reader may see on the query API (SPEC-0105); "*" = every
+      # account, no claim = none.
+      accounts-claim: ${OMS_SECURITY_ACCOUNTS_CLAIM:oms_accounts}
   # Expiry and end of day (SPEC-0029, SPEC-0089). Every order carries an expireTime computed from its
   # time in force, and expires when it passes; at end of day the orders due by then expire and every
   # finished order is closed, per venue on its trading days (SPEC-0104). The venues' calendars are in

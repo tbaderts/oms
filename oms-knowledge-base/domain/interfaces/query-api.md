@@ -5,7 +5,7 @@ title: "Query API"
 description: "The contract-first query API: order search, one order and its tree, event and command logs, executions, and admin views; served by oms-core and the read-only query service."
 tags: [api, query, search]
 status: draft
-updated: "2026-12-06T14:00:00Z"
+updated: "2026-12-06T15:00:00Z"
 covers: ["openapi:/search", "openapi:/orders/{orderId}", "openapi:/orders/{orderId}/tree", "openapi:/admin/outbox/summary", "openapi:/admin/outbox/messages", "openapi:/admin/outbox/messages/{id}", "openapi:/admin/dead-letters", "openapi:/admin/dead-letters/{topic}/records", "openapi:/orders/{orderId}/commands", "openapi:/orders/{orderId}/events", "openapi:/executions", "openapi:/executions/search", "http:/api/query"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -22,6 +22,7 @@ sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/OrderQueryService.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/OrderSpecifications.java"
   - resource: "repo:oms-core/src/test/java/org/example/oms/integration/OrderSpecificationsIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/QueryEntitlementIntegrationTest.java"
 ---
 # Query API
 
@@ -58,15 +59,33 @@ Every `/api/query/**` call, the admin views included, needs a valid bearer token
 and the read-only query service (SPEC-0097); without one the answer is `401`
 (`urn:oms:error:unauthorized`). The rules are those of the
 [Command API](command-api.md#authentication). oms-streaming-service reads the snapshot searches with
-a client-credentials token of its own (client `oms-streaming-service`, no OMS role).
+the subscriber's own token, which it forwards (SPEC-0105); it has no token of its own.
 
 **Roles (SPEC-0098, query API 3.2.0).** Every authenticated caller may read the order, execution,
-event and command queries, whatever its roles (account entitlements come with SPEC-0105). The
+event and command queries, whatever its roles, limited to its accounts (below). The
 **Admin operations** (`/api/query/admin/**`, tag `Admin`) need the role `oms-ops`: any other
 authenticated caller gets `403` with an RFC 7807 problem of type `urn:oms:error:forbidden`, and one
 WARN line `Request refused for missing role: principal=… method=… path=… roles=…`. The rule is a
 path rule in `SecurityConfig.ADMIN_PATHS`; an Admin operation added later (SPEC-0099's redrive)
 is added there. In dev, the user `ops-1` and the client `oms-ops-dev` hold `oms-ops`.
+
+## Account entitlements
+
+Since query API 3.3.0 (SPEC-0105) every order and execution read returns only rows of orders whose
+`account` is in the reader's `oms_accounts` token claim; `*` means every account. Rules (how they are
+answered: [Query Engine](../../framework/query-engine.md#entitlements)):
+
+- No claim, or an empty one: the reader sees nothing. Orders without an account are visible only to
+  all-accounts readers.
+- `/search`, `/executions/search` and `/executions`: only entitled rows, and `totalElements` counts
+  only those. An `account` filter is intersected with the entitlement (an empty page, not an error).
+- `/orders/{orderId}` and `/tree`: another account's order is 404, the same problem
+  (`urn:oms:error:not-found`) as an unknown order; a tree omits nodes of other accounts.
+- `/orders/{orderId}/events` and `/commands`: a reader not entitled to every account gets that 404
+  for an unknown or unentitled order; an all-accounts reader gets `[]` for an unknown order, as
+  before.
+- In dev, `trader-1` holds every seeded account; `ops-1` and the client-credentials clients hold
+  `*` ([Local Docker Stack](../../infrastructure/local-docker-stack.md)).
 
 ## One order and its tree
 

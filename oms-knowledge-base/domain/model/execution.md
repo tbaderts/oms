@@ -5,7 +5,7 @@ title: "Execution"
 description: "A fill reported by a venue against an order, persisted in the executions table, identified by (orderId, execId) and carrying the order's average price as of that fill."
 tags: [execution, fill, entity]
 status: draft
-updated: "2026-12-02T12:00:00Z"
+updated: "2026-12-06T12:00:00Z"
 entity: "Execution"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -42,6 +42,7 @@ price (`lastPx`). Applying it changes the order's quantities and possibly its st
 | `orderVersion` (`order_version`) | The order event version that applied the fill. Backfilled for older fills from the order-execution projection, else from the fill event |
 | `bustedAtVersion` (`busted_at_version`) | The event version from which the fill no longer counts: its bust, whack or correction. The first one is kept |
 | `rootOrderId` (`root_order_id`) | The order tree's root, the Kafka key, so a message about the fill needs no join. Indexed |
+| `account` (on the published record only) | Not stored on the fill: `oms_executions` records carry the order's `account` as of the fill, so a consumer can filter fills by account without reading orders (SPEC-0105). Absent on records written before |
 | `execRefId` (`exec_ref_id`) | FIX ExecRefID (19): on a correcting execution, the `execId` it replaces (SPEC-0030). Also on the published records of a bust or whack (ExecType H), naming the execution taken off |
 | `dayOrderQty`, `dayCumQty`, `dayAvgPx` | Not populated |
 | `execType`, `lastCapacity`, `lastMkt` | FIX ExecType, capacity and venue of the fill |

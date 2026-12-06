@@ -162,6 +162,27 @@ class PointerOutboxIntegrationTest extends AbstractFillFlowIntegrationTest {
     }
 
     /**
+     * SPEC-0105 AC-9: a fill on an order of account A1, published through the pointer path, yields an
+     * oms_executions record whose account is A1, equal to the record the payload path builds.
+     */
+    @Test
+    void executionRecordsCarryTheOrdersAccount() throws Exception {
+        String orderId = createLiveOrder(null, "A1");
+        awaitUntil(() -> rowsOf(orderId).isEmpty(), "the order published");
+        try (Consumer<Object, Object> executions = subscribed(EXECUTIONS)) {
+            assertEquals(201, postFill(orderId + "-E1", orderId, "10", null));
+            Object published = awaitRecord(executions, r -> r instanceof org.example.common.model.msg.Execution e
+                    && orderId.equals(e.getOrderId()));
+            assertEquals("A1", ((org.example.common.model.msg.Execution) published).getAccount());
+
+            Order order = orderRepository.findByOrderId(orderId).orElseThrow();
+            Execution execution = executionRepository.findByOrderIdAndExecId(orderId, orderId + "-E1").orElseThrow();
+            assertEquals(wire(executionMessageMapper.toExecutionMessage(execution, order, order.getTxNr())), published,
+                    "the pointer record equals the payload-path record");
+        }
+    }
+
+    /**
      * AC-3: ORDER and EXECUTION rows in the form staged before SPEC-0047 (payloads, no order id)
      * publish exactly the records their payloads map to.
      */

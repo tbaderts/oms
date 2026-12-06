@@ -51,6 +51,7 @@ public class ExecutionMessageMapper {
                 .status(statusOf(fill.getExecType(), fill.getExecId(), fill.getExecRefId()))
                 .transactTime(fill.getTransactTime())
                 .orderVersion(fill.getOrderVersion())
+                .account(fill.getAccount())
                 .sequenceNumber(fill.getOrderVersion())
                 .eventTime(Instant.now())
                 .build();

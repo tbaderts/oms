@@ -151,6 +151,12 @@
       "type": ["null", "string"],
       "doc": "FIX ExecRefID (19): on a bust (ExecType H) or a correction (G), the execId it refers to (SPEC-0030).",
       "default": null
+    },
+    {
+      "name": "account",
+      "type": ["null", "string"],
+      "doc": "Account of the order this execution filled (FIX Account, 1), as of the fill; lets consumers filter fills by account without reading orders (SPEC-0105). Null on records written before SPEC-0105.",
+      "default": null
     }
   ]
 }

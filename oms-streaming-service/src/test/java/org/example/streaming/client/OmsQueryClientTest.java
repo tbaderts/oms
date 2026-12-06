@@ -32,6 +32,7 @@ import reactor.core.publisher.Mono;
 class OmsQueryClientTest {
 
     private static final int MATCHING = 8300;
+    private static final String TOKEN = "subscriber-token";
 
     /** The (page, size, sort) of each Query API call, in order. */
     private final List<String> calls = new ArrayList<>();
@@ -42,7 +43,7 @@ class OmsQueryClientTest {
     void fetchOrderSnapshot_stopsAtLimitAndReportsMatching() {
         OmsQueryClient client = clientOver(MATCHING);
 
-        OmsQueryClient.OrderSnapshot snapshot = client.fetchOrderSnapshot(StreamFilter.withSnapshot(), 2000);
+        OmsQueryClient.OrderSnapshot snapshot = client.fetchOrderSnapshot(StreamFilter.withSnapshot(), 2000, TOKEN);
         List<OrderDto> rows = snapshot.rows().collectList().block();
         Long matching = snapshot.matching().block();
 
@@ -61,7 +62,7 @@ class OmsQueryClientTest {
     void fetchOrderSnapshot_withFewerMatchesThanTheLimitSendsThemAll() {
         OmsQueryClient client = clientOver(120);
 
-        OmsQueryClient.OrderSnapshot snapshot = client.fetchOrderSnapshot(null, 2000);
+        OmsQueryClient.OrderSnapshot snapshot = client.fetchOrderSnapshot(null, 2000, TOKEN);
 
         assertEquals(120, snapshot.rows().collectList().block().size());
         assertEquals(120L, snapshot.matching().block());
@@ -72,7 +73,7 @@ class OmsQueryClientTest {
     void fetchOrderSnapshot_withLimitZeroSendsNoRowsButCounts() {
         OmsQueryClient client = clientOver(MATCHING);
 
-        OmsQueryClient.OrderSnapshot snapshot = client.fetchOrderSnapshot(null, 0);
+        OmsQueryClient.OrderSnapshot snapshot = client.fetchOrderSnapshot(null, 0, TOKEN);
 
         assertEquals(0, snapshot.rows().collectList().block().size());
         assertEquals(8300L, snapshot.matching().block());
@@ -95,7 +96,7 @@ class OmsQueryClientTest {
         OmsQueryClient client = clientAnswering("{\"content\":[" + FILL_JSON + "],"
                 + "\"page\":{\"size\":500,\"number\":0,\"totalElements\":1,\"totalPages\":1}}");
 
-        OmsQueryClient.ExecutionSnapshot snapshot = client.fetchExecutionSnapshot(null, 2000);
+        OmsQueryClient.ExecutionSnapshot snapshot = client.fetchExecutionSnapshot(null, 2000, TOKEN);
         List<org.example.streaming.model.ExecutionDto> fills = snapshot.rows().collectList().block();
 
         assertEquals(1, fills.size());
@@ -127,7 +128,7 @@ class OmsQueryClientTest {
         OmsQueryClient client = clientOver(1200);
 
         OmsQueryClient.ExecutionSnapshot snapshot =
-                client.fetchExecutionSnapshot(StreamFilter.eq("symbol", "AAPL"), 600);
+                client.fetchExecutionSnapshot(StreamFilter.eq("symbol", "AAPL"), 600, TOKEN);
 
         assertEquals(600, snapshot.rows().collectList().block().size());
         assertEquals(1200L, snapshot.matching().block());
@@ -148,7 +149,7 @@ class OmsQueryClientTest {
         });
         ObjectProvider<WebClient.Builder> provider = mock(ObjectProvider.class);
         when(provider.getIfAvailable(any())).thenReturn(builder);
-        OmsQueryClient client = new OmsQueryClient(provider, "http://oms-core", 16, new FixedTokens());
+        OmsQueryClient client = new OmsQueryClient(provider, "http://oms-core", 16);
         ReflectionTestUtils.setField(client, "readTimeoutMs", 5000);
         return client;
     }
@@ -170,77 +171,45 @@ class OmsQueryClientTest {
         });
         ObjectProvider<WebClient.Builder> provider = mock(ObjectProvider.class);
         when(provider.getIfAvailable(any())).thenReturn(builder);
-        OmsQueryClient client = new OmsQueryClient(provider, "http://oms-core", 16, new FixedTokens());
+        OmsQueryClient client = new OmsQueryClient(provider, "http://oms-core", 16);
         ReflectionTestUtils.setField(client, "readTimeoutMs", 5000);
         return client;
     }
 
 
-    /** Tokens without an identity provider: "token-1", "token-2", … each time one is dropped. */
-    static final class FixedTokens extends ClientCredentialsTokenProvider {
-        final java.util.concurrent.atomic.AtomicInteger issued = new java.util.concurrent.atomic.AtomicInteger(1);
-
-        FixedTokens() {
-            super(WebClient.builder().build(), "http://unused/token", "test", "test");
-        }
-
-        @Override
-        public Mono<String> token() {
-            return Mono.fromSupplier(() -> "token-" + issued.get());
-        }
-
-        @Override
-        public void invalidate() {
-            issued.incrementAndGet();
-        }
-    }
-
-    /** SPEC-0097 AC-6: both snapshot searches carry the client-credentials token. */
+    /**
+     * SPEC-0105 AC-7: every page request of both snapshots carries the subscriber's own token, so
+     * oms-core applies the subscriber's entitlement; the service adds no token of its own.
+     */
     @Test
-    void snapshotCallsCarryTheBearerToken() {
+    void snapshotRequestsCarryTheSubscribersToken() {
         List<String> seen = new ArrayList<>();
         WebClient.Builder builder = WebClient.builder().exchangeFunction(request -> {
             seen.add(request.url().getPath() + " " + request.headers().getFirst(HttpHeaders.AUTHORIZATION));
+            var params = UriComponentsBuilder.fromUri(request.url()).build().getQueryParams();
+            int page = Integer.parseInt(params.getFirst("page"));
+            int size = Integer.parseInt(params.getFirst("size"));
             return Mono.just(ClientResponse.create(HttpStatus.OK)
                     .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                    .body(pageJson(3, 0, 500))
+                    .body(pageJson(1200, page, size))
                     .build());
         });
-        OmsQueryClient client = clientWith(builder, new FixedTokens());
+        OmsQueryClient client = clientWith(builder);
 
-        client.fetchOrderSnapshot(null, 10).rows().collectList().block();
-        client.fetchExecutionSnapshot(null, 10).rows().collectList().block();
+        client.fetchOrderSnapshot(null, 1200, "subscriber-token").rows().collectList().block();
+        client.fetchExecutionSnapshot(null, 1200, "subscriber-token").rows().collectList().block();
 
-        assertTrue(seen.contains("/api/query/search Bearer token-1"), seen.toString());
-        assertTrue(seen.contains("/api/query/executions/search Bearer token-1"), seen.toString());
-        assertTrue(seen.stream().allMatch(call -> call.endsWith(" Bearer token-1")), seen.toString());
-    }
-
-    /** SPEC-0097: a 401 from oms-core drops the token and retries once with a fresh one. */
-    @Test
-    void a401RefreshesTheTokenAndRetriesOnce() {
-        List<String> seen = new ArrayList<>();
-        WebClient.Builder builder = WebClient.builder().exchangeFunction(request -> {
-            String authorization = request.headers().getFirst(HttpHeaders.AUTHORIZATION);
-            seen.add(authorization);
-            HttpStatus status = "Bearer token-1".equals(authorization) ? HttpStatus.UNAUTHORIZED : HttpStatus.OK;
-            return Mono.just(ClientResponse.create(status)
-                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                    .body(status == HttpStatus.OK ? pageJson(3, 0, 500) : "{}")
-                    .build());
-        });
-        FixedTokens tokens = new FixedTokens();
-        OmsQueryClient client = clientWith(builder, tokens);
-
-        assertEquals(3, client.fetchOrderSnapshot(null, 10).rows().collectList().block().size());
-        assertEquals(List.of("Bearer token-1", "Bearer token-2"), seen.subList(0, 2));
+        assertEquals(6, seen.size(), "three pages of each snapshot: " + seen);
+        assertEquals(3, seen.stream().filter(call -> call.startsWith("/api/query/search ")).count(), seen.toString());
+        assertEquals(3, seen.stream().filter(call -> call.startsWith("/api/query/executions/search ")).count(), seen.toString());
+        assertTrue(seen.stream().allMatch(call -> call.endsWith(" Bearer subscriber-token")), seen.toString());
     }
 
     @SuppressWarnings("unchecked")
-    private static OmsQueryClient clientWith(WebClient.Builder builder, ClientCredentialsTokenProvider tokens) {
+    private static OmsQueryClient clientWith(WebClient.Builder builder) {
         ObjectProvider<WebClient.Builder> provider = mock(ObjectProvider.class);
         when(provider.getIfAvailable(any())).thenReturn(builder);
-        OmsQueryClient client = new OmsQueryClient(provider, "http://oms-core", 16, tokens);
+        OmsQueryClient client = new OmsQueryClient(provider, "http://oms-core", 16);
         ReflectionTestUtils.setField(client, "readTimeoutMs", 5000);
         return client;
     }

@@ -55,6 +55,17 @@ class ExecutionCompatibilityTest {
         }
     }
 
+    /** SPEC-0105: account lets consumers filter fills by account; optional so old writers stay readable. */
+    @Test
+    void accountIsOptional() {
+        Schema.Field f = Execution.getClassSchema().getField("account");
+        assertNotNull(f, "account is on Execution");
+        assertEquals(Schema.Type.UNION, f.schema().getType(), "account is nullable");
+        assertEquals(Schema.Type.NULL, f.schema().getTypes().getFirst().getType(), "account defaults to null");
+        assertEquals(Schema.Type.STRING, f.schema().getTypes().get(1).getType(), "account is a string");
+        assertTrue(f.hasDefaultValue(), "account has a default");
+    }
+
     private static void assertCompatible(Schema reader, Schema writer, String direction) {
         SchemaCompatibility.SchemaPairCompatibility result =
                 SchemaCompatibility.checkReaderWriterCompatibility(reader, writer);

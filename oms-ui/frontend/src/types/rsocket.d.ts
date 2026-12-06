@@ -10,9 +10,14 @@ declare module 'rsocket-core' {
   export const BufferEncoders: any;
   export const MESSAGE_RSOCKET_COMPOSITE_METADATA: { string: string };
   export const MESSAGE_RSOCKET_ROUTING: any;
+  export const MESSAGE_RSOCKET_AUTHENTICATION: any;
   
   export function encodeCompositeMetadata(metadata: any[]): Buffer;
   export function encodeRoute(route: string): Buffer;
+  export function encodeBearerAuthMetadata(token: string): Buffer;
+  export function decodeCompositeMetadata(metadata: Buffer): Iterable<{ mimeType: string; content: Buffer }>;
+  export function decodeRoutes(metadata: Buffer): Iterable<string>;
+  export function decodeAuthMetadata(metadata: Buffer): { type: { identifier: number; string: string }; payload: Buffer };
 }
 
 declare module 'rsocket-websocket-client' {

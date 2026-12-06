@@ -11,6 +11,17 @@ spring:
       transport: websocket
       mapping-path: /trade-blotter/stream
 
+  # SPEC-0105: orders.stream and executions.stream need the subscriber's bearer token, validated as
+  # oms-core validates it (same issuer, keys and audience), because the snapshot read forwards it to
+  # oms-core's query API. Same variables as oms-core (SPEC-0097).
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${OMS_AUTH_ISSUER_URI:http://localhost:8180/realms/oms}
+          jwk-set-uri: ${OMS_AUTH_JWK_SET_URI:http://localhost:8180/realms/oms/protocol/openid-connect/certs}
+          audiences: ${OMS_AUTH_AUDIENCE:oms-core}
+
   # Kafka consumer configuration with Avro + Schema Registry
   kafka:
     bootstrap-servers: ${KAFKA_BROKERS:localhost:9092}
@@ -38,12 +49,13 @@ streaming:
     base-url: ${OMS_CORE_URL:http://localhost:8090}
     connect-timeout-ms: 5000
     read-timeout-ms: 30000
-    # oms-core's query API needs a bearer token (SPEC-0097): a client-credentials token from the
-    # identity provider. The secret default is the compose stack's dev value; override it outside dev.
-    auth:
-      token-uri: ${OMS_AUTH_TOKEN_URI:http://localhost:8180/realms/oms/protocol/openid-connect/token}
-      client-id: ${OMS_AUTH_CLIENT_ID:oms-streaming-service}
-      client-secret: ${OMS_AUTH_CLIENT_SECRET:dev-streaming-secret}
+    # Snapshot reads carry the subscriber's own bearer token, so oms-core applies the subscriber's
+    # entitlement (SPEC-0105); the service has no token of its own.
+
+  # The claim listing the accounts a subscriber may see (SPEC-0105): "*" = every account, none = nothing.
+  security:
+    entitlements:
+      accounts-claim: ${OMS_SECURITY_ACCOUNTS_CLAIM:oms_accounts}
   
   # Per-subscriber bound (SPEC-0057): live events held for a client that has not requested them,
   # including those arriving while its snapshot is read (SPEC-0092). Past it the client's stream ends

@@ -42,40 +42,16 @@
             "id.token.claim": "false",
             "introspection.token.claim": "true"
           }
-        }
-      ]
-    },
-    {
-      "clientId": "oms-streaming-service",
-      "name": "oms-streaming-service (client credentials)",
-      "enabled": true,
-      "publicClient": false,
-      "protocol": "openid-connect",
-      "clientAuthenticatorType": "client-secret",
-      "secret": "${OMS_STREAMING_CLIENT_SECRET:dev-streaming-secret}",
-      "standardFlowEnabled": false,
-      "implicitFlowEnabled": false,
-      "directAccessGrantsEnabled": false,
-      "serviceAccountsEnabled": true,
-      "protocolMappers": [
-        {
-          "name": "audience oms-core",
-          "protocol": "openid-connect",
-          "protocolMapper": "oidc-audience-mapper",
-          "config": {
-            "included.custom.audience": "oms-core",
-            "access.token.claim": "true",
-            "id.token.claim": "false",
-            "introspection.token.claim": "true"
-          }
         },
         {
-          "name": "principal is the client id",
+          "name": "oms_accounts",
           "protocol": "openid-connect",
-          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
           "config": {
-            "claim.name": "preferred_username",
-            "claim.value": "oms-streaming-service",
+            "user.attribute": "oms_accounts",
+            "claim.name": "oms_accounts",
+            "multivalued": "true",
+            "aggregate.attrs": "true",
             "jsonType.label": "String",
             "access.token.claim": "true",
             "id.token.claim": "false",
@@ -83,14 +59,7 @@
             "introspection.token.claim": "true"
           }
         }
-      ],
-      "defaultClientScopes": [
-        "basic",
-        "acr",
-        "roles",
-        "web-origins"
-      ],
-      "optionalClientScopes": []
+      ]
     },
     {
       "clientId": "oms-dev-tools",
@@ -124,6 +93,20 @@
             "claim.name": "preferred_username",
             "claim.value": "oms-dev-tools",
             "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "userinfo.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "oms_accounts",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "config": {
+            "claim.name": "oms_accounts",
+            "claim.value": "[\"*\"]",
+            "jsonType.label": "JSON",
             "access.token.claim": "true",
             "id.token.claim": "false",
             "userinfo.token.claim": "false",
@@ -176,6 +159,20 @@
             "userinfo.token.claim": "false",
             "introspection.token.claim": "true"
           }
+        },
+        {
+          "name": "oms_accounts",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "config": {
+            "claim.name": "oms_accounts",
+            "claim.value": "[\"*\"]",
+            "jsonType.label": "JSON",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "userinfo.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
         }
       ],
       "defaultClientScopes": [
@@ -223,6 +220,20 @@
             "userinfo.token.claim": "false",
             "introspection.token.claim": "true"
           }
+        },
+        {
+          "name": "oms_accounts",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "config": {
+            "claim.name": "oms_accounts",
+            "claim.value": "[\"*\"]",
+            "jsonType.label": "JSON",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "userinfo.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
         }
       ],
       "defaultClientScopes": [
@@ -253,6 +264,9 @@
         "default-roles-oms",
         "oms-client",
         "oms-trader"
+      ],
+      "groups": [
+        "/oms-dev-accounts"
       ]
     },
     {
@@ -272,6 +286,9 @@
       "realmRoles": [
         "default-roles-oms",
         "oms-ops"
+      ],
+      "groups": [
+        "/oms-all-accounts"
       ]
     },
     {
@@ -321,5 +338,78 @@
         "description": "SPEC-0098: operations (busts, whacks, corrections, expire, close), the Admin views and the actuator"
       }
     ]
-  }
+  },
+  "groups": [
+    {
+      "name": "oms-all-accounts",
+      "path": "/oms-all-accounts",
+      "attributes": {
+        "oms_accounts": [
+          "*"
+        ]
+      }
+    },
+    {
+      "name": "oms-dev-accounts",
+      "path": "/oms-dev-accounts",
+      "attributes": {
+        "oms_accounts": [
+          "ACC-SMOKE",
+          "ACC-PERF",
+          "load-account",
+          "replay-account",
+          "mc-account",
+          "golden-account",
+          "test-account",
+          "account-01",
+          "account-02",
+          "account-03",
+          "account-04",
+          "account-05",
+          "account-06",
+          "account-07",
+          "account-08",
+          "account-09",
+          "account-10",
+          "A1",
+          "ACC",
+          "ACC-1",
+          "ACC-2",
+          "ACCT-1",
+          "ACC-CL",
+          "ACC-CQ",
+          "ACC-DLT",
+          "ACC-DUP",
+          "ACC-EOD",
+          "ACC-ES",
+          "ACC-EVT",
+          "ACC-EXCH",
+          "ACC-EXP",
+          "ACC-GTD",
+          "ACC-HDR",
+          "ACC-HOLD",
+          "ACC-HOT",
+          "ACC-INSTR",
+          "ACC-KAFKA",
+          "ACC-LC",
+          "ACC-META",
+          "ACC-OE",
+          "ACC-OLD",
+          "ACC-OTLP",
+          "ACC-PREC",
+          "ACC-PRJ",
+          "ACC-Q",
+          "ACC-SEARCH",
+          "ACC-SPREAD",
+          "ACC-TRC",
+          "ACC-TREE",
+          "ACC-TWO",
+          "ACC-UPCAST",
+          "ACC-VER",
+          "ACC-W",
+          "ACC-WS"
+        ]
+      }
+    }
+  ]
 }

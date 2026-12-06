@@ -78,6 +78,10 @@ import reactor.core.Disposable;
 })
 class StreamErrorPolicyIntegrationTest {
 
+    /** Not about entitlements: a subscriber entitled to every account (SPEC-0105). */
+    private static final org.example.streaming.service.Subscriber ALL_ACCOUNTS = new org.example.streaming.service.Subscriber(
+            org.example.streaming.security.AccountEntitlement.ALL, "test-token");
+
     static final String ORDERS = "orders-policy";
     static final String EXECUTIONS = "executions-policy";
     static final String REGISTRY = "mock://streaming-policy-it";
@@ -120,8 +124,8 @@ class StreamErrorPolicyIntegrationTest {
                 ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, ByteArraySerializer.class));
         serializer = new KafkaAvroSerializer();
         serializer.configure(Map.of("schema.registry.url", REGISTRY, "auto.register.schemas", true), false);
-        orderSubscription = provider.getOrderEventStream(StreamFilter.liveOnly()).subscribe(orders::add);
-        fillSubscription = provider.getExecutionEventStream(StreamFilter.liveOnly()).subscribe(fills::add);
+        orderSubscription = provider.getOrderEventStream(StreamFilter.liveOnly(), ALL_ACCOUNTS).subscribe(orders::add);
+        fillSubscription = provider.getExecutionEventStream(StreamFilter.liveOnly(), ALL_ACCOUNTS).subscribe(fills::add);
 
         // Both receivers start at the latest offset (SPEC-0092): wait until each is reading before testing.
         String probe = "PROBE-" + UUID.randomUUID();

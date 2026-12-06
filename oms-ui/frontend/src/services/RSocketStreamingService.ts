@@ -4,9 +4,12 @@ import {
   BufferEncoders,
   MESSAGE_RSOCKET_COMPOSITE_METADATA,
   MESSAGE_RSOCKET_ROUTING,
+  MESSAGE_RSOCKET_AUTHENTICATION,
+  encodeBearerAuthMetadata,
   encodeCompositeMetadata,
   encodeRoute,
 } from 'rsocket-core';
+import { AuthService } from './AuthService';
 import RSocketWebSocketClient from 'rsocket-websocket-client';
 import {
   StreamFilter,
@@ -45,6 +48,11 @@ function boundedDemand(sub: { request: (n: number) => void }): () => void {
   };
 }
 
+/** The current access token, or null when signed out (SPEC-0105). */
+export type TokenProvider = () => Promise<string | null>;
+
+const signedInUsersToken: TokenProvider = () => AuthService.getInstance().getAccessToken();
+
 /**
  * RSocket streaming service for real-time order and execution updates
  * Implements the filtered streaming protocol as specified in FILTERED_STREAMING.md
@@ -63,13 +71,20 @@ export class RSocketStreamingService {
   /** Set by disconnect(): a connection the user closed is not re-established. */
   private closedByUser = false;
 
-  private constructor(config?: Partial<StreamingConfig>) {
+  /**
+   * Where each stream request gets its bearer token (SPEC-0105): the signed-in user's, fetched fresh
+   * for every subscription, so a retry after expiry sends a new one.
+   */
+  private readonly tokenProvider: TokenProvider;
+
+  private constructor(config?: Partial<StreamingConfig>, tokenProvider: TokenProvider = signedInUsersToken) {
     this.config = { ...DEFAULT_STREAMING_CONFIG, ...config };
+    this.tokenProvider = tokenProvider;
   }
 
-  public static getInstance(config?: Partial<StreamingConfig>): RSocketStreamingService {
+  public static getInstance(config?: Partial<StreamingConfig>, tokenProvider?: TokenProvider): RSocketStreamingService {
     if (!RSocketStreamingService.instance) {
-      RSocketStreamingService.instance = new RSocketStreamingService(config);
+      RSocketStreamingService.instance = new RSocketStreamingService(config, tokenProvider);
     }
     return RSocketStreamingService.instance;
   }
@@ -306,13 +321,88 @@ export class RSocketStreamingService {
   }
 
   /**
-   * Create metadata with routing information
+   * Create metadata with routing information and, for the streams, the bearer token
+   * (`message/x.rsocket.authentication.v0`), which orders.stream and executions.stream require
+   * (SPEC-0105). Without a token only the route is sent; the server then ends the stream with an error.
    */
-  private createMetadata(route: string): Buffer {
-    const routeBuffer = encodeRoute(route);
-    return encodeCompositeMetadata([
-      [MESSAGE_RSOCKET_ROUTING, routeBuffer],
-    ]);
+  private createMetadata(route: string, token: string | null = null): Buffer {
+    const entries: any[] = [[MESSAGE_RSOCKET_ROUTING, encodeRoute(route)]];
+    if (token) {
+      entries.push([MESSAGE_RSOCKET_AUTHENTICATION, encodeBearerAuthMetadata(token)]);
+    }
+    return encodeCompositeMetadata(entries);
+  }
+
+  /**
+   * Requests a stream on `route` with a fresh token (SPEC-0105), in bounded batches (SPEC-0057).
+   * The token is awaited first, so the request goes out asynchronously; an unsubscribe before then
+   * means it is never sent.
+   */
+  private openStream<T>(
+    route: string,
+    filter: StreamFilter,
+    callbacks: StreamingCallbacks<T>,
+    label: string
+  ): StreamSubscription {
+    let active = true;
+    let cancelled = false;
+    let subscription: any = null;
+    let demand: (() => void) | null = null;
+
+    const send = (token: string | null) => {
+      if (cancelled) {
+        return;
+      }
+      if (!this.socket) {
+        active = false;
+        callbacks.onError(new Error('Not connected to streaming server'));
+        return;
+      }
+      this.socket.requestStream({
+        data: Buffer.from(JSON.stringify(filter)),
+        metadata: this.createMetadata(route, token),
+      }).subscribe({
+        onComplete: () => {
+          active = false;
+          callbacks.onComplete();
+        },
+        onError: (error: Error) => {
+          console.error(`[RSocketStreamingService] ${label} stream error:`, error);
+          active = false;
+          callbacks.onError(error);
+        },
+        onNext: (payload: any) => {
+          try {
+            const event = JSON.parse(payload.data.toString()) as T;
+            callbacks.onNext(event);
+          } catch (e) {
+            console.error(`[RSocketStreamingService] Failed to parse ${label.toLowerCase()} event:`, e);
+          } finally {
+            demand?.();
+          }
+        },
+        onSubscribe: (sub: any) => {
+          subscription = sub;
+          demand = boundedDemand(sub);
+        },
+      });
+    };
+
+    this.tokenProvider().then(send, (error) => {
+      console.error('[RSocketStreamingService] No access token for the stream:', error);
+      send(null);
+    });
+
+    return {
+      unsubscribe: () => {
+        cancelled = true;
+        if (subscription) {
+          subscription.cancel();
+        }
+        active = false;
+      },
+      isActive: () => active,
+    };
   }
 
   /**
@@ -328,49 +418,7 @@ export class RSocketStreamingService {
     }
 
     console.info('[RSocketStreamingService] Subscribing to orders.stream');
-    
-    let active = true;
-    let subscription: any = null;
-    let demand: (() => void) | null = null;
-
-    this.socket.requestStream({
-      data: Buffer.from(JSON.stringify(filter)),
-      metadata: this.createMetadata('orders.stream'),
-    }).subscribe({
-      onComplete: () => {
-        active = false;
-        callbacks.onComplete();
-      },
-      onError: (error: Error) => {
-        console.error('[RSocketStreamingService] Orders stream error:', error);
-        active = false;
-        callbacks.onError(error);
-      },
-      onNext: (payload: any) => {
-        try {
-          const event = JSON.parse(payload.data.toString()) as OrderEvent;
-          callbacks.onNext(event);
-        } catch (e) {
-          console.error('[RSocketStreamingService] Failed to parse order event:', e);
-        } finally {
-          demand?.();
-        }
-      },
-      onSubscribe: (sub: any) => {
-        subscription = sub;
-        demand = boundedDemand(sub);
-      },
-    });
-
-    return {
-      unsubscribe: () => {
-        if (subscription) {
-          subscription.cancel();
-          active = false;
-        }
-      },
-      isActive: () => active,
-    };
+    return this.openStream('orders.stream', filter, callbacks, 'Orders');
   }
 
   /**
@@ -386,49 +434,7 @@ export class RSocketStreamingService {
     }
 
     console.info('[RSocketStreamingService] Subscribing to executions.stream');
-    
-    let active = true;
-    let subscription: any = null;
-    let demand: (() => void) | null = null;
-
-    this.socket.requestStream({
-      data: Buffer.from(JSON.stringify(filter)),
-      metadata: this.createMetadata('executions.stream'),
-    }).subscribe({
-      onComplete: () => {
-        active = false;
-        callbacks.onComplete();
-      },
-      onError: (error: Error) => {
-        console.error('[RSocketStreamingService] Executions stream error:', error);
-        active = false;
-        callbacks.onError(error);
-      },
-      onNext: (payload: any) => {
-        try {
-          const event = JSON.parse(payload.data.toString()) as ExecutionEvent;
-          callbacks.onNext(event);
-        } catch (e) {
-          console.error('[RSocketStreamingService] Failed to parse execution event:', e);
-        } finally {
-          demand?.();
-        }
-      },
-      onSubscribe: (sub: any) => {
-        subscription = sub;
-        demand = boundedDemand(sub);
-      },
-    });
-
-    return {
-      unsubscribe: () => {
-        if (subscription) {
-          subscription.cancel();
-          active = false;
-        }
-      },
-      isActive: () => active,
-    };
+    return this.openStream('executions.stream', filter, callbacks, 'Executions');
   }
 
   /**

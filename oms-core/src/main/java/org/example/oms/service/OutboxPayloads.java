@@ -71,9 +71,12 @@ public class OutboxPayloads {
     /** Resolves each row; a row whose record cannot be built gets the failure instead. */
     public Map<OutboxMessage, Resolution> resolve(List<OutboxMessage> rows) {
         Map<OutboxMessage, Resolution> resolved = new HashMap<>();
+        // A fill stages an ORDER and an EXECUTION pointer of the same (order, version): one snapshot
+        // read serves both (SPEC-0105).
+        Map<String, org.example.common.model.Order> snapshots = new HashMap<>();
         for (OutboxMessage row : rows) {
             try {
-                resolved.put(row, Resolution.of(recordOf(row)));
+                resolved.put(row, Resolution.of(recordOf(row, snapshots)));
             } catch (RuntimeException e) {
                 resolved.put(row, Resolution.failed(e));
             }
@@ -81,12 +84,15 @@ public class OutboxPayloads {
         return resolved;
     }
 
-    private Object recordOf(OutboxMessage row) {
+    private Object recordOf(OutboxMessage row, Map<String, org.example.common.model.Order> snapshots) {
         if (isPointer(row)) {
             return switch (row.getAggregateType()) {
-                case ORDER -> orderMessageMapper.toOrderMessage(snapshotOf(row), row.getAggregateVersion());
+                case ORDER -> orderMessageMapper.toOrderMessage(snapshotOf(row, snapshots), row.getAggregateVersion());
+                // The account is the order's as of the fill, from the snapshot of the event the fill
+                // appended (an order's account never changes) (SPEC-0105).
                 case EXECUTION -> executionMessageMapper.toExecutionMessageUnderRoot(
-                        executionOf(row), row.getAggregateId(), row.getAggregateVersion());
+                        executionOf(row), row.getAggregateId(), snapshotOf(row, snapshots).getAccount(),
+                        row.getAggregateVersion());
                 default -> throw new IllegalStateException("Outbox row " + row.getId() + " of type "
                         + row.getAggregateType() + " cannot be a pointer");
             };
@@ -104,6 +110,17 @@ public class OutboxPayloads {
             case EXECUTION -> row.getExecutionPayload() == null;
             default -> false;
         };
+    }
+
+    private org.example.common.model.Order snapshotOf(OutboxMessage row, Map<String, org.example.common.model.Order> snapshots) {
+        String key = row.getOrderId() + "@" + row.getAggregateVersion();
+        org.example.common.model.Order cached = snapshots.get(key);
+        if (cached != null) {
+            return cached;
+        }
+        org.example.common.model.Order snapshot = snapshotOf(row);
+        snapshots.put(key, snapshot);
+        return snapshot;
     }
 
     private org.example.common.model.Order snapshotOf(OutboxMessage row) {

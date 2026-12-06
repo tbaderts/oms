@@ -33,7 +33,7 @@ class ExecutionMessageMapperTest {
 
     @Test
     void executionRecordCarriesExecRefId() {
-        org.example.common.model.msg.Execution record = executionMapper.toExecutionMessageUnderRoot(execution("EX-1"), "ORD-1", 4L);
+        org.example.common.model.msg.Execution record = executionMapper.toExecutionMessageUnderRoot(execution("EX-1"), "ORD-1", "A1", 4L);
 
         assertEquals("EX-1", record.getExecRefId());
         assertEquals("G", record.getExecType());
@@ -49,8 +49,19 @@ class ExecutionMessageMapperTest {
         assertEquals("EX-1", record.getExecRefId());
     }
 
+    /** SPEC-0105 AC-9: the execution record carries its order's account, for filtering by entitlement. */
+    @Test
+    void accountComesFromTheOrder() {
+        Order order = Order.builder().orderId("ORD-1").account("A1").orderQty(new BigDecimal("1000")).build();
+
+        assertEquals("A1", executionMapper.toExecutionMessage(execution(null), order, 4L).getAccount());
+        assertEquals("A1", executionMapper.toExecutionMessageUnderRoot(execution(null), "ORD-1", "A1", 4L).getAccount());
+        assertNull(executionMapper.toExecutionMessage(execution(null), null, 4L).getAccount(),
+                "a legacy row without its order publishes no account");
+    }
+
     @Test
     void aFillHasNoExecRefId() {
-        assertNull(executionMapper.toExecutionMessageUnderRoot(execution(null), "ORD-1", 1L).getExecRefId());
+        assertNull(executionMapper.toExecutionMessageUnderRoot(execution(null), "ORD-1", null, 1L).getExecRefId());
     }
 }

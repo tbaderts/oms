@@ -1,6 +1,5 @@
 package org.example.oms.integration;
 
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
@@ -9,7 +8,6 @@ import org.apache.kafka.clients.admin.Admin;
 import org.apache.kafka.clients.admin.AdminClientConfig;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.example.oms.OmsApplication;
-import org.example.oms.security.OmsRole;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -91,12 +89,12 @@ public abstract class AbstractKafkaPostgresIntegrationTest {
         TestSecurityContextHolder.setAuthentication(everyRole());
     }
 
-    /** An authenticated caller holding all four OMS roles, not a token authentication (no principal). */
+    /**
+     * An authenticated caller holding all four OMS roles and entitled to every account (SPEC-0105),
+     * not a token authentication (no principal).
+     */
     static TestingAuthenticationToken everyRole() {
-        TestingAuthenticationToken caller = new TestingAuthenticationToken("it-every-role", "n/a",
-                Arrays.stream(OmsRole.values()).map(OmsRole::authority).toArray(String[]::new));
-        caller.setAuthenticated(true);
-        return caller;
+        return org.example.oms.testsupport.EveryRoleCaller.authentication();
     }
 
     /**

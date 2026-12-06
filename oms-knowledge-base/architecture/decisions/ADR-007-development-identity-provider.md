@@ -6,7 +6,7 @@ description: "The compose stack runs Keycloak with a committed realm export to i
 decision: keycloak-and-local-jwt-validation
 tags: [decision, security, authentication, oauth2, keycloak, jwt]
 status: draft
-updated: "2026-12-06T12:00:00Z"
+updated: "2026-12-06T15:00:00Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-12-06T12:00:00Z" }
 sources:
   - resource: "repo:docker-compose.yml"
@@ -39,6 +39,13 @@ sources:
 - **oms-ui** signs users in with OIDC authorization code and PKCE (`oidc-client-ts`).
 - **oms-streaming-service** fetches a client-credentials token with a small hand-written provider,
   without Spring Security, so its own streams stay open until SPEC-0105.
+  - *Amended by SPEC-0105:* oms-streaming-service is now a resource server itself, configured
+    like oms-core (`OMS_AUTH_*`). It validates each subscriber's token on every stream request and
+    reads the snapshot with that token; the provider, the filter and its Keycloak client were
+    removed.
+- **Account entitlements (SPEC-0105)** are the token's `oms_accounts` claim, `*` meaning every
+  account. The realm sets it on users through group attributes and on service clients as a
+  hardcoded `["*"]`.
 
 ## Alternatives rejected
 

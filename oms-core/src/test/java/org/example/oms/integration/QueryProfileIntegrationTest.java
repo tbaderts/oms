@@ -221,6 +221,47 @@ class QueryProfileIntegrationTest extends AbstractFillFlowIntegrationTest {
         assertTrue(health != 401, "health without a token: " + health);
     }
 
+    /**
+     * SPEC-0105 AC-6: entitlements apply on the query service too. A reader entitled to A1 only, with
+     * a token through the query instance's real filter chain, sees O1 and not O2 in the search, and
+     * O2 answers 404 as an unknown order would.
+     */
+    @Test
+    void entitlementsApplyOnQueryInstance() throws Exception {
+        String run = java.util.UUID.randomUUID().toString().substring(0, 8);
+        String a1 = ReferenceDataFixtures.activeAccount(jdbc, "A1-" + run);
+        String a2 = ReferenceDataFixtures.activeAccount(jdbc, "A2-" + run);
+        String o1 = createLiveOrder(null, a1);
+        String o2 = createLiveOrder(null, a2);
+
+        noAmbientCaller();
+        MockMvc secured = MockMvcBuilders.webAppContextSetup((WebApplicationContext) query)
+                .apply(org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity())
+                .build();
+        String r1 = org.example.oms.testsupport.TestJwtIssuer.shared()
+                .bearerForAccounts("r1", List.of(a1), org.example.oms.security.OmsRole.TRADER);
+
+        JsonNode page = json(secured.perform(get("/api/query/search?size=500").header("Authorization", r1)).andReturn());
+        List<String> ids = new java.util.ArrayList<>();
+        page.get("content").forEach(order -> ids.add(order.get("orderId").asString()));
+        assertEquals(List.of(o1), ids);
+        assertEquals(1, page.get("page").get("totalElements").asLong());
+
+        MvcResult other = secured.perform(get("/api/query/orders/" + o2).header("Authorization", r1)).andReturn();
+        MvcResult unknown = secured.perform(get("/api/query/orders/NOPE-" + run).header("Authorization", r1)).andReturn();
+        assertEquals(404, other.getResponse().getStatus(), () -> body(other));
+        assertEquals(404, unknown.getResponse().getStatus());
+        JsonNode otherBody = json(other);
+        JsonNode unknownBody = json(unknown);
+        assertEquals(new java.util.TreeSet<>(unknownBody.propertyNames()), new java.util.TreeSet<>(otherBody.propertyNames()),
+                "same body shape as AC-3");
+        assertEquals(unknownBody.get("type"), otherBody.get("type"));
+        assertEquals(unknownBody.get("title"), otherBody.get("title"));
+        assertEquals(unknown.getResponse().getContentType(), other.getResponse().getContentType());
+        assertEquals(200, secured.perform(get("/api/query/orders/" + o1).header("Authorization", r1))
+                .andReturn().getResponse().getStatus());
+    }
+
     /** SPEC-0099 AC-8: the redrive operations do not exist on the query service, even for an operator. */
     @Test
     void redriveEndpointsDoNotExist() throws Exception {

@@ -52,6 +52,8 @@ import com.jayway.jsonpath.JsonPath;
  * {@code GET /api/query/orders/{orderId}/events}, in version order and in the contracted shape; the
  * old hidden {@code /api/order-events} endpoint is gone.
  */
+// Reads the query API without the security chain, entitled to every account (SPEC-0105).
+@org.example.oms.testsupport.WithEveryOmsRole
 @SpringBootTest(classes = OmsApplication.class)
 @Testcontainers
 @Tag("integration")

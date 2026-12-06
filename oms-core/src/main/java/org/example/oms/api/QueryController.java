@@ -6,6 +6,7 @@ import java.util.stream.Collectors;
 import org.example.common.api.SearchApi;
 import org.example.common.model.query.PagedOrderDto;
 import org.example.oms.mapper.QueryOrderDtoMapper;
+import org.example.oms.security.AccountEntitlementResolver;
 import org.example.oms.service.OrderQueryService;
 import org.example.oms.service.OrderSearchResult;
 import org.springframework.http.ResponseEntity;
@@ -27,6 +28,7 @@ public class QueryController implements SearchApi {
     private final OrderQueryService service;
     private final QueryOrderDtoMapper mapper;
     private final ObjectProvider<HttpServletRequest> requestProvider;
+    private final AccountEntitlementResolver entitlements;
 
     @Override
     public ResponseEntity<PagedOrderDto> searchOrders(
@@ -49,7 +51,7 @@ public class QueryController implements SearchApi {
                                 && !e.getKey().equals("sort"))
                 .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
 
-        OrderSearchResult result = service.search(filterParams, page, size, sort);
+        OrderSearchResult result = service.search(filterParams, page, size, sort, entitlements.current());
         PagedOrderDto pagedDto = mapper.toPagedOrderDto(result);
         return ResponseEntity.ok(pagedDto);
     }

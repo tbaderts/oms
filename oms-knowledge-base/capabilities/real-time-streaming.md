@@ -4,7 +4,7 @@ title: "Real-time Streaming"
 description: "Pushing live orders and executions to the trade blotter over RSocket, after an initial snapshot."
 tags: [streaming, rsocket, trade-blotter]
 status: draft
-updated: "2026-12-03T13:00:00Z"
+updated: "2026-12-06T12:00:00Z"
 maturity: "implemented"
 commands: []
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
@@ -12,6 +12,8 @@ sources:
   - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/controller/TradeBlotterController.java"
   - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/service/KafkaEventStreamProvider.java"
   - resource: "repo:oms-streaming-service/src/main/resources/application.yml"
+  - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/security/RSocketSecurityConfig.java"
+  - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/security/AccountEntitlement.java"
 ---
 # Real-time Streaming
 
@@ -50,6 +52,25 @@ the snapshot does not hold, pass. `eventId` on both sides is the order's event-l
 snapshot takes it from the Query API's `OrderDto.eventVersion`, live events from
 `OrderMessage.eventId`). Before SPEC-0057 `OmsQueryClient` did not read `eventVersion`, so this
 deduplication never applied to real snapshots.
+
+**Authentication and account entitlements (SPEC-0105).**
+- **Every stream request carries the caller's bearer token.** `orders.stream` and
+  `executions.stream` need it as `message/x.rsocket.authentication.v0` bearer metadata on each
+  request; oms-ui adds it from its Keycloak session. Without a token, or with an invalid or expired
+  one, the stream ends with an error before anything is sent. This is a breaking change for ad-hoc
+  RSocket clients. `health` needs no token.
+- **The service validates the token as oms-core does** (issuer, signature, audience; env
+  `OMS_AUTH_ISSUER_URI`, `OMS_AUTH_JWK_SET_URI`, `OMS_AUTH_AUDIENCE`). It no longer holds a
+  client-credentials token of its own: the snapshot is read from the Query API **with the
+  subscriber's token**, so the Query API's entitlement filter shapes it.
+- **Live events are filtered by account.** A live order or fill passes only if the subscriber's
+  `oms_accounts` claim names its account, or holds `*`. Fills carry the order's `account` on
+  `oms_executions` since SPEC-0105; a fill without it (written before) reaches only all-accounts
+  subscribers. A token without the claim gets an empty snapshot and no live events.
+- **Entitlements are read once, at subscription.** A change to the user's accounts applies to the
+  next subscription, not to a running stream.
+- The development SSE endpoint `/api/test/orders/stream` was removed: it streamed every order with
+  no token.
 
 **Bounded snapshot and its end marker (SPEC-0057).**
 - **The client says how many snapshot rows it keeps.** `StreamFilter.snapshotLimit` is optional.
@@ -98,12 +119,15 @@ deduplication never applied to real snapshots.
 
 ## Known gaps
 
-- The RSocket routes have no automated tests. The snapshot-then-stream merge, the snapshot limit and
-  marker, and the overflow bound are covered at unit level (`KafkaEventStreamProviderTest`,
-  `OmsQueryClientTest`, with mocked Kafka and a stubbed Query API).
+- The snapshot-then-stream merge, the snapshot limit and marker, and the overflow bound are covered
+  at unit level (`KafkaEventStreamProviderTest`, `OmsQueryClientTest`, with mocked Kafka and a
+  stubbed Query API). Authentication over the real RSocket server is covered by
+  `RSocketAuthenticationIntegrationTest`, entitlement filtering against Kafka by
+  `EntitledStreamIntegrationTest` (SPEC-0105).
 - `/api/test` endpoints (`TestStreamController`) are diagnostics, not a product interface.
 
 ## Verification
 
 `FilterServiceTest`, `OrderMessageMapperTest`, `MetadataServiceTest`, `KafkaEventStreamProviderTest`,
-`OmsQueryClientTest`, `StreamFilterTest`. Conventions: [Testing Patterns](../delivery/testing.md).
+`OmsQueryClientTest`, `StreamFilterTest`, `AccountEntitlementTest`, `RSocketAuthenticationIntegrationTest`,
+`EntitledStreamIntegrationTest`. Conventions: [Testing Patterns](../delivery/testing.md).
