@@ -115,8 +115,9 @@ public class OrderEvent {
     private String causationId;
 
     /**
-     * Who sent the causing command: the Kafka producer or the scheduler job; null on REST until
-     * authentication exists, and on events written before SPEC-0049.
+     * Who sent the causing command: the Kafka producer, the scheduler job, or the REST caller named
+     * by the bearer token (SPEC-0097); null on events written before SPEC-0049 (and on REST events
+     * written before SPEC-0097).
      */
     private String principal;
 

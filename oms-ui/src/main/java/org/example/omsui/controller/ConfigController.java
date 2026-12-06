@@ -44,6 +44,14 @@ public class ConfigController {
     @Value("${oms.ui.features.streaming-enabled:true}")
     private boolean streamingEnabled;
 
+    /** The identity provider the SPA signs in against (SPEC-0097): OIDC issuer URL. */
+    @Value("${oms.ui.auth.authority:http://localhost:8180/realms/oms}")
+    private String authAuthority;
+
+    /** The SPA's public OIDC client (authorization code with PKCE). */
+    @Value("${oms.ui.auth.client-id:oms-ui}")
+    private String authClientId;
+
     /**
      * Get application configuration.
      * This endpoint provides dynamic configuration to the React application,
@@ -59,6 +67,10 @@ public class ConfigController {
         config.put("streamingUrl", streamingUrl);
         config.put("maxStreamingRows", maxStreamingRows);
         config.put("orderEntry", Map.of("sessionId", orderEntrySessionId));
+        config.put("auth", Map.of(
+                "authority", authAuthority,
+                "clientId", authClientId,
+                "scope", "openid profile"));
         config.put("features", Map.of(
                 "quotesEnabled", quotesEnabled,
                 "quoteRequestsEnabled", quoteRequestsEnabled,

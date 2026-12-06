@@ -5,6 +5,8 @@ import App from './App';
 // SPEC-0075: the Outbox and Dead letters tabs. The blotters are stubbed; the views are real, over a
 // mocked API, so the tabs' loading on demand and their independence are exercised end to end.
 
+// Signed in already (SPEC-0097): these tests are not about sign-in.
+vi.mock('./services/AuthService', async () => (await import('./testing/signedInAuthService')).module());
 vi.mock('./components/OrderBlotter', () => ({ default: () => <div>REST orders</div> }));
 vi.mock('./components/ExecutionBlotter', () => ({ default: () => <div>REST executions</div> }));
 vi.mock('./components/StreamingOrderBlotter', () => ({ default: () => <div>Live orders</div> }));

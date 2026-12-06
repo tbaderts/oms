@@ -1,5 +1,20 @@
+# oms-core's API needs a bearer token (SPEC-0097). Send "token" first: it signs in to the
+# development identity provider (docker compose up -d keycloak) as client oms-dev-tools, and every
+# request below sends its access token. Tokens last 5 minutes; send "token" again when one expires.
+@tokenUrl = http://localhost:8180/realms/oms/protocol/openid-connect/token
+@clientId = oms-dev-tools
+@clientSecret = dev-tools-secret
 
+###
+# @name token
+POST {{tokenUrl}} HTTP/1.1
+content-type: application/x-www-form-urlencoded
+
+grant_type=client_credentials&client_id={{clientId}}&client_secret={{clientSecret}}
+
+###
 POST http://localhost:8090/api/command/execute HTTP/1.1
+Authorization: Bearer {{token.response.body.access_token}}
 content-type: application/json
 
 {
@@ -31,22 +46,27 @@ content-type: application/json
 
 ###
 GET http://localhost:8090/api/query/search?symbol=INTC&side=BUY HTTP/1.1
+Authorization: Bearer {{token.response.body.access_token}}
 content-type: application/json
 
 ###
 GET http://localhost:8090/api/query/search?price__between=20,40 HTTP/1.1
+Authorization: Bearer {{token.response.body.access_token}}
 content-type: application/json
 
 ###
 GET http://localhost:8090/api/query/search?sendingTime__between=2025-10-01T00:00:00Z,2025-10-13T23:59:59Z HTTP/1.1
+Authorization: Bearer {{token.response.body.access_token}}
 content-type: application/json
 
 ###
 GET http://localhost:8090/api/query/search?side=BUY&page=0&sort=transactTime,desc&size=20 HTTP/1.1
+Authorization: Bearer {{token.response.body.access_token}}
 content-type: application/json
 
 ###
 GET http://localhost:8090/api/query/search?page=0&size=100 HTTP/1.1
+Authorization: Bearer {{token.response.body.access_token}}
 content-type: application/json
 
 ###
@@ -54,26 +74,31 @@ content-type: application/json
 
 # Get all metamodel metadata
 GET http://localhost:8090/api/v1/metamodel HTTP/1.1
+Authorization: Bearer {{token.response.body.access_token}}
 content-type: application/json
 
 ###
 # Get Order metamodel metadata
 GET http://localhost:8090/api/v1/metamodel/Order HTTP/1.1
+Authorization: Bearer {{token.response.body.access_token}}
 content-type: application/json
 
 ###
 # Get Execution metamodel metadata
 GET http://localhost:8090/api/v1/metamodel/Execution HTTP/1.1
+Authorization: Bearer {{token.response.body.access_token}}
 content-type: application/json
 
 ###
 # List all available entities
 GET http://localhost:8090/api/v1/metamodel/entities HTTP/1.1
+Authorization: Bearer {{token.response.body.access_token}}
 content-type: application/json
 
 ###
 # Metamodel health check
 GET http://localhost:8090/api/v1/metamodel/health HTTP/1.1
+Authorization: Bearer {{token.response.body.access_token}}
 content-type: application/json
 ###
 # Lifecycle commands (SPEC-0001). With the exchange simulator running, only the cancel request is
@@ -81,6 +106,7 @@ content-type: application/json
 
 # Request cancellation of a resting order's open quantity (FIX 35=F)
 POST http://localhost:8090/api/command/execute HTTP/1.1
+Authorization: Bearer {{token.response.body.access_token}}
 content-type: application/json
 
 {"type":"OrderCancelRequestCmd","version":"1.0.0","orderId":"<orderId>","commandId":"<unique id; a repeat is refused as duplicate>"}
@@ -88,6 +114,7 @@ content-type: application/json
 ###
 # Market confirms a cancel (ExecType=4)
 POST http://localhost:8090/api/command/execute HTTP/1.1
+Authorization: Bearer {{token.response.body.access_token}}
 content-type: application/json
 
 {"type":"OrderCancelCmd","version":"1.0.0","orderId":"<orderId>","text":"Cancelled on request","commandId":"<orderId>-CXL-1"}
@@ -95,6 +122,7 @@ content-type: application/json
 ###
 # Market refuses a cancel request (35=9)
 POST http://localhost:8090/api/command/execute HTTP/1.1
+Authorization: Bearer {{token.response.body.access_token}}
 content-type: application/json
 
 {"type":"OrderCancelRejectCmd","version":"1.0.0","orderId":"<orderId>","text":"Too late to cancel","commandId":"<orderId>-CXLREJ-1"}
@@ -102,6 +130,7 @@ content-type: application/json
 ###
 # Market rejects an order (ExecType=8)
 POST http://localhost:8090/api/command/execute HTTP/1.1
+Authorization: Bearer {{token.response.body.access_token}}
 content-type: application/json
 
 {"type":"OrderRejectCmd","version":"1.0.0","orderId":"<orderId>","text":"Unknown symbol ZZZZ","commandId":"<orderId>-REJ-1"}
@@ -109,6 +138,7 @@ content-type: application/json
 ###
 # A fill (ExecType=F)
 POST http://localhost:8090/api/command/execute HTTP/1.1
+Authorization: Bearer {{token.response.body.access_token}}
 content-type: application/json
 
 {"type":"ExecutionCreateCmd","version":"1.0.0","execution":{"execId":"<orderId>-F1","orderId":"<orderId>","symbol":"INTC","lastQty":100,"lastPx":170.00,"execType":"F","lastMkt":"XSIM"}}

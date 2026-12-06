@@ -154,16 +154,20 @@
       background: var(--oms-accent-active);
     }
 
-    // Authorised: a quiet confirmation instead of a call to action.
-    &.authorized {
-      background: var(--oms-accent-bg);
-      color: var(--oms-accent);
-      box-shadow: inset 0 0 0 1px var(--oms-accent-bg-strong);
+  }
 
-      &:hover {
-        background: var(--oms-accent-bg-strong);
-      }
-    }
+  // The signed-in user (SPEC-0097): a quiet confirmation next to "Sign out".
+  .signed-in-user {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--oms-space-2);
+    padding: var(--oms-space-2) var(--oms-space-3);
+    color: var(--oms-accent);
+    background: var(--oms-accent-bg);
+    border-radius: var(--oms-radius-md);
+    box-shadow: inset 0 0 0 1px var(--oms-accent-bg-strong);
+    font-size: var(--oms-font-size-sm);
+    font-weight: 600;
   }
 }
 

@@ -3,6 +3,8 @@ import { render, screen, waitFor } from '@testing-library/react';
 import App from './App';
 
 // SPEC-0058 AC-6: the footer shows the current year from the clock, not a hard-coded one.
+// Signed in already (SPEC-0097): these tests are not about sign-in.
+vi.mock('./services/AuthService', async () => (await import('./testing/signedInAuthService')).module());
 vi.mock('./components/OrderBlotter', () => ({ default: () => null }));
 vi.mock('./components/ExecutionBlotter', () => ({ default: () => null }));
 vi.mock('./components/StreamingOrderBlotter', () => ({ default: () => null }));

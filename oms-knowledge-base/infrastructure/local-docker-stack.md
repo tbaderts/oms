@@ -4,10 +4,11 @@ title: "Local Docker Stack"
 description: "The root docker-compose.yml: every OMS module and the infrastructure it needs (PostgreSQL, Kafka with Schema Registry, the Grafana LGTM stack), with ports, how to start, rebuild and reset it, and its known oddities."
 tags: [infrastructure, docker, docker-compose, local-development]
 status: draft
-updated: "2026-12-05T15:00:00Z"
+updated: "2026-12-06T12:00:00Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
   - resource: "repo:docker-compose.yml"
+  - resource: "repo:oms-core/keycloak/oms-realm.json"
   - resource: "repo:oms-core/Dockerfile"
   - resource: "repo:oms-core/scripts/lgtm-smoke-test.ps1"
 ---
@@ -34,6 +35,7 @@ docker compose up -d --remove-orphans         # after a service was removed (dro
 | | `streaming-service` | 8092 HTTP, 7000 RSocket | [Streaming Service](../architecture/context/streaming-service.md) |
 | | `exchange-simulator` | 8094 | [Exchange Simulator](../architecture/context/exchange-simulator.md) |
 | | `oms-ui` | 8080 | [OMS UI](../architecture/context/oms-ui.md) |
+| | `keycloak` | 8180 | The development identity provider (SPEC-0097, [ADR-007](../architecture/decisions/ADR-007-development-identity-provider.md)); see [Identity provider](#identity-provider) |
 | | `price-service` | 8098 | [Price Service](../architecture/context/price-service.md); holds the market data key; volume `price-data` |
 | Messaging | `broker` (Kafka) | 9092 | Confluent Platform 7.9 |
 | | `schema-registry` | 8081 | Subjects registered by oms-contracts `registerSchemas` |
@@ -75,11 +77,34 @@ Compose v5 builds images through Bake. On Windows it may ask to grant `fs.read` 
 (`docker compose up --build oms-ui`); answer yes, or build the image with
 `docker buildx build --build-context oms-contracts=./oms-contracts -t oms-ui:latest --load oms-ui`.
 
+## Identity provider
+
+oms-core and the query service accept only bearer tokens from `keycloak` (SPEC-0097). It imports
+realm `oms` from `oms-core/keycloak/oms-realm.json` at start (`--import-realm`; an existing realm
+is kept, so re-create the container after changing the file: `docker compose rm -sf keycloak`).
+- **User `trader-1`** for oms-ui, password `$OMS_DEV_USER_PASSWORD` (default `trader-1`).
+- **Client `oms-ui`:** public, authorization code with PKCE, redirects to `localhost:8080` and
+  `localhost:3000`.
+- **Client `oms-streaming-service`:** confidential, client credentials, secret
+  `$OMS_STREAMING_CLIENT_SECRET` (default `dev-streaming-secret`).
+- **Client `oms-dev-tools`:** confidential, client credentials, secret
+  `$OMS_DEV_TOOLS_CLIENT_SECRET` (default `dev-tools-secret`); for the scripts, the notebook, the
+  `.http` templates and the load suite.
+- **Admin console:** `http://localhost:8180`, `admin` / `$KEYCLOAK_ADMIN_PASSWORD` (default `admin`).
+
+The defaults are development values like `GF_SECURITY_ADMIN_PASSWORD`; override them in a root
+`.env`. Every token names the issuer `http://localhost:8180/realms/oms` (`KC_HOSTNAME`), whichever
+host fetched it; containers fetch the signing keys in-network from `keycloak:8180`
+(`OMS_AUTH_ISSUER_URI`, `OMS_AUTH_JWK_SET_URI`). Service clients carry their client id as
+`preferred_username`, which oms-core records as the principal. Until Keycloak is ready (20–30 s)
+oms-core answers `401` and logs a WARN.
+
 ## Host-native runs
 
 Services can also run with `./gradlew bootRun` on the host, against the infrastructure containers.
 They then use `localhost` endpoints and have OTLP export off unless `OTLP_EXPORT_ENABLED=true` is
-set. The KB explorer, the developer cockpit and mission control always run on the host.
+set. oms-core validates tokens against `http://localhost:8180` by default, so start the identity
+provider first: `docker compose up -d keycloak` (there is no switch that turns authentication off). The KB explorer, the developer cockpit and mission control always run on the host.
 
 **The query service host-native.** Run `./gradlew bootRun` in oms-core with these environment
 variables:
@@ -105,4 +130,8 @@ only with a profile, such as Control Center and pgAdmin, show as DOWN while they
 `powershell -File oms-core/scripts/lgtm-smoke-test.ps1` checks that telemetry flows end to end
 (exit 0 when every check passes).
 
-`powershell -File oms-core/scripts/query-service-smoke-test.ps1` checks the query service (SPEC-0021): `oms-query` healthy on 8093, an order sent to oms-core readable there within 10 s, its command API absent (404), and its metrics in Mimir under `service_name="oms-query"` (exit 0 when every check passes).
+`powershell -File oms-core/scripts/query-service-smoke-test.ps1` checks the query service (SPEC-0021): `oms-query` healthy on 8093, an order sent to oms-core readable there within 10 s, its command API absent (404), its metrics in Mimir under `service_name="oms-query"`, and that its API needs a bearer token while health does not (SPEC-0097) (exit 0 when every check passes).
+
+`powershell -File oms-core/scripts/auth-smoke-test.ps1` checks authentication across the stack (SPEC-0097): an order created with a dev-tools token arrives in a new streaming subscription's snapshot, which oms-streaming-service read from oms-core with its own client-credentials token.
+
+The scripts get their tokens from `oms-core/scripts/OmsAuth.psm1` (`Get-OmsAuthHeader`).

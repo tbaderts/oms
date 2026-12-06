@@ -2,10 +2,10 @@
 id: SPEC-0097
 title: Authenticate the command and query APIs
 type: feature
-status: implement
+status: done
 awaiting:
 autopilot: false
-modules: [oms-contracts, oms-core, oms-streaming-service, oms-ui]
+modules: [oms-contracts, oms-core, oms-streaming-service, oms-ui, mission-control]
 approvals: [proposal]
 owner: Toni Badertscher
 created: 2026-12-04
@@ -34,3 +34,11 @@ Authenticate the command and query APIs as an OAuth2 resource server and record 
 - 2026-12-05 06:23 — blocked: design ready for human review
 - 2026-12-05 06:28 — unblocked → plan
 - 2026-12-05 06:32 — plan → implement
+- 2026-12-06 06:30 — verify run: pass
+- 2026-12-06 06:31 — implement → verify
+- 2026-12-06 06:36 — reopened at implement: Review: mission-control OmsClient calls the API without a token; stale AuthorizeModal docs; minor fixes
+- 2026-12-06 06:37 — set modules = oms-contracts, oms-core, oms-streaming-service, oms-ui, mission-control
+- 2026-12-06 07:10 — verify run: pass
+- 2026-12-06 07:15 — verify run: pass
+- 2026-12-06 07:15 — implement → verify
+- 2026-12-06 07:15 — verify → done

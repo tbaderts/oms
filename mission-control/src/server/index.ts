@@ -9,6 +9,7 @@ import { systemClock } from './clock.js';
 import { loadConfig } from './config.js';
 import { KafkaEventSource, checkKafka } from './kafka/EventConsumer.js';
 import { createLogger } from './log.js';
+import { ClientCredentialsTokens } from './oms/ClientCredentialsTokens.js';
 import { OmsClient } from './oms/OmsClient.js';
 import { checkRegistry, preflight } from './run/Preflight.js';
 import { RunEngine } from './run/RunEngine.js';
@@ -17,13 +18,15 @@ import { RunStore } from './run/RunStore.js';
 const config = loadConfig();
 const log = createLogger({ service: 'mission-control' });
 const store = new RunStore(config.dataDir);
+// oms-core's API needs a bearer token (SPEC-0097): one client-credentials token, shared by every client.
+const tokens = new ClientCredentialsTokens(ClientCredentialsTokens.settingsFrom(process.env));
 
 const engine = new RunEngine({
   clock: systemClock,
   store,
   log,
   eventSource: () => new KafkaEventSource({ brokers: config.kafkaBrokers, registryUrl: config.registryUrl, topics: config.topics, log }),
-  client: (baseUrl, timeoutMs) => new OmsClient(baseUrl, { timeoutMs }),
+  client: (baseUrl, timeoutMs) => new OmsClient(baseUrl, { timeoutMs, tokens }),
   preflight: (runConfig) =>
     preflight(runConfig, {
       allowedHosts: config.allowedHosts,
@@ -44,7 +47,7 @@ const app = createApp({
   engine,
   store,
   allowedOrigins: defaultOrigins(config.port),
-  extend: (a) => mountInvestigations(a, { config, store, engine, log }),
+  extend: (a) => mountInvestigations(a, { config, store, engine, log, tokens }),
 });
 
 // Production: serve the built UI from dist/ui, with index.html for client-side routes.

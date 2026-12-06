@@ -46,10 +46,10 @@ oms-ui/
         ├── App.tsx                 # Shell: header, tabs, REST/Streaming mode toggle
         ├── components/             # Blotter, StreamingBlotter, FilterBuilder,
         │                           #   ColumnSelector, DetailModal/Panel,
-        │                           #   AuthorizeModal, ErrorBoundary, …
+        │                           #   ErrorBoundary, …
         ├── services/               # ApiClient, OMSApiService, RSocketStreamingService,
         │                           #   Metamodel* services, ConfigService,
-        │                           #   AuthTokenService, BlotterStateService, …
+        │                           #   AuthService (OIDC sign-in), BlotterStateService, …
         ├── types/                  # Domain, metamodel, and streaming types
         └── theme/agGridTheme.ts    # Shared AG Grid theme
 ```
@@ -171,7 +171,7 @@ JRE runtime stage), so no host-side Gradle run is needed first.
 
 - **oms-core** (REST, `:8090`): `/api/query/search` (orders), `/api/query/executions/search` (executions), `/api/v1/metamodel/{entity}` (column/filter metadata)
 - **oms-streaming-service** (RSocket WebSocket, `:7000`): routes `orders.stream`, `executions.stream` with server-side stream filters; each snapshot read from oms-core, nothing cached (SPEC-0071)
-- OAuth bearer token is entered via the **Authorize** dialog and kept in `sessionStorage`; blotter preferences (filters, visible columns) persist in `localStorage`
+- The user signs in at the identity provider before the UI shows anything (OIDC, SPEC-0097); the session is kept in `sessionStorage`; blotter preferences (filters, visible columns) persist in `localStorage`
 
 ## Monitoring
 

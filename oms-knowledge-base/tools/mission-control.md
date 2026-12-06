@@ -6,11 +6,12 @@ description: "Local load-test tool that creates orders over REST at a set rate, 
 tags: [mission-control, load-test, latency, testing, ai]
 status: stable
 version: "1.0"
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-06T08:00:00Z"
 component: "mission-control"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T10:00:00Z" }
 sources:
   - resource: "repo:mission-control/src/server/index.ts"
+  - resource: "repo:mission-control/src/server/oms/ClientCredentialsTokens.ts"
   - resource: "repo:mission-control/src/server/run/RunEngine.ts"
   - resource: "repo:mission-control/test/server/api.test.ts"
 ---
@@ -165,6 +166,12 @@ npm run e2e -- --rate 20 --duration 60             # scripted end-to-end check
 ```
 
 The environment variables (`MC_*`) are listed in `mission-control/README.md`.
+
+oms-core's API needs a bearer token (SPEC-0097). Mission Control gets one from the compose stack's
+Keycloak with the client-credentials grant, as the client `oms-dev-tools`, and sends it on order
+creates and on the investigation's query calls; health checks need none. A 401 fetches a new token
+and repeats the call once. `OMS_TOKEN_URI`, `OMS_DEV_TOOLS_CLIENT_ID` and
+`OMS_DEV_TOOLS_CLIENT_SECRET` override the dev defaults.
 
 **Run on an otherwise idle stack.** Anything else on the stack shows up in the numbers.
 

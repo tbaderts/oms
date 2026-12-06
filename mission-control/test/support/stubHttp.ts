@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net';
 export interface RecordedRequest {
   method: string;
   url: string;
+  headers: IncomingMessage['headers'];
   body: string;
   receivedAt: number;
 }
@@ -23,7 +24,7 @@ export async function stubHttp(handler: StubHandler): Promise<StubServer> {
     const chunks: Buffer[] = [];
     req.on('data', (c: Buffer) => chunks.push(c));
     req.on('end', () => {
-      const rec: RecordedRequest = { method: req.method ?? '', url: req.url ?? '', body: Buffer.concat(chunks).toString('utf8'), receivedAt: Date.now() };
+      const rec: RecordedRequest = { method: req.method ?? '', url: req.url ?? '', headers: req.headers, body: Buffer.concat(chunks).toString('utf8'), receivedAt: Date.now() };
       requests.push(rec);
       Promise.resolve(handler(rec, res)).catch((e) => {
         res.statusCode = 500;

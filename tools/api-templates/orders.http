@@ -14,9 +14,24 @@
 @sessionId = cockpit
 @account = account-01
 
+# oms-core's API needs a bearer token (SPEC-0097). Send "token" first: it signs in to the
+# development identity provider (docker compose up -d keycloak) as client oms-dev-tools, and every
+# request below sends its access token. Tokens last 5 minutes; send "token" again when one expires.
+@tokenUrl = http://localhost:8180/realms/oms/protocol/openid-connect/token
+@clientId = oms-dev-tools
+@clientSecret = dev-tools-secret
+
+###
+# @name token
+POST {{tokenUrl}} HTTP/1.1
+content-type: application/x-www-form-urlencoded
+
+grant_type=client_credentials&client_id={{clientId}}&client_secret={{clientSecret}}
+
 ###
 # @name INTC limit buy
 POST {{baseUrl}}/api/command/execute HTTP/1.1
+Authorization: Bearer {{token.response.body.access_token}}
 content-type: application/json
 
 {
@@ -49,6 +64,7 @@ content-type: application/json
 ###
 # @name AAPL limit sell
 POST {{baseUrl}}/api/command/execute HTTP/1.1
+Authorization: Bearer {{token.response.body.access_token}}
 content-type: application/json
 
 {
@@ -81,6 +97,7 @@ content-type: application/json
 ###
 # @name MSFT market buy
 POST {{baseUrl}}/api/command/execute HTTP/1.1
+Authorization: Bearer {{token.response.body.access_token}}
 content-type: application/json
 
 {

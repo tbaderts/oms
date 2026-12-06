@@ -4,6 +4,8 @@ import App from './App';
 // The shell renders the real blotters. Their start-up reads the config and the metamodel; served by
 // mocks, it settles while the test runs. Over HTTP it settled after jsdom was torn down, which Jest
 // ignored and Vitest reports as an unhandled rejection that fails the run (SPEC-0110).
+// Signed in already (SPEC-0097): these tests are not about sign-in.
+vi.mock('./services/AuthService', async () => (await import('./testing/signedInAuthService')).module());
 vi.mock('./services/ConfigService', async (importOriginal) => {
   const actual = await importOriginal();
   return {

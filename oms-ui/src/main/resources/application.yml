@@ -21,6 +21,11 @@ oms:
     # generated clOrdId it identifies each order to oms-core.
     order-entry:
       session-id: ${OMS_UI_SESSION_ID:OMS-UI}
+    # Sign-in (SPEC-0097): the SPA signs in against this OIDC issuer as this public client
+    # (authorization code with PKCE) and sends the access token to oms-core.
+    auth:
+      authority: ${OMS_AUTH_AUTHORITY:http://localhost:8180/realms/oms}
+      client-id: ${OMS_AUTH_CLIENT_ID:oms-ui}
     # Instrument lookup and quotes for order entry (SPEC-0072) come from the price service, which
     # owns market data and the provider's key (SPEC-0079); oms-ui forwards to it.
     market-data:

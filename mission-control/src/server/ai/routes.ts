@@ -7,6 +7,7 @@ import { FIGURES, FIGURE_LABELS } from '../../shared/types.js';
 import { problem } from '../api/routes.js';
 import type { AiConfig } from '../config.js';
 import { silentLogger, type Logger } from '../log.js';
+import type { ClientCredentialsTokens } from '../oms/ClientCredentialsTokens.js';
 import { OmsClient } from '../oms/OmsClient.js';
 import type { RunEngine } from '../run/RunEngine.js';
 import type { RunStore } from '../run/RunStore.js';
@@ -19,6 +20,8 @@ export interface InvestigationDeps {
   engine: RunEngine;
   log?: Logger;
   env?: NodeJS.ProcessEnv;
+  /** Bearer tokens for oms-core's query API (SPEC-0097); none in tests against a stub. */
+  tokens?: ClientCredentialsTokens;
   /** Test seam (see InvestigationService). */
   model?: LanguageModel;
 }
@@ -74,7 +77,7 @@ export function mountInvestigations(app: Hono, d: InvestigationDeps): Investigat
     }
 
     const invId = randomBytes(6).toString('hex');
-    const oms = new OmsClient(run.config.omsBaseUrl);
+    const oms = new OmsClient(run.config.omsBaseUrl, { tokens: d.tokens });
     const tools = buildTools({ run, oms, mimirUrl: d.config.mimirUrl, lokiUrl: d.config.lokiUrl });
     log.info('investigation started', { runId: id, invId });
     return streamSSE(c, async (stream) => {

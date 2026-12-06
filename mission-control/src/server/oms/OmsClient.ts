@@ -1,4 +1,5 @@
-import { Agent, fetch } from 'undici';
+import { Agent, fetch, type Response } from 'undici';
+import { ClientCredentialsTokens } from './ClientCredentialsTokens.js';
 
 export type CreateResult =
   | { ok: true; orderId: string }
@@ -6,28 +7,45 @@ export type CreateResult =
 
 const MAX_BODY = 2000;
 
-/** oms-core's REST API: the command endpoint for creates, the query API and health for the rest. */
+/**
+ * oms-core's REST API: the command endpoint for creates, the query API and health for the rest.
+ * The API calls carry a bearer token (SPEC-0097); health needs none.
+ */
 export class OmsClient {
   private readonly agent: Agent;
   private readonly timeoutMs: number;
+  private readonly tokens: ClientCredentialsTokens | null;
 
   constructor(
     readonly baseUrl: string,
-    opts: { timeoutMs?: number; connections?: number } = {},
+    opts: { timeoutMs?: number; connections?: number; tokens?: ClientCredentialsTokens | null } = {},
   ) {
     this.timeoutMs = opts.timeoutMs ?? 5000;
+    this.tokens = opts.tokens ?? null;
     this.agent = new Agent({ connections: opts.connections ?? 512, keepAliveTimeout: 30_000, pipelining: 1 });
+  }
+
+  /** An API call with the bearer token; on a 401 the token is fetched again and the call repeated once. */
+  private async authorized(url: string, init: { method?: string; headers?: Record<string, string>; body?: string }): Promise<Response> {
+    const send = async () => {
+      const headers = { ...init.headers };
+      if (this.tokens) headers.authorization = `Bearer ${await this.tokens.token()}`;
+      return fetch(url, { ...init, headers, dispatcher: this.agent, signal: AbortSignal.timeout(this.timeoutMs) });
+    };
+    const res = await send();
+    if (res.status !== 401 || !this.tokens) return res;
+    await res.arrayBuffer();
+    this.tokens.invalidate();
+    return send();
   }
 
   /** POST /api/command/execute; a 201 carries the new order's id. Never throws. */
   async create(command: unknown): Promise<CreateResult> {
     try {
-      const res = await fetch(`${this.baseUrl}/api/command/execute`, {
+      const res = await this.authorized(`${this.baseUrl}/api/command/execute`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(command),
-        dispatcher: this.agent,
-        signal: AbortSignal.timeout(this.timeoutMs),
       });
       const text = await res.text();
       if (res.status === 201) {
@@ -56,10 +74,7 @@ export class OmsClient {
 
   /** GET /api/query/orders/{orderId}/events (read-only query API). */
   async orderEvents(orderId: string): Promise<{ status: number; body: unknown }> {
-    const res = await fetch(`${this.baseUrl}/api/query/orders/${encodeURIComponent(orderId)}/events`, {
-      dispatcher: this.agent,
-      signal: AbortSignal.timeout(this.timeoutMs),
-    });
+    const res = await this.authorized(`${this.baseUrl}/api/query/orders/${encodeURIComponent(orderId)}/events`, {});
     const text = await res.text();
     return { status: res.status, body: safeJson(text) ?? text };
   }

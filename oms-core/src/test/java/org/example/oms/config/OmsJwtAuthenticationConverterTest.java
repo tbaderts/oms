@@ -40,4 +40,11 @@ class OmsJwtAuthenticationConverterTest {
     void tokenWithoutAnyPrincipalClaimIsRefused() {
         assertThrows(InvalidBearerTokenException.class, () -> converter.convert(jwt(Map.of("scope", "openid"))));
     }
+
+    @Test
+    void aNameLongerThanThePrincipalColumnIsRefused() {
+        // order_events.principal and command_log.principal are varchar(255): a 401, not a failed insert.
+        assertEquals(255, converter.convert(jwt(Map.of("sub", "x".repeat(255)))).getName().length());
+        assertThrows(InvalidBearerTokenException.class, () -> converter.convert(jwt(Map.of("sub", "x".repeat(256)))));
+    }
 }

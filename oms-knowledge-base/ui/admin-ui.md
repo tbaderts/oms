@@ -5,7 +5,7 @@ title: "User Interface Specification: OMS Admin Tool"
 description: "React and AG Grid admin tool for viewing and managing orders, executions, quotes and quote requests."
 tags: [ui, react, ag-grid]
 status: draft
-updated: "2026-12-05T08:00:00Z"
+updated: "2026-12-06T08:00:00Z"
 ---
 # User Interface Specification: OMS Admin Tool
 
@@ -99,7 +99,7 @@ The main application component provides:
 - **Header**: Acme Capital logo, application title (dynamically configured), and OAuth authorization button
 - **Tab Navigation**: Switchable tabs for different domain objects (Orders, Quotes, Quote Requests, Executions), and **Order Entry** for placing a new order ([Order Entry](order-entry.md), SPEC-0072)
 - **Feature Flags**: Configurable tab visibility via `FEATURE_FLAGS` constant
-- **Authorization Status**: Visual indicator showing OAuth token status
+- **Signed-in User**: the user's name and a Sign out button (SPEC-0097)
 - **Footer**: Copyright with the current year and the app name (see Visual design)
 
 **Tab Configuration**:
@@ -179,15 +179,17 @@ Column visibility and ordering management:
 - **Bulk Actions**: Select All, Select None, Default Columns buttons
 - **Apply/Cancel**: Apply column changes or cancel without saving
 
-### 5. Authorization Modal (`AuthorizeModal.tsx`)
+### 5. Sign-in Gate (`AuthGate` in `App.tsx`)
 
-OAuth token management interface:
+The UI shows nothing until the user is signed in (SPEC-0097):
 
-- **Token Input**: Secure text input for OAuth bearer token
-- **Save Token**: Stores token in `AuthTokenService` singleton
-- **Clear Token**: Removes stored token
-- **Persistence**: Token state maintained across page refreshes
-- **Visual Indicator**: Header button shows authorization status
+- **Sign-in**: the settings (`authority`, `clientId`, `scope`) come from `/api/config`; a browser
+  without a session goes to the identity provider's sign-in (authorization code with PKCE) and comes
+  back to the page it started on.
+- **Header**: the signed-in user's name and a **Sign out** button. There is no paste-a-token dialog
+  any more.
+- **Expired session**: when oms-core answers 401, the UI starts a new sign-in instead of showing
+  data errors.
 
 ### 6. Specialized Blotters
 
@@ -711,25 +713,17 @@ const config = await ConfigService.getConfig();
 // Falls back to development defaults if backend unavailable
 ```
 
-### 9. Auth Token Service (`AuthTokenService.ts`)
+### 9. Auth Service (`AuthService.ts`)
 
-**Purpose**: Manage OAuth bearer token for API authentication
+**Purpose**: Sign the user in at the identity provider and hand out the access token (SPEC-0097)
 
 **Features**:
 
-- Singleton pattern
-- In-memory token storage
-- Token change listeners for reactive UI updates
-- Automatic injection into API requests via `ApiClient`
-
-**Usage**:
-
-```typescript
-const authService = AuthTokenService.getInstance();
-authService.setToken('bearer-token-here');
-authService.hasToken(); // true/false
-authService.addTokenChangeListener((token) => { /* update UI */ });
-```
+- Singleton wrapping `oidc-client-ts`' `UserManager`: authorization code with PKCE, the session in
+  `sessionStorage`, silent renewal before the token expires
+- `ensureSignedIn()` completes a sign-in callback or redirects to the sign-in page
+- `getAccessToken()` for `ApiClient`; `getUserName()` and `onUserChanged()` for the header
+- `signInAgain()` after a 401 (one redirect, however many requests failed) and `signOut()`
 
 ### 10. API Client (`ApiClient.ts`)
 
@@ -738,7 +732,7 @@ authService.addTokenChangeListener((token) => { /* update UI */ });
 **Features**:
 
 - Configurable base URL, timeout, and retry logic
-- Automatic OAuth token injection from `AuthTokenService`
+- The access token from `AuthService` on every request; a 401 starts a new sign-in
 - Error handling and response parsing
 - Request/response interceptors
 
@@ -913,8 +907,8 @@ Header (Fixed, 56px)
     - order type: market is violet, limit is info, stop is orange;
     - time in force is teal.
 - **Header.** The logo, a divider and the app name sit on the left. On the right are the
-  Live | History segmented control and Authorize as the green primary button. Once authorised,
-  it becomes a quiet green-tinted button. The tabs sit below, on the page background, with a green
+  Live | History segmented control, the signed-in user's name and a quiet green-tinted Sign out
+  button. The tabs sit below, on the page background, with a green
   underline for the active tab.
 - **Footer.** A quiet 28 px bar on the surface colour: "© <current year> Acme Capital · <app name>".
 - **Grid sizing.** Both blotters fit their columns to the grid's width (`theme/gridSizing.ts`:
@@ -931,7 +925,7 @@ Header (Fixed, 56px)
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │                          HEADER / BANNER SECTION                            │
 │  ┌──────────────┐                                                           │
-│  │  Acme Capital│  OMS Admin Tool                             🔒 Authorize  │
+│  │  Acme Capital│  OMS Admin Tool                        trader-1  Sign out │
 │  └──────────────┘                                             [Button]      │
 └─────────────────────────────────────────────────────────────────────────────┘
 ┌─────────────────────────────────────────────────────────────────────────────┐
@@ -983,7 +977,7 @@ Header (Fixed, 56px)
 |---------|-------------|-----------|
 | Acme Capital Logo | Small Acme Capital branding image | Left |
 | App Title | "OMS Admin Tool" heading (H1) | Left (next to logo) |
-| Authorize Button | Login/Authorization button with lock icon | Right |
+| Signed-in user and Sign out | The user's name and a Sign out button | Right |
 
 #### 2. Navigation Tabs Section
 
@@ -1067,7 +1061,7 @@ Header (Fixed, 56px)
 
 **Buttons**:
 
-1. **Authorize Button** (key icon) - Opens authentication modal
+1. **Sign out** - Ends the session at the identity provider
 2. **Filters** - Opens filter configuration panel
 3. **Columns** - Opens column visibility selector
 4. **Refresh** - Reloads data from API

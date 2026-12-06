@@ -5,6 +5,8 @@ import App from './App';
 // SPEC-0072: the Order Entry tab. The blotters and the form are stubbed; the form's own behaviour
 // is tested in OrderEntry.test.tsx.
 
+// Signed in already (SPEC-0097): these tests are not about sign-in.
+vi.mock('./services/AuthService', async () => (await import('./testing/signedInAuthService')).module());
 vi.mock('./components/OrderBlotter', () => ({ default: () => <div>REST orders</div> }));
 vi.mock('./components/ExecutionBlotter', () => ({ default: () => <div>REST executions</div> }));
 vi.mock('./components/StreamingOrderBlotter', () => ({ default: () => <div>Live orders</div> }));

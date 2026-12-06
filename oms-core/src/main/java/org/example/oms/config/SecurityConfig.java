@@ -46,7 +46,7 @@ public class SecurityConfig {
 
     /** Paths that need no token. */
     static final String[] OPEN_PATHS = {
-        "/actuator/**", "/v3/api-docs", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/", "/error"
+        "/actuator/**", "/v3/api-docs", "/v3/api-docs/**", "/v3/api-docs.yaml", "/swagger-ui/**", "/swagger-ui.html", "/", "/error"
     };
 
     /** Signing keys are fetched again at most this often, however many unknown key ids arrive. */

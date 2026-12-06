@@ -31,7 +31,7 @@ graph TD
     subgraph Shell["App Shell (App.tsx)"]
         Tabs["Tab Navigation<br/>Orders / Executions / (Quotes*)"]
         ModeToggle["REST ⇄ Streaming Mode Toggle"]
-        Auth["Authorize Dialog<br/>(Bearer token, sessionStorage)"]
+        Auth["Sign-in (AuthService, OIDC)<br/>(session in sessionStorage)"]
     end
 
     subgraph Blotters["Blotter Components"]
@@ -90,7 +90,7 @@ Both blotters share filter conversion helpers (`services/filterUtils.ts`) so per
 
 ### State & persistence
 
-- **Auth token** — `AuthTokenService`, backed by `sessionStorage` (survives refreshes within the tab).
+- **Sign-in session** — `AuthService` (oidc-client-ts, authorization code with PKCE, SPEC-0097), backed by `sessionStorage` (survives refreshes within the tab).
 - **Blotter preferences** (filters, visible columns, sort, page) — `BlotterStateService`, backed by `localStorage` (survives restarts), keyed per domain object.
 - **Runtime config & feature flags** — `ConfigService` fetches `/api/config` once; feature flags (quotes, quote-requests, streaming) control tabs and the mode toggle without a rebuild.
 
@@ -166,7 +166,7 @@ sequenceDiagram
 
 ## Testing
 
-- **Frontend** — Vitest (jsdom) + React Testing Library, `npm test`. Unit tests cover filter conversion (`filterUtils`), token persistence (`AuthTokenService`), blotter state persistence (`BlotterStateService`), REST endpoint usage and page normalization (`OMSApiService`), and stream filter conversion (`RSocketStreamingService`).
+- **Frontend** — Vitest (jsdom) + React Testing Library, `npm test`. Unit tests cover filter conversion (`filterUtils`), sign-in and token handling (`AuthService`, `ApiClient`), blotter state persistence (`BlotterStateService`), REST endpoint usage and page normalization (`OMSApiService`), and stream filter conversion (`RSocketStreamingService`).
 - **Backend** — Spring Boot context smoke test (`OmsUiApplicationTests`) and `StaticFrontendTest`, which
   checks that the jar serves the Vite `index.html` and every script and stylesheet it references.
 - **Browser e2e** — one Playwright test (`frontend/e2e/order-fill.spec.ts`, `npm run e2e`) against a

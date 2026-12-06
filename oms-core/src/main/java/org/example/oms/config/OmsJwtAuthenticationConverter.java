@@ -18,6 +18,9 @@ import org.springframework.stereotype.Component;
 @Component
 public class OmsJwtAuthenticationConverter implements Converter<Jwt, AbstractAuthenticationToken> {
 
+    /** The width of order_events.principal and command_log.principal. */
+    static final int MAX_PRINCIPAL_LENGTH = 255;
+
     private final String principalClaim;
 
     public OmsJwtAuthenticationConverter(
@@ -33,6 +36,10 @@ public class OmsJwtAuthenticationConverter implements Converter<Jwt, AbstractAut
         }
         if (name == null) {
             throw new InvalidBearerTokenException("The token names no caller (no " + principalClaim + " or sub claim)");
+        }
+        if (name.length() > MAX_PRINCIPAL_LENGTH) {
+            // It would not fit order_events.principal or command_log.principal.
+            throw new InvalidBearerTokenException("The token's caller name is longer than " + MAX_PRINCIPAL_LENGTH + " characters");
         }
         return new JwtAuthenticationToken(jwt, List.of(), name);
     }

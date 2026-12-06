@@ -1,4 +1,5 @@
 // ConfigService.ts - Fetch runtime configuration from Spring Boot backend
+import { AuthSettings, DEFAULT_AUTH_SETTINGS } from './AuthService';
 
 /**
  * Single source of truth for the default streaming URL.
@@ -29,6 +30,8 @@ export interface AppConfig {
   features?: Partial<FeatureFlags>;
   /** Order entry (SPEC-0072): the session id this oms-ui sends its orders under. */
   orderEntry?: { sessionId?: string };
+  /** Sign-in (SPEC-0097): the identity provider and the SPA's OIDC client. */
+  auth?: AuthSettings;
 }
 
 /** The session id used when the backend config is unreachable (same default as the backend). */
@@ -91,6 +94,7 @@ export class ConfigService {
         streamingUrl: DEFAULT_STREAMING_URL,
         maxStreamingRows: DEFAULT_MAX_STREAMING_ROWS,
         features: DEFAULT_FEATURE_FLAGS,
+        auth: DEFAULT_AUTH_SETTINGS,
       };
     }
   }

@@ -455,7 +455,8 @@ except the last sentence. Then change the two `principal` descriptions:
   `@Operation` annotations; that is generated code, not edited.
 - **BREAKING for callers without a token.** This is marked in the proposal, with its consumers:
   oms-ui, oms-streaming-service, scripts, notebook, `.http` templates and the load suite. Every one
-  of them is migrated in this ticket.
+  of them is migrated in this ticket. mission-control, missed here and found in review, is migrated
+  too (see "Changed during implementation"); the developer-cockpit API Explorer stays out of scope.
 - **No Avro change** (requester decision: the principal is not added to `OrderMessage` or
   `ExecutionMessage`).
 
@@ -543,6 +544,37 @@ append through `OrderEventAppender`. Kafka and scheduler principals are unchange
   - root compose service `keycloak`.
   - No `settings.gradle`, `specs/config.json` or workflow change: no module is added, and the
     verify commands are unchanged.
+- **Changed during implementation** (none changes an AC, a contract beyond the planned one, or a
+  policy ruling):
+  - *JWKS cache:* the decoder uses Nimbus `JWKSourceBuilder` with `cacheForever()` and
+    `rateLimited(30 s)` instead of a Spring `ConcurrentMapCache`, because the Spring cache source
+    has no rate limit on refetches for an unknown `kid` (AC-9, R-3).
+  - *Unreachable keys:* the bearer filter's failure handler is an
+    `AuthenticationEntryPointFailureHandler` with `setRethrowAuthenticationServiceException(false)`,
+    because Spring Security 7 otherwise rethrows the JWKS fetch failure as a 500.
+  - *Realm:* the audience mappers sit directly on the three clients, and the two confidential
+    clients list `defaultClientScopes` without `profile`, instead of a shared
+    `oms-core-audience` client scope, because the `profile` scope's username mapper otherwise
+    overrides the hardcoded `preferred_username` (D7) with `service-account-<client>`.
+  - *Licence (D3):* `oidc-client-ts` is Apache-2.0, not MIT. Both are on the permitted list.
+  - *oms-ui redirect URI:* `AuthService` derives it from `window.location`
+    (`new URL('./', location)`), so it works under any context path without a config value.
+  - *Notebook:* `order-generator.ipynb` gets an `auth_headers()` function that renews the token
+    before expiry, instead of a fixed `HEADERS` dict, because a notebook session outlives the
+    5-minute token.
+  - *Also migrated:* `oms-core/rest.http`, which the plan did not list, gets the same token block as
+    the api-templates.
+  - *Tests:* `SecurityConfigWebTest` stubs its endpoints with a `RouterFunction` in a
+    non-`@Configuration` context, because stub controllers were picked up by oms-core's component
+    scan in other tests.
+  - *ADR number:* 007.
+  - *mission-control (found in review):* its `OmsClient` calls `/api/command/execute` and the query
+    API, so it gets a client-credentials token (`ClientCredentialsTokens`, client `oms-dev-tools`,
+    one retry on 401), and `mission-control` joins the ticket's modules. No new dependency
+    (`undici` is already used).
+  - *Review hardening:* `/v3/api-docs.yaml` is an open path; a principal longer than the 255-wide
+    principal columns is refused with 401; the oms-ui chooses between the app and `?loadHarness`
+    after sign-in, when the original URL has been restored.
 
 ## Risks & Mitigations
 
@@ -557,7 +589,8 @@ append through `OrderEventAppender`. Kafka and scheduler principals are unchange
   smoke step (AC-5, AC-6) proves it.
 - **Keycloak start-up time (about 20–30 s).** Until it is ready, oms-core answers 401 with an
   `unavailable` WARN, and the streaming snapshot fails and is retried by the client. No service
-  fails to start, because JWKS fetching is lazy. `depends_on` plus the healthcheck order the start.
+  fails to start, because JWKS fetching is lazy. `depends_on` (list form) only orders the container
+  start; it does not wait for Keycloak's healthcheck, and need not, for the reason above.
   The smoke scripts wait for `http://localhost:8180/realms/oms/.well-known/openid-configuration`.
 - **Key rotation.** The cache refetches on an unknown `kid`. Nimbus rate-limits refetches (one per
   30 s), so a token with a garbage `kid` cannot make oms-core hammer the identity provider.

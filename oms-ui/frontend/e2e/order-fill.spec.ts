@@ -1,6 +1,7 @@
 // The trader's main journey through the real UI and the running stack (SPEC-0110 AC-5, AC-6):
-// enter a MARKET BUY in Order Entry, see it FILLED in the streaming Orders blotter and its fill in
-// the Executions blotter. The exchange simulator fills market orders; nothing is mocked.
+// sign in at the dev identity provider (SPEC-0097 AC-7), enter a MARKET BUY in Order Entry, see it
+// FILLED in the streaming Orders blotter with the signed-in user as the principal in its history, and
+// its fill in the Executions blotter. The exchange simulator fills market orders; nothing is mocked.
 //
 // Same instrument, account and size as the smoke scripts, so the reference data, limits and
 // trading sessions of later tickets cover this test too. Override with E2E_SYMBOL, E2E_ACCOUNT,
@@ -10,6 +11,10 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 const SYMBOL = process.env.E2E_SYMBOL ?? 'AAPL';
 const ACCOUNT = process.env.E2E_ACCOUNT ?? 'ACC-SMOKE';
 const QTY = process.env.E2E_QTY ?? '10';
+// The realm's dev user (oms-core/keycloak/oms-realm.json); OMS_E2E_PASSWORD when the realm was
+// imported with another OMS_DEV_USER_PASSWORD.
+const USER = process.env.OMS_E2E_USER ?? 'trader-1';
+const PASSWORD = process.env.OMS_E2E_PASSWORD ?? 'trader-1';
 
 /** How long the fill may take after submitting (AC-5). */
 const FILL_WITHIN_MS = 30_000;
@@ -28,8 +33,13 @@ test('MARKET BUY order fills and appears in both blotters', async ({ page }) => 
   let orderId = '';
   let submittedAt = 0;
 
-  await test.step('open the UI', async () => {
+  await test.step('open the UI and sign in', async () => {
     await page.goto('/');
+    // The UI sends an unauthenticated browser to Keycloak's login page, then back.
+    await page.locator('#username').fill(USER);
+    await page.locator('#password').fill(PASSWORD);
+    await page.locator('#kc-login').click();
+    await expect(page.locator('.signed-in-user'), 'not signed in').toHaveText(USER);
     await page.getByRole('button', { name: 'Order Entry', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Submit order' }), 'Order Entry tab did not open').toBeVisible();
   });
@@ -77,6 +87,13 @@ test('MARKET BUY order fills and appears in both blotters', async ({ page }) => 
     await expect(cumQty.locator('.field-value'), `order ${clOrdId} cumQty not ${QTY}`).toHaveText(
       new RegExp(`^${QTY.replace('.', '\\.')}(\\.0+)?$`),
     );
+
+    // The history records who sent the order: the token's user, not anything the UI sent (AC-7).
+    await details.getByRole('tab', { name: 'History' }).click();
+    await expect(
+      details.locator('.history-principal').first(),
+      `order ${clOrdId} history does not name ${USER}`,
+    ).toHaveText(USER);
     await details.getByRole('button', { name: 'Close details' }).click();
   });
 

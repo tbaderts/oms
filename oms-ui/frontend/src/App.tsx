@@ -1,7 +1,7 @@
 // App.tsx - Main application shell with header, tabs, and navigation
 import React, { useState, useEffect, Suspense } from 'react';
 import { ConfigService, FeatureFlags, DEFAULT_FEATURE_FLAGS } from './services/ConfigService';
-import { AuthTokenService } from './services/AuthTokenService';
+import { AuthService, DEFAULT_AUTH_SETTINGS } from './services/AuthService';
 import OrderBlotter from './components/OrderBlotter';
 import ExecutionBlotter from './components/ExecutionBlotter';
 import StreamingOrderBlotter from './components/StreamingOrderBlotter';
@@ -9,7 +9,6 @@ import StreamingExecutionBlotter from './components/StreamingExecutionBlotter';
 import OrderEntry from './components/OrderEntry';
 import OutboxView from './components/OutboxView';
 import DeadLetterView from './components/DeadLetterView';
-import AuthorizeModal from './components/AuthorizeModal';
 import AcmeLogo from './components/AcmeLogo';
 import Icon from './components/icons/Icon';
 import './App.scss';
@@ -24,8 +23,7 @@ type DataMode = 'rest' | 'streaming';
 const OmsApp: React.FC = () => {
   const [appName, setAppName] = useState('OMS Admin Tool');
   const [activeTab, setActiveTab] = useState<TabType>('orders');
-  const [isAuthorized, setIsAuthorized] = useState(false);
-  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [userName, setUserName] = useState<string | null>(() => AuthService.getInstance().getUserName());
   const [dataMode, setDataMode] = useState<DataMode>('streaming'); // Default to streaming mode
   const [featureFlags, setFeatureFlags] = useState<FeatureFlags>(DEFAULT_FEATURE_FLAGS);
 
@@ -36,28 +34,10 @@ const OmsApp: React.FC = () => {
       setFeatureFlags(ConfigService.getFeatureFlags());
     });
 
-    // Check initial auth status
-    const authService = AuthTokenService.getInstance();
-    setIsAuthorized(authService.hasToken());
-
-    // Listen for token changes
-    const tokenChangeListener = (token: string | null) => {
-      setIsAuthorized(token !== null && token.length > 0);
-    };
-    authService.addTokenChangeListener(tokenChangeListener);
-
-    return () => {
-      authService.removeTokenChangeListener(tokenChangeListener);
-    };
+    // The signed-in user's name, kept current across token renewals (SPEC-0097)
+    const authService = AuthService.getInstance();
+    return authService.onUserChanged(() => setUserName(authService.getUserName()));
   }, []);
-
-  const handleAuthorizeClick = () => {
-    setShowAuthModal(true);
-  };
-
-  const handleCloseAuthModal = () => {
-    setShowAuthModal(false);
-  };
 
   // The blotter views, one per data mode and tab. A view is mounted the first time it is shown and
   // then kept mounted while hidden (SPEC-0056): a live blotter keeps its subscription and rows, so a
@@ -129,12 +109,13 @@ const OmsApp: React.FC = () => {
               </button>
             </div>
           )}
-          <button
-            className={`authorize-button ${isAuthorized ? 'authorized' : ''}`}
-            onClick={handleAuthorizeClick}
-          >
+          {/* Signed in through the identity provider (SPEC-0097); oms-core records this name as the principal. */}
+          <span className="signed-in-user" title="Signed in as">
             <Icon name="key" />
-            {isAuthorized ? 'Authorized' : 'Authorize'}
+            {userName ?? 'Signed in'}
+          </span>
+          <button className="authorize-button" onClick={() => void AuthService.getInstance().signOut()}>
+            Sign out
           </button>
         </div>
       </header>
@@ -239,22 +220,64 @@ const OmsApp: React.FC = () => {
       <footer className="oms-footer">
         <span className="footer-text">© {new Date().getFullYear()} Acme Capital · {appName}</span>
       </footer>
-
-      {/* Authorization Modal */}
-      {showAuthModal && <AuthorizeModal onClose={handleCloseAuthModal} />}
     </div>
   );
 };
 
-const App: React.FC = () => {
-  if (new URLSearchParams(window.location.search).has('loadHarness')) {
+/**
+ * Nothing is shown until the user is signed in (SPEC-0097): the sign-in settings come from
+ * /api/config, then the browser goes to the identity provider unless a valid session exists.
+ */
+const AuthGate: React.FC<{ children: () => React.ReactNode }> = ({ children }) => {
+  const [signedIn, setSignedIn] = useState(() => AuthService.getInstance().isSignedIn());
+  const [failure, setFailure] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (signedIn) return undefined;
+    let cancelled = false;
+    ConfigService.getConfig()
+      .then(config => {
+        const auth = AuthService.getInstance();
+        auth.configure(config.auth ?? DEFAULT_AUTH_SETTINGS);
+        return auth.ensureSignedIn();
+      })
+      .then(user => {
+        if (!cancelled && user) setSignedIn(true);
+      })
+      .catch(error => {
+        if (!cancelled) setFailure(error instanceof Error ? error.message : String(error));
+      });
+    return () => {
+      cancelled = true;
+    };
+    // Runs once: a sign-in either completes here or leaves the page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  if (!signedIn) {
     return (
-      <Suspense fallback={<div className="loading-overlay">Loading load harness...</div>}>
-        <LoadHarness />
-      </Suspense>
+      <div className="loading-overlay" role="status">
+        {failure ? `Sign-in failed: ${failure}` : 'Signing in…'}
+      </div>
     );
   }
-  return <OmsApp />;
+  return <>{children()}</>;
 };
+
+const App: React.FC = () => (
+  <AuthGate>
+    {/* Decided after sign-in: the sign-in callback URL has no query; the gate restores the original
+        one (e.g. ?loadHarness) before it renders this. */}
+    {() =>
+      new URLSearchParams(window.location.search).has('loadHarness') ? (
+        <Suspense fallback={<div className="loading-overlay">Loading load harness...</div>}>
+          <LoadHarness />
+        </Suspense>
+      ) : (
+        <OmsApp />
+      )
+    }
+  </AuthGate>
+);
 
 export default App;

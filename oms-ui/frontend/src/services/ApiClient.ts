@@ -1,6 +1,6 @@
-// ApiClient.ts - Low-level HTTP client with OAuth token injection
+// ApiClient.ts - Low-level HTTP client: sends the signed-in user's access token (SPEC-0097)
 import axios, { AxiosInstance, AxiosRequestConfig, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
-import { AuthTokenService } from './AuthTokenService';
+import { AuthService } from './AuthService';
 
 export interface ApiClientConfig {
   baseURL: string;
@@ -10,10 +10,10 @@ export interface ApiClientConfig {
 
 export class ApiClient {
   private axiosInstance: AxiosInstance;
-  private authTokenService: AuthTokenService;
+  private authService: AuthService;
 
   constructor(config: ApiClientConfig) {
-    this.authTokenService = AuthTokenService.getInstance();
+    this.authService = AuthService.getInstance();
 
     this.axiosInstance = axios.create({
       baseURL: config.baseURL,
@@ -23,10 +23,10 @@ export class ApiClient {
       },
     });
 
-    // Request interceptor - inject OAuth token
+    // Request interceptor - the access token oms-core requires (SPEC-0097)
     this.axiosInstance.interceptors.request.use(
-      (config: InternalAxiosRequestConfig) => {
-        const token = this.authTokenService.getToken();
+      async (config: InternalAxiosRequestConfig) => {
+        const token = await this.authService.getAccessToken();
         if (token) {
           config.headers.Authorization = `Bearer ${token}`;
         }
@@ -38,10 +38,14 @@ export class ApiClient {
       }
     );
 
-    // Response interceptor - handle errors
+    // Response interceptor - on 401 the token is no longer accepted: sign in again (once for a burst
+    // of parallel requests) instead of showing the failure as data; the request still fails.
     this.axiosInstance.interceptors.response.use(
       (response: any) => response,
       (error: any) => {
+        if (error.response?.status === 401) {
+          void this.authService.signInAgain();
+        }
         console.error('[ApiClient] Error:', error.message);
         console.error('[ApiClient] Error response status:', error.response?.status);
         return Promise.reject(error);

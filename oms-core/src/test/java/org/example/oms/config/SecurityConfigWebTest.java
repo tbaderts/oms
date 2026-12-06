@@ -69,6 +69,7 @@ class SecurityConfigWebTest {
                     .GET("/api/v1/metamodel", request -> ServerResponse.ok().body("ok"))
                     .GET("/actuator/health", request -> ServerResponse.ok().body("ok"))
                     .GET("/v3/api-docs", request -> ServerResponse.ok().body("ok"))
+                    .GET("/v3/api-docs.yaml", request -> ServerResponse.ok().body("ok"))
                     .GET("/swagger-ui/index.html", request -> ServerResponse.ok().body("ok"))
                     .build();
         }
@@ -107,7 +108,7 @@ class SecurityConfigWebTest {
             mockMvc.perform(get(path)).andExpect(status().isUnauthorized())
                     .andExpect(header().string("WWW-Authenticate", startsWith("Bearer")));
         }
-        for (String path : new String[] {"/actuator/health", "/v3/api-docs", "/swagger-ui/index.html"}) {
+        for (String path : new String[] {"/actuator/health", "/v3/api-docs", "/v3/api-docs.yaml", "/swagger-ui/index.html"}) {
             mockMvc.perform(get(path)).andExpect(status().isOk());
         }
         // A browser's CORS preflight carries no token and must pass.

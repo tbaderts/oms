@@ -15,7 +15,9 @@ import org.springframework.boot.test.context.SpringBootTest;
  */
 @SpringBootTest(properties = {
         "oms.ui.order-entry.session-id=DESK-7",
-        "oms.ui.market-data.alpha-vantage.api-key=SECRET-KEY-XYZ"})
+        "oms.ui.market-data.alpha-vantage.api-key=SECRET-KEY-XYZ",
+        "oms.ui.auth.authority=http://idp.test/realms/oms",
+        "oms.ui.auth.client-id=oms-ui-test"})
 class ConfigControllerTest {
 
     @Autowired ConfigController controller;
@@ -25,6 +27,13 @@ class ConfigControllerTest {
         Map<String, Object> config = controller.getConfig();
 
         assertEquals(Map.of("sessionId", "DESK-7"), config.get("orderEntry"));
+    }
+
+    /** SPEC-0097 AC-7: the SPA signs in against this issuer as this public client. */
+    @Test
+    void offersTheSignInSettings() {
+        assertEquals(Map.of("authority", "http://idp.test/realms/oms", "clientId", "oms-ui-test", "scope", "openid profile"),
+                controller.getConfig().get("auth"));
     }
 
     @Test

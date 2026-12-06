@@ -63,9 +63,44 @@ The ones worth knowing:
 | `OTLP_EXPORT_ENABLED` | `false` | Traces, metrics and logs over OTLP (SPEC-0033) |
 | `OTLP_ENDPOINT` | `http://localhost:4318` | OTLP/HTTP base URL, the Alloy agent |
 | `TRACING_SAMPLING_PROBABILITY` | `0.1` | Share of traces sampled |
+| `OMS_AUTH_ISSUER_URI` | `http://localhost:8180/realms/oms` | The issuer every bearer token must name (SPEC-0097) |
+| `OMS_AUTH_JWK_SET_URI` | `http://localhost:8180/realms/oms/protocol/openid-connect/certs` | Where the signing keys are fetched |
+| `OMS_AUTH_AUDIENCE` | `oms-core` | The audience every token must carry |
+| `OMS_AUTH_PRINCIPAL_CLAIM` | `preferred_username` | The claim recorded as a REST command's principal (else `sub`) |
 
 With `KAFKA_ENABLED=false` the service still records events and stages outbox rows; they simply stay
 staged until a relay runs.
+
+## Authentication
+
+The command, query, admin-view and metamodel endpoints (`/api/**`) need a JWT bearer token
+(SPEC-0097); without a valid one the answer is `401` (`urn:oms:error:unauthorized`). Actuator,
+`/v3/api-docs` and Swagger UI stay open. Any authenticated caller may do anything for now; roles
+are SPEC-0098. The caller the token names is recorded as the principal of each REST command and
+its events.
+
+Tokens come from **Keycloak**, the compose service `keycloak` on port **8180** (realm `oms`,
+imported from `keycloak/oms-realm.json`). There is no switch that turns authentication off, so
+start it before a host-native `bootRun`:
+
+```bash
+cd .. && docker compose up -d keycloak
+```
+
+A dev token for scripts and manual calls: client **`oms-dev-tools`**, client-credentials grant,
+secret `$OMS_DEV_TOOLS_CLIENT_SECRET` (dev default `dev-tools-secret`):
+
+```bash
+TOKEN=$(curl -s -u oms-dev-tools:dev-tools-secret -d grant_type=client_credentials   http://localhost:8180/realms/oms/protocol/openid-connect/token | jq -r .access_token)
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8090/api/query/search
+```
+
+In PowerShell, `scripts/OmsAuth.psm1` does it: `Import-Module ./scripts/OmsAuth.psm1`, then
+`Invoke-RestMethod ... -Headers (Get-OmsAuthHeader)`. The smoke scripts use it. `rest.http` and
+`tools/api-templates/*.http` start with a `token` request. People sign in through oms-ui as
+`trader-1` (password `$OMS_DEV_USER_PASSWORD`, dev default `trader-1`).
+
+Tests need no Keycloak: they sign tokens with a local key (`TestJwtIssuer`).
 
 ## Architecture
 
@@ -144,8 +179,8 @@ rebuild; the models update everywhere at once. Do not hand-write models that a s
 | `POST /api/command/execute` | Submit a command |
 | `GET /api/query/search` | Query orders with dynamic filters |
 | `GET /api/v1/metamodel` | Field metadata for UI filter builders |
-| `GET /swagger-ui.html` | API documentation |
+| `GET /swagger-ui.html` | API documentation ("Authorize" takes a bearer token) |
 | `GET /actuator/health` | Health check |
 | `GET /actuator/prometheus` | Metrics |
 
-`rest.http` holds runnable examples for each.
+`rest.http` holds runnable examples for each; send its `token` request first.

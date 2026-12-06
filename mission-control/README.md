@@ -77,6 +77,8 @@ export ANTHROPIC_API_KEY=…            # or MC_AI_PROVIDER=openai + OPENAI_API_
 | `MC_AI_PROVIDER` | `anthropic` (`openai`, `local`, `none`) |
 | `MC_AI_MODEL` | provider default |
 | `MC_AI_BASE_URL` | OpenAI-compatible endpoint for `local` |
+| `OMS_TOKEN_URI` | `http://localhost:8180/realms/oms/protocol/openid-connect/token` (oms-core's API needs a bearer token, SPEC-0097) |
+| `OMS_DEV_TOOLS_CLIENT_ID` / `OMS_DEV_TOOLS_CLIENT_SECRET` | `oms-dev-tools` / `dev-tools-secret` (the compose stack's dev client) |
 | `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` | (unset: AI investigation is off, everything else works) |
 
 The server listens on 127.0.0.1 only. It accepts POSTs only with `Content-Type: application/json` and, when the request has an `Origin`, only from its own UI (port 8097 or the dev server on 5181), so a web page open in your browser cannot start a run. API clients such as `npm run e2e` send no Origin.

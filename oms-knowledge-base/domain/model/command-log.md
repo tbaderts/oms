@@ -35,7 +35,7 @@ Table `command_log`, entity `CommandLogEntry`, one row per **attempt**:
 | `orderId` | The order it named. Null for an `OrderCreateCmd` that was refused, which never got an order id. For a failed command it is read from the command before any processor ran, as the type's `CommandRegistry` entry declares (SPEC-0106); `ExecutionCreateCmd` names it in `execution.orderId`. Null for a command type with no registry entry (unsupported) |
 | `receivedAt` | When it crossed the OMS boundary (also the SLA checkpoint) |
 | `source` | `REST`, `KAFKA` or `SCHEDULER` |
-| `principal` | Who sent it: the Kafka header's `producer`, or `oms-core:end-of-day` / `oms-core:expiry`. Null on REST until authentication exists |
+| `principal` | Who sent it: on REST the authenticated caller the bearer token names (`preferred_username`, else `sub`; SPEC-0097), the Kafka header's `producer`, or `oms-core:end-of-day` / `oms-core:expiry`. Null on REST commands logged before SPEC-0097 |
 | `outcome` | `APPLIED`, `REFUSED` (invalid, not allowed in the order's state, or a duplicate) or `FAILED` (an exception) |
 | `reason` | Why it was refused or failed |
 | `eventVersion` | The version of the event it appended, when applied |

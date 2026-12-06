@@ -5,12 +5,14 @@ title: "Command API"
 description: "POST /api/command/execute: the single HTTP entry point for commands, with its accepted command types and responses."
 tags: [api, commands, rest]
 status: draft
-updated: "2026-11-30T12:00:00Z"
+updated: "2026-12-06T12:00:00Z"
 covers: ["openapi:/execute", "http:/api/command"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
   - resource: "repo:oms-contracts/src/main/openapi/oms-cmd-api.yml"
   - resource: "repo:oms-core/src/main/java/org/example/oms/api/CommandController.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/config/SecurityConfig.java"
+  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/ApiAuthenticationIntegrationTest.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/lifecycle/OrderLifecycleCommandProcessor.java"
   - resource: "repo:oms-core/src/test/java/org/example/oms/api/CommandControllerWebMvcTest.java"
 ---
@@ -68,6 +70,28 @@ Exceptions are answered by `GlobalExceptionHandler` as RFC 7807 problem details 
 database constraint violation → 409; anything unexpected → 500. A known command that no processor
 handles (e.g. `QuoteCreateCmd`) returns 501 Not Implemented. The same commands are accepted on the
 `commands` Kafka topic (see [Kafka Topics](message-api.md)).
+
+## Authentication
+
+Since SPEC-0097 every call needs a valid JWT bearer token (`Authorization: Bearer <token>`) from the
+configured issuer, with audience `oms-core`. oms-core is an OAuth2 resource server: it checks the
+signature against the issuer's signing keys (fetched once, then cached; no call to the identity
+provider per request), the issuer, the audience and the expiry.
+- **Without a valid token** the answer is `401` with `WWW-Authenticate: Bearer` and an RFC 7807
+  problem of type `urn:oms:error:unauthorized` ([Error Handling](../../framework/exception-handling.md));
+  nothing is processed or logged in `command_log`. The same `401` comes when the signing keys
+  cannot be fetched.
+- **Open without a token:** `/actuator/**` (restricted by SPEC-0098), the OpenAPI document
+  (`/v3/api-docs`) and Swagger UI, which has an "Authorize" button for the token.
+- **Authenticate only.** Any authenticated caller may send any command and read any query; roles
+  come with SPEC-0098 and account entitlements with SPEC-0105.
+- **The principal.** The caller the token names (`preferred_username`, else `sub`) is recorded as
+  the command's `principal` in `command_log` and on every event it causes. A principal in the body
+  or a header is never read.
+- **Getting a token (dev).** The compose service `keycloak` (port 8180, realm `oms`) issues them:
+  users such as `trader-1` sign in through oms-ui; scripts use the client `oms-dev-tools` with the
+  client-credentials grant (`oms-core/scripts/OmsAuth.psm1`, `tools/api-templates/*.http`). See
+  [Local Docker Stack](../../infrastructure/local-docker-stack.md#identity-provider).
 
 Details: [OpenAPI Contracts](../../architecture/patterns/contract-first-codegen.md),
 [Error Handling](../../framework/exception-handling.md).

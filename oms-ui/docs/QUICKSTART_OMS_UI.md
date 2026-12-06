@@ -11,7 +11,7 @@ A complete, production-ready OMS Admin UI following the specification in `oms-kn
 - ✅ Core Blotter component with AG Grid
 - ✅ FilterBuilder for advanced filtering
 - ✅ ColumnSelector for column management
-- ✅ AuthorizeModal for OAuth tokens
+- ✅ OIDC sign-in (AuthService, SPEC-0097)
 - ✅ OrderBlotter and ExecutionBlotter
 - ✅ Complete service layer (12+ services)
 - ✅ Type definitions and static metamodel
@@ -64,7 +64,7 @@ Access at: http://localhost:8080
 2. **Executions Blotter** - View and query executions
 3. **Dynamic Filtering** - Build complex queries with multiple operators
 4. **Column Management** - Select which columns to display
-5. **OAuth Authorization** - Secure API access with bearer tokens
+5. **Sign-in** - OIDC sign-in at the identity provider; every API call carries the access token (SPEC-0097)
 6. **State Persistence** - Filters and settings saved per tab
 7. **Auto-refresh** - Optional automatic data refresh
 8. **Metamodel-driven** - Columns generated from backend metadata
@@ -85,7 +85,7 @@ oms:
 
 1. **Start the application** (see above)
 2. **Navigate to Orders tab** (default view)
-3. **Click "Authorize"** if backend requires authentication
+3. **Sign in** at the identity provider when redirected (dev user `trader-1`)
 4. **Use "Filters"** to query specific orders (e.g., symbol contains "BTC")
 5. **Use "Columns"** to customize displayed fields
 6. **Click column headers** to sort
@@ -113,7 +113,7 @@ oms:
 **No data showing:**
 - Ensure OMS backend is running on configured URL
 - Check backend supports Query API: `/api/v1/queries/orders`
-- Click "Authorize" and enter OAuth token if required
+- Sign out and sign in again if the session expired; the UI starts a new sign-in on a 401
 
 **Build errors:**
 - Run `npm install` in frontend directory

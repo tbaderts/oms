@@ -5,12 +5,13 @@ title: "Query API"
 description: "The contract-first query API: order search, one order and its tree, event and command logs, executions, and admin views; served by oms-core and the read-only query service."
 tags: [api, query, search]
 status: draft
-updated: "2026-12-05T12:00:00Z"
+updated: "2026-12-06T12:00:00Z"
 covers: ["openapi:/search", "openapi:/orders/{orderId}", "openapi:/orders/{orderId}/tree", "openapi:/admin/outbox/summary", "openapi:/admin/outbox/messages", "openapi:/admin/outbox/messages/{id}", "openapi:/admin/dead-letters", "openapi:/admin/dead-letters/{topic}/records", "openapi:/orders/{orderId}/commands", "openapi:/orders/{orderId}/events", "openapi:/executions", "openapi:/executions/search", "http:/api/query"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
   - resource: "repo:oms-contracts/src/main/openapi/oms-query-api.yml"
   - resource: "repo:oms-core/src/main/java/org/example/oms/api/QueryController.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/config/SecurityConfig.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/api/OrderQueryController.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/api/ExecutionViewController.java"
   - resource: "repo:oms-core/src/test/java/org/example/oms/integration/ExecutionViewQueryIntegrationTest.java"
@@ -50,6 +51,14 @@ command got. The same number is what a later command sends as `expectedVersion`
 SPEC-0027 it is the order row's own version, read with the order, so it always belongs to the state
 on the page; `txNr` reports the same number (it was a separate counter, one lower, before). The
 trade blotter uses it to drop live events the snapshot already contains.
+
+## Authentication
+
+Every `/api/query/**` call, the admin views included, needs a valid bearer token on both oms-core
+and the read-only query service (SPEC-0097); without one the answer is `401`
+(`urn:oms:error:unauthorized`). The rules are those of the
+[Command API](command-api.md#authentication). oms-streaming-service reads the snapshot searches with
+a client-credentials token of its own (client `oms-streaming-service`).
 
 ## One order and its tree
 

@@ -33,14 +33,13 @@ oms-ui/
 │   │   │   ├── Blotter.tsx      # Core data grid component
 │   │   │   ├── FilterBuilder.tsx
 │   │   │   ├── ColumnSelector.tsx
-│   │   │   ├── AuthorizeModal.tsx
 │   │   │   ├── OrderBlotter.tsx
 │   │   │   ├── ExecutionBlotter.tsx
 │   │   │   └── *.scss           # Component styles
 │   │   ├── services/            # Service layer
 │   │   │   ├── ApiClient.ts
 │   │   │   ├── ConfigService.ts
-│   │   │   ├── AuthTokenService.ts
+│   │   │   ├── AuthService.ts
 │   │   │   ├── MetamodelService.ts
 │   │   │   ├── BackendMetamodelApiService.ts
 │   │   │   ├── MetamodelMappingService.ts
@@ -94,17 +93,16 @@ oms-ui/
 - Bulk actions: Select All, Select None, Default Columns
 - Complex object badges
 
-### 5. Authorization Modal (AuthorizeModal.tsx)
-- OAuth bearer token input
-- Secure password-style input
-- Save/Clear token functionality
-- Token state persistence
+### 5. Sign-in (AuthService.ts, SPEC-0097)
+- Sign-in at the identity provider before anything is shown (authorization code with PKCE)
+- The signed-in user's name and a Sign out button in the header
+- A new sign-in when oms-core answers 401
 
 ### 6. Service Layer
 
 **Configuration & Authentication:**
 - `ConfigService`: Fetches runtime config from Spring Boot
-- `AuthTokenService`: Manages OAuth tokens (singleton)
+- `AuthService`: OIDC sign-in and the access token (singleton)
 - `ApiClient`: HTTP client with automatic token injection
 
 **Metamodel Services:**
@@ -201,7 +199,7 @@ const FEATURE_FLAGS = {
 
 1. **App Initialization:**
    - ConfigService fetches runtime config
-   - AuthTokenService checks token status
+   - AuthService signs the user in (or restores the session)
    - User selects tab (Orders/Executions)
 
 2. **Blotter Load:**
@@ -225,8 +223,8 @@ const FEATURE_FLAGS = {
 
 Component-scoped SCSS files follow the specification's color scheme:
 - **Primary Red**: #e60000 (Acme Capital brand, active tabs)
-- **Action Orange**: #ff9800 (Authorize button)
-- **Authorized Green**: #4caf50
+- **Action Orange**: #ff9800
+- **Signed-in Green**: #4caf50
 - **Primary Blue**: #2196f3 (buttons)
 - **Background**: #fafafa, #f5f5f5
 - **Text**: #333 (primary), #666 (secondary)
@@ -259,7 +257,7 @@ npm test
 
 **Backend connection fails:** Check OMS backend is running on configured URL (default: http://localhost:9001).
 
-**No data shown:** Click "Authorize" and enter valid OAuth token if backend requires authentication.
+**No data shown:** Check you are signed in (your name in the header); sign out and in again if the session expired.
 
 **Filters not working:** Ensure backend Query API supports filter operators (`__like`, `__gt`, `__between`, etc.).
 

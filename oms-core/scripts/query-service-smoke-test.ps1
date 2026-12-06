@@ -3,7 +3,10 @@
 #   1. oms-query is healthy: /actuator/health UP on 8093, replication component UP with its lag;
 #   2. an order sent to oms-core on 8090 is readable from oms-query on 8093 within 10 s;
 #   3. oms-query has no command API: POST /api/command/execute is 404;
-#   4. Mimir has series labelled service_name="oms-query".
+#   4. Mimir has series labelled service_name="oms-query";
+#   5. the API needs a bearer token (SPEC-0097 AC-5): search on 8093 is 200 with one and 401
+#      without; /actuator/health on 8090 and 8093 needs none.
+# Every API call carries a token from keycloak (OmsAuth.psm1, client oms-dev-tools).
 # Exit 0 when every check passes, 1 otherwise. Run from anywhere:
 #   powershell -File oms-core/scripts/query-service-smoke-test.ps1
 param(
@@ -16,6 +19,7 @@ param(
 
 $ErrorActionPreference = 'Continue'
 $Results = New-Object System.Collections.Generic.List[object]
+Import-Module "$PSScriptRoot\OmsAuth.psm1" -Force
 
 function Add-Result {
     param([string]$Name, [bool]$Pass, [string]$Detail = '')
@@ -23,11 +27,13 @@ function Add-Result {
     Write-Host ("    [{0}] {1} {2}" -f $(if ($Pass) { 'PASS' } else { 'FAIL' }), $Name, $Detail)
 }
 
-# Status code of a request, also for 4xx/5xx (PowerShell 5.1 throws on those).
+# Status code of a request, also for 4xx/5xx (PowerShell 5.1 throws on those). With a bearer token
+# unless -NoToken.
 function Get-Status {
-    param([string]$Method = 'GET', [string]$Uri, [string]$Body = $null)
+    param([string]$Method = 'GET', [string]$Uri, [string]$Body = $null, [switch]$NoToken)
     try {
         $params = @{ Method = $Method; Uri = $Uri; UseBasicParsing = $true; TimeoutSec = 10 }
+        if (-not $NoToken) { $params.Headers = Get-OmsAuthHeader }
         if ($Body) { $params.Body = $Body; $params.ContentType = 'application/json' }
         return [int](Invoke-WebRequest @params).StatusCode
     } catch {
@@ -72,7 +78,7 @@ $clOrdId = "SMOKE-Q-" + [guid]::NewGuid().ToString('N').Substring(0, 12)
 $orderId = $null
 try {
     $result = Invoke-RestMethod -Method Post -Uri "$Core/api/command/execute" -ContentType 'application/json' `
-        -Body (New-OrderCreate $clOrdId) -TimeoutSec 10
+        -Headers (Get-OmsAuthHeader) -Body (New-OrderCreate $clOrdId) -TimeoutSec 10
     $orderId = $result.id  # CommandResult: the new order's orderId is "id"
 } catch {
     Add-Result 'order created on oms-core' $false $_.Exception.Message
@@ -106,6 +112,17 @@ while (-not $found -and (Get-Date) -lt $deadline) {
     if (-not $found) { Start-Sleep -Seconds 5 }
 }
 Add-Result 'Mimir has service_name="oms-query" series' $found $(if ($found) { "$count series" } else { '' })
+
+# 5. Authentication (SPEC-0097 AC-5)
+Write-Host "5. bearer token required on the API, not on health"
+$status = Get-Status -Uri "$Query/api/query/search"
+Add-Result '8093 search with token 200' ($status -eq 200) "status $status"
+$status = Get-Status -Uri "$Query/api/query/search" -NoToken
+Add-Result '8093 search without token 401' ($status -eq 401) "status $status"
+foreach ($base in @($Core, $Query)) {
+    $status = Get-Status -Uri "$base/actuator/health" -NoToken
+    Add-Result "$base/actuator/health without token 200" ($status -eq 200) "status $status"
+}
 
 $failed = @($Results | Where-Object { -not $_.Pass })
 Write-Host ""

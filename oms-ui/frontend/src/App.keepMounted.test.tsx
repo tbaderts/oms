@@ -6,6 +6,8 @@ import App from './App';
 // The live blotters are real; the streaming service is mocked to count subscriptions and to emit
 // events while a blotter is hidden. The REST blotters are stubbed.
 
+// Signed in already (SPEC-0097): these tests are not about sign-in.
+vi.mock('./services/AuthService', async () => (await import('./testing/signedInAuthService')).module());
 vi.mock('ag-grid-react', () => ({ AgGridReact: () => null }));
 vi.mock('./theme/agGridTheme', () => ({ omsGridTheme: {} }));
 vi.mock('./components/OrderBlotter', () => ({ default: (props: any) => (

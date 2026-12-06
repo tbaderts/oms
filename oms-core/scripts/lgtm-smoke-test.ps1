@@ -17,10 +17,12 @@ param(
 $ErrorActionPreference = 'Continue'
 $RepoRoot = (Resolve-Path "$PSScriptRoot\..\..").Path
 Set-Location $RepoRoot
+# oms-core's API needs a bearer token (SPEC-0097): Get-OmsAuthHeader fetches one from keycloak.
+Import-Module "$PSScriptRoot\OmsAuth.psm1" -Force
 
 $LgtmServices = @('grafana', 'loki', 'tempo', 'mimir', 'alloy')
 $ObsoleteServices = @('promtail', 'prometheus', 'jaeger')
-$AppServices = @('postgres', 'broker', 'schema-registry', 'alloy', 'oms-core', 'exchange-simulator', 'streaming-service')
+$AppServices = @('postgres', 'broker', 'schema-registry', 'alloy', 'keycloak', 'oms-core', 'exchange-simulator', 'streaming-service')
 # Minimum image versions (AC-1)
 $MinImages = [ordered]@{
     'alloy'   = @{ Repo = 'grafana/alloy';   Min = '1.21.3' }
@@ -268,7 +270,7 @@ function Check-ServiceTelemetry {
     try {
         $order = '{"type":"OrderCreateCmd","version":"1.0.0","order":{"sessionId":"SES-SMOKE","clOrdId":"CL-smoke-' + (New-HexId 12) + '","symbol":"AAPL","account":"ACC-SMOKE","ordType":"MARKET","orderQty":10,"side":"BUY"}}'
         $orderId = (Invoke-RestMethod -Uri 'http://localhost:8090/api/command/execute' -Method Post -ContentType 'application/json' `
-            -Body $order -TimeoutSec 10 -ErrorAction Stop).id
+            -Headers (Get-OmsAuthHeader) -Body $order -TimeoutSec 10 -ErrorAction Stop).id
     } catch { }
     Add-Result 'S33-AC-6' 'order created through oms-core' ($orderId -ne '' -and $null -ne $orderId) "orderId=$orderId"
 
@@ -476,7 +478,7 @@ function Check-PipelineTelemetry {
     try {
         $order = '{"type":"OrderCreateCmd","version":"1.0.0","correlationId":"' + $correlationId + '","order":{"sessionId":"SES-SMOKE","clOrdId":"CL-smoke-' + (New-HexId 12) + '","symbol":"AAPL","account":"ACC-SMOKE","ordType":"MARKET","orderQty":10,"side":"BUY"}}'
         $orderId = (Invoke-RestMethod -Uri 'http://localhost:8090/api/command/execute' -Method Post -ContentType 'application/json' `
-            -Body $order -TimeoutSec 10 -ErrorAction Stop).id
+            -Headers (Get-OmsAuthHeader) -Body $order -TimeoutSec 10 -ErrorAction Stop).id
     } catch { }
     Add-Result 'S82-AC-6' 'order created over HTTP with a correlation id' ($orderId -ne '' -and $null -ne $orderId) "orderId=$orderId correlationId=$correlationId"
 

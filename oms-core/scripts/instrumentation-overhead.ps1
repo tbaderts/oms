@@ -19,6 +19,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+# oms-core's API needs a bearer token (SPEC-0097): Get-OmsAuthHeader fetches one from keycloak.
+Import-Module "$PSScriptRoot\OmsAuth.psm1" -Force
 
 function Get-Percentile([double[]]$values, [double]$p) {
     $sorted = $values | Sort-Object
@@ -39,7 +41,7 @@ if ($health -ne 200) { Write-Error "oms-core is not healthy at $OmsUrl (status $
 $runId = [guid]::NewGuid().ToString('N').Substring(0, 10)
 for ($i = 0; $i -lt 20; $i++) {
     $body = '{"type":"OrderCreateCmd","version":"1.0.0","order":{"sessionId":"SES-PERF","clOrdId":"CL-warm-' + $runId + '-' + $i + '","symbol":"AAPL","account":"ACC-PERF","ordType":"MARKET","orderQty":10,"side":"BUY"}}'
-    Invoke-RestMethod -Uri "$OmsUrl/api/command/execute" -Method Post -ContentType 'application/json' -Body $body -TimeoutSec 10 | Out-Null
+    Invoke-RestMethod -Uri "$OmsUrl/api/command/execute" -Method Post -ContentType 'application/json' -Headers (Get-OmsAuthHeader) -Body $body -TimeoutSec 10 | Out-Null
 }
 # Let the warm-up fall into a metric step of its own.
 Start-Sleep -Seconds 20
@@ -51,7 +53,7 @@ for ($i = 0; $i -lt $Orders; $i++) {
     $body = '{"type":"OrderCreateCmd","version":"1.0.0","order":{"sessionId":"SES-PERF","clOrdId":"CL-perf-' + $runId + '-' + $i + '","symbol":"AAPL","account":"ACC-PERF","ordType":"MARKET","orderQty":10,"side":"BUY"}}'
     $sw = [System.Diagnostics.Stopwatch]::StartNew()
     try {
-        Invoke-RestMethod -Uri "$OmsUrl/api/command/execute" -Method Post -ContentType 'application/json' -Body $body -TimeoutSec 10 | Out-Null
+        Invoke-RestMethod -Uri "$OmsUrl/api/command/execute" -Method Post -ContentType 'application/json' -Headers (Get-OmsAuthHeader) -Body $body -TimeoutSec 10 | Out-Null
     } catch { $failures++ }
     $sw.Stop()
     $latencies.Add($sw.Elapsed.TotalMilliseconds)
