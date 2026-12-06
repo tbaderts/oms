@@ -6,6 +6,12 @@ x-otlp-env: &otlp-env
   TRACING_SAMPLING_PROBABILITY: "1.0"
   DEPLOYMENT_ENVIRONMENT: compose
 
+# oms-core and the query service validate bearer tokens from the keycloak service (SPEC-0097). The
+# issuer is the browser-facing URL every token names; the signing keys are fetched in-network.
+x-auth-resource-server-env: &auth-resource-server-env
+  OMS_AUTH_ISSUER_URI: http://localhost:8180/realms/oms
+  OMS_AUTH_JWK_SET_URI: http://keycloak:8180/realms/oms/protocol/openid-connect/certs
+
 services:
 
   oms-core:
@@ -18,10 +24,11 @@ services:
       - postgres-replica
       - alloy
       - price-service
+      - keycloak
     env_file:
       - oms-core/.env
     environment:
-      <<: *otlp-env
+      <<: [*otlp-env, *auth-resource-server-env]
       # Overrides for in-network container hostnames (oms-core/.env targets host-native `bootRun` execution)
       DB_URL: jdbc:postgresql://postgres:5432/postgres
       # The archive replica (SPEC-0052). REPLICA_PRIMARY_CONNINFO is how the replica's subscription
@@ -61,8 +68,9 @@ services:
       - oms-core
       - postgres-replica
       - alloy
+      - keycloak
     environment:
-      <<: *otlp-env
+      <<: [*otlp-env, *auth-resource-server-env]
       SPRING_PROFILES_ACTIVE: query
       SERVER_PORT: "8093"
       DB_URL: jdbc:postgresql://postgres-replica:5432/oms_replica
@@ -102,6 +110,10 @@ services:
       SERVER_PORT: 8092
       SCHEMA_REGISTRY_URL: http://schema-registry:8081
       OMS_CORE_URL: http://oms-core:8090
+      # Its snapshot reads of oms-core's query API carry a client-credentials token (SPEC-0097).
+      OMS_AUTH_TOKEN_URI: http://keycloak:8180/realms/oms/protocol/openid-connect/token
+      OMS_AUTH_CLIENT_ID: oms-streaming-service
+      OMS_AUTH_CLIENT_SECRET: ${OMS_STREAMING_CLIENT_SECRET:-dev-streaming-secret}
     ports:
       - "8092:8092"   # HTTP
       - "7000:7000"   # RSocket WebSocket
@@ -161,10 +173,45 @@ services:
       OMS_UI_SESSION_ID: ${OMS_UI_SESSION_ID:-OMS-UI}
       # Instrument lookup and quotes are forwarded to the price service (SPEC-0079), server to server.
       PRICE_SERVICE_URL: http://price-service:8098
+      # Sign-in (SPEC-0097): the browser goes to the identity provider, so this is the host-facing URL.
+      OMS_AUTH_AUTHORITY: http://localhost:8180/realms/oms
+      OMS_AUTH_CLIENT_ID: oms-ui
     ports:
       - "8080:8080"
     networks:
       - app-net
+
+  # Development identity provider (SPEC-0097, ADR-007): issues the tokens oms-core accepts. Realm "oms"
+  # is imported from oms-core/keycloak/oms-realm.json at start (user trader-1; clients oms-ui,
+  # oms-streaming-service, oms-dev-tools). The secrets are dev defaults, overridable from a root .env
+  # like GF_SECURITY_ADMIN_PASSWORD. Admin console: http://localhost:8180 (admin / KEYCLOAK_ADMIN_PASSWORD).
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4
+    container_name: oms-keycloak
+    command: ["start-dev", "--import-realm", "--http-port=8180", "--health-enabled=true"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+      # One issuer for browser and containers: every token says iss=http://localhost:8180/realms/oms,
+      # whichever host fetched it; containers still reach Keycloak as keycloak:8180.
+      KC_HOSTNAME: http://localhost:8180
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      # Substituted into the realm export at import.
+      OMS_DEV_USER_PASSWORD: ${OMS_DEV_USER_PASSWORD:-trader-1}
+      OMS_STREAMING_CLIENT_SECRET: ${OMS_STREAMING_CLIENT_SECRET:-dev-streaming-secret}
+      OMS_DEV_TOOLS_CLIENT_SECRET: ${OMS_DEV_TOOLS_CLIENT_SECRET:-dev-tools-secret}
+    volumes:
+      - ./oms-core/keycloak:/opt/keycloak/data/import:ro
+    ports:
+      - "8180:8180"
+    networks:
+      - app-net
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && grep -q '200 OK' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
 
   price-service:
     image: 'oms-price-service:latest'

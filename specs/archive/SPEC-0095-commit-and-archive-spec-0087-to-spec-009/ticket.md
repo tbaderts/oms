@@ -45,3 +45,4 @@ Commit and archive SPEC-0087 to SPEC-0094, one commit per ticket, so the 76 chan
 - 2026-12-04 13:34 — verify run: pass
 - 2026-12-04 13:34 — verify → done
 - 2026-12-04 13:34 — autopilot off
+- 2026-12-05 13:52 — archived

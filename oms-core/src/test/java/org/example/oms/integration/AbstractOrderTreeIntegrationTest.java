@@ -88,7 +88,7 @@ abstract class AbstractOrderTreeIntegrationTest extends AbstractFillFlowIntegrat
     }
 
     CommandDispatch dispatch(org.example.common.model.cmd.Command command) {
-        return dispatcher.dispatch(command, CommandOrigin.rest(Instant.now()));
+        return dispatcher.dispatch(command, CommandOrigin.rest(null, Instant.now()));
     }
 
     Order order(String orderId) {

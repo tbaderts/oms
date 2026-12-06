@@ -2,11 +2,11 @@
 id: SPEC-0105
 title: Enforce account entitlements on queries and streams
 type: feature
-status: proposal
+status: implement
 awaiting:
 autopilot: false
-modules: [oms-contracts, oms-core, oms-streaming-service]
-approvals: []
+modules: [oms-contracts, oms-core, oms-streaming-service, oms-ui, oms-knowledge-base]
+approvals: [proposal]
 owner: Toni Badertscher
 created: 2026-12-04
 blocked_from:
@@ -25,3 +25,11 @@ Enforce account entitlements on queries and streams, so a reader sees only the o
 ## Log
 
 - 2026-12-04 created
+- 2026-12-05 06:04 — set modules = oms-contracts, oms-core, oms-streaming-service, oms-ui, oms-knowledge-base
+- 2026-12-05 06:04 — proposal gate passed; awaiting human approval
+- 2026-12-05 06:12 — proposal approved by Toni Badertscher
+- 2026-12-05 06:12 — proposal → design
+- 2026-12-05 06:24 — design → plan
+- 2026-12-05 06:24 — blocked: design ready for human review
+- 2026-12-05 06:28 — unblocked → plan
+- 2026-12-05 06:32 — plan → implement

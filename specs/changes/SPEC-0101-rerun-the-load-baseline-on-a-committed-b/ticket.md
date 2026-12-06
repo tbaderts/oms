@@ -2,11 +2,11 @@
 id: SPEC-0101
 title: Rerun the load baseline on a committed build
 type: spike
-status: proposal
+status: implement
 awaiting:
 autopilot: false
 modules: [oms-core, oms-exchange-simulator, oms-knowledge-base]
-approvals: []
+approvals: [proposal]
 owner: Toni Badertscher
 created: 2026-12-04
 blocked_from:
@@ -25,3 +25,10 @@ Rerun the load suite on a committed build, three runs each at 500 and 5000 order
 ## Log
 
 - 2026-12-04 created
+- 2026-12-05 06:04 — proposal gate passed; awaiting human approval
+- 2026-12-05 06:12 — proposal approved by Toni Badertscher
+- 2026-12-05 06:12 — proposal → design
+- 2026-12-05 06:22 — design → plan
+- 2026-12-05 06:22 — blocked: design ready for human review
+- 2026-12-05 06:28 — unblocked → plan
+- 2026-12-05 06:31 — plan → implement

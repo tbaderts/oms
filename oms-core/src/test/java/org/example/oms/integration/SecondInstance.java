@@ -34,7 +34,11 @@ final class SecondInstance {
             "kafka.command-topic",
             "kafka.order-topic",
             "kafka.execution-topic",
-            "kafka.order-execution-topic");
+            "kafka.order-execution-topic",
+            // The same token issuer (SPEC-0097).
+            "spring.security.oauth2.resourceserver.jwt.issuer-uri",
+            "spring.security.oauth2.resourceserver.jwt.jwk-set-uri",
+            "spring.security.oauth2.resourceserver.jwt.audiences");
 
     private SecondInstance() {}
 

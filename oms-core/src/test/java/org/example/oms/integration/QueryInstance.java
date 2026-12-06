@@ -34,6 +34,8 @@ final class QueryInstance {
         properties.put("spring.kafka.consumer.properties.schema.registry.url", "mock://oms-query-it");
         properties.put("spring.kafka.producer.properties.schema.registry.url", "mock://oms-query-it");
         properties.put("server.port", "0");
+        // Bearer tokens from the tests' local issuer (SPEC-0097).
+        properties.putAll(org.example.oms.testsupport.TestJwtIssuer.shared().properties());
         properties.putAll(overrides);
         String[] arguments = properties.entrySet().stream()
                 .map(entry -> "--" + entry.getKey() + "=" + entry.getValue())

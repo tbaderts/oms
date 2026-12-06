@@ -71,6 +71,11 @@ class LoadSuiteRunnerTest {
     private final String dbUrl = env("OMS_LOAD_DB_URL", "jdbc:postgresql://localhost:5432/postgres");
     private final String dbUser = env("OMS_LOAD_DB_USER", "postgres");
     private final String dbPassword = env("OMS_LOAD_DB_PASSWORD", "changeme");
+    // oms-core's API needs a bearer token (SPEC-0097); /actuator/prometheus does not (yet: SPEC-0098).
+    private final DevTokenClient tokens = new DevTokenClient(http,
+            env("OMS_LOAD_TOKEN_URI", "http://localhost:8180/realms/oms/protocol/openid-connect/token"),
+            env("OMS_LOAD_CLIENT_ID", "oms-dev-tools"),
+            env("OMS_LOAD_CLIENT_SECRET", "dev-tools-secret"));
 
     @Test
     void runsScriptedFlowAndWritesReport() throws Exception {
@@ -148,6 +153,7 @@ class LoadSuiteRunnerTest {
         HttpResponse<String> response = http.send(
                 HttpRequest.newBuilder(URI.create(baseUrl + "/api/command/execute"))
                         .header("Content-Type", "application/json")
+                        .header("Authorization", tokens.authorization())
                         .POST(HttpRequest.BodyPublishers.ofString(body))
                         .build(),
                 HttpResponse.BodyHandlers.ofString());
@@ -187,7 +193,8 @@ class LoadSuiteRunnerTest {
 
     private String stateOf(String orderId) throws IOException, InterruptedException {
         HttpResponse<String> response = http.send(
-                HttpRequest.newBuilder(URI.create(baseUrl + "/api/query/orders/" + orderId)).GET().build(),
+                HttpRequest.newBuilder(URI.create(baseUrl + "/api/query/orders/" + orderId))
+                        .header("Authorization", tokens.authorization()).GET().build(),
                 HttpResponse.BodyHandlers.ofString());
         if (response.statusCode() != 200) {
             return null;
@@ -336,6 +343,7 @@ class LoadSuiteRunnerTest {
         HttpResponse<String> response = http.send(
                 HttpRequest.newBuilder(URI.create(baseUrl + "/api/command/execute"))
                         .header("Content-Type", "application/json")
+                        .header("Authorization", tokens.authorization())
                         .POST(HttpRequest.BodyPublishers.ofString(body))
                         .build(),
                 HttpResponse.BodyHandlers.ofString());

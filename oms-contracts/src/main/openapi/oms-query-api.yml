@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Digital Assets OMS Query API
-  version: 3.0.0
+  version: 3.1.0
   description: |
     Query (read-only) API for searching Orders with dynamic filtering, pagination, and sorting.
     
@@ -534,7 +534,19 @@ paths:
         '500':
           description: Internal server error
 
+security:
+  - bearerAuth: []
+
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >-
+        An OAuth2 access token (JWT) from the configured issuer, with audience oms-core (SPEC-0097).
+        Without a valid token every operation answers 401 with WWW-Authenticate: Bearer and an
+        RFC 7807 problem of type urn:oms:error:unauthorized; nothing is processed.
   schemas:
     OutboxState:
       type: string
@@ -919,8 +931,9 @@ components:
         principal:
           type: string
           description: >-
-            Who sent it: the Kafka producer or the scheduler. Absent on REST until authentication
-            exists.
+            Who sent it: the authenticated caller on REST (the token's preferred_username, else sub;
+            SPEC-0097), the Kafka producer, or the scheduler job. Null on REST commands logged before
+            SPEC-0097.
         outcome:
           $ref: '#/components/schemas/CommandOutcome'
         reason:
@@ -978,9 +991,9 @@ components:
         principal:
           type: string
           description: >-
-            Who sent the causing command: the Kafka producer or the scheduler job
-            (oms-core:expiry, oms-core:end-of-day); null on REST until authentication exists.
-            SPEC-0049.
+            Who sent the causing command: the authenticated caller on REST (SPEC-0097), the Kafka
+            producer, or the scheduler job (oms-core:expiry, oms-core:end-of-day). Null on REST
+            events recorded before SPEC-0097. SPEC-0049.
         source:
           type: string
           enum: [REST, KAFKA, SCHEDULER]

@@ -38,6 +38,12 @@ streaming:
     base-url: ${OMS_CORE_URL:http://localhost:8090}
     connect-timeout-ms: 5000
     read-timeout-ms: 30000
+    # oms-core's query API needs a bearer token (SPEC-0097): a client-credentials token from the
+    # identity provider. The secret default is the compose stack's dev value; override it outside dev.
+    auth:
+      token-uri: ${OMS_AUTH_TOKEN_URI:http://localhost:8180/realms/oms/protocol/openid-connect/token}
+      client-id: ${OMS_AUTH_CLIENT_ID:oms-streaming-service}
+      client-secret: ${OMS_AUTH_CLIENT_SECRET:dev-streaming-secret}
   
   # Per-subscriber bound (SPEC-0057): live events held for a client that has not requested them,
   # including those arriving while its snapshot is read (SPEC-0092). Past it the client's stream ends

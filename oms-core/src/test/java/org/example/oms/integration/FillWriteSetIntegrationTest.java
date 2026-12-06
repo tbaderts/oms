@@ -115,7 +115,7 @@ class FillWriteSetIntegrationTest {
     }
 
     private CommandDispatch dispatch(org.example.common.model.cmd.Command command) {
-        CommandDispatch outcome = dispatcher.dispatch(command, CommandOrigin.rest(Instant.now()));
+        CommandDispatch outcome = dispatcher.dispatch(command, CommandOrigin.rest(null, Instant.now()));
         assertTrue(outcome instanceof CommandDispatch.Applied, "applied: " + outcome);
         assertEquals(CommandDispatch.Applied.class, outcome.getClass());
         return outcome;

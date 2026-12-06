@@ -41,7 +41,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class CommandRegistryTest {
 
-    private static final CommandOrigin REST = CommandOrigin.rest(Instant.parse("2026-12-05T10:00:00Z"));
+    private static final CommandOrigin REST = CommandOrigin.rest(null, Instant.parse("2026-12-05T10:00:00Z"));
 
     /** Which processor handles each type, as CommandDispatcher.route did before SPEC-0106. */
     private static final Map<String, String> PROCESSOR = Map.ofEntries(

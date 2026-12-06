@@ -52,7 +52,7 @@ import org.springframework.dao.OptimisticLockingFailureException;
 class CommandDispatcherTest {
 
     private static final Instant RECEIVED = Instant.parse("2026-11-07T10:00:00Z");
-    private static final CommandOrigin REST = CommandOrigin.rest(RECEIVED);
+    private static final CommandOrigin REST = CommandOrigin.rest(null, RECEIVED);
 
     @Mock private OrderCreateCommandProcessor create;
     @Mock private ExecutionCommandProcessor execution;

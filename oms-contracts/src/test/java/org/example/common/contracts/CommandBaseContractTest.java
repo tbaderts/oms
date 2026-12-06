@@ -47,14 +47,25 @@ class CommandBaseContractTest {
     }
 
     @Test
-    void versionIs370() throws IOException {
+    void versionIs380() throws IOException {
         Matcher version = Pattern.compile("(?m)^info:\\s*\\n(?:\\s+.*\\n)*?\\s+version:\\s*(\\S+)").matcher(commandContract());
         assertTrue(version.find(), "info.version");
         // 3.3.0: the 409 response on /execute (SPEC-0046); 3.4.0: expectedVersion and eventVersion (SPEC-0050);
         // 3.5.0: OrderPlaceCmd, Order.leg and the 404 response (SPEC-0022);
         // 3.6.0: OrderReplaceRequestCmd and OrderReplaceCmd (SPEC-0023);
-        // 3.7.0: ExecutionBustCmd, ExecutionWhackCmd, ExecutionCorrectCmd and Execution.execRefId (SPEC-0030)
-        assertEquals("3.7.0", version.group(1));
+        // 3.7.0: ExecutionBustCmd, ExecutionWhackCmd, ExecutionCorrectCmd and Execution.execRefId (SPEC-0030);
+        // 3.8.0: the bearerAuth security scheme, required globally (SPEC-0097)
+        assertEquals("3.8.0", version.group(1));
+    }
+
+    @Test
+    void bothApisRequireBearerAuth() throws IOException {
+        for (String contract : List.of(commandContract(), contract("oms-query-api.yml"))) {
+            String yaml = contract.replace("\r\n", "\n");
+            assertTrue(yaml.contains("\nsecurity:\n  - bearerAuth: []\n"), "global bearerAuth requirement");
+            assertTrue(yaml.contains("securitySchemes:\n    bearerAuth:\n      type: http\n      scheme: bearer\n"),
+                    "bearerAuth scheme (http, bearer)");
+        }
     }
 
     /**
@@ -87,7 +98,11 @@ class CommandBaseContractTest {
     }
 
     private static String commandContract() throws IOException {
-        try (InputStream in = CommandBaseContractTest.class.getResourceAsStream("/META-INF/oms-contracts/openapi/oms-cmd-api.yml")) {
+        return contract("oms-cmd-api.yml");
+    }
+
+    private static String contract(String file) throws IOException {
+        try (InputStream in = CommandBaseContractTest.class.getResourceAsStream("/META-INF/oms-contracts/openapi/" + file)) {
             return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
     }

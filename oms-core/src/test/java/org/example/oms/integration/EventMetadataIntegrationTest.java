@@ -1,7 +1,6 @@
 package org.example.oms.integration;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -87,14 +86,20 @@ class EventMetadataIntegrationTest extends AbstractFillFlowIntegrationTest {
     }
 
     /**
-     * AC-2: a REST command's correlationId, source REST and no principal; scheduler jobs record
+     * AC-2: a REST command's correlationId, source REST and the authenticated caller as principal
+     * (SPEC-0097: through the security filter chain, with a bearer token); scheduler jobs record
      * themselves.
      */
     @Test
     void restAndSchedulerCommandsCarryTheirOrigin() throws Exception {
         String orderId = createLiveOrder();
         String correlation = "CORR-REST-" + UUID.randomUUID();
-        int status = mockMvc().perform(post("/api/command/execute")
+        org.springframework.test.web.servlet.MockMvc secured = org.springframework.test.web.servlet.setup.MockMvcBuilders
+                .webAppContextSetup(webApplicationContext)
+                .apply(org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity())
+                .build();
+        int status = secured.perform(post("/api/command/execute")
+                        .header("Authorization", org.example.oms.testsupport.TestJwtIssuer.shared().bearer("it-metadata-user"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"type\":\"ExecutionCreateCmd\",\"version\":\"1.0.0\",\"correlationId\":\"" + correlation + "\","
                                 + "\"execution\":{\"symbol\":\"AAPL\",\"execId\":\"" + orderId + "-R1\",\"orderId\":\"" + orderId + "\","
@@ -104,7 +109,7 @@ class EventMetadataIntegrationTest extends AbstractFillFlowIntegrationTest {
         OrderEvent rest = latest(orderId);
         assertEquals(correlation, rest.getCorrelationId());
         assertEquals(CommandSource.REST, rest.getSource());
-        assertNull(rest.getPrincipal(), "no principal on REST until authentication exists");
+        assertEquals("it-metadata-user", rest.getPrincipal(), "the token's caller (SPEC-0097)");
 
         String gtd = createLiveGtd(Instant.now().plusSeconds(60));
         orderExpiryService.expireDue(Instant.now().plusSeconds(120));
@@ -219,7 +224,7 @@ class EventMetadataIntegrationTest extends AbstractFillFlowIntegrationTest {
                 .side(Side.BUY).ordType(OrdType.LIMIT).price(new BigDecimal("170")).orderQty(new BigDecimal("9999999999"))
                 .timeInForce(TimeInForce.DAY);
         CommandDispatch created = commandDispatcher.dispatch(
-                new OrderCreateCmd().type("OrderCreateCmd").order(order), CommandOrigin.rest(Instant.now()));
+                new OrderCreateCmd().type("OrderCreateCmd").order(order), CommandOrigin.rest(null, Instant.now()));
         String orderId = created.orderId();
         send(orderId, new org.example.common.model.msg.OrderAcceptCmd(TestCommands.header(), orderId));
         awaitUntil(() -> state(orderId) == State.LIVE, orderId + " LIVE");
@@ -246,7 +251,7 @@ class EventMetadataIntegrationTest extends AbstractFillFlowIntegrationTest {
                 .timeInForce(TimeInForce.GOOD_TILL_DATE)
                 .expireTime(OffsetDateTime.ofInstant(expireTime, ZoneOffset.UTC));
         CommandDispatch outcome = commandDispatcher.dispatch(
-                new OrderCreateCmd().type("OrderCreateCmd").order(order), CommandOrigin.rest(Instant.now()));
+                new OrderCreateCmd().type("OrderCreateCmd").order(order), CommandOrigin.rest(null, Instant.now()));
         assertTrue(outcome instanceof CommandDispatch.Applied, "created: " + outcome);
         String orderId = outcome.orderId();
         send(orderId, new org.example.common.model.msg.OrderAcceptCmd(TestCommands.header(), orderId));

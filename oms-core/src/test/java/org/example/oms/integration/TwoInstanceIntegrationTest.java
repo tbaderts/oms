@@ -293,7 +293,7 @@ class TwoInstanceIntegrationTest extends AbstractFillFlowIntegrationTest {
                 send(hot, fill(hot + "-K" + i, hot, "10"));
                 String execId = hot + "-D" + i;
                 work.add(CompletableFuture.runAsync(() -> {
-                    CommandDispatch outcome = otherInstance.dispatch(fillCommand(hot, execId), CommandOrigin.rest(Instant.now()));
+                    CommandDispatch outcome = otherInstance.dispatch(fillCommand(hot, execId), CommandOrigin.rest(null, Instant.now()));
                     assertTrue(outcome instanceof CommandDispatch.Applied, "applied on the other instance: " + outcome);
                 }, pool));
             }
@@ -419,7 +419,7 @@ class TwoInstanceIntegrationTest extends AbstractFillFlowIntegrationTest {
                 .timeInForce(tif)
                 .expireTime(expireTime == null ? null : OffsetDateTime.ofInstant(expireTime, ZoneOffset.UTC));
         CommandDispatch outcome = instance.getBean(CommandDispatcher.class)
-                .dispatch(new OrderCreateCmd().type("OrderCreateCmd").order(order), CommandOrigin.rest(Instant.now()));
+                .dispatch(new OrderCreateCmd().type("OrderCreateCmd").order(order), CommandOrigin.rest(null, Instant.now()));
         assertTrue(outcome instanceof CommandDispatch.Applied, "created: " + outcome);
         return outcome.orderId();
     }

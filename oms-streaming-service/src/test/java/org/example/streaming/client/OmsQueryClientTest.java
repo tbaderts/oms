@@ -148,7 +148,7 @@ class OmsQueryClientTest {
         });
         ObjectProvider<WebClient.Builder> provider = mock(ObjectProvider.class);
         when(provider.getIfAvailable(any())).thenReturn(builder);
-        OmsQueryClient client = new OmsQueryClient(provider, "http://oms-core", 16);
+        OmsQueryClient client = new OmsQueryClient(provider, "http://oms-core", 16, new FixedTokens());
         ReflectionTestUtils.setField(client, "readTimeoutMs", 5000);
         return client;
     }
@@ -170,7 +170,77 @@ class OmsQueryClientTest {
         });
         ObjectProvider<WebClient.Builder> provider = mock(ObjectProvider.class);
         when(provider.getIfAvailable(any())).thenReturn(builder);
-        OmsQueryClient client = new OmsQueryClient(provider, "http://oms-core", 16);
+        OmsQueryClient client = new OmsQueryClient(provider, "http://oms-core", 16, new FixedTokens());
+        ReflectionTestUtils.setField(client, "readTimeoutMs", 5000);
+        return client;
+    }
+
+
+    /** Tokens without an identity provider: "token-1", "token-2", … each time one is dropped. */
+    static final class FixedTokens extends ClientCredentialsTokenProvider {
+        final java.util.concurrent.atomic.AtomicInteger issued = new java.util.concurrent.atomic.AtomicInteger(1);
+
+        FixedTokens() {
+            super(WebClient.builder().build(), "http://unused/token", "test", "test");
+        }
+
+        @Override
+        public Mono<String> token() {
+            return Mono.fromSupplier(() -> "token-" + issued.get());
+        }
+
+        @Override
+        public void invalidate() {
+            issued.incrementAndGet();
+        }
+    }
+
+    /** SPEC-0097 AC-6: both snapshot searches carry the client-credentials token. */
+    @Test
+    void snapshotCallsCarryTheBearerToken() {
+        List<String> seen = new ArrayList<>();
+        WebClient.Builder builder = WebClient.builder().exchangeFunction(request -> {
+            seen.add(request.url().getPath() + " " + request.headers().getFirst(HttpHeaders.AUTHORIZATION));
+            return Mono.just(ClientResponse.create(HttpStatus.OK)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .body(pageJson(3, 0, 500))
+                    .build());
+        });
+        OmsQueryClient client = clientWith(builder, new FixedTokens());
+
+        client.fetchOrderSnapshot(null, 10).rows().collectList().block();
+        client.fetchExecutionSnapshot(null, 10).rows().collectList().block();
+
+        assertTrue(seen.contains("/api/query/search Bearer token-1"), seen.toString());
+        assertTrue(seen.contains("/api/query/executions/search Bearer token-1"), seen.toString());
+        assertTrue(seen.stream().allMatch(call -> call.endsWith(" Bearer token-1")), seen.toString());
+    }
+
+    /** SPEC-0097: a 401 from oms-core drops the token and retries once with a fresh one. */
+    @Test
+    void a401RefreshesTheTokenAndRetriesOnce() {
+        List<String> seen = new ArrayList<>();
+        WebClient.Builder builder = WebClient.builder().exchangeFunction(request -> {
+            String authorization = request.headers().getFirst(HttpHeaders.AUTHORIZATION);
+            seen.add(authorization);
+            HttpStatus status = "Bearer token-1".equals(authorization) ? HttpStatus.UNAUTHORIZED : HttpStatus.OK;
+            return Mono.just(ClientResponse.create(status)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .body(status == HttpStatus.OK ? pageJson(3, 0, 500) : "{}")
+                    .build());
+        });
+        FixedTokens tokens = new FixedTokens();
+        OmsQueryClient client = clientWith(builder, tokens);
+
+        assertEquals(3, client.fetchOrderSnapshot(null, 10).rows().collectList().block().size());
+        assertEquals(List.of("Bearer token-1", "Bearer token-2"), seen.subList(0, 2));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static OmsQueryClient clientWith(WebClient.Builder builder, ClientCredentialsTokenProvider tokens) {
+        ObjectProvider<WebClient.Builder> provider = mock(ObjectProvider.class);
+        when(provider.getIfAvailable(any())).thenReturn(builder);
+        OmsQueryClient client = new OmsQueryClient(provider, "http://oms-core", 16, tokens);
         ReflectionTestUtils.setField(client, "readTimeoutMs", 5000);
         return client;
     }

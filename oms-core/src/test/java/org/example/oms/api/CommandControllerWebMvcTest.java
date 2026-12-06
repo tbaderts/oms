@@ -331,4 +331,30 @@ class CommandControllerWebMvcTest {
         verify(orderLifecycleCommandProcessor, never()).process(any(), any());
         verify(commandLogWriter).refused(any(), any(), any(), org.mockito.ArgumentMatchers.eq("Command type not yet implemented: OrderCloseCmd"));
     }
+
+    /** SPEC-0097 AC-3: a REST command's principal is the authenticated caller named by the token. */
+    @Test
+    void restOriginCarriesTheAuthenticatedPrincipal() throws Exception {
+        when(orderCreateCommandProcessor.process(any(), any()))
+                .thenReturn(ProcessorResult.builder().success(true).orderId("ORD-7").resultId("ORD-7").build());
+        org.springframework.security.oauth2.jwt.Jwt jwt = org.springframework.security.oauth2.jwt.Jwt.withTokenValue("t")
+                .header("alg", "RS256").claim("preferred_username", "trader-1").subject("f3a1").build();
+        org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(
+                new org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken(
+                        jwt, java.util.List.of(), "trader-1"));
+        try {
+            mockMvc.perform(post("/api/command/execute")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .header("X-Principal", "someone-else")
+                            .content("{\"type\":\"OrderCreateCmd\",\"version\":\"1.0.0\",\"principal\":\"someone-else\",\"order\":{\"sessionId\":\"S1\",\"clOrdId\":\"C7\",\"symbol\":\"AAPL\",\"account\":\"A1\",\"ordType\":\"LIMIT\",\"orderQty\":1,\"price\":1,\"side\":\"BUY\"}}"))
+                    .andExpect(status().isCreated());
+        } finally {
+            org.springframework.security.core.context.SecurityContextHolder.clearContext();
+        }
+        org.mockito.ArgumentCaptor<org.example.oms.service.command.CommandOrigin> origin =
+                org.mockito.ArgumentCaptor.forClass(org.example.oms.service.command.CommandOrigin.class);
+        verify(commandLogWriter).applied(any(), origin.capture(), any(), any());
+        org.junit.jupiter.api.Assertions.assertEquals(org.example.oms.model.CommandSource.REST, origin.getValue().source());
+        org.junit.jupiter.api.Assertions.assertEquals("trader-1", origin.getValue().principal());
+    }
 }

@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Digital Assets OMS Command API
-  version: 3.7.0
+  version: 3.8.0
   description: Command API for submitting commands to oms
 
 paths:
@@ -65,7 +65,20 @@ paths:
               schema:
                 type: object
 
+security:
+  - bearerAuth: []
+
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >-
+        An OAuth2 access token (JWT) from the configured issuer, with audience oms-core (SPEC-0097).
+        Without a valid token every operation answers 401 with WWW-Authenticate: Bearer and an
+        RFC 7807 problem of type urn:oms:error:unauthorized; nothing is processed. The caller named
+        by the token (preferred_username, else sub) is recorded as the command's principal.
   schemas:
     Command:
       type: object

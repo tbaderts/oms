@@ -201,6 +201,25 @@ class QueryProfileIntegrationTest extends AbstractFillFlowIntegrationTest {
         assertTrue(query.containsBean("replication"));
     }
 
+    /**
+     * SPEC-0097 AC-5: the query service needs a bearer token on its API, like the command instance;
+     * its health needs none.
+     */
+    @Test
+    void queryServiceNeedsATokenButHealthDoesNot() throws Exception {
+        MockMvc secured = MockMvcBuilders.webAppContextSetup((WebApplicationContext) query)
+                .apply(org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity())
+                .build();
+        String bearer = org.example.oms.testsupport.TestJwtIssuer.shared().bearer("trader-1");
+        assertEquals(200, secured.perform(get("/api/query/search").header("Authorization", bearer))
+                .andReturn().getResponse().getStatus());
+        MvcResult refused = secured.perform(get("/api/query/search")).andReturn();
+        assertEquals(401, refused.getResponse().getStatus());
+        assertTrue(refused.getResponse().getHeader("WWW-Authenticate").startsWith("Bearer"));
+        int health = secured.perform(get("/actuator/health")).andReturn().getResponse().getStatus();
+        assertTrue(health != 401, "health without a token: " + health);
+    }
+
     private MockMvc queryMvc() {
         return MockMvcBuilders.webAppContextSetup((WebApplicationContext) query).build();
     }

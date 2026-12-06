@@ -73,11 +73,14 @@ public class OmsQueryClient {
     public OmsQueryClient(
             ObjectProvider<WebClient.Builder> webClientBuilderProvider,
             @Value("${streaming.oms.base-url}") String baseUrl,
-            @Value("${streaming.oms.max-buffer-size-mb:16}") int maxBufferSizeMb) {
+            @Value("${streaming.oms.max-buffer-size-mb:16}") int maxBufferSizeMb,
+            ClientCredentialsTokenProvider tokens) {
         int maxBufferSize = maxBufferSizeMb * 1024 * 1024;
         WebClient.Builder webClientBuilder = webClientBuilderProvider.getIfAvailable(WebClient::builder);
         this.webClient = webClientBuilder
                 .baseUrl(baseUrl)
+                // oms-core's query API needs a bearer token (SPEC-0097).
+                .filter(new BearerTokenExchangeFilter(tokens))
                 .codecs(configurer -> configurer
                         .defaultCodecs()
                         .maxInMemorySize(maxBufferSize))

@@ -16,6 +16,20 @@ spring:
     # SPEC-0052: the same changelog migrates the archive replica with context "replica". Changesets
     # without a context run on both; "primary" ones only here, "replica" ones only there.
     contexts: primary
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # SPEC-0097: every /api/** call needs a JWT bearer token from this issuer, with this audience.
+          # There is no switch that turns this off; SecurityPropertiesGuard refuses blank values.
+          # The token's "iss" must equal this. Not used for discovery: the keys come from jwk-set-uri.
+          issuer-uri: ${OMS_AUTH_ISSUER_URI:http://localhost:8180/realms/oms}
+          # Where the signing keys are fetched (lazily, then cached). In compose this is the
+          # in-network host; the issuer stays the browser-facing one.
+          jwk-set-uri: ${OMS_AUTH_JWK_SET_URI:http://localhost:8180/realms/oms/protocol/openid-connect/certs}
+          audiences: ${OMS_AUTH_AUDIENCE:oms-core}
+          # The claim that names the caller; "sub" when absent (OmsJwtAuthenticationConverter).
+          principal-claim-name: ${OMS_AUTH_PRINCIPAL_CLAIM:preferred_username}
   threads:
     virtual:
       enabled: false

@@ -2,11 +2,11 @@
 id: SPEC-0097
 title: Authenticate the command and query APIs
 type: feature
-status: proposal
+status: implement
 awaiting:
 autopilot: false
-modules: [oms-contracts, oms-core, oms-ui, oms-exchange-simulator]
-approvals: []
+modules: [oms-contracts, oms-core, oms-streaming-service, oms-ui]
+approvals: [proposal]
 owner: Toni Badertscher
 created: 2026-12-04
 blocked_from:
@@ -25,3 +25,12 @@ Authenticate the command and query APIs as an OAuth2 resource server and record 
 ## Log
 
 - 2026-12-04 created
+- 2026-12-05 06:04 — set modules = oms-contracts, oms-core, oms-streaming-service, oms-ui
+- 2026-12-05 06:09 — Open questions answered by the requester 2026-12-05: interim authenticate-only accepted with SPEC-0098 directly after; principal not added to Avro messages.
+- 2026-12-05 06:09 — proposal gate passed; awaiting human approval
+- 2026-12-05 06:11 — proposal approved by Toni Badertscher
+- 2026-12-05 06:11 — proposal → design
+- 2026-12-05 06:23 — design → plan
+- 2026-12-05 06:23 — blocked: design ready for human review
+- 2026-12-05 06:28 — unblocked → plan
+- 2026-12-05 06:32 — plan → implement

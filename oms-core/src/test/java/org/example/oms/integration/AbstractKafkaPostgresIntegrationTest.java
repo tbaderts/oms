@@ -176,5 +176,7 @@ public abstract class AbstractKafkaPostgresIntegrationTest {
         registry.add("kafka.order-execution-topic", () -> "oms_order_executions");
         // The event-log reconciler (SPEC-0049) is run by the tests that need it, not on a schedule.
         registry.add("oms.reconciliation.enabled", () -> "false");
+        // Bearer tokens are validated against a local issuer (SPEC-0097), never a real identity provider.
+        org.example.oms.testsupport.TestJwtIssuer.shared().properties().forEach((name, value) -> registry.add(name, () -> value));
     }
 }

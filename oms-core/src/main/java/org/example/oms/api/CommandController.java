@@ -82,7 +82,7 @@ public class CommandController implements ExecuteApi {
         Instant receivedTime = Instant.now();
         log.info("Received command: {}", command);
 
-        return switch (commandDispatcher.dispatch(command, CommandOrigin.rest(receivedTime))) {
+        return switch (commandDispatcher.dispatch(command, CommandOrigin.rest(RestPrincipal.current(), receivedTime))) {
             case CommandDispatch.Applied applied -> ResponseEntity
                     .status(applied.created() ? HttpStatus.CREATED : HttpStatus.OK)
                     // The version the command produced, for read-your-writes (SPEC-0050).

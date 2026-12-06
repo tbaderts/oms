@@ -225,7 +225,7 @@ class ReplayHarnessIntegrationTest {
 
     private CommandDispatch.Applied apply(String json) {
         Command command = JSON.readValue(json, Command.class);
-        CommandDispatch outcome = commandDispatcher.dispatch(command, CommandOrigin.rest(Instant.now()));
+        CommandDispatch outcome = commandDispatcher.dispatch(command, CommandOrigin.rest(null, Instant.now()));
         return assertInstanceOf(CommandDispatch.Applied.class, outcome, "recording " + json + " -> " + outcome);
     }
 

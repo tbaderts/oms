@@ -2,11 +2,11 @@
 id: SPEC-0100
 title: Provision alert rules for the OMS
 type: feature
-status: proposal
+status: implement
 awaiting:
 autopilot: false
-modules: [oms-core]
-approvals: []
+modules: [oms-core, oms-knowledge-base]
+approvals: [proposal]
 owner: Toni Badertscher
 created: 2026-12-04
 blocked_from:
@@ -25,3 +25,11 @@ Provision Grafana alert rules for stuck outbox rows, dead letters, replication l
 ## Log
 
 - 2026-12-04 created
+- 2026-12-05 06:04 — set modules = oms-core, oms-knowledge-base
+- 2026-12-05 06:04 — proposal gate passed; awaiting human approval
+- 2026-12-05 06:12 — proposal approved by Toni Badertscher
+- 2026-12-05 06:12 — proposal → design
+- 2026-12-05 06:23 — design → plan
+- 2026-12-05 06:23 — blocked: design ready for human review
+- 2026-12-05 06:28 — unblocked → plan
+- 2026-12-05 06:30 — plan → implement

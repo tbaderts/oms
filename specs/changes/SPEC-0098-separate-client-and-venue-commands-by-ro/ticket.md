@@ -2,11 +2,11 @@
 id: SPEC-0098
 title: Separate client and venue commands by role
 type: feature
-status: proposal
+status: implement
 awaiting:
 autopilot: false
 modules: [oms-core, oms-contracts]
-approvals: []
+approvals: [proposal]
 owner: Toni Badertscher
 created: 2026-12-04
 blocked_from:
@@ -25,3 +25,10 @@ Separate client commands from venue commands by role, and restrict the actuator 
 ## Log
 
 - 2026-12-04 created
+- 2026-12-05 06:05 — proposal gate passed; awaiting human approval
+- 2026-12-05 06:11 — proposal approved by Toni Badertscher
+- 2026-12-05 06:11 — proposal → design
+- 2026-12-05 06:21 — design → plan
+- 2026-12-05 06:21 — blocked: design ready for human review
+- 2026-12-05 06:28 — unblocked → plan
+- 2026-12-05 06:32 — plan → implement
