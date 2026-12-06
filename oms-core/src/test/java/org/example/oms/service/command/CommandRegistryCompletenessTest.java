@@ -5,7 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 
@@ -13,6 +15,7 @@ import org.apache.avro.Schema;
 import org.apache.avro.specific.SpecificRecordBase;
 import org.example.common.model.cmd.Command;
 import org.example.oms.mapper.OrderMapper;
+import org.example.oms.security.OmsRole;
 import org.example.oms.service.execution.ExecutionCommandProcessor;
 import org.example.oms.service.execution.ExecutionLifecycleCommandProcessor;
 import org.example.oms.service.lifecycle.OrderLifecycleCommandProcessor;
@@ -84,6 +87,41 @@ class CommandRegistryCompletenessTest {
             assertEquals(type.model().getSimpleName(), type.avro().getSimpleName(), "model and Avro record of " + type.name());
             assertEquals(AVRO_PACKAGE, type.avro().getPackageName(), type.name());
         }
+    }
+
+    /** SPEC-0098 AC-4: every entry declares who may send it over REST, and the sets are the approved table. */
+    @Test
+    void everyEntryDeclaresItsApprovedRoles() {
+        Map<String, Set<OmsRole>> declared = new TreeMap<>();
+        for (CommandType<?, ?> type : registry.types()) {
+            assertNotNull(type.roles(), type.toString());
+            declared.put(type.name(), type.roles());
+        }
+        assertEquals(new TreeMap<>(approvedRoles()), declared);
+    }
+
+    /** The approved role table of SPEC-0098 (proposal, "What Changes"), by command type. */
+    static Map<String, Set<OmsRole>> approvedRoles() {
+        Set<OmsRole> client = Set.of(OmsRole.CLIENT);
+        Set<OmsRole> trader = Set.of(OmsRole.TRADER);
+        Set<OmsRole> venue = Set.of(OmsRole.VENUE);
+        Set<OmsRole> ops = Set.of(OmsRole.OPS);
+        return Map.ofEntries(
+                Map.entry("OrderCreateCmd", client),
+                Map.entry("OrderCancelRequestCmd", client),
+                Map.entry("OrderReplaceRequestCmd", client),
+                Map.entry("OrderPlaceCmd", trader),
+                Map.entry("OrderAcceptCmd", venue),
+                Map.entry("OrderRejectCmd", venue),
+                Map.entry("ExecutionCreateCmd", venue),
+                Map.entry("OrderCancelCmd", venue),
+                Map.entry("OrderCancelRejectCmd", venue),
+                Map.entry("OrderReplaceCmd", venue),
+                Map.entry("ExecutionBustCmd", ops),
+                Map.entry("ExecutionWhackCmd", ops),
+                Map.entry("ExecutionCorrectCmd", ops),
+                Map.entry("OrderExpireCmd", ops),
+                Map.entry("OrderCloseCmd", ops));
     }
 
     /** Every generated Avro record whose header field is the shared CommandHeader (SPEC-0025). */

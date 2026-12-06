@@ -1,5 +1,7 @@
 package org.example.oms.integration;
 
+import org.example.oms.testsupport.WithEveryOmsRole;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -51,6 +53,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 @SpringBootTest(classes = OmsApplication.class)
 @Testcontainers
 @Tag("integration")
+@WithEveryOmsRole
 class CommandLogIntegrationTest {
 
     @Container

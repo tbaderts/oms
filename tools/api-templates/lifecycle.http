@@ -10,9 +10,19 @@
 # oms-core's API needs a bearer token (SPEC-0097). Send "token" first: it signs in to the
 # development identity provider (docker compose up -d keycloak) as client oms-dev-tools, and every
 # request below sends its access token. Tokens last 5 minutes; send "token" again when one expires.
+#
+# Each command type needs a role (SPEC-0098): oms-client for the client's requests (cancel request),
+# oms-venue for the market side (accept, reject, fill, cancel confirmation, cancel refusal) and oms-ops
+# for expire and close. "token" (oms-dev-tools) holds oms-client; send "venueToken" (client
+# oms-venue-dev) and "opsToken" (client oms-ops-dev) first for the requests that use them. Without the
+# role the answer is 403 urn:oms:error:forbidden.
 @tokenUrl = http://localhost:8180/realms/oms/protocol/openid-connect/token
 @clientId = oms-dev-tools
 @clientSecret = dev-tools-secret
+@venueClientId = oms-venue-dev
+@venueClientSecret = dev-venue-secret
+@opsClientId = oms-ops-dev
+@opsClientSecret = dev-ops-secret
 
 ###
 # @name token
@@ -22,9 +32,23 @@ content-type: application/x-www-form-urlencoded
 grant_type=client_credentials&client_id={{clientId}}&client_secret={{clientSecret}}
 
 ###
+# @name venueToken
+POST {{tokenUrl}} HTTP/1.1
+content-type: application/x-www-form-urlencoded
+
+grant_type=client_credentials&client_id={{venueClientId}}&client_secret={{venueClientSecret}}
+
+###
+# @name opsToken
+POST {{tokenUrl}} HTTP/1.1
+content-type: application/x-www-form-urlencoded
+
+grant_type=client_credentials&client_id={{opsClientId}}&client_secret={{opsClientSecret}}
+
+###
 # @name Accept order (market acknowledges, ExecType=0)
 POST {{baseUrl}}/api/command/execute HTTP/1.1
-Authorization: Bearer {{token.response.body.access_token}}
+Authorization: Bearer {{venueToken.response.body.access_token}}
 content-type: application/json
 
 {
@@ -36,7 +60,7 @@ content-type: application/json
 ###
 # @name Reject order (ExecType=8)
 POST {{baseUrl}}/api/command/execute HTTP/1.1
-Authorization: Bearer {{token.response.body.access_token}}
+Authorization: Bearer {{venueToken.response.body.access_token}}
 content-type: application/json
 
 {
@@ -50,7 +74,7 @@ content-type: application/json
 ###
 # @name Fill 100 (ExecType=F)
 POST {{baseUrl}}/api/command/execute HTTP/1.1
-Authorization: Bearer {{token.response.body.access_token}}
+Authorization: Bearer {{venueToken.response.body.access_token}}
 content-type: application/json
 
 {
@@ -83,7 +107,7 @@ content-type: application/json
 ###
 # @name Confirm cancel (ExecType=4)
 POST {{baseUrl}}/api/command/execute HTTP/1.1
-Authorization: Bearer {{token.response.body.access_token}}
+Authorization: Bearer {{venueToken.response.body.access_token}}
 content-type: application/json
 
 {
@@ -97,7 +121,7 @@ content-type: application/json
 ###
 # @name Refuse cancel (35=9)
 POST {{baseUrl}}/api/command/execute HTTP/1.1
-Authorization: Bearer {{token.response.body.access_token}}
+Authorization: Bearer {{venueToken.response.body.access_token}}
 content-type: application/json
 
 {
@@ -111,7 +135,7 @@ content-type: application/json
 ###
 # @name Expire (ExecType=C)
 POST {{baseUrl}}/api/command/execute HTTP/1.1
-Authorization: Bearer {{token.response.body.access_token}}
+Authorization: Bearer {{opsToken.response.body.access_token}}
 content-type: application/json
 
 {
@@ -125,7 +149,7 @@ content-type: application/json
 ###
 # @name Close
 POST {{baseUrl}}/api/command/execute HTTP/1.1
-Authorization: Bearer {{token.response.body.access_token}}
+Authorization: Bearer {{opsToken.response.body.access_token}}
 content-type: application/json
 
 {

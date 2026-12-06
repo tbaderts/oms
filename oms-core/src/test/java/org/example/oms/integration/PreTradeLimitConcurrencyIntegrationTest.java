@@ -55,7 +55,8 @@ class PreTradeLimitConcurrencyIntegrationTest extends AbstractKafkaPostgresInteg
                             .perform(post("/api/command/execute").contentType(MediaType.APPLICATION_JSON).content(json))
                             .andReturn().getResponse();
                 };
-                answers.add(pool.submit(post));
+                // The worker thread sends as this thread's caller (all OMS roles, SPEC-0098).
+                answers.add(pool.submit(new org.springframework.security.concurrent.DelegatingSecurityContextCallable<>(post)));
             }
             start.countDown();
 

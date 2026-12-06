@@ -4,7 +4,7 @@ title: "Local Docker Stack"
 description: "The root docker-compose.yml: every OMS module and the infrastructure it needs (PostgreSQL, Kafka with Schema Registry, the Grafana LGTM stack), with ports, how to start, rebuild and reset it, and its known oddities."
 tags: [infrastructure, docker, docker-compose, local-development]
 status: draft
-updated: "2026-12-06T12:00:00Z"
+updated: "2026-12-06T14:00:00Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
   - resource: "repo:docker-compose.yml"
@@ -82,14 +82,27 @@ Compose v5 builds images through Bake. On Windows it may ask to grant `fs.read` 
 oms-core and the query service accept only bearer tokens from `keycloak` (SPEC-0097). It imports
 realm `oms` from `oms-core/keycloak/oms-realm.json` at start (`--import-realm`; an existing realm
 is kept, so re-create the container after changing the file: `docker compose rm -sf keycloak`).
-- **User `trader-1`** for oms-ui, password `$OMS_DEV_USER_PASSWORD` (default `trader-1`).
+- **Realm roles** (SPEC-0098): `oms-client`, `oms-trader`, `oms-venue` and `oms-ops`, in the access
+  token's `realm_access.roles`. What each may do:
+  [Command API](../domain/interfaces/command-api.md#roles-per-command-type).
+- **User `trader-1`** for oms-ui, password `$OMS_DEV_USER_PASSWORD` (default `trader-1`); roles
+  `oms-client` and `oms-trader`.
+- **User `ops-1`** for oms-ui's Outbox and Dead letters tabs, password `$OMS_DEV_OPS_PASSWORD`
+  (default `ops-1`); role `oms-ops`.
 - **Client `oms-ui`:** public, authorization code with PKCE, redirects to `localhost:8080` and
   `localhost:3000`.
 - **Client `oms-streaming-service`:** confidential, client credentials, secret
-  `$OMS_STREAMING_CLIENT_SECRET` (default `dev-streaming-secret`).
+  `$OMS_STREAMING_CLIENT_SECRET` (default `dev-streaming-secret`). No OMS role: it only reads queries.
 - **Client `oms-dev-tools`:** confidential, client credentials, secret
   `$OMS_DEV_TOOLS_CLIENT_SECRET` (default `dev-tools-secret`); for the scripts, the notebook, the
-  `.http` templates and the load suite.
+  `.http` templates and the load suite; role `oms-client`.
+- **Client `oms-venue-dev`:** confidential, client credentials, secret `$OMS_VENUE_DEV_SECRET`
+  (default `dev-venue-secret`); role `oms-venue`, for venue commands sent by hand
+  (`venueToken` in the `.http` templates). The exchange simulator needs no role: it answers over Kafka.
+- **Client `oms-ops-dev`:** confidential, client credentials, secret `$OMS_OPS_DEV_SECRET` (default
+  `dev-ops-secret`); role `oms-ops`, for operator commands, `/actuator/prometheus` and
+  `/actuator/metrics` (`Get-OmsOpsAuthHeader` in `OmsAuth.psm1`, `opsToken` in `lifecycle.http`, the
+  load suite's ops token).
 - **Admin console:** `http://localhost:8180`, `admin` / `$KEYCLOAK_ADMIN_PASSWORD` (default `admin`).
 
 The defaults are development values like `GF_SECURITY_ADMIN_PASSWORD`; override them in a root
@@ -98,6 +111,11 @@ host fetched it; containers fetch the signing keys in-network from `keycloak:818
 (`OMS_AUTH_ISSUER_URI`, `OMS_AUTH_JWK_SET_URI`). Service clients carry their client id as
 `preferred_username`, which oms-core records as the principal. Until Keycloak is ready (20–30 s)
 oms-core answers `401` and logs a WARN.
+
+**Actuator access (SPEC-0098).** On oms-core (8090) and the query service (8093)
+`/actuator/health` (with `/actuator/health/leadership` and `/actuator/health/replica`) and
+`/actuator/info` need no token. Every other actuator endpoint (`prometheus`, `metrics`,
+`projections`, the `/actuator` index) answers `401` without a token and `403` without `oms-ops`.
 
 ## Host-native runs
 

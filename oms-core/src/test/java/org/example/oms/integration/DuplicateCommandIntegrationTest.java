@@ -1,5 +1,7 @@
 package org.example.oms.integration;
 
+import org.example.oms.testsupport.WithEveryOmsRole;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -47,6 +49,7 @@ import com.jayway.jsonpath.JsonPath;
 @SpringBootTest(classes = OmsApplication.class)
 @Testcontainers
 @Tag("integration")
+@WithEveryOmsRole
 class DuplicateCommandIntegrationTest {
 
     @Container

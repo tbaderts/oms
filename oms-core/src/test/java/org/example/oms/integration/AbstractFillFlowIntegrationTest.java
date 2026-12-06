@@ -140,7 +140,8 @@ abstract class AbstractFillFlowIntegrationTest extends AbstractKafkaPostgresInte
     }
 
     MockMvc mockMvc() {
-        return MockMvcBuilders.webAppContextSetup(webApplicationContext).build();
+        // postFill may run on worker threads (concurrency tests): they send as every role too (SPEC-0098).
+        return MockMvcBuilders.webAppContextSetup(webApplicationContext).addFilters(everyRoleOnAnyThread()).build();
     }
 
     static void awaitUntil(BooleanSupplier condition, String description) throws InterruptedException {

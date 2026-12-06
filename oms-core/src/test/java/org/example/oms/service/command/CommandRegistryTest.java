@@ -183,12 +183,27 @@ class CommandRegistryTest {
         assertEquals("handler of OrderAcceptCmd", e.getMessage());
     }
 
+    /** SPEC-0098: an entry cannot be built without deciding who may send it over REST. */
+    @Test
+    void missingRoles_isNamedWithTheType() {
+        var builder = CommandType.of(OrderAcceptCmd.class, org.example.common.model.msg.OrderAcceptCmd.class)
+                .fromAvro(m -> new OrderAcceptCmd())
+                .orderId(OrderAcceptCmd::getOrderId)
+                .handler((c, origin) -> null);
+
+        var e = assertThrows(NullPointerException.class, builder::build);
+
+        assertEquals("roles of OrderAcceptCmd", e.getMessage());
+        assertEquals(java.util.Set.of(), builder.roles().build().roles(), "an empty set is allowed: not sendable over REST");
+    }
+
     private static <C extends Command, R extends org.apache.avro.specific.SpecificRecord> CommandType<C, R> entry(
             Class<C> model, Class<R> avro) {
         return CommandType.of(model, avro)
                 .fromAvro(r -> null)
                 .orderId(c -> null)
                 .handler((c, origin) -> null)
+                .roles()
                 .build();
     }
 }

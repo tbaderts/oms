@@ -4,7 +4,7 @@ title: "Observability"
 description: "The Grafana LGTM stack of the OMS: services push traces, logs and metrics over OTLP to Grafana Alloy, which feeds Tempo, Loki and Mimir; Grafana shows the provisioned OMS dashboards and links traces to logs and metrics."
 tags: [infrastructure, observability, telemetry, grafana, opentelemetry, logs, traces, metrics]
 status: draft
-updated: "2026-12-05T15:00:00Z"
+updated: "2026-12-06T14:00:00Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
   - resource: "repo:docker-compose.yml"
@@ -33,7 +33,14 @@ flowchart LR
 The four Java services **push** all three signals over OTLP/HTTP to Alloy when
 `OTLP_EXPORT_ENABLED=true` (compose sets it). Alloy is the only agent: it forwards to Tempo, Loki and
 Mimir and also ships the stdout of the infrastructure containers to Loki (the services' own logs
-arrive over OTLP, not stdout). Nothing scrapes `/actuator/prometheus` any more. Every series, stream
+arrive over OTLP, not stdout). Nothing scrapes `/actuator/prometheus` any more. On oms-core and the
+query service it, `/actuator/metrics` and `/actuator/projections` need a token with the role `oms-ops`
+(SPEC-0098; `401` without a token, `403` without the role); `/actuator/health` and `/actuator/info`
+stay open. The load suite reads `/actuator/prometheus` with an ops token: `OMS_LOAD_OPS_TOKEN` when
+set, else client credentials of `OMS_LOAD_OPS_CLIENT_ID` / `OMS_LOAD_OPS_CLIENT_SECRET` (defaults
+`oms-ops-dev` / `dev-ops-secret`), which it also uses for its `OrderCloseCmd` retention pass. The
+developer cockpit's `scrape` tiles read oms-core's `/actuator/prometheus` without a token and so
+answer `401` until the cockpit can send one (a follow-up of SPEC-0098). Every series, stream
 and trace is labelled `service_name` (`oms-core`, `oms-exchange-simulator`, …); Mimir series also
 carry `job="oms/<service>"`. How a service produces its telemetry:
 [Logging and Tracing](../architecture/patterns/logging-and-tracing.md).

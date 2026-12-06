@@ -13,12 +13,14 @@ import java.security.interfaces.RSAPrivateKey;
 import java.security.interfaces.RSAPublicKey;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import org.example.oms.security.OmsRole;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
@@ -108,6 +110,21 @@ public final class TestJwtIssuer implements AutoCloseable {
     /** A valid token for this user ({@code preferred_username} and {@code sub}). */
     public String token(String user) {
         return token(claims(user));
+    }
+
+    /**
+     * A valid token for this user holding these OMS roles in {@code realm_access.roles}, as the
+     * development Keycloak issues them (SPEC-0098). No roles: a valid token without any OMS role.
+     */
+    public String token(String user, OmsRole... roles) {
+        Map<String, Object> claims = claims(user);
+        claims.put("realm_access", Map.of("roles", Arrays.stream(roles).map(OmsRole::roleName).toList()));
+        return token(claims);
+    }
+
+    /** {@code Authorization} header value for a valid token of this user holding these OMS roles. */
+    public String bearer(String user, OmsRole... roles) {
+        return "Bearer " + token(user, roles);
     }
 
     /** A token with exactly these claims, signed with the served key. */

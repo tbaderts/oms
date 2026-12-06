@@ -15,6 +15,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -57,6 +58,21 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(ex.getStatus(), ex.getMessage());
         problem.setType(ex.getType());
         problem.setTitle(ex.getStatus() == HttpStatus.NOT_FOUND ? "Not Found" : "Command Refused");
+        problem.setProperty("timestamp", Instant.now());
+        return problem;
+    }
+
+    /**
+     * The caller's roles do not allow this (SPEC-0098): a command type ({@link CommandForbiddenException}),
+     * or an Admin operation or a non-health actuator endpoint without {@code oms-ops}, which the
+     * filter chain's access-denied handler forwards here. Logs nothing: the refusal's WARN line was
+     * written where it was decided.
+     */
+    @ExceptionHandler(AccessDeniedException.class)
+    public ProblemDetail handleForbidden(AccessDeniedException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.getMessage());
+        problem.setType(URI.create("urn:oms:error:forbidden"));
+        problem.setTitle("Forbidden");
         problem.setProperty("timestamp", Instant.now());
         return problem;
     }

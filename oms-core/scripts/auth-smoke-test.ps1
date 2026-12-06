@@ -30,9 +30,9 @@ function Add-Result {
 Write-Host "SPEC-0097 authentication smoke test"
 $since = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
 
-# Sum of oms-core's authentication failures, every reason (actuator needs no token).
+# Sum of oms-core's authentication failures, every reason (/actuator/prometheus needs oms-ops, SPEC-0098).
 function Get-AuthFailures {
-    $text = (Invoke-WebRequest -Uri "$Core/actuator/prometheus" -UseBasicParsing -TimeoutSec 10).Content
+    $text = (Invoke-WebRequest -Uri "$Core/actuator/prometheus" -Headers (Get-OmsOpsAuthHeader) -UseBasicParsing -TimeoutSec 10).Content
     $sum = 0.0
     foreach ($line in ($text -split "`n")) {
         if ($line -match '^oms_api_authentication_failures_total\{[^}]*\}\s+(\S+)') { $sum += [double]$Matches[1] }

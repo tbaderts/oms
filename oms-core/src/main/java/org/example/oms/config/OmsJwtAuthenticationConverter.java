@@ -1,7 +1,6 @@
 package org.example.oms.config;
 
-import java.util.List;
-
+import org.example.oms.security.TokenRolesConverter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
@@ -13,7 +12,8 @@ import org.springframework.stereotype.Component;
 /**
  * Names the caller of a validated token (SPEC-0097): the configured principal claim
  * ({@code preferred_username} by default) when present, else {@code sub}. A token with neither is
- * refused. No authorities yet: roles come with SPEC-0098.
+ * refused. Its authorities are the token's roles, as {@code ROLE_<role>} ({@link TokenRolesConverter},
+ * SPEC-0098).
  */
 @Component
 public class OmsJwtAuthenticationConverter implements Converter<Jwt, AbstractAuthenticationToken> {
@@ -22,10 +22,13 @@ public class OmsJwtAuthenticationConverter implements Converter<Jwt, AbstractAut
     static final int MAX_PRINCIPAL_LENGTH = 255;
 
     private final String principalClaim;
+    private final TokenRolesConverter rolesConverter;
 
     public OmsJwtAuthenticationConverter(
-            @Value("${spring.security.oauth2.resourceserver.jwt.principal-claim-name:preferred_username}") String principalClaim) {
+            @Value("${spring.security.oauth2.resourceserver.jwt.principal-claim-name:preferred_username}") String principalClaim,
+            TokenRolesConverter rolesConverter) {
         this.principalClaim = principalClaim;
+        this.rolesConverter = rolesConverter;
     }
 
     @Override
@@ -41,7 +44,7 @@ public class OmsJwtAuthenticationConverter implements Converter<Jwt, AbstractAut
             // It would not fit order_events.principal or command_log.principal.
             throw new InvalidBearerTokenException("The token's caller name is longer than " + MAX_PRINCIPAL_LENGTH + " characters");
         }
-        return new JwtAuthenticationToken(jwt, List.of(), name);
+        return new JwtAuthenticationToken(jwt, rolesConverter.convert(jwt), name);
     }
 
     private static String nonBlank(String value) {

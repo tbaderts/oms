@@ -67,6 +67,7 @@ The ones worth knowing:
 | `OMS_AUTH_JWK_SET_URI` | `http://localhost:8180/realms/oms/protocol/openid-connect/certs` | Where the signing keys are fetched |
 | `OMS_AUTH_AUDIENCE` | `oms-core` | The audience every token must carry |
 | `OMS_AUTH_PRINCIPAL_CLAIM` | `preferred_username` | The claim recorded as a REST command's principal (else `sub`) |
+| `OMS_SECURITY_ROLES_CLAIM` | `realm_access.roles` | Dotted path of the token claim holding the caller's roles (SPEC-0098) |
 
 With `KAFKA_ENABLED=false` the service still records events and stages outbox rows; they simply stay
 staged until a relay runs.
@@ -74,10 +75,26 @@ staged until a relay runs.
 ## Authentication
 
 The command, query, admin-view and metamodel endpoints (`/api/**`) need a JWT bearer token
-(SPEC-0097); without a valid one the answer is `401` (`urn:oms:error:unauthorized`). Actuator,
-`/v3/api-docs` and Swagger UI stay open. Any authenticated caller may do anything for now; roles
-are SPEC-0098. The caller the token names is recorded as the principal of each REST command and
-its events.
+(SPEC-0097); without a valid one the answer is `401` (`urn:oms:error:unauthorized`).
+`/actuator/health`, `/actuator/info`, `/v3/api-docs` and Swagger UI stay open. The caller the token
+names is recorded as the principal of each REST command and its events.
+
+### Roles
+
+What a caller may do depends on the realm roles in its token (`realm_access.roles`, SPEC-0098):
+
+| Role | May |
+| --- | --- |
+| `oms-client` | `OrderCreateCmd`, `OrderCancelRequestCmd`, `OrderReplaceRequestCmd` |
+| `oms-trader` | `OrderPlaceCmd` |
+| `oms-venue` | `OrderAcceptCmd`, `OrderRejectCmd`, `ExecutionCreateCmd`, `OrderCancelCmd`, `OrderCancelRejectCmd`, `OrderReplaceCmd` |
+| `oms-ops` | `ExecutionBustCmd`, `ExecutionWhackCmd`, `ExecutionCorrectCmd`, `OrderExpireCmd`, `OrderCloseCmd`; the Admin views (`/api/query/admin/**`); `/actuator/prometheus`, `/actuator/metrics`, `/actuator/projections` |
+
+Anything else is `403` (`urn:oms:error:forbidden`), with one WARN log line naming the principal,
+the command type or path and the roles held; a refused command is never dispatched or logged in
+`command_log`. Queries are open to every authenticated caller. Kafka and scheduler commands are not
+role-checked: the exchange simulator answers over Kafka and needs no role. The role of each command
+type is declared on its entry in `CommandRegistrations`.
 
 Tokens come from **Keycloak**, the compose service `keycloak` on port **8180** (realm `oms`,
 imported from `keycloak/oms-realm.json`). There is no switch that turns authentication off, so
@@ -100,7 +117,23 @@ In PowerShell, `scripts/OmsAuth.psm1` does it: `Import-Module ./scripts/OmsAuth.
 `tools/api-templates/*.http` start with a `token` request. People sign in through oms-ui as
 `trader-1` (password `$OMS_DEV_USER_PASSWORD`, dev default `trader-1`).
 
-Tests need no Keycloak: they sign tokens with a local key (`TestJwtIssuer`).
+Venue and ops tokens in dev (SPEC-0098): client **`oms-venue-dev`** (role `oms-venue`, secret
+`$OMS_VENUE_DEV_SECRET`, default `dev-venue-secret`) and client **`oms-ops-dev`** (role `oms-ops`,
+secret `$OMS_OPS_DEV_SECRET`, default `dev-ops-secret`). `oms-dev-tools` holds `oms-client`; user
+`trader-1` holds `oms-client` and `oms-trader`; user **`ops-1`** (password `$OMS_DEV_OPS_PASSWORD`,
+default `ops-1`) holds `oms-ops` for oms-ui's Outbox and Dead letters tabs.
+
+```bash
+OPS=$(curl -s -u oms-ops-dev:dev-ops-secret -d grant_type=client_credentials   http://localhost:8180/realms/oms/protocol/openid-connect/token | jq -r .access_token)
+curl -H "Authorization: Bearer $OPS" http://localhost:8090/actuator/prometheus
+```
+
+In PowerShell: `Get-OmsOpsAuthHeader` from `scripts/OmsAuth.psm1`. The `.http` templates have
+`venueToken` and `opsToken` requests for the commands that need them. The load suite takes its ops
+token from `OMS_LOAD_OPS_TOKEN`, else client credentials of `oms-ops-dev`.
+
+Tests need no Keycloak: they sign tokens with a local key (`TestJwtIssuer`; `token(user, OmsRole...)`
+puts the roles in `realm_access.roles`).
 
 ## Architecture
 
@@ -180,7 +213,7 @@ rebuild; the models update everywhere at once. Do not hand-write models that a s
 | `GET /api/query/search` | Query orders with dynamic filters |
 | `GET /api/v1/metamodel` | Field metadata for UI filter builders |
 | `GET /swagger-ui.html` | API documentation ("Authorize" takes a bearer token) |
-| `GET /actuator/health` | Health check |
-| `GET /actuator/prometheus` | Metrics |
+| `GET /actuator/health` | Health check (no token) |
+| `GET /actuator/prometheus` | Metrics (role `oms-ops`) |
 
 `rest.http` holds runnable examples for each; send its `token` request first.

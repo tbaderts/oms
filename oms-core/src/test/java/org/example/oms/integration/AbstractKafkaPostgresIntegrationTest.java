@@ -1,5 +1,6 @@
 package org.example.oms.integration;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
@@ -8,10 +9,14 @@ import org.apache.kafka.clients.admin.Admin;
 import org.apache.kafka.clients.admin.AdminClientConfig;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.example.oms.OmsApplication;
+import org.example.oms.security.OmsRole;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.authentication.TestingAuthenticationToken;
+import org.springframework.security.test.context.TestSecurityContextHolder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.KafkaContainer;
@@ -73,6 +78,57 @@ public abstract class AbstractKafkaPostgresIntegrationTest {
      */
     @Autowired(required = false)
     protected StubReferencePrices.Stub referencePrices;
+
+    /**
+     * The caller of REST commands sent through a MockMvc without the security filter chain, which most
+     * integration tests use (SPEC-0097 D4): a caller holding all four OMS roles (SPEC-0098), so the
+     * command API's role check lets every command type through. It is not a token authentication, so
+     * the commands' principal is unchanged (none). Tests that go through the real filter chain call
+     * {@link #noAmbientCaller()} first, so that only their requests' tokens count.
+     */
+    @BeforeEach
+    void restCallerWithEveryRole() {
+        TestSecurityContextHolder.setAuthentication(everyRole());
+    }
+
+    /** An authenticated caller holding all four OMS roles, not a token authentication (no principal). */
+    static TestingAuthenticationToken everyRole() {
+        TestingAuthenticationToken caller = new TestingAuthenticationToken("it-every-role", "n/a",
+                Arrays.stream(OmsRole.values()).map(OmsRole::authority).toArray(String[]::new));
+        caller.setAuthenticated(true);
+        return caller;
+    }
+
+    /**
+     * A filter for a MockMvc without the security chain whose requests may come from worker threads,
+     * which do not see the test thread's caller: a request on a thread without one runs as
+     * {@link #everyRole()}.
+     */
+    static jakarta.servlet.Filter everyRoleOnAnyThread() {
+        return (request, response, chain) -> {
+            boolean absent = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication() == null;
+            if (absent) {
+                org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(everyRole());
+            }
+            try {
+                chain.doFilter(request, response);
+            } finally {
+                if (absent) {
+                    org.springframework.security.core.context.SecurityContextHolder.clearContext();
+                }
+            }
+        };
+    }
+
+    @AfterEach
+    void clearRestCaller() {
+        TestSecurityContextHolder.clearContext();
+    }
+
+    /** No ambient caller on this thread: for tests whose requests go through the real filter chain. */
+    protected static void noAmbientCaller() {
+        TestSecurityContextHolder.clearContext();
+    }
 
     @AfterEach
     void resetReferencePrices() {

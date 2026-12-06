@@ -1,5 +1,7 @@
 package org.example.oms.integration;
 
+import org.example.oms.testsupport.WithEveryOmsRole;
+
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -45,6 +47,7 @@ import tools.jackson.databind.json.JsonMapper;
  */
 @SpringBootTest(classes = OmsApplication.class)
 @Tag("integration")
+@WithEveryOmsRole
 class OtlpExportIntegrationTest {
 
     private static final String COMMAND_TOPIC = "commands-otlp-it";

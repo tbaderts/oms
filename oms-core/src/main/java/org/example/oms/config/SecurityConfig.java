@@ -5,6 +5,8 @@ import java.net.URI;
 import java.util.Arrays;
 import java.util.List;
 
+import org.example.oms.security.ForbiddenAccessHandler;
+import org.example.oms.security.OmsRole;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -34,10 +36,16 @@ import com.nimbusds.jose.util.DefaultResourceRetriever;
  * <ul>
  *   <li>{@code /api/**} (command, query, admin views, metamodel) and anything unlisted needs a valid
  *       JWT bearer token: signature from the issuer's JWKS, {@code iss}, {@code aud} and expiry.
- *   <li>Actuator, the OpenAPI document and Swagger UI stay open (restricting actuator is SPEC-0098).
+ *   <li>The OpenAPI document, Swagger UI, {@code /actuator/health} (with its groups and components) and
+ *       {@code /actuator/info} stay open.
+ *   <li>Every other actuator endpoint ({@code prometheus}, {@code metrics}, {@code projections}, the
+ *       discovery page) and every Admin operation ({@link #ADMIN_PATHS}) need the role {@code oms-ops}
+ *       (SPEC-0098). An authenticated caller without it gets 403 {@code urn:oms:error:forbidden}
+ *       ({@link ForbiddenAccessHandler}).
  *   <li>Without a valid token the answer is 401 with {@code WWW-Authenticate: Bearer} and an RFC 7807
  *       problem ({@link ProblemAuthenticationEntryPoint}); nothing reaches a controller.
- *   <li>Any authenticated caller may do anything: authorization is SPEC-0098.
+ *   <li>Which command types a caller may send is decided per type, after the body is read
+ *       ({@code CommandAuthorizer}, SPEC-0098). Queries are open to any authenticated caller.
  * </ul>
  */
 @Configuration
@@ -46,15 +54,24 @@ public class SecurityConfig {
 
     /** Paths that need no token. */
     static final String[] OPEN_PATHS = {
-        "/actuator/**", "/v3/api-docs", "/v3/api-docs/**", "/v3/api-docs.yaml", "/swagger-ui/**", "/swagger-ui.html", "/", "/error"
+        "/actuator/health", "/actuator/health/**", "/actuator/info", "/v3/api-docs", "/v3/api-docs/**", "/v3/api-docs.yaml", "/swagger-ui/**", "/swagger-ui.html", "/", "/error"
     };
+
+    /**
+     * Every operation tagged Admin in oms-query-api.yml, which needs the role {@code oms-ops} (SPEC-0098).
+     * SPEC-0099 adds its redrive paths here (or registers them as commands with {@code OmsRole.OPS}).
+     */
+    public static final String[] ADMIN_PATHS = {"/api/query/admin/**"};
+
+    /** The actuator endpoints that are not open: everything under {@code /actuator} but health and info. */
+    static final String[] OPERATOR_ACTUATOR_PATHS = {"/actuator", "/actuator/**"};
 
     /** Signing keys are fetched again at most this often, however many unknown key ids arrive. */
     static final long JWKS_MIN_REFETCH_INTERVAL_MS = 30_000;
 
     @Bean
     SecurityFilterChain apiSecurity(HttpSecurity http, JwtDecoder jwtDecoder, OmsJwtAuthenticationConverter converter,
-            ProblemAuthenticationEntryPoint entryPoint) throws Exception {
+            ProblemAuthenticationEntryPoint entryPoint, ForbiddenAccessHandler forbiddenAccessHandler) throws Exception {
         // The JWKS cannot be fetched → AuthenticationServiceException. By default the bearer filter
         // rethrows it (a 500); here it is a 401 like any other refused token (AC-9).
         AuthenticationEntryPointFailureHandler failureHandler = new AuthenticationEntryPointFailureHandler(entryPoint);
@@ -65,9 +82,13 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers(OPEN_PATHS).permitAll()
+                        // Before the /api/** rule: operators only (SPEC-0098).
+                        .requestMatchers(OPERATOR_ACTUATOR_PATHS).hasRole(OmsRole.OPS.roleName())
+                        .requestMatchers(ADMIN_PATHS).hasRole(OmsRole.OPS.roleName())
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().authenticated())
-                .exceptionHandling(exceptions -> exceptions.authenticationEntryPoint(entryPoint))
+                .exceptionHandling(exceptions -> exceptions.authenticationEntryPoint(entryPoint)
+                        .accessDeniedHandler(forbiddenAccessHandler))
                 .oauth2ResourceServer(resourceServer -> resourceServer
                         .authenticationEntryPoint(entryPoint)
                         .jwt(jwt -> jwt.decoder(jwtDecoder).jwtAuthenticationConverter(converter))

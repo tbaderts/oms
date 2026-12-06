@@ -5,7 +5,7 @@ title: "Command API"
 description: "POST /api/command/execute: the single HTTP entry point for commands, with its accepted command types and responses."
 tags: [api, commands, rest]
 status: draft
-updated: "2026-12-06T12:00:00Z"
+updated: "2026-12-06T14:00:00Z"
 covers: ["openapi:/execute", "http:/api/command"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -15,6 +15,9 @@ sources:
   - resource: "repo:oms-core/src/test/java/org/example/oms/integration/ApiAuthenticationIntegrationTest.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/lifecycle/OrderLifecycleCommandProcessor.java"
   - resource: "repo:oms-core/src/test/java/org/example/oms/api/CommandControllerWebMvcTest.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/security/CommandAuthorizer.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/service/command/CommandRegistrations.java"
+  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/CommandAuthorizationIntegrationTest.java"
 ---
 # Command API
 
@@ -67,8 +70,8 @@ A body with an unknown `type` cannot be read and is rejected with 400 before the
 Exceptions are answered by `GlobalExceptionHandler` as RFC 7807 problem details instead of a
 `CommandResult`: `IllegalArgumentException` (e.g. an execution for an unknown order) → 400;
 `StateTransitionException`, an optimistic-lock conflict (concurrent update of the same order) or a
-database constraint violation → 409; anything unexpected → 500. A known command that no processor
-handles (e.g. `QuoteCreateCmd`) returns 501 Not Implemented. The same commands are accepted on the
+database constraint violation → 409; anything unexpected → 500. A command type without a registry
+entry is refused with 403 before dispatch (deny by default, SPEC-0098; it was 501 before). The same commands are accepted on the
 `commands` Kafka topic (see [Kafka Topics](message-api.md)).
 
 ## Authentication
@@ -81,10 +84,11 @@ provider per request), the issuer, the audience and the expiry.
   problem of type `urn:oms:error:unauthorized` ([Error Handling](../../framework/exception-handling.md));
   nothing is processed or logged in `command_log`. The same `401` comes when the signing keys
   cannot be fetched.
-- **Open without a token:** `/actuator/**` (restricted by SPEC-0098), the OpenAPI document
-  (`/v3/api-docs`) and Swagger UI, which has an "Authorize" button for the token.
-- **Authenticate only.** Any authenticated caller may send any command and read any query; roles
-  come with SPEC-0098 and account entitlements with SPEC-0105.
+- **Open without a token:** `/actuator/health` (with its groups and components) and `/actuator/info`,
+  the OpenAPI document (`/v3/api-docs`) and Swagger UI, which has an "Authorize" button for the token.
+  Every other actuator endpoint needs `oms-ops` (see [Roles](#roles-per-command-type)).
+- **Roles, not entitlements.** Which command types a caller may send depends on its roles (below).
+  Every authenticated caller may read any query; account entitlements come with SPEC-0105.
 - **The principal.** The caller the token names (`preferred_username`, else `sub`) is recorded as
   the command's `principal` in `command_log` and on every event it causes. A principal in the body
   or a header is never read.
@@ -92,6 +96,38 @@ provider per request), the issuer, the audience and the expiry.
   users such as `trader-1` sign in through oms-ui; scripts use the client `oms-dev-tools` with the
   client-credentials grant (`oms-core/scripts/OmsAuth.psm1`, `tools/api-templates/*.http`). See
   [Local Docker Stack](../../infrastructure/local-docker-stack.md#identity-provider).
+
+## Roles per command type
+
+Since SPEC-0098 (API 3.9.0) `/execute` authorizes each command by its `type` against the caller's
+roles, read from the token's `realm_access.roles` claim (configurable: `oms.security.roles-claim`,
+env `OMS_SECURITY_ROLES_CLAIM`, a dotted path). The role of each type is declared on its entry in
+`CommandRegistrations` (the SPEC-0106 registry); `CommandAuthorizer` checks it in the controller.
+
+| Role | Command types allowed over REST |
+|---|---|
+| `oms-client` | `OrderCreateCmd`, `OrderCancelRequestCmd`, `OrderReplaceRequestCmd` |
+| `oms-trader` | `OrderPlaceCmd` |
+| `oms-venue` | `OrderAcceptCmd`, `OrderRejectCmd`, `ExecutionCreateCmd`, `OrderCancelCmd`, `OrderCancelRejectCmd`, `OrderReplaceCmd` |
+| `oms-ops` | `ExecutionBustCmd`, `ExecutionWhackCmd`, `ExecutionCorrectCmd`, `OrderExpireCmd`, `OrderCloseCmd` |
+
+- A caller holding several roles may send the union of their types.
+- **Deny by default.** A type whose registry entry declares no role, or that has no entry, is refused
+  for every caller. So is a token with a valid signature but no OMS role.
+- **Refusal.** `403` with an RFC 7807 problem of type `urn:oms:error:forbidden` (title `Forbidden`,
+  the detail names the type and the roles it needs). Nothing is dispatched: no `command_log` row, no
+  event, no outbox message. One WARN line records the attempt: `Command refused for missing role:
+  principal=… type=… orderId=… roles=… required=…`, with `orderId` in the MDC.
+- **Order of answers:** `401` (no or invalid token) → `400` (the body breaks the contract) → `403`
+  (role) → dispatch. The role check runs before any order is looked up, so a `403` says nothing
+  about whether the order exists.
+- **Kafka and scheduler commands are not role-checked.** The exchange simulator answers over the
+  `commands` topic and the expiry and end-of-day jobs dispatch directly; both work as before. The
+  topic itself is unauthenticated, a residual risk in the
+  [technical-debt register](../../architecture/technical-debt/technical-debt-register.md).
+- **Dev identities** ([Local Docker Stack](../../infrastructure/local-docker-stack.md#identity-provider)):
+  user `trader-1` (`oms-client`, `oms-trader`), user `ops-1` (`oms-ops`), and the client-credentials
+  clients `oms-dev-tools` (`oms-client`), `oms-venue-dev` (`oms-venue`) and `oms-ops-dev` (`oms-ops`).
 
 Details: [OpenAPI Contracts](../../architecture/patterns/contract-first-codegen.md),
 [Error Handling](../../framework/exception-handling.md).

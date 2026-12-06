@@ -2,7 +2,7 @@
 id: SPEC-0098
 title: Separate client and venue commands by role
 type: feature
-status: implement
+status: done
 awaiting:
 autopilot: false
 modules: [oms-core, oms-contracts]
@@ -32,3 +32,7 @@ Separate client commands from venue commands by role, and restrict the actuator 
 - 2026-12-05 06:21 — blocked: design ready for human review
 - 2026-12-05 06:28 — unblocked → plan
 - 2026-12-05 06:32 — plan → implement
+- 2026-12-06 08:31 — verify run: fail
+- 2026-12-06 08:34 — verify run: pass
+- 2026-12-06 08:34 — implement → verify
+- 2026-12-06 08:34 — verify → done

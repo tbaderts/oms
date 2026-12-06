@@ -4,7 +4,7 @@ title: "Admin UI"
 description: "The React admin tool and trade blotter for viewing and managing orders, executions, quotes and quote requests."
 tags: [ui, react, blotter]
 status: draft
-updated: "2026-11-25T09:00:00Z"
+updated: "2026-12-06T14:00:00Z"
 maturity: "implemented"
 commands: []
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
@@ -28,6 +28,12 @@ log. Refused commands are included, and the JSON content is rendered readably (S
 ## Actors
 
 Traders, operations.
+
+What a user may do follows its roles (SPEC-0098). A trader (`oms-client`, `oms-trader`) enters and
+works orders; the Outbox and Dead letters tabs read the Admin operations, which need `oms-ops`. A
+user without it (e.g. `trader-1`) sees those tabs fail with the `403` problem
+(`urn:oms:error:forbidden`) shown as an error; sign in as `ops-1` for them. The UI does not yet hide
+what a user may not do (a later ticket).
 
 ## Behaviour
 

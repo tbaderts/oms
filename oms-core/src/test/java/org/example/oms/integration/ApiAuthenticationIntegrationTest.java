@@ -18,6 +18,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
+import org.example.oms.security.OmsRole;
 import org.example.oms.testsupport.TestJwtIssuer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -55,6 +56,7 @@ class ApiAuthenticationIntegrationTest extends AbstractKafkaPostgresIntegrationT
 
     @BeforeEach
     void setUp() {
+        noAmbientCaller();
         mockMvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
     }
 
@@ -95,7 +97,8 @@ class ApiAuthenticationIntegrationTest extends AbstractKafkaPostgresIntegrationT
     /** AC-3 */
     @Test
     void restCommandsRecordTheTokenPrincipal() throws Exception {
-        String bearer = ISSUER.bearer("trader-1");
+        // create and cancel request need oms-client, accept oms-venue (SPEC-0098)
+        String bearer = ISSUER.bearer("trader-1", OmsRole.CLIENT, OmsRole.VENUE);
         String clOrdId = "CL-AUTH-" + UUID.randomUUID();
         String body = mockMvc.perform(create(clOrdId, "C-" + UUID.randomUUID()).header("Authorization", bearer))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
@@ -135,7 +138,7 @@ class ApiAuthenticationIntegrationTest extends AbstractKafkaPostgresIntegrationT
         String clOrdId = "CL-AUTH-" + UUID.randomUUID();
         String body = mockMvc.perform(execute("{\"type\":\"OrderCreateCmd\",\"version\":\"1.0.0\",\"principal\":\"someone-else\","
                                 + "\"order\":" + order(clOrdId).replace("{\"sessionId\"", "{\"principal\":\"someone-else\",\"sessionId\"") + "}")
-                        .header("Authorization", ISSUER.bearer("trader-1"))
+                        .header("Authorization", ISSUER.bearer("trader-1", OmsRole.CLIENT))
                         .header("X-Principal", "someone-else")
                         .header("producer", "someone-else"))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();

@@ -69,8 +69,22 @@ class CommandControllerWebMvcTest {
         @Mock
     private ExecutionLifecycleCommandProcessor executionLifecycleCommandProcessor;
 
+        /** The caller of every request: all four OMS roles, unless a test sets another (SPEC-0098). */
+        private static void caller(org.example.oms.security.OmsRole... roles) {
+                var token = new org.springframework.security.authentication.TestingAuthenticationToken("test-caller", "n/a",
+                                java.util.Arrays.stream(roles).map(org.example.oms.security.OmsRole::authority).toArray(String[]::new));
+                token.setAuthenticated(true);
+                org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(token);
+        }
+
+        @org.junit.jupiter.api.AfterEach
+        void clearCaller() {
+                org.springframework.security.core.context.SecurityContextHolder.clearContext();
+        }
+
         @BeforeEach
         void setup() {
+                caller(org.example.oms.security.OmsRole.values());
                 // The real dispatcher over mocked processors: routing and answers are exercised end to end.
                 mockMvc = mockMvc(CommandRegistrations.types(
                                 orderCreateCommandProcessor, executionCommandProcessor, orderPlaceCommandProcessor,
@@ -81,7 +95,8 @@ class CommandControllerWebMvcTest {
         private MockMvc mockMvc(java.util.List<CommandType<?, ?>> types) {
                 CommandRegistry registry = new CommandRegistry(types);
                 CommandController commandController = new CommandController(
-                                new CommandDispatcher(registry, commandLogWriter, mock(EntityManager.class)), registry);
+                                new CommandDispatcher(registry, commandLogWriter, mock(EntityManager.class)), registry,
+                                new org.example.oms.security.CommandAuthorizer(registry));
                 return MockMvcBuilders.standaloneSetup(commandController)
                                 .setControllerAdvice(new GlobalExceptionHandler())
                                 .build();
@@ -313,9 +328,12 @@ class CommandControllerWebMvcTest {
                 .andExpect(jsonPath("$.type").value("urn:oms:error:not-found"));
     }
 
-    /** SPEC-0106 AC-6: a type without a registry entry answers 501 and is processed nowhere. */
+    /**
+     * SPEC-0106 AC-6, changed by SPEC-0098: a type without a registry entry is refused for every role
+     * (deny by default), 403 before dispatch, and is processed and logged nowhere.
+     */
     @Test
-    void unregisteredType_returns501() throws Exception {
+    void unregisteredType_returns403() throws Exception {
         MockMvc partial = mockMvc(CommandRegistrations.types(
                         orderCreateCommandProcessor, executionCommandProcessor, orderPlaceCommandProcessor,
                         orderLifecycleCommandProcessor, executionLifecycleCommandProcessor, orderMapper)
@@ -324,12 +342,40 @@ class CommandControllerWebMvcTest {
         partial.perform(post("/api/command/execute")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"type\":\"OrderCloseCmd\",\"orderId\":\"ORD-302\"}"))
-                .andExpect(status().isNotImplemented())
-                .andExpect(jsonPath("$.status").value(CommandStatus.FAILED.name()))
-                .andExpect(jsonPath("$.message").value("Command type not yet implemented"));
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.type").value("urn:oms:error:forbidden"))
+                .andExpect(jsonPath("$.detail").value("Command type OrderCloseCmd is not accepted over the command API"));
 
         verify(orderLifecycleCommandProcessor, never()).process(any(), any());
-        verify(commandLogWriter).refused(any(), any(), any(), org.mockito.ArgumentMatchers.eq("Command type not yet implemented: OrderCloseCmd"));
+        org.mockito.Mockito.verifyNoInteractions(commandLogWriter);
+    }
+
+    /** SPEC-0098 AC-1, AC-4: a command the caller's roles do not allow is a 403 problem and never dispatched. */
+    @Test
+    void forbiddenCommandIs403ProblemAndNeverDispatched() throws Exception {
+        caller(org.example.oms.security.OmsRole.CLIENT);
+
+        mockMvc.perform(post("/api/command/execute")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"OrderAcceptCmd\",\"orderId\":\"ORD-403\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
+                        .contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type").value("urn:oms:error:forbidden"))
+                .andExpect(jsonPath("$.title").value("Forbidden"))
+                .andExpect(jsonPath("$.status").value(403))
+                .andExpect(jsonPath("$.detail").value("Command type OrderAcceptCmd requires one of the roles [oms-venue]"));
+
+        verify(orderLifecycleCommandProcessor, never()).process(any(), any());
+        org.mockito.Mockito.verifyNoInteractions(commandLogWriter);
+
+        // Without any authentication (a test or path that bypassed the filter chain): refused too.
+        org.springframework.security.core.context.SecurityContextHolder.clearContext();
+        mockMvc.perform(post("/api/command/execute")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"OrderCreateCmd\",\"version\":\"1.0.0\",\"order\":{\"sessionId\":\"S1\",\"clOrdId\":\"C1\",\"symbol\":\"AAPL\",\"account\":\"A1\",\"ordType\":\"LIMIT\",\"orderQty\":1,\"price\":1,\"side\":\"BUY\"}}"))
+                .andExpect(status().isForbidden());
+        org.mockito.Mockito.verifyNoInteractions(orderCreateCommandProcessor);
     }
 
     /** SPEC-0097 AC-3: a REST command's principal is the authenticated caller named by the token. */
@@ -341,7 +387,7 @@ class CommandControllerWebMvcTest {
                 .header("alg", "RS256").claim("preferred_username", "trader-1").subject("f3a1").build();
         org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(
                 new org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken(
-                        jwt, java.util.List.of(), "trader-1"));
+                        jwt, java.util.List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_oms-client")), "trader-1"));
         try {
             mockMvc.perform(post("/api/command/execute")
                             .contentType(MediaType.APPLICATION_JSON)

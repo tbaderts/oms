@@ -432,6 +432,27 @@ Error responses (P-13):
   actuator autoconfigure, already on the classpath with the actuator and security starters. No
   build file change, and no change to `specs/config.json`.
 
+- **Changed during implementation (all local; no AC, contract or policy ruling changes):**
+  - *Path matchers instead of `EndpointRequest`* (§4). The open actuator paths are
+    `/actuator/health`, `/actuator/health/**` and `/actuator/info`; `/actuator` and `/actuator/**`
+    need `oms-ops`. `EndpointRequest` needs the actuator's endpoint beans, which the minimal
+    `SecurityConfigWebTest` context does not have, and the management base path is the default.
+    Same behaviour, proven by `OperatorAccessIntegrationTest` on both instances.
+  - *No `SecurityProperties` record* (§1). `TokenRolesConverter` reads
+    `oms.security.roles-claim` with `@Value`, like 0097's `OmsJwtAuthenticationConverter` reads its
+    principal claim. One property does not need a record.
+  - *Ambient caller in the integration tests* (T-8). The base class puts a
+    `TestingAuthenticationToken` holding the four roles in `TestSecurityContextHolder` before each
+    test, so the principal stays as before (it is not a token authentication). The fill-flow
+    MockMvc adds a filter that gives requests on worker threads the same caller, because concurrency
+    tests (`TwoInstanceIntegrationTest`, the tree concurrency tests) post fills from pool threads.
+  - *More callers than §5 listed*, found by searching for `/actuator/prometheus` and venue commands:
+    `oms-core/scripts/auth-smoke-test.ps1` (0097's script scrapes `/actuator/prometheus`; it now uses
+    a new `Get-OmsOpsAuthHeader` in `OmsAuth.psm1`) and `oms-core/rest.http` (venue commands now use
+    a `venueToken`). The developer cockpit's `scrape` tiles (`cockpit.yaml`) read oms-core's
+    `/actuator/prometheus` without a token and cannot send one; they are a follow-up, not changed
+    here.
+
 ## Risks & Mitigations
 
 - **A test, script or tool silently loses access**, e.g. the load suite's close pass or the admin

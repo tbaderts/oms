@@ -207,6 +207,7 @@ class QueryProfileIntegrationTest extends AbstractFillFlowIntegrationTest {
      */
     @Test
     void queryServiceNeedsATokenButHealthDoesNot() throws Exception {
+        noAmbientCaller();
         MockMvc secured = MockMvcBuilders.webAppContextSetup((WebApplicationContext) query)
                 .apply(org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity())
                 .build();

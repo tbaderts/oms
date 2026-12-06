@@ -139,6 +139,9 @@ kafka:
     drain-timeout-ms: ${OUTBOX_DRAIN_TIMEOUT_MS:30000}
 
 oms:
+  security:
+    # Claim holding the caller's roles (SPEC-0098); dotted path into the JWT. Keycloak realm roles.
+    roles-claim: ${OMS_SECURITY_ROLES_CLAIM:realm_access.roles}
   # Expiry and end of day (SPEC-0029, SPEC-0089). Every order carries an expireTime computed from its
   # time in force, and expires when it passes; at end of day the orders due by then expire and every
   # finished order is closed, per venue on its trading days (SPEC-0104). The venues' calendars are in

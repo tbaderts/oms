@@ -1,5 +1,7 @@
 package org.example.oms.integration;
 
+import org.example.oms.testsupport.WithEveryOmsRole;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -54,6 +56,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @SpringBootTest(classes = OmsApplication.class)
 @Testcontainers
 @Tag("integration")
+@WithEveryOmsRole
 class OrderLifecycleIntegrationTest {
 
     private static final String ORDER_ID = "ORD-LIFE-1";

@@ -1,5 +1,7 @@
 package org.example.oms.integration;
 
+import org.example.oms.testsupport.WithEveryOmsRole;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -38,6 +40,7 @@ import com.jayway.jsonpath.JsonPath;
 @SpringBootTest(classes = OmsApplication.class)
 @Testcontainers
 @Tag("integration")
+@WithEveryOmsRole
 class OrderCommandQueryIntegrationTest {
 
     private static final Set<String> CONTRACTED_PROPERTIES = Set.of(

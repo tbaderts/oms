@@ -1,9 +1,14 @@
 # oms-core's API needs a bearer token (SPEC-0097). Send "token" first: it signs in to the
 # development identity provider (docker compose up -d keycloak) as client oms-dev-tools, and every
 # request below sends its access token. Tokens last 5 minutes; send "token" again when one expires.
+# oms-dev-tools holds the role oms-client (SPEC-0098). The market-side commands below (cancel
+# confirmation, cancel refusal, reject, fill) need oms-venue: send "venueToken" (client oms-venue-dev)
+# first. Without the role the answer is 403 urn:oms:error:forbidden.
 @tokenUrl = http://localhost:8180/realms/oms/protocol/openid-connect/token
 @clientId = oms-dev-tools
 @clientSecret = dev-tools-secret
+@venueClientId = oms-venue-dev
+@venueClientSecret = dev-venue-secret
 
 ###
 # @name token
@@ -11,6 +16,13 @@ POST {{tokenUrl}} HTTP/1.1
 content-type: application/x-www-form-urlencoded
 
 grant_type=client_credentials&client_id={{clientId}}&client_secret={{clientSecret}}
+
+###
+# @name venueToken
+POST {{tokenUrl}} HTTP/1.1
+content-type: application/x-www-form-urlencoded
+
+grant_type=client_credentials&client_id={{venueClientId}}&client_secret={{venueClientSecret}}
 
 ###
 POST http://localhost:8090/api/command/execute HTTP/1.1
@@ -114,7 +126,7 @@ content-type: application/json
 ###
 # Market confirms a cancel (ExecType=4)
 POST http://localhost:8090/api/command/execute HTTP/1.1
-Authorization: Bearer {{token.response.body.access_token}}
+Authorization: Bearer {{venueToken.response.body.access_token}}
 content-type: application/json
 
 {"type":"OrderCancelCmd","version":"1.0.0","orderId":"<orderId>","text":"Cancelled on request","commandId":"<orderId>-CXL-1"}
@@ -122,7 +134,7 @@ content-type: application/json
 ###
 # Market refuses a cancel request (35=9)
 POST http://localhost:8090/api/command/execute HTTP/1.1
-Authorization: Bearer {{token.response.body.access_token}}
+Authorization: Bearer {{venueToken.response.body.access_token}}
 content-type: application/json
 
 {"type":"OrderCancelRejectCmd","version":"1.0.0","orderId":"<orderId>","text":"Too late to cancel","commandId":"<orderId>-CXLREJ-1"}
@@ -130,7 +142,7 @@ content-type: application/json
 ###
 # Market rejects an order (ExecType=8)
 POST http://localhost:8090/api/command/execute HTTP/1.1
-Authorization: Bearer {{token.response.body.access_token}}
+Authorization: Bearer {{venueToken.response.body.access_token}}
 content-type: application/json
 
 {"type":"OrderRejectCmd","version":"1.0.0","orderId":"<orderId>","text":"Unknown symbol ZZZZ","commandId":"<orderId>-REJ-1"}
@@ -138,7 +150,7 @@ content-type: application/json
 ###
 # A fill (ExecType=F)
 POST http://localhost:8090/api/command/execute HTTP/1.1
-Authorization: Bearer {{token.response.body.access_token}}
+Authorization: Bearer {{venueToken.response.body.access_token}}
 content-type: application/json
 
 {"type":"ExecutionCreateCmd","version":"1.0.0","execution":{"execId":"<orderId>-F1","orderId":"<orderId>","symbol":"INTC","lastQty":100,"lastPx":170.00,"execType":"F","lastMkt":"XSIM"}}

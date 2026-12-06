@@ -58,7 +58,8 @@ class SecurityConfigWebTest {
      */
     @EnableWebMvc
     @Import({SecurityConfig.class, WebConfig.class, OmsJwtAuthenticationConverter.class,
-        ProblemAuthenticationEntryPoint.class})
+        ProblemAuthenticationEntryPoint.class, org.example.oms.security.TokenRolesConverter.class,
+        org.example.oms.security.ForbiddenAccessHandler.class})
     static class Context {
         @Bean
         RouterFunction<ServerResponse> stubs() {

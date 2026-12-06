@@ -6,7 +6,7 @@ description: "Error handling strategy: RFC 7807 problem responses, exception map
 tags: [error-handling, rfc7807, resilience]
 status: draft
 version: "1.0"
-updated: "2026-12-06T12:00:00Z"
+updated: "2026-12-06T14:00:00Z"
 ---
 # Error Handling Specification
 
@@ -26,7 +26,16 @@ updated: "2026-12-06T12:00:00Z"
 > or "The token's signing keys could not be fetched" (`ProblemAuthenticationEntryPoint`). The token
 > is never echoed or logged. An identity provider that cannot be reached is a `401` with a WARN,
 > not a `500`. Each refusal counts in `oms.api.authentication.failures{reason=missing|invalid|unavailable}`.
-> There is no `403` yet: authorization is SPEC-0098.
+>
+> **Authorization (SPEC-0098).** An authenticated caller whose roles do not allow the request gets
+> `403` with a problem of type `urn:oms:error:forbidden`, title `Forbidden`, from
+> `GlobalExceptionHandler#handleForbidden` (Spring Security's `AccessDeniedException`). Three cases:
+> a command type the caller's roles do not allow (`CommandForbiddenException`, detail "Command type
+> OrderAcceptCmd requires one of the roles [oms-venue]", nothing dispatched or logged in
+> `command_log`); an Admin operation; or a non-health actuator endpoint without `oms-ops` (the filter
+> chain's `ForbiddenAccessHandler` forwards to the same handler, detail "Access Denied"). Each
+> refusal writes one WARN line naming the principal, the type or path and the roles held; the
+> handler itself logs nothing.
 
 ---
 
@@ -366,6 +375,7 @@ Error codes follow the pattern: `OMS-{CATEGORY}-{NUMBER}`
 | Problem type | HTTP Status | Description |
 |------|-------------|-------------|
 | `urn:oms:error:unauthorized` | 401 | No bearer token, an invalid one (expired, wrong issuer or audience, bad signature, not a JWT), or signing keys that cannot be fetched (SPEC-0097) |
+| `urn:oms:error:forbidden` | 403 | The caller's roles do not allow the command type, the Admin operation or the actuator endpoint (SPEC-0098) |
 
 #### System Errors (OMS-SYS-xxx)
 

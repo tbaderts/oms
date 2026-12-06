@@ -15,7 +15,7 @@ import org.springframework.security.oauth2.server.resource.InvalidBearerTokenExc
 /** SPEC-0097: the caller is the configured claim, else {@code sub}; a token with neither is refused. */
 class OmsJwtAuthenticationConverterTest {
 
-    private final OmsJwtAuthenticationConverter converter = new OmsJwtAuthenticationConverter("preferred_username");
+    private final OmsJwtAuthenticationConverter converter = new OmsJwtAuthenticationConverter("preferred_username", new org.example.oms.security.TokenRolesConverter("realm_access.roles"));
 
     private static Jwt jwt(Map<String, Object> claims) {
         Jwt.Builder builder = Jwt.withTokenValue("t").header("alg", "RS256")
@@ -28,11 +28,11 @@ class OmsJwtAuthenticationConverterTest {
     void nameIsPreferredUsernameElseSub() {
         AbstractAuthenticationToken both = converter.convert(jwt(Map.of("preferred_username", "trader-1", "sub", "f3a1")));
         assertEquals("trader-1", both.getName());
-        assertTrue(both.getAuthorities().isEmpty(), "no roles before SPEC-0098");
+        assertTrue(both.getAuthorities().isEmpty(), "a token without a roles claim holds no role (SPEC-0098)");
 
         assertEquals("f3a1", converter.convert(jwt(Map.of("sub", "f3a1"))).getName());
         assertEquals("f3a1", converter.convert(jwt(Map.of("preferred_username", " ", "sub", "f3a1"))).getName());
-        assertEquals("svc", new OmsJwtAuthenticationConverter("client_id")
+        assertEquals("svc", new OmsJwtAuthenticationConverter("client_id", new org.example.oms.security.TokenRolesConverter("realm_access.roles"))
                 .convert(jwt(Map.of("client_id", "svc", "sub", "x"))).getName());
     }
 

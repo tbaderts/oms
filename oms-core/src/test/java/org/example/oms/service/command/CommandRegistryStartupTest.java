@@ -44,6 +44,7 @@ class CommandRegistryStartupTest {
                     .fromAvro(m -> new OrderAcceptCmd().orderId(m.getOrderId()))
                     .orderId(OrderAcceptCmd::getOrderId)
                     .handler((c, origin) -> null)
+                    .roles()
                     .build());
             return new CommandRegistry(types);
         }

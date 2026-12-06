@@ -1,16 +1,20 @@
 package org.example.oms.service.command;
 
 import java.net.URI;
+import java.util.EnumSet;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 
 import org.apache.avro.specific.SpecificRecord;
 import org.example.common.model.cmd.Command;
+import org.example.oms.security.OmsRole;
 
 /**
  * One command type oms-core handles, declared once in {@link CommandRegistrations} (SPEC-0106): its
  * command-API model, its Avro record and how the record maps to the model, the order it names, the
- * processor that handles it and the problem type of its REST refusal.
+ * processor that handles it, the problem type of its REST refusal and the roles that may send it
+ * over REST (SPEC-0098).
  *
  * <p>A final class with a builder rather than a record, so that a later attribute (SPEC-0098's
  * role) can be added without touching the existing declarations.
@@ -26,6 +30,7 @@ public final class CommandType<C extends Command, R extends SpecificRecord> {
     private final Function<C, String> orderId;
     private final CommandHandler<C> handler;
     private final URI refusalProblemType;
+    private final Set<OmsRole> roles;
 
     private CommandType(Builder<C, R> builder) {
         this.model = Objects.requireNonNull(builder.model, "model");
@@ -34,6 +39,7 @@ public final class CommandType<C extends Command, R extends SpecificRecord> {
         this.orderId = Objects.requireNonNull(builder.orderId, () -> "orderId of " + model.getSimpleName());
         this.handler = Objects.requireNonNull(builder.handler, () -> "handler of " + model.getSimpleName());
         this.refusalProblemType = builder.refusalProblemType;
+        this.roles = Set.copyOf(Objects.requireNonNull(builder.roles, () -> "roles of " + model.getSimpleName()));
     }
 
     /** Starts the declaration of the type whose model and Avro record are these classes. */
@@ -52,6 +58,14 @@ public final class CommandType<C extends Command, R extends SpecificRecord> {
     /** The problem type a REST refusal of this type carries; null when it is answered as a 400 CommandResult. */
     public URI refusalProblemType() {
         return refusalProblemType;
+    }
+
+    /**
+     * The roles that may send this type over the command API (SPEC-0098); a caller holding any one of
+     * them may. Empty: no caller may send it over REST. Kafka and scheduler commands are not checked.
+     */
+    public Set<OmsRole> roles() {
+        return roles;
     }
 
     /** The type's name: the model's simple name, as in the API discriminator. */
@@ -79,7 +93,10 @@ public final class CommandType<C extends Command, R extends SpecificRecord> {
         return "CommandType[" + name() + "]";
     }
 
-    /** Builds one {@link CommandType}; every part but the refusal problem type is required. */
+    /**
+     * Builds one {@link CommandType}; every part but the refusal problem type is required, the roles
+     * included (SPEC-0098), so that no entry is declared without deciding who may send it.
+     */
     public static final class Builder<C extends Command, R extends SpecificRecord> {
 
         private final Class<C> model;
@@ -88,6 +105,7 @@ public final class CommandType<C extends Command, R extends SpecificRecord> {
         private Function<C, String> orderId;
         private CommandHandler<C> handler;
         private URI refusalProblemType;
+        private Set<OmsRole> roles;
 
         private Builder(Class<C> model, Class<R> avro) {
             this.model = model;
@@ -111,6 +129,12 @@ public final class CommandType<C extends Command, R extends SpecificRecord> {
 
         public Builder<C, R> refusalProblemType(URI refusalProblemType) {
             this.refusalProblemType = refusalProblemType;
+            return this;
+        }
+
+        /** The roles that may send this type over REST; none means no caller may (SPEC-0098). */
+        public Builder<C, R> roles(OmsRole... roles) {
+            this.roles = roles.length == 0 ? EnumSet.noneOf(OmsRole.class) : EnumSet.copyOf(Set.of(roles));
             return this;
         }
 

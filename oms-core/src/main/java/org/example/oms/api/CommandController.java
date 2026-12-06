@@ -11,10 +11,12 @@ import org.example.oms.service.DuplicateCommandException;
 import org.example.oms.service.command.CommandDispatch;
 import org.example.oms.service.command.CommandDispatcher;
 import org.example.oms.service.command.CommandOrigin;
+import org.example.oms.security.CommandAuthorizer;
 import org.example.oms.service.command.CommandRegistry;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -31,11 +33,14 @@ import lombok.extern.slf4j.Slf4j;
  * the outcome to an HTTP answer (SPEC-0046):
  *
  * <ul>
+ *   <li>a type the caller's roles do not allow: 403 {@code urn:oms:error:forbidden}, before dispatch,
+ *       so nothing is applied or logged ({@link CommandAuthorizer}, SPEC-0098). An invalid body is a
+ *       400 first, from validation;
  *   <li>applied: 201 when it created an order or an execution, 200 otherwise;
  *   <li>refused: 400 (a problem detail when the type's registry entry names a problem type), 404
  *       for a placement on an unknown order, or 409 {@code urn:oms:error:duplicate-command} when the order already applied
  *       the command's commandId;
- *   <li>unsupported type: 501;
+ *   <li>unsupported type: 501 (defensive: a type without a registry entry is already refused with 403);
  *   <li>an exception: whatever {@link GlobalExceptionHandler} makes of it (409 for a concurrent
  *       modification, 400 for a bad argument, 500 otherwise).
  * </ul>
@@ -49,6 +54,7 @@ public class CommandController implements ExecuteApi {
 
     private final CommandDispatcher commandDispatcher;
     private final CommandRegistry commandRegistry;
+    private final CommandAuthorizer commandAuthorizer;
 
     @Override
     @Operation(
@@ -80,6 +86,8 @@ public class CommandController implements ExecuteApi {
         // The SLA clock starts here, at the earliest point in the request we control. Taking it
         // inside a processor would silently exclude whatever the dispatch below costs.
         Instant receivedTime = Instant.now();
+        // Authorization by command type (SPEC-0098): a refused command is never dispatched or logged.
+        commandAuthorizer.authorize(command, SecurityContextHolder.getContext().getAuthentication());
         log.info("Received command: {}", command);
 
         return switch (commandDispatcher.dispatch(command, CommandOrigin.rest(RestPrincipal.current(), receivedTime))) {

@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Digital Assets OMS Query API
-  version: 3.1.0
+  version: 3.2.0
   description: |
     Query (read-only) API for searching Orders with dynamic filtering, pagination, and sorting.
     
@@ -48,7 +48,7 @@ info:
       - Every operation of this API is served both by oms-core and by the read-only query service
         on the replica, which also keeps orders archived from oms-core.
 
-    Operations (SPEC-0075, tag Admin, read-only):
+    Operations (SPEC-0075, tag Admin, read-only). Requires role `oms-ops` (SPEC-0098):
       - `/admin/outbox/*` shows the messages waiting in the outbox and their state (pending, stuck,
         held behind a stuck message).
       - `/admin/dead-letters*` lists the dead-letter topics and reads their latest records without
@@ -387,6 +387,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/OutboxSummaryDto'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '500':
           description: Internal server error
 
@@ -432,6 +434,8 @@ paths:
                 $ref: '#/components/schemas/PagedOutboxMessageDto'
         '400':
           description: Bad request (invalid state, page or size)
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '500':
           description: Internal server error
 
@@ -462,6 +466,8 @@ paths:
                 $ref: '#/components/schemas/OutboxMessageDetailDto'
         '404':
           description: No such message (it may have been published meanwhile)
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '500':
           description: Internal server error
 
@@ -486,6 +492,8 @@ paths:
                   $ref: '#/components/schemas/DeadLetterTopicDto'
         '503':
           description: Kafka is unreachable or disabled (problem detail)
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '500':
           description: Internal server error
 
@@ -531,6 +539,8 @@ paths:
           description: No such topic
         '503':
           description: Kafka is unreachable or disabled (problem detail)
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '500':
           description: Internal server error
 
@@ -547,6 +557,15 @@ components:
         An OAuth2 access token (JWT) from the configured issuer, with audience oms-core (SPEC-0097).
         Without a valid token every operation answers 401 with WWW-Authenticate: Bearer and an
         RFC 7807 problem of type urn:oms:error:unauthorized; nothing is processed.
+  responses:
+    Forbidden:
+      description: >-
+        The caller lacks role oms-ops (SPEC-0098): an RFC 7807 problem detail of type
+        urn:oms:error:forbidden.
+      content:
+        application/problem+json:
+          schema:
+            type: object
   schemas:
     OutboxState:
       type: string

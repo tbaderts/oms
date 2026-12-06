@@ -99,7 +99,7 @@ class EventMetadataIntegrationTest extends AbstractFillFlowIntegrationTest {
                 .apply(org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity())
                 .build();
         int status = secured.perform(post("/api/command/execute")
-                        .header("Authorization", org.example.oms.testsupport.TestJwtIssuer.shared().bearer("it-metadata-user"))
+                        .header("Authorization", org.example.oms.testsupport.TestJwtIssuer.shared().bearer("it-metadata-user", org.example.oms.security.OmsRole.VENUE))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"type\":\"ExecutionCreateCmd\",\"version\":\"1.0.0\",\"correlationId\":\"" + correlation + "\","
                                 + "\"execution\":{\"symbol\":\"AAPL\",\"execId\":\"" + orderId + "-R1\",\"orderId\":\"" + orderId + "\","

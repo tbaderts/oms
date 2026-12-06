@@ -5,7 +5,7 @@ title: "User Interface Specification: OMS Admin Tool"
 description: "React and AG Grid admin tool for viewing and managing orders, executions, quotes and quote requests."
 tags: [ui, react, ag-grid]
 status: draft
-updated: "2026-12-06T08:00:00Z"
+updated: "2026-12-06T14:00:00Z"
 ---
 # User Interface Specification: OMS Admin Tool
 
@@ -190,6 +190,10 @@ The UI shows nothing until the user is signed in (SPEC-0097):
   any more.
 - **Expired session**: when oms-core answers 401, the UI starts a new sign-in instead of showing
   data errors.
+- **Roles** (SPEC-0098): what the user may do follows the roles in its token. `trader-1` holds
+  `oms-client` and `oms-trader` (order entry); the Outbox and Dead letters tabs need `oms-ops`
+  (dev user `ops-1`). A refused request answers `403` (`urn:oms:error:forbidden`), which the UI
+  shows as any other error; it does not yet hide what the user may not do.
 
 ### 6. Specialized Blotters
 
@@ -449,7 +453,8 @@ The History tab shows how the order reached its state, as one timeline, oldest f
 Two tabs after Order Entry help operators see what didn't get where it was going. Each loads when
 its tab is first opened and stays mounted, keeping its filter, page and open detail. A failure in
 one never affects the other. Both are read-only: replaying stuck messages and resending dead
-letters are a follow-up ticket.
+letters are a follow-up ticket. Both read the Admin operations, which need the role `oms-ops`
+(SPEC-0098): sign in as `ops-1` in dev; for `trader-1` they show the `403` problem as an error.
 
 **Outbox** (`OutboxView.tsx`):
 - **Summary tiles:** pending, stuck (in the danger tone when above 0), held (in the warning tone) and

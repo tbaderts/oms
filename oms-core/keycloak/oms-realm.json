@@ -138,6 +138,100 @@
         "web-origins"
       ],
       "optionalClientScopes": []
+    },
+    {
+      "clientId": "oms-venue-dev",
+      "name": "Venue commands from the API Explorer and lifecycle.http (client credentials, role oms-venue)",
+      "enabled": true,
+      "publicClient": false,
+      "protocol": "openid-connect",
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${OMS_VENUE_DEV_SECRET:dev-venue-secret}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "audience oms-core",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "oms-core",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "principal is the client id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "config": {
+            "claim.name": "preferred_username",
+            "claim.value": "oms-venue-dev",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "userinfo.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ],
+      "defaultClientScopes": [
+        "basic",
+        "acr",
+        "roles",
+        "web-origins"
+      ],
+      "optionalClientScopes": []
+    },
+    {
+      "clientId": "oms-ops-dev",
+      "name": "Operator commands, the actuator and the load suite (client credentials, role oms-ops)",
+      "enabled": true,
+      "publicClient": false,
+      "protocol": "openid-connect",
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${OMS_OPS_DEV_SECRET:dev-ops-secret}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "audience oms-core",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "oms-core",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "principal is the client id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "config": {
+            "claim.name": "preferred_username",
+            "claim.value": "oms-ops-dev",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "userinfo.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ],
+      "defaultClientScopes": [
+        "basic",
+        "acr",
+        "roles",
+        "web-origins"
+      ],
+      "optionalClientScopes": []
     }
   ],
   "users": [
@@ -154,7 +248,78 @@
           "value": "${OMS_DEV_USER_PASSWORD:trader-1}",
           "temporary": false
         }
+      ],
+      "realmRoles": [
+        "default-roles-oms",
+        "oms-client",
+        "oms-trader"
+      ]
+    },
+    {
+      "username": "ops-1",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Ops",
+      "lastName": "One",
+      "email": "ops-1@oms.local",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${OMS_DEV_OPS_PASSWORD:ops-1}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-oms",
+        "oms-ops"
+      ]
+    },
+    {
+      "username": "service-account-oms-dev-tools",
+      "enabled": true,
+      "serviceAccountClientId": "oms-dev-tools",
+      "realmRoles": [
+        "default-roles-oms",
+        "oms-client"
+      ]
+    },
+    {
+      "username": "service-account-oms-venue-dev",
+      "enabled": true,
+      "serviceAccountClientId": "oms-venue-dev",
+      "realmRoles": [
+        "default-roles-oms",
+        "oms-venue"
+      ]
+    },
+    {
+      "username": "service-account-oms-ops-dev",
+      "enabled": true,
+      "serviceAccountClientId": "oms-ops-dev",
+      "realmRoles": [
+        "default-roles-oms",
+        "oms-ops"
       ]
     }
-  ]
+  ],
+  "roles": {
+    "realm": [
+      {
+        "name": "oms-client",
+        "description": "SPEC-0098: enters orders and asks to cancel or replace them (OrderCreateCmd, OrderCancelRequestCmd, OrderReplaceRequestCmd)"
+      },
+      {
+        "name": "oms-trader",
+        "description": "SPEC-0098: places market orders for a client order (OrderPlaceCmd)"
+      },
+      {
+        "name": "oms-venue",
+        "description": "SPEC-0098: answers for the venue over REST (accept, reject, fill, cancel, cancel-reject, replace)"
+      },
+      {
+        "name": "oms-ops",
+        "description": "SPEC-0098: operations (busts, whacks, corrections, expire, close), the Admin views and the actuator"
+      }
+    ]
+  }
 }

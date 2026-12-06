@@ -24,6 +24,7 @@ import org.example.common.model.cmd.OrderReplaceCmd;
 import org.example.common.model.cmd.OrderReplaceRequestCmd;
 import org.example.common.model.cmd.TimeInForce;
 import org.example.oms.mapper.OrderMapper;
+import org.example.oms.security.OmsRole;
 import org.example.oms.service.OrderEventAppender;
 import org.example.oms.service.ProcessorResult;
 import org.example.oms.service.execution.ExecutionCommandProcessor;
@@ -37,7 +38,8 @@ import org.springframework.context.annotation.Configuration;
 /**
  * Every command type oms-core handles, declared once (SPEC-0106): its command-API model, its Avro
  * record and mapping, the order it names, its processor and how the processor's result becomes a
- * {@link CommandDispatch}, and the problem type of its REST refusal.
+ * {@link CommandDispatch}, the problem type of its REST refusal, and the roles that may send it
+ * over REST (SPEC-0098: an empty set means no caller may).
  *
  * <p>Adding a command type: add it to the contracts in oms-contracts, then one entry here.
  * {@code CommandRegistryCompletenessTest} fails until the entry exists.
@@ -80,46 +82,55 @@ public class CommandRegistrations {
                         // A create names no order yet.
                         .orderId(c -> null)
                         .handler((c, origin) -> created(create, c, origin))
+                        .roles(OmsRole.CLIENT)
                         .build(),
                 CommandType.of(OrderAcceptCmd.class, org.example.common.model.msg.OrderAcceptCmd.class)
                         .fromAvro(m -> new OrderAcceptCmd().orderId(m.getOrderId()))
                         .orderId(OrderAcceptCmd::getOrderId)
                         .handler((c, origin) -> lifecycle(lifecycle, c, origin))
+                        .roles(OmsRole.VENUE)
                         .build(),
                 CommandType.of(ExecutionCreateCmd.class, org.example.common.model.msg.ExecutionCreateCmd.class)
                         .fromAvro(m -> new ExecutionCreateCmd().execution(orderMapper.toCmdExecution(m.getExecution())))
                         .orderId(CommandRegistrations::fillOrderId)
                         .handler((c, origin) -> filled(fill, orderMapper, c))
+                        .roles(OmsRole.VENUE)
                         .build(),
                 CommandType.of(OrderRejectCmd.class, org.example.common.model.msg.OrderRejectCmd.class)
                         .fromAvro(m -> new OrderRejectCmd().orderId(m.getOrderId()).text(m.getText()))
                         .orderId(OrderRejectCmd::getOrderId)
                         .handler((c, origin) -> lifecycle(lifecycle, c, origin))
+                        .roles(OmsRole.VENUE)
                         .build(),
                 CommandType.of(OrderCancelCmd.class, org.example.common.model.msg.OrderCancelCmd.class)
                         .fromAvro(m -> new OrderCancelCmd().orderId(m.getOrderId()).text(m.getText()))
                         .orderId(OrderCancelCmd::getOrderId)
                         .handler((c, origin) -> lifecycle(lifecycle, c, origin))
+                        .roles(OmsRole.VENUE)
                         .build(),
                 CommandType.of(OrderCancelRequestCmd.class, org.example.common.model.msg.OrderCancelRequestCmd.class)
                         .fromAvro(m -> new OrderCancelRequestCmd().orderId(m.getOrderId()))
                         .orderId(OrderCancelRequestCmd::getOrderId)
                         .handler((c, origin) -> lifecycle(lifecycle, c, origin))
+                        .roles(OmsRole.CLIENT)
                         .build(),
                 CommandType.of(OrderCancelRejectCmd.class, org.example.common.model.msg.OrderCancelRejectCmd.class)
                         .fromAvro(m -> new OrderCancelRejectCmd().orderId(m.getOrderId()).text(m.getText()))
                         .orderId(OrderCancelRejectCmd::getOrderId)
                         .handler((c, origin) -> lifecycle(lifecycle, c, origin))
+                        .roles(OmsRole.VENUE)
                         .build(),
                 CommandType.of(OrderExpireCmd.class, org.example.common.model.msg.OrderExpireCmd.class)
                         .fromAvro(m -> new OrderExpireCmd().orderId(m.getOrderId()).text(m.getText()))
                         .orderId(OrderExpireCmd::getOrderId)
                         .handler((c, origin) -> lifecycle(lifecycle, c, origin))
+                        .roles(OmsRole.OPS)
                         .build(),
                 CommandType.of(OrderCloseCmd.class, org.example.common.model.msg.OrderCloseCmd.class)
                         .fromAvro(m -> new OrderCloseCmd().orderId(m.getOrderId()).text(m.getText()))
                         .orderId(OrderCloseCmd::getOrderId)
                         .handler((c, origin) -> lifecycle(lifecycle, c, origin))
+                        .roles(OmsRole.OPS)
                         .build(),
                 CommandType.of(OrderPlaceCmd.class, org.example.common.model.msg.OrderPlaceCmd.class)
                         .fromAvro(m -> new OrderPlaceCmd()
@@ -133,6 +144,7 @@ public class CommandRegistrations {
                         .handler((c, origin) -> placed(place, c, origin))
                         // A placement's refusal is a problem detail (SPEC-0022, design D14).
                         .refusalProblemType(PLACEMENT_REFUSED)
+                        .roles(OmsRole.TRADER)
                         .build(),
                 CommandType.of(OrderReplaceRequestCmd.class, org.example.common.model.msg.OrderReplaceRequestCmd.class)
                         .fromAvro(m -> new OrderReplaceRequestCmd()
@@ -141,11 +153,13 @@ public class CommandRegistrations {
                                 .price(m.getPrice()))
                         .orderId(OrderReplaceRequestCmd::getOrderId)
                         .handler((c, origin) -> lifecycle(lifecycle, c, origin))
+                        .roles(OmsRole.CLIENT)
                         .build(),
                 CommandType.of(OrderReplaceCmd.class, org.example.common.model.msg.OrderReplaceCmd.class)
                         .fromAvro(m -> new OrderReplaceCmd().orderId(m.getOrderId()).text(m.getText()))
                         .orderId(OrderReplaceCmd::getOrderId)
                         .handler((c, origin) -> lifecycle(lifecycle, c, origin))
+                        .roles(OmsRole.VENUE)
                         .build(),
                 // A bust, whack or correction of one execution (SPEC-0030); refused as a problem detail (D9).
                 CommandType.of(ExecutionBustCmd.class, org.example.common.model.msg.ExecutionBustCmd.class)
@@ -153,12 +167,14 @@ public class CommandRegistrations {
                         .orderId(ExecutionBustCmd::getOrderId)
                         .handler((c, origin) -> executionLifecycle(executionLifecycle, c, origin))
                         .refusalProblemType(EXECUTION_REFUSED)
+                        .roles(OmsRole.OPS)
                         .build(),
                 CommandType.of(ExecutionWhackCmd.class, org.example.common.model.msg.ExecutionWhackCmd.class)
                         .fromAvro(m -> new ExecutionWhackCmd().orderId(m.getOrderId()).executionId(m.getExecutionId()))
                         .orderId(ExecutionWhackCmd::getOrderId)
                         .handler((c, origin) -> executionLifecycle(executionLifecycle, c, origin))
                         .refusalProblemType(EXECUTION_REFUSED)
+                        .roles(OmsRole.OPS)
                         .build(),
                 CommandType.of(ExecutionCorrectCmd.class, org.example.common.model.msg.ExecutionCorrectCmd.class)
                         .fromAvro(m -> new ExecutionCorrectCmd()
@@ -173,6 +189,7 @@ public class CommandRegistrations {
                         .orderId(ExecutionCorrectCmd::getOrderId)
                         .handler((c, origin) -> executionLifecycle(executionLifecycle, c, origin))
                         .refusalProblemType(EXECUTION_REFUSED)
+                        .roles(OmsRole.OPS)
                         .build());
     }
 

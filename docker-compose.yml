@@ -182,8 +182,10 @@ services:
       - app-net
 
   # Development identity provider (SPEC-0097, ADR-007): issues the tokens oms-core accepts. Realm "oms"
-  # is imported from oms-core/keycloak/oms-realm.json at start (user trader-1; clients oms-ui,
-  # oms-streaming-service, oms-dev-tools). The secrets are dev defaults, overridable from a root .env
+  # is imported from oms-core/keycloak/oms-realm.json at start: realm roles oms-client, oms-trader,
+  # oms-venue and oms-ops (SPEC-0098); users trader-1 (oms-client, oms-trader) and ops-1 (oms-ops); clients
+  # oms-ui, oms-streaming-service (no OMS role), oms-dev-tools (oms-client), oms-venue-dev (oms-venue) and
+  # oms-ops-dev (oms-ops). The secrets are dev defaults, overridable from a root .env
   # like GF_SECURITY_ADMIN_PASSWORD. Admin console: http://localhost:8180 (admin / KEYCLOAK_ADMIN_PASSWORD).
   keycloak:
     image: quay.io/keycloak/keycloak:26.4
@@ -200,6 +202,9 @@ services:
       OMS_DEV_USER_PASSWORD: ${OMS_DEV_USER_PASSWORD:-trader-1}
       OMS_STREAMING_CLIENT_SECRET: ${OMS_STREAMING_CLIENT_SECRET:-dev-streaming-secret}
       OMS_DEV_TOOLS_CLIENT_SECRET: ${OMS_DEV_TOOLS_CLIENT_SECRET:-dev-tools-secret}
+      OMS_DEV_OPS_PASSWORD: ${OMS_DEV_OPS_PASSWORD:-ops-1}
+      OMS_VENUE_DEV_SECRET: ${OMS_VENUE_DEV_SECRET:-dev-venue-secret}
+      OMS_OPS_DEV_SECRET: ${OMS_OPS_DEV_SECRET:-dev-ops-secret}
     volumes:
       - ./oms-core/keycloak:/opt/keycloak/data/import:ro
     ports:
