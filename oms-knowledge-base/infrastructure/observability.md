@@ -4,7 +4,7 @@ title: "Observability"
 description: "The Grafana LGTM stack of the OMS: services push traces, logs and metrics over OTLP to Grafana Alloy, which feeds Tempo, Loki and Mimir; Grafana shows the provisioned OMS dashboards and links traces to logs and metrics."
 tags: [infrastructure, observability, telemetry, grafana, opentelemetry, logs, traces, metrics]
 status: draft
-updated: "2026-11-29T10:00:00Z"
+updated: "2026-12-05T15:00:00Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
   - resource: "repo:docker-compose.yml"
@@ -72,6 +72,15 @@ Processing metrics (SPEC-0082), all with histogram buckets:
 - `oms_outbox_publish_*{topic, oms_aggregate_type, error}`: one per outbox row sent;
 - the processor timers `oms_order_create_processor_process_*`, `oms_execution_processor_process_*`
   and `oms_order_lifecycle_processor_process_*`.
+
+End of day and trading calendars (SPEC-0104):
+- `oms_end_of_day_orders{step, venue}` and `oms_end_of_day_failures{step, venue}`: expiries and
+  closes by step (`expire`, `close`) and venue (MIC); present at 0 from startup for every configured
+  venue. Dashboards that sum by `step` are unchanged;
+- `oms_trading_calendar_unknown_venue_total{venue}`: orders naming a venue without a calendar, which
+  fell back to the default venue (`venue` is the MIC, or `OTHER` when the value does not look like one);
+- `oms_trading_calendar_coverage_days{venue}`: days of holiday data left in a venue's calendar, for
+  venues with `holidays-covered-until`; an alert (SPEC-0100) should fire well before it reaches 0.
 
 Timer values are in **milliseconds**, the OTLP registry's base unit, and so are their `le`
 bounds. No metric carries an order, correlation or other id as a label.

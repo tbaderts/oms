@@ -2,7 +2,8 @@ spring:
   application:
     name: oms
   config:
-    import: optional:file:.env[.properties]
+    # trading-calendar.yml: the venues' trading calendars (SPEC-0104)
+    import: optional:file:.env[.properties], optional:classpath:trading-calendar.yml
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/postgres}
     username: ${DB_USER:postgres}
@@ -126,7 +127,8 @@ kafka:
 oms:
   # Expiry and end of day (SPEC-0029, SPEC-0089). Every order carries an expireTime computed from its
   # time in force, and expires when it passes; at end of day the orders due by then expire and every
-  # finished order is closed. No trading calendar: daily.
+  # finished order is closed, per venue on its trading days (SPEC-0104). The venues' calendars are in
+  # trading-calendar.yml (oms.trading-calendar.*); time and zone are the default venue's when it sets none.
   end-of-day:
     enabled: ${OMS_END_OF_DAY_ENABLED:true}
     time: ${OMS_END_OF_DAY_TIME:17:00}

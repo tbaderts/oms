@@ -55,6 +55,7 @@ public class BuildMarketOrderTask implements Task<OrderTaskContext> {
         // client's time in force and expire time unchanged (SPEC-0089).
         Instant receivedAt = context.getReceivedTime() != null ? context.getReceivedTime() : clock.instant();
         Instant clientExpireTime = client.getExpireTime();
+        String exDestination = command.getExDestination() != null ? command.getExDestination() : client.getExDestination();
         TimeInForce timeInForce;
         Instant expireTime;
         if (command.getTimeInForce() == null) {
@@ -65,7 +66,8 @@ public class BuildMarketOrderTask implements Task<OrderTaskContext> {
             if (timeInForce == TimeInForce.GOOD_TILL_DATE) {
                 expireTime = clientExpireTime;
             } else {
-                Instant own = expireTimePolicy.expireTimeFor(timeInForce, null, receivedAt);
+                Instant own = expireTimePolicy.expireTimeFor(timeInForce, null, receivedAt,
+                        orderId, exDestination, client.getSecurityExchange()); // its own venue (SPEC-0104)
                 expireTime = clientExpireTime != null && clientExpireTime.isBefore(own) ? clientExpireTime : own;
             }
         }
@@ -110,7 +112,7 @@ public class BuildMarketOrderTask implements Task<OrderTaskContext> {
                 // A market order carries no limit price (design D17).
                 .price(ordType == OrdType.MARKET ? null : command.getPrice() != null ? command.getPrice() : client.getPrice())
                 .timeInForce(timeInForce)
-                .exDestination(command.getExDestination() != null ? command.getExDestination() : client.getExDestination())
+                .exDestination(exDestination)
                 .build();
 
         context.setOrder(market);

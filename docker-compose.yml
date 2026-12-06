@@ -39,6 +39,11 @@ services:
       CORS_ALLOWED_ORIGINS: http://localhost:8080,http://localhost:3000
       # Values MARKET orders for the pre-trade limits (SPEC-0103); without an answer they are refused.
       OMS_PRICE_SERVICE_URL: http://price-service:8098
+      # The exchange simulator's venue XSIM as a 24-hour, every-day test venue (SPEC-0104): DAY orders
+      # on XSIM expire at the next 17:00 New York and its end of day runs every day, as before trading
+      # calendars, so the smoke scripts, the load suite and the oms-ui e2e test work at any hour. Other
+      # venues follow the shipped calendar (oms-core trading-calendar.yml; XNAS is the default venue).
+      SPRING_APPLICATION_JSON: '{"oms":{"trading-calendar":{"venues":{"XSIM":{"zone":"America/New_York","end-of-day-time":"17:00","non-trading-days":[]}}}}}'
     ports:
       - "8090:8090"
     networks:

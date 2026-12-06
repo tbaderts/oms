@@ -4,7 +4,7 @@ title: "Local Docker Stack"
 description: "The root docker-compose.yml: every OMS module and the infrastructure it needs (PostgreSQL, Kafka with Schema Registry, the Grafana LGTM stack), with ports, how to start, rebuild and reset it, and its known oddities."
 tags: [infrastructure, docker, docker-compose, local-development]
 status: draft
-updated: "2026-11-29T16:00:00Z"
+updated: "2026-12-05T15:00:00Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
   - resource: "repo:docker-compose.yml"
@@ -29,7 +29,7 @@ docker compose up -d --remove-orphans         # after a service was removed (dro
 
 | Group | Service | Port(s) | Notes |
 |---|---|---|---|
-| OMS | `oms-core` | 8090 | [oms-core](../architecture/context/oms-core.md) |
+| OMS | `oms-core` | 8090 | [oms-core](../architecture/context/oms-core.md). Configures `XSIM`, the exchange simulator's venue, as a 24-hour, every-day test venue (`SPRING_APPLICATION_JSON`, SPEC-0104), so its DAY orders expire at the next 17:00 New York and its end of day runs every day; other venues follow the shipped calendar (XNAS by default; `XNYS` logs an unknown-venue WARN and uses XNAS), see [Order Expiry and Close](../capabilities/order-expiry-and-close.md) |
 | | `oms-query` | 8093 | The read-only query service (SPEC-0021): the `oms-core` image in profile `query` against `postgres-replica`. Serves `/api/query/**` without the admin views, no commands; health `DOWN` above the replication lag limit; details at `/actuator/health/replica` ([State Store](../architecture/concepts/state-store.md#read-only-query-service)) |
 | | `streaming-service` | 8092 HTTP, 7000 RSocket | [Streaming Service](../architecture/context/streaming-service.md) |
 | | `exchange-simulator` | 8094 | [Exchange Simulator](../architecture/context/exchange-simulator.md) |

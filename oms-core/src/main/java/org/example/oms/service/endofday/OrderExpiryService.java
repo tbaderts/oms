@@ -1,6 +1,8 @@
 package org.example.oms.service.endofday;
 
 import java.time.Instant;
+import java.time.LocalTime;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -10,15 +12,19 @@ import org.example.common.model.State;
 import org.example.common.model.TimeInForce;
 import org.example.common.model.cmd.OrderExpireCmd;
 import org.example.oms.repository.OrderRepository;
+import org.example.oms.service.calendar.TradingCalendar;
+import org.example.oms.service.calendar.TradingCalendars;
+import org.example.oms.service.calendar.VenueResolver;
 import org.example.oms.service.command.CommandDispatch;
 import org.example.oms.service.command.CommandDispatcher;
 import org.example.oms.service.command.CommandOrigin;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.stereotype.Service;
 
 import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import jakarta.annotation.PostConstruct;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -33,11 +39,14 @@ import lombok.extern.slf4j.Slf4j;
  * <p>One order's problem never stops the others: a refusal is logged, and any exception — a
  * concurrent command, a database error — is logged with the order id, counted in
  * {@code oms.end-of-day.failures{step=expire}}, and retried by the next run. Applied expiries are
- * counted in {@code oms.end-of-day.orders{step=expire}}.
+ * counted in {@code oms.end-of-day.orders{step=expire}}. Both counters carry the order's venue
+ * (SPEC-0104): at end of day the run's venue, in the poll the venue the order names.
+ *
+ * <p>End of day expires one venue's orders at a time (SPEC-0104); the poll expires every order whose
+ * own expireTime, already that of its venue's session end, has passed.
  */
 @Service
 @Slf4j
-@RequiredArgsConstructor
 public class OrderExpiryService {
 
     static final String STEP = "expire";
@@ -49,12 +58,44 @@ public class OrderExpiryService {
     private final OrderRepository orderRepository;
     private final CommandDispatcher commandDispatcher;
     private final MeterRegistry meterRegistry;
+    private final TradingCalendars calendars;
+    private final VenueResolver venueResolver;
 
-    /** Registers this step's counters at 0, so their series exist before the first run (SPEC-0038). */
+    @Autowired
+    public OrderExpiryService(OrderRepository orderRepository, CommandDispatcher commandDispatcher,
+            MeterRegistry meterRegistry, TradingCalendars calendars, VenueResolver venueResolver) {
+        this.orderRepository = orderRepository;
+        this.commandDispatcher = commandDispatcher;
+        this.meterRegistry = meterRegistry;
+        this.calendars = calendars;
+        this.venueResolver = venueResolver;
+    }
+
+    /** One venue, XNAS, trading every day at 17:00 New York: the OMS before SPEC-0104. */
+    public OrderExpiryService(OrderRepository orderRepository, CommandDispatcher commandDispatcher, MeterRegistry meterRegistry) {
+        this(orderRepository, commandDispatcher, meterRegistry, singleVenue());
+    }
+
+    private OrderExpiryService(OrderRepository orderRepository, CommandDispatcher commandDispatcher,
+            MeterRegistry meterRegistry, TradingCalendars calendars) {
+        this(orderRepository, commandDispatcher, meterRegistry, calendars, new VenueResolver(calendars, new SimpleMeterRegistry()));
+    }
+
+    /** The single every-day venue of the convenience constructors. */
+    static TradingCalendars singleVenue() {
+        return TradingCalendars.everyDay("XNAS", LocalTime.of(17, 0), ZoneId.of("America/New_York"));
+    }
+
+    /**
+     * Registers this step's counters at 0 for every venue, so their series exist before the first run
+     * (SPEC-0038).
+     */
     @PostConstruct
     void registerMeters() {
-        meterRegistry.counter("oms.end-of-day.orders", "step", STEP);
-        meterRegistry.counter("oms.end-of-day.failures", "step", STEP);
+        for (TradingCalendar venue : calendars.all()) {
+            meterRegistry.counter("oms.end-of-day.orders", "step", STEP, "venue", venue.mic());
+            meterRegistry.counter("oms.end-of-day.failures", "step", STEP, "venue", venue.mic());
+        }
     }
 
     /** The orders one expiry pass expired, and how many it could not. */
@@ -63,14 +104,20 @@ public class OrderExpiryService {
     /** Which run expires an order: the text says it (SPEC-0093 AC-9). */
     private enum Mode { POLL, END_OF_DAY }
 
-    /** Expires the open orders due by {@code now}; the expiry poll. */
+    /** Expires the open orders due by {@code now}, of every venue; the expiry poll. */
     public int expireDue(Instant now) {
-        return expire(orderRepository.findDue(OPEN, now), now, Mode.POLL).expired().size();
+        return expire(orderRepository.findDue(OPEN, now), now, Mode.POLL, null).expired().size();
     }
 
-    /** Expires the open orders due by the cutoff; end of day. */
+    /** Expires the default venue's open orders due by the cutoff; its end of day. */
     public Expiry expireAtEndOfDay(Instant cutoff) {
-        return expire(orderRepository.findDue(OPEN, cutoff), cutoff, Mode.END_OF_DAY);
+        return expireAtEndOfDay(calendars.defaultVenue().mic(), cutoff);
+    }
+
+    /** Expires this venue's open orders due by the cutoff; its end of day (SPEC-0104). */
+    public Expiry expireAtEndOfDay(String venue, Instant cutoff) {
+        VenueScope scope = VenueScope.of(calendars, venue);
+        return expire(scope.due(orderRepository, OPEN, cutoff), cutoff, Mode.END_OF_DAY, scope.venue());
     }
 
     /**
@@ -90,11 +137,13 @@ public class OrderExpiryService {
                 : tif + " order expired: expire time " + order.expireTime() + " reached";
     }
 
-    private Expiry expire(List<OrderRepository.DueOrder> due, Instant now, Mode mode) {
+    /** {@code venue} tags the counters; null: the venue each order names (the poll). */
+    private Expiry expire(List<OrderRepository.DueOrder> due, Instant now, Mode mode, String venue) {
         List<String> expired = new ArrayList<>();
         int failed = 0;
         for (OrderRepository.DueOrder order : due) {
             String orderId = order.orderId();
+            String tag = venue != null ? venue : venueResolver.venueOf(order.exDestination(), order.securityExchange());
             OrderExpireCmd command = new OrderExpireCmd().orderId(orderId).text(reason(order, mode));
             command.setType("OrderExpireCmd");
             command.setCommandId("EXP-" + orderId + "-" + DAY.format(now));
@@ -102,22 +151,23 @@ public class OrderExpiryService {
                 var result = commandDispatcher.dispatch(command, CommandOrigin.scheduler(PRINCIPAL, now));
                 if (result instanceof CommandDispatch.Applied) {
                     expired.add(orderId);
-                    meterRegistry.counter("oms.end-of-day.orders", "step", STEP).increment();
+                    meterRegistry.counter("oms.end-of-day.orders", "step", STEP, "venue", tag).increment();
                 } else {
                     log.warn("Expiry of order {} refused: {}", orderId, result.message());
                 }
             } catch (ConcurrencyFailureException e) {
                 failed++;
-                meterRegistry.counter("oms.end-of-day.failures", "step", STEP).increment();
+                meterRegistry.counter("oms.end-of-day.failures", "step", STEP, "venue", tag).increment();
                 log.warn("Expiry of order {} lost to a concurrent command; retried on the next run", orderId);
             } catch (RuntimeException e) {
                 failed++;
-                meterRegistry.counter("oms.end-of-day.failures", "step", STEP).increment();
+                meterRegistry.counter("oms.end-of-day.failures", "step", STEP, "venue", tag).increment();
                 log.error("Expiry of order {} failed; retried on the next run", orderId, e);
             }
         }
         if (!due.isEmpty()) {
-            log.info("Expired {} of {} order(s), {} failed ({})", expired.size(), due.size(), failed, mode);
+            log.info("Expired {} of {} order(s), {} failed ({}{})", expired.size(), due.size(), failed, mode,
+                    venue != null ? " " + venue : "");
         }
         return new Expiry(expired, failed);
     }

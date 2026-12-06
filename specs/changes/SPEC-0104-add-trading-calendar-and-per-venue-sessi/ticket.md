@@ -2,11 +2,11 @@
 id: SPEC-0104
 title: Add trading calendar and per-venue sessions
 type: feature
-status: proposal
+status: done
 awaiting:
 autopilot: false
-modules: [oms-core]
-approvals: []
+modules: [oms-core, oms-knowledge-base]
+approvals: [proposal]
 owner: Toni Badertscher
 created: 2026-12-04
 blocked_from:
@@ -25,3 +25,15 @@ Add a trading calendar and per-venue sessions for expiry and end of day, so orde
 ## Log
 
 - 2026-12-04 created
+- 2026-12-05 06:04 — set modules = oms-core, oms-knowledge-base
+- 2026-12-05 06:04 — proposal gate passed; awaiting human approval
+- 2026-12-05 06:12 — proposal approved by Toni Badertscher
+- 2026-12-05 06:12 — proposal → design
+- 2026-12-05 06:24 — design → plan
+- 2026-12-05 06:24 — blocked: design ready for human review
+- 2026-12-05 06:28 — unblocked → plan
+- 2026-12-05 06:31 — plan → implement
+- 2026-12-06 05:02 — verify run: pass
+- 2026-12-06 05:23 — verify run: pass
+- 2026-12-06 05:24 — implement → verify
+- 2026-12-06 05:24 — verify → done

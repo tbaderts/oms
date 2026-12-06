@@ -4,7 +4,7 @@ title: "Order SLA Monitoring"
 description: "Timestamping order checkpoints and exposing latency metrics for service-level monitoring."
 tags: [sla, latency, metrics]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-05T15:00:00Z"
 maturity: "implemented"
 commands: []
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-02T16:40:00Z" }
@@ -42,7 +42,9 @@ milliseconds.
 | `oms.executions.quantity{side}` | `oms_executions_quantity_count` / `_sum` | Fills and filled quantity by side, after commit; a duplicate fill records nothing (SPEC-0038) |
 | `oms.commands.consumed{type,outcome}` | `oms_commands_consumed` | Kafka commands applied, refused or failed |
 | `oms.outbox.pending`, `stuck`, `oldest.age` | `oms_outbox_*` | Outbox backlog |
-| `oms.end-of-day.orders{step}`, `failures{step}` | `oms_end_of_day_*` | End-of-day expiries and closes; present at 0 from startup |
+| `oms.end-of-day.orders{step,venue}`, `failures{step,venue}` | `oms_end_of_day_*` | End-of-day expiries and closes, per venue (SPEC-0104); present at 0 from startup for every configured venue |
+| `oms.trading-calendar.unknown-venue{venue}` | `oms_trading_calendar_unknown_venue_total` | Orders naming a venue without a trading calendar, which fell back to the default venue (SPEC-0104) |
+| `oms.trading-calendar.coverage.days{venue}` | `oms_trading_calendar_coverage_days` | Days of holiday data left in a venue's calendar (SPEC-0104) |
 
 Every series carries `service_name`. The order-flow series exist at 0 from startup.
 

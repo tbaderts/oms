@@ -1,0 +1,5 @@
+# Test copy of trading-calendar.yml (SPEC-0104 design D3). It shadows the shipped calendar in
+# src/main/resources, because test resources come first on the test classpath: every Spring test runs
+# on the implicit every-day default venue built from oms.end-of-day.time / zone, and a test that
+# needs calendars sets its own oms.trading-calendar.* properties without shipped holidays merging in.
+# TradingCalendarTestClasspathTest fails if this file stops shadowing the shipped one.

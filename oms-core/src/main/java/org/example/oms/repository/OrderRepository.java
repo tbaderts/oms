@@ -150,32 +150,83 @@ public interface OrderRepository
     /** Orders currently in this state, for the orders-by-state gauge (SPEC-0038). */
     long countByState(State state);
 
-    /** An order due to expire, with what its expiry text needs to say why (SPEC-0093). */
-    record DueOrder(String orderId, org.example.common.model.TimeInForce timeInForce, Instant expireTime) {}
+    /**
+     * An order due to expire, with what its expiry text needs to say why (SPEC-0093) and what names
+     * its venue (SPEC-0104: exDestination, else securityExchange).
+     */
+    record DueOrder(String orderId, org.example.common.model.TimeInForce timeInForce, Instant expireTime,
+            String exDestination, String securityExchange) {
+
+        /** A due order whose venue is not known: the default venue's. */
+        public DueOrder(String orderId, org.example.common.model.TimeInForce timeInForce, Instant expireTime) {
+            this(orderId, timeInForce, expireTime, null, null);
+        }
+    }
+
+    /**
+     * The venue an order names, as compared with a MIC (SPEC-0104): its exDestination, else its
+     * securityExchange, trimmed and upper case; null when it names none. The same rule as
+     * {@code VenueResolver}.
+     */
+    String VENUE = "upper(trim(coalesce(nullif(trim(o.exDestination), ''), nullif(trim(o.securityExchange), ''))))";
+    /** The orders of a venue other than the default: those that name it. */
+    String AT_VENUE = " and " + VENUE + " = :venue";
+    /** The orders of the default venue when other venues exist: those that name none of the others. */
+    String OUTSIDE_VENUES = " and (" + VENUE + " is null or " + VENUE + " not in :others)";
+
+    String FIND_DUE = "select new org.example.oms.repository.OrderRepository$DueOrder(o.orderId, o.timeInForce, "
+            + "o.expireTime, o.exDestination, o.securityExchange) "
+            + "from Order o where o.state in :states and (o.expireTime <= :t or o.expireTime is null "
+            + "or o.timeInForce = org.example.common.model.TimeInForce.GOOD_TILL_CANCEL)";
+    String FIND_EXPIRED_BY = "select o.orderId from Order o where o.state = org.example.common.model.State.EXP "
+            + "and o.expireTime <= :cutoff";
+    String FIND_UNCHANGED_SINCE = "select o.orderId from Order o where o.state in :states and not exists "
+            + "(select e.id from OrderEvent e where e.orderId = o.orderId and e.timeStamp >= :cutoff)";
+    String BY_ID = " order by o.id";
 
     /**
      * Orders in these states that are due by {@code t} (SPEC-0093): their expire time is at or before
      * it, they have none (orders from before SPEC-0089 and GTD orders without one), or they are
      * GOOD_TILL_CANCEL, which is no longer supported.
      */
-    @Query("select new org.example.oms.repository.OrderRepository$DueOrder(o.orderId, o.timeInForce, o.expireTime) "
-            + "from Order o where o.state in :states and (o.expireTime <= :t or o.expireTime is null "
-            + "or o.timeInForce = org.example.common.model.TimeInForce.GOOD_TILL_CANCEL) order by o.id")
+    @Query(FIND_DUE + BY_ID)
     List<DueOrder> findDue(Collection<State> states, Instant t);
+
+    /** {@link #findDue}, of the orders that name this venue (SPEC-0104). */
+    @Query(FIND_DUE + AT_VENUE + BY_ID)
+    List<DueOrder> findDueAt(Collection<State> states, Instant t, String venue);
+
+    /** {@link #findDue}, of the orders that name none of these venues (SPEC-0104). */
+    @Query(FIND_DUE + OUTSIDE_VENUES + BY_ID)
+    List<DueOrder> findDueOutside(Collection<State> states, Instant t, Collection<String> others);
 
     /**
      * Expired orders whose expire time is at or before the cutoff (SPEC-0089 design D5): end of day
      * closes them even when the expiry poll got to them a moment after the cutoff.
      */
-    @Query("select o.orderId from Order o where o.state = org.example.common.model.State.EXP "
-            + "and o.expireTime <= :cutoff order by o.id")
+    @Query(FIND_EXPIRED_BY + BY_ID)
     List<String> findIdsExpiredBy(Instant cutoff);
+
+    /** {@link #findIdsExpiredBy}, of the orders that name this venue (SPEC-0104). */
+    @Query(FIND_EXPIRED_BY + AT_VENUE + BY_ID)
+    List<String> findIdsExpiredByAt(Instant cutoff, String venue);
+
+    /** {@link #findIdsExpiredBy}, of the orders that name none of these venues (SPEC-0104). */
+    @Query(FIND_EXPIRED_BY + OUTSIDE_VENUES + BY_ID)
+    List<String> findIdsExpiredByOutside(Instant cutoff, Collection<String> others);
 
     /**
      * Orders in these states with no event at or after the cutoff: finished before it (SPEC-0029,
      * the end-of-day close).
      */
-    @Query("select o.orderId from Order o where o.state in :states and not exists "
-            + "(select e.id from OrderEvent e where e.orderId = o.orderId and e.timeStamp >= :cutoff) order by o.id")
+    @Query(FIND_UNCHANGED_SINCE + BY_ID)
     List<String> findIdsUnchangedSince(Collection<State> states, Instant cutoff);
+
+    /** {@link #findIdsUnchangedSince}, of the orders that name this venue (SPEC-0104). */
+    @Query(FIND_UNCHANGED_SINCE + AT_VENUE + BY_ID)
+    List<String> findIdsUnchangedSinceAt(Collection<State> states, Instant cutoff, String venue);
+
+    /** {@link #findIdsUnchangedSince}, of the orders that name none of these venues (SPEC-0104). */
+    @Query(FIND_UNCHANGED_SINCE + OUTSIDE_VENUES + BY_ID)
+    List<String> findIdsUnchangedSinceOutside(Collection<State> states, Instant cutoff, Collection<String> others);
 }

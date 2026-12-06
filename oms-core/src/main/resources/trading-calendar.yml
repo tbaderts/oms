@@ -1,0 +1,49 @@
+# Trading calendars (SPEC-0104), imported by application.yml.
+#
+# The venue of an order is its exDestination, else its securityExchange, else the default venue; a
+# venue not listed here falls back to the default venue (WARN + oms.trading-calendar.unknown-venue).
+# DAY and session-bound orders expire at the end of their venue's next session, and end of day runs
+# per venue, only on its trading days.
+#
+# end-of-day-time is the OMS end of day (an hour after the US close), not the market close; an early
+# close sets that day's end of day (an hour after the 13:00 early close). Quote times: unquoted 16:30
+# is a base-60 number in YAML. The default venue's zone and end-of-day-time fall back to
+# oms.end-of-day.zone / time (OMS_END_OF_DAY_ZONE / TIME) when not set here.
+#
+# Maintained by hand from the NYSE holiday calendar. Extend holidays, early-closes and
+# holidays-covered-until before the gauge oms_trading_calendar_coverage_days{venue="XNAS"} reaches 0.
+# The test classpath has its own, empty copy of this file (src/test/resources/trading-calendar.yml).
+oms:
+  trading-calendar:
+    default-venue: XNAS
+    venues:
+      XNAS:
+        non-trading-days: [SATURDAY, SUNDAY]
+        holidays:
+          # 2026
+          - "2026-01-01" # New Year's Day
+          - "2026-01-19" # Martin Luther King, Jr. Day
+          - "2026-02-16" # Washington's Birthday
+          - "2026-04-03" # Good Friday
+          - "2026-05-25" # Memorial Day
+          - "2026-06-19" # Juneteenth
+          - "2026-07-03" # Independence Day (observed)
+          - "2026-09-07" # Labor Day
+          - "2026-11-26" # Thanksgiving Day
+          - "2026-12-25" # Christmas Day
+          # 2027
+          - "2027-01-01" # New Year's Day
+          - "2027-01-18" # Martin Luther King, Jr. Day
+          - "2027-02-15" # Washington's Birthday
+          - "2027-03-26" # Good Friday
+          - "2027-05-31" # Memorial Day
+          - "2027-06-18" # Juneteenth (observed)
+          - "2027-07-05" # Independence Day (observed)
+          - "2027-09-06" # Labor Day
+          - "2027-11-25" # Thanksgiving Day
+          - "2027-12-24" # Christmas Day (observed)
+        early-closes:
+          - { date: "2026-11-27", time: "14:00" } # day after Thanksgiving, market closes 13:00
+          - { date: "2026-12-24", time: "14:00" } # Christmas Eve, market closes 13:00
+          - { date: "2027-11-26", time: "14:00" } # day after Thanksgiving, market closes 13:00
+        holidays-covered-until: "2027-12-31"
