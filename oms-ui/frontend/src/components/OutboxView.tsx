@@ -4,6 +4,7 @@ import { OMSApiService } from '../services/OMSApiService';
 import { dateTimeService } from '../services/DateTimeService';
 import { OutboxMessageDetail, OutboxMessagePage, OutboxState, OutboxSummary } from '../types/types';
 import JsonTree from './JsonTree';
+import RedriveAction from './RedriveAction';
 import Icon from './icons/Icon';
 import './Operations.scss';
 import './OutboxView.scss';
@@ -60,7 +61,9 @@ const Field: React.FC<{ label: string; value: React.ReactNode }> = ({ label, val
 );
 
 /** One message's fields, and its payload or what a pointer message points to. */
-const MessageDetail: React.FC<{ detail: Detail; onClose: () => void }> = ({ detail, onClose }) => (
+const MessageDetail: React.FC<{ detail: Detail; onClose: () => void; onRedrive: (id: number) => Promise<void> }> = ({
+  detail, onClose, onRedrive,
+}) => (
   <section className="ops-detail" aria-label={`Outbox message ${detail.id}`}>
     <div className="ops-detail-head">
       <h3>Message {detail.id}</h3>
@@ -87,6 +90,12 @@ const MessageDetail: React.FC<{ detail: Detail; onClose: () => void }> = ({ deta
           <Field label="Created" value={when(detail.message.createdAt)} />
           <Field label="Attempts" value={`${detail.message.attempts} / ${detail.message.maxAttempts}`} />
         </dl>
+        {detail.message.state === 'STUCK' && (
+          <RedriveAction
+            prompt={`Redrive message ${detail.id}? It and the messages held behind it will be published.`}
+            redrive={() => onRedrive(detail.id)}
+          />
+        )}
         {detail.message.lastError && (
           <div className="ops-last-error">
             <span className="ops-tile-label">Last error</span>
@@ -110,7 +119,7 @@ const MessageDetail: React.FC<{ detail: Detail; onClose: () => void }> = ({ deta
 
 /**
  * The outbox: counts by state, the waiting messages (filtered and paged) and one message's detail.
- * Read-only; Refresh reloads. Stuck messages used up their attempts; held messages wait behind a
+ * Refresh reloads. A stuck message can be redriven from its detail (SPEC-0099). Stuck messages used up their attempts; held messages wait behind a
  * stuck message of their aggregate, so they are not published out of order.
  */
 const OutboxView: React.FC = () => {
@@ -119,6 +128,7 @@ const OutboxView: React.FC = () => {
   const [attempt, setAttempt] = useState(0);
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [detail, setDetail] = useState<Detail | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
   // The message asked for last: an answer for any other is stale and dropped.
   const requested = useRef<number | null>(null);
@@ -160,6 +170,16 @@ const OutboxView: React.FC = () => {
     }
   };
 
+  /** Redrives a stuck message (SPEC-0099); on success closes its detail and reloads. Rejects on a refusal. */
+  const redrive = async (id: number) => {
+    const api = await OMSApiService.getInstance();
+    const result = await api.redriveOutboxMessage(id);
+    setNotice(`Message ${id} redriven; ${result.heldBehind} held message(s) will follow`);
+    requested.current = null;
+    setDetail(null);
+    reload();
+  };
+
   const summary = load.status === 'loaded' ? load.summary : null;
   const page = load.status === 'loaded' ? load.page : null;
   const outboxEmpty = summary != null && summary.pending + summary.stuck + summary.held === 0;
@@ -181,6 +201,7 @@ const OutboxView: React.FC = () => {
         </div>
       )}
       {load.status === 'loading' && <p className="ops-status" role="status">Loading the outbox…</p>}
+      {notice && <p className="ops-status" role="status">{notice}</p>}
 
       {summary && (
         <>
@@ -192,7 +213,8 @@ const OutboxView: React.FC = () => {
           </div>
           <p className="ops-help">
             <strong>Pending</strong> messages are being published and retried as usual. A <strong>stuck</strong> message
-            used up its {summary.maxAttempts} attempts and is no longer retried. A <strong>held</strong> message waits
+            used up its {summary.maxAttempts} attempts and is no longer retried until an operator redrives it from its
+            detail. A <strong>held</strong> message waits
             behind a stuck message of the same topic and key, so that it is not published out of order. (The
             <code>oms.outbox.pending</code> gauge counts every waiting message, stuck and held included.)
           </p>
@@ -283,6 +305,7 @@ const OutboxView: React.FC = () => {
       {detail && (
         <MessageDetail
           detail={detail}
+          onRedrive={redrive}
           onClose={() => {
             requested.current = null;
             setDetail(null);

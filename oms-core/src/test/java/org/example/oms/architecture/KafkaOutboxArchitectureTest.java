@@ -3,6 +3,7 @@ package org.example.oms.architecture;
 import static org.example.oms.architecture.ArchitectureRules.KAFKA_ONLY_THROUGH_OUTBOX;
 import static org.example.oms.architecture.ArchitectureRules.assertViolation;
 
+import org.example.archfixtures.P06CommandRedriveSenderFixture;
 import org.example.archfixtures.P06DeadLetterSenderFixture;
 import org.example.archfixtures.P06KafkaTemplateFixture;
 import org.example.archfixtures.P06MessagePublisherFixture;
@@ -29,5 +30,11 @@ class KafkaOutboxArchitectureTest {
     @Test
     void reportsDeadLetterSenderOutsideAllowedSet() {
         assertViolation(KAFKA_ONLY_THROUGH_OUTBOX, "P-06", P06DeadLetterSenderFixture.class);
+    }
+
+    /** SPEC-0099: the command-redrive port is the approved exception for CommandRedriveService only. */
+    @Test
+    void reportsCommandRedriveSenderOutsideAllowedSet() {
+        assertViolation(KAFKA_ONLY_THROUGH_OUTBOX, "P-06", P06CommandRedriveSenderFixture.class);
     }
 }

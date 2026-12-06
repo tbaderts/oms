@@ -276,3 +276,17 @@
     word-break: break-word;
   }
 }
+
+// The Redrive action of a stuck outbox message or a command dead letter (SPEC-0099)
+.ops-redrive {
+  display: flex;
+  flex-direction: column;
+  gap: var(--oms-space-1);
+}
+
+.ops-redrive-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--oms-space-2);
+}

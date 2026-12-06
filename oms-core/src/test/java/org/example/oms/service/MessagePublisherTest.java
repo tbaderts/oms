@@ -212,6 +212,25 @@ class MessagePublisherTest {
         assertTrue(result.isDone() && !result.isCompletedExceptionally(), "completes with the acknowledgement");
     }
 
+    /** SPEC-0099: a redriven command goes out with the dead-letter producer, the raw bytes unchanged. */
+    @Test
+    void commandRedriveSendUsesDeadLetterTemplate() {
+        @SuppressWarnings("unchecked")
+        KafkaTemplate<String, byte[]> deadLetterTemplate = org.mockito.Mockito.mock(KafkaTemplate.class);
+        MessagePublisher publisher = new MessagePublisher(kafkaTemplate, deadLetterTemplate,
+                orderMessageMapper, executionMessageMapper, orderExecutionMessageMapper, payloadCodec);
+        ProducerRecord<String, byte[]> record = new ProducerRecord<>("commands", "ORD-9", new byte[] {0, 1, 2});
+        RecordMetadata metadata = new RecordMetadata(new TopicPartition("commands", 2), 41L, 0, 0L, 0, 0);
+        when(deadLetterTemplate.send(record)).thenReturn(CompletableFuture.completedFuture(new SendResult<>(record, metadata)));
+
+        RecordMetadata written = publisher.send(record).join();
+
+        verify(deadLetterTemplate).send(record);
+        org.junit.jupiter.api.Assertions.assertEquals(2, written.partition());
+        org.junit.jupiter.api.Assertions.assertEquals(41L, written.offset());
+        org.mockito.Mockito.verifyNoInteractions(kafkaTemplate);
+    }
+
     private OutboxMessage orderOutbox(Order order) {
         return OutboxMessage.builder()
                 .id(1L)

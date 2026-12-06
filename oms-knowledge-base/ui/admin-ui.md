@@ -452,9 +452,9 @@ The History tab shows how the order reached its state, as one timeline, oldest f
 
 Two tabs after Order Entry help operators see what didn't get where it was going. Each loads when
 its tab is first opened and stays mounted, keeping its filter, page and open detail. A failure in
-one never affects the other. Both are read-only: replaying stuck messages and resending dead
-letters are a follow-up ticket. Both read the Admin operations, which need the role `oms-ops`
-(SPEC-0098): sign in as `ops-1` in dev; for `trader-1` they show the `403` problem as an error.
+one never affects the other. Both read the Admin operations and redrive through the command API's
+Redrive operations (SPEC-0099), all of which need the role `oms-ops` (SPEC-0098): sign in as
+`ops-1` in dev; for `trader-1` they show the `403` problem as an error.
 
 **Outbox** (`OutboxView.tsx`):
 - **Summary tiles:** pending, stuck (in the danger tone when above 0), held (in the warning tone) and
@@ -466,6 +466,12 @@ letters are a follow-up ticket. Both read the Admin operations, which need the r
 - **Detail.** Opening a message shows every field and its last error. The payload is a JSON tree
   (`JsonTree.tsx`); a pointer message says what its record is built from. A message published
   meanwhile says so.
+- **Redrive (SPEC-0099).** A stuck message's detail has a **Redrive** button (pending and held
+  messages have none). It asks inline: "Redrive message {id}? It and the messages held behind it will
+  be published." with **Confirm** and **Cancel**. Confirm calls the redrive once, with the buttons
+  disabled meanwhile; on success the detail closes, a status line says "Message {id} redriven;
+  {heldBehind} held message(s) will follow" and the summary and table reload. A refusal shows the
+  problem's `title` (e.g. "Not Parked") in the detail as an alert, and nothing else changes.
 - **States:** an empty outbox says "Outbox is empty: every message has been published"; errors show
   with Retry; Refresh reloads.
 
@@ -475,9 +481,15 @@ letters are a follow-up ticket. Both read the Admin operations, which need the r
   partition@offset, exception (its simple name) and message.
 - **Detail.** Opening a record shows the failure details, the value, and every header. The value is
   a JSON tree when Avro, and text or hex otherwise.
+- **Redrive (SPEC-0099).** A record of `commands.oms-core.DLT` (`REDRIVABLE_DLT`) has a **Redrive**
+  button in its detail; other topics' records have none (oms-core refuses them with `422` anyway).
+  The same inline confirmation; Confirm writes the record back to its topic with its partition and
+  offset, then shows "Written to {topic}-{partition} at offset {offset}" and reloads. The record
+  stays on the dead-letter topic. A refusal shows the problem's `title`.
 - **States:** without topics, "No dead-letter topics: nothing has been dead-lettered". When Kafka is
   unavailable (503), the error carries oms-core's detail, with Retry.
 
+The Redrive button, confirmation and error are one shared component, `RedriveAction.tsx`.
 Styles: `Operations.scss`, shared, plus one file per view, all on design-system tokens.
 
 ## Service Architecture

@@ -4,11 +4,15 @@ import { OMSApiService } from '../services/OMSApiService';
 import { dateTimeService } from '../services/DateTimeService';
 import { DeadLetterRecord, DeadLetterTopic } from '../types/types';
 import JsonTree from './JsonTree';
+import RedriveAction from './RedriveAction';
 import Icon from './icons/Icon';
 import './Operations.scss';
 import './DeadLetterView.scss';
 
 const LIMIT = 50;
+
+/** The one dead-letter topic whose records can be redriven: the command consumer's (SPEC-0099). oms-core enforces it too (422). */
+export const REDRIVABLE_DLT = 'commands.oms-core.DLT';
 
 const when = (iso: string | null | undefined) => (iso ? dateTimeService.formatForDisplay(iso) || iso : '—');
 
@@ -34,7 +38,11 @@ const Field: React.FC<{ label: string; value: React.ReactNode }> = ({ label, val
 );
 
 /** One dead letter: where it came from, why it failed, its value decoded and every header. */
-const RecordDetail: React.FC<{ record: DeadLetterRecord; onClose: () => void }> = ({ record, onClose }) => (
+const RecordDetail: React.FC<{
+  record: DeadLetterRecord;
+  onClose: () => void;
+  onRedrive: (record: DeadLetterRecord) => Promise<void>;
+}> = ({ record, onClose, onRedrive }) => (
   <section className="ops-detail" aria-label={`Dead letter ${recordId(record)}`}>
     <div className="ops-detail-head">
       <h3>{`${record.topic} ${recordId(record)}`}</h3>
@@ -51,6 +59,12 @@ const RecordDetail: React.FC<{ record: DeadLetterRecord; onClose: () => void }> 
       <Field label="Cause" value={record.causeClass} />
       <Field label="Value" value={record.payloadFormat} />
     </dl>
+    {record.topic === REDRIVABLE_DLT && (
+      <RedriveAction
+        prompt={`Redrive record ${recordId(record)}? It is written back to ${record.originalTopic ?? 'its original topic'} and processed again.`}
+        redrive={() => onRedrive(record)}
+      />
+    )}
     {record.exceptionMessage && (
       <div className="ops-last-error">
         <span className="ops-tile-label">Message</span>
@@ -86,7 +100,7 @@ const RecordDetail: React.FC<{ record: DeadLetterRecord; onClose: () => void }> 
 
 /**
  * The dead-letter topics and the latest records of the selected one, read without consuming them.
- * Read-only; Refresh reloads. Resending is a later ticket.
+ * Refresh reloads. A record of {@link REDRIVABLE_DLT} can be redriven from its detail (SPEC-0099).
  */
 const DeadLetterView: React.FC = () => {
   const [attempt, setAttempt] = useState(0);
@@ -94,6 +108,7 @@ const DeadLetterView: React.FC = () => {
   const [selected, setSelected] = useState<string | null>(null);
   const [records, setRecords] = useState<Load<DeadLetterRecord[]> | null>(null);
   const [open, setOpen] = useState<DeadLetterRecord | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
 
   useEffect(() => {
@@ -144,6 +159,14 @@ const DeadLetterView: React.FC = () => {
     setSelected(topic);
   };
 
+  /** Writes a command dead letter back to its topic (SPEC-0099) and reloads; rejects on a refusal. */
+  const redrive = async (record: DeadLetterRecord) => {
+    const api = await OMSApiService.getInstance();
+    const result = await api.redriveDeadLetter(record.topic, record.partition, record.offset);
+    setNotice(`Written to ${result.topic}-${result.partition} at offset ${result.offset}`);
+    reload();
+  };
+
   const error = topics.status === 'error' ? topics.message : records?.status === 'error' ? records.message : null;
 
   return (
@@ -157,7 +180,8 @@ const DeadLetterView: React.FC = () => {
       </div>
       <p className="ops-help">
         Commands the command listener could not process, after its retries (or at once, when a command cannot be read),
-        on <code>&lt;topic&gt;.DLT</code>. Shown without consuming them; the latest {LIMIT} of the selected topic.
+        on <code>&lt;topic&gt;.DLT</code>. Shown without consuming them; the latest {LIMIT} of the selected topic. A record
+        of <code>{REDRIVABLE_DLT}</code> can be redriven from its detail: written back to its topic and processed again.
       </p>
 
       {error && (
@@ -167,6 +191,7 @@ const DeadLetterView: React.FC = () => {
         </div>
       )}
       {topics.status === 'loading' && <p className="ops-status" role="status">Loading dead-letter topics…</p>}
+      {notice && <p className="ops-status" role="status">{notice}</p>}
 
       {topics.status === 'loaded' && topics.data.length === 0 && (
         <p className="ops-status">No dead-letter topics: nothing has been dead-lettered</p>
@@ -225,7 +250,7 @@ const DeadLetterView: React.FC = () => {
         </table>
       )}
 
-      {open && <RecordDetail record={open} onClose={() => setOpen(null)} />}
+      {open && <RecordDetail record={open} onClose={() => setOpen(null)} onRedrive={redrive} />}
     </section>
   );
 };

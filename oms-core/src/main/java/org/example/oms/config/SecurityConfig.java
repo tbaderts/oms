@@ -58,10 +58,10 @@ public class SecurityConfig {
     };
 
     /**
-     * Every operation tagged Admin in oms-query-api.yml, which needs the role {@code oms-ops} (SPEC-0098).
-     * SPEC-0099 adds its redrive paths here (or registers them as commands with {@code OmsRole.OPS}).
+     * Every operator operation, which needs the role {@code oms-ops} (SPEC-0098): the operations tagged
+     * Admin in oms-query-api.yml, and the Redrive operations of oms-cmd-api.yml (SPEC-0099).
      */
-    public static final String[] ADMIN_PATHS = {"/api/query/admin/**"};
+    public static final String[] ADMIN_PATHS = {"/api/query/admin/**", "/api/command/admin/**"};
 
     /** The actuator endpoints that are not open: everything under {@code /actuator} but health and info. */
     static final String[] OPERATOR_ACTUATOR_PATHS = {"/actuator", "/actuator/**"};

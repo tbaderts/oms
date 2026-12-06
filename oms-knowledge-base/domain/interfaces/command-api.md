@@ -6,7 +6,7 @@ description: "POST /api/command/execute: the single HTTP entry point for command
 tags: [api, commands, rest]
 status: draft
 updated: "2026-12-06T14:00:00Z"
-covers: ["openapi:/execute", "http:/api/command"]
+covers: ["openapi:/execute", "openapi:/admin/outbox/messages/{id}/redrive", "openapi:/admin/dead-letters/{topic}/records/{partition}/{offset}/redrive", "http:/api/command"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
   - resource: "repo:oms-contracts/src/main/openapi/oms-cmd-api.yml"
@@ -18,6 +18,9 @@ sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/security/CommandAuthorizer.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/command/CommandRegistrations.java"
   - resource: "repo:oms-core/src/test/java/org/example/oms/integration/CommandAuthorizationIntegrationTest.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/api/RedriveController.java"
+  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/CommandRedriveIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/OutboxRedriveIntegrationTest.java"
 ---
 # Command API
 
@@ -128,6 +131,41 @@ env `OMS_SECURITY_ROLES_CLAIM`, a dotted path). The role of each type is declare
 - **Dev identities** ([Local Docker Stack](../../infrastructure/local-docker-stack.md#identity-provider)):
   user `trader-1` (`oms-client`, `oms-trader`), user `ops-1` (`oms-ops`), and the client-credentials
   clients `oms-dev-tools` (`oms-client`), `oms-venue-dev` (`oms-venue`) and `oms-ops-dev` (`oms-ops`).
+
+## Redrive (operator actions)
+
+Since API 3.10.0 (SPEC-0099), tag `Redrive`: generated `RedriveApi`, implemented by
+`RedriveController` under `/api/command`. Two mutating operator actions, one target per call. They
+are not command types: they do not go through `/execute`, the registry or the command log.
+
+- `POST /api/command/admin/outbox/messages/{id}/redrive`: un-parks a stuck outbox message so the
+  relay publishes it, then the messages held behind it
+  ([Event Publication](../../capabilities/event-publication.md)). `202` with
+  `OutboxRedriveResult` (`outboxId`, `topic`, `key`, `aggregateVersion`, `heldBehind`).
+- `POST /api/command/admin/dead-letters/{topic}/records/{partition}/{offset}/redrive`: writes one
+  record of `commands.oms-core.DLT` back to the topic in its `kafka_dlt-original-topic` header (the
+  command topic), with its original key, value and non-DLT headers plus `oms-redrive-of` =
+  `<topic>/<partition>/<offset>`. `200` with `CommandRedriveResult`: the dead letter's coordinates
+  and the `topic`, `partition` and `offset` it was written to. The command listener then processes
+  it like any command; a repeated redrive is refused there as a duplicate (FR-010). The record stays
+  on the dead-letter topic.
+
+| Answer | When | Problem type |
+|---|---|---|
+| `401` / `403` | no valid token / the caller lacks `oms-ops` | `urn:oms:error:unauthorized` / `urn:oms:error:forbidden` |
+| `400` | `id < 1`, `partition < 0`, `offset < 0` | `urn:oms:error:validation-failed` |
+| `404` | no such outbox message (it may have been published), or no record at that topic, partition and offset | `urn:oms:error:not-found` |
+| `409` | the outbox message is not parked (pending or held) | `urn:oms:error:not-parked` |
+| `422` | a topic other than `commands.oms-core.DLT`, or a record without a `kafka_dlt-original-topic` header naming the command topic, or without a value | `urn:oms:error:not-redrivable` |
+| `503` | Kafka disabled or unreachable, or the write not confirmed in 8 s (it may have happened; a retry is safe) | `urn:oms:error:kafka-unavailable` |
+
+- **Role.** Both need `oms-ops` (`SecurityConfig.ADMIN_PATHS` covers `/api/command/admin/**`).
+- **Nothing on a refusal.** Every 4xx and 503 (but a lost acknowledgement) has written nothing.
+- **Audited.** Every call that reaches the operation writes one `[redrive]` log line (principal,
+  kind `OUTBOX` / `COMMAND`, target, outcome) and counts `oms_admin_redrive_total{kind,outcome}`.
+- **Not on the query service.** The `query` profile has no `RedriveController`: both answer `404`.
+- **The direct write** of a redriven command is the one sanctioned Kafka write outside the outbox
+  relay (an approved P-06 exception): [Kafka Messaging](../../architecture/patterns/kafka-messaging.md).
 
 Details: [OpenAPI Contracts](../../architecture/patterns/contract-first-codegen.md),
 [Error Handling](../../framework/exception-handling.md).

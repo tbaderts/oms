@@ -4,13 +4,14 @@ title: "Event Publication"
 description: "Getting order and execution changes onto Kafka reliably through the transactional outbox."
 tags: [kafka, outbox, events]
 status: draft
-updated: "2026-12-03T12:00:00Z"
+updated: "2026-12-06T10:00:00Z"
 maturity: "implemented"
 commands: []
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/OutboxRelay.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/MessagePublisher.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/admin/OutboxRedriveService.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/OutboxDeadLetterPublisher.java"
   - resource: "repo:oms-core/src/main/resources/db/changelog/020-outbox-dead-letter.yaml"
 ---
@@ -80,7 +81,7 @@ topic and key, and so one partition.
     retried for the window and then dead-lettered.
   - **Dead-lettered rows are parked.** The row is written to `<topic>.oms-core.DLT` and parked
     (`parked_at`, `dead_letter_topic`). It is never retried, and the later rows of its aggregate
-    stay behind it, never published out of order, until an operator replays or removes it.
+    stay behind it, never published out of order, until an operator redrives it (below).
   - **A backstop.** A row that reaches `kafka.outbox.max-attempts` (default 50) is dead-lettered
     even if its window has not passed.
 - **A transient failure costs nothing.** It means a Kafka retriable error, such as a send that
@@ -178,22 +179,44 @@ SPEC-0047 on, and only SPEC-0047 code can publish them. Code from before SPEC-00
   `exec_id`, so a pointer row left pending can never be published. Older code also needs the
   sequences back at `INCREMENT BY 1` (changeset `015-pooled-sequences`), or Hibernate's
   startup check refuses to start.
-- **Rows already held.** If rows were held this way, release them by deploying SPEC-0047 code and
-  resetting their `attempts` to 0 and `parked_at`, `first_failed_at` and `next_attempt_at` to
-  null; they then publish normally.
+- **Rows already held.** If rows were held this way, deploy SPEC-0047 code. Rows that are parked
+  are released by redriving them (above); the redrive accepts only parked rows (a held or pending
+  row answers `409`), and rows held behind a redriven row follow it. They then publish normally.
 
 **Rolling out SPEC-0026.** Rows that an earlier relay left stuck start holding their aggregates
 once this version runs: every new message for that topic and root order would wait behind them.
 Before deploying, check `oms.outbox.stuck` (or
-`select id, topic, aggregate_id, last_error from outbox where attempts >= 10`). Replay or delete
-each stuck row; the old relay has usually already published the later messages past it.
+`select id, topic, aggregate_id, last_error from outbox where attempts >= 10`). Redrive each stuck
+row (above); the old relay has usually already published the later messages past it.
 
 **Rolling out SPEC-0077.** Changelog 020 adds `first_failed_at`, `next_attempt_at`, `parked_at`
 and `dead_letter_topic`, and parks every row that had already reached the old limit
-(`attempts >= 10`), so rows that were stuck stay stuck. They have no dead letter: replay or
-remove them as before. The backfill uses the old default of 10 whatever `OUTBOX_MAX_ATTEMPTS` a
+(`attempts >= 10`), so rows that were stuck stay stuck. They have no dead letter: redrive them
+(above), the earliest of each aggregate first. The backfill uses the old default of 10 whatever `OUTBOX_MAX_ATTEMPTS` a
 deployment ran with: with another value, check the parked rows after the upgrade. Its rollback (to
 tag `before-020-outbox-dead-letter`) drops the columns.
+
+**Redriving a parked row (SPEC-0099).** An operator with the role `oms-ops` releases a parked
+row with `POST /api/command/admin/outbox/messages/{id}/redrive` (oms-ui: Outbox tab, the stuck
+message's detail, **Redrive**). No SQL is needed.
+- **What it resets.** One conditional update of that row only if it is parked: `attempts` to 0, and
+  `parked_at`, `first_failed_at`, `next_attempt_at` and `dead_letter_topic` to null.
+  `last_error` is kept until the row is published. The answer is `202` with the row's topic, key,
+  version and `heldBehind` (rows of the aggregate queued behind it).
+- **Who publishes.** It publishes nothing itself: it nudges the relay once the reset commits (on a
+  non-leader instance the leader's 200 ms poll picks it up). The relay publishes the row, then the
+  rows held behind it, in order, under the normal error policy.
+- **If the cause persists** (a serialization failure, say), the row is dead-lettered again (a second
+  record on `<topic>.oms-core.DLT`) and parked again; the held rows stay held. A row that can never
+  be sent cannot be released this way: discarding one is not supported (it would drop an event
+  downstream never sees).
+- **Refusals.** A row that is not parked (pending or held) answers `409` `urn:oms:error:not-parked`,
+  an unknown id (already published) `404`; neither changes anything.
+- **Several parked rows in one aggregate** (changelog 020's backfill can leave them): redrive the
+  earliest first. Redriving a later one is allowed but releases nothing until the earlier ones are
+  redriven too; order is never broken.
+- **Audit.** Every redrive is one `[redrive]` log line with the principal, and
+  `oms_admin_redrive_total{kind="OUTBOX",outcome}` (see `infrastructure/observability.md`).
 
 **Duplicate dead letters.** A dead-letter send waits at most 10 s on the drain thread. If it times
 out locally, the row stays pending and is dead-lettered again on a later drain, but the producer may

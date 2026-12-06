@@ -52,6 +52,26 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return problem;
     }
 
+    /** An outbox message an operator asked to redrive that is not parked (SPEC-0099). */
+    @ExceptionHandler(org.example.oms.admin.OutboxNotParkedException.class)
+    public ProblemDetail handleNotParked(org.example.oms.admin.OutboxNotParkedException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        problem.setType(URI.create("urn:oms:error:not-parked"));
+        problem.setTitle("Not Parked");
+        problem.setProperty("timestamp", Instant.now());
+        return problem;
+    }
+
+    /** A dead letter that can never be redriven: another topic, or no command-topic origin (SPEC-0099). */
+    @ExceptionHandler(org.example.oms.admin.NotRedrivableException.class)
+    public ProblemDetail handleNotRedrivable(org.example.oms.admin.NotRedrivableException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, ex.getMessage());
+        problem.setType(URI.create("urn:oms:error:not-redrivable"));
+        problem.setTitle("Not Redrivable");
+        problem.setProperty("timestamp", Instant.now());
+        return problem;
+    }
+
     /** A placement the OMS refused (SPEC-0022): its status, type and reason. */
     @ExceptionHandler(CommandRefusedException.class)
     public ProblemDetail handleCommandRefused(CommandRefusedException ex) {
@@ -87,7 +107,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return problem;
     }
 
-    /** Dead letters cannot be read now: Kafka unreachable, too slow or disabled (SPEC-0075). */
+    /** Dead letters cannot be read or a redrive written now: Kafka unreachable, too slow or disabled (SPEC-0075, SPEC-0099). */
     @ExceptionHandler(org.example.oms.admin.DeadLetterUnavailableException.class)
     public ProblemDetail handleDeadLetterUnavailable(org.example.oms.admin.DeadLetterUnavailableException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());

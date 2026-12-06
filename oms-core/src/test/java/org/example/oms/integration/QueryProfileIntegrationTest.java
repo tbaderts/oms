@@ -221,6 +221,24 @@ class QueryProfileIntegrationTest extends AbstractFillFlowIntegrationTest {
         assertTrue(health != 401, "health without a token: " + health);
     }
 
+    /** SPEC-0099 AC-8: the redrive operations do not exist on the query service, even for an operator. */
+    @Test
+    void redriveEndpointsDoNotExist() throws Exception {
+        noAmbientCaller();
+        MockMvc secured = MockMvcBuilders.webAppContextSetup((WebApplicationContext) query)
+                .apply(org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity())
+                .build();
+        String ops = org.example.oms.testsupport.TestJwtIssuer.shared()
+                .bearer("ops-1", org.example.oms.security.OmsRole.OPS);
+        Map<String, Integer> before = counts();
+        for (String path : java.util.List.of("/api/command/admin/outbox/messages/1/redrive",
+                "/api/command/admin/dead-letters/commands.oms-core.DLT/records/0/0/redrive")) {
+            assertEquals(404, secured.perform(post(path).header("Authorization", ops)).andReturn().getResponse().getStatus(), path);
+        }
+        assertEquals(0, beansOfClassName("org.example.oms.api.RedriveController"));
+        assertEquals(before, counts());
+    }
+
     private MockMvc queryMvc() {
         return MockMvcBuilders.webAppContextSetup((WebApplicationContext) query).build();
     }

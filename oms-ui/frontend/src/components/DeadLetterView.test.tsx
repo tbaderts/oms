@@ -5,12 +5,14 @@ import DeadLetterView from './DeadLetterView';
 
 const mockTopics = vi.fn();
 const mockRecords = vi.fn();
+const mockRedrive = vi.fn();
 
 vi.mock('../services/OMSApiService', () => ({
   OMSApiService: {
     getInstance: async () => ({
       getDeadLetterTopics: (...args: any[]) => mockTopics(...args),
       getDeadLetterRecords: (...args: any[]) => mockRecords(...args),
+      redriveDeadLetter: (...args: any[]) => mockRedrive(...args),
     }),
   },
 }));
@@ -36,6 +38,7 @@ beforeEach(() => {
     { topic: 'other.DLT', partitions: 1, records: 0 },
   ]);
   mockRecords.mockReset().mockResolvedValue([text, avro]);
+  mockRedrive.mockReset();
 });
 
 describe('DeadLetterView (SPEC-0075)', () => {
@@ -127,5 +130,68 @@ describe('DeadLetterView (SPEC-0075)', () => {
 
     await waitFor(() => expect(mockTopics).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(mockRecords).toHaveBeenCalledTimes(2));
+  });
+});
+
+describe('DeadLetterView redrive (SPEC-0099)', () => {
+  const COMMANDS_DLT = 'commands.oms-core.DLT';
+  const command = { ...avro, topic: COMMANDS_DLT, partition: 1, offset: 17 };
+
+  beforeEach(() => {
+    mockTopics.mockResolvedValue([
+      { topic: COMMANDS_DLT, partitions: 3, records: 1 },
+      { topic: 'orders.oms-core.DLT', partitions: 1, records: 1 },
+    ]);
+    mockRecords.mockImplementation(async (topic: string) => [{ ...command, topic }]);
+  });
+
+  const openRecord = async () => {
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    fireEvent.click(screen.getByRole('button', { name: 'Open record 1/17' }));
+    return screen.findByRole('region', { name: 'Dead letter 1/17' });
+  };
+
+  it('offers redrive only for commands.oms-core.DLT records (AC-9)', async () => {
+    render(<DeadLetterView />);
+    const detail = await openRecord();
+    expect(within(detail).getByRole('button', { name: 'Redrive' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /orders.oms-core.DLT/ }));
+    await waitFor(() => expect(mockRecords).toHaveBeenLastCalledWith('orders.oms-core.DLT', 50));
+    const other = await openRecord();
+    expect(within(other).getByText('orders.oms-core.DLT 1/17')).toBeInTheDocument();
+    expect(within(other).queryByRole('button', { name: 'Redrive' })).toBeNull();
+  });
+
+  it("redrives with the record's partition and offset after confirmation (AC-9)", async () => {
+    mockRedrive.mockResolvedValue({ deadLetterTopic: COMMANDS_DLT, deadLetterPartition: 1, deadLetterOffset: 17,
+      topic: 'commands', partition: 3, offset: 99, key: 'ORD-1' });
+    render(<DeadLetterView />);
+    const detail = await openRecord();
+
+    fireEvent.click(within(detail).getByRole('button', { name: 'Redrive' }));
+    fireEvent.click(within(detail).getByRole('button', { name: 'Cancel' }));
+    expect(mockRedrive).not.toHaveBeenCalled();
+    fireEvent.click(within(detail).getByRole('button', { name: 'Redrive' }));
+    fireEvent.click(within(detail).getByRole('button', { name: 'Confirm' }));
+
+    expect(await screen.findByText('Written to commands-3 at offset 99')).toBeInTheDocument();
+    expect(mockRedrive).toHaveBeenCalledTimes(1);
+    expect(mockRedrive).toHaveBeenCalledWith(COMMANDS_DLT, 1, 17);
+    await waitFor(() => expect(mockTopics).toHaveBeenCalledTimes(2));
+  });
+
+  it('shows the problem title on a refused redrive and changes nothing else (AC-9)', async () => {
+    mockRedrive.mockRejectedValue(Object.assign(new Error('Request failed with status code 422'),
+      { response: { status: 422, data: { type: 'urn:oms:error:not-redrivable', title: 'Not Redrivable' } } }));
+    render(<DeadLetterView />);
+    const detail = await openRecord();
+
+    fireEvent.click(within(detail).getByRole('button', { name: 'Redrive' }));
+    fireEvent.click(within(detail).getByRole('button', { name: 'Confirm' }));
+
+    expect((await within(detail).findByRole('alert')).textContent).toMatch(/Not Redrivable/);
+    expect(mockTopics).toHaveBeenCalledTimes(1);
+    expect(rows()).toHaveLength(1);
   });
 });

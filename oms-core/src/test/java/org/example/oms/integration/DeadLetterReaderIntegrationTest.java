@@ -1,5 +1,6 @@
 package org.example.oms.integration;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -24,10 +25,13 @@ import org.apache.avro.generic.GenericRecord;
 import org.apache.kafka.clients.admin.Admin;
 import org.apache.kafka.clients.admin.AdminClientConfig;
 import org.apache.kafka.clients.admin.GroupListing;
+import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.producer.ProducerConfig;
+import org.apache.kafka.common.header.Header;
 import org.apache.kafka.common.serialization.ByteArraySerializer;
 import org.apache.kafka.common.serialization.StringSerializer;
 import org.example.common.model.msg.CommandHeader;
+import org.example.oms.admin.AdminNotFoundException;
 import org.example.oms.admin.DeadLetterReader;
 import org.example.oms.admin.DeadLetterReader.DeadLetterRecord;
 import org.example.oms.admin.DeadLetterReader.DeadLetterTopic;
@@ -39,6 +43,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.kafka.core.DefaultKafkaProducerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.core.ProducerFactory;
+import org.springframework.kafka.support.KafkaHeaders;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
@@ -153,6 +158,33 @@ class DeadLetterReaderIntegrationTest extends AbstractKafkaPostgresIntegrationTe
     @Test
     void unknownDeadLetterTopicIsNotFound() {
         assertThrows(NoSuchElementException.class, () -> reader.records("no-such-topic.DLT", 10));
+    }
+
+    /** SPEC-0099: one record by partition and offset, raw, with every header, for a command redrive. */
+    @Test
+    void rawRecordReturnsBytesAndHeaders() {
+        DeadLetterRecord textRecord = reader.records(DLT, 50).stream()
+                .filter(r -> r.payloadFormat() == PayloadFormat.TEXT).findFirst().orElseThrow();
+
+        ConsumerRecord<byte[], byte[]> raw = reader.rawRecord(DLT, textRecord.partition(), textRecord.offset());
+
+        assertEquals(DLT, raw.topic());
+        assertEquals(textRecord.partition(), raw.partition());
+        assertEquals(textRecord.offset(), raw.offset());
+        assertArrayEquals(text.getBytes(StandardCharsets.UTF_8), raw.value());
+        assertArrayEquals(key.getBytes(StandardCharsets.UTF_8), raw.key());
+        Header original = raw.headers().lastHeader(KafkaHeaders.DLT_ORIGINAL_TOPIC);
+        assertNotNull(original, "kafka_dlt-original-topic header");
+        assertEquals(COMMANDS, new String(original.value(), StandardCharsets.UTF_8));
+    }
+
+    /** SPEC-0099 AC-6: no record at that topic, partition or offset is a 404, not an empty answer. */
+    @Test
+    void rawRecordOutsideOffsetsIsNotFound() {
+        DeadLetterRecord any = reader.records(DLT, 1).get(0);
+        assertThrows(AdminNotFoundException.class, () -> reader.rawRecord(DLT, any.partition(), 1_000_000L));
+        assertThrows(AdminNotFoundException.class, () -> reader.rawRecord(DLT, 99, 0L));
+        assertThrows(AdminNotFoundException.class, () -> reader.rawRecord("no-such-topic.DLT", 0, 0L));
     }
 
     private static List<String> offsets(List<DeadLetterRecord> records) {

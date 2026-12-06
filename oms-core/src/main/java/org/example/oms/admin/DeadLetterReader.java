@@ -194,6 +194,70 @@ public class DeadLetterReader {
         }
     }
 
+    /**
+     * One record of {@code topic}, undecoded, with all its headers (SPEC-0099: a command redrive
+     * writes its key, value and headers back). Read the same way as {@link #records}: group-less,
+     * nothing committed, bounded by the deadline.
+     *
+     * @throws AdminNotFoundException no such topic or partition, or no record at {@code offset}
+     * @throws DeadLetterUnavailableException Kafka is disabled, unreachable or too slow
+     */
+    public ConsumerRecord<byte[], byte[]> rawRecord(String topic, int partition, long offset) {
+        ensureEnabled();
+        long deadline = System.nanoTime() + this.deadline.toNanos();
+        String target = topic + "/" + partition + "/" + offset;
+        TopicPartition tp = new TopicPartition(topic, partition);
+        try (Admin admin = admin()) {
+            TopicDescription description;
+            try {
+                description = admin.describeTopics(List.of(topic)).allTopicNames()
+                        .get(remaining(deadline), TimeUnit.MILLISECONDS).get(topic);
+            } catch (ExecutionException e) {
+                if (e.getCause() instanceof UnknownTopicOrPartitionException) {
+                    throw new AdminNotFoundException("No such dead-letter topic: " + topic);
+                }
+                throw e;
+            }
+            if (description.partitions().stream().noneMatch(p -> p.partition() == partition)) {
+                throw new AdminNotFoundException("No partition " + partition + " in " + topic);
+            }
+            long earliest = offsets(admin, List.of(tp), OffsetSpec.earliest(), deadline).get(tp);
+            long latest = offsets(admin, List.of(tp), OffsetSpec.latest(), deadline).get(tp);
+            if (offset < earliest || offset >= latest) {
+                throw new AdminNotFoundException("No record at " + target);
+            }
+        } catch (ExecutionException | TimeoutException | KafkaException e) {
+            throw unavailable("read " + target, e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw unavailable("read " + target, e);
+        }
+        try (KafkaConsumer<byte[], byte[]> consumer = new KafkaConsumer<>(consumerConfig())) {
+            consumer.assign(List.of(tp));
+            consumer.seek(tp, offset);
+            while (System.nanoTime() < deadline) {
+                var polled = consumer.poll(Duration.ofMillis(200));
+                for (ConsumerRecord<byte[], byte[]> record : polled) {
+                    if (record.offset() == offset) {
+                        return record;
+                    }
+                    if (record.offset() > offset) {
+                        // compacted or a transaction marker: the offset holds no record
+                        throw new AdminNotFoundException("No record at " + target);
+                    }
+                }
+                if (polled.isEmpty() && consumer.position(tp, remainingDuration(deadline)) > offset) {
+                    // read past it without a record (e.g. a trailing transaction marker)
+                    throw new AdminNotFoundException("No record at " + target);
+                }
+            }
+        } catch (KafkaException e) {
+            throw unavailable("read " + target, e);
+        }
+        throw new DeadLetterUnavailableException(
+                "Timed out after " + this.deadline.toSeconds() + " s reading " + target + " from " + bootstrapServers);
+    }
+
     /** The last {@code limit} records of each partition, read up to the end offsets taken before. */
     private List<ConsumerRecord<byte[], byte[]>> read(
             List<TopicPartition> partitions, Map<TopicPartition, Long> earliest, Map<TopicPartition, Long> latest,

@@ -20,11 +20,13 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 import org.example.common.api.ExecuteApi;
+import org.example.common.api.RedriveApi;
 import org.example.common.api.ExecutionsApi;
 import org.example.common.api.OrdersApi;
 import org.example.common.api.SearchApi;
 import org.example.common.model.Order;
 import org.example.common.orchestration.Task;
+import org.example.oms.kafka.CommandRedriveSender;
 import org.example.oms.kafka.errors.DeadLetterSender;
 import org.example.oms.mapper.OutboxRecordMapper;
 import org.example.oms.model.OutboxMessage;
@@ -117,7 +119,11 @@ final class ArchitectureRules {
             "org.example.oms.config.CommandBackOffs",
             "org.example.oms.kafka.errors.DeadLetterSender",
             "org.example.oms.kafka.errors.ErrorPolicyConfig",
-            "org.example.oms.service.OutboxDeadLetterPublisher");
+            "org.example.oms.service.OutboxDeadLetterPublisher",
+            // SPEC-0099: synchronous command redrive to the command topic through CommandRedriveSender
+            // (approved P-06 exception): a redrive writes nothing to the database, and the operator
+            // needs the written partition and offset, or a 503 with nothing written.
+            "org.example.oms.admin.CommandRedriveService");
 
     static final DescribedPredicate<JavaClass> KAFKA_ALLOWED = topLevelIn(
             "allowed to use a Kafka producer (OutboxRelay, MessagePublisher, Kafka*Config, Kafka error-policy wiring)",
@@ -130,7 +136,9 @@ final class ArchitectureRules {
                     .or(assignableTo(org.apache.kafka.clients.producer.Producer.class))
                     .or(assignableTo(MessagePublisher.class))
                     // DeadLetterSender publishes any ProducerRecord (MessagePublisher implements it)
-                    .or(assignableTo(DeadLetterSender.class)))
+                    .or(assignableTo(DeadLetterSender.class))
+                    // CommandRedriveSender writes a redriven command (SPEC-0099); only its one user may
+                    .or(assignableTo(CommandRedriveSender.class)))
             .as("P-06 Kafka only through the transactional outbox: only OutboxRelay, MessagePublisher, "
                     + "the Kafka configuration and the Kafka error-policy wiring may use a Kafka producer")
             .because("events reach Kafka through the outbox drained by OutboxRelay, " + SEE_POLICIES);
@@ -143,7 +151,7 @@ final class ArchitectureRules {
     static final List<Class<?>> QUERY_API_INTERFACES = List.of(SearchApi.class, OrdersApi.class, ExecutionsApi.class);
 
     /** The generated command API interfaces; a new one (e.g. from SPEC-0098) is added here. */
-    static final List<Class<?>> COMMAND_API_INTERFACES = List.of(ExecuteApi.class);
+    static final List<Class<?>> COMMAND_API_INTERFACES = List.of(ExecuteApi.class, RedriveApi.class);
 
     static final DescribedPredicate<JavaClass> QUERY_SIDE = describe(
             "query side (implementations of " + QUERY_API_INTERFACES.stream().map(Class::getSimpleName).toList()

@@ -5,7 +5,7 @@ title: "Retry failed publication"
 description: "A message that fails to publish stays in the outbox and holds back only its own aggregate; a retryable failure is retried with back-off for a configurable window, then the message is dead-lettered and parked, holding its aggregate until an operator acts."
 tags: [functional, event-publication]
 status: draft
-updated: "2026-11-25T20:00:00Z"
+updated: "2026-12-06T10:00:00Z"
 id: "FR-024"
 priority: "must"
 implementation: "implemented"
@@ -16,6 +16,8 @@ sources:
   - resource: "repo:oms-core/src/test/java/org/example/oms/service/OutboxRelayTest.java"
   - resource: "repo:oms-core/src/test/java/org/example/oms/integration/EventSourcingIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/example/oms/integration/OutboxDeadLetterIntegrationTest.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/admin/OutboxRedriveService.java"
+  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/OutboxRedriveIntegrationTest.java"
 ---
 # Retry failed publication
 
@@ -38,13 +40,18 @@ schema registry. A message the drain stopped waiting for is sent again later wit
 attempt. So a broker or registry outage delays publication without dead-lettering anything.
 
 A parked message is no longer retried. It stays in the table, is counted by the
-`oms.outbox.stuck` gauge, and holds the later messages of its aggregate until an operator replays
-or removes it. `kafka.outbox.max-attempts` (default 50) is a backstop: a message that reaches it
+`oms.outbox.stuck` gauge, and holds the later messages of its aggregate until an operator
+redrives it. `kafka.outbox.max-attempts` (default 50) is a backstop: a message that reaches it
 is dead-lettered even inside its window. `oms.outbox.oldest.age` shows how long the
 waiting messages have waited.
 
 Operators see which messages are stuck or held, with their attempts and last error, in oms-ui's
 Outbox tab (SPEC-0075; [Query API](../../domain/interfaces/query-api.md#operations-outbox-and-dead-letters)).
-Replaying or removing one is still a manual step, left to a follow-up ticket.
+An operator with the role `oms-ops` releases a parked message by **redriving** it (SPEC-0099;
+`POST /api/command/admin/outbox/messages/{id}/redrive`, or **Redrive** in its detail in the Outbox
+tab). Its retry state is reset and the relay publishes it, then the messages held behind it, in
+order; if the cause persists it is dead-lettered and parked again. Every redrive is audited (a
+`[redrive]` log line with the principal, and `oms_admin_redrive_total`). Discarding a message is
+not supported. The procedure is in [Event Publication](../event-publication.md).
 
 Capability: [event-publication](../event-publication.md).

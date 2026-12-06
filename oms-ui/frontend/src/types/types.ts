@@ -163,6 +163,28 @@ export interface OutboxMessagePage {
   page: { size: number; totalElements: number; totalPages: number; number: number };
 }
 
+/** `OutboxRedriveResult`: a parked message un-parked by an operator; the relay publishes it shortly (SPEC-0099). */
+export interface OutboxRedriveResult {
+  outboxId: number;
+  topic: string;
+  key: string;
+  aggregateVersion: number;
+  /** Messages of the same topic and key queued behind it, published after it. */
+  heldBehind: number;
+}
+
+/** `CommandRedriveResult`: a dead-lettered command written back to the command topic (SPEC-0099). */
+export interface CommandRedriveResult {
+  deadLetterTopic: string;
+  deadLetterPartition: number;
+  deadLetterOffset: number;
+  /** Where it was written. */
+  topic: string;
+  partition: number;
+  offset: number;
+  key?: string | null;
+}
+
 /** `DeadLetterTopicDto` (SPEC-0075). */
 export interface DeadLetterTopic {
   topic: string;

@@ -6,6 +6,7 @@ import OutboxView from './OutboxView';
 const mockSummary = vi.fn();
 const mockMessages = vi.fn();
 const mockMessage = vi.fn();
+const mockRedrive = vi.fn();
 
 vi.mock('../services/OMSApiService', () => ({
   OMSApiService: {
@@ -13,6 +14,7 @@ vi.mock('../services/OMSApiService', () => ({
       getOutboxSummary: (...args: any[]) => mockSummary(...args),
       getOutboxMessages: (...args: any[]) => mockMessages(...args),
       getOutboxMessage: (...args: any[]) => mockMessage(...args),
+      redriveOutboxMessage: (...args: any[]) => mockRedrive(...args),
     }),
   },
 }));
@@ -33,6 +35,7 @@ beforeEach(() => {
   });
   mockMessages.mockReset().mockResolvedValue(page([stuck, held]));
   mockMessage.mockReset();
+  mockRedrive.mockReset();
 });
 
 const tile = (label: string) => screen.getByRole('group', { name: label });
@@ -199,5 +202,71 @@ describe('OutboxView (SPEC-0075)', () => {
 
     await waitFor(() => expect(mockSummary).toHaveBeenCalledTimes(2));
     expect(mockMessages).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('OutboxView redrive (SPEC-0099)', () => {
+  const openStuck = async () => {
+    mockMessage.mockResolvedValue({ ...stuck, payload: null });
+    render(<OutboxView />);
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    fireEvent.click(screen.getByRole('button', { name: 'Open message 7' }));
+    const detail = await screen.findByRole('region', { name: 'Outbox message 7' });
+    await within(detail).findByText('oms_orders');
+    return detail;
+  };
+
+  it('redrives a stuck message after confirmation and reloads (AC-9)', async () => {
+    mockRedrive.mockResolvedValue({ outboxId: 7, topic: 'oms_orders', key: 'ORD-1', aggregateVersion: 3, heldBehind: 1 });
+    const detail = await openStuck();
+
+    fireEvent.click(within(detail).getByRole('button', { name: 'Redrive' }));
+    expect(mockRedrive).not.toHaveBeenCalled();
+    expect(within(detail).getByText('Redrive message 7? It and the messages held behind it will be published.')).toBeInTheDocument();
+    fireEvent.click(within(detail).getByRole('button', { name: 'Confirm' }));
+
+    expect(await screen.findByText('Message 7 redriven; 1 held message(s) will follow')).toBeInTheDocument();
+    expect(mockRedrive).toHaveBeenCalledTimes(1);
+    expect(mockRedrive).toHaveBeenCalledWith(7);
+    await waitFor(() => expect(mockSummary).toHaveBeenCalledTimes(2));
+    expect(mockMessages).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('region', { name: 'Outbox message 7' })).toBeNull();
+  });
+
+  it('shows the problem title and keeps the view on error (AC-9)', async () => {
+    mockRedrive.mockRejectedValue(Object.assign(new Error('Request failed with status code 409'),
+      { response: { status: 409, data: { type: 'urn:oms:error:not-parked', title: 'Not Parked' } } }));
+    const detail = await openStuck();
+
+    fireEvent.click(within(detail).getByRole('button', { name: 'Redrive' }));
+    fireEvent.click(within(detail).getByRole('button', { name: 'Confirm' }));
+
+    const alert = await within(detail).findByRole('alert');
+    expect(alert.textContent).toMatch(/Not Parked/);
+    expect(mockRedrive).toHaveBeenCalledTimes(1);
+    expect(mockSummary).toHaveBeenCalledTimes(1);
+    expect(mockMessages).toHaveBeenCalledTimes(1);
+    expect(rows()).toHaveLength(2);
+    expect(screen.getByRole('region', { name: 'Outbox message 7' })).toBeInTheDocument();
+  });
+
+  it('offers no redrive for pending or held messages, and Cancel calls nothing (AC-9)', async () => {
+    const detail = await openStuck();
+    fireEvent.click(within(detail).getByRole('button', { name: 'Redrive' }));
+    fireEvent.click(within(detail).getByRole('button', { name: 'Cancel' }));
+    expect(within(detail).queryByRole('button', { name: 'Confirm' })).toBeNull();
+    expect(mockRedrive).not.toHaveBeenCalled();
+
+    mockMessage.mockResolvedValue({ ...held, payload: null });
+    fireEvent.click(screen.getByRole('button', { name: 'Open message 8' }));
+    const heldDetail = await screen.findByRole('region', { name: 'Outbox message 8' });
+    await within(heldDetail).findByText('HELD');
+    expect(within(heldDetail).queryByRole('button', { name: 'Redrive' })).toBeNull();
+
+    mockMessage.mockResolvedValue({ ...stuck, id: 9, state: 'PENDING', payload: null });
+    fireEvent.click(screen.getByRole('button', { name: 'Open message 7' }));
+    const pending = await screen.findByRole('region', { name: 'Outbox message 7' });
+    await within(pending).findByText('PENDING');
+    expect(within(pending).queryByRole('button', { name: 'Redrive' })).toBeNull();
   });
 });

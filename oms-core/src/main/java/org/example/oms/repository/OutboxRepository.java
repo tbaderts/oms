@@ -8,7 +8,9 @@ import org.example.oms.model.OutboxMessage;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import jakarta.persistence.LockModeType;
@@ -55,6 +57,23 @@ public interface OutboxRepository extends JpaRepository<OutboxMessage, Long> {
                                     AND a.aggregateVersion < b.aggregateVersion AND a.id > b.id))
             ORDER BY o.id ASC""")
     List<OutboxMessage> claimPending(Limit limit);
+
+    /**
+     * Un-parks one parked message for an operator redrive (SPEC-0099): resets its retry state so the
+     * relay claims it again, and clears its dead-letter topic; {@code last_error} is kept. Conditional
+     * on the row being parked, so a pending or held row, or a concurrent second redrive, changes
+     * nothing. Returns the number of rows changed (0 or 1).
+     */
+    @Modifying
+    @Query("""
+            UPDATE OutboxMessage o
+               SET o.attempts = 0, o.firstFailedAt = NULL, o.nextAttemptAt = NULL,
+                   o.parkedAt = NULL, o.deadLetterTopic = NULL
+             WHERE o.id = :id AND o.parkedAt IS NOT NULL""")
+    int unpark(@Param("id") long id);
+
+    /** Messages of the same topic and key queued behind {@code id} and not parked themselves (SPEC-0099). */
+    long countByTopicAndAggregateIdAndIdGreaterThanAndParkedAtIsNull(String topic, String aggregateId, Long id);
 
     /** Parked messages (dead-lettered, or refused by their dead-letter topic) that need operator attention. */
     long countByParkedAtIsNotNull();

@@ -4,6 +4,7 @@ import java.util.concurrent.CompletableFuture;
 
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.apache.kafka.clients.producer.RecordMetadata;
+import org.example.oms.kafka.CommandRedriveSender;
 import org.example.oms.kafka.errors.DeadLetterSender;
 import org.example.oms.mapper.AvroPayloadCodec;
 import org.example.oms.mapper.ExecutionMessageMapper;
@@ -30,7 +31,7 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Component
 @Slf4j
-public class MessagePublisher implements DeadLetterSender {
+public class MessagePublisher implements DeadLetterSender, CommandRedriveSender {
 
     private final KafkaTemplate<String, Object> kafkaTemplate;
     private final KafkaTemplate<String, byte[]> deadLetterTemplate;
@@ -156,5 +157,14 @@ public class MessagePublisher implements DeadLetterSender {
     @Override
     public CompletableFuture<?> sendBytes(ProducerRecord<String, byte[]> record) {
         return deadLetterTemplate.send(record);
+    }
+
+    /**
+     * A redriven command, sent with the dead-letter producer (String key, raw bytes) to its original
+     * topic (SPEC-0099, the approved P-06 exception); completes with where it was written.
+     */
+    @Override
+    public CompletableFuture<RecordMetadata> send(ProducerRecord<String, byte[]> record) {
+        return deadLetterTemplate.send(record).thenApply(SendResult::getRecordMetadata);
     }
 }

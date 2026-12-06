@@ -183,7 +183,9 @@ execution blotter reads it, so its filters apply (they were ignored before).
 
 Since query API 2.7.0 (SPEC-0075), tag `Admin`: generated `AdminApi`, implemented by
 `AdminController`. These are read-only operator views, behind oms-ui's Outbox and Dead letters tabs.
-Errors are Problem+JSON.
+Errors are Problem+JSON. Acting on what they show (redriving a stuck outbox message or a command
+dead letter, SPEC-0099) is in the command API:
+[Command API](command-api.md#redrive-operator-actions).
 
 **The outbox,** read by `OutboxInspector`:
 - `GET /api/query/admin/outbox/summary`: the messages waiting, counted by state, and

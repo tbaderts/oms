@@ -377,6 +377,15 @@ Error codes follow the pattern: `OMS-{CATEGORY}-{NUMBER}`
 | `urn:oms:error:unauthorized` | 401 | No bearer token, an invalid one (expired, wrong issuer or audience, bad signature, not a JWT), or signing keys that cannot be fetched (SPEC-0097) |
 | `urn:oms:error:forbidden` | 403 | The caller's roles do not allow the command type, the Admin operation or the actuator endpoint (SPEC-0098) |
 
+#### Operator Redrive Errors
+
+| Problem type | HTTP Status | Description |
+|------|-------------|-------------|
+| `urn:oms:error:not-parked` | 409 | Title `Not Parked`: an outbox message asked to be redriven is pending or held, not parked; nothing changed (SPEC-0099, `OutboxNotParkedException`) |
+| `urn:oms:error:not-redrivable` | 422 | Title `Not Redrivable`: a dead letter of a topic other than `commands.oms-core.DLT`, or without a `kafka_dlt-original-topic` header naming the command topic, or without a value; nothing written (SPEC-0099, `NotRedrivableException`) |
+| `urn:oms:error:not-found` | 404 | No such outbox message or dead-letter record (SPEC-0075, SPEC-0099) |
+| `urn:oms:error:kafka-unavailable` | 503 | Kafka disabled, unreachable or too slow; for a redrive also a write that could not be confirmed, which is safe to retry (SPEC-0075, SPEC-0099) |
+
 #### System Errors (OMS-SYS-xxx)
 
 | Code | HTTP Status | Description |

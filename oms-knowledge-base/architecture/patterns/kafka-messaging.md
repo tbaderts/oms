@@ -4,7 +4,7 @@ title: "Kafka Messaging"
 description: "How services consume and produce Kafka messages in the OMS: Avro records from oms-contracts, one error policy for every client (retry what may succeed for a configurable window, dead-letter what cannot), consumers that decode and dispatch in one transaction, and producers that only publish through the transactional outbox."
 tags: [pattern, kafka, avro, consumer, producer, outbox, dead-letter, retry]
 status: draft
-updated: "2026-12-05T09:00:00Z"
+updated: "2026-12-06T10:00:00Z"
 sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/config/CommandListener.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/config/KafkaConsumerConfig.java"
@@ -179,7 +179,9 @@ record was handled or dead-lettered.
     has passed since it first failed (`first_failed_at`).
   - Then, or at once for a failure that cannot succeed, the message is sent to
     `<topic>.oms-core.DLT` and parked (`parked_at`, `dead_letter_topic`). A parked message keeps
-    holding its aggregate's later messages until an operator deals with it.
+    holding its aggregate's later messages until an operator redrives it (SPEC-0099): its retry
+    state is reset and the relay, not the operator's request, publishes it
+    ([Event Publication](../../capabilities/event-publication.md)).
   - **An unreachable broker is not the message's fault.** While Kafka is down, rows are retried
     without counting against the window, and nothing is dead-lettered; a failure after the outage
     starts a fresh window.
@@ -192,6 +194,18 @@ record was handled or dead-lettered.
   - `outbox.max-attempts` (default 50) is only a backstop.
 - Services that are not the system of record (the exchange simulator) produce commands directly
   to `commands`; they own no state that the message must agree with.
+- **The one exception in oms-core: command redrive (SPEC-0099, an approved P-06 exception).**
+  `CommandRedriveService` writes a dead-lettered command from `commands.oms-core.DLT` back to
+  `commands` synchronously, through `CommandRedriveSender` (implemented by `MessagePublisher` with
+  the existing dead-letter producer). Why not the outbox: the operator's answer needs the partition
+  and offset written, and a Kafka outage must answer `503` with nothing written rather than queue the
+  redrive. P-06's risk does not arise: the redrive writes nothing to the database, and a duplicate
+  is refused by the command path's idempotency (FR-010). The record keeps its key, value and
+  non-DLT headers; the `kafka_dlt-*`, `dlt-source` and `dlt-service` headers are dropped and
+  `oms-redrive-of` = `<dlt topic>/<partition>/<offset>` is added. SPEC-0109's ArchUnit P-06 rule
+  lists `CommandRedriveService` as its one allowed class for this (the entry allows the class, not
+  only the sender), and refuses `CommandRedriveSender` in any other class. No other class may
+  publish this way.
 
 ## Testing
 

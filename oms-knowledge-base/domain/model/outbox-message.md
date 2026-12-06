@@ -5,7 +5,7 @@ title: "Outbox Message"
 description: "A message staged in the outbox table in the same transaction as a state change, later published to Kafka by the outbox relay."
 tags: [outbox, kafka, entity]
 status: draft
-updated: "2026-11-29T10:00:00Z"
+updated: "2026-12-06T10:00:00Z"
 entity: "OutboxMessage"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -15,6 +15,7 @@ sources:
   - resource: "repo:oms-core/src/main/resources/db/changelog/020-outbox-dead-letter.yaml"
   - resource: "repo:oms-core/src/main/resources/db/changelog/021-outbox-correlation-id.yaml"
   - resource: "repo:oms-core/src/test/java/org/example/oms/service/OutboxRelayTest.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/admin/OutboxRedriveService.java"
 ---
 # Outbox Message
 
@@ -57,10 +58,18 @@ A message waiting out its back-off is *pending*.
 It shows each one's attempts and `lastError`, and its payload or pointer target. The state is
 derived on every read with the relay's own predicates, never stored. It is served by
 `GET /api/query/admin/outbox/*` ([Query API](../interfaces/query-api.md#operations-outbox-and-dead-letters)).
-The view is read-only: replaying or removing a stuck message is still a manual step (a follow-up
-ticket). Its *pending* count excludes stuck and held messages. The `oms.outbox.pending` gauge counts
+Its *pending* count excludes stuck and held messages. The `oms.outbox.pending` gauge counts
 every row in the outbox, all three states, so Grafana and the tab differ whenever a message is
 stuck.
+
+**Redrive: stuck → pending (SPEC-0099).** An operator redrives a stuck message
+(`POST /api/command/admin/outbox/messages/{id}/redrive`, role `oms-ops`, or **Redrive** in its
+detail in the Outbox tab). One conditional update, only if the row is parked, sets `attempts` to 0
+and clears `parkedAt`, `firstFailedAt`, `nextAttemptAt` and `deadLetterTopic`; `lastError` is kept
+until the message is published. The row is then pending again, and the relay publishes it and the
+messages held behind it, or parks it again if the cause persists. The previous dead-letter topic and
+park time are kept only in the `[redrive]` audit log line. A message is never deleted by an
+operator action.
 
 ## Related
 

@@ -89,6 +89,15 @@ End of day and trading calendars (SPEC-0104):
 - `oms_trading_calendar_coverage_days{venue}`: days of holiday data left in a venue's calendar, for
   venues with `holidays-covered-until`; an alert (SPEC-0100) should fire well before it reaches 0.
 
+Operator redrives (SPEC-0099):
+- `oms_admin_redrive_total{kind, outcome}`: one per redrive call that reaches the service; `kind` is
+  `OUTBOX` or `COMMAND`, `outcome` one of `REDRIVEN`, `NOT_FOUND`, `NOT_PARKED`, `NOT_REDRIVABLE`,
+  `UNAVAILABLE`, `ERROR`;
+- each call also writes one `[redrive]` log line (INFO when redriven, WARN otherwise) with
+  `kind`, `target` (`outbox/<id>` or `<dlt topic>/<partition>/<offset>`), `outcome` and
+  `principal`, also as the attributes `redrive.kind`, `redrive.target`, `redrive.outcome` and
+  `principal`. Find who redrove what in Loki with `{service_name="oms-core"} |= "[redrive]"`.
+
 Timer values are in **milliseconds**, the OTLP registry's base unit, and so are their `le`
 bounds. No metric carries an order, correlation or other id as a label.
 

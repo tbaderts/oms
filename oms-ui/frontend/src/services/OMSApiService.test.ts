@@ -250,5 +250,28 @@ describe('OMSApiService', () => {
       expect(await apiService.getDeadLetterRecords('commands.DLT', 50)).toEqual([{ topic: 'commands.DLT', offset: 4 }]);
       expect(mockGet).toHaveBeenCalledWith('/api/query/admin/dead-letters/commands.DLT/records', { params: { limit: 50 } });
     });
+
+    it('posts the redrive endpoints', async () => {
+      mockPost.mockResolvedValueOnce({ outboxId: 7, topic: 'orders', key: 'O-1', aggregateVersion: 2, heldBehind: 1 });
+      expect(await apiService.redriveOutboxMessage(7)).toEqual(
+        { outboxId: 7, topic: 'orders', key: 'O-1', aggregateVersion: 2, heldBehind: 1 });
+      expect(mockPost).toHaveBeenCalledWith('/api/command/admin/outbox/messages/7/redrive');
+
+      const written = { deadLetterTopic: 'commands.oms-core.DLT', deadLetterPartition: 1, deadLetterOffset: 17,
+        topic: 'commands', partition: 3, offset: 99, key: 'O-1' };
+      mockPost.mockResolvedValueOnce(written);
+      expect(await apiService.redriveDeadLetter('commands.oms-core.DLT', 1, 17)).toEqual(written);
+      expect(mockPost).toHaveBeenLastCalledWith(
+        '/api/command/admin/dead-letters/commands.oms-core.DLT/records/1/17/redrive');
+
+      await apiService.redriveDeadLetter('a/b.DLT', 0, 0).catch(() => undefined);
+      expect(mockPost).toHaveBeenLastCalledWith('/api/command/admin/dead-letters/a%2Fb.DLT/records/0/0/redrive');
+    });
+
+    it('rejects a refused redrive with the error', async () => {
+      const refused = { response: { status: 409, data: { title: 'Not Parked' } } };
+      mockPost.mockRejectedValueOnce(refused);
+      await expect(apiService.redriveOutboxMessage(5)).rejects.toBe(refused);
+    });
   });
 });

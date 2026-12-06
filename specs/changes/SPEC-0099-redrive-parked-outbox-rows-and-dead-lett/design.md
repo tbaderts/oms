@@ -282,6 +282,10 @@ void record(Kind kind, String target, Outcome outcome, String principal, String 
   - the outcome comes from the exception that leaves the service (mapping above), or `REDRIVEN`;
   - any other `RuntimeException` → `ERROR`, and it is rethrown (500 by the default handler; never
     swallowed).
+  - Changed during implementation (review finding): a *successful* outbox redrive is audited after
+    its transaction completes (`TransactionSynchronization.afterCompletion`): `REDRIVEN` on commit,
+    `ERROR` ("not committed") on rollback, so the line never reports a reset that did not happen.
+    Refusals change nothing and are audited at once. Still exactly one line per call.
 - **Principal.** `RedriveController` gets it from `CurrentPrincipal` (A1) and passes it down. The
   services never read the security context, which keeps them unit-testable.
 - **Calls that never reach the controller are not audited here.** A call rejected by the security
@@ -581,7 +585,29 @@ request thread could overlap a drain.
 `window.confirm` or a modal library. That needs no new dependency and is easy to drive in
 component tests.
 
-**Dependencies and build:** no new library, no `build.gradle`, `settings.gradle` or `package.json`
+**Changed during implementation (T-2) — oms-core generates the command API by tag.** oms-core's
+generator config has no `useTags`, so the spring generator grouped operations by their first path
+segment: the two `/admin/...` operations generated an `AdminApi` that the query task then
+overwrote. The tag `Redrive` alone did not avoid it (the Risks row on name clashes). Fix:
+`openApiGenerateCmd` sets `useTags: "true"` (oms-core/build.gradle, the cmd task only), and
+`/execute` gets the tag `Execute` so its interface keeps the name `ExecuteApi`. Adding a tag is
+documentation-only and compatible (P-04); the query API generation is unchanged.
+
+**Changed during implementation (T-7) — `CommandRedriveResult.key` is not `nullable`.** With
+`nullable: true` the generator types the field `JsonNullable<String>`, which no other contract in the
+repo uses and which oms-core's Jackson 3 setup does not register. The field stays optional (not in
+`required`), so a key-less dead letter answers without `key`. Additive either way (P-04).
+
+**Changed during implementation (T-10) — the P-06 exception is enforced, not only listed.** As planned,
+`CommandRedriveService` is one `KAFKA_ALLOWED_CLASSES` entry with the reason. Because the service
+reaches Kafka only through `CommandRedriveSender`, the rule would have passed without it, and any
+other class could have used the port unnoticed. So the rule's target set also gains
+`CommandRedriveSender` (as 0109 did for `DeadLetterSender`), with a fixture test
+(`KafkaOutboxArchitectureTest#reportsCommandRedriveSenderOutsideAllowedSet`). This only narrows the
+rule: no pattern or other allowed entry changes. `RedriveApi` is added to the P-09 rule's
+`COMMAND_API_INTERFACES`, as that list's comment asks for a new command API interface.
+
+**Dependencies and build:** no new library, no `build.gradle` change other than the one above, `settings.gradle` or `package.json`
 change, and no `specs/config.json` change. The modules are already listed on the ticket.
 
 ## Risks & Mitigations

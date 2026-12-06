@@ -4,6 +4,7 @@ import { ConfigService } from './ConfigService';
 import {
   FilterCondition, PageResponse, Order, Execution, OrderEventEntry, CommandLogEntry,
   OutboxState, OutboxSummary, OutboxMessagePage, OutboxMessageDetail, DeadLetterTopic, DeadLetterRecord,
+  OutboxRedriveResult, CommandRedriveResult,
 } from '../types/types';
 
 /** What became of an order sent from order entry (SPEC-0072). */
@@ -117,7 +118,7 @@ export class OMSApiService {
     return Array.isArray(commands) ? commands : [];
   }
 
-  // --- Operations (SPEC-0075): the outbox and the dead-letter topics, read-only ---
+  // --- Operations (SPEC-0075): the outbox and the dead-letter topics; redrive (SPEC-0099) ---
 
   private client(): ApiClient {
     if (!this.apiClient) {
@@ -154,6 +155,23 @@ export class OMSApiService {
     const records = await this.client().get<DeadLetterRecord[] | null>(
       `/api/query/admin/dead-letters/${encodeURIComponent(topic)}/records`, { params: { limit } });
     return Array.isArray(records) ? records : [];
+  }
+
+  /**
+   * Redrives a parked (stuck) outbox message (SPEC-0099, role oms-ops): the relay publishes it, then
+   * the messages held behind it. Rejects with the axios error; its `response.data` is the problem detail.
+   */
+  public async redriveOutboxMessage(id: number): Promise<OutboxRedriveResult> {
+    return this.client().post<OutboxRedriveResult>(`/api/command/admin/outbox/messages/${id}/redrive`);
+  }
+
+  /**
+   * Writes a dead-lettered command back to the command topic (SPEC-0099, role oms-ops; only records of
+   * commands.oms-core.DLT). Rejects with the axios error; its `response.data` is the problem detail.
+   */
+  public async redriveDeadLetter(topic: string, partition: number, offset: number): Promise<CommandRedriveResult> {
+    return this.client().post<CommandRedriveResult>(
+      `/api/command/admin/dead-letters/${encodeURIComponent(topic)}/records/${partition}/${offset}/redrive`);
   }
 
   /**

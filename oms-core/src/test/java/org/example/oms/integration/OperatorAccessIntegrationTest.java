@@ -77,6 +77,19 @@ class OperatorAccessIntegrationTest extends AbstractKafkaPostgresIntegrationTest
         }
     }
 
+    /** SPEC-0099: the redrive operations of the command API are operator operations too. */
+    @Test
+    void redriveNeedsOpsRole() throws Exception {
+        for (String path : List.of("/api/command/admin/outbox/messages/999999999/redrive",
+                "/api/command/admin/dead-letters/commands.oms-core.DLT/records/0/999999999/redrive")) {
+            for (String bearer : List.of(CLIENT, VENUE)) {
+                forbidden(answer(secured, post(path), bearer), path);
+            }
+            int ops = answer(secured, post(path), OPS).getStatus();
+            assertTrue(ops != 401 && ops != 403, path + " reaches the controller for oms-ops, got " + ops);
+        }
+    }
+
     /** AC-5: one WARN line per refused request, with the principal, method, path and roles held. */
     @Test
     void refusedRequestWritesOneWarnLine() throws Exception {

@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Digital Assets OMS Command API
-  version: 3.9.0
+  version: 3.10.0
   description: Command API for submitting commands to oms
 
 paths:
@@ -9,6 +9,7 @@ paths:
     post:
       summary: Execute an oms command
       operationId: executeCommand
+      tags: [Execute]
       requestBody:
         required: true
         content:
@@ -78,10 +79,89 @@ paths:
               schema:
                 type: object
 
+  /admin/outbox/messages/{id}/redrive:
+    post:
+      summary: Redrive a parked (stuck) outbox message
+      description: >-
+        Resets a parked outbox message's retry state (attempts 0; parked_at, first_failed_at,
+        next_attempt_at and dead_letter_topic cleared) so the relay publishes it, then the messages
+        held behind it, in order, under the normal error policy (SPEC-0099). If the cause persists it
+        is dead-lettered and parked again. Requires role oms-ops (SPEC-0098). Not available on the
+        read-only query service.
+      operationId: redriveOutboxMessage
+      tags: [Redrive]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, format: int64, minimum: 1 }
+      responses:
+        '202':
+          description: Un-parked; the relay publishes it shortly.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OutboxRedriveResult' }
+        '400': { $ref: '#/components/responses/RedriveProblem' }
+        '401': { $ref: '#/components/responses/RedriveProblem' }
+        '403':
+          description: The caller lacks role oms-ops (SPEC-0098). urn:oms:error:forbidden
+          content: { application/problem+json: { schema: { type: object } } }
+        '404':
+          description: No outbox message with this id (it may have been published). urn:oms:error:not-found
+          content: { application/problem+json: { schema: { type: object } } }
+        '409':
+          description: The message is not parked (pending or held). urn:oms:error:not-parked
+          content: { application/problem+json: { schema: { type: object } } }
+
+  /admin/dead-letters/{topic}/records/{partition}/{offset}/redrive:
+    post:
+      summary: Redrive a dead-lettered command back to its original topic
+      description: >-
+        Reads one record of commands.oms-core.DLT and writes its original key, value and non-DLT
+        headers back to the topic named in its kafka_dlt-original-topic header (the command topic),
+        with header oms-redrive-of = <topic>/<partition>/<offset>. oms-core then consumes it like
+        any command; a repeated redrive is refused downstream as a duplicate (FR-010). The record
+        stays on the dead-letter topic. Requires role oms-ops (SPEC-0098). Not available on the
+        read-only query service.
+      operationId: redriveDeadLetterCommand
+      tags: [Redrive]
+      parameters:
+        - { name: topic, in: path, required: true, schema: { type: string, minLength: 1 } }
+        - { name: partition, in: path, required: true, schema: { type: integer, format: int32, minimum: 0 } }
+        - { name: offset, in: path, required: true, schema: { type: integer, format: int64, minimum: 0 } }
+      responses:
+        '200':
+          description: Written to the original topic.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CommandRedriveResult' }
+        '400': { $ref: '#/components/responses/RedriveProblem' }
+        '401': { $ref: '#/components/responses/RedriveProblem' }
+        '403':
+          description: The caller lacks role oms-ops (SPEC-0098). urn:oms:error:forbidden
+          content: { application/problem+json: { schema: { type: object } } }
+        '404':
+          description: No such topic, partition or offset. urn:oms:error:not-found
+          content: { application/problem+json: { schema: { type: object } } }
+        '422':
+          description: >-
+            Not redrivable: a topic other than commands.oms-core.DLT, or a record without a
+            kafka_dlt-original-topic header naming the command topic. urn:oms:error:not-redrivable
+          content: { application/problem+json: { schema: { type: object } } }
+        '503':
+          description: >-
+            Kafka is unreachable or disabled, or the write could not be confirmed (it may have
+            happened; a retry is safe). urn:oms:error:kafka-unavailable
+          content: { application/problem+json: { schema: { type: object } } }
+
 security:
   - bearerAuth: []
 
 components:
+  responses:
+    RedriveProblem:
+      description: Problem details (RFC 7807).
+      content: { application/problem+json: { schema: { type: object } } }
   securitySchemes:
     bearerAuth:
       type: http
@@ -93,6 +173,26 @@ components:
         RFC 7807 problem of type urn:oms:error:unauthorized; nothing is processed. The caller named
         by the token (preferred_username, else sub) is recorded as the command's principal.
   schemas:
+    OutboxRedriveResult:
+      type: object
+      required: [outboxId, topic, key, aggregateVersion, heldBehind]
+      properties:
+        outboxId: { type: integer, format: int64 }
+        topic: { type: string }
+        key: { type: string, description: The Kafka key (aggregate id) }
+        aggregateVersion: { type: integer, format: int64 }
+        heldBehind: { type: integer, format: int32, description: Messages of the same topic and key queued behind it }
+    CommandRedriveResult:
+      type: object
+      required: [deadLetterTopic, deadLetterPartition, deadLetterOffset, topic, partition, offset]
+      properties:
+        deadLetterTopic: { type: string }
+        deadLetterPartition: { type: integer, format: int32 }
+        deadLetterOffset: { type: integer, format: int64 }
+        topic: { type: string, description: Where it was written (the command topic) }
+        partition: { type: integer, format: int32 }
+        offset: { type: integer, format: int64 }
+        key: { type: string, description: The Kafka key of the command (absent if the dead letter had none) }
     Command:
       type: object
       discriminator:

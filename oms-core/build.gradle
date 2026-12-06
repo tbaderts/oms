@@ -146,7 +146,9 @@ task openApiGenerateCmd(type: org.openapitools.generator.gradle.plugin.tasks.Gen
     apiPackage = "org.example.common.api"
     modelPackage = "org.example.common.model.cmd"
     globalProperties = [apis: ""]
-    configOptions = apiGeneratorOptions
+    // SPEC-0099: group by tag (Execute, Redrive), not by first path segment; otherwise the command
+    // API's /admin/... operations would generate an AdminApi that overwrites the query API's.
+    configOptions = apiGeneratorOptions + [useTags: "true"]
 }
 
 task openApiGenerateQuery(type: org.openapitools.generator.gradle.plugin.tasks.GenerateTask) {
