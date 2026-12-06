@@ -204,6 +204,9 @@ def integrationTest = tasks.register('integrationTest', Test) {
 		includeTags 'integration'
 	}
 	shouldRunAfter tasks.named('test')
+	// The Grafana dashboard and alerting files are read by tests (SPEC-0038, SPEC-0100): an edit to
+	// them must re-run the suite, not leave it up to date.
+	inputs.dir('grafana').withPropertyName('grafanaProvisioning').withPathSensitivity(PathSensitivity.RELATIVE)
 	// The canary always fails; test-split-check.ps1 runs it to prove a failure fails check (AC-3).
 	if (!project.hasProperty('testSplitCanary')) {
 		exclude '**/TestSplitCanaryTest*'

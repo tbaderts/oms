@@ -12,16 +12,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
+import org.example.oms.testsupport.KnownMeters;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.yaml.snakeyaml.Yaml;
 
-import io.micrometer.core.instrument.Meter;
 import io.micrometer.core.instrument.MeterRegistry;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -73,10 +71,8 @@ class GrafanaDashboardsTest extends AbstractFillFlowIntegrationTest {
         // The relay's publish timer (SPEC-0082) is created by its first send, after the order commits.
         awaitUntil(() -> meterRegistry.find("oms.outbox.publish").timer() != null, "the outbox publish timer");
 
-        Set<String> meters = meterRegistry.getMeters().stream()
-                .map(Meter::getId)
-                .map(id -> id.getName().replace('.', '_').replace('-', '_'))
-                .collect(Collectors.toCollection(TreeSet::new));
+        // Also the meters only another profile or a first occurrence registers (SPEC-0100).
+        Set<String> meters = KnownMeters.of(meterRegistry);
         Pattern metric = Pattern.compile("\\b(oms_[a-z_]+)");
 
         for (String file : EXPECTED.keySet()) {

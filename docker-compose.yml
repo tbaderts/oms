@@ -364,14 +364,31 @@ services:
       - 3000:3000
     environment:
       - GF_SECURITY_ADMIN_PASSWORD=${GF_SECURITY_ADMIN_PASSWORD:-secret}
+      # Where the OMS alert contact point sends notifications (SPEC-0100). Default: the local
+      # alert-sink below; set it to a real webhook (chat, paging) to deliver alerts to people.
+      - OMS_ALERT_WEBHOOK_URL=${OMS_ALERT_WEBHOOK_URL:-http://alert-sink:8080/}
     networks:
       - app-net
     volumes:
       - grafana-storage:/var/lib/grafana
       # Provisioned datasources for the LGTM stack (SPEC-0031, SPEC-0032): mimir, loki, tempo;
-      # and the OMS dashboards (SPEC-0038), read from the repository
+      # the OMS dashboards (SPEC-0038); and the OMS alert rules, contact point and notification
+      # policy (SPEC-0100, provisioning/alerting), all read from the repository
       - ./oms-core/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./oms-core/grafana/dashboards:/etc/grafana/dashboards:ro
+
+  # Local target of the OMS alert webhook (SPEC-0100): answers 200 and logs every request with its
+  # JSON body to stdout (docker logs alert-sink). Exists so alerting works without configuration;
+  # no published port.
+  alert-sink:
+    image: mendhak/http-https-echo:43
+    container_name: alert-sink
+    environment:
+      - HTTP_PORT=8080
+      - HTTPS_PORT=8443
+    networks:
+      - app-net
+    restart: unless-stopped
 
   # Grafana MCP server (SPEC-0038): lets an AI assistant search and read dashboards, query
   # Mimir/Loki/Tempo through Grafana and draft dashboards. Registered in .mcp.json as

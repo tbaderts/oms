@@ -1,0 +1,323 @@
+# SPEC-0100 AC-5: promtool unit tests for the OMS alert rules. AlertRuleEvaluationTest converts
+# grafana/provisioning/alerting/oms-rules.yml into rules.yml (alert name = rule uid with - as _,
+# expr = (query A) <threshold of C>, same for and labels) and runs `promtool test rules` on this file.
+# Series are sampled every 15 s, like the OTLP push step; rules are evaluated every 30 s, like the
+# Grafana group. 'a x n' is n+1 samples of a, '_' a missing sample (the series is not reported).
+rule_files:
+  - rules.yml
+evaluation_interval: 30s
+
+tests:
+  # --- oms-outbox-stuck: max(oms_outbox_stuck) > 0 for 1m, critical -----------------------------
+  - name: outbox stuck stays quiet at 0
+    interval: 15s
+    input_series:
+      - series: 'oms_outbox_stuck{service_name="oms-core"}'
+        values: '0x20'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: oms_outbox_stuck
+        exp_alerts: []
+  - name: outbox stuck fires after a row is parked for 1 min
+    interval: 15s
+    input_series:
+      - series: 'oms_outbox_stuck{service_name="oms-core"}'
+        values: '0x3 1x16'
+    alert_rule_test:
+      - eval_time: 1m30s
+        alertname: oms_outbox_stuck
+        exp_alerts: [] # pending
+      - eval_time: 4m
+        alertname: oms_outbox_stuck
+        exp_alerts:
+          - exp_labels: { severity: critical }
+
+  # --- oms-outbox-backlog-age: max(oms_outbox_oldest_age) > 60 for 2m, critical -----------------
+  - name: backlog age of 30 s stays quiet
+    interval: 15s
+    input_series:
+      - series: 'oms_outbox_oldest_age{service_name="oms-core"}'
+        values: '30x20'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: oms_outbox_backlog_age
+        exp_alerts: []
+  - name: backlog age of 90 s for 3 min fires
+    interval: 15s
+    input_series:
+      - series: 'oms_outbox_oldest_age{service_name="oms-core"}'
+        values: '90x20'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: oms_outbox_backlog_age
+        exp_alerts:
+          - exp_labels: { severity: critical }
+
+  # --- oms-replication-lag: max(oms_query_replication_lag) / 1000 > 30 for 2m, warning ----------
+  - name: replication lag of 10 s stays quiet
+    interval: 15s
+    input_series:
+      - series: 'oms_query_replication_lag{service_name="oms-query"}'
+        values: '10000x20'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: oms_replication_lag
+        exp_alerts: []
+  - name: replication lag of 45 s for 3 min fires
+    interval: 15s
+    input_series:
+      - series: 'oms_query_replication_lag{service_name="oms-query"}'
+        values: '45000x20'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: oms_replication_lag
+        exp_alerts:
+          - exp_labels: { severity: warning }
+
+  # --- oms-leadership: holders per role != 1 for 1m, critical -----------------------------------
+  - name: one holder of two instances stays quiet
+    interval: 15s
+    input_series:
+      - series: 'oms_leadership_held{service_name="oms-core", role="OUTBOX_RELAY", instance="a"}'
+        values: '1x20'
+      - series: 'oms_leadership_held{service_name="oms-core", role="OUTBOX_RELAY", instance="b"}'
+        values: '0x20'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: oms_leadership
+        exp_alerts: []
+  - name: no holder fires
+    interval: 15s
+    input_series:
+      - series: 'oms_leadership_held{service_name="oms-core", role="OUTBOX_RELAY", instance="a"}'
+        values: '0x20'
+      - series: 'oms_leadership_held{service_name="oms-core", role="OUTBOX_RELAY", instance="b"}'
+        values: '0x20'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: oms_leadership
+        exp_alerts:
+          - exp_labels: { severity: critical, role: OUTBOX_RELAY }
+  - name: two holders fire
+    interval: 15s
+    input_series:
+      - series: 'oms_leadership_held{service_name="oms-core", role="OUTBOX_RELAY", instance="a"}'
+        values: '1x20'
+      - series: 'oms_leadership_held{service_name="oms-core", role="OUTBOX_RELAY", instance="b"}'
+        values: '1x20'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: oms_leadership
+        exp_alerts:
+          - exp_labels: { severity: critical, role: OUTBOX_RELAY }
+  - name: a failover (a stops, b takes over) stays quiet
+    interval: 15s
+    input_series:
+      - series: 'oms_leadership_held{service_name="oms-core", role="OUTBOX_RELAY", instance="a"}'
+        values: '1x8 _x12'
+      - series: 'oms_leadership_held{service_name="oms-core", role="OUTBOX_RELAY", instance="b"}'
+        values: '0x8 1x12'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: oms_leadership
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: oms_leadership
+        exp_alerts: []
+
+  # --- oms-core-metrics-absent: no oms_leadership_held from oms-core for 2m, critical -----------
+  - name: oms-core reporting stays quiet
+    interval: 15s
+    input_series:
+      - series: 'oms_leadership_held{service_name="oms-core", role="OUTBOX_RELAY"}'
+        values: '1x20'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: oms_core_metrics_absent
+        exp_alerts: []
+  - name: oms-core absent for 4 min fires
+    interval: 15s
+    input_series:
+      - series: 'oms_leadership_held{service_name="oms-core", role="OUTBOX_RELAY"}'
+        values: '1x4 _x20'
+      - series: 'oms_leadership_held{service_name="oms-query", role="OUTBOX_RELAY"}'
+        values: '0x24'
+    alert_rule_test:
+      - eval_time: 2m30s
+        alertname: oms_core_metrics_absent
+        exp_alerts: [] # pending
+      - eval_time: 5m
+        alertname: oms_core_metrics_absent
+        exp_alerts:
+          - exp_labels: { severity: critical }
+
+  # --- oms-sla-latency: p99 / provisional limit > 1 over 5m with an order, warning --------------
+  - name: p99 time_to_ack of about 2.5 s and processing time of about 500 ms fire
+    interval: 15s
+    input_series:
+      - series: 'oms_order_time_to_ack_bucket{service_name="oms-core", le="100"}'
+        values: '0x40'
+      - series: 'oms_order_time_to_ack_bucket{service_name="oms-core", le="1000"}'
+        values: '0x40'
+      - series: 'oms_order_time_to_ack_bucket{service_name="oms-core", le="2500"}'
+        values: '0+10x40'
+      - series: 'oms_order_time_to_ack_bucket{service_name="oms-core", le="+Inf"}'
+        values: '0+10x40'
+      - series: 'oms_order_time_to_ack_count{service_name="oms-core"}'
+        values: '0+10x40'
+      - series: 'oms_order_oms_processing_time_bucket{service_name="oms-core", le="100"}'
+        values: '0x40'
+      - series: 'oms_order_oms_processing_time_bucket{service_name="oms-core", le="500"}'
+        values: '0+10x40'
+      - series: 'oms_order_oms_processing_time_bucket{service_name="oms-core", le="+Inf"}'
+        values: '0+10x40'
+      - series: 'oms_order_oms_processing_time_count{service_name="oms-core"}'
+        values: '0+10x40'
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: oms_sla_latency
+        exp_alerts:
+          - exp_labels: { severity: warning, timer: time_to_ack }
+          - exp_labels: { severity: warning, timer: oms_processing_time }
+  - name: p99 of about 100 ms stays quiet
+    interval: 15s
+    input_series:
+      - series: 'oms_order_time_to_ack_bucket{service_name="oms-core", le="100"}'
+        values: '0+10x40'
+      - series: 'oms_order_time_to_ack_bucket{service_name="oms-core", le="+Inf"}'
+        values: '0+10x40'
+      - series: 'oms_order_time_to_ack_count{service_name="oms-core"}'
+        values: '0+10x40'
+      - series: 'oms_order_oms_processing_time_bucket{service_name="oms-core", le="100"}'
+        values: '0+10x40'
+      - series: 'oms_order_oms_processing_time_bucket{service_name="oms-core", le="+Inf"}'
+        values: '0+10x40'
+      - series: 'oms_order_oms_processing_time_count{service_name="oms-core"}'
+        values: '0+10x40'
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: oms_sla_latency
+        exp_alerts: []
+  - name: no orders in the window stays quiet, however slow the last ones were
+    interval: 15s
+    input_series:
+      - series: 'oms_order_time_to_ack_bucket{service_name="oms-core", le="1000"}'
+        values: '0x40'
+      - series: 'oms_order_time_to_ack_bucket{service_name="oms-core", le="+Inf"}'
+        values: '5x40'
+      - series: 'oms_order_time_to_ack_count{service_name="oms-core"}'
+        values: '5x40'
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: oms_sla_latency
+        exp_alerts: []
+
+  # --- oms-dead-letters / oms-dead-letter-failures: new dead letters in 5 min ------------------
+  - name: the first-ever dead letter of a service fires (counter registered at 1)
+    interval: 15s
+    input_series:
+      - series: 'kafka_dead_letters{service_name="oms-core", service="oms-core", topic="commands", side="consumer", exception="SerializationException"}'
+        values: '_x20 1x20'
+      - series: 'kafka_dead_letters_failed{service_name="oms-streaming-service", service="oms-streaming-service", topic="orders"}'
+        values: '_x20 1x20'
+    alert_rule_test:
+      - eval_time: 7m
+        alertname: oms_dead_letters
+        exp_alerts:
+          - exp_labels: { severity: warning, service_name: oms-core, topic: commands }
+      - eval_time: 7m
+        alertname: oms_dead_letter_failures
+        exp_alerts:
+          - exp_labels: { severity: critical, service_name: oms-streaming-service, topic: orders }
+  - name: a later dead letter fires, and resolves 5 min after the last one
+    interval: 15s
+    input_series:
+      - series: 'kafka_dead_letters{service_name="oms-exchange-simulator", service="oms-exchange-simulator", topic="orders", side="consumer", exception="X"}'
+        values: '2x40 3x40'
+    alert_rule_test:
+      - eval_time: 11m
+        alertname: oms_dead_letters
+        exp_alerts:
+          - exp_labels: { severity: warning, service_name: oms-exchange-simulator, topic: orders }
+      - eval_time: 20m
+        alertname: oms_dead_letters
+        exp_alerts: []
+  - name: a flat dead-letter counter stays quiet
+    interval: 15s
+    input_series:
+      - series: 'kafka_dead_letters{service_name="oms-core", service="oms-core", topic="commands", side="consumer", exception="X"}'
+        values: '3x40'
+      - series: 'kafka_dead_letters_failed{service_name="oms-core", service="oms-core", topic="commands"}'
+        values: '1x40'
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: oms_dead_letters
+        exp_alerts: []
+      - eval_time: 8m
+        alertname: oms_dead_letter_failures
+        exp_alerts: []
+
+  # --- oms-calendar-coverage: min coverage days < 30 for 5m, warning (SPEC-0104) ----------------
+  - name: 200 days of calendar left stays quiet
+    interval: 15s
+    input_series:
+      - series: 'oms_trading_calendar_coverage_days{service_name="oms-core", venue="XNAS"}'
+        values: '200x40'
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: oms_calendar_coverage
+        exp_alerts: []
+  - name: 20 days of calendar left fires
+    interval: 15s
+    input_series:
+      - series: 'oms_trading_calendar_coverage_days{service_name="oms-core", venue="XNAS"}'
+        values: '20x40'
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: oms_calendar_coverage
+        exp_alerts:
+          - exp_labels: { severity: warning, venue: XNAS }
+
+  # --- oms-unknown-venue: new unknown-venue orders in 15 min, warning (SPEC-0104) ---------------
+  - name: the first order on an unknown venue fires (counter registered at 1)
+    interval: 15s
+    input_series:
+      - series: 'oms_trading_calendar_unknown_venue{service_name="oms-core", venue="XNYS"}'
+        values: '_x80 1x40'
+    alert_rule_test:
+      - eval_time: 22m
+        alertname: oms_unknown_venue
+        exp_alerts:
+          - exp_labels: { severity: warning, venue: XNYS }
+  - name: a flat unknown-venue counter stays quiet
+    interval: 15s
+    input_series:
+      - series: 'oms_trading_calendar_unknown_venue{service_name="oms-core", venue="XNYS"}'
+        values: '2x120'
+    alert_rule_test:
+      - eval_time: 22m
+        alertname: oms_unknown_venue
+        exp_alerts: []
+
+  # --- oms-pretrade-config-refusals: no_limits / no_reference_price refusals in 15 min (SPEC-0103)
+  - name: a no_limits refusal fires
+    interval: 15s
+    input_series:
+      - series: 'oms_pretrade_limit_refusals{service_name="oms-core", limit="no_limits"}'
+        values: '0x20 1x40'
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: oms_pretrade_config_refusals
+        exp_alerts:
+          - exp_labels: { severity: warning, limit: no_limits }
+  - name: an order_qty refusal is the limit working and stays quiet
+    interval: 15s
+    input_series:
+      - series: 'oms_pretrade_limit_refusals{service_name="oms-core", limit="order_qty"}'
+        values: '0x20 1x40'
+      - series: 'oms_pretrade_limit_refusals{service_name="oms-core", limit="no_limits"}'
+        values: '0x60'
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: oms_pretrade_config_refusals
+        exp_alerts: []

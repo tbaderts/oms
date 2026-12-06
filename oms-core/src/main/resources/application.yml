@@ -230,6 +230,9 @@ management:
       "[service.name]": oms-core
       "[service.namespace]": oms
       "[deployment.environment]": ${DEPLOYMENT_ENVIRONMENT:local}
+      # One series per instance in Mimir (label instance): the leadership alert counts holders by it
+      # (SPEC-0100). The host name is the container id in compose; OMS_INSTANCE_ID overrides it.
+      "[service.instance.id]": ${OMS_INSTANCE_ID:${HOSTNAME:${COMPUTERNAME:oms-core}}}
     tracing:
       export:
         otlp:

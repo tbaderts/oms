@@ -34,6 +34,9 @@ class TelemetryConfigurationTest extends AbstractKafkaPostgresIntegrationTest {
         assertEquals("oms-core", resource.getAttribute(stringKey("service.name")));
         assertEquals("oms", resource.getAttribute(stringKey("service.namespace")));
         assertEquals("local", resource.getAttribute(stringKey("deployment.environment")));
+        // One series per instance in Mimir (label instance), so the SPEC-0100 leadership alert can count holders.
+        String instance = resource.getAttribute(stringKey("service.instance.id"));
+        assertFalse(instance == null || instance.isBlank(), "service.instance.id is set: " + instance);
 
         assertFalse(environment.containsProperty("tracing.enabled"), "tracing.enabled is gone");
         assertFalse(environment.containsProperty("tracing.url"), "tracing.url is gone");

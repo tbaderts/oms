@@ -22,6 +22,8 @@ $ErrorActionPreference = 'Stop'
 # Panels that are legitimately empty on a healthy stack with ordinary traffic.
 $MayBeEmpty = @(
     'Dead letters / s',
+    'Dead letters by service (5 min)',
+    'Unknown venues and pre-trade data refusals (15 min)',
     'Producer record errors / s',
     'Kafka producer record errors / s',
     'Task failures / s',

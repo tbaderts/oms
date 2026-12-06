@@ -2,7 +2,7 @@
 id: SPEC-0100
 title: Provision alert rules for the OMS
 type: feature
-status: implement
+status: done
 awaiting:
 autopilot: false
 modules: [oms-core, oms-knowledge-base]
@@ -33,3 +33,11 @@ Provision Grafana alert rules for stuck outbox rows, dead letters, replication l
 - 2026-12-05 06:23 — blocked: design ready for human review
 - 2026-12-05 06:28 — unblocked → plan
 - 2026-12-05 06:30 — plan → implement
+- 2026-12-06 12:24 — verify run: pass
+- 2026-12-06 12:52 — verify run: pass
+- 2026-12-06 18:10 — verify run: fail
+- 2026-12-06 18:24 — implement → verify
+- 2026-12-06 18:27 — verify run: fail
+- 2026-12-06 18:42 — verify run: fail
+- 2026-12-06 18:48 — verify run: pass
+- 2026-12-06 18:49 — verify → done

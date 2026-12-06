@@ -1,0 +1,16 @@
+# OMS alert contact point (SPEC-0100). One webhook receiver; its URL comes from the environment
+# variable OMS_ALERT_WEBHOOK_URL, which docker-compose.yml sets on the grafana service (default: the
+# local alert-sink container, which only logs what it receives). Plug in a real channel by setting
+# the variable; no file change needed. Read-only in the UI.
+apiVersion: 1
+
+contactPoints:
+  - orgId: 1
+    name: oms-webhook
+    receivers:
+      - uid: oms-webhook
+        type: webhook
+        disableResolveMessage: false
+        settings:
+          url: ${OMS_ALERT_WEBHOOK_URL}
+          httpMethod: POST

@@ -332,6 +332,47 @@ None — no order state, task pipeline, validation or API error changes. Alert s
   panel id (weaker than the proposal's "link to the dashboard panel").
 - **No change to `specs/config.json`, `settings.gradle`, root aggregate tasks or
   `.github/workflows/build.yml`.** The new tests run in oms-core's existing `integrationTest` task.
+- **Changed during implementation: three more rules, for the SPEC-0103 / SPEC-0104 metrics**, because
+  those tickets were implemented after this design was written and asked this ticket to alert on
+  their signals (SPEC-0104 verification Follow-ups; SPEC-0103 proposal "Alert rules on limit
+  refusals — SPEC-0100"). The eight rules of AC-1 are unchanged; the three are additive, built the
+  same way (value in `A`, threshold in `C`), and covered by the same parse, promtool and smoke tests:
+
+  | uid / title | Query `A` (instant) | `C` | for | noData | severity | panel |
+  |---|---|---|---|---|---|---|
+  | `oms-calendar-coverage` / OMS trading calendar running out | `min by (venue) (oms_trading_calendar_coverage_days{service_name="oms-core"})` | lt 30 | 5m | OK | warning | oms-overview 18 (new) |
+  | `oms-unknown-venue` / OMS orders on an unknown venue | `sum by (venue) (oms_trading_calendar_unknown_venue{service_name="oms-core"} - (… offset 15m or … * 0))` (lazy counter, as dead letters) | gt 0 | 0s | OK | warning | oms-overview 19 (new) |
+  | `oms-pretrade-config-refusals` / OMS orders refused for missing limit data | `sum by (limit) (increase(oms_pretrade_limit_refusals{service_name="oms-core", limit=~"no_limits\|no_reference_price"}[15m]))` | gt 0 | 0s | OK | warning | oms-overview 19 (new) |
+
+  Only the refusals that mean missing reference data (an account without a limits row, an
+  instrument without a reference price) alert; a quantity, notional, exposure or currency refusal is
+  the limit doing its job and stays a dashboard number. The counter is registered at zero for every
+  limit type, so `increase()` suffices. Mimir names: OTLP counters carry no `_total` suffix
+  (`oms_pretrade_limit_refusals`, as `kafka_dead_letters`). New panels 18 "Trading calendar coverage
+  (days)" and 19 "Unknown venues and pre-trade data refusals (15 min)" sit below 16/17 at `y: 54`;
+  19 joins `$MayBeEmpty` in `dashboard-panel-check.ps1` (the unknown-venue counter is lazy).
+  Rejected: alerting on every refusal type (noise from correct business refusals); leaving the
+  signals to a later ticket (both tickets named this one as the place).
+- **Changed during implementation: `oms-core/build.gradle` declares `inputs.dir('grafana')` on
+  `integrationTest`**, because the T-6 mutation check showed the task stayed UP-TO-DATE after a
+  rules-file edit (the files are read from the working directory, not the classpath), so `check`
+  could pass on stale results. One line; no dependency, task or source-set change (P-18 unaffected).
+  Also: the test-only helper `org.example.oms.service.calendar.TradingCalendarTestMeters` registers
+  the coverage gauge and unknown-venue counter for `KnownMeters`, whose registration methods are
+  package-private.
+- **Changed during verify (review finding 1): oms-core sets the OTLP resource attribute
+  `service.instance.id`** (`OMS_INSTANCE_ID`, else `HOSTNAME`, else `COMPUTERNAME`) in
+  `application.yml`, because without it every oms-core instance wrote the same Mimir series and the
+  leadership rule could not count two holders (nor, with several instances, reliably zero). Mimir
+  maps it to the label `instance`. Config only; `TelemetryConfigurationTest` asserts it. Per-instance
+  series made the dashboards' `sum` over database-wide gauges (`oms_orders_by_state`,
+  `oms_outbox_pending`, `oms_outbox_stuck`, `oms_retention_eligible`, which every instance reports
+  identically) count each instance, so those panels (oms-overview, oms-pipeline) now use `max`
+  (re-review finding 1). After a container is recreated its old series linger for Mimir's 5-min
+  lookback; `max` and the rules' `last_over_time(…[1m])` are not affected by that.
+  Also from the review: panels 17 and 19 count dead letters and unknown venues the way the rules do
+  (first occurrence included), the AC-2 metric extractor also finds bare selectors, and
+  `AlertRulesProvisioningTest` pins the uid list and requires retired uids under `deleteRules`.
 
 ## Risks & Mitigations
 

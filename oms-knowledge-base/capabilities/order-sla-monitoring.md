@@ -4,7 +4,7 @@ title: "Order SLA Monitoring"
 description: "Timestamping order checkpoints and exposing latency metrics for service-level monitoring."
 tags: [sla, latency, metrics]
 status: draft
-updated: "2026-12-05T15:00:00Z"
+updated: "2026-12-06T16:00:00Z"
 maturity: "implemented"
 commands: []
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-02T16:40:00Z" }
@@ -13,6 +13,7 @@ sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/metrics/OrderFlowMetrics.java"
   - resource: "repo:oms-core/grafana/dashboards/oms-overview.json"
   - resource: "repo:oms-core/grafana/dashboards/oms-services.json"
+  - resource: "repo:oms-core/grafana/provisioning/alerting/oms-rules.yml"
 ---
 # Order SLA Monitoring
 
@@ -43,7 +44,7 @@ milliseconds.
 | `oms.commands.consumed{type,outcome}` | `oms_commands_consumed` | Kafka commands applied, refused or failed |
 | `oms.outbox.pending`, `stuck`, `oldest.age` | `oms_outbox_*` | Outbox backlog |
 | `oms.end-of-day.orders{step,venue}`, `failures{step,venue}` | `oms_end_of_day_*` | End-of-day expiries and closes, per venue (SPEC-0104); present at 0 from startup for every configured venue |
-| `oms.trading-calendar.unknown-venue{venue}` | `oms_trading_calendar_unknown_venue_total` | Orders naming a venue without a trading calendar, which fell back to the default venue (SPEC-0104) |
+| `oms.trading-calendar.unknown-venue{venue}` | `oms_trading_calendar_unknown_venue` | Orders naming a venue without a trading calendar, which fell back to the default venue (SPEC-0104) |
 | `oms.trading-calendar.coverage.days{venue}` | `oms_trading_calendar_coverage_days` | Days of holiday data left in a venue's calendar (SPEC-0104) |
 
 Every series carries `service_name`. The order-flow series exist at 0 from startup.
@@ -54,6 +55,17 @@ Grafana provisions two dashboards from `oms-core/grafana/dashboards` into the **
   commands consumed, SLA p99, outbox, end of day, oms-core warnings and errors;
 - **OMS Services** (`oms-services`), per `service_name`: HTTP rate, errors and p95, JVM memory,
   CPU, threads, Kafka records and lag, warnings and errors, recent traces.
+
+## Alerts
+
+Grafana alerts on these signals through rules provisioned from
+`oms-core/grafana/provisioning/alerting/oms-rules.yml` (SPEC-0100; rule table and runbooks in
+[Observability](../infrastructure/observability.md#alerts)). The SLA rule `oms-sla-latency`
+(`warning`) fires when, over the last 5 minutes and with at least one order in that window, p99
+`oms_order_time_to_ack` is above **1 s** or p99 `oms_order_oms_processing_time` is above
+**250 ms**. These limits are **provisional** defaults until NFR-006 has agreed targets; change them
+in the rules file. The outbox signals alert too: `oms-outbox-stuck` (any parked row for 1 min) and
+`oms-outbox-backlog-age` (oldest pending row older than 60 s for 2 min), both `critical`.
 
 ## Use cases
 
@@ -70,11 +82,13 @@ Grafana provisions two dashboards from `oms-core/grafana/dashboards` into the **
 
 ## Known gaps
 
-- No latency targets or alerts are defined; dashboards exist, alert rules do not.
+- No agreed latency targets: the SLA alert's limits are provisional (see Alerts).
 - `leg` is not populated yet, so client and market orders are not separated in practice.
 
 ## Verification
 
 `OrderSlaRecorderTest`, `OrderLifecycleCommandProcessorTest` (accept cases), `OrderFlowMetricsTest`,
-`OrderFlowMetricsIntegrationTest`, `EndOfDayMetricsTest`, `GrafanaDashboardsTest`, and the
-S38 checks of `oms-core/scripts/lgtm-smoke-test.ps1` (every dashboard query returns data). Conventions: [Testing Patterns](../delivery/testing.md).
+`OrderFlowMetricsIntegrationTest`, `EndOfDayMetricsTest`, `GrafanaDashboardsTest`, the alert-rule
+tests `AlertRulesProvisioningTest` and `AlertRuleEvaluationTest` (SPEC-0100), and the S38 and S100
+checks of `oms-core/scripts/lgtm-smoke-test.ps1` (every dashboard query returns data; the alert
+rules are loaded and Normal). Conventions: [Testing Patterns](../delivery/testing.md).

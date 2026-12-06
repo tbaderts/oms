@@ -1,0 +1,15 @@
+# OMS notification policy (SPEC-0100). Provisioning replaces org 1's whole policy tree: every alert,
+# and explicitly every rule in the OMS folder, goes to the oms-webhook contact point.
+apiVersion: 1
+
+policies:
+  - orgId: 1
+    receiver: oms-webhook
+    group_by: [grafana_folder, alertname]
+    group_wait: 10s
+    group_interval: 1m
+    repeat_interval: 4h
+    routes:
+      - receiver: oms-webhook
+        object_matchers:
+          - [grafana_folder, "=", OMS]

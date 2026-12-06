@@ -1,0 +1,367 @@
+# OMS alert rules (SPEC-0100), provisioned read-only into the Grafana folder OMS. Every rule reads
+# Mimir (oms-mimir) in query A, which returns the measured value, and compares it in the threshold
+# expression C, the only place a threshold lives. Edit the thresholds here; Grafana picks the file up
+# when it restarts. A rule removed from `groups` must be listed under `deleteRules` by uid: Grafana
+# does not delete a provisioned rule that merely disappears from the file.
+# Runbooks: oms-knowledge-base/infrastructure/observability.md, one section per rule uid.
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: oms
+    folder: OMS
+    interval: 30s
+    rules:
+      - uid: oms-outbox-stuck
+        title: OMS outbox stuck
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 1200, to: 0 }
+            datasourceUid: oms-mimir
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: 'max(oms_outbox_stuck{service_name="oms-core"})'
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        for: 1m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $values.A }} outbox row(s) parked; later rows of their aggregates are held back"
+          description: "OutboxRelay parked a row it could not publish (oms_outbox_stuck > 0 for 1 min). Downstream consumers (streaming service, UI, venues) stop receiving that order's events until the row is redriven (SPEC-0099)."
+          runbook_url: https://github.com/tbaderts/oms/blob/main/oms-knowledge-base/infrastructure/observability.md#oms-outbox-stuck
+          __dashboardUid__: oms-overview
+          __panelId__: "8"
+      - uid: oms-outbox-backlog-age
+        title: OMS outbox backlog age
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 1200, to: 0 }
+            datasourceUid: oms-mimir
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: 'max(oms_outbox_oldest_age{service_name="oms-core"})'
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [60] }
+        for: 2m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: critical
+        annotations:
+          summary: "The oldest pending outbox row is {{ $values.A }} s old"
+          description: "The oldest pending outbox row has waited more than 60 s for 2 min (oms_outbox_oldest_age > 60): the relay is not publishing (no leader, Kafka unreachable or a parked row holding its aggregate back)."
+          runbook_url: https://github.com/tbaderts/oms/blob/main/oms-knowledge-base/infrastructure/observability.md#oms-outbox-backlog-age
+          __dashboardUid__: oms-overview
+          __panelId__: "9"
+      - uid: oms-dead-letters
+        title: OMS dead letters
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 1200, to: 0 }
+            datasourceUid: oms-mimir
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: 'sum by (service_name, topic) (kafka_dead_letters{service_name=~"oms-core|oms-streaming-service|oms-exchange-simulator"} - (kafka_dead_letters{service_name=~"oms-core|oms-streaming-service|oms-exchange-simulator"} offset 5m or kafka_dead_letters{service_name=~"oms-core|oms-streaming-service|oms-exchange-simulator"} * 0))'
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.service_name }} dead-lettered {{ $values.A }} record(s) from {{ $labels.topic }} in the last 5 min"
+          description: "A record was written to the dead-letter topic of {{ $labels.topic }} (kafka_dead_letters increased in 5 min, first-ever dead letter included). The OMS did not apply that command or event; inspect it and redrive it if it is valid (SPEC-0099). Resolves 5 min after the last dead letter."
+          runbook_url: https://github.com/tbaderts/oms/blob/main/oms-knowledge-base/infrastructure/observability.md#oms-dead-letters
+          __dashboardUid__: oms-overview
+          __panelId__: "17"
+      - uid: oms-dead-letter-failures
+        title: OMS dead-letter publish failures
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 1200, to: 0 }
+            datasourceUid: oms-mimir
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: 'sum by (service_name, topic) (kafka_dead_letters_failed{service_name=~"oms-core|oms-streaming-service|oms-exchange-simulator"} - (kafka_dead_letters_failed{service_name=~"oms-core|oms-streaming-service|oms-exchange-simulator"} offset 5m or kafka_dead_letters_failed{service_name=~"oms-core|oms-streaming-service|oms-exchange-simulator"} * 0))'
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.service_name }} could not dead-letter {{ $values.A }} record(s) from {{ $labels.topic }}"
+          description: "The dead-letter topic refused a record (kafka_dead_letters_failed increased in 5 min): the record is neither applied nor parked, and may be lost or retried forever. Check the broker and the DLT topic."
+          runbook_url: https://github.com/tbaderts/oms/blob/main/oms-knowledge-base/infrastructure/observability.md#oms-dead-letter-failures
+          __dashboardUid__: oms-overview
+          __panelId__: "17"
+      - uid: oms-replication-lag
+        title: OMS query replica lagging
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 1200, to: 0 }
+            datasourceUid: oms-mimir
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: 'max(oms_query_replication_lag{service_name="oms-query"}) / 1000'
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [30] }
+        for: 2m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+        annotations:
+          summary: "The query replica is {{ $values.A }} s behind the primary"
+          description: "The read-only query service reads a replica more than 30 s behind (oms.query.max-replication-lag) for 2 min; blotters and queries serve stale data and /actuator/health/replica is DOWN."
+          runbook_url: https://github.com/tbaderts/oms/blob/main/oms-knowledge-base/infrastructure/observability.md#oms-replication-lag
+          __dashboardUid__: oms-overview
+          __panelId__: "16"
+      - uid: oms-leadership
+        title: OMS leadership not held exactly once
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 1200, to: 0 }
+            datasourceUid: oms-mimir
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: 'abs(sum by (role) (last_over_time(oms_leadership_held{service_name="oms-core"}[1m])) - 1)'
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        for: 1m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: critical
+        annotations:
+          summary: "Role {{ $labels.role }} is not held by exactly one oms-core instance"
+          description: "For 1 min, the number of oms-core instances holding {{ $labels.role }} was not 1 (SPEC-0048). No OUTBOX_RELAY holder: nothing reaches Kafka. No SCHEDULER holder: end of day does not run. Two holders: duplicate publication or double end of day."
+          runbook_url: https://github.com/tbaderts/oms/blob/main/oms-knowledge-base/infrastructure/observability.md#oms-leadership
+          __dashboardUid__: oms-overview
+          __panelId__: "12"
+      - uid: oms-core-metrics-absent
+        title: OMS core metrics absent
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 1200, to: 0 }
+            datasourceUid: oms-mimir
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: 'count(last_over_time(oms_leadership_held{service_name="oms-core"}[1m])) or on() vector(0)'
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [1] }
+        for: 2m
+        noDataState: Alerting
+        execErrState: Error
+        labels:
+          severity: critical
+        annotations:
+          summary: "No oms-core instance has reported metrics for 2 min"
+          description: "Mimir has received no oms-core series (oms_leadership_held) for 2 min: oms-core is down, or its telemetry (OTLP to Alloy to Mimir) is broken. Every other oms-core rule is blind meanwhile."
+          runbook_url: https://github.com/tbaderts/oms/blob/main/oms-knowledge-base/infrastructure/observability.md#oms-core-metrics-absent
+          __dashboardUid__: oms-overview
+          __panelId__: "12"
+      - uid: oms-sla-latency
+        title: OMS SLA latency breach
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 1200, to: 0 }
+            datasourceUid: oms-mimir
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: |-
+                label_replace(
+                    histogram_quantile(0.99, sum by (le) (rate(oms_order_time_to_ack_bucket{service_name="oms-core"}[5m]))) / 1000
+                  and on() sum(increase(oms_order_time_to_ack_count{service_name="oms-core"}[5m])) > 0,
+                  "timer", "time_to_ack", "", "")
+                or
+                label_replace(
+                    histogram_quantile(0.99, sum by (le) (rate(oms_order_oms_processing_time_bucket{service_name="oms-core"}[5m]))) / 250
+                  and on() sum(increase(oms_order_oms_processing_time_count{service_name="oms-core"}[5m])) > 0,
+                  "timer", "oms_processing_time", "", "")
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [1] }
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+        annotations:
+          summary: "p99 {{ $labels.timer }} is {{ $values.A }} times its provisional limit (time_to_ack 1 s, oms_processing_time 250 ms, 5 min)"
+          description: "PROVISIONAL thresholds (NFR-006 has no agreed targets): p99 oms_order_time_to_ack above 1 s, or p99 oms_order_oms_processing_time above 250 ms, over 5 min with at least one order in the window. The value is p99 divided by its limit."
+          runbook_url: https://github.com/tbaderts/oms/blob/main/oms-knowledge-base/infrastructure/observability.md#oms-sla-latency
+          __dashboardUid__: oms-overview
+          __panelId__: "6"
+      - uid: oms-calendar-coverage
+        title: OMS trading calendar running out
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 1200, to: 0 }
+            datasourceUid: oms-mimir
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: 'min by (venue) (oms_trading_calendar_coverage_days{service_name="oms-core"})'
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [30] }
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+        annotations:
+          summary: "The trading calendar of {{ $labels.venue }} has holiday data for {{ $values.A }} more day(s)"
+          description: "A venue's holidays-covered-until is less than 30 days away (SPEC-0104). After it, expiry and end of day treat every weekday as a trading day. Add the next year's holidays to the venue's calendar."
+          runbook_url: https://github.com/tbaderts/oms/blob/main/oms-knowledge-base/infrastructure/observability.md#oms-calendar-coverage
+          __dashboardUid__: oms-overview
+          __panelId__: "18"
+      - uid: oms-unknown-venue
+        title: OMS orders on an unknown venue
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 1200, to: 0 }
+            datasourceUid: oms-mimir
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: 'sum by (venue) (oms_trading_calendar_unknown_venue{service_name="oms-core"} - (oms_trading_calendar_unknown_venue{service_name="oms-core"} offset 15m or oms_trading_calendar_unknown_venue{service_name="oms-core"} * 0))'
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $values.A }} order(s) named venue {{ $labels.venue }}, which has no trading calendar, in the last 15 min"
+          description: "Orders named a venue without a trading calendar and fell back to the default venue's calendar (SPEC-0104): their expiry and end-of-day close follow the wrong session. Configure the venue or correct the client."
+          runbook_url: https://github.com/tbaderts/oms/blob/main/oms-knowledge-base/infrastructure/observability.md#oms-unknown-venue
+          __dashboardUid__: oms-overview
+          __panelId__: "19"
+      - uid: oms-pretrade-config-refusals
+        title: OMS orders refused for missing limit data
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 1200, to: 0 }
+            datasourceUid: oms-mimir
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: 'sum by (limit) (increase(oms_pretrade_limit_refusals{service_name="oms-core", limit=~"no_limits|no_reference_price"}[15m]))'
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $values.A }} order(s) refused with {{ $labels.limit }} in the last 15 min"
+          description: "Pre-trade limits (SPEC-0103) refused orders because reference data is missing: no_limits = the account has no limits row, no_reference_price = the instrument has no reference price. Refusals by quantity, notional, exposure or currency are the limits working and do not alert."
+          runbook_url: https://github.com/tbaderts/oms/blob/main/oms-knowledge-base/infrastructure/observability.md#oms-pretrade-config-refusals
+          __dashboardUid__: oms-overview
+          __panelId__: "19"
+
+# Rules removed from the groups above, by uid, so Grafana deletes them (see the header).
+deleteRules: []

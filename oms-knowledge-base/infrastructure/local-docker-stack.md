@@ -4,7 +4,7 @@ title: "Local Docker Stack"
 description: "The root docker-compose.yml: every OMS module and the infrastructure it needs (PostgreSQL, Kafka with Schema Registry, the Grafana LGTM stack), with ports, how to start, rebuild and reset it, and its known oddities."
 tags: [infrastructure, docker, docker-compose, local-development]
 status: draft
-updated: "2026-12-06T15:00:00Z"
+updated: "2026-12-06T16:00:00Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
   - resource: "repo:docker-compose.yml"
@@ -47,6 +47,7 @@ docker compose up -d --remove-orphans         # after a service was removed (dro
 | | `grafana-mcp` | 8096 (localhost only) | Grafana MCP server, registered in `.mcp.json` as `grafana` |
 | | `alloy` | 4317 gRPC, 4318 HTTP, 12345 UI | The single telemetry agent |
 | | `loki`, `mimir`, `tempo` | 3100, 9009, 3200 | Logs, metrics, traces |
+| | `alert-sink` | none (in-network `alert-sink:8080`) | Default target of the OMS alert webhook (SPEC-0100): logs each notification, see `docker logs alert-sink`. Grafana's `OMS_ALERT_WEBHOOK_URL` (default `http://alert-sink:8080/`) points elsewhere to deliver alerts to a real channel |
 
 The [Knowledge Server](../tools/knowledge-server.md) (`kb-server` on 8091, `kb-explorer` on 8097)
 is not part of this stack. It has its own `docker-compose.yml` in the

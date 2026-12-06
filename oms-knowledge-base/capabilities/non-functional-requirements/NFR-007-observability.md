@@ -5,7 +5,7 @@ title: "Observable command processing"
 description: "Command processing exposes metrics and traces, and logs are structured."
 tags: [non-functional, observability]
 status: draft
-updated: "2026-11-29T10:00:00Z"
+updated: "2026-12-06T16:00:00Z"
 id: "NFR-007"
 priority: "should"
 implementation: "partial"
@@ -23,6 +23,7 @@ sources:
   - resource: "repo:oms-core/mimir-config.yml"
   - resource: "repo:oms-core/tempo-config.yml"
   - resource: "repo:oms-core/scripts/lgtm-smoke-test.ps1"
+  - resource: "repo:oms-core/grafana/provisioning/alerting/oms-rules.yml"
   - resource: "repo:oms-core/src/test/java/org/example/oms/service/sla/OrderSlaRecorderTest.java"
   - resource: "repo:oms-core/src/main/resources/application.yml"
   - resource: "repo:oms-core/src/main/resources/logback-spring.xml"
@@ -53,6 +54,8 @@ oms-core, oms-streaming-service and oms-exchange-simulator use Spring Boot's
   `DEPLOYMENT_ENVIRONMENT` (`local` by default, `compose` in docker-compose). Loki, Tempo and Mimir
   label everything with `service_name`. Mimir promotes the three attributes to labels and also sets
   `job="oms/<service>"`.
+  oms-core also sets `service.instance.id` (`OMS_INSTANCE_ID`, else the host name), which Mimir
+  turns into `instance`, so each instance has its own series (SPEC-0100, for the leadership alert).
 - **Traces.** Micrometer Observation, bridged to OpenTelemetry and exported over OTLP/HTTP.
   Sampling comes from `TRACING_SAMPLING_PROBABILITY`: 0.1 by default, 1.0 in dev and docker-compose.
 - **Metrics.** Micrometer's OTLP registry pushes every 15 s. oms-core and the simulator keep
@@ -124,6 +127,16 @@ store the trace context.
   local Grafana admin.
 - **Keeping a drafted dashboard.** A dashboard drafted through the MCP server or the UI lives only in
   Grafana's database. To keep it, export its JSON into `oms-core/grafana/dashboards`.
+
+## Alerting (SPEC-0100)
+
+Grafana alert rules, a webhook contact point and the notification policy are provisioned read-only
+from `oms-core/grafana/provisioning/alerting/`: stuck outbox, outbox backlog age, dead letters and
+dead-letter publish failures (all three Kafka services), replica lag, leadership, oms-core metrics
+absent, SLA latency (provisional limits), trading-calendar coverage, unknown venues and pre-trade
+refusals for missing reference data. Notifications go to `OMS_ALERT_WEBHOOK_URL` (compose default:
+the local `alert-sink`). Rules, thresholds and runbooks:
+[Observability](../../infrastructure/observability.md#alerts).
 
 ## Verification
 

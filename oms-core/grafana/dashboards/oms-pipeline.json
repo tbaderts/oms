@@ -873,7 +873,7 @@
             "type": "prometheus",
             "uid": "oms-mimir"
           },
-          "expr": "sum(oms_outbox_pending{service_name=\"oms-core\"})",
+          "expr": "max(oms_outbox_pending{service_name=\"oms-core\"})",
           "legendFormat": "pending",
           "range": true
         },
@@ -883,7 +883,7 @@
             "type": "prometheus",
             "uid": "oms-mimir"
           },
-          "expr": "sum(oms_outbox_stuck{service_name=\"oms-core\"})",
+          "expr": "max(oms_outbox_stuck{service_name=\"oms-core\"})",
           "legendFormat": "stuck",
           "range": true
         },

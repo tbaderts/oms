@@ -1,7 +1,8 @@
 ﻿# LGTM stack smoke test: SPEC-0032's AC-1..AC-3, AC-6 and AC-8 (the stack itself), and SPEC-0033's
 # AC-6 (the services report over OTLP), labelled S33-AC-6. SPEC-0033 replaced SPEC-0032's AC-4
 # (oms-core scrape), AC-5 (oms-core stdout in Loki) and AC-7 (TRACING_URL). SPEC-0038's AC-4..AC-6
-# (dashboards, their queries, the Grafana MCP server) are labelled S38-AC-n.
+# (dashboards, their queries, the Grafana MCP server) are labelled S38-AC-n. SPEC-0100's AC-1, AC-3
+# and AC-4 (alert rules loaded, Normal, a dead letter fires and reaches the alert-sink) are S100-AC-n.
 # Stack: Grafana, Loki, Tempo 3, Mimir and the Alloy telemetry agent.
 # Run from anywhere; it locates the repo root itself.
 #   powershell -File oms-core/scripts/lgtm-smoke-test.ps1 [-AdminPassword <GF_SECURITY_ADMIN_PASSWORD>]
@@ -20,7 +21,8 @@ Set-Location $RepoRoot
 # oms-core's API needs a bearer token (SPEC-0097): Get-OmsAuthHeader fetches one from keycloak.
 Import-Module "$PSScriptRoot\OmsAuth.psm1" -Force
 
-$LgtmServices = @('grafana', 'loki', 'tempo', 'mimir', 'alloy')
+# alert-sink: Grafana's default alert webhook target (SPEC-0100)
+$LgtmServices = @('grafana', 'loki', 'tempo', 'mimir', 'alloy', 'alert-sink')
 $ObsoleteServices = @('promtail', 'prometheus', 'jaeger')
 $AppServices = @('postgres', 'broker', 'schema-registry', 'alloy', 'keycloak', 'oms-core', 'exchange-simulator', 'streaming-service')
 # Minimum image versions (AC-1)
@@ -354,6 +356,10 @@ function Check-Dashboards {
         foreach ($panel in @($dashboard.panels)) {
             foreach ($target in @($panel.targets)) {
                 if ($target.datasource.uid -ne 'oms-mimir' -or -not $target.expr) { continue }
+                # Counters registered on their first occurrence (a dead letter, an order on an unknown
+                # venue) have no series on a healthy stack; their panels are on dashboard-panel-check.ps1's
+                # may-be-empty list, and the tests check the names exist (SPEC-0100).
+                if ($target.expr -match 'kafka_dead_letters|oms_trading_calendar_unknown_venue') { continue }
                 $expr = $target.expr.Replace('$__rate_interval', '1m').Replace('$service_name', 'oms-core')
                 # A fallback (" or on() vector(0)") always yields a series; for oms-core, which has
                 # HTTP and a Kafka consumer, the query must return data without it too.
@@ -537,11 +543,102 @@ function Check-PipelineTelemetry {
     Add-Result 'S82-AC-7' 'dashboard-panel-check.ps1 exits 0' ($code -eq 0) ("exit=$code " + (@($output) | Select-Object -Last 1))
 }
 
+# ---- SPEC-0100: OMS alert rules, contact point and notification ----
+function Check-Alerting {
+    Write-Host '  [S100] OMS alert rules'
+    & docker compose up -d alert-sink grafana *> $null
+    Add-Result 'S100-AC-1' 'docker compose up -d alert-sink grafana' ($LASTEXITCODE -eq 0) "exit=$LASTEXITCODE"
+    $encoded = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("admin:$AdminPassword"))
+    $headers = @{ Authorization = "Basic $encoded" }
+
+    # The rule uids of the provisioning file (the rules list ends where deleteRules starts)
+    $rulesFile = Get-Content -Raw -Path (Join-Path $RepoRoot 'oms-core\grafana\provisioning\alerting\oms-rules.yml')
+    $provisioned = ($rulesFile -split 'deleteRules:')[0]
+    $expectedUids = @([regex]::Matches($provisioned, '(?m)^\s{6}- uid: (\S+)') | ForEach-Object { $_.Groups[1].Value } | Sort-Object)
+
+    # AC-1: Grafana holds exactly the file's rules, read-only, in folder OMS, fully annotated
+    $script:rules = @()
+    $loaded = Wait-Until {
+        # PS 5.1 returns a JSON array as one object: the pipeline unrolls it
+        $resp = Invoke-RestMethod -Uri 'http://localhost:3000/api/v1/provisioning/alert-rules' -Headers $headers -TimeoutSec 10 -ErrorAction Stop
+        $script:rules = @($resp | ForEach-Object { $_ })
+        $script:rules.Count -eq $expectedUids.Count
+    } 60 "grafana lists $($expectedUids.Count) provisioned alert rules"
+    $uids = @($script:rules | ForEach-Object { $_.uid } | Sort-Object)
+    Add-Result 'S100-AC-1' 'provisioned alert rules are exactly the uids of oms-rules.yml' ($loaded -and (($uids -join ',') -eq ($expectedUids -join ','))) "uids=$($uids -join ',')"
+
+    $omsFolders = @(@(Invoke-RestMethod -Uri 'http://localhost:3000/api/folders' -Headers $headers -TimeoutSec 10) | Where-Object { $_.title -eq 'OMS' })
+    Add-Result 'S100-AC-1' 'exactly one folder titled OMS (dashboards and rules)' ($omsFolders.Count -eq 1) "folders=$($omsFolders.Count)"
+    $omsFolderUid = if ($omsFolders.Count -gt 0) { $omsFolders[0].uid } else { '' }
+    foreach ($rule in $script:rules) {
+        $problems = @()
+        if ($rule.folderUID -ne $omsFolderUid) { $problems += "folder=$($rule.folderUID)" }
+        if ($rule.provenance -ne 'file') { $problems += "provenance=$($rule.provenance)" }
+        if (@('critical', 'warning') -notcontains $rule.labels.severity) { $problems += "severity=$($rule.labels.severity)" }
+        foreach ($key in @('summary', 'description', 'runbook_url', '__dashboardUid__', '__panelId__')) {
+            if (-not $rule.annotations.$key) { $problems += "no $key" }
+        }
+        Add-Result 'S100-AC-1' "rule $($rule.uid): folder OMS, provenance file, severity and annotations" ($problems.Count -eq 0) ($problems -join ' ')
+    }
+
+    # AC-3: every rule's query runs on Mimir without error ...
+    foreach ($rule in $script:rules) {
+        $query = @($rule.data | Where-Object { $_.refId -eq 'A' })[0]
+        $error3 = ''
+        try {
+            $body = @{ from = 'now-10m'; to = 'now'; queries = @(@{ refId = 'A'; datasource = @{ type = 'prometheus'; uid = $query.datasourceUid }
+                        expr = $query.model.expr; instant = $true; range = $false }) } | ConvertTo-Json -Depth 6
+            $r = Invoke-RestMethod -Uri 'http://localhost:3000/api/ds/query' -Method Post -Headers $headers -ContentType 'application/json' -Body $body -TimeoutSec 30 -ErrorAction Stop
+            if ($r.results.A.error) { $error3 = $r.results.A.error }
+        } catch { $error3 = $_.Exception.Message }
+        Add-Result 'S100-AC-3' "rule $($rule.uid): query A runs on $($query.datasourceUid)" ($error3 -eq '') $error3
+    }
+
+    # ... and every rule is Normal: inactive and healthy, NoData only where the rule maps it to OK.
+    # Waits up to 6 min so that a cold stack's first slow orders roll out of the 5-min SLA window.
+    $noDataOk = @{}
+    foreach ($rule in $script:rules) { $noDataOk[$rule.title] = ($rule.noDataState -eq 'OK') }
+    $script:notNormal = @()
+    $normal = Wait-Until {
+        $r = Invoke-RestMethod -Uri 'http://localhost:3000/api/prometheus/grafana/api/v1/rules' -Headers $headers -TimeoutSec 15 -ErrorAction Stop
+        $omsRules = @($r.data.groups | Where-Object { $_.file -eq 'OMS' } | ForEach-Object { $_.rules })
+        $script:notNormal = @($omsRules | Where-Object {
+            -not (($_.state -eq 'inactive') -and (($_.health -eq 'ok') -or ($_.health -eq 'nodata' -and $noDataOk[$_.name])))
+        } | ForEach-Object { "$($_.name)=$($_.state)/$($_.health)" })
+        ($omsRules.Count -eq $script:rules.Count) -and ($script:notNormal.Count -eq 0)
+    } 360 'every OMS rule Normal (inactive, health ok or allowed nodata)'
+    Add-Result 'S100-AC-3' 'every OMS rule is Normal' $normal ($script:notNormal -join ' ')
+
+    # AC-4: an undecodable command is dead-lettered by oms-core; the rule fires and the sink is told
+    $since = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+    $poison = "spec0100-smoke-not-avro-$(New-HexId 12)"
+    $poison | & docker exec -i broker kafka-console-producer --bootstrap-server broker:29092 --topic commands *> $null
+    Add-Result 'S100-AC-4' 'one non-Avro record put on the commands topic' ($LASTEXITCODE -eq 0) "exit=$LASTEXITCODE"
+
+    $script:alerts = ''
+    $firing = Wait-Until {
+        $r = Invoke-RestMethod -Uri 'http://localhost:3000/api/prometheus/grafana/api/v1/rules' -Headers $headers -TimeoutSec 15 -ErrorAction Stop
+        $rule = @($r.data.groups | ForEach-Object { $_.rules } | Where-Object { $_.name -eq 'OMS dead letters' })[0]
+        $hits = @($rule.alerts | Where-Object { $_.state -match '^(?i)(alerting|firing)$' -and $_.labels.service_name -eq 'oms-core' -and $_.labels.severity -eq 'warning' })
+        $script:alerts = "state=$($rule.state) alerts=$(@($rule.alerts | ForEach-Object { "$($_.labels.service_name)/$($_.state)" }) -join ',')"
+        ($rule.state -eq 'firing') -and ($hits.Count -gt 0)
+    } 180 'rule OMS dead letters firing for service_name=oms-core, severity=warning'
+    Add-Result 'S100-AC-4' 'OMS dead letters is Firing with service_name=oms-core, severity=warning' $firing $script:alerts
+
+    $script:posts = 0
+    $notified = Wait-Until {
+        $logs = (& docker logs alert-sink --since $since 2>&1) -join "`n"
+        $script:posts = ([regex]::Matches($logs, '\[FIRING:\d+\] OMS dead letters')).Count
+        $script:posts -gt 0
+    } 120 'alert-sink received a FIRING notification naming OMS dead letters'
+    Add-Result 'S100-AC-4' 'alert-sink received a FIRING webhook POST naming OMS dead letters' $notified "mentions=$script:posts"
+}
+
 # ---- run all checks ----
 $script:Results = New-Object System.Collections.Generic.List[object]
 $script:ProjectName = $null
 
-Write-Host '== LGTM stack smoke test (SPEC-0032, SPEC-0033, SPEC-0038, SPEC-0082) =='
+Write-Host '== LGTM stack smoke test (SPEC-0032, SPEC-0033, SPEC-0038, SPEC-0082, SPEC-0100) =='
 Check-Config
 Remove-ObsoleteContainers
 Wait-StackHealthy
@@ -552,6 +649,7 @@ Check-GrafanaDatasources
 Check-ServiceTelemetry
 Check-Dashboards
 Check-PipelineTelemetry
+Check-Alerting
 
 Write-Host ''
 Write-Host '== summary =='

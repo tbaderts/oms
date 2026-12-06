@@ -1,0 +1,32 @@
+# SPEC-0100 AC-2: a rules file whose query names a metric no service registers.
+# AlertRulesProvisioningTest#anUnknownMetricFailsTheCheck expects the check to report both unknown
+# names: one with a label selector, one bare (no braces, followed by a keyword).
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: oms
+    folder: OMS
+    interval: 30s
+    rules:
+      - uid: oms-unknown-metric
+        title: OMS unknown metric
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: oms-mimir
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: max(oms_no_such_metric{service_name="oms-core"}) + sum by (le) (rate(oms_outbox_stuck[5m])) + on() oms_bare_unknown offset 5m
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        for: 1m
+deleteRules: []

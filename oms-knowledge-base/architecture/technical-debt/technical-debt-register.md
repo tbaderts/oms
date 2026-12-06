@@ -4,7 +4,7 @@ title: "Technical Debt Register"
 description: "Known shortcuts, gaps and open review findings of the OMS, each with its impact, where it is, and the planned fix or ticket; kept current by the tickets that add or remove debt."
 tags: [technical-debt, architecture, review, backlog]
 status: draft
-updated: "2026-12-06T15:00:00Z"
+updated: "2026-12-06T16:00:00Z"
 sources:
   - resource: "repo:docker-compose.yml"
   - resource: "repo:oms-core/src/main/java/org/example/oms/config/CommandListener.java"
@@ -27,7 +27,7 @@ Severity: **H** risks wrong behaviour or data, **M** costs effort or performance
 | TD-6 | M | The Order Lifecycle specification disagrees with the state machine (NEW → REJ, NEW → CXL, UNACK → FILLED) | [Order Lifecycle](../../domain/concepts/order-lifecycle.md), `OrderStateMachineConfig` | Readers and agents can build on transitions the code refuses | Decide which is right; rewrite the specification or change the machine |
 | TD-7 | M | `order_events`, `executions` and `outbox` grow without bound; `CLOSED` drives no archival | schema, `EndOfDayService` | Storage and query cost grow forever | SPEC-0052 (blocked) |
 | TD-8 | M | The RSocket routes of the streaming service are not tested over RSocket: `TradeBlotterExecutionStreamTest` calls the controller methods directly, so routing, payload encoding and the snapshot-then-stream merge over the wire are untested | `TradeBlotterController` | The blotter's live path can break unnoticed | Route tests with an RSocket requester |
-| TD-10 | L | SLA metrics have dashboards but no alert rules; `leg` is not populated, so client and market orders are not separated | [Order SLA Monitoring](../../capabilities/order-sla-monitoring.md) | Breaches are only seen by looking | Alert rules in Grafana; populate `leg` with order trees |
+| TD-10 | L | `leg` is not populated, so client and market orders are not separated in the SLA metrics. (The alerting half is done: SPEC-0100 provisions Grafana alert rules for SLA latency, outbox, dead letters, replica lag and leadership; the SLA limits stay provisional until NFR-006 has targets.) | [Order SLA Monitoring](../../capabilities/order-sla-monitoring.md) | Client and market latency cannot be told apart | Populate `leg` with order trees |
 | TD-11 | L | The knowledge index is built at startup only | `KnowledgeIndexService` | Knowledge base edits need a server restart | Watch the folder and re-index changed files |
 | TD-14 | M | The knowledge base checks (`okf-check`, its tests, `check-kb-refs`) are not in the `verify` list of `oms-knowledge-base` in `specs/config.json`, so `spec verify` does not run them | `specs/config.json` | A ticket can pass verify with a broken knowledge base | Add the three commands to the module's `verify` (a human change: gate config) |
 | TD-15 | H | The Kafka `commands` topic is unauthenticated and not role-checked: any producer that reaches the broker can send venue or operations commands (accept, fill, bust, close), and its `producer` header can be spoofed. REST commands are role-checked since SPEC-0098 | `CommandListener`, the broker's listeners in `docker-compose.yml` | Review finding S-3 stays open on the Kafka path: a client system with broker access could forge fills | Kafka authentication (SASL) and topic ACLs, then a role per producer; a ticket outside SPEC-0097..0111 |
@@ -45,6 +45,11 @@ From the [event sourcing and CQRS review](../assessments/event-sourcing-cqrs-rev
 - **F-19** (L) no aggregate-level test fixture.
 
 ## Resolved since the reviews
+
+Review finding O-1, operational conditions (stuck outbox, dead letters, replica lag, relay
+leadership, SLA breaches) seen only by looking at dashboards, was closed by SPEC-0100: Grafana alert
+rules provisioned from the repository notify the `oms-webhook` contact point; see
+[Observability](../../infrastructure/observability.md#alerts). The alerting half of TD-10 went with it.
 
 Review finding S-4, any authenticated reader could see every account's orders and fills, was closed
 by SPEC-0105: the query API and the streaming service return only the accounts in the token's
