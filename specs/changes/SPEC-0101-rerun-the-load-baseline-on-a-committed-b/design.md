@@ -179,8 +179,7 @@ Hence:
 > A hop's backlog is **significant** when its peak backlog ≥ max(10 messages, 5% of the messages
 > it processed in the run). The **limiting hop** is the most downstream hop with a significant
 > backlog: by construction, every hop after it has a peak backlog below the threshold, i.e. near
-> zero. Cross-check, reported but not decisive: the limiting hop's rate should be within 20% of
-> the end-to-end completion rate (orders FILLED / duration × messages per order at that hop).
+> zero. (A rate cross-check was dropped during implementation; see D7.)
 >
 > If no hop has a significant backlog, the verdict is "none: the asynchronous leg kept up and the
 > limit is the submitting client". The page then says so (see Risks).
@@ -320,6 +319,13 @@ limits) come from SPEC-0102/0103's rules unchanged. The suite now records them i
   warm-up and the three runs share the stack, as the proposal's "warm up, then three" requires.
   Rejected: a fresh stack per run. It makes every run a cold start, which is the noise the warm-up
   exists to remove.
+- **D7 — No rate cross-check on the limiting hop.** Changed during implementation: requester
+  decision 2026-12-08; it compared rates over the same window, so it could never fail. The rule
+  first compared the limiting hop's rate with the end-to-end completion rate (orders FILLED /
+  duration × messages per order at that hop), within 20%, as a reported, non-decisive check. Both
+  rates are a count over the same run duration, and in a valid run the hop's count equals FILLED ×
+  its messages per order, so the two were always about 0% apart. `LimitingHopRule.decide` now takes
+  only the hops, and the reports no longer print the check. The verdict itself is unchanged.
 - **Build changes:** none. No dependency, Gradle, compose or CI change. `specs/config.json` is
   unchanged, since the modules are already listed in the ticket.
 

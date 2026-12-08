@@ -47,6 +47,16 @@ import tools.jackson.databind.json.JsonMapper;
  * <p>It also reads PostgreSQL's WAL position before and after the run, through
  * {@code OMS_LOAD_DB_URL}, {@code OMS_LOAD_DB_USER} and {@code OMS_LOAD_DB_PASSWORD} (the compose
  * database by default), and reports the WAL bytes written as the run's write volume (SPEC-0047).
+ *
+ * <p>SPEC-0101: it records the run's provenance (commit, tree state, images), waits until the
+ * asynchronous leg is idle, samples each hop's backlog during the run (outbox pending rows, and the
+ * simulator's and oms-core's consumer lag through a read-only Kafka Admin client), reads each hop's
+ * processed count from oms-core's and the simulator's metrics, and states the run's limiting hop and
+ * whether it is a valid baseline run. A refused create is recorded with its reason, not thrown.
+ * Settings: {@code OMS_LOAD_RUN_LABEL}, {@code OMS_LOAD_SIMULATOR_URL}, {@code OMS_LOAD_SAMPLE_MS},
+ * {@code OMS_LOAD_RETENTION} ({@code false} skips the retention pass), {@code OMS_LOAD_KAFKA_BOOTSTRAP},
+ * {@code OMS_LOAD_SIM_GROUP}, {@code OMS_LOAD_ORDERS_TOPIC}, {@code OMS_LOAD_CORE_GROUP} and
+ * {@code OMS_LOAD_COMMANDS_TOPIC}, with the compose stack's values as defaults.
  */
 @EnabledIfEnvironmentVariable(named = "OMS_LOAD_SUITE", matches = "true")
 class LoadSuiteRunnerTest {
@@ -83,24 +93,82 @@ class LoadSuiteRunnerTest {
             env("OMS_LOAD_OPS_CLIENT_SECRET", "dev-ops-secret"),
             System.getenv("OMS_LOAD_OPS_TOKEN"));
 
+    // SPEC-0101: the run's label, the simulator's metrics, and the two consumer groups' lag.
+    private final String runLabel = System.getenv("OMS_LOAD_RUN_LABEL");
+    private final String simulatorUrl = env("OMS_LOAD_SIMULATOR_URL", "http://localhost:8094");
+    private final Duration sampleInterval = Duration.ofMillis(Long.parseLong(
+            env("OMS_LOAD_SAMPLE_MS", String.valueOf(HopSampler.DEFAULT_INTERVAL.toMillis()))));
+    private final boolean retention = !"false".equalsIgnoreCase(env("OMS_LOAD_RETENTION", "true"));
+    private final String kafkaBootstrap = env("OMS_LOAD_KAFKA_BOOTSTRAP", "localhost:9092");
+    private final String simulatorGroup = env("OMS_LOAD_SIM_GROUP", "exchange-simulator");
+    private final String ordersTopic = env("OMS_LOAD_ORDERS_TOPIC", "oms_orders");
+    private final String coreGroup = env("OMS_LOAD_CORE_GROUP", "orders-group");
+    private final String commandsTopic = env("OMS_LOAD_COMMANDS_TOPIC", "commands");
+
+    /** A create's outcome: the order id, or the reason it was refused. */
+    private record Created(String orderId, String refusal) {}
+
+    /** The orders' final outcomes: per state how many, and per {@code "<state>: <reason>"} how many. */
+    private record Outcomes(Map<String, Long> finalStates, Map<String, Long> notTerminalAndRefused,
+            Map<String, Long> reasons) {}
+
     @Test
     void runsScriptedFlowAndWritesReport() throws Exception {
         String run = UUID.randomUUID().toString().substring(0, 8);
+        Provenance provenance = Provenance.capture();
+        try (KafkaLag lag = KafkaLag.connect(kafkaBootstrap)) {
+            HopSampler sampler = new HopSampler(
+                    () -> Math.round(scrapeForSampler().sum("oms_outbox_pending", Map.of())),
+                    () -> lastSamplerScrape.sum("oms_outbox_oldest_age_seconds", Map.of()),
+                    () -> lag.lag(simulatorGroup, ordersTopic),
+                    () -> lag.lag(coreGroup, commandsTopic),
+                    sampleInterval);
+            boolean idleAtStart = sampler.awaitIdle(HopSampler.DEFAULT_IDLE_TIMEOUT);
+            if (!idleAtStart) {
+                System.out.println("The stack was not idle at the start: " + sampler.sample());
+            }
+            runMeasured(run, provenance, sampler, idleAtStart);
+        }
+    }
+
+    private void runMeasured(String run, Provenance provenance, HopSampler sampler, boolean idleAtStart) throws Exception {
         PrometheusSnapshot before = scrape();
+        PrometheusSnapshot simulatorBefore = scrapeSimulator();
         String walBefore = walPosition();
         Long historyBytesBefore = historyBytes();
 
         Instant startedAt = Instant.now();
         long start = System.nanoTime();
-        List<String> orderIds = submitOrders(run);
-        Map<String, Long> finalStates = awaitTerminal(orderIds);
+        sampler.start();
+        List<Created> created = submitOrders(run);
+        List<String> orderIds = created.stream().map(Created::orderId).filter(java.util.Objects::nonNull).toList();
+        Outcomes outcomes = awaitTerminal(orderIds);
         Duration duration = Duration.ofNanos(System.nanoTime() - start);
+        List<HopSampler.HopSample> samples = sampler.stop();
 
         PrometheusSnapshot after = scrape();
+        PrometheusSnapshot simulatorAfter = scrapeSimulator();
         Long walBytes = walBytesSince(walBefore);
         Map<String, String> applied = Map.of("outcome", "applied");
         long consumed = Math.round(after.sum("oms_commands_consumed_total", applied)
                 - before.sum("oms_commands_consumed_total", applied));
+        Map<String, Long> finalStates = outcomes.finalStates();
+
+        // Every outcome other than FILLED, refused creates included, with the reasons (AC-3).
+        Map<String, Long> nonFilled = new TreeMap<>(finalStates);
+        nonFilled.remove("FILLED");
+        nonFilled.putAll(outcomes.notTerminalAndRefused());
+        Map<String, Long> nonFilledReasons = new TreeMap<>(outcomes.reasons());
+        created.stream().filter(c -> c.refusal() != null).forEach(c -> {
+            nonFilled.merge(LoadReport.REFUSED, 1L, Long::sum);
+            nonFilledReasons.merge(LoadReport.REFUSED + ": " + c.refusal(), 1L, Long::sum);
+        });
+        Map<String, Long> allOutcomes = new TreeMap<>(nonFilled);
+        allOutcomes.put("FILLED", finalStates.getOrDefault("FILLED", 0L));
+
+        List<HopFigures> hops = hops(before, after, simulatorBefore, simulatorAfter, duration, samples);
+        LimitingHopRule.Verdict verdict = LimitingHopRule.decide(hops);
+        List<String> invalidReasons = LoadReport.invalidReasons(provenance, orders, allOutcomes, consumed, fillSlices, idleAtStart);
 
         Map<String, LoadReport.Percentiles> latencies = new LinkedHashMap<>();
         for (String timer : SLA_TIMERS) {
@@ -113,13 +181,17 @@ class LoadSuiteRunnerTest {
         }
 
         LoadReport report = new LoadReport(startedAt, baseUrl, orders, concurrency, fillSlices, duration,
-                orderIds.size() + consumed, walBytes, latencies, finalStates);
+                orderIds.size() + consumed, walBytes, latencies, finalStates,
+                runLabel, provenance, hops, verdict, nonFilled, nonFilledReasons, invalidReasons);
         Path file = LoadReportWriter.write(report, reportDir);
         System.out.println("Load report written to " + file.toAbsolutePath());
         System.out.println(LoadReportWriter.render(report));
-        measureRetention(orderIds, historyBytesBefore, walBefore);
+        if (retention) {
+            measureRetention(orderIds, historyBytesBefore, walBefore);
+        }
 
-        assertEquals(orders, orderIds.size(), "every create was applied");
+        assertEquals(orders, orderIds.size(), "every create was applied: " + nonFilledReasons);
+        assertTrue(outcomes.notTerminalAndRefused().isEmpty(), "every order terminal: " + outcomes.notTerminalAndRefused());
         assertTrue(Files.exists(file));
         // The report states fillSlices from OMS_LOAD_FILL_SLICES; the simulator's own setting decides
         // what happened. Each filled order costs one accept plus one command per slice from Kafka, so a
@@ -131,14 +203,60 @@ class LoadSuiteRunnerTest {
                         + " and run on an otherwise idle stack");
     }
 
-    private List<String> submitOrders(String run) throws Exception {
-        List<String> orderIds = Collections.synchronizedList(new ArrayList<>());
+    /** The three hops of the asynchronous leg over the run, upstream to downstream (SPEC-0101 AC-4). */
+    private List<HopFigures> hops(PrometheusSnapshot before, PrometheusSnapshot after, PrometheusSnapshot simulatorBefore,
+            PrometheusSnapshot simulatorAfter, Duration duration, List<HopSampler.HopSample> samples) {
+        String sampled = ", sampled every " + sampleInterval.toMillis() + " ms";
+        long published = delta(before, after, s -> s.sumByPrefix("oms_outbox_publish_", "_count", Map.of()));
+        long publishedOrders = delta(before, after, s -> s.sumByPrefix("oms_outbox_publish_", "_count", Map.of("topic", ordersTopic)));
+        Double oldestPeak = samples.stream().map(HopSampler.HopSample::outboxOldestAgeSeconds)
+                .filter(java.util.Objects::nonNull).max(Double::compare).orElse(null);
+        Double oldestEnd = samples.isEmpty() ? null : samples.getLast().outboxOldestAgeSeconds();
+        HopFigures relay = HopFigures.of(HopFigures.Hop.OUTBOX_RELAY, published, duration, samples,
+                HopSampler.HopSample::outboxPending,
+                "Δ oms_outbox_publish_*_count (oms-core /actuator/prometheus), all topics",
+                "gauge oms_outbox_pending (oms-core /actuator/prometheus)" + sampled,
+                String.format(java.util.Locale.ROOT, "%d to %s; oldest age peak %s s, end %s s", publishedOrders,
+                        ordersTopic, oldestPeak == null ? "n/a" : String.format(java.util.Locale.ROOT, "%.2f", oldestPeak),
+                        oldestEnd == null ? "n/a" : String.format(java.util.Locale.ROOT, "%.2f", oldestEnd)));
+        HopFigures simulator;
+        if (simulatorBefore == null || simulatorAfter == null) {
+            simulator = HopFigures.of(HopFigures.Hop.EXCHANGE_SIMULATOR, 0, duration, samples, HopSampler.HopSample::ordersLag,
+                    "n/a: " + simulatorUrl + "/actuator/prometheus unreadable",
+                    "lag of group " + simulatorGroup + " on " + ordersTopic + " (Kafka AdminClient, " + kafkaBootstrap + ")" + sampled,
+                    null);
+        } else {
+            long received = delta(simulatorBefore, simulatorAfter, s -> s.sum("simulator_orders_received_total", Map.of()));
+            long acks = delta(simulatorBefore, simulatorAfter, s -> s.sum("simulator_acks_total", Map.of()));
+            long fills = delta(simulatorBefore, simulatorAfter, s -> s.sum("simulator_executions_total", Map.of()));
+            simulator = HopFigures.of(HopFigures.Hop.EXCHANGE_SIMULATOR, received, duration, samples,
+                    HopSampler.HopSample::ordersLag,
+                    "Δ simulator_orders_received_total (simulator /actuator/prometheus)",
+                    "lag of group " + simulatorGroup + " on " + ordersTopic + " (Kafka AdminClient, " + kafkaBootstrap + ")" + sampled,
+                    "output: " + acks + " acks + " + fills + " fills (simulator_acks_total, simulator_executions_total)");
+        }
+        long consumedAll = delta(before, after, s -> s.sum("oms_commands_consumed_total", Map.of()));
+        HopFigures consumer = HopFigures.of(HopFigures.Hop.COMMAND_CONSUMER, consumedAll, duration, samples,
+                HopSampler.HopSample::commandsLag,
+                "Δ oms_commands_consumed_total, all outcomes (oms-core /actuator/prometheus)",
+                "lag of group " + coreGroup + " on " + commandsTopic + " (Kafka AdminClient, " + kafkaBootstrap + ")" + sampled,
+                null);
+        return List.of(relay, simulator, consumer);
+    }
+
+    private static long delta(PrometheusSnapshot before, PrometheusSnapshot after,
+            java.util.function.ToDoubleFunction<PrometheusSnapshot> metric) {
+        return Math.round(metric.applyAsDouble(after) - metric.applyAsDouble(before));
+    }
+
+    private List<Created> submitOrders(String run) throws Exception {
+        List<Created> created = Collections.synchronizedList(new ArrayList<>());
         try (ExecutorService pool = Executors.newFixedThreadPool(concurrency)) {
             List<Future<?>> submitted = new ArrayList<>();
             for (int i = 0; i < orders; i++) {
                 String clOrdId = "LOAD-" + run + "-" + i;
                 submitted.add(pool.submit(() -> {
-                    orderIds.add(create(clOrdId));
+                    created.add(create(clOrdId));
                     return null;
                 }));
             }
@@ -146,10 +264,11 @@ class LoadSuiteRunnerTest {
                 future.get();
             }
         }
-        return orderIds;
+        return created;
     }
 
-    private String create(String clOrdId) throws IOException, InterruptedException {
+    /** Submits one order; a refused create is recorded with its Problem detail, not thrown (SPEC-0101 AC-3). */
+    private Created create(String clOrdId) throws IOException, InterruptedException {
         String body = """
                 {"type":"OrderCreateCmd","version":"1.0.0","order":{
                   "sessionId":"load-suite","clOrdId":"%s","account":"load-account","handlInst":"AUTO",
@@ -164,25 +283,43 @@ class LoadSuiteRunnerTest {
                         .build(),
                 HttpResponse.BodyHandlers.ofString());
         if (response.statusCode() != 201) {
-            throw new IllegalStateException("Create " + clOrdId + " answered " + response.statusCode() + ": " + response.body());
+            return new Created(null, response.statusCode() + " " + problem(response.body()));
         }
-        return JSON.readTree(response.body()).get("id").asString();
+        return new Created(JSON.readTree(response.body()).get("id").asString(), null);
     }
 
-    /** Polls until every order is terminal; returns how many ended in each state. */
-    private Map<String, Long> awaitTerminal(List<String> orderIds) throws IOException, InterruptedException {
-        long deadline = System.nanoTime() + timeout.toNanos();
-        Map<String, String> states = new LinkedHashMap<>();
-        List<String> open = new ArrayList<>(orderIds);
-        while (!open.isEmpty()) {
-            if (System.nanoTime() > deadline) {
-                throw new AssertionError(open.size() + " order(s) not terminal after " + timeout + ", e.g. " + open.getFirst());
+    /** A Problem's detail, else its title, else the body itself (shortened). */
+    private static String problem(String body) {
+        try {
+            JsonNode problem = JSON.readTree(body);
+            for (String field : List.of("detail", "title")) {
+                JsonNode value = problem.get(field);
+                if (value != null && !value.isNull() && !value.asString().isBlank()) {
+                    return value.asString();
+                }
             }
+        } catch (RuntimeException e) {
+            // not JSON: fall through
+        }
+        String text = body == null ? "" : body.strip();
+        return text.length() > 200 ? text.substring(0, 200) : text;
+    }
+
+    /**
+     * Polls until every order is terminal or the timeout passes. Returns per terminal state how many,
+     * the orders still open as {@code NOT_TERMINAL}, and for every order not FILLED its reason.
+     */
+    private Outcomes awaitTerminal(List<String> orderIds) throws IOException, InterruptedException {
+        long deadline = System.nanoTime() + timeout.toNanos();
+        Map<String, JsonNode> terminal = new LinkedHashMap<>();
+        List<String> open = new ArrayList<>(orderIds);
+        while (!open.isEmpty() && System.nanoTime() <= deadline) {
             List<String> stillOpen = new ArrayList<>();
             for (String orderId : open) {
-                String state = stateOf(orderId);
+                JsonNode order = orderOf(orderId);
+                String state = stateOf(order);
                 if (state != null && TERMINAL.contains(state)) {
-                    states.put(orderId, state);
+                    terminal.put(orderId, order);
                 } else {
                     stillOpen.add(orderId);
                 }
@@ -193,20 +330,45 @@ class LoadSuiteRunnerTest {
             }
         }
         Map<String, Long> counts = new TreeMap<>();
-        states.values().forEach(state -> counts.merge(state, 1L, Long::sum));
-        return counts;
+        Map<String, Long> reasons = new TreeMap<>();
+        for (JsonNode order : terminal.values()) {
+            String state = stateOf(order);
+            counts.merge(state, 1L, Long::sum);
+            if (!"FILLED".equals(state)) {
+                reasons.merge(state + ": " + reasonOf(order), 1L, Long::sum);
+            }
+        }
+        Map<String, Long> notTerminal = new TreeMap<>();
+        if (!open.isEmpty()) {
+            System.out.println(open.size() + " order(s) not terminal after " + timeout + ", e.g. " + open.getFirst());
+            notTerminal.put(LoadReport.NOT_TERMINAL, (long) open.size());
+            reasons.put(LoadReport.NOT_TERMINAL + ": not terminal after " + timeout, (long) open.size());
+        }
+        return new Outcomes(counts, notTerminal, reasons);
     }
 
-    private String stateOf(String orderId) throws IOException, InterruptedException {
+    private JsonNode orderOf(String orderId) throws IOException, InterruptedException {
         HttpResponse<String> response = http.send(
                 HttpRequest.newBuilder(URI.create(baseUrl + "/api/query/orders/" + orderId))
                         .header("Authorization", tokens.authorization()).GET().build(),
                 HttpResponse.BodyHandlers.ofString());
-        if (response.statusCode() != 200) {
-            return null;
-        }
-        JsonNode state = JSON.readTree(response.body()).get("state");
+        return response.statusCode() == 200 ? JSON.readTree(response.body()) : null;
+    }
+
+    private static String stateOf(JsonNode order) {
+        JsonNode state = order == null ? null : order.get("state");
         return state == null || state.isNull() ? null : state.asString();
+    }
+
+    /** Why a terminal order is not FILLED: the venue's rejectReason, else the order's text. */
+    private static String reasonOf(JsonNode order) {
+        for (String field : List.of("rejectReason", "text")) {
+            JsonNode value = order.get(field);
+            if (value != null && !value.isNull() && !value.asString().isBlank()) {
+                return value.asString();
+            }
+        }
+        return "no reason given";
     }
 
     /**
@@ -442,6 +604,47 @@ class LoadSuiteRunnerTest {
             throw new IllegalStateException("/actuator/prometheus answered " + response.statusCode());
         }
         return PrometheusSnapshot.parse(response.body());
+    }
+
+    /** The sampler's last oms-core scrape: the outbox gauges of one sample come from one scrape. */
+    private volatile PrometheusSnapshot lastSamplerScrape;
+
+    /** Scrapes oms-core for the sampler; on failure the sample's outbox fields are null. */
+    private PrometheusSnapshot scrapeForSampler() {
+        lastSamplerScrape = null;
+        try {
+            PrometheusSnapshot snapshot = scrape();
+            if (!snapshot.has("oms_outbox_pending")) {
+                throw new IllegalStateException("no oms_outbox_pending in the scrape");
+            }
+            lastSamplerScrape = snapshot;
+            return snapshot;
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** The exchange simulator's metrics (its actuator is open); null when unreachable. */
+    private PrometheusSnapshot scrapeSimulator() {
+        try {
+            HttpResponse<String> response = http.send(
+                    HttpRequest.newBuilder(URI.create(simulatorUrl + "/actuator/prometheus")).GET().build(),
+                    HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() != 200) {
+                System.out.println("No simulator figures: " + simulatorUrl + "/actuator/prometheus answered " + response.statusCode());
+                return null;
+            }
+            return PrometheusSnapshot.parse(response.body());
+        } catch (IOException e) {
+            System.out.println("No simulator figures: " + e.getMessage());
+            return null;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return null;
+        }
     }
 
     private static Double millis(Double seconds) {

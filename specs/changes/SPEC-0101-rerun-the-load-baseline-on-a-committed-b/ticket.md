@@ -32,3 +32,5 @@ Rerun the load suite on a committed build, three runs each at 500 and 5000 order
 - 2026-12-05 06:22 — blocked: design ready for human review
 - 2026-12-05 06:28 — unblocked → plan
 - 2026-12-05 06:31 — plan → implement
+- 2026-12-08 11:50 — blocked: T-15: suite changes (T-2..T-14) ready for review; the requester must review, commit and push them to main before the measured runs (T-16+). Agents do not commit.
+- 2026-12-08 12:23 — unblocked → implement

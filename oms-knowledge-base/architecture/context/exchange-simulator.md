@@ -6,7 +6,7 @@ description: "FIX exchange simulator that acknowledges, fills, rejects and cance
 tags: [component, exchange-simulator, fix, kafka, testing]
 status: stable
 version: "1.0"
-updated: "2026-11-30T12:00:00Z"
+updated: "2026-12-08T12:00:00Z"
 component: "exchange-simulator"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-25T12:00:00Z" }
 sources:
@@ -257,6 +257,45 @@ For runs at a configurable rate, with live latency charts and AI investigation, 
   [Load Baseline (2026-11-08)](../assessments/load-baseline-2026-11-08.md): 79 commands/s, with OMS processing p99 about
   24 ms.
 
+**Baseline evidence (SPEC-0101).** Each run also records what a baseline needs to be reproducible
+and diagnosable:
+- **Provenance.** The suite runs `git` and `docker` and records the commit sha and time, whether the
+  tree was clean, whether `HEAD` is on `origin/main`, and the image id and creation time of the
+  running `oms-core` and `oms-exchange-simulator` containers, plus the host.
+- **Per-hop figures for the asynchronous leg.** Before the first submit the suite waits until every
+  hop's backlog is zero (up to 60 s). During the run it samples each hop's input backlog every
+  `OMS_LOAD_SAMPLE_MS`:
+  - the outbox relay: gauge `oms_outbox_pending` (and `oms_outbox_oldest_age_seconds` as supporting
+    evidence);
+  - the exchange simulator: the lag of group `exchange-simulator` on `oms_orders`;
+  - the oms-core command consumer: the lag of group `orders-group` on `commands`.
+
+  The two lags come from a read-only Kafka Admin client (`KafkaLag`), which never joins a group.
+  Each hop's processed count is a counter delta: `oms_outbox_publish_*_count` (all topics),
+  `simulator_orders_received_total` from the simulator's `/actuator/prometheus`, and
+  `oms_commands_consumed_total` (all outcomes). The report gives each hop's rate, peak and end
+  backlog, and names each figure's source.
+- **Limiting hop.** A hop's backlog is significant when its peak is at least max(10, 5% of the
+  messages it processed). The limiting hop is the most downstream hop with a significant backlog
+  (`LimitingHopRule`). If no hop has one, the verdict is "none": the leg kept up and the submitting
+  client is the limit.
+- **Validity.** A run is a valid baseline run only if the tree was clean and on `origin/main`, both
+  images were built after the commit, every order was FILLED, the Kafka commands applied match the
+  filled orders, and the stack was idle at the start. Otherwise the report lists why it is invalid.
+  A refused create no longer aborts the run: it is counted as `REFUSED` with the Problem `detail`.
+  A terminal order that is not FILLED is counted by state with its `rejectReason` or `text`. An order
+  still open at the timeout is counted as `NOT_TERMINAL`.
+- **JSON sidecar.** Beside each `load-baseline-<timestamp>.md` the suite writes
+  `load-baseline-<timestamp>.json` with the same figures.
+- **Summary.** `LoadBaselineSummaryRunnerTest`, gated by `OMS_LOAD_SUMMARY`, reads the `.json`
+  reports of three measured runs of one order count. It writes
+  `baseline-summary-<orders>-<timestamp>.md` and `.json` with:
+  - the medians and spreads of the figures;
+  - the median per-hop figures and the limiting hop on those medians, with each run's own verdict;
+  - the comparison with 2026-11-08.
+
+  It refuses an invalid run, a warm-up, or anything but exactly three runs (`BaselineSummary`).
+
 | Env var | Default | Meaning |
 |---|---|---|
 | `OMS_LOAD_SUITE` | (unset) | `true` runs the suite |
@@ -268,11 +307,40 @@ For runs at a configurable rate, with live latency charts and AI investigation, 
 | `OMS_LOAD_TIMEOUT_SECONDS` | 600 | how long to wait for every order to be terminal |
 | `OMS_LOAD_DB_URL` | `jdbc:postgresql://localhost:5432/postgres` | the database whose WAL position is read (the compose database) |
 | `OMS_LOAD_DB_USER` / `OMS_LOAD_DB_PASSWORD` | `postgres` / `changeme` | its credentials (the compose defaults) |
+| `OMS_LOAD_TOKEN_URI` | `http://localhost:8180/realms/oms/protocol/openid-connect/token` | the identity provider's token endpoint (SPEC-0097) |
+| `OMS_LOAD_CLIENT_ID` / `OMS_LOAD_CLIENT_SECRET` | `oms-dev-tools` / `dev-tools-secret` | client credentials of the `oms-client` token that creates and reads orders |
+| `OMS_LOAD_OPS_CLIENT_ID` / `OMS_LOAD_OPS_CLIENT_SECRET` | `oms-ops-dev` / `dev-ops-secret` | client credentials of the `oms-ops` token that closes orders and scrapes `/actuator/prometheus` (SPEC-0098) |
+| `OMS_LOAD_OPS_TOKEN` | (unset) | an `oms-ops` token obtained elsewhere, used instead of the ops client |
+| `OMS_LOAD_RUN_LABEL` | (unset) | the run's label in the report, e.g. `500-run1`; a label ending in `warmup` marks a discarded warm-up |
+| `OMS_LOAD_SIMULATOR_URL` | `http://localhost:8094` | the exchange simulator whose `/actuator/prometheus` is read |
+| `OMS_LOAD_SAMPLE_MS` | 500 | how often the hops' backlogs are sampled |
+| `OMS_LOAD_RETENTION` | `true` | `false` skips the retention pass that closes every order after the run |
+| `OMS_LOAD_KAFKA_BOOTSTRAP` | `localhost:9092` | the broker the lag is read from |
+| `OMS_LOAD_SIM_GROUP` / `OMS_LOAD_ORDERS_TOPIC` | `exchange-simulator` / `oms_orders` | the simulator's consumer group and input topic |
+| `OMS_LOAD_CORE_GROUP` / `OMS_LOAD_COMMANDS_TOPIC` | `orders-group` / `commands` | oms-core's command consumer group and input topic |
+| `OMS_LOAD_SUMMARY` | (unset) | comma-separated `.json` reports: runs `LoadBaselineSummaryRunnerTest` over them |
+
+Tokens are never written to a report.
 
 ```bash
 docker compose up -d --build oms-core exchange-simulator
 cd oms-core && OMS_LOAD_SUITE=true ./gradlew test --tests 'org.example.oms.load.LoadSuiteRunnerTest'
 ```
+
+**Taking a baseline (SPEC-0101).** Run it on a quiet machine, with no other session building or
+running containers, and for each order count:
+1. Commit and push the build to be measured. `git fetch`, then `git status` must show a clean
+   tree on `origin/main`.
+2. Start a fresh stack with images built after that commit:
+   `docker compose down -v && docker compose build --no-cache oms-core exchange-simulator && docker compose up -d`.
+   Wait until oms-core's and the simulator's `/actuator/health` are `UP`.
+3. Run the suite four times with `OMS_LOAD_SUITE=true OMS_LOAD_ORDERS=<n> OMS_LOAD_CONCURRENCY=8 OMS_LOAD_FILL_SLICES=1 OMS_LOAD_RETENTION=false`:
+   - first with `OMS_LOAD_RUN_LABEL=<n>-warmup` (discarded);
+   - then with `<n>-run1`, `<n>-run2` and `<n>-run3`.
+
+   A run the report marks invalid is relabelled `<n>-runN-invalid`, kept, and repeated.
+4. Summarise the three measured runs:
+   `OMS_LOAD_SUMMARY=<three .json paths> ./gradlew test --tests 'org.example.oms.load.LoadBaselineSummaryRunnerTest'`.
 
 **Comparing runs.** The numbers depend on the machine. Compare a run only with a baseline of the
 same shape (orders, concurrency, fill slices) taken on the same host, with the stack freshly

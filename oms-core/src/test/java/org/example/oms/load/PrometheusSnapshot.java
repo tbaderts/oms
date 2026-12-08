@@ -55,6 +55,24 @@ public final class PrometheusSnapshot {
                 .sum();
     }
 
+    /**
+     * The sum of every sample whose name starts with the prefix and ends with the suffix and whose
+     * labels include the given ones (SPEC-0101): a timer's {@code _count} without hard-coding the
+     * base unit the registry put into its name.
+     */
+    public double sumByPrefix(String namePrefix, String nameSuffix, Map<String, String> labels) {
+        return samples.stream()
+                .filter(s -> s.name().startsWith(namePrefix) && s.name().endsWith(nameSuffix)
+                        && s.labels().entrySet().containsAll(labels.entrySet()))
+                .mapToDouble(Sample::value)
+                .sum();
+    }
+
+    /** True when the scrape has a sample of this name. */
+    public boolean has(String name) {
+        return samples.stream().anyMatch(s -> s.name().equals(name));
+    }
+
     /** The histogram's cumulative bucket counts by upper bound, summed over all other labels. */
     public TreeMap<Double, Double> buckets(String histogram) {
         TreeMap<Double, Double> buckets = new TreeMap<>();

@@ -61,4 +61,22 @@ class PrometheusSnapshotTest {
         assertEquals(205.0, after.sum("oms_commands_consumed_total", Map.of("outcome", "applied")));
         assertEquals(208.0, after.sum("oms_commands_consumed_total", Map.of()));
     }
+
+    /** SPEC-0101 AC-4: the outbox publish timer's count, whatever base unit the registry names it with. */
+    @Test
+    void sumsByPrefixAndSuffix() {
+        PrometheusSnapshot snapshot = PrometheusSnapshot.parse("""
+                oms_outbox_publish_milliseconds_count{oms_aggregate_type="Order",topic="oms_orders"} 40.0
+                oms_outbox_publish_milliseconds_count{oms_aggregate_type="Execution",topic="oms_executions"} 25.0
+                oms_outbox_publish_milliseconds_sum{oms_aggregate_type="Order",topic="oms_orders"} 99.0
+                oms_outbox_publish_milliseconds_max{oms_aggregate_type="Order",topic="oms_orders"} 3.0
+                oms_outbox_publish_seconds_count{topic="oms_orders"} 2.0
+                oms_outbox_pending 7.0
+                """);
+
+        assertEquals(67.0, snapshot.sumByPrefix("oms_outbox_publish_", "_count", Map.of()));
+        assertEquals(42.0, snapshot.sumByPrefix("oms_outbox_publish_", "_count", Map.of("topic", "oms_orders")));
+        assertEquals(0.0, snapshot.sumByPrefix("oms_outbox_publish_", "_count", Map.of("topic", "none")));
+        assertEquals(7.0, snapshot.sum("oms_outbox_pending", Map.of()), "existing lookup unchanged");
+    }
 }
