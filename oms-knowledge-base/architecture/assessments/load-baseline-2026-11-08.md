@@ -5,7 +5,7 @@ title: "Load Baseline (2026-11-08)"
 description: "Measured throughput and latency of the order flow before the projection and order-tree rework, produced by LoadSuiteRunnerTest, and how to compare a new run against it."
 tags: [performance, load-test, baseline, latency]
 status: stable
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-08T14:00:00Z"
 point_in_time: true
 ---
 # Load Baseline — 2026-11-08
@@ -93,6 +93,10 @@ on that image.
 **Provenance.** The measured build was the working tree of that morning, not a commit. That tree
 included SPEC-0048's outbox nudge, which acts on the asynchronous leg that limits this baseline.
 Rerun the suite once that work is committed and record the commit sha here. Until then, a
-comparison should use a run of the same image.
+comparison should use a run of the same image. **Superseded:** that rerun was done on committed
+`main` (`40f1007`), with three measured runs per order count, as
+[Load Baseline (2026-12-08)](load-baseline-2026-12-08.md) (SPEC-0101).
 
-These are the numbers SPEC-0020 and SPEC-0022 are measured against.
+These are the numbers SPEC-0020 and SPEC-0022 were measured against. This page is superseded by
+[Load Baseline (2026-12-08)](load-baseline-2026-12-08.md), the current baseline; it stays as the
+historical reference.

@@ -326,6 +326,13 @@ limits) come from SPEC-0102/0103's rules unchanged. The suite now records them i
   rates are a count over the same run duration, and in a valid run the hop's count equals FILLED ×
   its messages per order, so the two were always about 0% apart. `LimitingHopRule.decide` now takes
   only the hops, and the reports no longer print the check. The verdict itself is unchanged.
+- **D8 — "No asynchronous hop" is an accepted AC-5 outcome.** Requester decision 2026-12-08: the
+  measured runs gave the verdict "none" at both order counts, with every hop's median peak backlog
+  below its threshold. AC-5's outcome is "no asynchronous hop is the limit; the synchronous create
+  path limits". The Risks row on this case asked the implementer to stop and report before verify;
+  that was done, and the requester accepted the outcome rather than amending the run shape. The
+  follow-up ticket SPEC-0116 ("Profile the order create path") was filed at the proposal stage at
+  the requester's request. That overrides the proposal's "no ticket" assumption for this case.
 - **Build changes:** none. No dependency, Gradle, compose or CI change. `specs/config.json` is
   unchanged, since the modules are already listed in the ticket.
 

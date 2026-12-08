@@ -2,7 +2,7 @@
 id: SPEC-0101
 title: Rerun the load baseline on a committed build
 type: spike
-status: implement
+status: done
 awaiting:
 autopilot: false
 modules: [oms-core, oms-exchange-simulator, oms-knowledge-base]
@@ -34,3 +34,7 @@ Rerun the load suite on a committed build, three runs each at 500 and 5000 order
 - 2026-12-05 06:31 — plan → implement
 - 2026-12-08 11:50 — blocked: T-15: suite changes (T-2..T-14) ready for review; the requester must review, commit and push them to main before the measured runs (T-16+). Agents do not commit.
 - 2026-12-08 12:23 — unblocked → implement
+- 2026-12-08 14:20 — verify run: pass
+- 2026-12-08 14:21 — implement → verify
+- 2026-12-08 14:26 — verify run: pass
+- 2026-12-08 14:27 — verify → done

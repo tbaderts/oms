@@ -1,0 +1,86 @@
+{
+  "startedAt" : "2026-12-08T13:19:53.610995200Z",
+  "baseUrl" : "http://localhost:8090",
+  "orderCount" : 5000,
+  "concurrency" : 8,
+  "fillSlices" : 1,
+  "duration" : "PT1M20.138247S",
+  "commandsApplied" : 15000,
+  "walBytes" : 105405056,
+  "latencies" : {
+    "oms_order_time_to_ack" : {
+      "count" : 5000,
+      "p50Millis" : 85.30482416912751,
+      "p95Millis" : 115.05958624257426,
+      "p99Millis" : 153.09209471875
+    },
+    "oms_order_oms_processing_time" : {
+      "count" : 5000,
+      "p50Millis" : 85.30482416912751,
+      "p95Millis" : 115.05958624257426,
+      "p99Millis" : 153.09209471875
+    },
+    "oms_order_market_round_trip" : {
+      "count" : 5000,
+      "p50Millis" : 49.907474087939704,
+      "p95Millis" : 87.26001019008264,
+      "p99Millis" : 114.47982611764706
+    },
+    "oms_order_time_to_market" : {
+      "count" : 5000,
+      "p50Millis" : 139.22130382922998,
+      "p95Millis" : 186.4531717819149,
+      "p99Millis" : 237.82439268421055
+    }
+  },
+  "finalStates" : {
+    "FILLED" : 5000
+  },
+  "label" : "5000-run2",
+  "provenance" : {
+    "gitSha" : "40f1007928f3fd2b02a6d81049f4b6afa505639a",
+    "commitTime" : "2026-12-08T12:23:46Z",
+    "treeClean" : true,
+    "onOriginMain" : true,
+    "omsCoreImage" : "sha256:2ba7ca9d6b787f1bcc6e29af7196a44f896eb3fa098ff869ac2353c641f8c891",
+    "omsCoreImageCreated" : "2026-12-08T13:14:10.174836927Z",
+    "simulatorImage" : "sha256:27f4406d7a845cea287bff08a8e77b58e06408b8c7e669e06d227c176dc5732d",
+    "simulatorImageCreated" : "2026-12-08T13:14:01.290652277Z",
+    "host" : "Windows 11 10.0, 16 processors, docker 29.9.3"
+  },
+  "hops" : [ {
+    "hop" : "OUTBOX_RELAY",
+    "processed" : 25000,
+    "ratePerSecond" : 311.9609042608581,
+    "peakBacklog" : 28,
+    "endBacklog" : 0,
+    "rateSource" : "Δ oms_outbox_publish_*_count (oms-core /actuator/prometheus), all topics",
+    "backlogSource" : "gauge oms_outbox_pending (oms-core /actuator/prometheus), sampled every 500 ms",
+    "note" : "15000 to oms_orders; oldest age peak 0.17 s, end 0.00 s"
+  }, {
+    "hop" : "EXCHANGE_SIMULATOR",
+    "processed" : 5000,
+    "ratePerSecond" : 62.39218085217162,
+    "peakBacklog" : 0,
+    "endBacklog" : 0,
+    "rateSource" : "Δ simulator_orders_received_total (simulator /actuator/prometheus)",
+    "backlogSource" : "lag of group exchange-simulator on oms_orders (Kafka AdminClient, localhost:9092), sampled every 500 ms",
+    "note" : "output: 5000 acks + 5000 fills (simulator_acks_total, simulator_executions_total)"
+  }, {
+    "hop" : "COMMAND_CONSUMER",
+    "processed" : 10000,
+    "ratePerSecond" : 124.78436170434324,
+    "peakBacklog" : 16,
+    "endBacklog" : 0,
+    "rateSource" : "Δ oms_commands_consumed_total, all outcomes (oms-core /actuator/prometheus)",
+    "backlogSource" : "lag of group orders-group on commands (Kafka AdminClient, localhost:9092), sampled every 500 ms",
+    "note" : null
+  } ],
+  "limitingHop" : {
+    "hop" : null,
+    "reasoning" : "none: the asynchronous leg kept up and the limit is the submitting client. Rule: a hop's backlog is significant when its peak >= max(10, 5% of the messages it processed); the limiting hop is the most downstream hop with a significant backlog, so every hop after it stays below its threshold. outbox relay: peak 28 < 1250 (not significant); exchange simulator: peak 0 < 250 (not significant); oms-core command consumer: peak 16 < 500 (not significant)."
+  },
+  "nonFilled" : { },
+  "nonFilledReasons" : { },
+  "invalidReasons" : [ ]
+}

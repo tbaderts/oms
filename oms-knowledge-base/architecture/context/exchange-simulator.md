@@ -253,9 +253,16 @@ For runs at a configurable rate, with live latency charts and AI investigation, 
   and the end of the run (`pg_current_wal_lsn()` read through `OMS_LOAD_DB_URL`), in total and
   per order (SPEC-0047). It says `n/a` when the database cannot be reached. The figure covers
   everything the database wrote meanwhile, so run on an otherwise idle stack.
-- The baseline committed before SPEC-0020 and SPEC-0022 is
-  [Load Baseline (2026-11-08)](../assessments/load-baseline-2026-11-08.md): 79 commands/s, with OMS processing p99 about
-  24 ms.
+- The **current baseline** is [Load Baseline (2026-12-08)](../assessments/load-baseline-2026-12-08.md)
+  (SPEC-0101), measured on commit `40f1007`. Its medians of three runs are:
+  - 500 orders: 138.67 commands/s, OMS processing p99 198 ms;
+  - 5000 orders: 187.18 commands/s, OMS processing p99 153 ms.
+
+  No hop of the asynchronous leg limits it; the limit is upstream of the leg, the client's 8
+  creates in flight times the synchronous create latency (see SPEC-0116).
+- The baseline taken before SPEC-0020 and SPEC-0022,
+  [Load Baseline (2026-11-08)](../assessments/load-baseline-2026-11-08.md), stays as the historical
+  reference: 79 commands/s, with OMS processing p99 about 24 ms, on an uncommitted build.
 
 **Baseline evidence (SPEC-0101).** Each run also records what a baseline needs to be reproducible
 and diagnosable:
@@ -277,8 +284,8 @@ and diagnosable:
   backlog, and names each figure's source.
 - **Limiting hop.** A hop's backlog is significant when its peak is at least max(10, 5% of the
   messages it processed). The limiting hop is the most downstream hop with a significant backlog
-  (`LimitingHopRule`). If no hop has one, the verdict is "none": the leg kept up and the submitting
-  client is the limit.
+  (`LimitingHopRule`). If no hop has one, the verdict is "none": the leg kept up, and the limit is
+  upstream of it, the client's creates in flight times the synchronous create latency.
 - **Validity.** A run is a valid baseline run only if the tree was clean and on `origin/main`, both
   images were built after the commit, every order was FILLED, the Kafka commands applied match the
   filled orders, and the stack was idle at the start. Otherwise the report lists why it is invalid.

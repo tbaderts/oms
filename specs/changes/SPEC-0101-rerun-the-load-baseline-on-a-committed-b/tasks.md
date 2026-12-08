@@ -67,25 +67,25 @@
 - [x] **T-14** Document the suite changes in `architecture/context/exchange-simulator.md` §8: per-hop sampling, provenance, validity verdict, JSON sidecar, the summary runner, the new env vars (`OMS_LOAD_RUN_LABEL`, `OMS_LOAD_SIMULATOR_URL`, `OMS_LOAD_SAMPLE_MS`, `OMS_LOAD_RETENTION`, `OMS_LOAD_KAFKA_BOOTSTRAP`, `OMS_LOAD_SIM_GROUP`, `OMS_LOAD_ORDERS_TOPIC`, `OMS_LOAD_CORE_GROUP`, `OMS_LOAD_COMMANDS_TOPIC`, `OMS_LOAD_SUMMARY`, and the token variables) and the baseline procedure; the current-baseline link follows in T-20 (AC-7)
   - files: oms-knowledge-base/architecture/context/exchange-simulator.md
   - verify: `node tools/okf-check/okf-check.mjs oms-knowledge-base` exits 0
-- [ ] **T-15** STOP and ask the requester to review, commit and push the suite changes (T-2..T-14) to `main`. Agents do not commit (CLAUDE.md): block the ticket through `node specs/tools/spec.mjs` and wait for the requester. Never start the measured runs on an uncommitted tree (AC-1)
+- [x] **T-15** STOP and ask the requester to review, commit and push the suite changes (T-2..T-14) to `main`. Agents do not commit (CLAUDE.md): block the ticket through `node specs/tools/spec.mjs` and wait for the requester. Never start the measured runs on an uncommitted tree (AC-1)
   - files: none
   - verify: after the requester confirms, `git fetch` then `git status --porcelain` is empty and `git merge-base --is-ancestor HEAD origin/main` exits 0
-- [ ] **T-16** Measured runs at 500 orders on a quiet machine: `docker compose down -v`, `docker compose build --no-cache oms-core exchange-simulator`, `docker compose up -d`, wait until oms-core and simulator `/actuator/health` are `UP`; then with `OMS_LOAD_SUITE=true OMS_LOAD_ORDERS=500 OMS_LOAD_CONCURRENCY=8 OMS_LOAD_FILL_SLICES=1 OMS_LOAD_RETENTION=false` and the tokens, run labels `500-warmup`, `500-run1`, `500-run2`, `500-run3` (account `load-account`, venue `XSIM`). Relabel any invalid run `500-runN-invalid`, keep it, and repeat it (AC-1, AC-2, AC-3, AC-4)
+- [x] **T-16** Measured runs at 500 orders on a quiet machine: `docker compose down -v`, `docker compose build --no-cache oms-core exchange-simulator`, `docker compose up -d`, wait until oms-core and simulator `/actuator/health` are `UP`; then with `OMS_LOAD_SUITE=true OMS_LOAD_ORDERS=500 OMS_LOAD_CONCURRENCY=8 OMS_LOAD_FILL_SLICES=1 OMS_LOAD_RETENTION=false` and the tokens, run labels `500-warmup`, `500-run1`, `500-run2`, `500-run3` (account `load-account`, venue `XSIM`). Relabel any invalid run `500-runN-invalid`, keep it, and repeat it (AC-1, AC-2, AC-3, AC-4)
   - files: none (oms-core/build/load-reports/)
   - verify: four reports exist; the three measured `.json` reports are valid (100% FILLED, clean tree, on origin/main, images created after the commit); `OMS_LOAD_SUMMARY=<3 json paths> ./gradlew test --tests 'org.example.oms.load.LoadBaselineSummaryRunnerTest'` writes `baseline-summary-500-<ts>.md` without refusing
-- [ ] **T-17** Measured runs at 5000 orders: the T-16 procedure on a fresh stack (`down -v`), labels `5000-warmup`, `5000-run1..3`; raise `OMS_LOAD_TIMEOUT_SECONDS` if 600 s is not enough and record the value (AC-1, AC-2, AC-3, AC-4)
+- [x] **T-17** Measured runs at 5000 orders: the T-16 procedure on a fresh stack (`down -v`), labels `5000-warmup`, `5000-run1..3`; raise `OMS_LOAD_TIMEOUT_SECONDS` if 600 s is not enough and record the value (AC-1, AC-2, AC-3, AC-4)
   - files: none (oms-core/build/load-reports/)
   - verify: as T-16 for 5000 orders; `baseline-summary-5000-<ts>.md` is written without refusing
-- [ ] **T-18** Record the run settings for the page: `load-account`'s limit row from the 0103 limits table (`psql`), the `XSIM` 24h session configuration from `docker-compose.yml` (0104), the token roles used (never the tokens), and the host CPU model and RAM (AC-1, AC-3)
+- [x] **T-18** Record the run settings for the page: `load-account`'s limit row from the 0103 limits table (`psql`), the `XSIM` 24h session configuration from `docker-compose.yml` (0104), the token roles used (never the tokens), and the host CPU model and RAM (AC-1, AC-3)
   - files: none (notes for T-19)
   - verify: limit values, session setting, roles and host are captured verbatim for the page
-- [ ] **T-19** Write `oms-knowledge-base/architecture/assessments/load-baseline-<run date>.md` (`type: Assessment`, `point_in_time: true`, `status: stable`): run configuration and provenance, results per count (warm-up discarded, three runs, medians, spreads, replaced runs struck through with reason), final states, per-hop figures with sources, the finding with the quoted rule and median numbers, the comparison with 2026-11-08 (labelled "different host, indicative only" if the host differs), the recommendation (no ticket created) and how it was measured. Copy every run's `.json` and both summaries into `load-baseline-<run date>-reports/`, link them, and name each original `build/load-reports/` path in a code span (AC-1, AC-2, AC-3, AC-4, AC-5, AC-6)
+- [x] **T-19** Write `oms-knowledge-base/architecture/assessments/load-baseline-<run date>.md` (`type: Assessment`, `point_in_time: true`, `status: stable`): run configuration and provenance, results per count (warm-up discarded, three runs, medians, spreads, replaced runs struck through with reason), final states, per-hop figures with sources, the finding with the quoted rule and median numbers, the comparison with 2026-11-08 (labelled "different host, indicative only" if the host differs), the recommendation (no ticket created) and how it was measured. Copy every run's `.json` and both summaries into `load-baseline-<run date>-reports/`, link them, and name each original `build/load-reports/` path in a code span (AC-1, AC-2, AC-3, AC-4, AC-5, AC-6)
   - files: oms-knowledge-base/architecture/assessments/load-baseline-<run date>.md, oms-knowledge-base/architecture/assessments/load-baseline-<run date>-reports/
   - verify: `node tools/okf-check/okf-check.mjs oms-knowledge-base` exits 0; every page figure matches the committed JSON and summaries; `git merge-base --is-ancestor <sha> origin/main` exits 0 for the page's sha
-- [ ] **T-20** Point the knowledge base at the new baseline: list it in `architecture/assessments/index.md`, name it the current baseline in `exchange-simulator.md` §8, and add the superseded note linking the new page to the Provenance paragraph and closing line of `load-baseline-2026-11-08.md` (status `deprecated` only if okf conventions require it) (AC-7)
+- [x] **T-20** Point the knowledge base at the new baseline: list it in `architecture/assessments/index.md`, name it the current baseline in `exchange-simulator.md` §8, and add the superseded note linking the new page to the Provenance paragraph and closing line of `load-baseline-2026-11-08.md` (status `deprecated` only if okf conventions require it) (AC-7)
   - files: oms-knowledge-base/architecture/assessments/index.md, oms-knowledge-base/architecture/context/exchange-simulator.md, oms-knowledge-base/architecture/assessments/load-baseline-2026-11-08.md
   - verify: `node tools/okf-check/okf-check.mjs oms-knowledge-base` exits 0, and a grep for the new page's file name finds it in all three files
-- [ ] **T-21** Run spec verify
+- [x] **T-21** Run spec verify
   - verify: `node specs/tools/spec.mjs verify SPEC-0101` exits 0
 
 ## Notes
@@ -122,3 +122,35 @@
 - Rate cross-check dropped (2026-12-08, requester decision, design D7): `LimitingHopRule.decide`
   takes only the hops; `LimitingHopRuleTest#reasoningStatesRuleAndThresholdsWithoutRateCrossCheck`
   asserts the reasoning no longer mentions it. T-6 stays ticked: its tests were re-run green.
+- T-15 (2026-12-08): the requester committed and pushed the suite changes as `40f1007`
+  ("test(oms-core): per-hop load evidence and provenance for the baseline rerun (SPEC-0101)").
+  After `git fetch`, `git status --porcelain` was empty and HEAD was an ancestor of origin/main. T-15
+  to T-18 were ticked only after the measured runs, because any change to the tree, even an
+  untracked file, would have made the runs invalid.
+- T-16 (500 orders, fresh stack, images created 13:09:58Z and 13:10:05Z): `500-warmup` `load-baseline-20261208-131144`,
+  `500-run1` `-131220`, `500-run2` `-131244`, `500-run3` `-131307`, all valid. Summary
+  `baseline-summary-500-20261208-131339`. No run was replaced.
+- T-17 (5000 orders, fresh stack, images created 13:14Z): `5000-warmup` `-131549`, `5000-run1`
+  `-131818`, `5000-run2` `-131953`, `5000-run3` `-132124`, all valid. Summary
+  `baseline-summary-5000-20261208-132313`. `OMS_LOAD_TIMEOUT_SECONDS=900` was set as a ceiling in
+  advance; no run came near it (the longest measured run took 83.84 s, the warm-up 136.43 s).
+- T-18: `load-account` limits row: max_order_qty 10,000,000, max_order_notional 1,000,000,000, and
+  max_open_exposure 10,000,000,000,000 USD. XSIM is configured by `SPRING_APPLICATION_JSON` in
+  docker-compose.yml: zone America/New_York, end of day 17:00, no non-trading days. The simulator ran
+  with `SIMULATOR_FILL_SLICES=1` and `SIMULATOR_FILL_DELAY=0ms`. Tokens: client `oms-dev-tools`
+  (role oms-client) for creates and queries, and client `oms-ops-dev` (role oms-ops) for the
+  prometheus scrape. Host: AMD Ryzen 7 6800H with Radeon Graphics, 31.2 GB RAM, Windows 11 Home,
+  and Docker Desktop with 16 CPUs and 15.2 GiB. That is the same host class as 2026-11-08.
+- Both order counts' verdict is "none": no hop's peak backlog reached its threshold. Design Risks
+  say the implementer reports this to the requester before verify. The page states it with the
+  numbers (T-19).
+- T-19/T-20 (2026-12-08): the page is `load-baseline-2026-12-08.md`, and the reports folder holds the
+  8 run JSONs and the 2 summary JSONs (52 KB). The summaries' `.md` files are not copied, because
+  okf-check would parse them as bundle pages. Every median, spread and comparison figure was read
+  from the summary JSON and Markdown. okf-check exits 0, and the page's sha is on origin/main.
+- T-21 is held: both verdicts are "none", and AC-5 asks for exactly one named hop, or a statement
+  that the hop differs between the two counts. Design Risks say to stop and report to the requester
+  before verify. The requester decides whether "none" settles AC-5 or the proposal is amended.
+- T-21 hold resolved (requester decision 2026-12-08, design D8): AC-5's outcome is "no asynchronous
+  hop is the limit; the synchronous create path limits". The follow-up SPEC-0116 ("Profile the order
+  create path") is filed at the proposal stage. The requester's session runs `spec verify` itself.

@@ -128,6 +128,10 @@ behaviour.
   or states that the limiting hop differs between the two counts. It also states the decision rule
   used, for example "the most upstream hop whose input backlog grows while every hop after it has a
   near-zero backlog". The page quotes the median per-hop numbers that satisfy that rule.
+  - **Outcome accepted (requester decision 2026-12-08).** The rule named no hop at either count. The
+    accepted AC-5 outcome is "no asynchronous hop is the limit; the synchronous create path limits".
+    This satisfies AC-5 as long as the page states it, quotes the rule, and gives the median per-hop
+    numbers showing every hop below its threshold.
 - **AC-6** — Given the 500-order medians and the 2026-11-08 baseline, when the comparison table is
   read, then it shows throughput and OMS-processing p99 side by side with the change in percent. It
   also states whether the change exceeds the run-to-run spread of the three new runs.
@@ -182,3 +186,8 @@ behaviour.
   `OMS_LOAD_TIMEOUT_SECONDS` and records the value.
 - [resolved] Does the spike open the follow-up ticket for the limiting hop? → assumption: no. The
   page ends with a recommendation; creating the ticket is the maintainer's call.
+- [resolved 2026-12-08] What if no hop of the asynchronous leg has a significant backlog? → requester
+  decision 2026-12-08: AC-5's outcome is then "no asynchronous hop is the limit; the synchronous
+  create path limits". The maintainer asked for the follow-up ticket "Profile the order create
+  path" to be filed at the proposal stage. That supersedes the previous item's "no ticket" for
+  this case only.

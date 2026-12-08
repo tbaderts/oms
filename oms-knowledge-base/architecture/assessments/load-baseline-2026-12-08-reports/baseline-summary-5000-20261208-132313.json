@@ -1,0 +1,95 @@
+{
+  "orderCount" : 5000,
+  "labels" : [ "5000-run1", "5000-run2", "5000-run3" ],
+  "figures" : {
+    "throughput (commands/s)" : {
+      "values" : [ 178.91054563008686, 187.17654255651485, 187.91540108775956 ],
+      "median" : 187.17654255651485,
+      "spread" : 9.004855457672704,
+      "spreadPercent" : 4.810888872441822
+    },
+    "commands applied" : {
+      "values" : [ 15000.0, 15000.0, 15000.0 ],
+      "median" : 15000.0,
+      "spread" : 0.0,
+      "spreadPercent" : 0.0
+    },
+    "FILLED / submitted" : {
+      "values" : [ 1.0, 1.0, 1.0 ],
+      "median" : 1.0,
+      "spread" : 0.0,
+      "spreadPercent" : 0.0
+    },
+    "oms_order_oms_processing_time p50" : {
+      "values" : [ 90.11615257575757, 85.30482416912751, 84.17080355235352 ],
+      "median" : 85.30482416912751,
+      "spread" : 5.945349023404049,
+      "spreadPercent" : 6.969534350855292
+    },
+    "oms_order_oms_processing_time p95" : {
+      "values" : [ 132.51012234351145, 115.05958624257426, 111.54352743958869 ],
+      "median" : 115.05958624257426,
+      "spread" : 20.96659490392277,
+      "spreadPercent" : 18.222379889077615
+    },
+    "oms_order_oms_processing_time p99" : {
+      "values" : [ 157.146588525, 153.09209471875, 134.217727 ],
+      "median" : 153.09209471875,
+      "spread" : 22.928861525000002,
+      "spreadPercent" : 14.977168851940586
+    },
+    "oms_order_market_round_trip p50" : {
+      "values" : [ 55.996916211726386, 49.907474087939704, 49.29772943027414 ],
+      "median" : 49.907474087939704,
+      "spread" : 6.699186781452248,
+      "spreadPercent" : 13.423213464275738
+    },
+    "oms_order_market_round_trip p95" : {
+      "values" : [ 101.56669170247935, 87.26001019008264, 86.8030486013289 ],
+      "median" : 87.26001019008264,
+      "spread" : 14.76364310115045,
+      "spreadPercent" : 16.919139785785152
+    },
+    "oms_order_market_round_trip p99" : {
+      "values" : [ 131.89635123584907, 114.47982611764706, 109.91372134693877 ],
+      "median" : 114.47982611764706,
+      "spread" : 21.982629888910296,
+      "spreadPercent" : 19.20218665105194
+    }
+  },
+  "medianHops" : [ {
+    "hop" : "OUTBOX_RELAY",
+    "processed" : 25000,
+    "ratePerSecond" : 311.9609042608581,
+    "peakBacklog" : 34,
+    "endBacklog" : 0,
+    "rateSource" : "Δ oms_outbox_publish_*_count (oms-core /actuator/prometheus), all topics",
+    "backlogSource" : "gauge oms_outbox_pending (oms-core /actuator/prometheus), sampled every 500 ms",
+    "note" : "median of 3 runs"
+  }, {
+    "hop" : "EXCHANGE_SIMULATOR",
+    "processed" : 5000,
+    "ratePerSecond" : 62.39218085217162,
+    "peakBacklog" : 0,
+    "endBacklog" : 0,
+    "rateSource" : "Δ simulator_orders_received_total (simulator /actuator/prometheus)",
+    "backlogSource" : "lag of group exchange-simulator on oms_orders (Kafka AdminClient, localhost:9092), sampled every 500 ms",
+    "note" : "median of 3 runs"
+  }, {
+    "hop" : "COMMAND_CONSUMER",
+    "processed" : 10000,
+    "ratePerSecond" : 124.78436170434324,
+    "peakBacklog" : 14,
+    "endBacklog" : 0,
+    "rateSource" : "Δ oms_commands_consumed_total, all outcomes (oms-core /actuator/prometheus)",
+    "backlogSource" : "lag of group orders-group on commands (Kafka AdminClient, localhost:9092), sampled every 500 ms",
+    "note" : "median of 3 runs"
+  } ],
+  "medianFilled" : 5000,
+  "medianDuration" : "PT1M20.138247S",
+  "verdict" : {
+    "hop" : null,
+    "reasoning" : "none: the asynchronous leg kept up and the limit is the submitting client. Rule: a hop's backlog is significant when its peak >= max(10, 5% of the messages it processed); the limiting hop is the most downstream hop with a significant backlog, so every hop after it stays below its threshold. outbox relay: peak 34 < 1250 (not significant); exchange simulator: peak 0 < 250 (not significant); oms-core command consumer: peak 14 < 500 (not significant)."
+  },
+  "perRunVerdicts" : [ "5000-run1: none", "5000-run2: none", "5000-run3: none" ]
+}
