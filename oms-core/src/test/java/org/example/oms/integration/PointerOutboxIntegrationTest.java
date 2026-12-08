@@ -41,21 +41,17 @@ import org.springframework.test.context.DynamicPropertySource;
  * publish time. Rows staged before the change still publish from their payloads, and a pointer whose
  * target is missing fails loudly and holds its aggregate.
  *
- * <p>Runs in a world of its own (database, command topic, consumer group), so this context is the
- * relay leader there.
+ * <p>Runs in the default world (SPEC-0113): classes run one at a time and Spring pauses every other
+ * cached context, which gives up its leadership, so this context is the relay leader there. Each test
+ * checks that first.
  */
 class PointerOutboxIntegrationTest extends AbstractFillFlowIntegrationTest {
 
     private static final String ORDERS = "orders";
     private static final String EXECUTIONS = "oms_executions";
 
-    @DynamicPropertySource
-    static void isolated(DynamicPropertyRegistry registry) {
-        isolate("pointer", "commands-pointer");
-        registry.add("spring.kafka.consumer.group-id", () -> "oms-pointer");
-    }
-
     @Autowired OutboxRepository outboxRepository;
+    @Autowired org.example.oms.service.leadership.Leadership leadership;
     @Autowired OrderEventRepository orderEventRepository;
     @Autowired OrderMessageMapper orderMessageMapper;
     @Autowired ExecutionMessageMapper executionMessageMapper;
@@ -71,6 +67,13 @@ class PointerOutboxIntegrationTest extends AbstractFillFlowIntegrationTest {
     private static final tools.jackson.databind.json.JsonMapper PLAIN = tools.jackson.databind.json.JsonMapper.builder().build();
 
     private final List<String> plantedKeys = new ArrayList<>();
+
+    /** This context must lead the relay of its world, or "nothing published" would prove nothing. */
+    @org.junit.jupiter.api.BeforeEach
+    void leadsTheRelay() throws InterruptedException {
+        Await.until("this context leads the relay of the default world", TestWindows.PATIENT,
+                () -> leadership.holds(org.example.oms.service.leadership.Role.OUTBOX_RELAY));
+    }
 
     @AfterEach
     void removePlantedRows() {
@@ -263,10 +266,10 @@ class PointerOutboxIntegrationTest extends AbstractFillFlowIntegrationTest {
                             && executionError.contains("version " + missing),
                     "the error names the execution, the order and the version: " + executionError);
 
-            Thread.sleep(TestWindows.QUIET.toMillis()); // further polls: the row behind it must stay held
-            OutboxMessage behind = rowsOf(key).stream()
-                    .filter(row -> row.getAggregateVersion() == missing + 1).findFirst().orElseThrow();
-            assertEquals(0, behind.getAttempts(), "the row behind the broken pointer was never attempted");
+            // further polls, watched: the row behind it must stay held, never attempted
+            Await.holdsFor("the row behind the broken pointer stays unattempted", TestWindows.QUIET,
+                    () -> behind(key, missing + 1).getAttempts() == 0);
+            assertEquals(0, behind(key, missing + 1).getAttempts(), "the row behind the broken pointer was never attempted");
             assertTrue(records(orders, TestWindows.QUIET).stream().noneMatch(r -> r instanceof OrderMessage m
                             && orderId.equals(m.getOrderId()) && m.getEventId() >= missing),
                     "nothing at or behind the broken pointer was published");
@@ -386,40 +389,23 @@ class PointerOutboxIntegrationTest extends AbstractFillFlowIntegrationTest {
         return ofType.getFirst();
     }
 
+    private OutboxMessage behind(String key, long version) {
+        return rowsOf(key).stream().filter(row -> row.getAggregateVersion() == version).findFirst().orElseThrow();
+    }
+
     private List<OutboxMessage> rowsOf(String key) {
         return outboxRepository.findAll().stream().filter(row -> key.equals(row.getAggregateId())).toList();
     }
 
-    private Consumer<Object, Object> subscribed(String topic) {
-        Properties properties = TestCommands.avroValues();
-        properties.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "latest");
-        Consumer<Object, Object> consumer = consumerFactory.createConsumer("it-" + UUID.randomUUID(), null, null, properties);
-        consumer.subscribe(List.of(topic));
-        long deadline = System.nanoTime() + TIMEOUT.toNanos();
-        while (consumer.assignment().isEmpty() && System.nanoTime() < deadline) {
-            consumer.poll(Duration.ofMillis(100));
-        }
-        return consumer;
+    private Consumer<Object, Object> subscribed(String topic) throws InterruptedException {
+        return TestConsumers.atEnd(consumerFactory, topic);
     }
 
-    private static Object awaitRecord(Consumer<Object, Object> consumer, Predicate<Object> wanted) {
-        long deadline = System.nanoTime() + TIMEOUT.toNanos();
-        while (System.nanoTime() < deadline) {
-            for (ConsumerRecord<Object, Object> record : consumer.poll(Duration.ofMillis(200))) {
-                if (wanted.test(record.value())) {
-                    return record.value();
-                }
-            }
-        }
-        throw new AssertionError("No matching record within " + TIMEOUT);
+    private static Object awaitRecord(Consumer<Object, Object> consumer, Predicate<Object> wanted) throws InterruptedException {
+        return TestConsumers.first(consumer, wanted, "a matching record");
     }
 
-    private static List<Object> records(Consumer<Object, Object> consumer, Duration within) {
-        List<Object> values = new ArrayList<>();
-        long deadline = System.nanoTime() + within.toNanos();
-        while (System.nanoTime() < deadline) {
-            consumer.poll(Duration.ofMillis(200)).forEach(r -> values.add(r.value()));
-        }
-        return values;
+    private static List<Object> records(Consumer<Object, Object> consumer, java.time.Duration within) throws InterruptedException {
+        return TestConsumers.readFor(consumer, within);
     }
 }

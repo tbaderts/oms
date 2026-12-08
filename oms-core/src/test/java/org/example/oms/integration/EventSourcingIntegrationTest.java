@@ -14,13 +14,11 @@ import org.example.common.model.Order;
 import org.example.common.model.Side;
 import org.example.common.model.State;
 import org.example.common.model.cmd.OrderAcceptCmd;
-import org.example.oms.OmsApplication;
 import org.example.oms.mapper.AvroPayloadCodec;
 import org.example.oms.model.Event;
 import org.example.oms.model.OrderEvent;
 import org.example.oms.model.OutboxMessage;
 import org.example.oms.repository.ExecutionRepository;
-import org.example.oms.repository.OrderEventRepository;
 import org.example.oms.repository.OrderExecutionProjectionRepository;
 import org.example.oms.repository.OrderRepository;
 import org.example.oms.repository.OutboxRepository;
@@ -29,49 +27,21 @@ import org.example.oms.service.lifecycle.OrderLifecycleCommandProcessor;
 import org.example.oms.service.execution.ExecutionCommandProcessor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.domain.Limit;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 /**
  * Covers the invariants the event log is supposed to provide but previously did not: that every
  * state-changing path records an event, that the log is sequenced and replayable, that a redelivered
  * fill is rejected, and that a failed pipeline leaves nothing behind.
  */
-@SpringBootTest(classes = OmsApplication.class)
-@Testcontainers
-@Tag("integration")
-class EventSourcingIntegrationTest {
-
-    @Container
-    static PostgreSQLContainer<?> postgres =
-            new PostgreSQLContainer<>("postgres:16-alpine")
-                    .withDatabaseName("oms")
-                    .withUsername("oms")
-                    .withPassword("oms");
-
-    @DynamicPropertySource
-    static void registerProperties(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", postgres::getJdbcUrl);
-        registry.add("spring.datasource.username", postgres::getUsername);
-        registry.add("spring.datasource.password", postgres::getPassword);
-        registry.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
-        // Kafka off: the outbox rows must be staged regardless, and stay staged until a relay runs.
-        registry.add("kafka.enabled", () -> "false");
-    }
+class EventSourcingIntegrationTest extends AbstractKafkaOffIntegrationTest {
 
     private static final String ORDER_ID = "ORD-ES-1";
 
     @Autowired private OrderRepository orderRepository;
     @Autowired private ExecutionRepository executionRepository;
-    @Autowired private OrderEventRepository orderEventRepository;
     @Autowired private OutboxRepository outboxRepository;
     @Autowired private org.example.oms.service.OutboxPayloads outboxPayloads;
     @Autowired private OrderLifecycleCommandProcessor orderLifecycleCommandProcessor;

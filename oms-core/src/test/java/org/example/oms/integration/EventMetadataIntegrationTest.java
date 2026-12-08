@@ -33,8 +33,6 @@ import org.example.oms.service.endofday.OrderExpiryService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -43,17 +41,13 @@ import tools.jackson.databind.json.JsonMapper;
  * SPEC-0049: an event records who caused it (correlation and causation ids, principal, source) and
  * what it changed (field-level {@code changes}).
  *
- * <p>Runs in a world of its own: the scheduler services act on every due order in the database.
+ * <p>Runs in the default world (SPEC-0113): the scheduler services act on every due order in the
+ * database, and this class reads only its own orders' events.
  */
 class EventMetadataIntegrationTest extends AbstractFillFlowIntegrationTest {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
-    @DynamicPropertySource
-    static void isolated(DynamicPropertyRegistry registry) {
-        isolate("metadata", "commands-metadata");
-        registry.add("spring.kafka.consumer.group-id", () -> "oms-metadata");
-    }
 
     @Autowired OrderEventRepository orderEventRepository;
     @Autowired CommandDispatcher commandDispatcher;

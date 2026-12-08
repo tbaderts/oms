@@ -72,13 +72,29 @@ final class TestCommands {
         return properties;
     }
 
+    /** The command templates of this JVM, one per producer configuration (SPEC-0113). */
+    private static final Map<Map<String, Object>, KafkaTemplate<String, Object>> TEMPLATES = new java.util.concurrent.ConcurrentHashMap<>();
+
     /**
      * A template that writes command records under {@code commands-<record full name>}, from the
      * application's producer settings (registry and serializers).
+     *
+     * <p>One per JVM for each configuration, closed at JVM exit (SPEC-0113): a producer per test was
+     * cold at every first send and was never closed. Its timeouts are this test producer's own: the
+     * application's are the error policy's short test window (a 4 s delivery timeout), which a send
+     * on a machine under load outlasts.
      */
     static KafkaTemplate<String, Object> commandTemplate(ProducerFactory<?, ?> producerFactory) {
         Map<String, Object> config = new HashMap<>(producerFactory.getConfigurationProperties());
         config.put("value.subject.name.strategy", TopicRecordNameStrategy.class.getName());
-        return new KafkaTemplate<>(new DefaultKafkaProducerFactory<>(config));
+        int patient = (int) TestWindows.PATIENT.toMillis();
+        config.put(org.apache.kafka.clients.producer.ProducerConfig.MAX_BLOCK_MS_CONFIG, patient);
+        config.put(org.apache.kafka.clients.producer.ProducerConfig.REQUEST_TIMEOUT_MS_CONFIG, patient / 2);
+        config.put(org.apache.kafka.clients.producer.ProducerConfig.DELIVERY_TIMEOUT_MS_CONFIG, patient);
+        return TEMPLATES.computeIfAbsent(Map.copyOf(config), settings -> {
+            DefaultKafkaProducerFactory<String, Object> factory = new DefaultKafkaProducerFactory<>(settings);
+            Runtime.getRuntime().addShutdownHook(new Thread(factory::destroy, "it-command-producer-close"));
+            return new KafkaTemplate<>(factory);
+        });
     }
 }

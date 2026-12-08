@@ -18,7 +18,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import javax.sql.DataSource;
 
 import org.example.common.model.cmd.Command;
-import org.example.oms.OmsApplication;
+import org.example.oms.integration.AbstractKafkaOffIntegrationTest;
 import org.example.oms.service.OutboxRelay;
 import org.example.oms.service.command.CommandDispatch;
 import org.example.oms.service.command.CommandDispatcher;
@@ -26,16 +26,9 @@ import org.example.oms.service.command.CommandOrigin;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.Tag;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
@@ -52,26 +45,7 @@ import tools.jackson.databind.json.JsonMapper;
  * <p>The test context's database is the source. Each test replays into a database of its own,
  * created empty in the same container. Kafka is off on both sides: replay needs no broker.
  */
-@SpringBootTest(classes = OmsApplication.class)
-@Testcontainers
-@Tag("integration")
-class ReplayHarnessIntegrationTest {
-
-    @Container
-    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine")
-            .withDatabaseName("oms")
-            .withUsername("oms")
-            .withPassword("oms");
-
-    @DynamicPropertySource
-    static void registerProperties(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", postgres::getJdbcUrl);
-        registry.add("spring.datasource.username", postgres::getUsername);
-        registry.add("spring.datasource.password", postgres::getPassword);
-        registry.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
-        registry.add("kafka.enabled", () -> "false");
-        registry.add("oms.end-of-day.enabled", () -> "false");
-    }
+class ReplayHarnessIntegrationTest extends AbstractKafkaOffIntegrationTest {
 
     private static final ObjectMapper JSON = JsonMapper.builder().build();
     private static final AtomicInteger TARGETS = new AtomicInteger();
@@ -91,7 +65,7 @@ class ReplayHarnessIntegrationTest {
                         + " and tablename not in ('instrument', 'account', 'account_limit')",
                 String.class);
         jdbc.execute("truncate table " + String.join(", ", tables) + " cascade");
-        target = ReplayTarget.start(freshDatabase(), postgres.getUsername(), postgres.getPassword());
+        target = ReplayTarget.start(freshDatabase(), container().getUsername(), container().getPassword());
     }
 
     @AfterEach
@@ -240,13 +214,13 @@ class ReplayHarnessIntegrationTest {
     private static String freshDatabase() {
         String name = "oms_replay_" + TARGETS.incrementAndGet();
         try (Connection connection = DriverManager.getConnection(
-                        postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
+                        container().getJdbcUrl(), container().getUsername(), container().getPassword());
                 Statement statement = connection.createStatement()) {
             statement.execute("drop database if exists " + name);
             statement.execute("create database " + name);
         } catch (SQLException e) {
             throw new IllegalStateException("Could not create database " + name, e);
         }
-        return postgres.getJdbcUrl().replaceAll("/oms(\\?|$)", "/" + name + "$1");
+        return container().getJdbcUrl().replaceAll("/oms(\\?|$)", "/" + name + "$1");
     }
 }

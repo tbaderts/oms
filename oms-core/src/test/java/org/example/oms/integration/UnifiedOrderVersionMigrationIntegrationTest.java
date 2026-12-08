@@ -19,7 +19,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.testcontainers.containers.PostgreSQLContainer;
 
 import liquibase.Scope;
 import liquibase.command.CommandScope;
@@ -41,14 +40,10 @@ class UnifiedOrderVersionMigrationIntegrationTest {
     private static final String WITHOUT_EVENTS = "ORD-LEGACY-NONE";
     private static final String WITH_GAP = "ORD-LEGACY-GAP";
 
-    static final PostgreSQLContainer<?> postgres =
-            new PostgreSQLContainer<>("postgres:16-alpine")
-                    .withDatabaseName("oms")
-                    .withUsername("oms")
-                    .withPassword("oms");
+    /** A fresh database in the shared container, not a container of its own (SPEC-0113). */
+    static final MigrationDatabase postgres = MigrationDatabase.fresh("unified_order_version");
 
     static {
-        postgres.start();
         migrateToTagAndSeedLegacyOrders();
     }
 

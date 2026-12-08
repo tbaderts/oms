@@ -26,7 +26,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.containers.PostgreSQLContainer;
 
 import liquibase.Scope;
 import liquibase.command.CommandScope;
@@ -46,14 +45,10 @@ class CommandIdBackfillMigrationIntegrationTest {
     private static final String ORDER_ID = "ORD-LEGACY-1";
     private static final String COMMAND_ID = "C-LEGACY";
 
-    static final PostgreSQLContainer<?> postgres =
-            new PostgreSQLContainer<>("postgres:16-alpine")
-                    .withDatabaseName("oms")
-                    .withUsername("oms")
-                    .withPassword("oms");
+    /** A fresh database in the shared container, not a container of its own (SPEC-0113). */
+    static final MigrationDatabase postgres = MigrationDatabase.fresh("command_id_backfill");
 
     static {
-        postgres.start();
         migrateToTagAndSeedLegacyEvents();
     }
 

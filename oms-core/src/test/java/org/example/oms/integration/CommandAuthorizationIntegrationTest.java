@@ -40,8 +40,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletResponse;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -60,18 +58,14 @@ import ch.qos.logback.core.read.ListAppender;
  * the venue or as operations, the venue cannot create, and the Kafka and scheduler paths are not
  * role-checked.
  *
- * <p>Runs in a world of its own: the expiry job acts on every due order in the database.
+ * <p>Runs in the default world (SPEC-0113): the expiry job acts on every due order in the database,
+ * which other classes' leftover orders do not disturb, and no other writer runs while this class runs.
  */
 class CommandAuthorizationIntegrationTest extends AbstractFillFlowIntegrationTest {
 
     private static final TestJwtIssuer ISSUER = TestJwtIssuer.shared();
     private static final String ACCOUNT = "ACC-SMOKE";
 
-    @DynamicPropertySource
-    static void isolated(DynamicPropertyRegistry registry) {
-        isolate("authz", "commands-authz");
-        registry.add("spring.kafka.consumer.group-id", () -> "oms-authz");
-    }
 
     @Autowired JdbcTemplate jdbc;
     @Autowired CommandDispatcher commandDispatcher;

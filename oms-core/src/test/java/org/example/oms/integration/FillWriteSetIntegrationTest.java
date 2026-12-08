@@ -15,19 +15,14 @@ import org.example.common.model.cmd.OrderAcceptCmd;
 import org.example.common.model.cmd.OrderCreateCmd;
 import org.example.common.model.cmd.Side;
 import org.example.common.model.cmd.TimeInForce;
-import org.example.oms.OmsApplication;
 import org.example.oms.service.command.CommandDispatch;
 import org.example.oms.service.command.CommandDispatcher;
 import org.example.oms.service.command.CommandOrigin;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 
 import jakarta.persistence.EntityManagerFactory;
 
@@ -39,9 +34,7 @@ import jakarta.persistence.EntityManagerFactory;
  * below and in the ticket's tasks.md. Kafka is off and the database is this class's own, so the
  * fill's outbox rows stay in the table to be measured.
  */
-@SpringBootTest(classes = OmsApplication.class)
-@Tag("integration")
-class FillWriteSetIntegrationTest {
+class FillWriteSetIntegrationTest extends AbstractSqlCountingIntegrationTest {
 
     /** Measured before SPEC-0047 (T-1): prepared statements for one fill. */
     static final long BASELINE_STATEMENTS = 20;
@@ -49,19 +42,6 @@ class FillWriteSetIntegrationTest {
     static final long BASELINE_NEXTVALS = 7;
     /** Measured before SPEC-0047 (T-1): bytes of the fill's outbox rows. */
     static final long BASELINE_OUTBOX_BYTES = 3557;
-
-    @DynamicPropertySource
-    static void properties(DynamicPropertyRegistry registry) {
-        String url = AbstractKafkaPostgresIntegrationTest.isolatedDatabaseUrl("writeset");
-        registry.add("spring.datasource.url", () -> url);
-        registry.add("spring.datasource.username", AbstractKafkaPostgresIntegrationTest.postgres::getUsername);
-        registry.add("spring.datasource.password", AbstractKafkaPostgresIntegrationTest.postgres::getPassword);
-        registry.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
-        registry.add("spring.jpa.properties.hibernate.generate_statistics", () -> "true");
-        registry.add("spring.jpa.properties.hibernate.session_factory.statement_inspector", SqlCounter.class::getName);
-        registry.add("kafka.enabled", () -> "false");
-        registry.add("spring.datasource.hikari.maximum-pool-size", () -> "3");
-    }
 
     @Autowired CommandDispatcher dispatcher;
     @Autowired EntityManagerFactory entityManagerFactory;

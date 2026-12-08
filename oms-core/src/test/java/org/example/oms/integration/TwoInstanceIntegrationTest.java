@@ -87,6 +87,8 @@ class TwoInstanceIntegrationTest extends AbstractFillFlowIntegrationTest {
     @Autowired org.example.oms.mapper.ExecutionMessageMapper executionMessageMapper;
     @Autowired org.example.oms.mapper.AvroPayloadCodec payloadCodec;
     @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
+    @Autowired CommandDispatcher commandDispatcher;
+    @Autowired org.example.kafka.errors.DeadLetters deadLetters;
 
     @BeforeEach
     void startSecondInstance() {
@@ -121,7 +123,7 @@ class TwoInstanceIntegrationTest extends AbstractFillFlowIntegrationTest {
                 }, pool));
             }
             for (CompletableFuture<Integer> fill : fills) {
-                assertEquals(201, fill.get(30, TimeUnit.SECONDS), "every fill applies; none is a 409 conflict");
+                assertEquals(201, fill.get(TestWindows.PATIENT.toMillis(), TimeUnit.MILLISECONDS), "every fill applies; none is a 409 conflict");
             }
         } finally {
             pool.shutdownNow();
@@ -136,32 +138,41 @@ class TwoInstanceIntegrationTest extends AbstractFillFlowIntegrationTest {
 
     /**
      * AC-3: one relay leader at a time. The follower claims nothing, even for a message it staged
-     * itself. When the leader stops, the other takes over and publishes within 10 seconds.
+     * itself. When the leader stops, the other takes over within 10 seconds (SPEC-0048) and publishes
+     * what was staged meanwhile. The 10 s promise is held on the handover itself, from the old leader's
+     * lock being released to the new one holding it; the new leader's first send and the read of its
+     * record get {@link TestWindows#PATIENT} (SPEC-0113 D12).
      */
     @Test
     void exactlyOneRelayLeaderAndTakeover() throws Exception {
         ConfigurableApplicationContext first = SecondInstance.startIsolated(environment, "takeover", Map.of());
         ConfigurableApplicationContext other = null;
         try {
-            waitFor(() -> relayLeader(first), "the first instance leads its world", Duration.ofSeconds(10));
+            Await.until("the first instance leads its world", TestWindows.PATIENT, () -> relayLeader(first));
             other = SecondInstance.startIsolated(environment, "takeover", Map.of());
             ConfigurableApplicationContext follower = other;
 
-            try (Consumer<Object, Object> orders = subscribed("orders")) {
+            try (Consumer<Object, Object> orders = TestConsumers.atEnd(consumerFactory, "orders")) {
                 String publishedByLeader = create(follower);
-                awaitPublished(orders, publishedByLeader, Duration.ofSeconds(10));
-                Thread.sleep(1_000); // a few more polls and nudges: the follower must not have taken over
+                awaitPublished(orders, publishedByLeader);
+                // A few more polls and nudges, watched: the follower must not take over or drain.
+                Await.holdsFor("the first instance stays the only relay leader and the follower drains nothing",
+                        TestWindows.QUIET, () -> relayLeader(first) && !relayLeader(follower) && drains(follower) == 0.0);
                 assertTrue(relayLeader(first));
                 assertFalse(relayLeader(follower), "exactly one relay leader");
                 assertEquals(0.0, drains(follower), "the follower claimed nothing, not even the message it staged");
                 assertTrue(drains(first) > 0, "the leader published it");
 
-                first.close();
-                long stopped = System.nanoTime();
-                String stagedDuringTakeover = create(follower);
-                waitFor(() -> relayLeader(follower), "the other instance takes over", Duration.ofSeconds(10));
-                Duration left = Duration.ofSeconds(10).minusNanos(System.nanoTime() - stopped);
-                awaitPublished(orders, stagedDuringTakeover, left);
+                first.close(); // returns once the context is closed: its leadership lock is released
+                long released = System.nanoTime();
+                // Staged during the takeover, off this thread, so the handover measured below is the
+                // lock changing hands and nothing else.
+                CompletableFuture<String> stagedDuringTakeover = CompletableFuture.supplyAsync(() -> create(follower));
+                Await.until("the other instance takes over the relay", TestWindows.PATIENT, () -> relayLeader(follower));
+                long handoverMillis = (System.nanoTime() - released) / 1_000_000;
+                assertTrue(handoverMillis <= TestWindows.HANDOVER.toMillis(),
+                        "the relay changed hands in " + handoverMillis + " ms, over SPEC-0048's " + TestWindows.HANDOVER);
+                awaitPublished(orders, stagedDuringTakeover.get(TestWindows.PATIENT.toMillis(), TimeUnit.MILLISECONDS));
             }
         } finally {
             first.close();
@@ -178,10 +189,11 @@ class TwoInstanceIntegrationTest extends AbstractFillFlowIntegrationTest {
     @Test
     void schedulersRunOnTheLeaderOnly() throws Exception {
         // End of day runs for its nearest scheduled cutoff (SPEC-0093 F3), so the test fires it as the
-        // cron would, near a cutoff: one scheduled 1-2 minutes ahead in UTC, after the test is done.
+        // cron would, near a cutoff: one scheduled CUTOFF_LEAD ahead in UTC, after the test is done.
         // At an arbitrary time of day the nearest cutoff can be yesterday's, which leaves orders
-        // expired since then for the next end of day.
-        String cutoffSoon = java.time.LocalTime.now(ZoneOffset.UTC).plusMinutes(2)
+        // expired since then for the next end of day. A lead shorter than the test lets the cutoff
+        // pass before the orders are due under load, and end of day then closes none (SPEC-0113).
+        String cutoffSoon = java.time.LocalTime.now(ZoneOffset.UTC).plus(TestWindows.CUTOFF_LEAD)
                 .format(java.time.format.DateTimeFormatter.ofPattern("H:mm"));
         Map<String, Object> schedulers = Map.of(
                 "oms.end-of-day.enabled", "true",
@@ -192,23 +204,24 @@ class TwoInstanceIntegrationTest extends AbstractFillFlowIntegrationTest {
         ConfigurableApplicationContext b = SecondInstance.startIsolated(environment, "sched", schedulers);
         try {
             List<String> due = new ArrayList<>();
-            // due within seconds: a GTD order needs a future expireTime at creation (SPEC-0089). One due
-            // time for all three, 3 s ahead: room for the creations on a slow machine, then six 500 ms
-            // polls (SPEC-0091 R4)
-            Instant dueAt = Instant.now().plusSeconds(3);
+            // due within seconds: a GTD order needs a future expireTime at creation (SPEC-0089). Each is
+            // due GTD_LEAD after its own creation, so a slow creation is never refused (SPEC-0113)
             for (int i = 0; i < 3; i++) {
-                due.add(createGtd(a, dueAt));
+                due.add(createGtd(a, Instant.now().plus(TestWindows.GTD_LEAD)));
             }
             OrderRepository orders = a.getBean(OrderRepository.class);
-            waitFor(() -> due.stream().allMatch(id -> orders.findByOrderId(id).orElseThrow().getState() == State.EXP),
-                    "GTD expiry ran", Duration.ofSeconds(15));
-            Thread.sleep(TestWindows.QUIET.toMillis()); // two more 500 ms GTD polls on both instances: a follower must still do nothing
+            Await.until("GTD expiry ran", TestWindows.PATIENT,
+                    () -> due.stream().allMatch(id -> orders.findByOrderId(id).orElseThrow().getState() == State.EXP));
+            // two more 500 ms GTD polls on both instances, watched: a follower must still do nothing
+            Await.holdsFor("at most one instance holds the scheduler role and expires orders", TestWindows.QUIET,
+                    () -> !(holdsScheduler(a) && holdsScheduler(b))
+                            && (endOfDayOrders(a, "expire") == 0.0 || endOfDayOrders(b, "expire") == 0.0));
 
             CountDownLatch go = new CountDownLatch(1);
             CompletableFuture<Void> onA = CompletableFuture.runAsync(() -> invokeEndOfDay(a, go));
             CompletableFuture<Void> onB = CompletableFuture.runAsync(() -> invokeEndOfDay(b, go));
             go.countDown();
-            CompletableFuture.allOf(onA, onB).get(30, TimeUnit.SECONDS);
+            CompletableFuture.allOf(onA, onB).get(TestWindows.PATIENT.toMillis(), TimeUnit.MILLISECONDS);
 
             boolean aLeads = holdsScheduler(a);
             assertTrue(aLeads != holdsScheduler(b), "exactly one scheduler leader");
@@ -252,8 +265,9 @@ class TwoInstanceIntegrationTest extends AbstractFillFlowIntegrationTest {
         try {
             create(a);
             create(b);
-            waitFor(() -> sampled(a) + sampled(b) > 0, "the reconciler sampled on one instance", Duration.ofSeconds(15));
-            Thread.sleep(TestWindows.QUIET.toMillis()); // three more 300 ms runs on both schedules
+            Await.until("the reconciler sampled on one instance", TestWindows.PATIENT, () -> sampled(a) + sampled(b) > 0);
+            // three more 300 ms runs on both schedules, watched: only one instance samples
+            Await.holdsFor("at most one instance samples", TestWindows.QUIET, () -> sampled(a) == 0 || sampled(b) == 0);
 
             boolean aLeads = holdsScheduler(a);
             assertTrue(aLeads != holdsScheduler(b), "exactly one scheduler leader");
@@ -276,15 +290,29 @@ class TwoInstanceIntegrationTest extends AbstractFillFlowIntegrationTest {
      * AC-7: two instances take fills for the same orders at once: over Kafka (split between them by
      * partition) and directly on the other instance. Nothing is dead-lettered, every order adds up,
      * and each order's records reach each of the three outbound topics in version order.
+     *
+     * <p>SPEC-0047: pooled ids from two instances interleave, so an order's event ids need not follow
+     * its versions. The test makes that happen on one order, {@code interleaved}, before the concurrent
+     * phase (SPEC-0113 D9), so the ordering assertions below always cover an order whose ids are out of
+     * version order.
      */
     @Test
     void contentionLeavesNothingDeadLettered() throws Exception {
+        try (Consumer<Object, Object> ordersTopic = TestConsumers.atEnd(consumerFactory, "orders");
+                Consumer<Object, Object> executionsTopic = TestConsumers.atEnd(consumerFactory, "oms_executions");
+                Consumer<Object, Object> orderExecutionsTopic = TestConsumers.atEnd(consumerFactory, "oms_order_executions")) {
+            contention(Map.of("orders", ordersTopic, "oms_executions", executionsTopic, "oms_order_executions", orderExecutionsTopic));
+        }
+    }
+
+    private void contention(Map<String, Consumer<Object, Object>> topics) throws Exception {
+        CommandDispatcher otherInstance = second.getBean(CommandDispatcher.class);
+        String interleaved = interleavedOrder(otherInstance);
         String hot = createLiveOrderOf("ACC-HOT", "1000");
         List<String> spread = new ArrayList<>();
         for (int i = 0; i < 10; i++) {
             spread.add(createLiveOrderOf("ACC-SPREAD", "50"));
         }
-        CommandDispatcher otherInstance = second.getBean(CommandDispatcher.class);
 
         ExecutorService pool = Executors.newFixedThreadPool(8);
         try {
@@ -303,7 +331,7 @@ class TwoInstanceIntegrationTest extends AbstractFillFlowIntegrationTest {
                 }
             }
             for (CompletableFuture<?> each : work) {
-                each.get(60, TimeUnit.SECONDS);
+                each.get(TestWindows.PATIENT.toMillis(), TimeUnit.MILLISECONDS);
             }
         } finally {
             pool.shutdownNow();
@@ -316,10 +344,13 @@ class TwoInstanceIntegrationTest extends AbstractFillFlowIntegrationTest {
             assertEquals(State.FILLED, state(orderId), orderId);
             assertEquals(0, new BigDecimal("50").compareTo(orderRepository.findByOrderId(orderId).orElseThrow().getCumQty()), orderId);
         }
-        assertEquals(0, deadLetters("commands-two.DLT"), "no command was dead-lettered");
+        // The command topic's real dead-letter topic (SPEC-0113 D14), watched: nothing lands there.
+        String dlt = deadLetters.topicFor(commandTopic);
+        Await.holdsFor("nothing on " + dlt, TestWindows.QUIET, () -> deadLettered(dlt) == 0);
 
         List<String> all = new ArrayList<>(spread);
         all.add(hot);
+        all.add(interleaved);
         Map<String, Integer> versionCount = new HashMap<>();
         Map<String, Integer> fillCount = new HashMap<>();
         for (String orderId : all) {
@@ -327,12 +358,7 @@ class TwoInstanceIntegrationTest extends AbstractFillFlowIntegrationTest {
             fillCount.put(orderId, (int) executionCount(orderId));
         }
 
-        // SPEC-0047: pooled ids from two instances interleave, so an order's event ids need not
-        // follow its versions. Check that this happened, so the ordering below is really tested.
-        assertTrue(all.stream().anyMatch(this::eventIdsOutOfVersionOrder),
-                "some order's event ids are out of version order: the two instances' id blocks interleaved");
-
-        Map<String, List<Object>> orderMessages = recordsByOrder("orders", versionCount);
+        Map<String, List<Object>> orderMessages = recordsByOrder(topics.get("orders"), "orders", versionCount);
         for (String orderId : all) {
             List<Long> expected = new ArrayList<>();
             for (long v = 1; v <= versionCount.get(orderId); v++) {
@@ -346,8 +372,12 @@ class TwoInstanceIntegrationTest extends AbstractFillFlowIntegrationTest {
                 assertEquals(wire(orderMessageMapper.toOrderMessage(snapshot, version)), record, orderId + " v" + version);
             }
         }
+        Map<String, List<Object>> executions = null;
         for (String topic : List.of("oms_executions", "oms_order_executions")) {
-            Map<String, List<Object>> fills = recordsByOrder(topic, fillCount);
+            Map<String, List<Object>> fills = recordsByOrder(topics.get(topic), topic, fillCount);
+            if (topic.equals("oms_executions")) {
+                executions = fills;
+            }
             for (String orderId : all) {
                 List<Long> versions = versionsOf(fills.get(orderId));
                 assertEquals(fillCount.get(orderId), versions.size(), "one record per fill of " + orderId + " on " + topic);
@@ -361,11 +391,43 @@ class TwoInstanceIntegrationTest extends AbstractFillFlowIntegrationTest {
             executionRepository.findAll().stream()
                     .filter(e -> orderId.equals(e.getOrderId()))
                     .forEach(e -> byVersion.put(e.getOrderVersion(), e));
-            for (Object record : recordsByOrder("oms_executions", Map.of(orderId, fillCount.get(orderId))).get(orderId)) {
+            for (Object record : executions.get(orderId)) {
                 long version = ((org.example.common.model.msg.Execution) record).getOrderVersion();
                 assertEquals(wire(executionMessageMapper.toExecutionMessage(byVersion.get(version), order, version)), record,
                         "the execution of " + orderId + " v" + version + " is the stored one");
             }
+        }
+    }
+
+    /**
+     * A live order whose event ids are out of version order, made so on purpose (SPEC-0113 D9). Each
+     * instance draws event ids from its own pooled-lo block of {@code order_event_seq} (50 ids), and the
+     * two blocks are disjoint, so fills applied alternately on this instance and the other one produce
+     * a descending pair of ids within a few fills. Ids that keep rising across an alternation need the
+     * writer to have moved to a new block above the other's, and in three fills each an instance moves
+     * at most once; so six alternating fills (A, B, A, B, A, B) cannot all rise.
+     */
+    private String interleavedOrder(CommandDispatcher otherInstance) throws Exception {
+        String interleaved = createLiveOrderOf("ACC-SPREAD", "50");
+        for (int i = 0; i < 6 && !eventIdsOutOfVersionOrder(interleaved); i++) {
+            CommandDispatcher by = i % 2 == 0 ? commandDispatcher : otherInstance;
+            CommandDispatch outcome = by.dispatch(fillCommand(interleaved, interleaved + "-I" + i), CommandOrigin.rest(null, Instant.now()));
+            assertTrue(outcome instanceof CommandDispatch.Applied, "interleaving fill " + i + " applied: " + outcome);
+        }
+        assertTrue(eventIdsOutOfVersionOrder(interleaved),
+                "precondition: " + interleaved + "'s event ids are out of version order, "
+                        + jdbc.queryForList("select version || ':' || id from order_events where order_id = ? order by version",
+                                String.class, interleaved));
+        return interleaved;
+    }
+
+    /** Records on the dead-letter topic {@code dlt}, from its beginning; 0 while it does not exist. */
+    private static int deadLettered(String dlt) {
+        try {
+            return TestConsumers.count(dlt, record -> true);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
         }
     }
 
@@ -464,62 +526,30 @@ class TwoInstanceIntegrationTest extends AbstractFillFlowIntegrationTest {
         return counter == null ? 0 : counter.count();
     }
 
-    private static void waitFor(BooleanSupplier condition, String what, Duration within) throws InterruptedException {
-        long deadline = System.nanoTime() + within.toNanos();
-        while (!condition.getAsBoolean()) {
-            if (System.nanoTime() > deadline) {
-                throw new AssertionError("Timed out after " + within + " waiting for: " + what);
-            }
-            Thread.sleep(100);
-        }
-    }
-
-    private Consumer<Object, Object> subscribed(String topic) {
-        Properties properties = TestCommands.avroValues();
-        properties.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
-        Consumer<Object, Object> consumer = consumerFactory.createConsumer("it-" + UUID.randomUUID(), null, null, properties);
-        consumer.subscribe(List.of(topic));
-        return consumer;
-    }
-
-    private static void awaitPublished(Consumer<Object, Object> consumer, String orderId, Duration within) {
-        long deadline = System.nanoTime() + within.toNanos();
-        while (System.nanoTime() < deadline) {
-            for (ConsumerRecord<Object, Object> record : consumer.poll(Duration.ofMillis(100))) {
-                if (orderId.equals(record.key())) {
-                    return;
-                }
-            }
-        }
-        throw new AssertionError("Nothing published for " + orderId + " within " + within);
+    /** Waits until a record of the order is on the topic the consumer reads. */
+    private static void awaitPublished(Consumer<Object, Object> consumer, String orderId) throws InterruptedException {
+        TestConsumers.first(consumer, value -> version(value) != null && orderId.equals(version(value).getKey()),
+                "a record of " + orderId + " published");
     }
 
     /**
-     * Each order's records on a topic in arrival order, read until every order has at least the
-     * expected number of records (or 30 seconds pass), and one second longer so that a duplicate
-     * shows up too. A record's version is the order message's eventId or the execution's orderVersion.
+     * Each order's records on the consumer's topic in arrival order, read until every order has at
+     * least the expected number of records, then {@link TestWindows#SETTLE} longer so that a duplicate
+     * shows up too (R1). A record's version is the order message's eventId or the execution's
+     * orderVersion. The consumer was opened at the topic's end before the orders were created.
      */
-    private Map<String, List<Object>> recordsByOrder(String topic, Map<String, Integer> expected) {
+    private static Map<String, List<Object>> recordsByOrder(Consumer<Object, Object> consumer, String topic,
+            Map<String, Integer> expected) throws InterruptedException {
         Map<String, List<Object>> byOrder = new HashMap<>();
         expected.keySet().forEach(id -> byOrder.put(id, new ArrayList<>()));
-        try (Consumer<Object, Object> consumer = subscribed(topic)) {
-            long deadline = System.nanoTime() + Duration.ofSeconds(30).toNanos();
-            while (System.nanoTime() < deadline
-                    && !expected.entrySet().stream().allMatch(e -> byOrder.get(e.getKey()).size() >= e.getValue())) {
-                collect(consumer.poll(Duration.ofMillis(200)), byOrder);
-            }
-            collect(consumer.poll(Duration.ofSeconds(1)), byOrder);
-        }
-        return byOrder;
-    }
-
-    private static void collect(Iterable<ConsumerRecord<Object, Object>> records, Map<String, List<Object>> byOrder) {
-        for (ConsumerRecord<Object, Object> record : records) {
+        TestConsumers.collect(consumer, record -> {
             Map.Entry<String, Long> version = version(record.value());
             if (version != null && byOrder.containsKey(version.getKey())) {
                 byOrder.get(version.getKey()).add(record.value());
             }
-        }
+        }, () -> expected.entrySet().stream().allMatch(e -> byOrder.get(e.getKey()).size() >= e.getValue()),
+                "every expected record on " + topic);
+        return byOrder;
     }
 
     private static Map.Entry<String, Long> version(Object value) {
@@ -529,24 +559,5 @@ class TwoInstanceIntegrationTest extends AbstractFillFlowIntegrationTest {
             case org.example.common.model.msg.OrderExecution fill -> Map.entry(fill.getOrderId(), fill.getOrderVersion());
             case null, default -> null;
         };
-    }
-
-    private static int deadLetters(String topic) {
-        Map<String, Object> config = Map.of(
-                ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, kafka.getBootstrapServers(),
-                ConsumerConfig.GROUP_ID_CONFIG, "it-dlt-" + UUID.randomUUID(),
-                ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest",
-                ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, org.apache.kafka.common.serialization.StringDeserializer.class,
-                ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, org.apache.kafka.common.serialization.ByteArrayDeserializer.class,
-                ConsumerConfig.ALLOW_AUTO_CREATE_TOPICS_CONFIG, false);
-        int count = 0;
-        try (var consumer = new org.apache.kafka.clients.consumer.KafkaConsumer<String, byte[]>(config)) {
-            consumer.subscribe(List.of(topic));
-            long deadline = System.nanoTime() + Duration.ofSeconds(3).toNanos();
-            while (System.nanoTime() < deadline) {
-                count += consumer.poll(Duration.ofMillis(250)).count();
-            }
-        }
-        return count;
     }
 }

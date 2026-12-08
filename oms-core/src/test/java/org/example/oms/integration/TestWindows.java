@@ -21,7 +21,10 @@ import org.apache.kafka.common.TopicPartition;
  *       .registerCommonProperties}), so "nothing more happens" is watched for {@link #QUIET}. A
  *       window that watches something slower keeps its own, longer length. A window that reads a
  *       topic from the start counts from the moment the reader has caught up ({@link QuietWatch}).</li>
- *   <li><b>R3 — a fixed "a few more polls" sleep follows R2</b> and is {@link #QUIET}.</li>
+ *   <li><b>R3 — a negative window is watched, never slept through</b> ({@link Await#holdsFor}): it
+ *       fails as soon as what must not happen happens (SPEC-0113).</li>
+ *   <li><b>R4 — every deadline is a constant here</b> (SPEC-0113). A positive wait uses {@link #PATIENT},
+ *       long enough for a machine under load, and costs that time only when it fails.</li>
  * </ul>
  */
 final class TestWindows {
@@ -36,7 +39,50 @@ final class TestWindows {
     static final Duration QUIET = Duration.ofSeconds(1);
 
     /** How long a {@link QuietWatch} lets a consumer take to catch up before the test fails. */
-    static final Duration CATCH_UP = Duration.ofSeconds(30);
+    static final Duration CATCH_UP = Duration.ofSeconds(60);
+
+    /**
+     * The deadline of a positive wait: a command applied, a record published, a leader elected. It
+     * returns as soon as the condition holds, so it costs this long only when the test fails.
+     */
+    static final Duration PATIENT = Duration.ofSeconds(60);
+
+    /** The deadline of a wait on the archive replica, a new subscription's initial table sync included. */
+    static final Duration REPLICATION = Duration.ofSeconds(120);
+
+    /** A watched window on the replica heartbeat: twice its 1 s interval (R2). */
+    static final Duration HEARTBEAT_QUIET = Duration.ofSeconds(2);
+
+    /** The step between two evaluations of a condition ({@link Await}); also a consumer's poll timeout. */
+    static final Duration POLL_STEP = Duration.ofMillis(100);
+
+    /** How far ahead of its own creation a GTD order of a scheduler test is due. */
+    static final Duration GTD_LEAD = Duration.ofSeconds(5);
+
+    /**
+     * The relay poll interval of {@code OutboxNudgeIntegrationTest}, in ms: ten times {@link #PATIENT},
+     * so a record that arrives within {@code PATIENT} cannot have been published by the poll.
+     */
+    static final long NUDGE_POLL_MS = 600_000L;
+
+    /**
+     * SPEC-0048's relay handover promise: from the old leader releasing its lock to the new one holding
+     * leadership. Only the handover is held to it, not the new leader's first send (SPEC-0113 D12).
+     */
+    static final Duration HANDOVER = Duration.ofSeconds(10);
+
+    /**
+     * How long a test container may take to start and report itself ready. Testcontainers' default of
+     * 60 s is not enough for a Postgres starting while the CPU is saturated (SPEC-0113 AC-1).
+     */
+    static final Duration CONTAINER_START = Duration.ofMinutes(3);
+
+    /**
+     * How far ahead a test schedules an end-of-day cutoff: longer than the test can take under load,
+     * second instances' start-ups included, so the cutoff neither fires during the test nor passes
+     * before the test's orders are due (SPEC-0113 AC-1).
+     */
+    static final Duration CUTOFF_LEAD = Duration.ofMinutes(10);
 
     private TestWindows() {}
 

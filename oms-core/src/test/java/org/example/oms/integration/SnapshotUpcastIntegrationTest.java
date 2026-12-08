@@ -25,8 +25,6 @@ import org.example.oms.service.eventlog.UnsupportedEventSchemaVersionException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MvcResult;
 
 import tools.jackson.databind.DeserializationFeature;
@@ -37,10 +35,10 @@ import tools.jackson.databind.json.JsonMapper;
  * SPEC-0111: every production reader of {@code order_events.order_snapshot} decodes it through the
  * upcasting codec; stored rows are never rewritten; a row of a newer schema version is refused.
  *
- * <p>Runs in a database of its own: projection rebuilds read every order's events, and one test
- * stores a row of a newer schema version for a while.
+ * <p>Runs in the shared world (SPEC-0113), apart from the default one: projection rebuilds read every
+ * order's events, and one test stores a row of a newer schema version for a while.
  */
-class SnapshotUpcastIntegrationTest extends AbstractFillFlowIntegrationTest {
+class SnapshotUpcastIntegrationTest extends AbstractSharedWorldIntegrationTest {
 
     static final JsonMapper JSON = JsonMapper.builder()
             .enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
@@ -49,11 +47,6 @@ class SnapshotUpcastIntegrationTest extends AbstractFillFlowIntegrationTest {
     /** A plain mapper: the stored JSON decoded with no upcasting. */
     static final JsonMapper PLAIN = JsonMapper.builder().build();
 
-    @DynamicPropertySource
-    static void isolated(DynamicPropertyRegistry registry) {
-        isolate("snapshot_upcast", "commands-snapshot-upcast");
-        registry.add("spring.kafka.consumer.group-id", () -> "oms-snapshot-upcast");
-    }
 
     @Autowired JdbcTemplate jdbc;
     @Autowired OrderSnapshotCodec codec;

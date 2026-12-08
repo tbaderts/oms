@@ -19,25 +19,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.PlatformTransactionManager;
 
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 
 /**
  * SPEC-0052 AC-4: the archive replica receives the order history's inserts and updates, and keeps
  * rows the primary deletes or drops with a partition.
  */
-class ReplicaIntegrationTest extends AbstractArchiveIntegrationTest {
-
-    /** Frees this world's replication worker and slot for the classes that run after it. */
-    @org.junit.jupiter.api.AfterAll
-    static void dropSubscription() {
-        ReplicaTestSupport.dropSubscription("replica_it");
-    }
-
-    @DynamicPropertySource
-    static void world(DynamicPropertyRegistry registry) {
-        archiveWorld(registry, "replica_it");
-    }
+class ReplicaIntegrationTest extends AbstractSharedArchiveWorldIntegrationTest {
 
     @Test
     void replicaReceivesInsertsAndUpdates() throws Exception {
@@ -69,7 +56,7 @@ class ReplicaIntegrationTest extends AbstractArchiveIntegrationTest {
      */
     @Test
     void subscriptionRefreshPicksUpNewlyPublishedTable() throws Exception {
-        String subscription = "oms_history_replica_it";
+        String subscription = SUBSCRIPTION;
         awaitReplicaHeartbeatAfter(java.time.Instant.EPOCH);
         try {
             // As before SPEC-0021: the table neither published nor subscribed, and empty on the replica.
@@ -78,9 +65,10 @@ class ReplicaIntegrationTest extends AbstractArchiveIntegrationTest {
             replica.jdbc().update("delete from replication_heartbeat");
             // Changeset 022 publishes it; the subscription does not see it yet.
             jdbc.execute("ALTER PUBLICATION oms_history ADD TABLE replication_heartbeat");
-            Thread.sleep(2000);
-            assertEquals(0, replica.jdbc().queryForObject("select count(*) from replication_heartbeat", Integer.class),
-                    "not subscribed before the refresh");
+            // Watched for twice the 1 s heartbeat interval (R2, R3): a beat arriving now fails at once.
+            Await.holdsFor("the replica's heartbeat table stays empty before the refresh", TestWindows.HEARTBEAT_QUIET,
+                    () -> replicaHeartbeats() == 0);
+            assertEquals(0, replicaHeartbeats(), "not subscribed before the refresh");
 
             replicaSchema.run(null);
 
@@ -97,15 +85,23 @@ class ReplicaIntegrationTest extends AbstractArchiveIntegrationTest {
 
     @Autowired org.example.oms.archive.ReplicaSchema replicaSchema;
 
-    /** Waits until the replica's heartbeat is later than {@code after}, and returns it. */
+    private int replicaHeartbeats() {
+        return replica.jdbc().queryForObject("select count(*) from replication_heartbeat", Integer.class);
+    }
+
+    /**
+     * Waits until the replica's heartbeat is later than {@code after}, and returns it. Bounded by the
+     * replication budget, not the fill-flow one: the first beat waits for a new subscription's initial
+     * table sync (SPEC-0113).
+     */
     private java.time.Instant awaitReplicaHeartbeatAfter(java.time.Instant after) throws InterruptedException {
         java.time.Instant[] seen = new java.time.Instant[1];
-        awaitUntil(() -> {
+        Await.until("replica heartbeat after " + after, TestWindows.REPLICATION, () -> {
             List<java.sql.Timestamp> beats = replica.jdbc().queryForList(
                     "select beat_at from replication_heartbeat where id = 1", java.sql.Timestamp.class);
             seen[0] = beats.isEmpty() ? null : beats.get(0).toInstant();
             return seen[0] != null && seen[0].isAfter(after);
-        }, "replica heartbeat after " + after);
+        });
         return seen[0];
     }
 
@@ -134,7 +130,7 @@ class ReplicaIntegrationTest extends AbstractArchiveIntegrationTest {
         String orderId = "RP-" + UUID.randomUUID();
         jdbc.update("insert into order_events (id, order_id, version, event, resulting_state, time_stamp) "
                 + "values (nextval('order_event_seq'), ?, 1, 'NEW_ORDER', 'UNACK', '2031-01-15 10:00:00+00')", orderId);
-        awaitUntil(() -> count(replica.jdbc(), "order_events", orderId) == 1, orderId + " on the replica");
+        Await.until(orderId + " on the replica", TestWindows.REPLICATION, () -> count(replica.jdbc(), "order_events", orderId) == 1);
 
         jdbc.execute("ALTER TABLE order_events DETACH PARTITION order_events_p203101");
         jdbc.execute("DROP TABLE order_events_p203101");
@@ -204,7 +200,7 @@ class ReplicaIntegrationTest extends AbstractArchiveIntegrationTest {
         String orderId = "PD-" + UUID.randomUUID();
         jdbc.update("insert into order_events (id, order_id, version, event, resulting_state, time_stamp) "
                 + "values (nextval('order_event_seq'), ?, 1, 'NEW_ORDER', 'UNACK', '2025-01-15 10:00:00+00')", orderId);
-        awaitUntil(() -> count(replica.jdbc(), "order_events", orderId) == 1, orderId + " on the replica");
+        Await.until(orderId + " on the replica", TestWindows.REPLICATION, () -> count(replica.jdbc(), "order_events", orderId) == 1);
         // archiving deletes the order's history: the same statements RetentionJob issues
         jdbc.update("delete from order_event_keys where order_id = ?", orderId);
         jdbc.update("delete from order_events where order_id = ?", orderId);

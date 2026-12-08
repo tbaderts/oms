@@ -1,0 +1,10 @@
+integrationTest: 106 suites, 502 test cases, wall 752 s, 22 cached contexts, 18 programmatic instances
+  [PASS] cached test contexts <= 25 (AC-4) 22
+  [PASS] programmatic instances <= 18 (AC-4) 18
+  [FAIL] integrationTest wall time <= 720 s (AC-5) 752 s
+  [PASS] no failed or errored test
+  [PASS] no skipped test
+  [PASS] every one of the 502 baseline cases ran exactly as often as in the baseline (AC-6) missing 0, duplicated 0
+    cases not in the baseline (information): 0
+  [PASS] no automatic retry of failed tests (AC-6)
+exit 1

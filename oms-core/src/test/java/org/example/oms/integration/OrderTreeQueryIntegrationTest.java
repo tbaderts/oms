@@ -11,23 +11,15 @@ import java.util.List;
 
 import org.example.common.model.Order;
 import org.example.common.model.State;
-import org.example.oms.OmsApplication;
 import org.example.oms.repository.OrderRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
-import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 import com.jayway.jsonpath.JsonPath;
 
@@ -38,26 +30,7 @@ import com.jayway.jsonpath.JsonPath;
  */
 // Reads the query API without the security chain, entitled to every account (SPEC-0105).
 @org.example.oms.testsupport.WithEveryOmsRole
-@SpringBootTest(classes = OmsApplication.class)
-@Testcontainers
-@Tag("integration")
-class OrderTreeQueryIntegrationTest {
-
-    @Container
-    static PostgreSQLContainer<?> postgres =
-            new PostgreSQLContainer<>("postgres:16-alpine")
-                    .withDatabaseName("oms")
-                    .withUsername("oms")
-                    .withPassword("oms");
-
-    @DynamicPropertySource
-    static void registerProperties(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", postgres::getJdbcUrl);
-        registry.add("spring.datasource.username", postgres::getUsername);
-        registry.add("spring.datasource.password", postgres::getPassword);
-        registry.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
-        registry.add("kafka.enabled", () -> "false");
-    }
+class OrderTreeQueryIntegrationTest extends AbstractKafkaOffIntegrationTest {
 
     @Autowired private WebApplicationContext webApplicationContext;
     @Autowired private OrderRepository orderRepository;

@@ -53,14 +53,13 @@ import com.jayway.jsonpath.JsonPath;
  * failure, dead-lettered at once) so that it parks and holds the order's later fill; the relay then
  * publishes them in order after the redrive, or parks the accept again while the cause persists.
  */
-class OutboxRedriveIntegrationTest extends AbstractFillFlowIntegrationTest {
+class OutboxRedriveIntegrationTest extends AbstractSpiedWorldIntegrationTest {
 
     private static final String ORDERS = "orders";
     private static final String DLT = ORDERS + ".oms-core.DLT";
     private static final String OPS = TestJwtIssuer.shared().bearer("ops-1", OmsRole.OPS);
     private static final String REDRIVE = "/api/command/admin/outbox/messages/{id}/redrive";
 
-    @MockitoSpyBean MessagePublisher messagePublisher;
     @Autowired OutboxRepository outboxRepository;
     @Autowired OrderLifecycleCommandProcessor orderLifecycleCommandProcessor;
     @Autowired ConsumerFactory<Object, Object> consumerFactory;

@@ -17,7 +17,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.containers.PostgreSQLContainer;
 
 import liquibase.Scope;
 import liquibase.command.CommandScope;
@@ -38,14 +37,10 @@ class OrderTreeMigrationIntegrationTest {
     private static final String STANDALONE = "ORD-LEGACY-ROOT";
     private static final String CHILD = "ORD-LEGACY-CHILD";
 
-    static final PostgreSQLContainer<?> postgres =
-            new PostgreSQLContainer<>("postgres:16-alpine")
-                    .withDatabaseName("oms")
-                    .withUsername("oms")
-                    .withPassword("oms");
+    /** A fresh database in the shared container, not a container of its own (SPEC-0113). */
+    static final MigrationDatabase postgres = MigrationDatabase.fresh("order_tree");
 
     static {
-        postgres.start();
         migrateToTagAndSeedLegacyOrders();
     }
 

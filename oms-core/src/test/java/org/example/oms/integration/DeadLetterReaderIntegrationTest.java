@@ -44,8 +44,6 @@ import org.springframework.kafka.core.DefaultKafkaProducerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.core.ProducerFactory;
 import org.springframework.kafka.support.KafkaHeaders;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 
 import io.confluent.kafka.serializers.KafkaAvroSerializer;
 import io.confluent.kafka.serializers.subject.TopicRecordNameStrategy;
@@ -56,15 +54,11 @@ import io.confluent.kafka.serializers.subject.TopicRecordNameStrategy;
  * it produced: one per payload format.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class DeadLetterReaderIntegrationTest extends AbstractKafkaPostgresIntegrationTest {
+class DeadLetterReaderIntegrationTest extends AbstractSharedWorldIntegrationTest {
 
-    private static final String COMMANDS = "commands-dlt_reader";
+    /** The shared world's command topic: in that world, only this class dead-letters commands (SPEC-0113). */
+    private static final String COMMANDS = COMMAND_TOPIC;
     private static final String DLT = COMMANDS + ".oms-core.DLT";
-
-    @DynamicPropertySource
-    static void world(DynamicPropertyRegistry registry) {
-        isolate("dlt_reader", COMMANDS);
-    }
 
     @Autowired DeadLetterReader reader;
     @Autowired ProducerFactory<String, Object> producerFactory;

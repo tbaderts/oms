@@ -9,39 +9,12 @@ import java.util.stream.Collectors;
 
 import org.example.common.model.Order;
 import org.example.common.model.State;
-import org.example.oms.OmsApplication;
 import org.example.oms.repository.OrderRepository;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 /** SPEC-0018 AC-9: the tree finders return every match instead of assuming one. */
-@SpringBootTest(classes = OmsApplication.class)
-@Testcontainers
-@Tag("integration")
-class OrderRepositoryTreeIntegrationTest {
-
-    @Container
-    static PostgreSQLContainer<?> postgres =
-            new PostgreSQLContainer<>("postgres:16-alpine")
-                    .withDatabaseName("oms")
-                    .withUsername("oms")
-                    .withPassword("oms");
-
-    @DynamicPropertySource
-    static void registerProperties(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", postgres::getJdbcUrl);
-        registry.add("spring.datasource.username", postgres::getUsername);
-        registry.add("spring.datasource.password", postgres::getPassword);
-        registry.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
-        registry.add("kafka.enabled", () -> "false");
-    }
+class OrderRepositoryTreeIntegrationTest extends AbstractKafkaOffIntegrationTest {
 
     @Autowired private OrderRepository orderRepository;
 

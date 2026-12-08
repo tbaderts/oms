@@ -14,31 +14,21 @@ import java.util.UUID;
 
 import org.example.common.model.Order;
 import org.example.common.model.State;
-import org.example.oms.OmsApplication;
 import org.example.oms.model.CommandLogEntry;
 import org.example.oms.model.CommandOutcome;
 import org.example.oms.model.Event;
 import org.example.oms.model.OrderEvent;
-import org.example.oms.repository.CommandLogRepository;
 import org.example.oms.repository.ExecutionRepository;
-import org.example.oms.repository.OrderEventRepository;
 import org.example.oms.repository.OrderRepository;
 import org.example.oms.repository.OutboxRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
-import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 import com.jayway.jsonpath.JsonPath;
 
@@ -46,34 +36,13 @@ import com.jayway.jsonpath.JsonPath;
  * SPEC-0046: a command whose commandId the order already applied gets one answer on every path, a
  * typed 409, and writes nothing; and the acknowledgement is a lifecycle action like any other.
  */
-@SpringBootTest(classes = OmsApplication.class)
-@Testcontainers
-@Tag("integration")
 @WithEveryOmsRole
-class DuplicateCommandIntegrationTest {
-
-    @Container
-    static PostgreSQLContainer<?> postgres =
-            new PostgreSQLContainer<>("postgres:16-alpine")
-                    .withDatabaseName("oms")
-                    .withUsername("oms")
-                    .withPassword("oms");
-
-    @DynamicPropertySource
-    static void registerProperties(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", postgres::getJdbcUrl);
-        registry.add("spring.datasource.username", postgres::getUsername);
-        registry.add("spring.datasource.password", postgres::getPassword);
-        registry.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
-        registry.add("kafka.enabled", () -> "false");
-    }
+class DuplicateCommandIntegrationTest extends AbstractKafkaOffIntegrationTest {
 
     @Autowired private WebApplicationContext webApplicationContext;
     @Autowired private OrderRepository orderRepository;
-    @org.springframework.test.context.bean.override.mockito.MockitoSpyBean private OrderEventRepository orderEventRepository;
     @Autowired private ExecutionRepository executionRepository;
     @Autowired private OutboxRepository outboxRepository;
-    @Autowired private CommandLogRepository commandLogRepository;
 
     private MockMvc mockMvc;
 

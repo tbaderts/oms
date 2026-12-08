@@ -37,14 +37,13 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
  * holds what the OrderExecution record of that fill carries, a failing projection rolls the fill
  * back, and refused fills leave no row.
  */
-class ProjectionIntegrationTest extends AbstractFillFlowIntegrationTest {
+class ProjectionIntegrationTest extends AbstractSpiedWorldIntegrationTest {
 
     private static final String ORDER_EXECUTIONS = "oms_order_executions";
 
     @Autowired private OrderExecutionProjectionRepository viewRepository;
     @Autowired private OrderEventRepository orderEventRepository;
     @Autowired private ConsumerFactory<Object, Object> consumerFactory;
-    @MockitoSpyBean private OrderExecutionProjection projection;
     @Autowired private List<Projection> projections;
     @Autowired private JdbcTemplate jdbcTemplate;
 
@@ -71,11 +70,14 @@ class ProjectionIntegrationTest extends AbstractFillFlowIntegrationTest {
     @Test
     void fill_writesOneViewRowMatchingItsOrderExecution() throws Exception {
         String orderId = createLiveOrder();
-        postFill(orderId + "-REST1", orderId, "40", "2026-10-30T23:30:00Z");
-        send(orderId, fill(orderId + "-KAFKA1", orderId, "30"));
-        awaitUntil(() -> executionCount(orderId) == 2, "both fills applied");
-
-        List<OrderExecution> published = consumeUntil(rs -> rs.size() == 2, orderId);
+        List<OrderExecution> published;
+        // Read from the topic's end, opened before the fills: the topic holds every earlier class's records.
+        try (Consumer<Object, Object> consumer = TestConsumers.atEnd(consumerFactory, ORDER_EXECUTIONS)) {
+            postFill(orderId + "-REST1", orderId, "40", "2026-10-30T23:30:00Z");
+            send(orderId, fill(orderId + "-KAFKA1", orderId, "30"));
+            awaitUntil(() -> executionCount(orderId) == 2, "both fills applied");
+            published = consumeUntil(consumer, rs -> rs.size() == 2, orderId);
+        }
         assertEquals(2, published.size(), "one OrderExecution per fill");
 
         for (OrderExecution record : published) {
@@ -145,23 +147,18 @@ class ProjectionIntegrationTest extends AbstractFillFlowIntegrationTest {
                 .toList();
     }
 
-    /** The order's OrderExecution records on the real topic, read from the earliest offset. */
-    private List<OrderExecution> consumeUntil(Predicate<List<OrderExecution>> done, String orderId) {
-        Properties fromStart = TestCommands.avroValues();
-        fromStart.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
+    /**
+     * The order's OrderExecution records the consumer reads, until {@code done} holds, then
+     * {@link TestWindows#SETTLE} more so that a duplicate shows (R1).
+     */
+    private static List<OrderExecution> consumeUntil(Consumer<Object, Object> consumer, Predicate<List<OrderExecution>> done,
+            String orderId) throws InterruptedException {
         List<OrderExecution> records = new ArrayList<>();
-        try (Consumer<Object, Object> consumer =
-                consumerFactory.createConsumer("it-" + UUID.randomUUID(), null, null, fromStart)) {
-            consumer.subscribe(List.of(ORDER_EXECUTIONS));
-            long deadline = System.nanoTime() + TIMEOUT.toNanos();
-            while (!done.test(records) && System.nanoTime() < deadline) {
-                for (ConsumerRecord<Object, Object> r : consumer.poll(Duration.ofMillis(200))) {
-                    if (r.value() instanceof OrderExecution oe && orderId.equals(oe.getOrderId())) {
-                        records.add(oe);
-                    }
-                }
+        TestConsumers.collect(consumer, r -> {
+            if (r.value() instanceof OrderExecution oe && orderId.equals(oe.getOrderId())) {
+                records.add(oe);
             }
-        }
+        }, () -> done.test(records), "the OrderExecution records of " + orderId);
         return records;
     }
 

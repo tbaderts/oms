@@ -15,21 +15,13 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-import org.example.oms.OmsApplication;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
-import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 import com.jayway.jsonpath.JsonPath;
 
@@ -37,30 +29,11 @@ import com.jayway.jsonpath.JsonPath;
  * SPEC-0046 AC-10: an order's command log is read through the contracted query operation
  * {@code GET /api/query/orders/{orderId}/commands}, oldest first, in the contracted shape.
  */
-@SpringBootTest(classes = OmsApplication.class)
-@Testcontainers
-@Tag("integration")
 @WithEveryOmsRole
-class OrderCommandQueryIntegrationTest {
+class OrderCommandQueryIntegrationTest extends AbstractKafkaOffIntegrationTest {
 
     private static final Set<String> CONTRACTED_PROPERTIES = Set.of(
             "commandId", "type", "orderId", "receivedAt", "source", "principal", "outcome", "reason", "eventVersion");
-
-    @Container
-    static PostgreSQLContainer<?> postgres =
-            new PostgreSQLContainer<>("postgres:16-alpine")
-                    .withDatabaseName("oms")
-                    .withUsername("oms")
-                    .withPassword("oms");
-
-    @DynamicPropertySource
-    static void registerProperties(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", postgres::getJdbcUrl);
-        registry.add("spring.datasource.username", postgres::getUsername);
-        registry.add("spring.datasource.password", postgres::getPassword);
-        registry.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
-        registry.add("kafka.enabled", () -> "false");
-    }
 
     @Autowired private WebApplicationContext webApplicationContext;
 

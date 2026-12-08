@@ -38,7 +38,8 @@ import org.springframework.web.context.WebApplicationContext;
  */
 abstract class AbstractFillFlowIntegrationTest extends AbstractKafkaPostgresIntegrationTest {
 
-    static final Duration TIMEOUT = Duration.ofSeconds(15);
+    /** The deadline of this class's waits: {@link TestWindows#PATIENT} (SPEC-0113). */
+    static final Duration TIMEOUT = TestWindows.PATIENT;
 
     @Autowired OrderCreateCommandProcessor orderCreateCommandProcessor;
     @Autowired OrderRepository orderRepository;
@@ -128,7 +129,7 @@ abstract class AbstractFillFlowIntegrationTest extends AbstractKafkaPostgresInte
 
     /** Sends a command and returns where it landed. */
     org.apache.kafka.clients.producer.RecordMetadata send(String key, Object command) throws Exception {
-        return commands.send(commandTopic, key, command).get(10, TimeUnit.SECONDS).getRecordMetadata();
+        return commands.send(commandTopic, key, command).get(TestWindows.PATIENT.toMillis(), TimeUnit.MILLISECONDS).getRecordMetadata();
     }
 
     long executionCount(String orderId) {
@@ -145,13 +146,6 @@ abstract class AbstractFillFlowIntegrationTest extends AbstractKafkaPostgresInte
     }
 
     static void awaitUntil(BooleanSupplier condition, String description) throws InterruptedException {
-        long deadline = System.nanoTime() + TIMEOUT.toNanos();
-        while (System.nanoTime() < deadline) {
-            if (condition.getAsBoolean()) {
-                return;
-            }
-            Thread.sleep(100);
-        }
-        throw new AssertionError("Timed out after " + TIMEOUT + " waiting for: " + description);
+        Await.until(description, TIMEOUT, condition);
     }
 }

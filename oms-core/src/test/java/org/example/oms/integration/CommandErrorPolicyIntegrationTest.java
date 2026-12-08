@@ -51,25 +51,19 @@ import io.micrometer.core.instrument.MeterRegistry;
  * within the window, failures that cannot succeed are dead-lettered at once to
  * {@code <topic>.oms-core.DLT}, and concurrency conflicts are never dead-lettered.
  *
- * <p>Runs in a world of its own (retry window 3 s), so its spied dispatcher is the only consumer of its
+ * <p>Runs in the spied world (SPEC-0113; retry window 3 s), so its spied dispatcher is the only consumer of its
  * command topic.
  */
-class CommandErrorPolicyIntegrationTest extends AbstractFillFlowIntegrationTest {
+class CommandErrorPolicyIntegrationTest extends AbstractSpiedWorldIntegrationTest {
 
-    private static final String TOPIC = "commands-policy";
+    private static final String TOPIC = COMMAND_TOPIC;
     private static final String DLT = TOPIC + ".oms-core.DLT";
 
-    @DynamicPropertySource
-    static void isolated(DynamicPropertyRegistry registry) {
-        isolate("policy", TOPIC);
-        registry.add("spring.kafka.consumer.group-id", () -> "oms-policy");
-    }
-
-    @MockitoSpyBean CommandDispatcher commandDispatcher;
     @Autowired MeterRegistry meterRegistry;
     @Autowired KafkaListenerEndpointRegistry listeners;
     @Autowired KafkaTopicProvisioner provisioner;
     @Value("${kafka.error-policy.retry-for}") Duration retryFor;
+    @Value("${spring.kafka.consumer.group-id}") String groupId;
 
     @BeforeEach
     void everyConsumerOwnsOnePartition() throws Exception {
@@ -221,9 +215,9 @@ class CommandErrorPolicyIntegrationTest extends AbstractFillFlowIntegrationTest 
 
     /** The records on the dead-letter topic under this key, read for {@code wait} once the first arrives. */
     /** The listener group's committed offset on {@code partition} (the next to read), -1 when none. */
-    private static long committed(TopicPartition partition) {
+    private long committed(TopicPartition partition) {
         try (Admin admin = Admin.create(Map.of(AdminClientConfig.BOOTSTRAP_SERVERS_CONFIG, kafka.getBootstrapServers()))) {
-            var offset = admin.listConsumerGroupOffsets("oms-policy").partitionsToOffsetAndMetadata()
+            var offset = admin.listConsumerGroupOffsets(groupId).partitionsToOffsetAndMetadata()
                     .get(10, java.util.concurrent.TimeUnit.SECONDS).get(partition);
             return offset == null ? -1 : offset.offset();
         } catch (Exception e) {

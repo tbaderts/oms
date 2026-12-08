@@ -25,8 +25,6 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.config.ScheduledTaskHolder;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -38,20 +36,13 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * SPEC-0021 AC-1 to AC-4: oms-core in the read-only {@code query} profile. The class runs in a world of
- * its own ({@code oms_query_profile}); its own context, in the default profile, migrates that
- * database and writes the orders, and a query instance reads the same database. The database is the
+ * SPEC-0021 AC-1 to AC-4: oms-core in the read-only {@code query} profile. The class runs in the
+ * default world (SPEC-0113); its context, in the default profile, writes the orders, and a query
+ * instance reads the same database. The database is the
  * primary here, not a replica: what these criteria check is the profile, and a read-only session
  * behaves the same on either.
  */
 class QueryProfileIntegrationTest extends AbstractFillFlowIntegrationTest {
-
-    private static final String WORLD = "query_profile";
-
-    @DynamicPropertySource
-    static void world(DynamicPropertyRegistry registry) {
-        isolate(WORLD, "commands-" + WORLD);
-    }
 
     private static ConfigurableApplicationContext query;
     private static int changelogRowsBeforeStart;

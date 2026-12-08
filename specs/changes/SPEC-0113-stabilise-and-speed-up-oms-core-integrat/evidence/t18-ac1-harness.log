@@ -1,0 +1,9 @@
+load: 8 of 8 spinners running on 16 CPUs
+  run 1/5: [PASS] exit 0, 27 tests, 0 failures, 0 errors, 0 skipped, 8/8 spinners, 226 s
+  run 2/5: [PASS] exit 0, 27 tests, 0 failures, 0 errors, 0 skipped, 8/8 spinners, 224 s
+  run 3/5: [PASS] exit 0, 27 tests, 0 failures, 0 errors, 0 skipped, 8/8 spinners, 224 s
+  run 4/5: [PASS] exit 0, 27 tests, 0 failures, 0 errors, 0 skipped, 8/8 spinners, 226 s
+  run 5/5: [PASS] exit 0, 27 tests, 0 failures, 0 errors, 0 skipped, 8/8 spinners, 223 s
+summary: C:\data\workspace\oms\specs\changes\SPEC-0113-stabilise-and-speed-up-oms-core-integrat\evidence\t18-ac1-five-classes\summary.tsv
+ALL RUNS PASSED
+harness exit 0

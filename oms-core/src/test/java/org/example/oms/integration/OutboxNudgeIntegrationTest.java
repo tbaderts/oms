@@ -3,15 +3,11 @@ package org.example.oms.integration;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Properties;
-import java.util.UUID;
+import java.util.Set;
 
 import org.apache.kafka.clients.consumer.Consumer;
-import org.apache.kafka.clients.consumer.ConsumerConfig;
-import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.example.common.model.Order;
 import org.example.common.model.msg.OrderMessage;
 import org.example.oms.model.Event;
@@ -20,6 +16,7 @@ import org.example.oms.service.leadership.Leadership;
 import org.example.oms.service.leadership.Role;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationContext;
 import org.springframework.kafka.core.ConsumerFactory;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -30,11 +27,14 @@ import org.springframework.transaction.support.TransactionTemplate;
  * SPEC-0048 AC-4: a commit is published as soon as it commits, not at the relay's next poll, and a
  * backlog larger than one batch drains in one go.
  *
- * <p>The poll is set to 10 seconds, so anything published sooner was nudged. The class runs in a
- * database, command topic and consumer group of its own, so this context is the relay leader of its
- * world whatever other test contexts are cached.
+ * <p>The relay polls once when the context starts and then only every {@link TestWindows#NUDGE_POLL_MS}
+ * (10 minutes), so a record that arrives before the next poll could run was published by the nudge
+ * (SPEC-0113 D8, D13). The class runs in a database, command topic and consumer group of its own, so
+ * this context is the relay leader of its world whatever other test contexts are cached.
  */
-@TestPropertySource(properties = {"kafka.outbox.poll-interval-ms=10000", "kafka.outbox.batch-size=5"})
+@TestPropertySource(properties = {
+        "kafka.outbox.poll-interval-ms=" + TestWindows.NUDGE_POLL_MS,
+        "kafka.outbox.batch-size=5"})
 class OutboxNudgeIntegrationTest extends AbstractFillFlowIntegrationTest {
 
     /** This class's own database, command topic and consumer group. */
@@ -48,6 +48,7 @@ class OutboxNudgeIntegrationTest extends AbstractFillFlowIntegrationTest {
     @Autowired OrderEventAppender orderEventAppender;
     @Autowired TransactionTemplate transactionTemplate;
     @Autowired ConsumerFactory<Object, Object> consumerFactory;
+    @Autowired ApplicationContext applicationContext;
 
     @org.springframework.beans.factory.annotation.Value("${spring.datasource.url}") String datasourceUrl;
     @org.springframework.beans.factory.annotation.Value("${kafka.command-topic}") String configuredCommandTopic;
@@ -64,16 +65,14 @@ class OutboxNudgeIntegrationTest extends AbstractFillFlowIntegrationTest {
         assertTrue(leadership.holds(Role.OUTBOX_RELAY), "this context leads the relay of its own database");
         String orderId = createLiveOrder();
 
-        try (Consumer<Object, Object> orders = subscribedToOrders()) {
-            long start = System.nanoTime();
+        try (Consumer<Object, Object> orders = TestConsumers.atEnd(consumerFactory, "orders")) {
             assertEquals(201, postFill(orderId + "-N", orderId, "10", null));
             long version = orderRepository.findByOrderId(orderId).orElseThrow().getTxNr();
 
-            List<Long> seen = eventIds(orders, orderId, java.util.Set.of(version), Duration.ofSeconds(5));
-            long elapsedMs = (System.nanoTime() - start) / 1_000_000;
+            List<Long> seen = eventIds(orders, orderId, Set.of(version));
 
             assertTrue(seen.contains(version), "the fill's order record arrived: " + seen);
-            assertTrue(elapsedMs < 1_000, "published within 1 s of the commit, not at the 10 s poll: " + elapsedMs + " ms");
+            assertBeforeTheNextPoll();
         }
     }
 
@@ -82,7 +81,7 @@ class OutboxNudgeIntegrationTest extends AbstractFillFlowIntegrationTest {
         assertTrue(leadership.holds(Role.OUTBOX_RELAY));
         String orderId = createLiveOrder();
 
-        try (Consumer<Object, Object> orders = subscribedToOrders()) {
+        try (Consumer<Object, Object> orders = TestConsumers.atEnd(consumerFactory, "orders")) {
             long before = orderRepository.findByOrderId(orderId).orElseThrow().getTxNr();
             // Twelve rows in one commit, so one nudge; the batch size is 5.
             transactionTemplate.executeWithoutResult(status -> {
@@ -96,39 +95,33 @@ class OutboxNudgeIntegrationTest extends AbstractFillFlowIntegrationTest {
             for (long v = before + 1; v <= before + 12; v++) {
                 expected.add(v);
             }
-            List<Long> seen = eventIds(orders, orderId, java.util.Set.copyOf(expected), Duration.ofSeconds(5));
+            List<Long> seen = eventIds(orders, orderId, Set.copyOf(expected));
             assertEquals(expected, seen.stream().filter(v -> v > before).toList(),
-                    "all twelve, in order, within 5 s: three batches without waiting for the 10 s poll");
+                    "all twelve, in order, before the next poll: three batches drained by one nudge");
+            assertBeforeTheNextPoll();
         }
     }
 
-    private Consumer<Object, Object> subscribedToOrders() {
-        Properties properties = TestCommands.avroValues();
-        properties.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
-        Consumer<Object, Object> consumer = consumerFactory.createConsumer("it-" + UUID.randomUUID(), null, null, properties);
-        consumer.subscribe(List.of("orders"));
-        // Joined before the command is sent, so the measured time is publication, not consumer start.
-        long deadline = System.nanoTime() + TIMEOUT.toNanos();
-        while (consumer.assignment().isEmpty() && System.nanoTime() < deadline) {
-            consumer.poll(Duration.ofMillis(100));
-        }
-        return consumer;
+    /**
+     * The relay polled when the context started and polls next {@link TestWindows#NUDGE_POLL_MS} later:
+     * records that arrived before then were not published by a poll.
+     */
+    private void assertBeforeTheNextPoll() {
+        long sinceStart = System.currentTimeMillis() - applicationContext.getStartupDate();
+        assertTrue(sinceStart < TestWindows.NUDGE_POLL_MS,
+                "the records arrived " + sinceStart + " ms after the context started, before its next poll at "
+                        + TestWindows.NUDGE_POLL_MS + " ms: the nudge published them");
     }
 
-    /** The eventIds of the order's records on oms_orders, in arrival order, as soon as the awaited ones arrived. */
-    private static List<Long> eventIds(Consumer<Object, Object> consumer, String orderId, java.util.Set<Long> awaited, Duration within) {
+    /** The eventIds of the order's records on orders, in arrival order, once the awaited ones arrived (R1). */
+    private static List<Long> eventIds(Consumer<Object, Object> consumer, String orderId, Set<Long> awaited)
+            throws InterruptedException {
         List<Long> ids = new ArrayList<>();
-        long deadline = System.nanoTime() + within.toNanos();
-        while (System.nanoTime() < deadline) {
-            for (ConsumerRecord<Object, Object> record : consumer.poll(Duration.ofMillis(50))) {
-                if (orderId.equals(record.key()) && record.value() instanceof OrderMessage message) {
-                    ids.add(message.getEventId());
-                }
+        TestConsumers.collect(consumer, record -> {
+            if (orderId.equals(record.key()) && record.value() instanceof OrderMessage message) {
+                ids.add(message.getEventId());
             }
-            if (ids.containsAll(awaited)) {
-                break;
-            }
-        }
+        }, () -> ids.containsAll(awaited), "the records " + awaited + " of " + orderId + " on orders");
         return ids;
     }
 }

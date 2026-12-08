@@ -21,10 +21,8 @@ import org.example.common.model.cmd.OrderCancelRequestCmd;
 import org.example.common.model.cmd.OrderCreateCmd;
 import org.example.common.model.cmd.Side;
 import org.example.common.model.cmd.TimeInForce;
-import org.example.oms.OmsApplication;
 import org.example.oms.model.Event;
 import org.example.oms.model.OrderEvent;
-import org.example.oms.repository.OrderEventRepository;
 import org.example.oms.repository.OrderRepository;
 import org.example.oms.service.OrderEventAppender;
 import org.example.oms.service.command.OrderCreateCommandProcessor;
@@ -32,18 +30,11 @@ import org.example.oms.service.execution.ExecutionCommandProcessor;
 import org.example.oms.service.lifecycle.OrderLifecycleCommandProcessor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.context.WebApplicationContext;
-import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 import com.jayway.jsonpath.JsonPath;
 
@@ -54,10 +45,7 @@ import com.jayway.jsonpath.JsonPath;
  */
 // Reads the query API without the security chain, entitled to every account (SPEC-0105).
 @org.example.oms.testsupport.WithEveryOmsRole
-@SpringBootTest(classes = OmsApplication.class)
-@Testcontainers
-@Tag("integration")
-class OrderEventQueryIntegrationTest {
+class OrderEventQueryIntegrationTest extends AbstractKafkaOffIntegrationTest {
 
     private static final Set<String> CONTRACTED_PROPERTIES = Set.of(
             "orderId", "version", "event", "commandId", "resultingState", "timeStamp", "transaction",
@@ -67,26 +55,9 @@ class OrderEventQueryIntegrationTest {
             // SPEC-0022: the tree and the child event that caused it
             "rootOrderId", "causedByOrderId", "causedByVersion");
 
-    @Container
-    static PostgreSQLContainer<?> postgres =
-            new PostgreSQLContainer<>("postgres:16-alpine")
-                    .withDatabaseName("oms")
-                    .withUsername("oms")
-                    .withPassword("oms");
-
-    @DynamicPropertySource
-    static void registerProperties(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", postgres::getJdbcUrl);
-        registry.add("spring.datasource.username", postgres::getUsername);
-        registry.add("spring.datasource.password", postgres::getPassword);
-        registry.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
-        registry.add("kafka.enabled", () -> "false");
-    }
-
     @Autowired private WebApplicationContext webApplicationContext;
     @Autowired private OrderCreateCommandProcessor orderCreateCommandProcessor;
     @Autowired private OrderLifecycleCommandProcessor orderLifecycleCommandProcessor;
-    @Autowired private OrderEventRepository orderEventRepository;
     @Autowired private OrderRepository orderRepository;
     @Autowired private ExecutionCommandProcessor executionCommandProcessor;
     @Autowired private OrderEventAppender orderEventAppender;

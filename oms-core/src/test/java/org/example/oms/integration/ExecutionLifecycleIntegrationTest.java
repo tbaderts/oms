@@ -26,13 +26,11 @@ import org.example.common.model.cmd.Side;
 import org.example.common.model.cmd.TimeInForce;
 import org.example.common.model.msg.OrderExecution;
 import org.example.common.state.StateTransitionException;
-import org.example.oms.OmsApplication;
 import org.example.oms.mapper.AvroPayloadCodec;
 import org.example.oms.model.Event;
 import org.example.oms.model.OrderEvent;
 import org.example.oms.model.OutboxMessage;
 import org.example.oms.repository.ExecutionRepository;
-import org.example.oms.repository.OrderEventRepository;
 import org.example.oms.repository.OrderRepository;
 import org.example.oms.repository.OutboxRepository;
 import org.example.oms.service.OrderEventAppender;
@@ -41,20 +39,13 @@ import org.example.oms.service.lifecycle.OrderLifecycleCommandProcessor;
 import org.example.oms.service.command.OrderCreateCommandProcessor;
 import org.example.oms.service.execution.ExecutionCommandProcessor;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.context.WebApplicationContext;
-import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 /**
  * SPEC-0044: the execution lifecycle in the order event log. Every fill and every bust, correction or
@@ -63,34 +54,14 @@ import org.testcontainers.junit.jupiter.Testcontainers;
  *
  * <p>Kafka is off: what is staged stays in the outbox, where the tests read it.
  */
-@SpringBootTest(classes = OmsApplication.class)
-@Testcontainers
-@Tag("integration")
 @WithEveryOmsRole
-class ExecutionLifecycleIntegrationTest {
-
-    @Container
-    static PostgreSQLContainer<?> postgres =
-            new PostgreSQLContainer<>("postgres:16-alpine")
-                    .withDatabaseName("oms")
-                    .withUsername("oms")
-                    .withPassword("oms");
-
-    @DynamicPropertySource
-    static void registerProperties(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", postgres::getJdbcUrl);
-        registry.add("spring.datasource.username", postgres::getUsername);
-        registry.add("spring.datasource.password", postgres::getPassword);
-        registry.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
-        registry.add("kafka.enabled", () -> "false");
-    }
+class ExecutionLifecycleIntegrationTest extends AbstractKafkaOffIntegrationTest {
 
     @Autowired OrderCreateCommandProcessor orderCreateCommandProcessor;
     @Autowired OrderLifecycleCommandProcessor orderLifecycleCommandProcessor;
     @Autowired ExecutionCommandProcessor executionCommandProcessor;
     @Autowired OrderRepository orderRepository;
     @Autowired ExecutionRepository executionRepository;
-    @Autowired OrderEventRepository orderEventRepository;
     @Autowired OutboxRepository outboxRepository;
     @Autowired TransactionTemplate transactionTemplate;
     @Autowired OrderEventAppender orderEventAppender;

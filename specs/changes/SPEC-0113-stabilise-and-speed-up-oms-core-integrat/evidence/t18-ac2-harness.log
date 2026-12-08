@@ -1,0 +1,14 @@
+load: 8 of 8 spinners running on 16 CPUs
+  run 1/10: [PASS] exit 0, 1 tests, 0 failures, 0 errors, 0 skipped, 8/8 spinners, 86 s
+  run 2/10: [PASS] exit 0, 1 tests, 0 failures, 0 errors, 0 skipped, 8/8 spinners, 86 s
+  run 3/10: [PASS] exit 0, 1 tests, 0 failures, 0 errors, 0 skipped, 8/8 spinners, 87 s
+  run 4/10: [PASS] exit 0, 1 tests, 0 failures, 0 errors, 0 skipped, 8/8 spinners, 87 s
+  run 5/10: [PASS] exit 0, 1 tests, 0 failures, 0 errors, 0 skipped, 8/8 spinners, 82 s
+  run 6/10: [PASS] exit 0, 1 tests, 0 failures, 0 errors, 0 skipped, 8/8 spinners, 79 s
+  run 7/10: [PASS] exit 0, 1 tests, 0 failures, 0 errors, 0 skipped, 8/8 spinners, 85 s
+  run 8/10: [PASS] exit 0, 1 tests, 0 failures, 0 errors, 0 skipped, 8/8 spinners, 88 s
+  run 9/10: [PASS] exit 0, 1 tests, 0 failures, 0 errors, 0 skipped, 8/8 spinners, 88 s
+  run 10/10: [PASS] exit 0, 1 tests, 0 failures, 0 errors, 0 skipped, 8/8 spinners, 86 s
+summary: C:\data\workspace\oms\specs\changes\SPEC-0113-stabilise-and-speed-up-oms-core-integrat\evidence\t18-ac2-contention\summary.tsv
+ALL RUNS PASSED
+harness exit 0

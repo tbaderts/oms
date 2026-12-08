@@ -15,31 +15,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.util.List;
 import java.util.UUID;
 
-import org.example.oms.OmsApplication;
 import org.example.oms.model.CommandLogEntry;
 import org.example.oms.model.CommandOutcome;
 import org.example.oms.model.CommandSource;
 import org.example.oms.model.Event;
 import org.example.oms.model.OrderEvent;
-import org.example.oms.repository.CommandLogRepository;
-import org.example.oms.repository.OrderEventRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
-import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 import com.jayway.jsonpath.JsonPath;
 
@@ -50,32 +39,11 @@ import io.micrometer.core.instrument.MeterRegistry;
  * refused command's row survives the rollback of the command, and losing that row does not change
  * the answer.
  */
-@SpringBootTest(classes = OmsApplication.class)
-@Testcontainers
-@Tag("integration")
 @WithEveryOmsRole
-class CommandLogIntegrationTest {
-
-    @Container
-    static PostgreSQLContainer<?> postgres =
-            new PostgreSQLContainer<>("postgres:16-alpine")
-                    .withDatabaseName("oms")
-                    .withUsername("oms")
-                    .withPassword("oms");
-
-    @DynamicPropertySource
-    static void registerProperties(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", postgres::getJdbcUrl);
-        registry.add("spring.datasource.username", postgres::getUsername);
-        registry.add("spring.datasource.password", postgres::getPassword);
-        registry.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
-        registry.add("kafka.enabled", () -> "false");
-    }
+class CommandLogIntegrationTest extends AbstractKafkaOffIntegrationTest {
 
     @Autowired private WebApplicationContext webApplicationContext;
-    @Autowired private OrderEventRepository orderEventRepository;
     @Autowired private MeterRegistry meterRegistry;
-    @MockitoSpyBean private CommandLogRepository commandLogRepository;
 
     private MockMvc mockMvc;
 

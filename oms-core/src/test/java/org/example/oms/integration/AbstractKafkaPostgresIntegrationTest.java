@@ -50,6 +50,7 @@ public abstract class AbstractKafkaPostgresIntegrationTest {
                     .withPassword("oms")
                     .withNetwork(NETWORK)
                     .withNetworkAliases(PRIMARY_ALIAS)
+                    .withStartupTimeout(TestWindows.CONTAINER_START)
                     // Every cached test context keeps its own connection pool open, and contexts in
                     // worlds of their own (isolate) add more; the default 100 is not enough for the
                     // whole suite. Logical WAL lets the archive replica subscribe (SPEC-0052).
@@ -59,7 +60,8 @@ public abstract class AbstractKafkaPostgresIntegrationTest {
                             "-c", "max_replication_slots=32", "-c", "max_wal_senders=32");
 
     static final KafkaContainer kafka =
-            new KafkaContainer(DockerImageName.parse("confluentinc/cp-kafka:7.9.3"));
+            new KafkaContainer(DockerImageName.parse("confluentinc/cp-kafka:7.9.3"))
+                    .withStartupTimeout(TestWindows.CONTAINER_START);
 
     /**
      * The outbound topics, created with several partitions before anything can auto-create them with
@@ -170,7 +172,7 @@ public abstract class AbstractKafkaPostgresIntegrationTest {
                             .map(name -> new NewTopic(name, OUTBOUND_PARTITIONS, (short) 1))
                             .toList())
                     .all()
-                    .get(30, TimeUnit.SECONDS);
+                    .get(TestWindows.PATIENT.toMillis(), TimeUnit.MILLISECONDS);
         } catch (Exception e) {
             throw new IllegalStateException("Could not create the outbound test topics", e);
         }

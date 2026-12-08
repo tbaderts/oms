@@ -10,16 +10,12 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
-import org.example.oms.OmsApplication;
 import org.example.oms.model.OutboxMessage;
 import org.example.oms.repository.OutboxRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.domain.Limit;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
@@ -27,24 +23,21 @@ import org.springframework.transaction.support.TransactionTemplate;
  * claim waits for it, instead of skipping the held rows and claiming an aggregate's later rows ahead
  * of them. Even if two relays overlap during a handover, one aggregate's rows stay in order.
  *
- * <p>Kafka is off and the database is this class's own, so no relay claims anything but the test.
+ * <p>Runs in the Kafka-off world (SPEC-0113): there is no relay, so no one claims anything but the test.
  */
-@SpringBootTest(classes = OmsApplication.class)
-@Tag("integration")
-class OutboxClaimIntegrationTest {
-
-    @DynamicPropertySource
-    static void properties(DynamicPropertyRegistry registry) {
-        String url = AbstractKafkaPostgresIntegrationTest.isolatedDatabaseUrl("claim");
-        registry.add("spring.datasource.url", () -> url);
-        registry.add("spring.datasource.username", AbstractKafkaPostgresIntegrationTest.postgres::getUsername);
-        registry.add("spring.datasource.password", AbstractKafkaPostgresIntegrationTest.postgres::getPassword);
-        registry.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
-        registry.add("kafka.enabled", () -> "false");
-    }
+class OutboxClaimIntegrationTest extends AbstractKafkaOffIntegrationTest {
 
     @Autowired OutboxRepository outboxRepository;
     @Autowired TransactionTemplate transactionTemplate;
+
+    /**
+     * The world's outbox holds only this test's rows: no relay claims anything but the test, as Kafka
+     * is off in this world and there is no relay (SPEC-0113).
+     */
+    @BeforeEach
+    void emptyOutbox() {
+        outboxRepository.deleteAll();
+    }
 
     @Test
     void aSecondClaimWaitsForTheFirstInsteadOfSkippingItsRows() throws Exception {

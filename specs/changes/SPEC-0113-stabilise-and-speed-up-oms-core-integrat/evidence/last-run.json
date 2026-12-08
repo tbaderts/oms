@@ -1,0 +1,23 @@
+{
+  "ranAt": "2026-12-08T08:19:09.507Z",
+  "result": "pass",
+  "modules": [
+    "oms-core",
+    "oms-knowledge-base"
+  ],
+  "fingerprint": "cc59f84b2ae3e9fe",
+  "policy": {
+    "errors": [],
+    "warnings": [],
+    "scope": "changes since main (merge-base 91ea3eb7)"
+  },
+  "commands": [
+    {
+      "module": "oms-core",
+      "command": "./gradlew check",
+      "exitCode": 0,
+      "seconds": 867,
+      "log": "evidence/oms-core-1.log"
+    }
+  ]
+}

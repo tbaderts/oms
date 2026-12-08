@@ -20,8 +20,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -37,17 +35,9 @@ import tools.jackson.databind.ObjectMapper;
  * writes, archives and beats); a query instance reads this world's replica database, subscribed to
  * the primary as in compose.
  */
-class QueryServiceReplicaIntegrationTest extends AbstractArchiveIntegrationTest {
-
-    private static final String WORLD = "query_replica";
-    private static final String SUBSCRIPTION = "oms_history_" + WORLD;
+class QueryServiceReplicaIntegrationTest extends AbstractSharedArchiveWorldIntegrationTest {
 
     private static ConfigurableApplicationContext query;
-
-    @DynamicPropertySource
-    static void world(DynamicPropertyRegistry registry) {
-        archiveWorld(registry, WORLD);
-    }
 
     @AfterAll
     static void stopQueryInstance() {
@@ -55,7 +45,6 @@ class QueryServiceReplicaIntegrationTest extends AbstractArchiveIntegrationTest 
             query.close();
             query = null;
         }
-        ReplicaTestSupport.dropSubscription(WORLD);
     }
 
     @Autowired PlatformTransactionManager transactionManager;

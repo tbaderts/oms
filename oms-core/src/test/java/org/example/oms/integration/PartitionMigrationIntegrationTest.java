@@ -17,7 +17,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.containers.PostgreSQLContainer;
 
 import liquibase.Scope;
 import liquibase.command.CommandScope;
@@ -35,17 +34,13 @@ import liquibase.resource.ClassLoaderResourceAccessor;
 @Tag("integration")
 class PartitionMigrationIntegrationTest {
 
-    static final PostgreSQLContainer<?> postgres =
-            new PostgreSQLContainer<>("postgres:16-alpine")
-                    .withDatabaseName("oms")
-                    .withUsername("oms")
-                    .withPassword("oms");
+    /** A fresh database in the shared container, not a container of its own (SPEC-0113). */
+    static final MigrationDatabase postgres = MigrationDatabase.fresh("partition");
 
     /** Each seeded event as {@code id|order_id|version|event|command_id|time_stamp}, before the migration. */
     static List<String> before;
 
     static {
-        postgres.start();
         migrateToTagAndSeed();
     }
 

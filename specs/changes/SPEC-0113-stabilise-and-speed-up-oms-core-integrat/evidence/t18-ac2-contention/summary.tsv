@@ -1,0 +1,11 @@
+﻿run	result	gradle_exit	tests	failures	errors	skipped	spinners_alive	seconds	missing
+1	PASS	0	1	0	0	0	8	86	
+2	PASS	0	1	0	0	0	8	86	
+3	PASS	0	1	0	0	0	8	87	
+4	PASS	0	1	0	0	0	8	87	
+5	PASS	0	1	0	0	0	8	82	
+6	PASS	0	1	0	0	0	8	79	
+7	PASS	0	1	0	0	0	8	85	
+8	PASS	0	1	0	0	0	8	88	
+9	PASS	0	1	0	0	0	8	88	
+10	PASS	0	1	0	0	0	8	86	

@@ -18,6 +18,7 @@ final class ReplicaTestSupport {
                     .withPassword("oms")
                     .withNetwork(AbstractKafkaPostgresIntegrationTest.NETWORK)
                     .withNetworkAliases("oms-replica")
+                    .withStartupTimeout(TestWindows.CONTAINER_START)
                     // Each archive test class subscribes its own world: one apply worker each, plus
                     // table-sync workers while a new subscription copies its tables. The defaults
                     // (4 workers) let a later class's initial sync queue behind earlier ones.

@@ -26,8 +26,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -41,12 +39,7 @@ import io.micrometer.core.instrument.MeterRegistry;
  * behind them are left alone by the relay, so they can be committed, which lets the summary be
  * compared with the gauges (which read in their own transactions).
  */
-class OutboxInspectorIntegrationTest extends AbstractKafkaPostgresIntegrationTest {
-
-    @DynamicPropertySource
-    static void world(DynamicPropertyRegistry registry) {
-        isolate("outbox_inspector", "commands-outbox_inspector");
-    }
+class OutboxInspectorIntegrationTest extends AbstractSharedWorldIntegrationTest {
 
     /** kafka.outbox.max-attempts, the default; a planted row with this many attempts is parked (SPEC-0077). */
     private static final int MAX = 50;

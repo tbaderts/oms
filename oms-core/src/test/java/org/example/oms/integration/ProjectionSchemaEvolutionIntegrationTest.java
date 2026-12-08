@@ -4,17 +4,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.math.BigDecimal;
-import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.List;
-import java.util.Properties;
 import java.util.UUID;
 
 import org.apache.avro.Schema;
 import org.apache.kafka.clients.consumer.Consumer;
-import org.apache.kafka.clients.consumer.ConsumerConfig;
-import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.example.common.model.msg.OrdType;
 import org.example.common.model.msg.OrderExecution;
 import org.example.common.model.msg.Side;
@@ -24,11 +19,12 @@ import org.example.oms.model.OutboxMessage;
 import org.example.oms.repository.OutboxRepository;
 import org.example.oms.service.OutboxRelay;
 import org.example.oms.service.WriterSchemaIds;
+import org.example.oms.service.leadership.Leadership;
+import org.example.oms.service.leadership.Role;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.kafka.core.ConsumerFactory;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 
 import io.confluent.kafka.schemaregistry.avro.AvroSchema;
 import io.confluent.kafka.schemaregistry.testutil.MockSchemaRegistry;
@@ -39,22 +35,25 @@ import io.confluent.kafka.schemaregistry.testutil.MockSchemaRegistry;
  * staged with an older schema of the record (as if a deployment had changed it in between) is
  * published with its values and the new field's default, and is not failed.
  *
- * <p>Runs in a world of its own, so this context is the relay leader there.
+ * <p>Runs in the default world (SPEC-0113). Classes run one at a time and Spring pauses the other
+ * cached contexts, which releases their leadership, so this context leads the relay; a
+ * {@code @BeforeEach} makes that precondition explicit.
  */
 class ProjectionSchemaEvolutionIntegrationTest extends AbstractFillFlowIntegrationTest {
 
     private static final String ORDER_EXECUTIONS = "oms_order_executions";
 
-    @DynamicPropertySource
-    static void isolated(DynamicPropertyRegistry registry) {
-        isolate("schema", "commands-schema");
-        registry.add("spring.kafka.consumer.group-id", () -> "oms-schema");
-    }
-
     @Autowired WriterSchemaIds writerSchemaIds;
     @Autowired OutboxRepository outboxRepository;
     @Autowired OutboxRelay relay;
     @Autowired ConsumerFactory<Object, Object> consumerFactory;
+    @Autowired Leadership leadership;
+
+    /** The rows staged here are published by this context's relay, so it must lead the relay of its world. */
+    @BeforeEach
+    void leadsTheRelay() throws InterruptedException {
+        Await.until("this context leads the outbox relay", TestWindows.PATIENT, () -> leadership.holds(Role.OUTBOX_RELAY));
+    }
 
     /** A fill's PROJECTION row records the id of the schema its payload was encoded with. */
     @Test
@@ -97,7 +96,7 @@ class ProjectionSchemaEvolutionIntegrationTest extends AbstractFillFlowIntegrati
                 .setOrderVersion(3L).setTradeDate(LocalDate.of(2026, 11, 8))
                 .build();
 
-        try (Consumer<Object, Object> consumer = subscribed(ORDER_EXECUTIONS)) {
+        try (Consumer<Object, Object> consumer = TestConsumers.atEnd(consumerFactory, ORDER_EXECUTIONS)) {
             OutboxMessage row = outboxRepository.save(OutboxMessage.builder()
                     .aggregateType(OutboxMessage.AggregateType.PROJECTION)
                     .aggregateId(orderId)
@@ -111,7 +110,9 @@ class ProjectionSchemaEvolutionIntegrationTest extends AbstractFillFlowIntegrati
                     .attempts(0)
                     .build());
 
-            OrderExecution published = awaitRecord(consumer, orderId);
+            OrderExecution published = (OrderExecution) TestConsumers.first(consumer,
+                    value -> value instanceof OrderExecution fill && orderId.equals(fill.getOrderId()),
+                    "the staged row of " + orderId + " on " + ORDER_EXECUTIONS);
             assertEquals(orderId + "-E1", published.getExecId());
             assertEquals(0, new BigDecimal("40").compareTo(published.getCumQty()));
             assertEquals(State.LIVE, published.getState());
@@ -119,30 +120,6 @@ class ProjectionSchemaEvolutionIntegrationTest extends AbstractFillFlowIntegrati
             assertNull(published.getTradeDate(), "the field the older schema lacks takes its default");
             awaitUntil(() -> outboxRepository.findById(row.getId()).isEmpty(), "the row was published, not failed");
         }
-    }
-
-    private Consumer<Object, Object> subscribed(String topic) {
-        Properties properties = TestCommands.avroValues();
-        properties.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "latest");
-        Consumer<Object, Object> consumer = consumerFactory.createConsumer("it-" + UUID.randomUUID(), null, null, properties);
-        consumer.subscribe(List.of(topic));
-        long deadline = System.nanoTime() + TIMEOUT.toNanos();
-        while (consumer.assignment().isEmpty() && System.nanoTime() < deadline) {
-            consumer.poll(Duration.ofMillis(100));
-        }
-        return consumer;
-    }
-
-    private static OrderExecution awaitRecord(Consumer<Object, Object> consumer, String orderId) {
-        long deadline = System.nanoTime() + TIMEOUT.toNanos();
-        while (System.nanoTime() < deadline) {
-            for (ConsumerRecord<Object, Object> record : consumer.poll(Duration.ofMillis(200))) {
-                if (record.value() instanceof OrderExecution fill && orderId.equals(fill.getOrderId())) {
-                    return fill;
-                }
-            }
-        }
-        throw new AssertionError("Nothing published for " + orderId + " within " + TIMEOUT);
     }
 
 }

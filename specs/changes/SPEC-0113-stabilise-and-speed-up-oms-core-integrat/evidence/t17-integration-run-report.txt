@@ -1,0 +1,49 @@
+integrationTest: 106 suites, 502 test cases, wall 600 s, 22 cached contexts, 18 programmatic instances
+    config.LoggingConfigTest                                     Started LoggingConfigTest in 20.628 seconds
+    integration.CommandErrorPolicyIntegrationTest                Started CommandErrorPolicyIntegrationTest in 7.059 seconds
+    integration.CommandIdBackfillMigrationIntegrationTest        Started CommandIdBackfillMigrationIntegrationTest in 4.841 seconds
+    integration.CommandLogIntegrationTest                        Started CommandLogIntegrationTest in 5.626 seconds
+    integration.DeadLetterReaderIntegrationTest                  Started DeadLetterReaderIntegrationTest in 5.364 seconds
+    integration.EventLogReconcilerIntegrationTest                Started EventLogReconcilerIntegrationTest in 5.259 seconds
+    integration.ExecutionInstrumentMigrationIntegrationTest      Started ExecutionInstrumentMigrationIntegrationTest in 2.722 seconds
+    integration.ExecutionLifecycleMigrationIntegrationTest       Started ExecutionLifecycleMigrationIntegrationTest in 3.109 seconds
+    integration.FillWriteSetIntegrationTest                      Started FillWriteSetIntegrationTest in 4.723 seconds
+    integration.LiquibaseMigrationIntegrationTest                Started LiquibaseMigrationIntegrationTest in 4.658 seconds
+    integration.OperatorAccessIntegrationTest                    Started GradleWorkerMain in 2.559 seconds
+    integration.OrderTreeMigrationIntegrationTest                Started OrderTreeMigrationIntegrationTest in 2.606 seconds
+    integration.OrderVersionTwoInstanceIntegrationTest           Started GradleWorkerMain in 2.383 seconds
+    integration.OtlpExportIntegrationTest                        Started OtlpExportIntegrationTest in 3.191 seconds
+    integration.OutboxDeadLetterMigrationIntegrationTest         Started OutboxDeadLetterMigrationIntegrationTest in 2.604 seconds
+    integration.OutboxHoldTwoInstanceIntegrationTest             Started GradleWorkerMain in 2.539 seconds
+    integration.OutboxNudgeIntegrationTest                       Started OutboxNudgeIntegrationTest in 5.295 seconds
+    integration.PartitionMigrationIntegrationTest                Started PartitionMigrationIntegrationTest in 3.236 seconds
+    integration.PerVenueEndOfDayIntegrationTest                  Started PerVenueEndOfDayIntegrationTest in 2.524 seconds
+    integration.PipelineTracingIntegrationTest                   Started PipelineTracingIntegrationTest in 5.342 seconds
+    integration.PreTradeLimitPriceServiceIntegrationTest         Started PreTradeLimitPriceServiceIntegrationTest in 2.388 seconds
+    integration.QueryProfileIntegrationTest                      Started GradleWorkerMain in 2.13 seconds
+    integration.QueryServiceReplicaIntegrationTest               Started QueryServiceReplicaIntegrationTest in 8.149 seconds
+    integration.QueryServiceReplicaIntegrationTest               Started GradleWorkerMain in 2.152 seconds
+    integration.RetentionLeadershipIntegrationTest               Started RetentionLeadershipIntegrationTest in 5.368 seconds
+    integration.RetentionLeadershipIntegrationTest               Started GradleWorkerMain in 2.418 seconds
+    integration.TradingCalendarIntegrationTest                   Started GradleWorkerMain in 2.46 seconds
+    integration.TwoInstanceIntegrationTest                       Started TwoInstanceIntegrationTest in 5.093 seconds
+    integration.TwoInstanceIntegrationTest                       Started GradleWorkerMain in 2.602 seconds
+    integration.TwoInstanceIntegrationTest                       Started GradleWorkerMain in 5.304 seconds
+    integration.TwoInstanceIntegrationTest                       Started GradleWorkerMain in 2.535 seconds
+    integration.TwoInstanceIntegrationTest                       Started GradleWorkerMain in 5.332 seconds
+    integration.TwoInstanceIntegrationTest                       Started GradleWorkerMain in 2.472 seconds
+    integration.TwoInstanceIntegrationTest                       Started GradleWorkerMain in 5.293 seconds
+    integration.TwoInstanceIntegrationTest                       Started GradleWorkerMain in 2.409 seconds
+    integration.UnifiedOrderVersionMigrationIntegrationTest      Started UnifiedOrderVersionMigrationIntegrationTest in 3.207 seconds
+    replay.ReplayHarnessIntegrationTest                          Started GradleWorkerMain in 5.31 seconds
+    replay.ReplayHarnessIntegrationTest                          Started GradleWorkerMain in 5.364 seconds
+    replay.ReplayHarnessIntegrationTest                          Started GradleWorkerMain in 5.345 seconds
+    replay.ReplayHarnessIntegrationTest                          Started GradleWorkerMain in 4.539 seconds
+  [PASS] cached test contexts <= 25 (AC-4) 22
+  [PASS] programmatic instances <= 18 (AC-4) 18
+  [PASS] integrationTest wall time <= 720 s (AC-5) 600 s
+  [PASS] no failed or errored test
+  [PASS] no skipped test
+  [PASS] every one of the 502 baseline cases ran exactly as often as in the baseline (AC-6) missing 0, duplicated 0
+    cases not in the baseline (information): 0
+  [PASS] no automatic retry of failed tests (AC-6)

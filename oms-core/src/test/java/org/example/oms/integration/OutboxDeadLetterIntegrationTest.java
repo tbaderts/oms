@@ -55,13 +55,11 @@ import io.micrometer.core.instrument.MeterRegistry;
  * window has passed) is dead-lettered to {@code <topic>.oms-core.DLT}, parked, and holds the later
  * messages of its order while other orders are published.
  */
-class OutboxDeadLetterIntegrationTest extends AbstractFillFlowIntegrationTest {
+class OutboxDeadLetterIntegrationTest extends AbstractSpiedWorldIntegrationTest {
 
     private static final String ORDERS = "orders";
     private static final String DLT = ORDERS + ".oms-core.DLT";
 
-    @MockitoSpyBean MessagePublisher messagePublisher;
-    @MockitoSpyBean OutboxDeadLetterPublisher deadLetterPublisher;
     @Autowired OutboxRepository outboxRepository;
     @Autowired OrderLifecycleCommandProcessor orderLifecycleCommandProcessor;
     @Autowired ConsumerFactory<Object, Object> consumerFactory;

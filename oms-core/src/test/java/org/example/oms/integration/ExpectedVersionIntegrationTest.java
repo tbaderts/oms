@@ -24,8 +24,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletResponse;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 
 import io.micrometer.core.instrument.MeterRegistry;
 import tools.jackson.databind.JsonNode;
@@ -36,21 +34,19 @@ import tools.jackson.databind.json.JsonMapper;
  * is not the order's current version is refused (not a conflict), and an applied command's answer
  * says which version it produced.
  *
- * <p>Runs in a world of its own, so its dead-letter topic and command log hold only its commands.
+ * <p>Runs in the default world (SPEC-0113): its dead-letter and command-log reads are keyed by order
+ * id, and the dead-letter topic is the one the error policy really writes, {@code <topic>.oms-core.DLT} (D14).
  */
 class ExpectedVersionIntegrationTest extends AbstractFillFlowIntegrationTest {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
-    @DynamicPropertySource
-    static void isolated(DynamicPropertyRegistry registry) {
-        isolate("expected", "commands-expected");
-        registry.add("spring.kafka.consumer.group-id", () -> "oms-expected");
-    }
 
     @Autowired CommandLogRepository commandLog;
     @Autowired OrderEventRepository orderEventRepository;
     @Autowired MeterRegistry meterRegistry;
+    @Autowired org.example.kafka.errors.DeadLetters deadLetterTopics;
+    @org.springframework.beans.factory.annotation.Value("${kafka.command-topic}") String commandTopic;
     @Autowired JdbcTemplate jdbc;
 
     /** AC-1: a fill and a cancel request that name the current version apply and report the next. */
@@ -122,7 +118,7 @@ class ExpectedVersionIntegrationTest extends AbstractFillFlowIntegrationTest {
         CommandLogEntry logged = commandLog.findByOrderIdOrderByReceivedAtAscIdAsc(orderId).stream()
                 .filter(e -> e.getOutcome() == CommandOutcome.REFUSED).findFirst().orElseThrow();
         assertNamesBoth(logged.getReason(), n - 1, n);
-        assertEquals(0, deadLetters("commands-expected.DLT", orderId), "nothing dead-lettered");
+        assertEquals(0, deadLetters(deadLetterTopics.topicFor(commandTopic), orderId), "nothing dead-lettered");
 
         var current = fill(orderId + "-K1", orderId, "10");
         current.setHeader(header(n));

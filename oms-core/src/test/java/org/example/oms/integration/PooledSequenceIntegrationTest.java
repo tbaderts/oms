@@ -15,17 +15,12 @@ import java.util.function.IntFunction;
 import org.example.common.model.Execution;
 import org.example.common.model.Order;
 import org.example.common.model.State;
-import org.example.oms.OmsApplication;
 import org.example.oms.model.Event;
 import org.example.oms.model.OrderEvent;
 import org.example.oms.model.OrderExecutionProjectionRow;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import jakarta.persistence.EntityManager;
@@ -36,21 +31,7 @@ import jakarta.persistence.EntityManager;
  *
  * <p>Runs in its own database with Kafka off. Sequence calls are counted by {@link SqlCounter}.
  */
-@SpringBootTest(classes = OmsApplication.class)
-@Tag("integration")
-class PooledSequenceIntegrationTest {
-
-    @DynamicPropertySource
-    static void properties(DynamicPropertyRegistry registry) {
-        String url = AbstractKafkaPostgresIntegrationTest.isolatedDatabaseUrl("pooled");
-        registry.add("spring.datasource.url", () -> url);
-        registry.add("spring.datasource.username", AbstractKafkaPostgresIntegrationTest.postgres::getUsername);
-        registry.add("spring.datasource.password", AbstractKafkaPostgresIntegrationTest.postgres::getPassword);
-        registry.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
-        registry.add("spring.jpa.properties.hibernate.session_factory.statement_inspector", SqlCounter.class::getName);
-        registry.add("kafka.enabled", () -> "false");
-        registry.add("spring.datasource.hikari.maximum-pool-size", () -> "3");
-    }
+class PooledSequenceIntegrationTest extends AbstractSqlCountingIntegrationTest {
 
     @Autowired EntityManager entityManager;
     @Autowired TransactionTemplate transactionTemplate;
@@ -89,11 +70,23 @@ class PooledSequenceIntegrationTest {
                     "60 rows cost " + SqlCounter.nextvals(sequence) + " calls to " + sequence + ", at most 2 allowed");
             List<Long> ids = saved.stream().map(PooledSequenceIntegrationTest::idOf).toList();
             assertEquals(60, new HashSet<>(ids).size(), "every id from " + sequence + " is unique");
-            // pooled-lo: the value a call returns is the low end of its block, so the second call
-            // returned (and the sequence now stands at) exactly 50 above the first id.
+            // pooled-lo: the value a call returns is the low end of its block. Sixty rows cross a block
+            // boundary, so the sequence now stands at the low end of the block holding the last id:
+            // within 50 below it. A high-end optimizer would leave it at or above the last id. This
+            // holds whatever ids the world's other class drew before (SPEC-0113).
             long last = jdbc.queryForObject("select last_value from " + sequence, Long.class);
             long first = ids.stream().mapToLong(Long::longValue).min().orElseThrow();
-            assertEquals(last - 50, first, sequence + ": ids start at the low end of the first block");
+            long max = ids.stream().mapToLong(Long::longValue).max().orElseThrow();
+            assertEquals(59, max - first, sequence + ": the ids are one contiguous run");
+            assertTrue(last <= max && last > max - 50,
+                    sequence + ": stands at " + last + ", the low end of the block holding the last id " + max);
+            if (last == max) {
+                // The one case a high-end optimizer would also fit: its block would now be used up,
+                // while a pooled-lo block opened at the last id still has room for the next row.
+                SqlCounter.reset();
+                transactionTemplate.executeWithoutResult(status -> entityManager.persist(entity.getValue().apply(60)));
+                assertEquals(0, SqlCounter.nextvals(sequence), sequence + ": the block opened at " + last + " has room");
+            }
         }
     }
 

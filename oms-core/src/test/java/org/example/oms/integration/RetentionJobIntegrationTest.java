@@ -22,8 +22,6 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.PlatformTransactionManager;
 
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -34,18 +32,7 @@ import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
  * or unreachable, and honours the analytics precondition when it is switched on.
  */
 @ExtendWith(OutputCaptureExtension.class)
-class RetentionJobIntegrationTest extends AbstractArchiveIntegrationTest {
-
-    /** Frees this world's replication worker and slot for the classes that run after it. */
-    @org.junit.jupiter.api.AfterAll
-    static void dropSubscription() {
-        ReplicaTestSupport.dropSubscription("retention_it");
-    }
-
-    @DynamicPropertySource
-    static void world(DynamicPropertyRegistry registry) {
-        archiveWorld(registry, "retention_it");
-    }
+class RetentionJobIntegrationTest extends AbstractSharedArchiveWorldIntegrationTest {
 
     @Autowired PlatformTransactionManager transactionManager;
     @Autowired Leadership leadership;

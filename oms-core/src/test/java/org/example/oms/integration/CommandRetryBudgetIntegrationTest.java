@@ -35,17 +35,10 @@ import io.micrometer.core.instrument.MeterRegistry;
  * failure is retried for the error policy's window and dead-lettered once it has passed. (The first half, a conflict retried past
  * the budget and never dead-lettered, is {@code OrderVersionIntegrationTest#kafkaFillRetriedAfterAConflict}.)
  *
- * <p>Runs in a world of its own, so its spied dispatcher is the only consumer of its command topic.
+ * <p>Runs in the spied world (SPEC-0113), so its spied dispatcher is the only consumer of its command topic.
  */
-class CommandRetryBudgetIntegrationTest extends AbstractFillFlowIntegrationTest {
+class CommandRetryBudgetIntegrationTest extends AbstractSpiedWorldIntegrationTest {
 
-    @DynamicPropertySource
-    static void isolated(DynamicPropertyRegistry registry) {
-        isolate("budget", "commands-budget");
-        registry.add("spring.kafka.consumer.group-id", () -> "oms-budget");
-    }
-
-    @MockitoSpyBean CommandDispatcher commandDispatcher;
     @Autowired MeterRegistry meterRegistry;
     @Value("${kafka.error-policy.retry-for}") java.time.Duration retryFor;
     @Autowired KafkaListenerEndpointRegistry listeners;
@@ -63,7 +56,7 @@ class CommandRetryBudgetIntegrationTest extends AbstractFillFlowIntegrationTest 
         // consumer has joined: each of them owns exactly one partition. (All partitions assigned is
         // not enough: five consumers can own all six while the sixth is still joining.)
         MessageListenerContainer container = listeners.getListenerContainers().stream()
-                .filter(c -> List.of(c.getContainerProperties().getTopics()).contains("commands-budget"))
+                .filter(c -> List.of(c.getContainerProperties().getTopics()).contains(COMMAND_TOPIC))
                 .findFirst()
                 .orElseThrow();
         ContainerTestUtils.waitForAssignment(container, provisioner.commandPartitions());
@@ -81,7 +74,7 @@ class CommandRetryBudgetIntegrationTest extends AbstractFillFlowIntegrationTest 
 
         send(orderId, fill(orderId + "-E1", orderId, "10"));
 
-        assertEquals(1, deadLetters("commands-budget.oms-core.DLT", orderId), "dead-lettered once the retry window is spent");
+        assertEquals(1, deadLetters(COMMAND_TOPIC + ".oms-core.DLT", orderId), "dead-lettered once the retry window is spent");
         java.time.Duration took = java.time.Duration.ofNanos(System.nanoTime() - sent);
         // SPEC-0077: retried with back-off for the window (the waits add up to retry-for), not a count.
         org.junit.jupiter.api.Assertions.assertTrue(took.compareTo(retryFor) >= 0, "dead-lettered after " + took + ", before the window " + retryFor);

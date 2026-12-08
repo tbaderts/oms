@@ -6,7 +6,7 @@ description: "Testing conventions for the OMS: unit, integration and end-to-end 
 tags: [testing, junit, testcontainers, vitest, playwright, archunit, jacoco]
 status: stable
 version: "1.0"
-updated: "2026-12-05T12:00:00Z"
+updated: "2026-12-06T12:00:00Z"
 ---
 # Testing Patterns Specification
 
@@ -41,14 +41,67 @@ quick build (root `build` too), and `./gradlew checkAll` runs each module's `che
   Docker but has no tag, so the quick build cannot quietly turn slow again. A container started in a
   local variable is invisible to it; `oms-core/scripts/test-split-check.ps1` watches Docker's events
   instead.
-- **Waiting in integration tests** follows `TestWindows` (`org.example.oms.integration`): a lookup
-  that expects records returns once they arrive, then reads `SETTLE` (500 ms) more for a duplicate;
-  "nothing happens" is watched for `QUIET` (1 s), at least twice the slowest interval it watches;
-  a "few more polls" sleep is `QUIET` too. A window that watches something slower keeps its length.
-  A reader that starts at the topic's beginning counts `QUIET` from when it has caught up
-  (`TestWindows.QuietWatch`), so a slow group join cannot use the window up.
+- **Waiting in integration tests** (SPEC-0113) goes through `Await` and the deadlines of
+  `TestWindows` (`org.example.oms.integration`); no other code in the integration support sleeps, and
+  `WaitDisciplineTest` fails the quick build if a `Thread.sleep` or a literal deadline reappears.
+  - A positive wait is `Await.until(what, PATIENT, condition)`, `REPLICATION` for the archive replica.
+    It returns as soon as the condition holds and fails naming what it waited for.
+  - "Nothing happens" is watched, never slept: `Await.holdsFor(what, QUIET, condition)` fails the
+    moment the condition breaks. A window is at least twice the slowest interval it watches.
+  - A lookup that expects records returns once they arrive, then reads `SETTLE` (500 ms) more for a
+    duplicate. Readers of the shared outbound topics start at the topic's end
+    (`TestConsumers.atEnd`, opened before the action), never at `earliest` through the run's backlog.
+  - Commands are sent through one producer per configuration and JVM (`TestCommands`), with
+    `PATIENT` timeouts rather than the error policy's short ones.
 - `oms-core/scripts/test-split-report.mjs` summarises both tasks' results: failures, skips, wall
   times, and with `--baseline` the coverage and timing of a saved run.
+
+### Context worlds
+
+Every distinct test-context configuration starts a Spring context of its own, about 5 to 30 s each.
+The integration classes therefore share a few *worlds* (SPEC-0113), each a base class that fixes
+the database, command topic, consumer group, spies and properties:
+
+| World (base class) | Database, topic | For |
+|---|---|---|
+| default (`AbstractKafkaPostgresIntegrationTest`, `AbstractFillFlowIntegrationTest`) | `oms`, `commands` | most Kafka classes |
+| spied (`AbstractSpiedWorldIntegrationTest`) | `oms_spied`, `commands-spied` | spies on the dispatcher, publishers or projection |
+| shared (`AbstractSharedWorldIntegrationTest`) | `oms_shared`, `commands-shared` | classes that must stay apart from the default world, without spies |
+| archive (`AbstractSharedArchiveWorldIntegrationTest`) | `oms_archive` + replica, `commands-archive` | archive and replica classes without properties of their own |
+| Kafka-off (`AbstractKafkaOffIntegrationTest`) | `oms_kafka_off`, Kafka off | classes that need only the database |
+| SQL-counting (`AbstractSqlCountingIntegrationTest`) | `oms_sqlcount`, Kafka off | statement and sequence-call counts |
+
+Every world's database lives in the one shared Postgres container; migration tests take a fresh
+database there too (`MigrationDatabase`). A class that needs a property, `@Import` or more than one
+instance of its own (two-instance, retention leadership, pipeline tracing, nudge, calendars)
+keeps a context of its own.
+
+- **Join a world, don't shape one.** A class extends a world base and declares no
+  `@DynamicPropertySource`, `@TestPropertySource`, spy, mock or `@Import` of its own, or it starts
+  another context.
+- **Share safely.** Assert on your own ids, or wipe what you assert on in `@BeforeEach`; assert
+  meter deltas, not absolute values; read the configured topic and group
+  (`${kafka.command-topic}`, `DeadLetters.topicFor`), never a literal.
+- **Leadership.** Classes run one at a time and Spring pauses the other cached contexts, which
+  releases their leadership. A class that needs to lead the relay states it in `@BeforeEach`
+  (`Await.until(..., () -> leadership.holds(Role.OUTBOX_RELAY))`).
+- **No background schedules.** A resumed context runs its overdue scheduled jobs at once, in the
+  middle of whichever class resumed it. Every world sets `oms.reconciliation.enabled=false`; the
+  reconciler's own test calls `reconcile()` directly.
+- **A new world** is justified only when a class cannot share one of these. The run report checks
+  the count (at most 25 cached contexts and 18 instances started by tests).
+
+### Load harness and run report
+
+- `powershell -File oms-core/scripts/integration-load-harness.ps1` runs the integration classes that
+  used to be flaky 5 times, with 8 busy-spinning processes (`-Spinners`, the agreed load). With
+  `-Tests '<class>.<method>' -Runs 10` it runs one test. A run passes only if Gradle exits 0, every
+  requested class or method has results, and there are no failures, errors or skips. Results and
+  `summary.tsv` go to `oms-core/build/load-harness/<stamp>/`; the exit code is 0 only if every run passed.
+- `node oms-core/scripts/integration-run-report.mjs [--baseline <tsv>] [--list-contexts]` reads a
+  finished `integrationTest` run and checks cached contexts, instances started by tests, wall time,
+  the baseline cases (each ran exactly once, none failed or skipped), and that nothing retries
+  failed tests automatically.
 
 ### Architecture tests
 

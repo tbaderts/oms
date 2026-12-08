@@ -18,7 +18,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.containers.PostgreSQLContainer;
 
 import liquibase.Scope;
 import liquibase.command.CommandScope;
@@ -43,14 +42,10 @@ class ExecutionLifecycleMigrationIntegrationTest {
     private static final String ANOMALY_ORDER_ID = "ORD-LEGACY-ANOMALY";
     private static final String PROJECTED_ORDER_ID = "ORD-LEGACY-PROJECTED";
 
-    static final PostgreSQLContainer<?> postgres =
-            new PostgreSQLContainer<>("postgres:16-alpine")
-                    .withDatabaseName("oms")
-                    .withUsername("oms")
-                    .withPassword("oms");
+    /** A fresh database in the shared container, not a container of its own (SPEC-0113). */
+    static final MigrationDatabase postgres = MigrationDatabase.fresh("execution_lifecycle");
 
     static {
-        postgres.start();
         migrateToTagAndSeedLegacyFills();
     }
 
