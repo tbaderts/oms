@@ -1,6 +1,8 @@
 package org.example.oms.service.limits;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -8,6 +10,8 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 import org.example.common.model.OrdType;
@@ -20,6 +24,9 @@ import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import io.micrometer.observation.Observation;
+import io.micrometer.observation.ObservationHandler;
+import io.micrometer.observation.ObservationRegistry;
 
 /** SPEC-0103 AC-2, AC-3, AC-4, AC-5, AC-11: the check price, the notional and the locked exposure read. */
 class PreTradeLimitServiceTest {
@@ -105,5 +112,81 @@ class PreTradeLimitServiceTest {
 
         assertEquals(Optional.empty(), service.limitsFor("A"));
         verify(accountLimits).findById("A");
+    }
+
+    /** SPEC-0116 AC-4: the lock read and the exposure sum are each a span and a timer of their own. */
+    @Test
+    void openExposureRecordsLockAndSumObservations() {
+        List<String> events = new ArrayList<>();
+        ObservationRegistry registry = ObservationRegistry.create();
+        registry.observationConfig().observationHandler(new ObservationHandler<Observation.Context>() {
+            @Override
+            public void onStart(Observation.Context context) {
+                events.add("start " + context.getName() + " / " + context.getContextualName());
+            }
+
+            @Override
+            public void onError(Observation.Context context) {
+                events.add("error " + context.getName() + " " + context.getError().getMessage());
+            }
+
+            @Override
+            public void onStop(Observation.Context context) {
+                events.add("stop " + context.getName());
+            }
+
+            @Override
+            public boolean supportsContext(Observation.Context context) {
+                return true;
+            }
+        });
+        PreTradeLimitService observed = new PreTradeLimitService(accountLimits, orders, prices,
+                new PreTradeLimitMetrics(new SimpleMeterRegistry()), entityManager, registry);
+        AccountLimit limit = AccountLimit.builder().account("A").maxOrderQty(BigDecimal.TEN)
+                .maxOrderNotional(BigDecimal.TEN).maxOpenExposure(BigDecimal.TEN).currency("USD").build();
+        when(accountLimits.findLockedByAccount("A")).thenAnswer(i -> {
+            events.add("lock read");
+            return Optional.of(limit);
+        });
+        when(orders.sumOpenExposure("A")).thenAnswer(i -> {
+            events.add("sum");
+            return new BigDecimal("5");
+        });
+
+        PreTradeLimitService.Exposure exposure = observed.openExposure("A");
+
+        assertEquals(new BigDecimal("5"), exposure.open());
+        assertEquals(List.of(
+                "start oms.limits.account-lock / limits account-lock", "lock read", "stop oms.limits.account-lock",
+                "start oms.limits.open-exposure / limits open-exposure", "sum", "stop oms.limits.open-exposure"),
+                events);
+        verify(entityManager).refresh(limit);
+    }
+
+    @Test
+    void openExposureSumFailureIsRecordedAndRethrown() {
+        List<String> errors = new ArrayList<>();
+        ObservationRegistry registry = ObservationRegistry.create();
+        registry.observationConfig().observationHandler(new ObservationHandler<Observation.Context>() {
+            @Override
+            public void onError(Observation.Context context) {
+                errors.add(context.getName() + ": " + context.getError().getMessage());
+            }
+
+            @Override
+            public boolean supportsContext(Observation.Context context) {
+                return true;
+            }
+        });
+        PreTradeLimitService observed = new PreTradeLimitService(accountLimits, orders, prices,
+                new PreTradeLimitMetrics(new SimpleMeterRegistry()), entityManager, registry);
+        when(accountLimits.findLockedByAccount("A")).thenReturn(Optional.empty());
+        IllegalStateException failure = new IllegalStateException("db down");
+        when(orders.sumOpenExposure("A")).thenThrow(failure);
+
+        IllegalStateException thrown = assertThrows(IllegalStateException.class, () -> observed.openExposure("A"));
+
+        assertSame(failure, thrown);
+        assertEquals(List.of("oms.limits.open-exposure: db down"), errors);
     }
 }

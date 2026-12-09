@@ -8,11 +8,14 @@ import org.example.common.model.Order;
 import org.example.oms.model.AccountLimit;
 import org.example.oms.repository.AccountLimitRepository;
 import org.example.oms.repository.OrderRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+
+import io.micrometer.observation.Observation;
+import io.micrometer.observation.ObservationRegistry;
 
 import jakarta.persistence.EntityManager;
 
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -28,17 +31,48 @@ import lombok.extern.slf4j.Slf4j;
  *       ({@link OrderRepository#sumOpenExposure}), read under the account's limit row lock, so creates for
  *       one account are serialised from this read to commit and cannot spend the same exposure twice.</li>
  * </ul>
+ *
+ * <p>The lock read and the exposure sum are each an observation (SPEC-0116), so a trace shows the spans
+ * {@value #ACCOUNT_LOCK_SPAN} (the wait for the lock plus the read) and {@value #OPEN_EXPOSURE_SPAN} under
+ * {@code task ValidateOrderTask}, and Micrometer times them as {@value #ACCOUNT_LOCK_OBSERVATION} and
+ * {@value #OPEN_EXPOSURE_OBSERVATION}.
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class PreTradeLimitService {
+
+    /** Observation and timer of the account limit row lock and its re-read (SPEC-0116). */
+    public static final String ACCOUNT_LOCK_OBSERVATION = "oms.limits.account-lock";
+    public static final String ACCOUNT_LOCK_SPAN = "limits account-lock";
+    /** Observation and timer of the open-exposure sum (SPEC-0116). */
+    public static final String OPEN_EXPOSURE_OBSERVATION = "oms.limits.open-exposure";
+    public static final String OPEN_EXPOSURE_SPAN = "limits open-exposure";
+
 
     private final AccountLimitRepository accountLimitRepository;
     private final OrderRepository orderRepository;
     private final ReferencePriceSource referencePriceSource;
     private final PreTradeLimitMetrics metrics;
     private final EntityManager entityManager;
+    private final ObservationRegistry observationRegistry;
+
+    /** Without observations, for tests and callers outside Spring. */
+    public PreTradeLimitService(AccountLimitRepository accountLimitRepository, OrderRepository orderRepository,
+            ReferencePriceSource referencePriceSource, PreTradeLimitMetrics metrics, EntityManager entityManager) {
+        this(accountLimitRepository, orderRepository, referencePriceSource, metrics, entityManager, ObservationRegistry.NOOP);
+    }
+
+    @Autowired
+    public PreTradeLimitService(AccountLimitRepository accountLimitRepository, OrderRepository orderRepository,
+            ReferencePriceSource referencePriceSource, PreTradeLimitMetrics metrics, EntityManager entityManager,
+            ObservationRegistry observationRegistry) {
+        this.accountLimitRepository = accountLimitRepository;
+        this.orderRepository = orderRepository;
+        this.referencePriceSource = referencePriceSource;
+        this.metrics = metrics;
+        this.entityManager = entityManager;
+        this.observationRegistry = observationRegistry;
+    }
 
     /** The account's open exposure, with its limits as read under the lock. */
     public record Exposure(Optional<AccountLimit> limit, BigDecimal open) {
@@ -77,9 +111,13 @@ public class PreTradeLimitService {
      * a limit changed meanwhile would be missed.
      */
     public Exposure openExposure(String account) {
-        Optional<AccountLimit> limit = accountLimitRepository.findLockedByAccount(account);
-        limit.ifPresent(entityManager::refresh);
-        BigDecimal open = orderRepository.sumOpenExposure(account);
+        Optional<AccountLimit> limit = observation(ACCOUNT_LOCK_OBSERVATION, ACCOUNT_LOCK_SPAN).observe(() -> {
+            Optional<AccountLimit> locked = accountLimitRepository.findLockedByAccount(account);
+            locked.ifPresent(entityManager::refresh);
+            return locked;
+        });
+        BigDecimal open = observation(OPEN_EXPOSURE_OBSERVATION, OPEN_EXPOSURE_SPAN)
+                .observe(() -> orderRepository.sumOpenExposure(account));
         return new Exposure(limit, open == null ? BigDecimal.ZERO : open);
     }
 
@@ -104,5 +142,9 @@ public class PreTradeLimitService {
 
     private static ReferencePrice priced(BigDecimal price) {
         return price != null && price.signum() > 0 ? ReferencePrice.quoted(price) : ReferencePrice.noQuote();
+    }
+
+    private Observation observation(String name, String spanName) {
+        return Observation.createNotStarted(name, observationRegistry).contextualName(spanName);
     }
 }

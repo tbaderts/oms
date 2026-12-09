@@ -4,7 +4,7 @@ title: "Observability"
 description: "The Grafana LGTM stack of the OMS: services push traces, logs and metrics over OTLP to Grafana Alloy, which feeds Tempo, Loki and Mimir; Grafana shows the provisioned OMS dashboards, links traces to logs and metrics, and alerts through the provisioned OMS alert rules."
 tags: [infrastructure, observability, telemetry, grafana, opentelemetry, logs, traces, metrics, alerting]
 status: draft
-updated: "2026-12-06T16:00:00Z"
+updated: "2026-12-09T12:00:00Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
   - resource: "repo:docker-compose.yml"
@@ -22,6 +22,7 @@ sources:
   - resource: "repo:oms-core/scripts/instrumentation-overhead.ps1"
   - resource: "repo:oms-core/scripts/lgtm-smoke-test.ps1"
   - resource: "repo:oms-core/src/main/resources/application.yml"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/service/limits/PreTradeLimitService.java"
 ---
 # Observability
 
@@ -69,6 +70,11 @@ Inside oms-core, every command's entry span (HTTP server or Kafka consumer) hold
 - a `pipeline <name>` span, with `oms.order_id`, `oms.correlation_id` and `oms.command_type`;
 - one `task <name>` span per task.
 
+Under `task ValidateOrderTask`, the pre-trade limit check adds two spans (SPEC-0116):
+- `limits account-lock`: the `SELECT … FOR UPDATE` on the account's `account_limit` row and its
+  refresh, so it includes the wait for the row lock while another create of the same account holds it;
+- `limits open-exposure`: the account's open-exposure sum.
+
 Failures are ERROR spans. The relay's `outbox publish <topic>` span carries the same ids. Find a
 whole flow with `{ span.oms.correlation_id = "<id>" }`, and a slow task with `{ span.oms.pipeline
 != nil && duration > 100ms }`. Details:
@@ -87,6 +93,10 @@ Processing metrics (SPEC-0082), all with histogram buckets:
 - `oms_outbox_publish_*{topic, oms_aggregate_type, error}`: one per outbox row sent;
 - the processor timers `oms_order_create_processor_process_*`, `oms_execution_processor_process_*`
   and `oms_order_lifecycle_processor_process_*`.
+
+The two limit-check spans also record timers, the observations `oms.limits.account-lock` and
+`oms.limits.open-exposure` (series `oms_limits_account_lock_*` and `oms_limits_open_exposure_*`),
+with `error` set when the step throws and no account tag (SPEC-0116).
 
 End of day and trading calendars (SPEC-0104):
 - `oms_end_of_day_orders{step, venue}` and `oms_end_of_day_failures{step, venue}`: expiries and
