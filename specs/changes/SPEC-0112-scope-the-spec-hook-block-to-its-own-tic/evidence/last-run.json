@@ -1,0 +1,22 @@
+{
+  "ranAt": "2026-12-09T08:11:32.671Z",
+  "result": "pass",
+  "modules": [
+    "spec-tooling"
+  ],
+  "fingerprint": "d2dc812d02a79790",
+  "policy": {
+    "errors": [],
+    "warnings": [],
+    "scope": "changes since main (merge-base a2ec60f3)"
+  },
+  "commands": [
+    {
+      "module": "spec-tooling",
+      "command": "node --test",
+      "exitCode": 0,
+      "seconds": 28,
+      "log": "evidence/spec-tooling-1.log"
+    }
+  ]
+}

@@ -378,3 +378,95 @@ test('evidence goes stale when a module folder changes, inside or outside the re
   fs.appendFileSync(path.join(repo, 'root.txt'), 'y\n');
   assert.equal(fresh(here), false, 'cwd "." covers the repository');
 });
+
+// --- SPEC-0112: the early rule is scoped to the early ticket's modules ------------------------
+
+/** Moves fixture ticket n of a temp repository to `status` (stages past proposal need approvals). */
+function setStatus(repo, n, status) {
+  const id = `SPEC-${String(n).padStart(4, '0')}`;
+  const dir = fs.readdirSync(path.join(repo, 'specs', 'changes')).find(d => d.startsWith(id));
+  const file = path.join(repo, 'specs', 'changes', dir, 'ticket.md');
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/^status: .*$/m, `status: ${status}`));
+}
+
+/** A temp repository with oms's config and one autopilot ticket per entry: [modules, status]. */
+function earlyRepo(tickets, engine = NEW_ENGINE()) {
+  const repo = repoWith({ engine, config: NEW_CONFIG() });
+  tickets.forEach(([mods, status], i) => {
+    const created = spec(repo, ['new', `Ticket ${i + 1}`, ...(mods ? ['--modules', mods] : [])]);
+    assert.equal(created.code, 0, created.err);
+    assert.equal(spec(repo, ['autopilot', String(i + 1), 'on']).code, 0);
+    if (status !== 'proposal') setStatus(repo, i + 1, status);
+  });
+  return repo;
+}
+
+const hook = (repo, p) => { const r = spec(repo, ['hook', 'pre-tool'], hookInput(p)); return { code: r.code, err: r.err.trim() }; };
+const blockedBy = (id, stage) => new RegExp(`^${id} is in the ${stage} stage on autopilot, so implementation edits are blocked`);
+
+test('early rule spares other modules (SPEC-0112 AC-1)', () => {
+  const repo = earlyRepo([['oms-core', 'proposal']]);
+  assert.deepEqual(hook(repo, 'oms-price-service/src/main/java/A.java'), { code: 0, err: '' });
+});
+
+test("early rule still blocks the ticket's own module (SPEC-0112 AC-2)", () => {
+  const repo = earlyRepo([['oms-core', 'proposal']]);
+  const r = hook(repo, 'oms-core/src/main/java/A.java');
+  assert.equal(r.code, 2);
+  assert.match(r.err, blockedBy('SPEC-0001', 'proposal'));
+});
+
+test('early rule covers every module of the ticket at design and plan (SPEC-0112 AC-3)', () => {
+  const repo = earlyRepo([['oms-contracts,oms-core', 'design']]);
+  for (const p of ['oms-contracts/src/main/avro/X.avsc', 'oms-core/src/main/java/A.java']) {
+    const r = hook(repo, p);
+    assert.equal(r.code, 2, p);
+    assert.match(r.err, blockedBy('SPEC-0001', 'design'), p);
+  }
+  setStatus(repo, 1, 'plan');
+  const r = hook(repo, 'oms-core/src/main/java/A.java');
+  assert.equal(r.code, 2);
+  assert.match(r.err, blockedBy('SPEC-0001', 'plan'));
+});
+
+test("early rule covers a module's name and cwd folders (SPEC-0112 AC-4)", () => {
+  const repo = earlyRepo([['oms-ui', 'proposal']]);
+  for (const p of ['oms-ui/frontend/src/App.tsx', 'oms-ui/src/main/java/A.java']) {
+    const r = hook(repo, p);
+    assert.equal(r.code, 2, p);
+    assert.match(r.err, blockedBy('SPEC-0001', 'proposal'), p);
+  }
+});
+
+test('the message names the ticket that owns the module (SPEC-0112 AC-5)', () => {
+  const repo = earlyRepo([['oms-core', 'proposal'], ['oms-streaming-service', 'design']]);
+  const r = hook(repo, 'oms-streaming-service/src/main/java/A.java');
+  assert.equal(r.code, 2);
+  assert.match(r.err, blockedBy('SPEC-0002', 'design'));
+  assert.deepEqual(hook(repo, 'oms-exchange-simulator/src/main/java/A.java'), { code: 0, err: '' });
+});
+
+test('an early ticket without modules blocks every early path (SPEC-0112 AC-6)', () => {
+  const repo = earlyRepo([[null, 'proposal']]);
+  const r = hook(repo, 'oms-price-service/src/main/java/A.java');
+  assert.equal(r.code, 2);
+  assert.match(r.err, blockedBy('SPEC-0001', 'proposal'));
+});
+
+test('other rules are unchanged and the block ends at the plan gate (SPEC-0112 AC-7)', () => {
+  const done = earlyRepo([['oms-core', 'implement']]);
+  assert.deepEqual(hook(done, 'oms-core/src/main/java/A.java'), { code: 0, err: '' });
+
+  const before = earlyRepo([['oms-core', 'proposal']], OLD_ENGINE());
+  const after = earlyRepo([['oms-core', 'proposal']]);
+  const expected = { 'oms-core/build/generated/X.java': 2, 'specs/tools/spec.mjs': 2, 'oms-knowledge-base/index.md': 0 };
+  for (const [p, code] of Object.entries(expected)) {
+    assert.deepEqual(hook(after, p), hook(before, p), p);
+    assert.equal(hook(after, p).code, code, p);
+  }
+  // pinned prefixes: once this change is committed, HEAD is the new engine, so the comparison above
+  // no longer guards the messages on its own
+  assert.match(hook(after, 'oms-core/build/generated/X.java').err, /^\[P-03\] oms-core\/build\/generated\/X\.java is generated\./);
+  assert.match(hook(after, 'specs/tools/spec.mjs').err, /^Policies, templates, tooling and gate config cannot change while SPEC-0001 is on autopilot\./);
+  assert.equal(hook(after, 'oms-knowledge-base/index.md').err, '');
+});

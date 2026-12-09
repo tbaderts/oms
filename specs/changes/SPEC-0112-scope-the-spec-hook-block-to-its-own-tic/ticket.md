@@ -2,11 +2,11 @@
 id: SPEC-0112
 title: Scope the spec hook block to its own ticket
 type: fix
-status: proposal
+status: done
 awaiting:
 autopilot: false
 modules: [spec-tooling]
-approvals: []
+approvals: [proposal]
 owner: Toni Badertscher
 created: 2026-12-06
 blocked_from:
@@ -25,3 +25,16 @@ The spec hook's early-stage edit block (hookPreTool in spec.mjs) applies one aut
 ## Log
 
 - 2026-12-06 created
+- 2026-12-09 06:14 — proposal gate passed; awaiting human approval
+- 2026-12-09 06:14 — proposal approved by Toni Badertscher
+- 2026-12-09 06:14 — proposal → design
+- 2026-12-09 06:18 — blocked: design ready for requester review
+- 2026-12-09 07:01 — unblocked → design
+- 2026-12-09 08:04 — autopilot on
+- 2026-12-09 08:05 — design → plan
+- 2026-12-09 08:05 — autopilot switched off: no progress after 2 continuation prompts at stage plan
+- 2026-12-09 08:06 — plan → implement
+- 2026-12-09 08:09 — verify run: pass
+- 2026-12-09 08:11 — verify run: pass
+- 2026-12-09 08:11 — implement → verify
+- 2026-12-09 08:12 — verify → done

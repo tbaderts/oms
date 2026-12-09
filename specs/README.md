@@ -160,7 +160,7 @@ You choose how much autonomy to give in `specs/config.json`:
 
 | Hook | Always | Only while a ticket is on autopilot |
 |---|---|---|
-| PreToolUse | blocks the edits `config.json` → `hooks.deny` lists (in oms: `build/generated*` (P-03), stray `src/main/{openapi,avro}` outside oms-contracts (P-01)); blocks edits to `ticket.md` and `evidence/`; blocks `spec approve` and `spec withdraw` from the agent | blocks the `early` rules of `hooks.deny` before the plan gate passes (in oms: code in `oms-*` modules); blocks edits to policies, templates, tools and config |
+| PreToolUse | blocks the edits `config.json` → `hooks.deny` lists (in oms: `build/generated*` (P-03), stray `src/main/{openapi,avro}` outside oms-contracts (P-01)); blocks edits to `ticket.md` and `evidence/`; blocks `spec approve` and `spec withdraw` from the agent | blocks the `early` rules of `hooks.deny` before the plan gate passes, only inside that ticket's module folders (its name and `cwd`), or everywhere while it has no modules (in oms: code in the ticket's `oms-*` modules; SPEC-0112); blocks edits to policies, templates, tools and config |
 | Stop | — | refuses to let the agent stop before the ticket is done, awaiting approval or blocked |
 
 The hooks are guardrails against an agent drifting, not a security boundary. A determined shell
@@ -200,7 +200,8 @@ ticket. `spec check --all` audits the whole repository. In oms it currently repo
   build does not run from the module root).
 - **New hook rule:** add `{ "pattern", "unless"?, "early"?, "message" }` to `config.json` →
   `hooks.deny`. `pattern` and `unless` are regular expressions on the repository-relative path;
-  `early` rules apply only while an autopilot ticket is before its plan gate; the message may use
+  `early` rules apply only while an autopilot ticket is before its plan gate, and only to paths inside
+  that ticket's module folders (or everywhere while it has no modules); the message may use
   `{path}`, `{ticket}` and `{stage}`.
 
 ## Tickets in several repositories

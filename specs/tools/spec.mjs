@@ -294,6 +294,13 @@ function verifyModules(t) {
 
 function unknownModules(mods) { return mods.filter(m => !CONFIG.modules[m]); }
 
+/** A module's folders, repository-relative with `/`: its own name plus its `cwd` when configured
+ *  (oms-ui → oms-ui, oms-ui/frontend; spec-tooling → spec-tooling, specs/tools). A folder outside the
+ *  repository starts with `..`. Used by the evidence fingerprint and the early hook rules (SPEC-0112). */
+function moduleFolders(m) {
+  return unique([m, CONFIG.modules[m]?.cwd ?? m].map(d => path.relative(ROOT, path.resolve(ROOT, d)).replace(/\\/g, '/')));
+}
+
 /** Content hash of every tracked or untracked (non-ignored) file in the given modules.
  *  Independent of commits and line endings, so evidence stays valid across `git commit`. */
 function fingerprint(mods) {
@@ -306,7 +313,7 @@ function fingerprint(mods) {
   for (const m of unique(mods).sort()) {
     // The module's own folder when the repository has one (oms-ui: frontend and Java backend), plus
     // its cwd (spec-tooling → specs/tools, a sibling checkout, '.').
-    const dirs = unique([path.resolve(ROOT, m), path.resolve(ROOT, CONFIG.modules[m]?.cwd ?? m)])
+    const dirs = moduleFolders(m).map(d => path.resolve(ROOT, d))
       .filter(d => fs.existsSync(d) && fs.statSync(d).isDirectory());
     const files = new Map(); // shown path → absolute path, so overlapping folders count each file once
     for (const dir of dirs) {
@@ -1138,9 +1145,15 @@ async function hookPreTool() {
   const rel = path.relative(ROOT, path.resolve(ROOT, fp)).replace(/\\/g, '/');
   if (rel.startsWith('..') || path.isAbsolute(rel)) return;
 
-  const early = autopilot.find(t => ['proposal', 'design', 'plan'].includes(t.meta.status));
-  // The repository's own rules (config.json → hooks.deny); `early` rules apply only while an
-  // autopilot ticket is before its plan gate. Messages may use {path}, {ticket} and {stage}.
+  // `early` rules apply only while an autopilot ticket is before its plan gate, and only inside that
+  // ticket's module folders (SPEC-0112), so parallel tickets in other modules are not blocked. A
+  // ticket without modules yet still applies them everywhere.
+  const earlyTickets = autopilot.filter(t => ['proposal', 'design', 'plan'].includes(t.meta.status));
+  const within = (dir) => dir === '' || rel === dir || rel.startsWith(dir + '/');
+  const early = earlyTickets.find(t => t.meta.modules.some(m => moduleFolders(m).some(within)))
+    ?? earlyTickets.find(t => !t.meta.modules.length);
+  // The repository's own rules (config.json → hooks.deny). Messages may use {path}, {ticket} and
+  // {stage}; for `early` rules these name the early ticket that owns the path.
   const projectRules = (CONFIG.hooks?.deny ?? []).map(r => ({ ...r, re: new RegExp(r.pattern), unlessRe: r.unless ? new RegExp(r.unless) : null }));
   const applyRules = (rules) => {
     for (const r of rules) {
