@@ -12,7 +12,7 @@ sources:
   - resource: "repo:docker-compose.yml"
   - resource: "repo:oms-core/keycloak/oms-realm.json"
   - resource: "repo:oms-core/src/main/java/org/example/oms/config/SecurityConfig.java"
-  - resource: "repo:specs/changes/SPEC-0097-authenticate-the-command-and-query-apis/design.md"
+  - resource: "repo:specs/archive/SPEC-0097-authenticate-the-command-and-query-apis/design.md"
 ---
 # Decision: Keycloak as the Development Identity Provider; oms-core Validates JWTs Locally
 
