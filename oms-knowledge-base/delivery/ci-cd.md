@@ -41,7 +41,7 @@ The unit jobs plus the integration job together are the root `checkAll`. The str
 and the exchange simulator's Testcontainers tests are not split from their unit tests, so they run
 on every push. `specs/tools/ci-workflow.test.mjs` fails if a module in `specs/config.json` has no
 job in `build.yml`, so a new module cannot be forgotten. It also fails if `build.yml` or
-`spec-gates.yml` pins an action below the major it expects (SPEC-0115); bump both together.
+`spec-gates.yml` pins an action at any ref other than the major it expects (SPEC-0115); bump both together.
 mission-control's Vitest config has two projects (SPEC-0115): `ui` runs `test/ui/**` in jsdom, and
 `node` runs `test/server/**` and `test/repo/**` in node, so a new test folder must be added to one
 of them. oms-ui's browser end-to-end test

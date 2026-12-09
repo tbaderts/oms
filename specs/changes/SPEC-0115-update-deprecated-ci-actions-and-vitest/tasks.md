@@ -45,19 +45,19 @@
   - files: oms-knowledge-base/delivery/ci-cd.md
   - verify: `node tools/okf-check/okf-check.mjs oms-knowledge-base` reports no errors, and `cd specs/tools && node --test` still passes (it reads ci-cd.md)
 
-- [ ] **T-6** After the orchestrator has pushed the change to `main`: read the push run of `build` and its annotations through the GitHub REST API with curl (AC-2, AC-3)
+- [x] **T-6** After the orchestrator has pushed the change to `main`: read the push run of `build` and its annotations through the GitHub REST API with curl (AC-2, AC-3)
   - files: specs/changes/SPEC-0115-update-deprecated-ci-actions-and-vitest/evidence/ci-push-run.json, specs/changes/SPEC-0115-update-deprecated-ci-actions-and-vitest/evidence/ci-push-annotations.txt
   - verify: `GET /repos/{owner}/{repo}/actions/runs?head_sha=<sha>&event=push` gives a `build` run with `conclusion: success`; its `/jobs` list the 11 module jobs as `success` and `oms-core integration tests` as `skipped`; `GET /repos/{owner}/{repo}/check-runs/{job_id}/annotations` for each job has no message matching `/node\.?js 20|node20|deprecated/i`
 
-- [ ] **T-7** After the orchestrator has started a manual `build` run (workflow_dispatch) on the pushed commit: read it and its annotations (AC-4)
+- [x] **T-7** After the orchestrator has started a manual `build` run (workflow_dispatch) on the pushed commit: read it and its annotations (AC-4)
   - files: specs/changes/SPEC-0115-update-deprecated-ci-actions-and-vitest/evidence/ci-dispatch-run.json, specs/changes/SPEC-0115-update-deprecated-ci-actions-and-vitest/evidence/ci-dispatch-annotations.txt
   - verify: `GET /repos/{owner}/{repo}/actions/runs?head_sha=<sha>&event=workflow_dispatch` gives a `build` run whose job `oms-core integration tests` is `success` with no annotation matching `/node\.?js 20|node20|deprecated/i`
 
-- [ ] **T-8** Settle AC-5's evidence: a `spec-gates` pull request run if one exists, otherwise the static pin check on spec-gates.yml (AC-5)
+- [x] **T-8** Settle AC-5's evidence: a `spec-gates` pull request run if one exists, otherwise the static pin check on spec-gates.yml (AC-5)
   - files: specs/changes/SPEC-0115-update-deprecated-ci-actions-and-vitest/evidence/ci-spec-gates.txt
   - verify: either a `spec-gates` run for the commit (`GET …/actions/runs?head_sha=<sha>&event=pull_request`) succeeded with no matching annotation, or the API shows none and `cd specs/tools && node --test` passes with `spec-gates.yml` in `PINNED_WORKFLOWS`; the file records which
 
-- [ ] **T-9** Run spec verify
+- [x] **T-9** Run spec verify
   - verify: `node specs/tools/spec.mjs verify SPEC-0115` exits 0
 
 ## Notes
@@ -83,3 +83,6 @@
     matching annotation. Save to evidence/ci-dispatch-run.json and evidence/ci-dispatch-annotations.txt.
   - T-8: `event=pull_request` for spec-gates; with no pull request (expected), record in
     evidence/ci-spec-gates.txt that AC-5 rests on the AC-1 static pin check of spec-gates.yml.
+- T-6 result (2026-12-09): push run 48281606768 of `build` on c59d691 completed `success`. 11 module jobs `success`, `oms-core integration tests` `skipped`; 0 annotations on all 12 jobs (`GET /repos/tbaderts/oms/check-runs/<job>/annotations`).
+- T-8 result (2026-12-09): the repository has no `pull_request` runs (`total_count` 0), so `spec-gates` has never run on GitHub; AC-5 rests on the static pin check of spec-gates.yml in `specs/tools/ci-workflow.test.mjs`.
+- T-7 result (2026-12-09): manual (`workflow_dispatch`) run 48292898893 of `build` on c59d691 completed `success`; `oms-core integration tests` `success`, all 12 jobs `success`, 0 annotations on every job.

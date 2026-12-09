@@ -1,0 +1,38 @@
+{
+  "ranAt": "2026-12-09T12:32:14.365Z",
+  "result": "pass",
+  "modules": [
+    "spec-tooling",
+    "mission-control",
+    "oms-knowledge-base"
+  ],
+  "fingerprint": "8d288c032b4f2155",
+  "policy": {
+    "errors": [],
+    "warnings": [],
+    "scope": "changes since main (merge-base c59d6917)"
+  },
+  "commands": [
+    {
+      "module": "spec-tooling",
+      "command": "node --test",
+      "exitCode": 0,
+      "seconds": 28,
+      "log": "evidence/spec-tooling-1.log"
+    },
+    {
+      "module": "mission-control",
+      "command": "npm run typecheck",
+      "exitCode": 0,
+      "seconds": 8,
+      "log": "evidence/mission-control-1.log"
+    },
+    {
+      "module": "mission-control",
+      "command": "npm test",
+      "exitCode": 0,
+      "seconds": 14,
+      "log": "evidence/mission-control-2.log"
+    }
+  ]
+}

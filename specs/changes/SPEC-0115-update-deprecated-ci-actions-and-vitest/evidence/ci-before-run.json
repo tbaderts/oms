@@ -1,0 +1,72 @@
+{
+  "id": 48086523921,
+  "name": "build",
+  "event": "push",
+  "head_sha": "a2ec60f3f3b07643a17b990861236313188a3154",
+  "status": "completed",
+  "conclusion": "failure",
+  "created_at": "2026-12-08T14:52:03Z",
+  "html_url": "https://github.com/tbaderts/oms/actions/runs/48086523921",
+  "jobs": [
+    {
+      "id": 147548397143,
+      "name": "spec-tooling",
+      "conclusion": "success"
+    },
+    {
+      "id": 147548397786,
+      "name": "oms-knowledge-base",
+      "conclusion": "failure"
+    },
+    {
+      "id": 147548397998,
+      "name": "oms-price-service",
+      "conclusion": "success"
+    },
+    {
+      "id": 147548398105,
+      "name": "oms-kafka-errors",
+      "conclusion": "success"
+    },
+    {
+      "id": 147548398127,
+      "name": "oms-exchange-simulator",
+      "conclusion": "success"
+    },
+    {
+      "id": 147548398179,
+      "name": "oms-streaming-service",
+      "conclusion": "success"
+    },
+    {
+      "id": 147548398292,
+      "name": "mission-control (npm)",
+      "conclusion": "success"
+    },
+    {
+      "id": 147548398321,
+      "name": "oms-contracts",
+      "conclusion": "success"
+    },
+    {
+      "id": 147548398324,
+      "name": "oms-ui (npm)",
+      "conclusion": "success"
+    },
+    {
+      "id": 147548398340,
+      "name": "oms-core",
+      "conclusion": "success"
+    },
+    {
+      "id": 147548398486,
+      "name": "oms-ui",
+      "conclusion": "success"
+    },
+    {
+      "id": 147548400932,
+      "name": "oms-core integration tests",
+      "conclusion": "skipped"
+    }
+  ]
+}

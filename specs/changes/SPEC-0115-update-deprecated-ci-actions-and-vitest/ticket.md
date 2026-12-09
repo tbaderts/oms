@@ -2,7 +2,7 @@
 id: SPEC-0115
 title: Update deprecated CI actions and vitest config
 type: chore
-status: implement
+status: done
 awaiting:
 autopilot: false
 modules: [spec-tooling, mission-control, oms-knowledge-base]
@@ -33,3 +33,8 @@ GitHub flags the build workflow's actions as deprecated (setup-java@v4, and chec
 - 2026-12-09 09:57 — design → plan
 - 2026-12-09 09:58 — plan → implement
 - 2026-12-09 09:58 — set modules = spec-tooling, mission-control, oms-knowledge-base
+- 2026-12-09 11:46 — verify run: pass
+- 2026-12-09 11:50 — verify run: pass
+- 2026-12-09 12:31 — implement → verify
+- 2026-12-09 12:32 — verify run: pass
+- 2026-12-09 12:32 — verify → done

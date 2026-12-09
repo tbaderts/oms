@@ -1,0 +1,2 @@
+pull_request runs in the repository: 0
+AC-5 therefore rests on the static pin check of spec-gates.yml (specs/tools/ci-workflow.test.mjs).

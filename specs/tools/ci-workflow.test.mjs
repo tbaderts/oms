@@ -151,16 +151,25 @@ test('build and spec-gates pin the current action majors (SPEC-0115 AC-1)', () =
 });
 
 test('an old action pin is reported (SPEC-0115 AC-1)', () => {
-  for (const old of ['actions/setup-java@v4', 'gradle/actions/setup-gradle@v4']) {
-    // A copy of build.yml with every pin current, then one step put back to an old major.
-    const wf = structuredClone(workflow());
-    const steps = Object.values(wf.jobs).flatMap((j) => j.steps ?? []).filter((s) => typeof s.uses === 'string');
-    for (const s of steps) {
-      const a = s.uses.slice(0, s.uses.lastIndexOf('@'));
-      if (REQUIRED_PINS[a]) s.uses = `${a}@${REQUIRED_PINS[a]}`;
+  // Every pinned workflow, every required action it uses: a copy with every pin current, then one
+  // step put back to @v4.
+  let cases = 0;
+  for (const file of PINNED_WORKFLOWS) {
+    for (const action of Object.keys(REQUIRED_PINS)) {
+      const wf = structuredClone(workflow(file));
+      const steps = Object.values(wf.jobs).flatMap((j) => j.steps ?? []).filter((s) => typeof s.uses === 'string');
+      for (const s of steps) {
+        const a = s.uses.slice(0, s.uses.lastIndexOf('@'));
+        if (REQUIRED_PINS[a]) s.uses = `${a}@${REQUIRED_PINS[a]}`;
+      }
+      const step = steps.find((s) => s.uses.startsWith(`${action}@`));
+      if (!step) continue;
+      const old = `${action}@v4`;
+      step.uses = old;
+      assert.deepEqual(pinViolations(file, wf), [`${file}: ${old}, expected @${REQUIRED_PINS[action]}`]);
+      cases++;
     }
-    const action = old.slice(0, old.lastIndexOf('@'));
-    steps.find((s) => s.uses.startsWith(`${action}@`)).uses = old;
-    assert.deepEqual(pinViolations('build.yml', wf), [`build.yml: ${old}, expected @${REQUIRED_PINS[action]}`]);
   }
+  // all five actions appear in build.yml, and spec-gates.yml adds at least one more case
+  assert.ok(cases > Object.keys(REQUIRED_PINS).length, `${cases} reverted-pin cases`);
 });
