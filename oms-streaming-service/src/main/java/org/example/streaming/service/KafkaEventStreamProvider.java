@@ -270,6 +270,8 @@ public class KafkaEventStreamProvider implements EventStreamProvider {
     private OrderDto convertQueryDtoToOrderDto(org.example.common.model.query.OrderDto queryDto) {
         return OrderDto.builder()
                 .eventId(queryDto.getEventVersion())
+                // As on live orders, whose sequenceNumber is their eventId (SPEC-0114).
+                .sequenceNumber(queryDto.getEventVersion())
                 .orderId(queryDto.getOrderId())
                 .parentOrderId(queryDto.getParentOrderId())
                 .rootOrderId(queryDto.getRootOrderId())
@@ -290,6 +292,7 @@ public class KafkaEventStreamProvider implements EventStreamProvider {
                 .securityType(queryDto.getSecurityType())
                 .exDestination(queryDto.getExDestination())
                 .text(queryDto.getText())
+                .rejectReason(queryDto.getRejectReason())
                 .notices(queryDto.getNotices() == null ? java.util.List.of() : queryDto.getNotices().stream()
                         .map(n -> new OrderDto.Notice(
                                 n.getType(),

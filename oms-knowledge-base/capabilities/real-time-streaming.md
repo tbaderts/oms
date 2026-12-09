@@ -4,7 +4,7 @@ title: "Real-time Streaming"
 description: "Pushing live orders and executions to the trade blotter over RSocket, after an initial snapshot."
 tags: [streaming, rsocket, trade-blotter]
 status: draft
-updated: "2026-12-06T12:00:00Z"
+updated: "2026-12-09T12:00:00Z"
 maturity: "implemented"
 commands: []
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
@@ -52,6 +52,10 @@ the snapshot does not hold, pass. `eventId` on both sides is the order's event-l
 snapshot takes it from the Query API's `OrderDto.eventVersion`, live events from
 `OrderMessage.eventId`). Before SPEC-0057 `OmsQueryClient` did not read `eventVersion`, so this
 deduplication never applied to real snapshots.
+
+A snapshot order carries the same fields as a live one where both sources have them (SPEC-0114):
+its `rejectReason` comes from the Query API's `OrderDto.rejectReason`, and its `sequenceNumber`
+equals its `eventId`, as on live orders, so the `SNAPSHOT` event carries it too.
 
 **Authentication and account entitlements (SPEC-0105).**
 - **Every stream request carries the caller's bearer token.** `orders.stream` and

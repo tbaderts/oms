@@ -1,6 +1,7 @@
 package org.example.streaming.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -144,6 +145,89 @@ class KafkaEventStreamProviderTest {
                         java.util.List.of(new org.example.streaming.model.OrderDto.Notice("VENUE_REJECT", "ERROR", "Unknown symbol ZZZZ", time)),
                         event.getOrder().getNotices()))
                 .assertNext(event -> assertEquals(java.util.List.of(), event.getOrder().getNotices()))
+                .verifyComplete();
+    }
+
+    /** SPEC-0114 AC-1. A rejected order from the query snapshot carries its reject reason, as it does live. */
+    @Test
+    void snapshotCarriesRejectReason() {
+        OrderDto rejected = snapshotOrder("A", 2L)
+                .state(org.example.common.model.query.State.REJ)
+                .rejectReason("Unknown symbol ZZZZ");
+        OmsQueryClient queryClient = mock(OmsQueryClient.class);
+        when(queryClient.fetchOrderSnapshot(any(), anyInt(), any())).thenReturn(orderSnapshot(1, rejected));
+        provider = startProvider(queryClient);
+
+        StepVerifier.create(provider.getOrderEventStream(StreamFilter.builder().includeSnapshot(true).build(), ALL_ACCOUNTS).take(1))
+                .assertNext(event -> {
+                    assertEquals("SNAPSHOT A 2", describe(event));
+                    assertEquals("REJ", event.getOrder().getState());
+                    assertEquals("Unknown symbol ZZZZ", event.getOrder().getRejectReason());
+                })
+                .verifyComplete();
+    }
+
+    /** SPEC-0114 AC-2. A snapshot order without a reject reason has none, not a placeholder. */
+    @Test
+    void snapshotWithoutRejectReasonHasNone() {
+        OmsQueryClient queryClient = mock(OmsQueryClient.class);
+        when(queryClient.fetchOrderSnapshot(any(), anyInt(), any())).thenReturn(orderSnapshot(1, snapshotOrder("B", 1L)));
+        provider = startProvider(queryClient);
+
+        StepVerifier.create(provider.getOrderEventStream(StreamFilter.builder().includeSnapshot(true).build(), ALL_ACCOUNTS).take(1))
+                .assertNext(event -> assertNull(event.getOrder().getRejectReason()))
+                .verifyComplete();
+    }
+
+    /** SPEC-0114 AC-4. A snapshot order's sequence number is its event version, as a live order's is its eventId. */
+    @Test
+    void snapshotSequenceNumberIsTheEventVersion() {
+        OmsQueryClient queryClient = mock(OmsQueryClient.class);
+        when(queryClient.fetchOrderSnapshot(any(), anyInt(), any()))
+                .thenReturn(orderSnapshot(2, snapshotOrder("A", 7L), snapshotOrder("B", null)));
+        provider = startProvider(queryClient);
+
+        StepVerifier.create(provider.getOrderEventStream(StreamFilter.builder().includeSnapshot(true).build(), ALL_ACCOUNTS).take(2))
+                .assertNext(event -> {
+                    assertEquals(7L, event.getSequenceNumber());
+                    assertEquals(7L, event.getOrder().getSequenceNumber());
+                })
+                .assertNext(event -> {
+                    assertNull(event.getSequenceNumber());
+                    assertNull(event.getOrder().getSequenceNumber());
+                })
+                .verifyComplete();
+    }
+
+    /**
+     * SPEC-0114 AC-3. The same rejected order from the query snapshot and from oms_orders converts to
+     * the same reject reason and sequence number.
+     */
+    @Test
+    void snapshotAndLiveAgreeOnRejectReasonAndSequence() {
+        OrderDto queryRow = snapshotOrder("A", 5L)
+                .state(org.example.common.model.query.State.REJ)
+                .rejectReason("Unknown symbol ZZZZ");
+        OrderMessage message = new OrderMessage();
+        message.setOrderId("A");
+        message.setRootOrderId("A");
+        message.setEventId(5L);
+        message.setState(org.example.common.model.msg.State.REJ);
+        message.setRejectReason("Unknown symbol ZZZZ");
+        org.example.streaming.model.OrderDto live = new OrderMessageMapper().toOrderDto(message);
+
+        OmsQueryClient queryClient = mock(OmsQueryClient.class);
+        when(queryClient.fetchOrderSnapshot(any(), anyInt(), any())).thenReturn(orderSnapshot(1, queryRow));
+        provider = startProvider(queryClient);
+
+        StepVerifier.create(provider.getOrderEventStream(StreamFilter.builder().includeSnapshot(true).build(), ALL_ACCOUNTS).take(1))
+                .assertNext(event -> {
+                    org.example.streaming.model.OrderDto snapshot = event.getOrder();
+                    assertEquals("Unknown symbol ZZZZ", snapshot.getRejectReason());
+                    assertEquals(live.getRejectReason(), snapshot.getRejectReason());
+                    assertEquals(5L, snapshot.getSequenceNumber());
+                    assertEquals(live.getSequenceNumber(), snapshot.getSequenceNumber());
+                })
                 .verifyComplete();
     }
 

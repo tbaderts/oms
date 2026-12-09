@@ -1,0 +1,22 @@
+{
+  "ranAt": "2026-12-09T08:35:03.924Z",
+  "result": "pass",
+  "modules": [
+    "oms-streaming-service"
+  ],
+  "fingerprint": "216279aba4280467",
+  "policy": {
+    "errors": [],
+    "warnings": [],
+    "scope": "changes since main (merge-base a2ec60f3)"
+  },
+  "commands": [
+    {
+      "module": "oms-streaming-service",
+      "command": "./gradlew check",
+      "exitCode": 0,
+      "seconds": 93,
+      "log": "evidence/oms-streaming-service-1.log"
+    }
+  ]
+}

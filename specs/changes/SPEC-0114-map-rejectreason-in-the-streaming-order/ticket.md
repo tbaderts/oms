@@ -2,11 +2,11 @@
 id: SPEC-0114
 title: Map rejectReason in the streaming order conversion
 type: fix
-status: proposal
+status: done
 awaiting:
 autopilot: false
 modules: [oms-streaming-service]
-approvals: []
+approvals: [proposal]
 owner: Toni Badertscher
 created: 2026-12-06
 blocked_from:
@@ -25,3 +25,14 @@ KafkaEventStreamProvider#convertQueryDtoToOrderDto does not map rejectReason, so
 ## Log
 
 - 2026-12-06 created
+- 2026-12-09 06:14 — proposal gate passed; awaiting human approval
+- 2026-12-09 06:14 — proposal approved by Toni Badertscher
+- 2026-12-09 06:14 — proposal → design
+- 2026-12-09 06:17 — blocked: design ready for requester review
+- 2026-12-09 08:27 — unblocked → design
+- 2026-12-09 08:27 — design → plan
+- 2026-12-09 08:28 — plan → implement
+- 2026-12-09 08:32 — verify run: pass
+- 2026-12-09 08:35 — verify run: pass
+- 2026-12-09 08:35 — implement → verify
+- 2026-12-09 08:35 — verify → done
