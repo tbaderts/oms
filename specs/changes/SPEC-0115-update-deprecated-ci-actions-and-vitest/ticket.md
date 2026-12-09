@@ -2,11 +2,11 @@
 id: SPEC-0115
 title: Update deprecated CI actions and vitest config
 type: chore
-status: proposal
+status: implement
 awaiting:
 autopilot: false
-modules: [spec-tooling, mission-control]
-approvals: []
+modules: [spec-tooling, mission-control, oms-knowledge-base]
+approvals: [proposal]
 owner: Toni Badertscher
 created: 2026-12-06
 blocked_from:
@@ -25,3 +25,11 @@ GitHub flags the build workflow's actions as deprecated (setup-java@v4, and chec
 ## Log
 
 - 2026-12-06 created
+- 2026-12-09 06:14 — proposal gate passed; awaiting human approval
+- 2026-12-09 06:14 — proposal approved by Toni Badertscher
+- 2026-12-09 06:14 — proposal → design
+- 2026-12-09 06:18 — blocked: design ready for requester review
+- 2026-12-09 09:57 — unblocked → design
+- 2026-12-09 09:57 — design → plan
+- 2026-12-09 09:58 — plan → implement
+- 2026-12-09 09:58 — set modules = spec-tooling, mission-control, oms-knowledge-base

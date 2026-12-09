@@ -36,18 +36,18 @@ jobs:
           - { module: oms-price-service,      tasks: "assemble check" }
           - { module: oms-ui,                 tasks: "assemble check" }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "25"
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v5
       - name: Build and test
         working-directory: ${{ matrix.module }}
         run: ./gradlew ${{ matrix.tasks }} --no-daemon
       - name: Upload test reports
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-reports-${{ matrix.module }}
           path: ${{ matrix.module }}/build/reports/tests/
@@ -63,8 +63,8 @@ jobs:
           - { module: oms-ui,          dir: oms-ui/frontend, run: "npm test" }
           - { module: mission-control, dir: mission-control, run: "npm run typecheck && npm test" }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -88,10 +88,10 @@ jobs:
           - { module: oms-knowledge-base, run: "node tools/okf-check/okf-check.mjs oms-knowledge-base" }
           - { module: spec-tooling,       run: "cd specs/tools && node --test" }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # okf-check dates its drift warnings from git history
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Install okf-check
@@ -108,18 +108,18 @@ jobs:
        contains(github.event.pull_request.labels.*.name, 'run-integration'))
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "25"
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v5
       - name: Integration tests (oms-core integrationTest)
         working-directory: oms-core
         run: ./gradlew integrationTest --no-daemon
       - name: Upload test reports
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-reports-oms-core-integration
           path: oms-core/build/reports/tests/

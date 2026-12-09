@@ -4,13 +4,14 @@ title: "Continuous Integration and Delivery"
 description: "What runs automatically when the OMS changes: the build workflow that tests every module on push, the spec-gates and OpenWiki GitHub workflows, the per-module verify commands, and what does not exist yet (image publishing, deployment)."
 tags: [ci, cd, github-actions, quality-gates]
 status: draft
-updated: "2026-12-05T08:00:00Z"
+updated: "2026-12-09T08:00:00Z"
 sources:
   - resource: "repo:.github/workflows/build.yml"
   - resource: "repo:specs/tools/ci-workflow.test.mjs"
   - resource: "repo:.github/workflows/spec-gates.yml"
   - resource: "repo:.github/workflows/openwiki-update.yml"
   - resource: "repo:specs/config.json"
+  - resource: "repo:mission-control/vitest.config.ts"
 ---
 # Continuous Integration and Delivery
 
@@ -39,7 +40,11 @@ one failure does not stop the rest. A failed Gradle job uploads its test reports
 The unit jobs plus the integration job together are the root `checkAll`. The streaming service's
 and the exchange simulator's Testcontainers tests are not split from their unit tests, so they run
 on every push. `specs/tools/ci-workflow.test.mjs` fails if a module in `specs/config.json` has no
-job in `build.yml`, so a new module cannot be forgotten. oms-ui's browser end-to-end test
+job in `build.yml`, so a new module cannot be forgotten. It also fails if `build.yml` or
+`spec-gates.yml` pins an action below the major it expects (SPEC-0115); bump both together.
+mission-control's Vitest config has two projects (SPEC-0115): `ui` runs `test/ui/**` in jsdom, and
+`node` runs `test/server/**` and `test/repo/**` in node, so a new test folder must be added to one
+of them. oms-ui's browser end-to-end test
 (`npm run e2e`, SPEC-0110) is not in CI: it needs the compose stack, which CI does not start, so it
 is run on demand ([Testing](testing.md)).
 

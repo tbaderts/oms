@@ -12,7 +12,8 @@ import { fileURLToPath } from 'node:url';
 
 const TOOLS = path.dirname(fileURLToPath(import.meta.url));
 const OMS = path.dirname(path.dirname(TOOLS));
-const WORKFLOW = path.join(OMS, '.github', 'workflows', 'build.yml');
+const WORKFLOWS = path.join(OMS, '.github', 'workflows');
+const WORKFLOW = path.join(WORKFLOWS, 'build.yml');
 const CONFIG = path.join(OMS, 'specs', 'config.json');
 const KB = path.join(OMS, 'oms-knowledge-base');
 const INTEGRATION_STEP = 'Integration tests (oms-core integrationTest)';
@@ -27,9 +28,37 @@ function yaml() {
   }
 }
 
-function workflow() {
-  assert.ok(fs.existsSync(WORKFLOW), `${path.relative(OMS, WORKFLOW)} does not exist`);
-  return yaml().load(fs.readFileSync(WORKFLOW, 'utf8'));
+function workflow(file = 'build.yml') {
+  const p = path.join(WORKFLOWS, file);
+  assert.ok(fs.existsSync(p), `${path.relative(OMS, p)} does not exist`);
+  return yaml().load(fs.readFileSync(p, 'utf8'));
+}
+
+/** The major each action must be pinned at (SPEC-0115): the Node 24 versions. setup-gradle stays
+ *  on v5, whose caching is MIT-licensed (v6 caching comes with the Gradle Terms of Use). */
+const REQUIRED_PINS = {
+  'actions/checkout': 'v7',
+  'actions/setup-java': 'v6',
+  'actions/setup-node': 'v7',
+  'actions/upload-artifact': 'v7',
+  'gradle/actions/setup-gradle': 'v5',
+};
+const PINNED_WORKFLOWS = ['build.yml', 'spec-gates.yml'];
+
+/** Every step in `wf` that uses an action of REQUIRED_PINS at another ref, as "<file>: <uses>, expected @<major>". */
+function pinViolations(file, wf) {
+  const out = [];
+  for (const job of Object.values(wf.jobs ?? {})) {
+    for (const step of job.steps ?? []) {
+      if (typeof step.uses !== 'string') continue;
+      const at = step.uses.lastIndexOf('@');
+      const action = at < 0 ? step.uses : step.uses.slice(0, at);
+      const ref = at < 0 ? '' : step.uses.slice(at + 1);
+      const want = REQUIRED_PINS[action];
+      if (want && ref !== want) out.push(`${file}: ${step.uses}, expected @${want}`);
+    }
+  }
+  return out;
 }
 
 const config = () => JSON.parse(fs.readFileSync(CONFIG, 'utf8'));
@@ -114,4 +143,24 @@ test('ci-cd page lists the build workflow and TD-13 is gone (SPEC-0096 AC-8)', (
   assert.ok(ciCd.includes('build.yml'), 'delivery/ci-cd.md names build.yml');
   const register = fs.readFileSync(path.join(KB, 'architecture', 'technical-debt', 'technical-debt-register.md'), 'utf8');
   assert.ok(!/^\| TD-13 \|/m.test(register), 'the TD-13 row is deleted');
+});
+
+test('build and spec-gates pin the current action majors (SPEC-0115 AC-1)', () => {
+  const found = PINNED_WORKFLOWS.flatMap((f) => pinViolations(f, workflow(f)));
+  assert.deepEqual(found, []);
+});
+
+test('an old action pin is reported (SPEC-0115 AC-1)', () => {
+  for (const old of ['actions/setup-java@v4', 'gradle/actions/setup-gradle@v4']) {
+    // A copy of build.yml with every pin current, then one step put back to an old major.
+    const wf = structuredClone(workflow());
+    const steps = Object.values(wf.jobs).flatMap((j) => j.steps ?? []).filter((s) => typeof s.uses === 'string');
+    for (const s of steps) {
+      const a = s.uses.slice(0, s.uses.lastIndexOf('@'));
+      if (REQUIRED_PINS[a]) s.uses = `${a}@${REQUIRED_PINS[a]}`;
+    }
+    const action = old.slice(0, old.lastIndexOf('@'));
+    steps.find((s) => s.uses.startsWith(`${action}@`)).uses = old;
+    assert.deepEqual(pinViolations('build.yml', wf), [`build.yml: ${old}, expected @${REQUIRED_PINS[action]}`]);
+  }
 });

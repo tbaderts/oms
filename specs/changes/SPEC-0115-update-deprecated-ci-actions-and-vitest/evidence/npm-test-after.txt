@@ -1,0 +1,198 @@
+
+> mission-control@0.2.0 typecheck
+> tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.server.json
+
+
+> mission-control@0.2.0 test
+> vitest run --exclude test/server/LoadGenerator.test.ts && vitest run test/server/LoadGenerator.test.ts
+
+
+[1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mmission-control[39m
+
+ [32m✓[39m [30m[43m node [49m[39m test/repo/layout.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m test/server/OrderTracker.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m test/server/RunStats.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 61[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m test/server/RunStore.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 86[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m test/server/OmsClient.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 174[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m test/server/EventConsumer.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 234[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m test/server/InvestigationService.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 225[2mms[22m[39m
+[90mstderr[2m | test/ui/LiveRun.test.tsx[2m > [22m[2mLiveRun view (AC-4)[2m > [22m[2mrenders throughput, percentiles over time and state counts
+[22m[39mThe width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+The width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+The width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+The width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+The width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+The width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+The width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+
+[90mstderr[2m | test/ui/Investigate.test.tsx[2m > [22m[2mInvestigate view (AC-8)[2m > [22m[2mshows not-configured and leaves the rest usable
+[22m[39mThe width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+The width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+The width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+The width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+The width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+The width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+The width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+
+[90mstderr[2m | test/ui/LiveRun.test.tsx[2m > [22m[2mLiveRun view (AC-4)[2m > [22m[2mwarns when the generator could not keep the rate
+[22m[39mThe width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+The width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+The width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+The width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+The width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+The width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+The width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+
+ [32m✓[39m [30m[45m ui [49m[39m test/ui/LiveRun.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 672[2mms[22m[39m
+   [33m[2m✓[22m[39m LiveRun view (AC-4)[2m > [22mrenders throughput, percentiles over time and state counts [33m 405[2mms[22m[39m
+[90mstderr[2m | test/ui/RunResult.test.tsx[2m > [22m[2mRunResult view (AC-4, AC-5)[2m > [22m[2mrenders figure table, histograms, errors and incomplete orders
+[22m[39mThe width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+The width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+The width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+The width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+The width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+The width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+The width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+
+ [32m✓[39m [30m[45m ui [49m[39m test/ui/Investigate.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 760[2mms[22m[39m
+   [33m[2m✓[22m[39m Investigate view (AC-8)[2m > [22mshows not-configured and leaves the rest usable [33m 664[2mms[22m[39m
+[90mstderr[2m | test/ui/RunResult.test.tsx[2m > [22m[2mRunResult view (AC-4, AC-5)[2m > [22m[2mshows the generator-limited banner and empty lists
+[22m[39mThe width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+The width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+The width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+The width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+The width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+The width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+The width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+
+ [32m✓[39m [30m[45m ui [49m[39m test/ui/RunResult.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 1143[2mms[22m[39m
+   [33m[2m✓[22m[39m RunResult view (AC-4, AC-5)[2m > [22mrenders figure table, histograms, errors and incomplete orders [33m 703[2mms[22m[39m
+   [33m[2m✓[22m[39m RunResult view (AC-4, AC-5)[2m > [22mshows the generator-limited banner and empty lists [33m 438[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m test/server/RunEngine.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 3066[2mms[22m[39m
+   [33m[2m✓[22m[39m RunEngine (AC-5, AC-6, AC-7)[2m > [22mcounts create errors, venue rejects and incomplete orders and continues [33m 2037[2mms[22m[39m
+   [33m[2m✓[22m[39m RunEngine (AC-5, AC-6, AC-7)[2m > [22mallows one active run at a time and stops on request [33m 1009[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m test/server/api.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 3370[2mms[22m[39m
+   [33m[2m✓[22m[39m API (AC-4, AC-6)[2m > [22mstream pushes a snapshot at least once per second [33m 3074[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m12 passed[39m[22m[90m (12)[39m
+[2m      Tests [22m [1m[32m41 passed[39m[22m[90m (41)[39m
+[2m   Start at [22m 11:01:37
+[2m   Duration [22m 4.98s[2m (transform 1.00s, setup 138ms, collect 6.96s, tests 9.82s, environment 3.02s, prepare 3.12s)[22m
+
+
+[1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mmission-control[39m
+
+ [32m✓[39m [30m[43m node [49m[39m test/server/LoadGenerator.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 4064[2mms[22m[39m
+   [33m[2m✓[22m[39m LoadGenerator (AC-1)[2m > [22msends rate×duration requests on schedule despite slow responses [33m 3018[2mms[22m[39m
+   [33m[2m✓[22m[39m LoadGenerator (AC-1)[2m > [22mreports create errors and timeouts through onError [33m 959[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m3 passed[39m[22m[90m (3)[39m
+[2m   Start at [22m 11:01:44
+[2m   Duration [22m 5.05s[2m (transform 124ms, setup 26ms, collect 321ms, tests 4.06s, environment 0ms, prepare 248ms)[22m
+

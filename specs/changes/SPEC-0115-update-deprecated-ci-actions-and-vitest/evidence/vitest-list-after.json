@@ -1,0 +1,222 @@
+[
+  {
+    "name": "API (AC-4, AC-6) > refuses a run when a preflight check fails",
+    "file": "mission-control/test/server/api.test.ts",
+    "projectName": "node"
+  },
+  {
+    "name": "API (AC-4, AC-6) > refuses cross-origin and non-JSON POSTs so a web page cannot start a run (P-16)",
+    "file": "mission-control/test/server/api.test.ts",
+    "projectName": "node"
+  },
+  {
+    "name": "API (AC-4, AC-6) > validates the run config and answers Problem+JSON",
+    "file": "mission-control/test/server/api.test.ts",
+    "projectName": "node"
+  },
+  {
+    "name": "API (AC-4, AC-6) > reports AI status and streams an investigation of a stored run (AC-8)",
+    "file": "mission-control/test/server/api.test.ts",
+    "projectName": "node"
+  },
+  {
+    "name": "API (AC-4, AC-6) > stream pushes a snapshot at least once per second",
+    "file": "mission-control/test/server/api.test.ts",
+    "projectName": "node"
+  },
+  {
+    "name": "LoadGenerator (AC-1) > sends rate×duration requests on schedule despite slow responses",
+    "file": "mission-control/test/server/LoadGenerator.test.ts",
+    "projectName": "node"
+  },
+  {
+    "name": "LoadGenerator (AC-1) > flags generator-limited below 95 percent",
+    "file": "mission-control/test/server/LoadGenerator.test.ts",
+    "projectName": "node"
+  },
+  {
+    "name": "LoadGenerator (AC-1) > reports create errors and timeouts through onError",
+    "file": "mission-control/test/server/LoadGenerator.test.ts",
+    "projectName": "node"
+  },
+  {
+    "name": "RunEngine (AC-5, AC-6, AC-7) > counts create errors, venue rejects and incomplete orders and continues",
+    "file": "mission-control/test/server/RunEngine.test.ts",
+    "projectName": "node"
+  },
+  {
+    "name": "RunEngine (AC-5, AC-6, AC-7) > refuses a run whose preflight fails and sends nothing",
+    "file": "mission-control/test/server/RunEngine.test.ts",
+    "projectName": "node"
+  },
+  {
+    "name": "RunEngine (AC-5, AC-6, AC-7) > refuses a run when the consumer group cannot join",
+    "file": "mission-control/test/server/RunEngine.test.ts",
+    "projectName": "node"
+  },
+  {
+    "name": "RunEngine (AC-5, AC-6, AC-7) > allows one active run at a time and stops on request",
+    "file": "mission-control/test/server/RunEngine.test.ts",
+    "projectName": "node"
+  },
+  {
+    "name": "InvestigationService (AC-8) > agent calls every tool and streams the answer",
+    "file": "mission-control/test/server/InvestigationService.test.ts",
+    "projectName": "node"
+  },
+  {
+    "name": "InvestigationService (AC-8) > caps the steps and stops at the bound",
+    "file": "mission-control/test/server/InvestigationService.test.ts",
+    "projectName": "node"
+  },
+  {
+    "name": "InvestigationService (AC-8) > not configured yields a configuration error",
+    "file": "mission-control/test/server/InvestigationService.test.ts",
+    "projectName": "node"
+  },
+  {
+    "name": "RecordDecoder (AC-2) > decodes OrderMessage and OrderExecution from the wire format",
+    "file": "mission-control/test/server/EventConsumer.test.ts",
+    "projectName": "node"
+  },
+  {
+    "name": "RecordDecoder (AC-2) > counts records that cannot be decoded and returns null",
+    "file": "mission-control/test/server/EventConsumer.test.ts",
+    "projectName": "node"
+  },
+  {
+    "name": "OmsClient bearer token (SPEC-0097) > sendsTheTokenOnCreateAndQueryButNotOnHealth",
+    "file": "mission-control/test/server/OmsClient.test.ts",
+    "projectName": "node"
+  },
+  {
+    "name": "OmsClient bearer token (SPEC-0097) > refetchesTheTokenOnceAfterA401",
+    "file": "mission-control/test/server/OmsClient.test.ts",
+    "projectName": "node"
+  },
+  {
+    "name": "OmsClient bearer token (SPEC-0097) > reportsAnUnreachableTokenEndpointAsAFailedCreate",
+    "file": "mission-control/test/server/OmsClient.test.ts",
+    "projectName": "node"
+  },
+  {
+    "name": "OmsClient bearer token (SPEC-0097) > readsTheDevDefaultsFromTheEnvironment",
+    "file": "mission-control/test/server/OmsClient.test.ts",
+    "projectName": "node"
+  },
+  {
+    "name": "RunStore (AC-7) > a saved run reads back identically from a new store",
+    "file": "mission-control/test/server/RunStore.test.ts",
+    "projectName": "node"
+  },
+  {
+    "name": "RunStore (AC-7) > lists newest first and reports unreadable runs without failing",
+    "file": "mission-control/test/server/RunStore.test.ts",
+    "projectName": "node"
+  },
+  {
+    "name": "RunStats (AC-4) > percentiles equal the reference computation",
+    "file": "mission-control/test/server/RunStats.test.ts",
+    "projectName": "node"
+  },
+  {
+    "name": "RunStats (AC-4) > empty figures have no percentiles",
+    "file": "mission-control/test/server/RunStats.test.ts",
+    "projectName": "node"
+  },
+  {
+    "name": "RunStats (AC-4) > histogram bounds are log-spaced from 1 ms to 60 s and catch everything above",
+    "file": "mission-control/test/server/RunStats.test.ts",
+    "projectName": "node"
+  },
+  {
+    "name": "RunStats (AC-4) > builds a per-second series of submissions, completions and percentiles",
+    "file": "mission-control/test/server/RunStats.test.ts",
+    "projectName": "node"
+  },
+  {
+    "name": "OrderTracker (AC-2) > builds timeline, figures and checkpoint deltas",
+    "file": "mission-control/test/server/OrderTracker.test.ts",
+    "projectName": "node"
+  },
+  {
+    "name": "OrderTracker (AC-2) > ignores messages of other sessions",
+    "file": "mission-control/test/server/OrderTracker.test.ts",
+    "projectName": "node"
+  },
+  {
+    "name": "OrderTracker (AC-2) > counts a venue reject with its reason and no fill figures",
+    "file": "mission-control/test/server/OrderTracker.test.ts",
+    "projectName": "node"
+  },
+  {
+    "name": "OrderTracker (AC-2) > a failed create is not tracked",
+    "file": "mission-control/test/server/OrderTracker.test.ts",
+    "projectName": "node"
+  },
+  {
+    "name": "OrderTracker (AC-2) > a create that fails after its events arrived contributes nothing (AC-5)",
+    "file": "mission-control/test/server/OrderTracker.test.ts",
+    "projectName": "node"
+  },
+  {
+    "name": "OrderTracker (AC-2) > events that arrive before the 201 count once the 201 arrives",
+    "file": "mission-control/test/server/OrderTracker.test.ts",
+    "projectName": "node"
+  },
+  {
+    "name": "OrderTracker (AC-2) > lists orders without a terminal state as incomplete with their last state",
+    "file": "mission-control/test/server/OrderTracker.test.ts",
+    "projectName": "node"
+  },
+  {
+    "name": "OrderTracker deduplication (AC-3) > redelivered messages change nothing",
+    "file": "mission-control/test/server/OrderTracker.test.ts",
+    "projectName": "node"
+  },
+  {
+    "name": "OrderTracker deduplication (AC-3) > a second fill with a new execId is not a duplicate but does not move first-fill",
+    "file": "mission-control/test/server/OrderTracker.test.ts",
+    "projectName": "node"
+  },
+  {
+    "name": "AC-9: the prototype is gone and the module is registered > no prototype remains and the module is registered",
+    "file": "mission-control/test/repo/layout.test.ts",
+    "projectName": "node"
+  },
+  {
+    "name": "RunResult view (AC-4, AC-5) > renders figure table, histograms, errors and incomplete orders",
+    "file": "mission-control/test/ui/RunResult.test.tsx",
+    "projectName": "ui"
+  },
+  {
+    "name": "RunResult view (AC-4, AC-5) > shows the generator-limited banner and empty lists",
+    "file": "mission-control/test/ui/RunResult.test.tsx",
+    "projectName": "ui"
+  },
+  {
+    "name": "Investigate view (AC-8) > shows not-configured and leaves the rest usable",
+    "file": "mission-control/test/ui/Investigate.test.tsx",
+    "projectName": "ui"
+  },
+  {
+    "name": "Investigate view (AC-8) > streams tool calls and the answer",
+    "file": "mission-control/test/ui/Investigate.test.tsx",
+    "projectName": "ui"
+  },
+  {
+    "name": "Investigate view (AC-8) > shows a provider error",
+    "file": "mission-control/test/ui/Investigate.test.tsx",
+    "projectName": "ui"
+  },
+  {
+    "name": "LiveRun view (AC-4) > renders throughput, percentiles over time and state counts",
+    "file": "mission-control/test/ui/LiveRun.test.tsx",
+    "projectName": "ui"
+  },
+  {
+    "name": "LiveRun view (AC-4) > warns when the generator could not keep the rate",
+    "file": "mission-control/test/ui/LiveRun.test.tsx",
+    "projectName": "ui"
+  }
+]
