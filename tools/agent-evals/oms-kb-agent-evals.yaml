@@ -1,0 +1,124 @@
+# Agent eval dataset for the OMS knowledge base (repository name "oms-knowledge-base").
+# The harness lives in the knowledge-server repository (tools/agent-evals). Run it from there against
+# the kb-server that serves this knowledge base (default http://localhost:8091):
+#   cd ../knowledge-server/tools/agent-evals
+#   uv run agent-evals --dataset ../../../oms/tools/agent-evals/oms-kb-agent-evals.yaml \
+#     --experiment oms-kb-agent-evals
+#
+# Each case is a question a developer or coding agent would ask about the OMS. The harness lets an
+# agent answer it with kb-server's MCP tools and scores the run:
+#   expected_documents  documents that hold the answer; at least one must be read.
+#   expected_facts      facts a correct answer states; the correctness judge checks them.
+#   max_tool_calls      optional budget of knowledge-base tool calls (default 8).
+# Every fact below is taken from the listed documents as of 2026-12-11; update the case when the
+# document changes.
+
+cases:
+  - id: command-endpoint
+    question: "What is the HTTP endpoint for sending commands to oms-core, and how does it know which command it received?"
+    expected_documents: [oms-knowledge-base/domain/interfaces/command-api.md]
+    expected_facts:
+      - "Commands are sent with POST /api/command/execute."
+      - "The command body carries a `type` discriminator naming the command, such as OrderCreateCmd."
+
+  - id: command-roles
+    question: "Which role does a caller need to send an OrderPlaceCmd, and which role may bust an execution?"
+    expected_documents: [oms-knowledge-base/domain/interfaces/command-api.md]
+    expected_facts:
+      - "OrderPlaceCmd needs the role oms-trader."
+      - "ExecutionBustCmd needs the role oms-ops."
+
+  - id: command-unauthenticated
+    question: "What does the command API answer when a request has no valid bearer token?"
+    expected_documents: [oms-knowledge-base/domain/interfaces/command-api.md]
+    expected_facts:
+      - "The answer is HTTP 401 with a WWW-Authenticate: Bearer header."
+      - "The body is an RFC 7807 problem of type urn:oms:error:unauthorized."
+      - "Nothing is processed or logged in command_log."
+
+  - id: expected-version
+    question: "What happens when a command carries an expectedVersion that does not match the order's current version?"
+    expected_documents:
+      - oms-knowledge-base/domain/interfaces/command-api.md
+      - oms-knowledge-base/capabilities/functional-requirements/FR-050-refuse-stale-version-commands.md
+    expected_facts:
+      - "The command is refused, not treated as a conflict: HTTP 400 with a CommandResult of status FAILED."
+      - "Nothing is applied to the order."
+      - "On Kafka the refused command is acknowledged, not retried or dead-lettered."
+
+  - id: read-one-order
+    question: "How do I fetch a single order and its event history through the API?"
+    expected_documents:
+      - oms-knowledge-base/domain/interfaces/query-api.md
+      - oms-knowledge-base/domain/interfaces/rest-read-api.md
+    expected_facts:
+      - "One order is GET /api/query/orders/{orderId}."
+      - "Its event log is GET /api/query/orders/{orderId}/events, oldest first."
+
+  - id: execution-search-paging
+    question: "When searching executions through the Query API, what are the default and maximum page size, and how are results sorted by default?"
+    expected_documents: [oms-knowledge-base/domain/interfaces/query-api.md]
+    expected_facts:
+      - "The page size defaults to 50 and may be 1 to 500."
+      - "The default sort is id,DESC: the most recently stored fill first."
+
+  - id: market-data-quotes
+    question: "Which service serves market data quotes, and how many requests may it make to Alpha Vantage?"
+    expected_documents:
+      - oms-knowledge-base/domain/interfaces/market-data-api.md
+      - oms-knowledge-base/architecture/context/price-service.md
+    expected_facts:
+      - "The price service serves quotes (oms-ui forwards the same paths to it)."
+      - "Its Alpha Vantage request budget is 25 a day and 5 a minute."
+      - "When no live quote can be had it answers from its end-of-day store."
+
+  - id: kafka-event-keys
+    question: "How are records on the OMS outbound Kafka topics keyed, and what ordering does that give consumers?"
+    expected_documents:
+      - oms-knowledge-base/domain/interfaces/message-api.md
+      - oms-knowledge-base/architecture/patterns/kafka-messaging.md
+    expected_facts:
+      - "Outbound records are keyed by the order's rootOrderId."
+      - "Every record of one order tree lands on one partition and is consumed in commit order."
+      - "There is no ordering across topics."
+
+  - id: transactional-outbox
+    question: "Why does the OMS publish to Kafka through an outbox, and what delivery guarantee does that give?"
+    expected_documents:
+      - oms-knowledge-base/architecture/decisions/ADR-005-transactional-outbox.md
+      - oms-knowledge-base/capabilities/event-publication.md
+    expected_facts:
+      - "Messages are staged in the outbox in the command's transaction and only the outbox relay publishes them."
+      - "Delivery is at least once and ordered per order, so consumers must be idempotent."
+      - "A Kafka outage delays publication but does not fail commands."
+
+  - id: duplicate-client-order-id
+    question: "What stops a client from creating the same order twice by resending it?"
+    expected_documents:
+      - oms-knowledge-base/capabilities/functional-requirements/FR-004-reject-duplicate-client-order-id.md
+    expected_facts:
+      - "The pair (sessionId, clOrdId) identifies a client order and a duplicate is refused."
+      - "The unique constraint uq_orders_session_cl_ord_id guarantees it under concurrency."
+
+  - id: order-quantities
+    question: "How do cumQty and leavesQty change when a fill is applied and when an order is cancelled?"
+    expected_documents: [oms-knowledge-base/domain/model/order-quantities.md]
+    expected_facts:
+      - "On a fill, cumQty increases by lastQty and leavesQty becomes orderQty minus cumQty."
+      - "A fill that would make cumQty exceed orderQty is refused."
+      - "On a cancel, leavesQty becomes 0 and cumQty is unchanged."
+
+  - id: pre-trade-limits
+    question: "Which pre-trade limits does an account have, and what happens to a MARKET order when no reference price is available?"
+    expected_documents:
+      - oms-knowledge-base/capabilities/functional-requirements/FR-057-enforce-pre-trade-limits.md
+    expected_facts:
+      - "An account has a maximum order quantity, a maximum order notional and a maximum open exposure."
+      - "A MARKET order that cannot be priced is refused (fail closed)."
+
+  - id: terminal-state
+    question: "Which order state is terminal, and how does a filled order get there?"
+    expected_documents: [oms-knowledge-base/domain/model/order-state.md]
+    expected_facts:
+      - "CLOSED is the only terminal state."
+      - "A FILLED order moves to CLOSED with OrderCloseCmd, at end of day."
