@@ -74,7 +74,13 @@
       ]
     },
     "oms-knowledge-base": {
-      "verify": []
+      "verify": [
+        "node ../tools/okf-check/okf-check.mjs .",
+        "npm --prefix ../tools/okf-check test",
+        "node ../tools/okf-check/check-kb-refs.mjs ..",
+        "node ../tools/docs-check/docs-check.mjs --root ..",
+        "npm --prefix ../tools/docs-check test"
+      ]
     },
     "mission-control": {
       "cwd": "mission-control",

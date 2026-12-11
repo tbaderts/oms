@@ -1,6 +1,7 @@
 {
   "name": "docs-check",
   "version": "0.1.0",
+  "license": "MIT",
   "private": true,
   "description": "Structural checks for the OMS READMEs, diagrams, links and live documentation (SPEC-0117)",
   "type": "module",

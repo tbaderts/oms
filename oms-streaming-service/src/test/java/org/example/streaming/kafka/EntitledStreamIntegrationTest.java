@@ -38,6 +38,7 @@ import org.example.streaming.model.StreamFilter;
 import org.example.streaming.security.AccountEntitlement;
 import org.example.streaming.security.TestTokens;
 import org.example.streaming.service.EventStreamProvider;
+import org.example.streaming.service.KafkaEventStreamProvider;
 import org.example.streaming.service.Subscriber;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -74,7 +75,7 @@ import reactor.core.publisher.Mono;
  * answers each snapshot by the token it is given; it must be given the subscriber's own token.
  */
 @SpringBootTest(properties = {
-    "streaming.kafka.enabled=true",
+    // streaming.kafka.enabled is left unset: the application.yml default (true) applies (SPEC-0119 AC-3).
     "streaming.kafka.topics.orders=" + EntitledStreamIntegrationTest.ORDERS,
     "streaming.kafka.topics.executions=" + EntitledStreamIntegrationTest.EXECUTIONS,
     "spring.kafka.consumer.group-id=streaming-entitlement-it",
@@ -127,6 +128,12 @@ class EntitledStreamIntegrationTest {
     private KafkaAvroSerializer serializer;
     private RSocketRequester requester;
     private final List<Disposable> subscriptions = new CopyOnWriteArrayList<>();
+
+    /** SPEC-0119 AC-3: with streaming.kafka.enabled unset (its default, true) the streams come from Kafka. */
+    @Test
+    void theProviderIsKafka() {
+        assertThat(provider).isInstanceOf(KafkaEventStreamProvider.class);
+    }
 
     @BeforeEach
     void setUp() throws Exception {

@@ -9,8 +9,10 @@
       "Quick start",
       "Observability",
       "Documentation",
-      "Development workflow"
-    ]
+      "Development workflow",
+      "License"
+    ],
+    "sectionLinks": { "License": "LICENSE" }
   },
   "services": {
     "modules": [
@@ -80,5 +82,17 @@
       "oms-price-service",
       "oms-ui"
     ]
+  },
+  "ports": {
+    "reserved": { "kb-server": 8091, "grafana-mcp": 8096, "kb-explorer": 8097, "Grafana": 3000 },
+    "modules": {
+      "mission-control": { "file": "mission-control/src/server/config.ts", "pattern": "DEFAULT_PORT\\s*=\\s*(\\d+)" }
+    }
+  },
+  "license": {
+    "file": "LICENSE",
+    "spdx": "MIT",
+    "copyright": "Copyright (c) 2026 Toni Badertscher",
+    "packages": ["package.json", "*/package.json", "oms-ui/frontend/package.json", "tools/*/package.json"]
   }
 }

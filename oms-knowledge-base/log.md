@@ -19,6 +19,30 @@ A review of the whole knowledge base, together with the module documentation (SP
   animation scenes, the streaming service's `ANALYSIS.md` and oms-core's `readme.txt`. The
   mission-control design notes moved to `mission-control/docs/`.
 
+[Mission Control](tools/mission-control.md) now listens on port 8099 by default, because kb-explorer
+owns 8097 (SPEC-0118). `MC_PORT` still overrides it. `tools/docs-check` now reports a port that the
+root README's Modules table gives to two owners, or to a tool that runs beside the OMS (`PORT-CLASH`).
+
+The streaming service needs Kafka and has no mock mode (SPEC-0119). With `KAFKA_ENABLED=false` and
+no other stream provider it now refuses to start with a message that says so, instead of Spring's
+missing-bean error. Compose no longer passes the host's `KAFKA_ENABLED` to it, so a setting meant
+for a host-native oms-core cannot stop the container. The module README's Configuration section
+says this too.
+
+TD-17 is resolved (SPEC-0120): the OpenAPI generator targets Spring Boot 4, with identical output.
+The two test files that shipped in the oms-core and streaming jars are deleted, and the builds use
+`layout.buildDirectory`. oms-contracts' `verifyBuildHygiene` keeps it that way. See the
+[Technical Debt Register](architecture/technical-debt/technical-debt-register.md).
+
+`spec verify` now checks the knowledge base (SPEC-0121, TD-14). The `oms-knowledge-base` module runs
+`okf-check`, its tests, `check-kb-refs`, docs-check and the docs-check tests. A ticket whose modules
+include `oms-knowledge-base` can no longer pass verify with it broken. See
+[Continuous Integration and Delivery](delivery/ci-cd.md).
+
+The OMS repository is MIT licensed (SPEC-0122), like knowledge-server and developer-cockpit: a root
+`LICENSE`, a License section in the README and `"license": "MIT"` in every `package.json`.
+docs-check reports a missing or altered licence, an unlinked section or an undeclared package.
+
 ## 2026-11-29
 
 kb-server now serves a second knowledge repository next to this one: `openwiki`, the generated

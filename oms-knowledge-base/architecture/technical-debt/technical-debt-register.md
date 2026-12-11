@@ -4,9 +4,10 @@ title: "Technical Debt Register"
 description: "Known shortcuts, gaps and open review findings of the OMS, each with its impact, where it is, and the planned fix or ticket; kept current by the tickets that add or remove debt."
 tags: [technical-debt, architecture, review, backlog]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-11T13:30:00Z"
 sources:
   - resource: "repo:docker-compose.yml"
+  - resource: "repo:oms-contracts/build.gradle"
   - resource: "repo:oms-core/src/main/java/org/example/oms/config/CommandListener.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/api/OrderQueryController.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/command/tasks/ValidateOrderTask.java"
@@ -26,9 +27,7 @@ Severity: **H** risks wrong behaviour or data, **M** costs effort or performance
 |---|---|---|---|---|---|
 | TD-6 | M | The Order Lifecycle specification disagrees with the state machine (NEW → REJ, NEW → CXL, UNACK → FILLED) | [Order Lifecycle](../../domain/concepts/order-lifecycle.md), `OrderStateMachineConfig` | Readers and agents can build on transitions the code refuses | Decide which is right; rewrite the specification or change the machine |
 | TD-10 | L | `leg` is not populated, so client and market orders are not separated in the SLA metrics. (The alerting half is done: SPEC-0100 provisions Grafana alert rules for SLA latency, outbox, dead letters, replica lag and leadership; the SLA limits stay provisional until NFR-006 has targets.) | [Order SLA Monitoring](../../capabilities/order-sla-monitoring.md) | Client and market latency cannot be told apart | Populate `leg` with order trees |
-| TD-14 | M | The knowledge base checks (`okf-check`, its tests, `check-kb-refs`) are not in the `verify` list of `oms-knowledge-base` in `specs/config.json`, so `spec verify` does not run them | `specs/config.json` | A ticket can pass verify with a broken knowledge base | Add the three commands to the module's `verify` (a human change: gate config) |
 | TD-15 | H | The Kafka `commands` topic is unauthenticated and not role-checked: any producer that reaches the broker can send venue or operations commands (accept, fill, bust, close), and its `producer` header can be spoofed. REST commands are role-checked since SPEC-0098 | `CommandListener`, the broker's listeners in `docker-compose.yml` | Review finding S-3 stays open on the Kafka path: a client system with broker access could forge fills | Kafka authentication (SASL) and topic ACLs, then a role per producer; a ticket outside SPEC-0097..0111 |
-| TD-17 | L | Leftovers of the August 2026 architecture review (re-verified 2026-12-11, SPEC-0117): the OpenAPI generator runs with `useSpringBoot3: "true"` on Spring Boot 4 builds (oms-contracts, oms-core, oms-price-service); `oms-core/src/main/resources/test.txt` and `oms-streaming-service/src/main/resources/static/test.html` ship sample and test files in the jars; oms-core's build uses the deprecated `$buildDir` | `*/build.gradle`, `src/main/resources` | Generated code may target Boot 3 semantics; test files reach production artifacts; a Gradle deprecation warning | Check the generator's Boot 4 option, move the files to `src/test` or delete them, use `layout.buildDirectory` |
 | TD-16 | L | Watch item (SPEC-0105): a restricted reader's order search filters `account IN (…)` under the default `id DESC` sort with a limit. `orders` has `idx_orders_account_state` (SPEC-0103), but no `(account, id)` index serving that sort | `AccountEntitlementSpecifications`, `orders` | A reader entitled to a small share of a large book may page slowly | If restricted searches get slow, add an `(account, id)` index in a new changelog, on the primary and the archive replica |
 
 ## Findings of the November review, not re-verified here
@@ -105,6 +104,20 @@ commands leave a trace and F-13 duplicate command ids (SPEC-0046); F-3, F-4 fill
 sequences (SPEC-0047); F-5, F-6, F-8, F-16 several instances, relay leader, listener concurrency,
 scheduler leader (SPEC-0048); F-10, F-12 event metadata, change diffs, reconciliation (SPEC-0049);
 F-11 `CancelState` in a state machine (`CancelStateMachineConfig`, SPEC-0044).
+
+TD-14, the knowledge base checks missing from `spec verify`, was resolved by SPEC-0121. The
+`oms-knowledge-base` module now runs `okf-check`, its tests, `check-kb-refs`, docs-check and the
+docs-check tests, so a ticket whose modules include `oms-knowledge-base` cannot pass verify with it broken.
+`tools/docs-check/test/kb-gate.test.mjs` keeps the list in place.
+
+TD-17, the leftovers of the August 2026 architecture review, was resolved by SPEC-0120:
+- every `spring` generator task targets Spring Boot 4 (`useSpringBoot4`). The generated sources are
+  identical to the Boot 3 ones apart from the `@Generated` line;
+- the sample `oms-core/src/main/resources/test.txt` and the streaming service's `static/test.html`
+  are deleted;
+- oms-core and oms-ui use `layout.buildDirectory`.
+
+oms-contracts' `verifyBuildHygiene`, part of `./gradlew check`, fails if any of these comes back.
 
 TD-5, `ExecutionBustCmd` and `ExecutionWhackCmd` without a handler (busts fixed by hand in the
 database), was resolved in SPEC-0030: busts, whacks and the new `ExecutionCorrectCmd` are processed

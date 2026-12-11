@@ -71,7 +71,7 @@ tasks.register('openApiGenerateMarketData', org.openapitools.generator.gradle.pl
 	globalProperties = [apis: ""]
 	configOptions = [
 		interfaceOnly: "true",
-		useSpringBoot3: "true",
+		useSpringBoot4: "true",
 		skipDefaultInterface: "true",
 		// one interface per tag (MarketDataApi), not per first path segment ("/api")
 		useTags: "true",

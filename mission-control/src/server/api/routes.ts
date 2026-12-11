@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { FIGURES, runConfig, type Figure, type OrderSample } from '../../shared/types.js';
 import { ActiveRunError, RunRefusedError, type RunEngine } from '../run/RunEngine.js';
 import type { RunStore } from '../run/RunStore.js';
+import { DEFAULT_PORT } from '../config.js';
 
 export interface ApiDeps {
   engine: RunEngine;
@@ -15,7 +16,7 @@ export interface ApiDeps {
   extend?: (app: Hono) => void;
 }
 
-export function defaultOrigins(port = 8097, devPort = 5181): string[] {
+export function defaultOrigins(port = DEFAULT_PORT, devPort = 5181): string[] {
   return ['localhost', '127.0.0.1'].flatMap((h) => [`http://${h}:${port}`, `http://${h}:${devPort}`]);
 }
 

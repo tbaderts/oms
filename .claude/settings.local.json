@@ -52,6 +52,7 @@
   "enabledMcpjsonServers": [
     "mastra",
     "oms",
-    "grafana"
+    "grafana",
+    "knowledge"
   ]
 }

@@ -102,7 +102,7 @@ tasks.named('test') {
 
 def modelGeneratorOptions = [
     interfaceOnly: "true",
-    useSpringBoot3: "true",
+    useSpringBoot4: "true",
     skipDefaultInterface: "true",
     enumPropertyNaming: "original",
     modelNameSuffix: "",
@@ -182,8 +182,44 @@ tasks.register('verifyContracts') {
     }
 }
 
+// SPEC-0120: the leftovers of the August 2026 architecture review (TD-17) must not come back:
+// generator output for Spring Boot 3, Gradle's deprecated project build directory property, test files
+// in main resources. The patterns are spelled build[D]ir and useSpringBoot[3] so that this file does not match itself.
+// Like verifyContracts, it scans the module directories checked out next to this one.
+tasks.register('verifyBuildHygiene') {
+    group = 'verification'
+    description = 'Fails on Boot 3 generator output, the deprecated build directory property, or a test.* file in src/main/resources (TD-17).'
+    doLast {
+        def repo = new File(rootDir, '..').canonicalFile
+        def buildFiles = { File d -> ['build.gradle', 'build.gradle.kts'].collect { new File(d, it) }.findAll { it.exists() } }
+        def modules = repo.listFiles().findAll { it.directory && buildFiles(it) } + (buildFiles(repo) ? [repo] : [])
+        def problems = []
+        for (dir in modules) {
+            def name = dir == repo ? 'the root build' : dir.name
+            def text = buildFiles(dir)*.text.join('\n')
+            if (text =~ /useSpringBoot[3]/) problems << "$name: " + "useSpringBoot" + "3 (use useSpringBoot4: \"true\")"
+            if (text =~ /generatorName(\s*=\s*|\.set\(\s*)["']spring["']/ && !(text =~ /useSpringBoot4\s*:\s*["']true["']/)) {
+                problems << "$name: the spring generator runs without useSpringBoot4: \"true\""
+            }
+            if (text =~ /\b(get)?[bB]uild[D]ir\b/) problems << "$name: " + "build" + "Dir is deprecated (use layout.buildDirectory)"
+            def resources = new File(dir, 'src/main/resources')
+            if (dir != repo && resources.directory) {
+                resources.eachFileRecurse(groovy.io.FileType.FILES) { f ->
+                    if (f.name ==~ /test\..*/) {
+                        problems << "${repo.toPath().relativize(f.toPath()).toString().replace('\\', '/')}: a test file in main resources"
+                    }
+                }
+            }
+        }
+        if (problems) {
+            throw new GradleException("Build leftovers (TD-17, SPEC-0120):\n  " + problems.join("\n  "))
+        }
+    }
+}
+
 tasks.named('check') {
     dependsOn 'verifyContracts'
+    dependsOn 'verifyBuildHygiene'
 }
 
 // ---------------------------------------------------------------------------

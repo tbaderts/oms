@@ -9,10 +9,18 @@
  * - SVG-COUNT     a README embeds fewer repository-local SVGs than required
  * - SVG-RULES     an embedded SVG is malformed, scriptable, references outside itself, embeds
  *                 raster data or would be unreadable in a dark theme
- * - PORT          a service README's "HTTP port" differs from server.port in its application.yml
+ * - PORT          a service README's "HTTP port" differs from server.port in its application.yml,
+ *                 or a ports.modules entry's Modules-table port differs from its configured default
+ * - PORT-CLASH    the root README's Modules table gives one port to two owners, or to a reserved
+ *                 tool (ports.reserved) that runs beside the OMS (SPEC-0118)
  * - LINKS         a relative link or image target does not exist
  * - RETIRED       a retired term appears in live documentation
  * - KB-COVERAGE   a deployable module has no knowledge-base concept, or it is not indexed
+ * - LICENSE       the licence file is missing or differs from the MIT text, or a configured
+ *                 package.json does not declare the licence (SPEC-0122)
+ *
+ * A `root.sectionLinks` entry ({ "License": "LICENSE" }) also requires that README section to link
+ * the file; otherwise it is a SECTIONS finding.
  *
  * Usage: node tools/docs-check/docs-check.mjs [--root <dir>] [--config <file>]
  * Exit codes: 0 clean, 1 findings, 2 usage or configuration error.
@@ -191,6 +199,47 @@ export function svgProblems(text) {
   return [...new Set(problems)];
 }
 
+// ---------------------------------------------------------------- licence
+
+/** The MIT License as published by choosealicense.com and SPDX (the text GitHub detects); `<copyright>` is the holder line. */
+const MIT_TEMPLATE = `MIT License
+
+<copyright>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.`;
+
+/** Lines without line-ending or trailing-whitespace differences, and without leading or trailing blank lines. */
+const normalisedLines = (text) => text.replace(/\r\n?/g, '\n').split('\n').map((l) => l.trimEnd()).join('\n').trim().split('\n');
+
+/** A configuration problem: the CLI exits 2. */
+export class ConfigError extends Error {}
+
+/** The first differing line (1-based) between `text` and the MIT text for `copyright`, or 0 when equal. */
+export function mitDifference(text, copyright) {
+  const want = normalisedLines(MIT_TEMPLATE.replace('<copyright>', copyright));
+  const got = normalisedLines(text);
+  for (let i = 0; i < Math.max(want.length, got.length); i++) {
+    if (want[i] !== got[i]) return i + 1;
+  }
+  return 0;
+}
+
 // ---------------------------------------------------------------- repository check
 
 /** Run every rule over the repository at `root` with the given configuration. */
@@ -229,6 +278,45 @@ export function checkRepo(root, config) {
     checkSvgs(svgs);
   };
 
+  /**
+   * PORT-CLASH and the module-default PORT check on the root README's Modules table: the owner is
+   * the first cell's link text, its ports every standalone 2-5 digit number in the last cell.
+   */
+  const checkPorts = (file, section) => {
+    const ports = config.ports;
+    if (!ports) return;
+    const owners = new Map(); // port -> Set of owners
+    const add = (port, owner) => {
+      if (!owners.has(port)) owners.set(port, new Set());
+      owners.get(port).add(owner);
+    };
+    const firstPort = new Map(); // owner -> first stated port
+    for (const line of section.split(/\r?\n/)) {
+      const cells = line.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+      if (cells.length < 2) continue;
+      const owner = cells[0].match(/^[*_`\s]*\[([^\]]+)\]/)?.[1];
+      if (!owner) continue;
+      const last = cells[cells.length - 1];
+      // A range or a grouped number (8096-8100, 8,096) is not a port this rule can compare: say so.
+      for (const m of last.matchAll(/\d+(?:[.,-]\d+)+/g)) err(file, 'PORT', `cannot read "${m[0]}" as a port of ${owner}; state each port as a plain number`);
+      const nums = [...last.matchAll(/(?<![\w.-])(\d{2,5})(?![\w.-])/g)].map((m) => m[1]);
+      if (nums.length && !firstPort.has(owner)) firstPort.set(owner, nums[0]);
+      for (const n of nums) add(n, owner);
+    }
+    for (const [owner, port] of Object.entries(ports.reserved ?? {})) add(String(port), owner);
+    for (const [port, set] of [...owners].sort(([a], [b]) => a - b)) {
+      if (set.size > 1) err(file, 'PORT-CLASH', `port ${port} is stated for ${[...set].join(' and ')}`);
+    }
+    for (const [mod, { file: src, pattern }] of Object.entries(ports.modules ?? {})) {
+      const stated = firstPort.get(mod);
+      if (!stated) { err(file, 'PORT', `the Modules table states no port for ${mod}`); continue; }
+      if (!exists(src)) { err(file, 'PORT', `${src} (the default port of ${mod}) does not exist`); continue; }
+      const configured = read(src).match(new RegExp(pattern))?.[1];
+      if (!configured) err(file, 'PORT', `${src} has no default port matching /${pattern}/`);
+      else if (configured !== stated) err(file, 'PORT', `the Modules table states ${stated} for ${mod}, but ${src} defaults to ${configured}`);
+    }
+  };
+
   // Root README.
   const rootCfg = config.root;
   if (rootCfg) {
@@ -253,6 +341,18 @@ export function checkRepo(root, config) {
       for (const mod of [...modules].sort()) {
         if (!linked.some((p) => p === mod || p.startsWith(`${mod}/`))) {
           err(file, 'MODULE-LINKS', `the Modules section does not link ${mod}/`);
+        }
+      }
+      checkPorts(file, section);
+      for (const [name, target] of Object.entries(rootCfg.sectionLinks ?? {})) {
+        if (!headingsOf(md).some((h) => h.toLowerCase().startsWith(name.toLowerCase()))) {
+          if (!(rootCfg.sections ?? []).some((s) => s.toLowerCase() === name.toLowerCase())) {
+            err(file, 'SECTIONS', `missing section "## ${name}"`);
+          }
+          continue; // otherwise the sections check already reports it
+        }
+        if (!linksOf(sectionText(md, name)).some((l) => resolveLink(file, l.target) === target)) {
+          err(file, 'SECTIONS', `the "## ${name}" section does not link ${target}`);
         }
       }
     }
@@ -331,6 +431,27 @@ export function checkRepo(root, config) {
     }
   }
 
+  // Licence file and package.json declarations.
+  const lic = config.license;
+  if (lic) {
+    if (lic.spdx !== 'MIT') throw new ConfigError(`license.spdx "${lic.spdx}" is not supported; only MIT is`);
+    if (!lic.copyright) throw new ConfigError('license.copyright is missing');
+    if (!exists(lic.file)) {
+      err(lic.file, 'LICENSE', `${lic.file} does not exist`);
+    } else {
+      const line = mitDifference(read(lic.file), lic.copyright);
+      if (line) err(lic.file, 'LICENSE', `${lic.file} differs from the MIT text at line ${line}`);
+    }
+    for (const glob of lic.packages ?? []) {
+      if (!files.some((f) => matchAny([glob], f))) err(lic.file, 'LICENSE', `license.packages entry ${glob} matches no file`);
+    }
+    for (const pkg of files.filter((f) => matchAny(lic.packages ?? [], f))) {
+      let declared;
+      try { declared = JSON.parse(read(pkg)).license; } catch { err(pkg, 'LICENSE', `${pkg} is not valid JSON`); continue; }
+      if (declared !== lic.spdx) err(pkg, 'LICENSE', `${pkg} declares license ${declared ?? 'none'}, expected ${lic.spdx}`);
+    }
+  }
+
   errors.sort((a, b) => a.file.localeCompare(b.file) || a.rule.localeCompare(b.rule) || a.message.localeCompare(b.message));
   return { errors };
 }
@@ -360,7 +481,13 @@ function main(argv) {
   if (!existsSync(root) || !statSync(root).isDirectory()) { console.error(`docs-check: no such directory ${root}`); return 2; }
   let config;
   try { config = JSON.parse(readFileSync(opts.config, 'utf8')); } catch (e) { console.error(`docs-check: cannot read config ${opts.config}: ${e.message}`); return 2; }
-  const { errors } = checkRepo(root, config);
+  let errors;
+  try {
+    ({ errors } = checkRepo(root, config));
+  } catch (e) {
+    if (e instanceof ConfigError) { console.error(`docs-check: ${e.message}`); return 2; }
+    throw e;
+  }
   for (const e of errors) console.log(`ERROR ${e.file} [${e.rule}]: ${e.message}`);
   console.log(`docs-check: ${errors.length} error(s)`);
   return errors.length ? 1 : 0;

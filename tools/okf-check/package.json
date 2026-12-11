@@ -1,6 +1,7 @@
 {
   "name": "okf-check",
   "version": "0.1.0",
+  "license": "MIT",
   "private": true,
   "description": "Conformance checker for the OMS knowledge base as an Open Knowledge Format (OKF v0.2) bundle",
   "type": "module",

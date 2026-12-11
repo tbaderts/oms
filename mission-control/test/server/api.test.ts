@@ -108,10 +108,13 @@ describe('API (AC-4, AC-6)', () => {
     expect(oms.requests.filter((r) => r.url === '/api/command/execute')).toHaveLength(0);
 
     // The UI's own origins (dev server and the server itself) are accepted.
-    for (const origin of ['http://localhost:5181', 'http://127.0.0.1:8097']) {
+    for (const origin of ['http://localhost:5181', 'http://127.0.0.1:8099']) {
       const ok = await a.request('/mc/runs/x/stop', { method: 'POST', headers: { 'content-type': 'application/json', origin } });
       expect(ok.status, origin).toBe(409); // passes the guard; the run just is not active
     }
+    // 8097 is kb-explorer's port (SPEC-0118): a page served there is a foreign origin.
+    const kbExplorer = await a.request('/mc/runs/x/stop', { method: 'POST', headers: { 'content-type': 'application/json', origin: 'http://127.0.0.1:8097' } });
+    expect(kbExplorer.status).toBe(403);
   });
 
   it('validates the run config and answers Problem+JSON', async () => {

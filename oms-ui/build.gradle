@@ -57,7 +57,7 @@ tasks.register('openApiGenerateMarketData', org.openapitools.generator.gradle.pl
     globalProperties = [apis: ""]
     configOptions = [
         interfaceOnly: "true",
-        useSpringBoot3: "true",
+        useSpringBoot4: "true",
         skipDefaultInterface: "true",
         // one interface per tag (MarketDataApi), not per first path segment ("/api")
         useTags: "true",
@@ -77,8 +77,8 @@ node {
     version = '22.20.0'
     npmVersion = '10.9.3'
     download = true
-    workDir = file("${project.buildDir}/nodejs")
-    npmWorkDir = file("${project.buildDir}/npm")
+    workDir = layout.buildDirectory.dir("nodejs")
+    npmWorkDir = layout.buildDirectory.dir("npm")
     nodeProjectDir = file("${project.projectDir}/frontend")
 }
 
@@ -98,7 +98,7 @@ task buildReact(type: com.github.gradle.node.npm.task.NpmTask, dependsOn: npmIns
 task copyReactBuild(type: Copy, dependsOn: buildReact) {
     description = 'Copies the React build output to Spring Boot static resources'
     from "${project.projectDir}/frontend/build"
-    into "${project.buildDir}/resources/main/static"
+    into layout.buildDirectory.dir("resources/main/static")
 }
 
 // Task to clean React build

@@ -1,10 +1,13 @@
 import { resolve } from 'node:path';
 import { z } from 'zod';
 
+/** The port mission-control listens on when MC_PORT is not set. kb-explorer owns 8097 (SPEC-0118). */
+export const DEFAULT_PORT = 8099;
+
 const list = (v: string) => v.split(',').map((s) => s.trim()).filter(Boolean);
 
 const env = z.object({
-  MC_PORT: z.coerce.number().int().default(8097),
+  MC_PORT: z.coerce.number().int().default(DEFAULT_PORT),
   MC_KAFKA_BROKERS: z.string().default('localhost:9092'),
   MC_SCHEMA_REGISTRY_URL: z.string().default('http://localhost:8081'),
   MC_MIMIR_URL: z.string().default('http://localhost:9009/prometheus'),

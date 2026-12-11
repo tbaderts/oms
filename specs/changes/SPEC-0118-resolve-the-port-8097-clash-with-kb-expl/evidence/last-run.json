@@ -1,0 +1,30 @@
+{
+  "ranAt": "2026-12-11T10:40:57.578Z",
+  "result": "pass",
+  "modules": [
+    "mission-control",
+    "oms-knowledge-base"
+  ],
+  "fingerprint": "6cbaf4a5f13cfbce",
+  "policy": {
+    "errors": [],
+    "warnings": [],
+    "scope": "changes since main (merge-base a59fb790)"
+  },
+  "commands": [
+    {
+      "module": "mission-control",
+      "command": "npm run typecheck",
+      "exitCode": 0,
+      "seconds": 8,
+      "log": "evidence/mission-control-1.log"
+    },
+    {
+      "module": "mission-control",
+      "command": "npm test",
+      "exitCode": 0,
+      "seconds": 13,
+      "log": "evidence/mission-control-2.log"
+    }
+  ]
+}

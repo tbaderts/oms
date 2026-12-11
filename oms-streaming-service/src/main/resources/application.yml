@@ -42,6 +42,8 @@ streaming:
       orders: ${ORDER_TOPIC:oms_orders}
       # Fills as the venue reported them (SPEC-0071); oms_order_executions is for booking.
       executions: ${EXECUTION_TOPIC:oms_executions}
+    # false only in tests that supply their own EventStreamProvider: without one the service
+    # refuses to start, because it needs Kafka and has no mock mode (SPEC-0119).
     enabled: ${KAFKA_ENABLED:true}
   
   # OMS Core Query API configuration for initial snapshot

@@ -158,10 +158,13 @@ In JavaScript, oms-ui's `RSocketStreamingService` is the reference client.
 | `SUBSCRIBER_MAX_PENDING` | `10000` | Pending live events per subscriber before its stream ends |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:3000,http://localhost:5173,http://localhost:8080` | Origins allowed for the REST endpoints |
 | `KAFKA_RETRY_FOR` | `PT2M` | How long a retryable failure is retried before dead-lettering |
+| `KAFKA_ENABLED` | `true` | Test seam only: `false` without a stream provider of its own refuses to start (no mock mode) |
 | `OTLP_EXPORT_ENABLED` / `OTLP_ENDPOINT` | `false` / `http://localhost:4318` | OTLP export to Alloy |
 
 The RSocket port (`7000`) and path (`/trade-blotter/stream`) are set in `application.yml`. Kafka is
-required: the stream provider exists only while `KAFKA_ENABLED` is `true`, its default.
+required. `KAFKA_ENABLED` (default `true`) exists so that tests can supply their own stream provider.
+With `KAFKA_ENABLED=false` and no provider, the service refuses to start and says that it needs
+Kafka. There is no mock mode, and compose always runs the service with Kafka.
 
 ## Endpoints
 

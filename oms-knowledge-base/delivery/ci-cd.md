@@ -4,7 +4,7 @@ title: "Continuous Integration and Delivery"
 description: "What runs automatically when the OMS changes: the build workflow that tests every module on push, the spec-gates and OpenWiki GitHub workflows, the per-module verify commands, and what does not exist yet (image publishing, deployment)."
 tags: [ci, cd, github-actions, quality-gates]
 status: draft
-updated: "2026-12-09T08:00:00Z"
+updated: "2026-12-11T13:30:00Z"
 sources:
   - resource: "repo:.github/workflows/build.yml"
   - resource: "repo:specs/tools/ci-workflow.test.mjs"
@@ -34,7 +34,7 @@ one failure does not stop the rest. A failed Gradle job uploads its test reports
 | `gradle` (Java 25, Temurin) | oms-contracts, oms-kafka-errors, oms-streaming-service, oms-exchange-simulator, oms-price-service, oms-ui | `./gradlew assemble check` in the module, as its `verify` |
 | `gradle` | oms-core | `./gradlew assemble test`: unit tests only, as in the root `buildAll` |
 | `npm` (Node 22) | oms-ui frontend; mission-control | `npm test` (Vitest, one run); `npm run typecheck && npm test` |
-| `node` (Node 22) | oms-knowledge-base; spec-tooling | `okf-check` (errors fail it, warnings do not); `node --test` in `specs/tools` |
+| `node` (Node 22) | oms-knowledge-base; spec-tooling; docs | `okf-check` (errors fail it, warnings do not); `node --test` in `specs/tools`; `npm ci`, docs-check and its tests in `tools/docs-check` |
 | `integration` | oms-core | `./gradlew integrationTest`; not on push |
 
 The unit jobs plus the integration job together are the root `checkAll`. The streaming service's
@@ -56,7 +56,7 @@ the spec workflow runs before a ticket can be verified:
 | oms-contracts, oms-kafka-errors, oms-core, oms-streaming-service, oms-exchange-simulator, oms-price-service | `./gradlew check` |
 | oms-ui | `npm test`, plus the Gradle check |
 | mission-control | `npm run typecheck`, `npm test` |
-| knowledge base | none configured: `oms-knowledge-base` has `verify: []` in `specs/config.json`, so `spec verify` runs no knowledge base check. Run `node tools/okf-check/okf-check.mjs oms-knowledge-base`, `cd tools/okf-check && npm test` and `node tools/okf-check/check-kb-refs.mjs` by hand (TD-14) |
+| oms-knowledge-base | Run from `oms-knowledge-base/` (SPEC-0121): `okf-check` on the knowledge base, the okf-check tests, `check-kb-refs`, docs-check, and the docs-check tests. They need `npm ci --prefix tools/okf-check` and `npm ci --prefix tools/docs-check` once per checkout |
 
 ## What does not exist yet
 

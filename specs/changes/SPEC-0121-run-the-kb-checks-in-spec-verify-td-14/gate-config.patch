@@ -1,0 +1,30 @@
+diff --git a/specs/config.json b/specs/config.json
+--- a/specs/config.json
++++ b/specs/config.json
+@@ -74,7 +74,13 @@
+       ]
+     },
+     "oms-knowledge-base": {
+-      "verify": []
++      "verify": [
++        "node ../tools/okf-check/okf-check.mjs .",
++        "npm --prefix ../tools/okf-check test",
++        "node ../tools/okf-check/check-kb-refs.mjs ..",
++        "node ../tools/docs-check/docs-check.mjs --root ..",
++        "npm --prefix ../tools/docs-check test"
++      ]
+     },
+     "mission-control": {
+       "cwd": "mission-control",
+diff --git a/specs/templates/design.md b/specs/templates/design.md
+--- a/specs/templates/design.md
++++ b/specs/templates/design.md
+@@ -7,7 +7,7 @@
+ ## Context
+ 
+ <!-- FILL: How the relevant part of the system works today, with file references
+-     (e.g. `oms-core/src/main/java/.../OrderAcceptCommandProcessor.java`). Name the closest existing
++     (e.g. `oms-core/src/main/java/.../service/lifecycle/OrderLifecycleCommandProcessor.java`). Name the closest existing
+      example this change will follow, and the knowledge-base specs you read. -->
+ 
+ ## Approach

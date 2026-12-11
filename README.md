@@ -8,7 +8,8 @@
   <a href="#modules">Modules</a> ·
   <a href="#observability">Observability</a> ·
   <a href="#documentation">Documentation</a> ·
-  <a href="#development-workflow">Development workflow</a>
+  <a href="#development-workflow">Development workflow</a> ·
+  <a href="#license">License</a>
 </p>
 
 ## Overview
@@ -77,7 +78,7 @@ dashboards.
 | [oms-ui](oms-ui/) | React admin tool: blotters, order entry, outbox and dead-letter operations | 8080 |
 | [oms-contracts](oms-contracts/) | The only copy of the OpenAPI specs and Avro schemas, and the models generated from them | library |
 | [oms-kafka-errors](oms-kafka-errors/) | The Kafka error policy: classify, retry, dead-letter | library |
-| [mission-control](mission-control/) | Load runs against the OMS with latency charts and AI-assisted investigation | 8097 |
+| [mission-control](mission-control/) | Load runs against the OMS with latency charts and AI-assisted investigation | 8099 |
 | [oms-knowledge-base](oms-knowledge-base/) | Specifications, decisions and how-tos, served to AI assistants over MCP | — |
 
 Each module's README describes its architecture, features, configuration and how to run it alone.
@@ -167,3 +168,8 @@ next to this one.
 - React 19, AG Grid and Vite
 - OpenTelemetry with Grafana Alloy, Mimir, Loki and Tempo
 - Keycloak
+
+## License
+
+[MIT](LICENSE) © 2026 Toni Badertscher. You may use, copy, modify and distribute the code,
+provided the copyright notice and the licence text stay in copies.

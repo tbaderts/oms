@@ -7,7 +7,7 @@
 ## Context
 
 <!-- FILL: How the relevant part of the system works today, with file references
-     (e.g. `oms-core/src/main/java/.../OrderAcceptCommandProcessor.java`). Name the closest existing
+     (e.g. `oms-core/src/main/java/.../service/lifecycle/OrderLifecycleCommandProcessor.java`). Name the closest existing
      example this change will follow, and the knowledge-base specs you read. -->
 
 ## Approach

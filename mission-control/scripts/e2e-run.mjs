@@ -2,7 +2,7 @@
 // End-to-end check (SPEC-0055 AC-10): starts a run through a running Mission Control server against
 // the live compose stack, waits for it to finish and checks the summary.
 //
-//   npm run e2e -- --rate 20 --duration 60 [--symbol AAPL] [--mc http://127.0.0.1:8097] [--out summary.json]
+//   npm run e2e -- --rate 20 --duration 60 [--symbol AAPL] [--mc http://127.0.0.1:8099] [--out summary.json]
 //
 // Exit 0 only if every order was FILLED, every figure has a sample per order, there are no create
 // errors or incomplete orders, and the run is not generator-limited.
@@ -11,7 +11,7 @@ import { writeFileSync } from 'node:fs';
 const args = Object.fromEntries(
   process.argv.slice(2).reduce((acc, a, i, all) => (a.startsWith('--') ? [...acc, [a.slice(2), all[i + 1]]] : acc), []),
 );
-const mc = args.mc ?? 'http://127.0.0.1:8097';
+const mc = args.mc ?? 'http://127.0.0.1:8099';
 const rate = Number(args.rate ?? 20);
 const durationSec = Number(args.duration ?? 60);
 const symbol = args.symbol ?? 'AAPL';

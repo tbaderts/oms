@@ -6,6 +6,7 @@ import org.example.streaming.model.StreamFilter;
 import org.example.streaming.security.AccountEntitlement;
 import org.example.streaming.service.EventStreamProvider;
 import org.example.streaming.service.Subscriber;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.context.ReactiveSecurityContextHolder;
 import org.springframework.security.core.context.SecurityContext;
@@ -45,12 +46,26 @@ import reactor.core.publisher.Mono;
 @Slf4j
 public class TradeBlotterController {
 
+    /**
+     * Why startup stops when there is no stream provider (SPEC-0119). The only provider needs Kafka,
+     * so {@code KAFKA_ENABLED=false} leaves none unless a test supplies its own.
+     */
+    static final String NO_PROVIDER = "oms-streaming-service needs Kafka: KAFKA_ENABLED "
+            + "(streaming.kafka.enabled) is false, so there is no stream provider. There is no mock mode. "
+            + "Set KAFKA_ENABLED=true, or leave it unset.";
+
     private final EventStreamProvider eventStreamProvider;
     private final String accountsClaim;
 
-    public TradeBlotterController(EventStreamProvider eventStreamProvider,
+    /**
+     * Takes the provider through an {@link ObjectProvider}, so that a missing one fails with
+     * {@link #NO_PROVIDER} rather than Spring's generic missing-bean error (SPEC-0119).
+     */
+    public TradeBlotterController(ObjectProvider<EventStreamProvider> eventStreamProviders,
             @Value("${streaming.security.entitlements.accounts-claim:oms_accounts}") String accountsClaim) {
-        this.eventStreamProvider = eventStreamProvider;
+        this.eventStreamProvider = eventStreamProviders.getIfAvailable(() -> {
+            throw new IllegalStateException(NO_PROVIDER);
+        });
         this.accountsClaim = accountsClaim;
     }
 

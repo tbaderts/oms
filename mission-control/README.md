@@ -32,13 +32,13 @@ Prerequisites:
 
 ```bash
 npm install
-npm run dev        # server on http://127.0.0.1:8097, UI on http://localhost:5181
+npm run dev        # server on http://127.0.0.1:8099, UI on http://localhost:5181
 ```
 
 Production-like:
 
 ```bash
-npm run build && npm start      # UI and API on http://127.0.0.1:8097
+npm run build && npm start      # UI and API on http://127.0.0.1:8099
 ```
 
 To start a run:
@@ -70,7 +70,7 @@ export ANTHROPIC_API_KEY=…            # or MC_AI_PROVIDER=openai + OPENAI_API_
 
 | Variable | Default |
 |---|---|
-| `MC_PORT` | `8097` |
+| `MC_PORT` | `8099` |
 | `MC_ALLOWED_HOSTS` | `localhost,127.0.0.1` (hosts a run may target) |
 | `MC_KAFKA_BROKERS` | `localhost:9092` |
 | `MC_SCHEMA_REGISTRY_URL` | `http://localhost:8081` |
@@ -85,7 +85,7 @@ export ANTHROPIC_API_KEY=…            # or MC_AI_PROVIDER=openai + OPENAI_API_
 | `OMS_DEV_TOOLS_CLIENT_ID` / `OMS_DEV_TOOLS_CLIENT_SECRET` | `oms-dev-tools` / `dev-tools-secret` (the compose stack's dev client) |
 | `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` | (unset: AI investigation is off, everything else works) |
 
-The server listens on 127.0.0.1 only. It accepts POSTs only with `Content-Type: application/json` and, when the request has an `Origin`, only from its own UI (port 8097 or the dev server on 5181), so a web page open in your browser cannot start a run. API clients such as `npm run e2e` send no Origin.
+The server listens on 127.0.0.1 only. It accepts POSTs only with `Content-Type: application/json` and, when the request has an `Origin`, only from its own UI (port 8099 or the dev server on 5181), so a web page open in your browser cannot start a run. API clients such as `npm run e2e` send no Origin.
 
 ## Checks
 

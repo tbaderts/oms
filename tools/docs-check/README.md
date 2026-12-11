@@ -28,14 +28,16 @@ the `node` job in `.github/workflows/build.yml`.
 | Rule | What it checks |
 |---|---|
 | `MISSING` | A configured service or library README exists. |
-| `SECTIONS` | Every required `##` section is present. The match is a case-insensitive prefix, so `## Quick start (Docker)` satisfies "Quick start". |
+| `SECTIONS` | Every required `##` section is present. The match is a case-insensitive prefix, so `## Quick start (Docker)` satisfies "Quick start". Each `root.sectionLinks` entry, such as `{ "License": "LICENSE" }`, also requires that section of the root README to link the file. |
 | `MODULE-LINKS` | The root README's `## Modules` section links every `includeBuild` of `settings.gradle` and every module in `specs/config.json`, except `spec-tooling`. |
 | `SVG-COUNT` | The README embeds at least `minSvg` repository-local `.svg` files, as `![…](x.svg)` or `<img src="x.svg">`. |
 | `SVG-RULES` | Every embedded SVG must pass all of these checks:<br>• It is well-formed XML.<br>• Its root is `<svg>` with a `viewBox`.<br>• It has no `<script>`, `<foreignObject>`, `<image>` or `on…=` handler.<br>• Its only `href` values are `#fragment` links.<br>• It is legible in dark themes: either the first drawn element is an opaque, full-size `<rect>`, or the file has `@media (prefers-color-scheme: dark)` styles. |
-| `PORT` | The `HTTP port` row of a service README's "At a glance" table equals the default `server.port` in `src/main/resources/application.yml`, where `${SERVER_PORT:8090}` resolves to `8090`. |
+| `PORT` | The `HTTP port` row of a service README's "At a glance" table equals the default `server.port` in `src/main/resources/application.yml`, where `${SERVER_PORT:8090}` resolves to `8090`. For each module in `ports.modules`, the first port its row in the root README's Modules table states equals the first capture group of `pattern` in `file` (mission-control: `DEFAULT_PORT` in `src/server/config.ts`). |
+| `PORT-CLASH` | No port in the root README's Modules table belongs to two owners. A row's owner is its first cell's link text (formatting such as `**[x](x/)**` is allowed), and its ports are the 2-5 digit numbers in the last cell. State each port as a plain number: a range or a grouped number such as `8096-8100` or `8,096` is reported as `PORT`. The `ports.reserved` entries (kb-server 8091, grafana-mcp 8096, kb-explorer 8097, Grafana 3000) count as owners too, because those tools run beside the OMS. One row may repeat its own port. |
 | `LINKS` | Every relative link and image target in the `linkChecked` files exists. Anchors, URLs and links inside code are ignored. |
 | `RETIRED` | No `retiredTerms` entry appears in `liveDocs`. Excluded: the `liveDocsExclude` paths (the knowledge-base log) and any document with `point_in_time: true`. |
 | `KB-COVERAGE` | Each module in `kbCoverage.modules` has a concept whose front matter has a `repo:<module>/` source, and its folder's `index.md` links that concept. |
+| `LICENSE` | `license.file` exists, and its text equals the MIT text with the `license.copyright` line. Line endings and trailing whitespace are ignored, and the finding names the first differing line. Every file matching `license.packages` (the five `package.json` files) declares `"license": "MIT"`, and an entry that matches no file is reported too. `license.spdx` other than `MIT` is a configuration error (exit 2). |
 
 ## Writing a diagram that passes
 

@@ -33,7 +33,7 @@ venue, is acknowledged and is filled through the outbox, Kafka and the
 [exchange simulator](../architecture/context/exchange-simulator.md). Timing the HTTP response therefore says little, so
 Mission Control follows every order on Kafka until it is terminal.
 
-**What it is.** A local Node server (port 8097, loopback only) and a browser UI. It replaces the
+**What it is.** A local Node server (port 8099, loopback only) and a browser UI. It replaces the
 earlier Mastra-based prototype.
 
 **How it relates to the JUnit load suite.** The suite (`LoadSuiteRunnerTest`, §8 of the exchange
@@ -162,7 +162,7 @@ All the tools are read-only. Tool calls and the answer stream into the UI.
 
 ```bash
 docker compose up -d            # from the repository root: oms-core, simulator, broker, registry
-cd mission-control && npm install && npm run dev   # UI http://localhost:5181, API http://127.0.0.1:8097
+cd mission-control && npm install && npm run dev   # UI http://localhost:5181, API http://127.0.0.1:8099
 npm run e2e -- --rate 20 --duration 60             # scripted end-to-end check
 ```
 

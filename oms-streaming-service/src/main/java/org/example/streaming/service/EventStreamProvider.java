@@ -10,6 +10,10 @@ import reactor.core.publisher.Flux;
  * The order and execution streams of one subscriber. Every stream is for a {@link Subscriber}: its
  * snapshot is read from oms-core with the subscriber's token, and its live events are limited to the
  * subscriber's entitled accounts (SPEC-0105). There is no unfiltered stream.
+ *
+ * <p>The only implementation needs Kafka. Inject it through an {@code ObjectProvider}, as
+ * {@code TradeBlotterController} does, so that a missing provider fails with a message that says
+ * so (SPEC-0119).
  */
 public interface EventStreamProvider {
 

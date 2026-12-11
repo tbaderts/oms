@@ -1,6 +1,7 @@
 {
   "name": "mission-control",
   "version": "0.2.0",
+  "license": "MIT",
   "private": true,
   "description": "Mission Control: load runs against OMS with live latency charts and AI investigation (SPEC-0055)",
   "type": "module",

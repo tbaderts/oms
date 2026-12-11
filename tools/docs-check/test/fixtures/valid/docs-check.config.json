@@ -1,10 +1,12 @@
 {
-  "root": { "file": "README.md", "minSvg": 2, "sections": ["Overview", "Architecture", "Modules", "Quick start", "Observability", "Documentation", "Development workflow"] },
+  "root": { "file": "README.md", "minSvg": 2, "sections": ["Overview", "Architecture", "Modules", "Quick start", "Observability", "Documentation", "Development workflow", "License"], "sectionLinks": { "License": "LICENSE" } },
   "services": { "modules": ["svc-a"], "minSvg": 1, "sections": ["Purpose", "Architecture", "Core features", "Run", "Configuration"] },
   "libraries": { "modules": ["lib-a"], "sections": ["Purpose", "Usage"] },
   "linkChecked": ["README.md", "*/README.md", "CLAUDE.md", "specs/project.md"],
   "retiredTerms": ["Jaeger", "Spring Boot 4.0"],
   "liveDocs": ["README.md", "*/README.md", "CLAUDE.md", "kb/**/*.md"],
   "liveDocsExclude": ["kb/log.md"],
-  "kbCoverage": { "bundle": "kb", "modules": ["svc-a"] }
+  "kbCoverage": { "bundle": "kb", "modules": ["svc-a"] },
+  "ports": {"reserved":{"ext-ui":8097},"modules":{"tool-a":{"file":"tool-a/src/config.ts","pattern":"DEFAULT_PORT\\s*=\\s*(\\d+)"}}},
+  "license": { "file": "LICENSE", "spdx": "MIT", "copyright": "Copyright (c) 2026 Fixture Holder", "packages": ["*/package.json"] }
 }
