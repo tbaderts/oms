@@ -1,0 +1,2 @@
+includeBuild('lib-a')
+includeBuild('svc-a')

@@ -5,7 +5,7 @@ title: "No silently dropped commands"
 description: "A command from Kafka that keeps failing is retried and then parked on a dead-letter topic, never dropped."
 tags: [non-functional, reliability]
 status: draft
-updated: "2026-12-06T10:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 id: "NFR-005"
 priority: "must"
 implementation: "implemented"
@@ -29,13 +29,13 @@ sources:
 |---|---|---|
 | reliability | Commands lost without trace | 0 |
 
-Exponential back-off, then `<topic>.DLT` via `DeadLetterPublishingRecoverer`. Unsupported command
+Exponential back-off, then `<topic>.<service>.DLT` via `DeadLetterPublishingRecoverer`. Unsupported command
 types also reach the DLT. A lifecycle command refused by its business rules is acknowledged, not
 retried.
 
 Every command also leaves a row in the command log (`APPLIED`, `REFUSED` or `FAILED`, SPEC-0046), so
 nothing is lost without trace. Tested end to end: `CommandRetryBudgetIntegrationTest` (back-off, then
-`.DLT`), `CommandDeadLetterIntegrationTest` (undecodable and unhandled records reach `commands.DLT`
+`commands.oms-core.DLT`), `CommandDeadLetterIntegrationTest` (undecodable and unhandled records reach `commands.oms-core.DLT`
 with their bytes) and `CommandListenerTest`.
 
 A dead-lettered command is not stuck there (SPEC-0099). An operator with the role `oms-ops`

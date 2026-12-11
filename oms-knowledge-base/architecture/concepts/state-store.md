@@ -5,7 +5,7 @@ title: "State Store"
 description: "How oms-core stores order state: the orders and executions tables, the append-only order_events log with snapshots, the command log, the transactional outbox and the projections, all written in one transaction."
 tags: [state-store, event-sourcing, persistence, outbox, cqrs]
 status: draft
-updated: "2026-12-05T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/OrderEventAppender.java"
@@ -245,4 +245,4 @@ migrated the replica. Until then Hibernate's `validate` fails at start-up, and c
   ([Quotes](../../capabilities/quotes.md)).
 
 The February 2026 design this page replaces is archived as
-[State Store Specification (February 2026)](../../archive/state-store-spec-2026-02.md).
+State Store Specification (February 2026), removed in SPEC-0117 (see git history).

@@ -5,7 +5,7 @@ title: "Move acknowledged orders to LIVE"
 description: "An OrderAcceptCmd for an UNACK order moves it to LIVE, records an ACK event, stamps the market-ack time and stages the order for publication."
 tags: [functional, order-acceptance]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 id: "FR-005"
 priority: "must"
 implementation: "implemented"

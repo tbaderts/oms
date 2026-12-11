@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -103,6 +104,42 @@ class CreatePathProfileTest {
         assertEquals(75.792495 - 1.120431, self.get(validate) / 1e6, 1e-6, "the task minus its price call");
         assertTrue(self.containsKey(validate + " > http get > http get /api/market-data/quotes/{symbol} [oms-price-service]"),
                 "a span of another service names its service in the path");
+    }
+
+    @Test
+    void reportsTheGapsBeforeAndAfterTheProcessor() {
+        // secured request [0.5, 59.5], processor [43, 53]: 42.5 ms before it, 6.5 ms after it.
+        CreatePathProfile profile = CreatePathProfile.of(repeat(100, i -> SpanTree.of(List.of(
+                span("e", null, ENTRY, 0, 60),
+                span("s", "e", "secured request", 0.5, 59.5),
+                span("c", "s", "OrderCreateCommandProcessor#process", 43, 53),
+                span("p", "c", "pipeline OrderCreationPipeline", 43.5, 52.5)))));
+
+        CreatePathProfile.ProcessorGaps gaps = profile.processorGaps();
+
+        assertEquals(100, gaps.traces());
+        assertEquals(42.5, gaps.beforeMedianMillis(), 1e-9);
+        assertEquals(42.5, gaps.beforeP99Millis(), 1e-9);
+        assertEquals(6.5, gaps.afterMedianMillis(), 1e-9);
+        assertEquals(6.5, gaps.afterP99Millis(), 1e-9);
+    }
+
+    @Test
+    void keepsOnlyCreatesStartingWithinTheRun() {
+        List<SpanTree> traces = new ArrayList<>();
+        for (double startMs : new double[] {1000, 2000, 3000, 3000.5}) {
+            traces.add(SpanTree.of(List.of(
+                    span("e", null, ENTRY, startMs, startMs + 10),
+                    span("p", "e", "pipeline OrderCreationPipeline", startMs + 1, startMs + 9))));
+        }
+        traces.add(SpanTree.of(List.of(span("x", null, "http get /api/query/orders", 2000, 2005))));
+
+        List<SpanTree> kept = CreatePathProfile.startingWithin(traces,
+                Instant.ofEpochMilli(1500), Instant.ofEpochMilli(3000));
+
+        assertEquals(List.of(2000.0, 3000.0),
+                kept.stream().map(t -> t.createEntry().orElseThrow().startNanos() / 1e6).toList(),
+                "the start bound is inclusive; before, after and non-creates are dropped");
     }
 
     @Test

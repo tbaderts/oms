@@ -4,7 +4,7 @@ title: "Ask an AI assistant about the OMS"
 description: "A developer asks an AI assistant a question; the assistant answers from the knowledge base and live order data through MCP."
 tags: [use-case]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 id: "UC-015"
 actors: [/capabilities/actors/ai-agent.md, /capabilities/actors/developer.md]
 capability: "/capabilities/knowledge-services.md"
@@ -37,7 +37,6 @@ Capability: [knowledge-services](../knowledge-services.md). Actors: [AI Agent](.
 ## Requirements
 
 - [FR-033](../functional-requirements/FR-033-serve-knowledge-base.md)
-- [FR-034](../functional-requirements/FR-034-search-orders-for-agents.md)
 - [FR-045](../functional-requirements/FR-045-okf-aware-knowledge-tools.md)
 - [FR-047](../functional-requirements/FR-047-resolve-moved-knowledge-documents.md)
 - [NFR-009](../non-functional-requirements/NFR-009-knowledge-retrieval-quality.md)

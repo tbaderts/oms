@@ -5,7 +5,7 @@ title: "Record every order change as a versioned event"
 description: "Every state change of an order appends exactly one event with the next contiguous per-order version, in the same transaction."
 tags: [functional, event-sourcing-and-replay]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 id: "FR-020"
 priority: "must"
 implementation: "implemented"

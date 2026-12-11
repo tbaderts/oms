@@ -4,12 +4,14 @@ title: "Reference Data"
 description: "The instrument and account lists oms-core checks a new order against: tables instrument and account, seeded by Liquibase, where only active rows are accepted."
 tags: [reference-data, instrument, account, validation, entity]
 status: draft
-updated: "2026-12-05T16:00:00Z"
-entity: "Instrument, Account"
+updated: "2026-12-11T12:00:00Z"
+entity: "Instrument, Account, AccountLimit"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-12-05T14:00:00Z" }
 sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/model/Instrument.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/model/Account.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/model/AccountLimit.java"
+  - resource: "repo:oms-core/src/main/resources/db/changelog/028-account-limits.yaml"
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/ReferenceDataService.java"
   - resource: "repo:oms-core/src/main/resources/db/changelog/027-reference-data.yaml"
   - resource: "repo:oms-core/src/main/resources/db/changelog/data/027-instruments.csv"

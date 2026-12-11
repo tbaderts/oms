@@ -5,7 +5,7 @@ title: "Bust executions"
 description: "An ExecutionBustCmd reverses a previously applied execution and restores the order quantities and state."
 tags: [functional, execution-processing]
 status: draft
-updated: "2026-11-30T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 id: "FR-015"
 priority: "should"
 implementation: "implemented"

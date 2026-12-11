@@ -1,0 +1,170 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" width="1200" height="720" role="img" aria-label="oms-core components. Commands arrive over REST, the Kafka commands topic and internal schedulers; the command dispatcher checks the role, deduplicates and logs each command and hands it to one of five processors, which run task pipelines with the state machine, the order rules and pre-trade limits, and the event appender, all in one transaction against PostgreSQL. The outbox relay publishes staged rows to Kafka. Queries run through query services and JPA specifications with an entitlement filter, on the primary or, in the query profile, on the replica." font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif">
+  <title>oms-core components</title>
+  <defs>
+    <marker id="m-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
+    <marker id="m-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563EB"/></marker>
+    <marker id="m-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0F766E"/></marker>
+    <marker id="m-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#16A34A"/></marker>
+  </defs>
+  <style>
+    .t { fill: #0F172A; font-size: 14px; font-weight: 700; }
+    .s { fill: #334155; font-size: 12px; }
+    .m { fill: #475569; font-size: 11px; }
+    .c { font-family: Consolas, Menlo, monospace; font-size: 11.5px; fill: #0F172A; }
+    .h { fill: #1E3A8A; font-size: 12px; font-weight: 700; letter-spacing: 0.4px; }
+    .lbl { fill: #475569; font-size: 11px; font-style: italic; }
+  </style>
+  <rect x="0" y="0" width="1200" height="720" rx="16" fill="#FFFFFF"/>
+  <rect x="0.5" y="0.5" width="1199" height="719" rx="16" fill="none" stroke="#E2E8F0"/>
+
+  <text x="30" y="38" font-size="20" font-weight="700" fill="#0F172A">oms-core components</text>
+  <text x="30" y="58" font-size="13" fill="#64748B">org.example.oms · one Spring Boot service, two paths over one database</text>
+
+  <!-- security bar -->
+  <rect x="290" y="70" width="610" height="28" rx="8" fill="#F1F5F9" stroke="#94A3B8"/>
+  <text x="306" y="89" class="s"><tspan font-weight="700">Spring Security</tspan> · JWT from Keycloak · roles per command type · account entitlements on every read</text>
+
+  <!-- ===================== inbound ===================== -->
+  <g>
+    <rect x="30" y="118" width="220" height="66" rx="10" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.4"/>
+    <text x="44" y="140" class="t">REST commands</text>
+    <text x="44" y="158" class="c">POST /api/command/execute</text>
+    <text x="44" y="174" class="m">CommandController</text>
+
+    <rect x="30" y="196" width="220" height="66" rx="10" fill="#FFFFFF" stroke="#334155" stroke-width="1.4"/>
+    <text x="44" y="218" class="t">Kafka commands</text>
+    <text x="44" y="236" class="c">commands</text>
+    <text x="44" y="252" class="m">CommandListener + error policy</text>
+
+    <rect x="30" y="274" width="220" height="80" rx="10" fill="#FFFFFF" stroke="#334155" stroke-width="1.4" stroke-dasharray="5 4"/>
+    <text x="44" y="296" class="t">Schedulers</text>
+    <text x="44" y="314" class="s">End of day: expire, close</text>
+    <text x="44" y="330" class="s">Retention and partitions</text>
+    <text x="44" y="346" class="m">leader-elected, per venue calendar</text>
+
+    <rect x="30" y="434" width="220" height="66" rx="10" fill="#FFFFFF" stroke="#64748B" stroke-width="1.4"/>
+    <text x="44" y="456" class="t">Query API</text>
+    <text x="44" y="474" class="c">/api/query/**</text>
+    <text x="44" y="490" class="m">QueryController, OrderQueryController</text>
+
+    <rect x="30" y="512" width="220" height="66" rx="10" fill="#FFFFFF" stroke="#64748B" stroke-width="1.4"/>
+    <text x="44" y="534" class="t">Operations</text>
+    <text x="44" y="552" class="c">/api/{query,command}/admin/**</text>
+    <text x="44" y="568" class="m">outbox, dead letters, redrive (oms-ops)</text>
+  </g>
+
+  <!-- ===================== command path ===================== -->
+  <g>
+    <rect x="290" y="110" width="610" height="296" rx="14" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.8"/>
+    <text x="306" y="132" class="h">COMMAND PATH · ONE TRANSACTION PER COMMAND</text>
+
+    <rect x="306" y="142" width="578" height="46" rx="8" fill="#2563EB"/>
+    <text x="320" y="162" font-size="13" font-weight="700" fill="#FFFFFF">CommandDispatcher + CommandRegistrations</text>
+    <text x="320" y="179" font-size="11.5" fill="#DBEAFE">each command type declared once: role, mapping, duplicate check, command log, processor</text>
+
+    <g>
+      <rect x="306" y="198" width="110" height="66" rx="8" fill="#FFFFFF" stroke="#93C5FD"/>
+      <text x="314" y="218" class="t" font-size="12">OrderCreate</text><text x="314" y="234" class="m">new orders</text>
+      <rect x="423" y="198" width="110" height="66" rx="8" fill="#FFFFFF" stroke="#93C5FD"/>
+      <text x="431" y="218" class="t" font-size="12">OrderPlace</text><text x="431" y="234" class="m">market order from</text><text x="431" y="248" class="m">a client order</text>
+      <rect x="540" y="198" width="110" height="66" rx="8" fill="#FFFFFF" stroke="#93C5FD"/>
+      <text x="548" y="218" class="t" font-size="12">OrderLifecycle</text><text x="548" y="234" class="m">accept, reject,</text><text x="548" y="248" class="m">cancel, replace,</text><text x="548" y="260" class="m">expire, close</text>
+      <rect x="657" y="198" width="110" height="66" rx="8" fill="#FFFFFF" stroke="#93C5FD"/>
+      <text x="665" y="218" class="t" font-size="12">Execution</text><text x="665" y="234" class="m">fills</text>
+      <rect x="774" y="198" width="110" height="66" rx="8" fill="#FFFFFF" stroke="#93C5FD"/>
+      <text x="782" y="218" class="t" font-size="12">ExecLifecycle</text><text x="782" y="234" class="m">bust, whack,</text><text x="782" y="248" class="m">correct</text>
+    </g>
+    <text x="884" y="278" class="m" text-anchor="end">…CommandProcessor: each declares its pipeline in one list</text>
+
+    <g>
+      <rect x="306" y="286" width="186" height="50" rx="8" fill="#DBEAFE" stroke="#2563EB"/>
+      <text x="316" y="306" class="t" font-size="12">TaskOrchestrator</text><text x="316" y="324" class="m">runs a TaskPipeline in order</text>
+      <rect x="500" y="286" width="120" height="50" rx="8" fill="#DBEAFE" stroke="#2563EB"/>
+      <text x="510" y="306" class="t" font-size="12">State machine</text><text x="510" y="324" class="m">legal transitions</text>
+      <rect x="628" y="286" width="128" height="50" rx="8" fill="#DCFCE7" stroke="#16A34A"/>
+      <text x="638" y="306" class="t" font-size="12">Order rules</text><text x="638" y="324" class="m">+ pre-trade limits</text>
+      <rect x="764" y="286" width="120" height="50" rx="8" fill="#CCFBF1" stroke="#0F766E"/>
+      <text x="774" y="306" class="t" font-size="12">Event appender</text><text x="774" y="324" class="m">events + outbox</text>
+    </g>
+    <text x="306" y="362" class="s">A failed task fails the pipeline: the transaction is rolled back, the command is refused</text>
+    <text x="306" y="378" class="s">(REST 4xx; Kafka acknowledged or dead-lettered) and only its command-log entry remains.</text>
+    <text x="306" y="396" class="m">Concurrency: the order row is locked; txNr is the optimistic version; (order_id, version) is unique.</text>
+  </g>
+
+  <!-- ===================== query path ===================== -->
+  <g>
+    <rect x="290" y="424" width="610" height="160" rx="14" fill="#F8FAFC" stroke="#64748B" stroke-width="1.6"/>
+    <text x="306" y="446" class="h" fill="#334155">QUERY PATH · READ-ONLY</text>
+    <rect x="306" y="458" width="140" height="50" rx="8" fill="#FFFFFF" stroke="#CBD5E1"/>
+    <text x="316" y="478" class="t" font-size="12">OrderQueryService</text><text x="316" y="496" class="m">search, one order, tree</text>
+    <rect x="452" y="458" width="140" height="50" rx="8" fill="#FFFFFF" stroke="#CBD5E1"/>
+    <text x="462" y="478" class="t" font-size="12">ExecutionQuery</text><text x="462" y="496" class="m">fills with their order</text>
+    <rect x="598" y="458" width="140" height="50" rx="8" fill="#FFFFFF" stroke="#CBD5E1"/>
+    <text x="608" y="478" class="t" font-size="12">History reads</text><text x="608" y="496" class="m">events, command log</text>
+    <rect x="744" y="458" width="140" height="50" rx="8" fill="#FFFFFF" stroke="#CBD5E1"/>
+    <text x="754" y="478" class="t" font-size="12">Metamodel</text><text x="754" y="496" class="m">columns for the UI</text>
+    <rect x="306" y="518" width="578" height="34" rx="8" fill="#FFFFFF" stroke="#CBD5E1"/>
+    <text x="318" y="540" class="s">JPA specifications from typed filters · paging · sorting · the caller's account entitlements</text>
+    <text x="306" y="572" class="m">Profile query: the same image as the read-only service oms-query (:8093) on the replica</text>
+  </g>
+
+  <!-- ===================== right column ===================== -->
+  <g>
+    <rect x="940" y="110" width="230" height="222" rx="12" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.6"/>
+    <text x="956" y="134" class="t">PostgreSQL</text><text x="1158" y="134" class="m" text-anchor="end">Liquibase</text>
+    <g class="c">
+      <text x="956" y="158">orders</text>
+      <text x="956" y="176">order_events <tspan class="m" font-family="Segoe UI, Inter, sans-serif">partitioned</tspan></text>
+      <text x="956" y="194">executions</text>
+      <text x="956" y="212">outbox</text>
+      <text x="956" y="230">command_log</text>
+      <text x="956" y="248">order_execution_projection</text>
+      <text x="956" y="266">instrument · account</text>
+      <text x="956" y="284">account_limit</text>
+    </g>
+    <text x="956" y="312" class="m">ddl-auto: validate</text>
+
+    <rect x="940" y="346" width="150" height="50" rx="10" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.4"/>
+    <text x="954" y="366" class="t" font-size="13">price-service</text>
+    <text x="954" y="384" class="m">reference prices</text>
+
+    <rect x="940" y="410" width="200" height="58" rx="10" fill="#2563EB"/>
+    <text x="954" y="432" font-size="13" font-weight="700" fill="#FFFFFF">OutboxRelay</text>
+    <text x="954" y="450" font-size="11" fill="#DBEAFE">leader, in order, retries, parks</text>
+
+    <rect x="940" y="484" width="200" height="62" rx="10" fill="#F1F5F9" stroke="#334155" stroke-width="1.4"/>
+    <text x="954" y="504" class="t" font-size="13">Kafka</text>
+    <text x="954" y="522" class="c" font-size="10.5">oms_orders · oms_executions</text>
+    <text x="954" y="537" class="c" font-size="10.5">oms_order_executions</text>
+
+    <rect x="940" y="556" width="200" height="50" rx="10" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.4" stroke-dasharray="5 4"/>
+    <text x="954" y="576" class="t" font-size="13">Replica</text>
+    <text x="954" y="594" class="m">reads, archive of closed orders</text>
+  </g>
+
+  <!-- ===================== arrows ===================== -->
+  <g fill="none" stroke-width="1.7">
+    <path d="M250,151 C272,151 280,160 304,162" stroke="#2563EB" marker-end="url(#m-blue)"/>
+    <path d="M250,229 C276,229 280,175 304,172" stroke="#475569" marker-end="url(#m-slate)"/>
+    <path d="M250,314 C282,314 282,182 304,180" stroke="#475569" stroke-dasharray="5 4" marker-end="url(#m-slate)"/>
+    <path d="M250,467 H288" stroke="#475569" marker-end="url(#m-slate)"/>
+    <path d="M250,545 H288" stroke="#475569" marker-end="url(#m-slate)"/>
+    <path d="M900,220 H938" stroke="#0F766E" marker-end="url(#m-teal)"/>
+    <path d="M692,336 V346 H912 V366 H938" stroke="#16A34A" marker-end="url(#m-green)"/>
+    <path d="M900,500 H926 V300 H938" stroke="#64748B" marker-end="url(#m-slate)"/>
+    <path d="M1120,332 V408" stroke="#2563EB" marker-end="url(#m-blue)"/>
+    <path d="M1040,468 V482" stroke="#2563EB" marker-end="url(#m-blue)"/>
+    <path d="M1158,332 V552" stroke="#0F766E" stroke-dasharray="6 4" marker-end="url(#m-teal)"/>
+  </g>
+  <g class="lbl">
+    <text x="919" y="214" text-anchor="middle">JPA</text>
+    <text x="1128" y="376">outbox</text>
+    <text x="1176" y="450" transform="rotate(90 1176 450)" text-anchor="middle">logical replication</text>
+  </g>
+
+  <!-- telemetry footer -->
+  <rect x="30" y="620" width="1140" height="76" rx="12" fill="#FFF7ED" stroke="#FDBA74"/>
+  <text x="46" y="644" class="t">Telemetry</text>
+  <text x="46" y="664" class="s">Spans: command → processor → <tspan class="c">pipeline &lt;name&gt;</tspan> → <tspan class="c">task &lt;name&gt;</tspan>, tagged <tspan class="c">oms.correlation_id</tspan>.  Metrics: <tspan class="c">oms_order_events</tspan>, <tspan class="c">oms_orders_by_state</tspan>,</text>
+  <text x="46" y="682" class="s"><tspan class="c">oms_pipeline_*</tspan>, <tspan class="c">oms_task_*</tspan>, <tspan class="c">oms_outbox_publish_*</tspan>, <tspan class="c">oms.outbox.oldest.age</tspan>. All pushed over OTLP to Grafana Alloy when <tspan class="c">OTLP_EXPORT_ENABLED=true</tspan>.</text>
+</svg>

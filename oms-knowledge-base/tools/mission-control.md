@@ -6,7 +6,7 @@ description: "Local load-test tool that creates orders over REST at a set rate, 
 tags: [mission-control, load-test, latency, testing, ai]
 status: stable
 version: "1.0"
-updated: "2026-12-06T08:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 component: "mission-control"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T10:00:00Z" }
 sources:
@@ -25,7 +25,8 @@ sources:
 ## 1. Purpose
 
 Mission Control (`mission-control/`) drives a load run through oms-core and reports what the
-order flow did.
+order flow did. Its original, broader design (April 2026, a multi-agent operations platform)
+and implementation plan are kept with the module, in `mission-control/docs/`.
 
 **Why it follows Kafka.** In this OMS a REST create only starts the work. The order reaches the
 venue, is acknowledged and is filled through the outbox, Kafka and the

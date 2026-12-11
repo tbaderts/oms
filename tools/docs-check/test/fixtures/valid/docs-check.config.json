@@ -1,0 +1,10 @@
+{
+  "root": { "file": "README.md", "minSvg": 2, "sections": ["Overview", "Architecture", "Modules", "Quick start", "Observability", "Documentation", "Development workflow"] },
+  "services": { "modules": ["svc-a"], "minSvg": 1, "sections": ["Purpose", "Architecture", "Core features", "Run", "Configuration"] },
+  "libraries": { "modules": ["lib-a"], "sections": ["Purpose", "Usage"] },
+  "linkChecked": ["README.md", "*/README.md", "CLAUDE.md", "specs/project.md"],
+  "retiredTerms": ["Jaeger", "Spring Boot 4.0"],
+  "liveDocs": ["README.md", "*/README.md", "CLAUDE.md", "kb/**/*.md"],
+  "liveDocsExclude": ["kb/log.md"],
+  "kbCoverage": { "bundle": "kb", "modules": ["svc-a"] }
+}

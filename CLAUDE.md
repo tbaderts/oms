@@ -12,8 +12,11 @@ This is a multi-module project consisting of:
 - **oms-kafka-errors** - The Kafka error policy (classify, retry, dead-letter), a plain library shared
   by every Kafka service (package `org.example.kafka.errors`)
 - **oms-core** - Main Java/Spring Boot application for order management
-- **oms-streaming-service** - Kafka-based streaming service
+- **oms-streaming-service** - Kafka → RSocket streaming of orders and fills to the blotter
+- **oms-exchange-simulator** - A simulated venue that accepts, fills and expires market orders
+- **oms-price-service** - Prices and reference data from a market data provider, with a static fallback
 - **oms-ui** - React-based frontend application
+- **mission-control** - Load runs against the OMS with latency charts and AI-assisted investigation
 - **oms-knowledge-base** - Project documentation and specifications
 
 The knowledge server that serves `oms-knowledge-base` to AI assistants (MCP) and its web UI live in
@@ -128,14 +131,15 @@ cd oms-contracts && ./gradlew build   # regenerate everything, all consumers pic
 
 ### API interfaces
 
-Only **oms-core** generates these, because it is the only module that implements them:
+A module generates only the server interfaces it implements, into `build/generated/`:
 
 ```bash
-cd oms-core && ./gradlew openApiGenerateCmd openApiGenerateQuery
+cd oms-core && ./gradlew openApiGenerateCmd openApiGenerateQuery   # ExecuteApi, SearchApi, OrdersApi,
+                                                                  # ExecutionsApi, AdminApi, RedriveApi
+cd oms-price-service && ./gradlew openApiGenerateMarketData        # MarketDataApi (oms-ui does the same)
 ```
 
-They land in `build/generated/` as `ExecuteApi` and `SearchApi`. Other modules consume the models
-and generate nothing.
+oms-streaming-service and oms-exchange-simulator consume the models and generate nothing.
 
 ## Project Structure
 
@@ -153,7 +157,10 @@ oms/
 │   │       └── oms/             # OMS-specific logic
 │   ├── src/main/resources/
 │   └── build.gradle
-├── oms-streaming-service/       # Kafka streaming service
+├── oms-streaming-service/       # Kafka → RSocket streaming service
+├── oms-exchange-simulator/      # Simulated venue
+├── oms-price-service/           # Prices and reference data
+├── mission-control/             # Load runs and latency investigation (Node/React)
 ├── oms-ui/                      # React frontend
 │   └── frontend/
 ├── oms-knowledge-base/          # Documentation (OKF bundle; start at index.md)
@@ -163,8 +170,7 @@ oms/
 │   ├── architecture/            # Context, concepts, decisions (ADRs), patterns, technical debt
 │   ├── infrastructure/          # Docker stack, Cozystack (planned), observability
 │   ├── ui/  tools/  delivery/   # UI specs and design system; dev tools; how we build and ship
-│   ├── semantic-layer/          # How the KB is organised and checked
-│   └── archive/                 # Superseded documents (deprecated)
+│   └── semantic-layer/          # How the KB is organised and checked
 └── CLAUDE.md                    # This file
 ```
 
@@ -295,7 +301,7 @@ Key documentation files in `oms-knowledge-base/` (layout and rules:
 - `delivery/manifesto.md` - Team values and principles
 
 A moved document keeps its former path in `aliases`; the MCP server resolves old paths.
-Superseded documents live in `archive/` and are hidden from search by default.
+Superseded documents are deleted (git history keeps them); there is no `archive/` folder.
 
 ## Important Notes
 
@@ -397,8 +403,6 @@ LGTM observability stack from the root `docker-compose.yml` (SPEC-0031, SPEC-003
 - Loki: `http://localhost:3100`
 - Tempo: `http://localhost:3200` (API only; OTLP arrives in-network from Alloy)
 - Smoke test: `powershell -File oms-core/scripts/lgtm-smoke-test.ps1` (exit 0 = all ACs pass)
-- Coming from the SPEC-0031 stack: run `docker compose up -d --remove-orphans` once to drop the
-  old `jaeger`, `prometheus` and `promtail` containers (Jaeger would otherwise hold port 4317)
 
 ## Questions?
 
@@ -409,7 +413,7 @@ For project-specific questions, refer to:
 
 ---
 
-**Last Updated:** 2026-08-17
+**Last Updated:** 2026-12-11
 
 <!-- OPENWIKI:START -->
 

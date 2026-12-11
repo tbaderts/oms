@@ -4,7 +4,7 @@ title: "Query Engine"
 description: "How oms-core answers queries: dynamic filters translated into JPA Specifications on the orders table, paging and sorting, the read services behind the Query API, and the rules a new query follows."
 tags: [query, cqrs, jpa, specification, framework]
 status: draft
-updated: "2026-12-06T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/OrderQueryService.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/OrderSpecifications.java"
@@ -127,4 +127,4 @@ The admin views (`/api/query/admin/**`) read the outbox and Kafka, so oms-core s
   query service is a separate decision.
 - **The event log's `version` filter** from the target architecture.
 - **A separate read store.** The one designed earlier, fed by replication, is archived:
-  [State-Query Store](../archive/state-query-store.md).
+  State-Query Store (removed in SPEC-0117; see git history).

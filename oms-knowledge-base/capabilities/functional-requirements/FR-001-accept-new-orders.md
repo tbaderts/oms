@@ -5,7 +5,7 @@ title: "Accept new orders"
 description: "An OrderCreateCmd received over REST or Kafka creates an order with an OMS orderId in state UNACK with its whole quantity open."
 tags: [functional, order-capture]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 id: "FR-001"
 priority: "must"
 implementation: "implemented"

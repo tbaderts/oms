@@ -4,7 +4,7 @@ title: "Execution Processing"
 description: "Applying venue fills to orders, and taking executions off again: busts, whacks and corrections (SPEC-0030)."
 tags: [executions, fills, quantities]
 status: draft
-updated: "2026-11-30T16:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 maturity: "implemented"
 commands: ["ExecutionCreateCmd", "ExecutionBustCmd", "ExecutionWhackCmd", "ExecutionCorrectCmd"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
@@ -32,9 +32,14 @@ The market (today the [exchange simulator](exchange-simulation.md)) for fills, b
 
 ## Behaviour
 
-`ExecutionCommandProcessor` runs: `DeduplicateCommandTask` → `ValidateExecutionTask` →
-`CalculateOrderQuantitiesTask` → `DetermineOrderStateTask` → `PersistExecutionTask` →
-`UpdateOrderTask` → `PublishExecutionEventTask` → `ProjectTask`.
+`ExecutionCommandProcessor` runs, in the order `ExecutionCommandProcessor#pipeline()` declares
+(the only place it is declared; `CommandPipelineSequenceTest` pins it): `DeduplicateCommandTask` →
+`CheckExpectedVersionTask` → `ValidateExecutionTask` → `CalculateOrderQuantitiesTask` →
+`DetermineOrderStateTask` → `PersistExecutionTask` → `UpdateOrderTask` →
+`PublishExecutionEventTask` → `ProjectTask` → `RippleToParentTask`. The first two and the last two
+are shared with the other command pipelines: duplicate-command refusal, the optional
+expected-version check, the order-state projection, and propagation of the fill to the parent
+order of an order tree.
 
 The order is loaded under its row **lock** first (SPEC-0048), as lifecycle commands do. Concurrent
 fills on one order, from any instance or path, wait for each other and then apply on top, rather

@@ -4,7 +4,7 @@ title: "Kafka Messaging"
 description: "How services consume and produce Kafka messages in the OMS: Avro records from oms-contracts, one error policy for every client (retry what may succeed for a configurable window, dead-letter what cannot), consumers that decode and dispatch in one transaction, and producers that only publish through the transactional outbox."
 tags: [pattern, kafka, avro, consumer, producer, outbox, dead-letter, retry]
 status: draft
-updated: "2026-12-06T10:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/config/CommandListener.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/config/KafkaConsumerConfig.java"

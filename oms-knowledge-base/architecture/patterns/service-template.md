@@ -4,7 +4,7 @@ title: "Service Template"
 description: "The shape every Java microservice in the OMS repository shares: Gradle composite build with oms-contracts, Java 25 and Spring Boot 4.1, configuration by environment variable, OTLP telemetry, actuator health, a two-stage Dockerfile and an entry in the root docker-compose.yml."
 tags: [pattern, microservice, template, spring-boot, gradle, docker]
 status: draft
-updated: "2026-12-05T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 sources:
   - resource: "repo:oms-core/build.gradle"
   - resource: "repo:oms-core/settings.gradle"

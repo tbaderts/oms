@@ -93,8 +93,8 @@ public final class ProfileReportWriter {
         row(md, "Tempo", report.tempoUrl());
         row(md, "TraceQL", "`" + report.traceQl() + "`");
         row(md, "Window", report.windowStart() + " .. " + report.windowEnd());
-        row(md, "Traces found", report.tracesFound() + " (creates profiled: " + profile.traceCount()
-                + ", other traces skipped: " + profile.skipped() + ")");
+        row(md, "Traces found", report.tracesFound() + " (dropped, not a create starting within the run: " + report.outsideRun()
+                + "; creates profiled: " + profile.traceCount() + ")");
 
         md.append("\n## Per span (ms)\n\n");
         md.append("Self time is a span's duration minus the time its child spans cover. Medians and p99 are over the "
@@ -113,6 +113,16 @@ public final class ProfileReportWriter {
                     .append(ms(path.medianSelfMillis())).append(" | ").append(ms(path.p99SelfMillis())).append(" | ")
                     .append(ms(path.meanSelfPerCreateMillis())).append(" |\n");
         }
+
+        CreatePathProfile.ProcessorGaps gaps = profile.processorGaps();
+        md.append("\n## Around the processor (ms)\n\n");
+        md.append("Time inside `secured request` before the `OrderCreateCommandProcessor#process` span starts and after it "
+                + "ends, per create; together they are most of the self time of `secured request`.\n\n");
+        md.append("| Gap | Traces | Median | p99 |\n|---|---:|---:|---:|\n");
+        md.append("| Before the processor (intake, binding, controller) | ").append(gaps.traces()).append(" | ")
+                .append(ms(gaps.beforeMedianMillis())).append(" | ").append(ms(gaps.beforeP99Millis())).append(" |\n");
+        md.append("| After the processor (dispatch commit, command log, response) | ").append(gaps.traces()).append(" | ")
+                .append(ms(gaps.afterMedianMillis())).append(" | ").append(ms(gaps.afterP99Millis())).append(" |\n");
 
         CreatePathProfile.Verdict verdict = report.verdict();
         md.append("\n## Where the time goes (AC-3)\n\n");

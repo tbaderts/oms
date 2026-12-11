@@ -19,6 +19,10 @@ Next to these it records the OMS's own checkpoint deltas from the `OrderMessage`
 **Further reading:** concepts and definitions are in
 [oms-knowledge-base/tools/mission-control.md](../oms-knowledge-base/tools/mission-control.md).
 
+**Design history:** the original multi-agent operations-platform vision (April 2026), of which the
+load runs and AI investigation are the built part, is in [docs/design.md](docs/design.md), with its
+[docs/implementation-plan.md](docs/implementation-plan.md).
+
 ## Run it
 
 Prerequisites:

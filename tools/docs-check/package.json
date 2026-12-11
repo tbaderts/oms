@@ -1,0 +1,16 @@
+{
+  "name": "docs-check",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Structural checks for the OMS READMEs, diagrams, links and live documentation (SPEC-0117)",
+  "type": "module",
+  "bin": { "docs-check": "docs-check.mjs" },
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\"",
+    "check": "node docs-check.mjs --root ../.."
+  },
+  "engines": { "node": ">=22.18" },
+  "dependencies": {
+    "js-yaml": "^4.1.0"
+  }
+}

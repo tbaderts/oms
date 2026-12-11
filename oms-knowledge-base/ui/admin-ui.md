@@ -5,7 +5,7 @@ title: "User Interface Specification: OMS Admin Tool"
 description: "React and AG Grid admin tool for viewing and managing orders, executions, quotes and quote requests."
 tags: [ui, react, ag-grid]
 status: draft
-updated: "2026-12-06T14:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 ---
 # User Interface Specification: OMS Admin Tool
 
@@ -62,7 +62,8 @@ Built with modern React patterns using functional components and hooks:
 
 **Query API Integration**:
 
-- Connects to OMS Query Service (`/api/v1/queries`)
+- Calls oms-core's contracted query API (`/api/query/search` for orders, `/api/query/executions/search`
+  for executions, SPEC-0070)
 - Supports dynamic filtering with multiple operators
 - Server-side pagination and sorting
 - Filter operators: `equals`, `like`, `gt`, `gte`, `lt`, `lte`, `between`, `in`, `starts`, `ends`, `contains`
@@ -97,21 +98,18 @@ Built with modern React patterns using functional components and hooks:
 The main application component provides:
 
 - **Header**: Acme Capital logo, application title (dynamically configured), and OAuth authorization button
-- **Tab Navigation**: Switchable tabs for different domain objects (Orders, Quotes, Quote Requests, Executions), and **Order Entry** for placing a new order ([Order Entry](order-entry.md), SPEC-0072)
-- **Feature Flags**: Configurable tab visibility via `FEATURE_FLAGS` constant
+- **Tab Navigation**: Orders, Executions, **Order Entry** for placing a new order ([Order Entry](order-entry.md), SPEC-0072), the operator tabs Outbox and Dead letters, and Quotes and Quote Requests when their flags are on
+- **Feature Flags**: tab visibility and the streaming mode come from `GET /api/config`, so no rebuild is needed
 - **Signed-in User**: the user's name and a Sign out button (SPEC-0097)
 - **Footer**: Copyright with the current year and the app name (see Visual design)
 
 **Tab Configuration**:
 
-```typescript
-const FEATURE_FLAGS = {
-  QUOTES_ENABLED: false,        // Set to true to enable Quotes blotter
-  QUOTE_REQUESTS_ENABLED: false // Set to true to enable Quote Requests blotter
-};
-```
-
-Currently, only Orders and Executions blotters are enabled by default.
+The flags are the oms-ui server's `oms.ui.features.*` properties: `quotes-enabled`,
+`quote-requests-enabled` and `streaming-enabled`, overridden by `OMS_UI_QUOTES_ENABLED`,
+`OMS_UI_QUOTE_REQUESTS_ENABLED` and `OMS_UI_STREAMING_ENABLED`. `ConfigService` reads them from
+`/api/config` and falls back to `DEFAULT_FEATURE_FLAGS` (quotes off, quote requests off, streaming
+on). The Quotes and Quote Requests tabs are placeholders.
 
 ### 2. Blotter Component (`Blotter.tsx`)
 
@@ -358,9 +356,9 @@ decimals they have (`1,000`, `10.5`). The detail panel uses the same rules. One 
 badge, in the grid and the detail panel.
 
 **Identifiers.** `orderId`, `execId`, `clOrdId`, `rootOrderId`, `parentOrderId` and the other id
-columns are at least 220 px wide. Ids of one order tree share a long prefix (an exec id is its order
-id plus `-F1`), so a narrower cell truncates the *start* and keeps the distinguishing end visible
-(`…-F1`); hovering shows the full id (`components/IdCell.tsx`).
+columns are at least 220 px wide. Ids created close together share a long prefix (a ULID starts with
+its timestamp), so a narrower cell truncates the *start* and keeps the distinguishing end visible;
+hovering shows the full id (`components/IdCell.tsx`).
 
 **Default sort.** Executions in History load newest first (`sort=id,DESC`) until the user sorts a
 column, like orders; the execution search does that by default too (SPEC-0070).
@@ -601,11 +599,11 @@ const cached = cacheService.get<DomainObjectMetadata>('order-metadata');
 
 **Endpoints**:
 
-- `GET /api/v1/queries/orders`: Query orders
-- `GET /api/v1/queries/orders/{id}`: Get order by ID
-- `GET /api/v1/queries/quotes`: Query quotes
-- `GET /api/v1/queries/quoteRequests`: Query quote requests
-- `GET /api/v1/queries/executions`: Query executions
+- `GET /api/query/search`: search orders with filters, paging and sorting (`getOrders`); one order by
+  `orderId` (`getOrderById`) or `clOrdId` (`findOrderByClOrdId`) is the same search with one filter
+- `GET /api/query/executions/search`: search executions (`getExecutions`, SPEC-0070)
+- `POST /api/command/execute`: send an `OrderCreateCmd` from Order Entry (`createOrder`, SPEC-0072)
+- There is no quote or quote-request endpoint: quotes exist as Avro schemas only
 - `GET /api/query/orders/{orderId}/events` and `GET /api/query/orders/{orderId}/commands`: an
   order's event log and command log, for the History tab (`getOrderEvents`, `getOrderCommands`,
   SPEC-0074). A failed request rejects, so the view can show it
@@ -1114,7 +1112,6 @@ Header (Fixed, 56px)
 ## Related Documents
 
 - [Domain Model](../domain/model/domain-model.md) — Domain objects displayed (Order, Execution, Quote, QuoteRequest)
-- [State Query Store](../archive/state-query-store.md) — Query API consumed by UI for data retrieval
 - [Streaming Architecture](../architecture/concepts/event-streaming.md) — Real-time UI updates via WebSocket/RSocket streaming
 - [Order State Indicator](order-state-indicator.md) — Visual component for order status (4-bar indicator)
 - [Order Entry](order-entry.md) — The Order Entry tab: new orders, instrument lookup and quotes (SPEC-0072)

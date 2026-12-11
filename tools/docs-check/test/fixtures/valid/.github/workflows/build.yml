@@ -1,0 +1,9 @@
+jobs:
+  node:
+    strategy:
+      matrix:
+        include:
+          - { module: docs, run: "node tools/docs-check/docs-check.mjs" }
+    steps:
+      - name: Check
+        run: ${{ matrix.run }}

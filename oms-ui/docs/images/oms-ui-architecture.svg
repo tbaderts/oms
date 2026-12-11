@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600" viewBox="0 0 1200 600" role="img" aria-label="oms-ui: a React single-page app in the browser talks to oms-core over REST, to oms-streaming-service over RSocket and to Keycloak for sign-in; its thin Spring Boot server serves the app, its runtime config and the market data API forwarded to oms-price-service">
+  <defs>
+    <marker id="m-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
+    <marker id="m-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7C3AED"/></marker>
+    <style>
+      text { font-family: "Segoe UI", Inter, Helvetica, Arial, sans-serif; fill: #0F172A; }
+      .h1 { font-size: 20px; font-weight: 700; }
+      .sub { font-size: 13px; fill: #475569; }
+      .sec { font-size: 12px; font-weight: 700; letter-spacing: .06em; fill: #5B21B6; }
+      .t { font-size: 14px; font-weight: 600; }
+      .m { font-size: 11.5px; fill: #475569; }
+      .c { font-family: Consolas, "Cascadia Mono", monospace; font-size: 11.5px; fill: #1E293B; }
+      .tab { font-size: 11.5px; font-weight: 600; fill: #5B21B6; }
+      .lbl { font-size: 11px; fill: #475569; }
+      .w { fill: #FFFFFF; }
+    </style>
+  </defs>
+  <rect width="1200" height="600" fill="#FFFFFF"/>
+  <rect x="0.5" y="0.5" width="1199" height="599" rx="10" fill="none" stroke="#E2E8F0"/>
+
+  <text x="30" y="40" class="h1">oms-ui</text>
+  <text x="30" y="61" class="sub">The OMS Admin Tool: a React 19 single-page app with live blotters, order entry and operator views</text>
+
+  <!-- browser -->
+  <rect x="30" y="84" width="700" height="436" rx="12" fill="#FAF5FF" stroke="#7C3AED" stroke-width="1.5"/>
+  <circle cx="50" cy="102" r="5" fill="#E9D5FF"/><circle cx="66" cy="102" r="5" fill="#E9D5FF"/><circle cx="82" cy="102" r="5" fill="#E9D5FF"/>
+  <text x="100" y="106" class="sec">BROWSER · REACT 19 + TYPESCRIPT, VITE, AG GRID</text>
+
+  <!-- tabs -->
+  <rect x="50" y="122" width="96" height="28" rx="6" fill="#7C3AED"/><text x="98" y="140" class="tab w" text-anchor="middle" style="fill:#FFFFFF">Orders</text>
+  <rect x="154" y="122" width="104" height="28" rx="6" fill="#EDE9FE" stroke="#C4B5FD"/><text x="206" y="140" class="tab" text-anchor="middle">Executions</text>
+  <rect x="266" y="122" width="108" height="28" rx="6" fill="#EDE9FE" stroke="#C4B5FD"/><text x="320" y="140" class="tab" text-anchor="middle">Order Entry</text>
+  <rect x="382" y="122" width="80" height="28" rx="6" fill="#EDE9FE" stroke="#C4B5FD"/><text x="422" y="140" class="tab" text-anchor="middle">Outbox</text>
+  <rect x="470" y="122" width="108" height="28" rx="6" fill="#EDE9FE" stroke="#C4B5FD"/><text x="524" y="140" class="tab" text-anchor="middle">Dead letters</text>
+  <rect x="586" y="122" width="124" height="28" rx="6" fill="#FFFFFF" stroke="#C4B5FD" stroke-dasharray="4 3"/><text x="648" y="140" class="tab" text-anchor="middle" style="fill:#7C3AED">Quotes (flag)</text>
+
+  <rect x="50" y="166" width="320" height="164" rx="10" fill="#FFFFFF" stroke="#7C3AED"/>
+  <text x="66" y="190" class="t">Blotters, two data modes</text>
+  <text x="66" y="212" class="m"><tspan font-weight="600" style="fill:#0F172A">Streaming</tspan> (default): StreamingBlotter</text>
+  <text x="66" y="228" class="m">snapshot, then live rows; changed rows flash</text>
+  <text x="66" y="252" class="m"><tspan font-weight="600" style="fill:#0F172A">REST</tspan>: Blotter, server-side paging,</text>
+  <text x="66" y="268" class="m">sorting and filters; refresh every 30 s</text>
+  <text x="66" y="292" class="m">Filters, columns and sort persist per blotter</text>
+  <text x="66" y="308" class="m">(BlotterStateService, localStorage)</text>
+
+  <rect x="390" y="166" width="320" height="164" rx="10" fill="#FFFFFF" stroke="#7C3AED"/>
+  <text x="406" y="190" class="t">Columns from the metamodel</text>
+  <text x="406" y="212" class="c">MetamodelService</text>
+  <text x="406" y="230" class="c">→ MetamodelCacheService (5 min)</text>
+  <text x="406" y="248" class="c">→ ColumnConfigService → AG Grid</text>
+  <text x="406" y="274" class="m">Headers, filters, widths and enum cells come</text>
+  <text x="406" y="290" class="m">from oms-core: a new field on the entity is</text>
+  <text x="406" y="306" class="m">a new blotter column, no UI change</text>
+
+  <rect x="50" y="342" width="320" height="162" rx="10" fill="#FFFFFF" stroke="#7C3AED"/>
+  <text x="66" y="366" class="t">Order entry</text>
+  <text x="66" y="388" class="m">instrument search and a quote through the</text>
+  <text x="66" y="404" class="m">UI server's market data API</text>
+  <text x="66" y="428" class="m">sends an OrderCreateCmd to oms-core, then</text>
+  <text x="66" y="444" class="m">shows the order in the blotter</text>
+  <text x="66" y="468" class="m">price service down: the API answers 503 and</text>
+  <text x="66" y="484" class="m">a symbol can still be typed by hand</text>
+
+  <rect x="390" y="342" width="320" height="162" rx="10" fill="#FFFFFF" stroke="#7C3AED"/>
+  <text x="406" y="366" class="t">Sign-in, detail and operations</text>
+  <text x="406" y="388" class="m">AuthService: OIDC code flow with PKCE, the</text>
+  <text x="406" y="404" class="m">session in sessionStorage, a bearer on every call</text>
+  <text x="406" y="428" class="m">Detail panel: fields, order history, JSON tree</text>
+  <text x="406" y="452" class="m">Outbox and Dead letters (role oms-ops):</text>
+  <text x="406" y="468" class="m">what is staged or parked, with redrive</text>
+
+  <!-- right column -->
+  <rect x="800" y="84" width="370" height="100" rx="10" fill="#7C3AED"/>
+  <text x="816" y="108" class="t w">oms-ui server · Spring Boot :8080</text>
+  <text x="816" y="128" class="m" style="fill:#EDE9FE">serves the built app; SPA routes → index.html</text>
+  <text x="816" y="146" class="c" style="fill:#FFFFFF">GET /api/config</text>
+  <text x="940" y="146" class="m" style="fill:#EDE9FE">URLs and feature flags</text>
+  <text x="816" y="166" class="c" style="fill:#FFFFFF">/api/market-data/**</text>
+  <text x="972" y="166" class="m" style="fill:#EDE9FE">forwarded</text>
+
+  <rect x="900" y="204" width="270" height="56" rx="10" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.5"/>
+  <text x="916" y="228" class="t">oms-price-service :8098</text>
+  <text x="916" y="246" class="m">instruments and quotes, server to server</text>
+  <path d="M1035,184 V200" stroke="#16A34A" stroke-width="1.6" fill="none" marker-end="url(#m-slate)"/>
+
+  <rect x="800" y="280" width="370" height="90" rx="10" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.5"/>
+  <text x="816" y="304" class="t">oms-core :8090</text>
+  <text x="816" y="324" class="c">/api/query/search, /api/query/executions/search</text>
+  <text x="816" y="342" class="c">/api/v1/metamodel/{entity}, /api/command/execute</text>
+  <text x="816" y="360" class="c">/api/query/admin/** (oms-ops)</text>
+
+  <rect x="800" y="386" width="370" height="60" rx="10" fill="#CCFBF1" stroke="#0F766E" stroke-width="1.5"/>
+  <text x="816" y="410" class="t">oms-streaming-service :7000</text>
+  <text x="816" y="430" class="c">orders.stream, executions.stream</text>
+
+  <rect x="800" y="462" width="370" height="58" rx="10" fill="#F1F5F9" stroke="#334155" stroke-width="1.5"/>
+  <text x="816" y="486" class="t">Keycloak :8180</text>
+  <text x="816" y="505" class="m">realm oms, client oms-ui; trader-1 / ops-1 in dev</text>
+
+  <!-- arrows from browser -->
+  <path d="M730,134 H796" stroke="#7C3AED" stroke-width="1.6" fill="none" marker-end="url(#m-violet)"/>
+  <text x="738" y="126" class="lbl">app, config</text>
+  <path d="M730,325 H796" stroke="#2563EB" stroke-width="1.6" fill="none" marker-end="url(#m-slate)"/>
+  <text x="738" y="317" class="lbl">REST</text>
+  <path d="M730,416 H796" stroke="#0F766E" stroke-width="1.6" fill="none" marker-end="url(#m-slate)"/>
+  <text x="738" y="408" class="lbl">RSocket/WS</text>
+  <path d="M730,491 H796" stroke="#334155" stroke-width="1.6" fill="none" marker-end="url(#m-slate)"/>
+  <text x="738" y="483" class="lbl">sign-in</text>
+
+  <text x="30" y="552" class="m">The browser calls oms-core and the streaming service directly, with URLs from /api/config. The UI server forwards only the market data API,</text>
+  <text x="30" y="570" class="m">so the browser never calls the price service. Calls to oms-core and the streaming service carry the signed-in user's token.</text>
+</svg>

@@ -5,7 +5,7 @@ title: "Developer Cockpit"
 description: "Generic Electron workbench for the spec workflow, knowledge base, storyboards and service monitoring; the OMS configures it with cockpit.yaml."
 tags: [component, electron, tooling, storyboards]
 status: draft
-updated: "2026-12-01T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 component: "developer-cockpit"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-29T12:00:00Z" }
 sources:

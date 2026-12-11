@@ -6,7 +6,7 @@ title: "Decision: Task Pipelines and a State Machine"
 description: "Every command runs as an ordered task pipeline, and state changes are validated by one state machine."
 tags: [decision, task-orchestration, state-machine]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
   - resource: "repo:oms-core/src/main/java/org/example/common/orchestration/TaskOrchestrator.java"

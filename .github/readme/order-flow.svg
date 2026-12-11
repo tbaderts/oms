@@ -1,0 +1,153 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 580" width="1200" height="580" role="img" aria-label="Order flow. 1: a client posts an OrderCreateCmd with a bearer token. 2: oms-core's command API checks the role, logs the command and dispatches it. 3: the order creation pipeline validates the order, including pre-trade limits, assigns its id and expire time and sets its state. 4: one database transaction writes the order, its event and an outbox row. 5: the outbox relay publishes the order to Kafka. 6: the exchange simulator accepts and fills it, sending commands back to oms-core, which run through the same path. 7: the streaming service pushes every change to the UI blotter." font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif">
+  <title>Order flow through the OMS</title>
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563EB"/></marker>
+    <marker id="aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D97706"/></marker>
+    <marker id="at" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0F766E"/></marker>
+    <symbol id="cyl" viewBox="0 0 40 44">
+      <path d="M2,8 v28 a18,6 0 0 0 36,0 v-28" fill="#CCFBF1" stroke="#0F766E" stroke-width="1.6"/>
+      <ellipse cx="20" cy="8" rx="18" ry="6" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.6"/>
+    </symbol>
+  </defs>
+  <style>
+    .t { fill: #0F172A; font-size: 15px; font-weight: 700; }
+    .s { fill: #334155; font-size: 12px; }
+    .m { fill: #475569; font-size: 11px; }
+    .c { font-family: Consolas, Menlo, monospace; font-size: 11.5px; fill: #0F172A; }
+    .lbl { fill: #475569; font-size: 11px; font-style: italic; }
+    .num { fill: #FFFFFF; font-size: 13px; font-weight: 700; }
+  </style>
+  <rect x="0" y="0" width="1200" height="580" rx="16" fill="#FFFFFF"/>
+  <rect x="0.5" y="0.5" width="1199" height="579" rx="16" fill="none" stroke="#E2E8F0"/>
+
+  <text x="40" y="38" font-size="20" font-weight="700" fill="#0F172A">Order flow</text>
+  <text x="40" y="58" font-size="13" fill="#64748B">One command, one transaction, then everything downstream reads the event</text>
+
+  <!-- 1 client -->
+  <g>
+    <rect x="30" y="100" width="160" height="130" rx="12" fill="#F8FAFC" stroke="#64748B" stroke-width="1.4" stroke-dasharray="5 4"/>
+    <circle cx="52" cy="122" r="12" fill="#334155"/><text x="52" y="127" text-anchor="middle" class="num">1</text>
+    <text x="72" y="127" class="t">Client</text>
+    <text x="46" y="156" class="s">Trader, oms-ui order</text>
+    <text x="46" y="172" class="s">entry or an API client</text>
+    <text x="46" y="200" class="c">OrderCreateCmd</text>
+    <text x="46" y="216" class="m">+ JWT from Keycloak</text>
+  </g>
+
+  <!-- 2 command API -->
+  <g>
+    <rect x="230" y="100" width="190" height="130" rx="12" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.6"/>
+    <circle cx="252" cy="122" r="12" fill="#2563EB"/><text x="252" y="127" text-anchor="middle" class="num">2</text>
+    <text x="272" y="127" class="t">Command API</text>
+    <text x="246" y="150" class="c">POST /api/command/execute</text>
+    <text x="246" y="174" class="s">Role check, command log,</text>
+    <text x="246" y="190" class="s">dispatch by command type</text>
+    <text x="246" y="216" class="m">Kafka commands enter here too</text>
+  </g>
+
+  <!-- 3 pipeline -->
+  <g>
+    <rect x="456" y="90" width="314" height="160" rx="12" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.6"/>
+    <circle cx="482" cy="112" r="12" fill="#2563EB"/><text x="482" y="117" text-anchor="middle" class="num">3</text>
+    <text x="502" y="117" class="t">OrderCreationPipeline</text>
+    <g class="c">
+      <rect x="476" y="130" width="142" height="22" rx="5" fill="#FFFFFF" stroke="#93C5FD"/><text x="484" y="145">CheckExpectedVersion</text>
+      <rect x="622" y="130" width="142" height="22" rx="5" fill="#FFFFFF" stroke="#93C5FD"/><text x="630" y="145">ValidateOrder</text>
+      <rect x="476" y="158" width="142" height="22" rx="5" fill="#FFFFFF" stroke="#93C5FD"/><text x="484" y="173">AssignOrderId</text>
+      <rect x="622" y="158" width="142" height="22" rx="5" fill="#FFFFFF" stroke="#93C5FD"/><text x="630" y="173">AssignExpireTime</text>
+      <rect x="476" y="186" width="142" height="22" rx="5" fill="#FFFFFF" stroke="#93C5FD"/><text x="484" y="201">SetOrderState</text>
+      <rect x="622" y="186" width="142" height="22" rx="5" fill="#FFFFFF" stroke="#93C5FD"/><text x="630" y="201">PersistOrder</text>
+      <rect x="476" y="214" width="288" height="22" rx="5" fill="#FFFFFF" stroke="#93C5FD"/><text x="484" y="229">PublishOrderEvent</text>
+    </g>
+    <text x="764" y="268" class="m" text-anchor="end">order rules incl. pre-trade limits · state machine: NEW → UNACK</text>
+  </g>
+
+  <!-- 4 transaction -->
+  <g>
+    <rect x="790" y="90" width="380" height="160" rx="12" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.8"/>
+    <circle cx="812" cy="112" r="12" fill="#0F766E"/><text x="812" y="117" text-anchor="middle" class="num">4</text>
+    <text x="832" y="117" class="t">One PostgreSQL transaction</text>
+    <use href="#cyl" x="818" y="136" width="44" height="48"/>
+    <text x="840" y="206" class="c" text-anchor="middle">orders</text>
+    <text x="840" y="222" class="m" text-anchor="middle">state, txNr</text>
+    <use href="#cyl" x="938" y="136" width="44" height="48"/>
+    <text x="960" y="206" class="c" text-anchor="middle">order_events</text>
+    <text x="960" y="222" class="m" text-anchor="middle">append-only log</text>
+    <use href="#cyl" x="1078" y="136" width="44" height="48"/>
+    <text x="1100" y="206" class="c" text-anchor="middle">outbox</text>
+    <text x="1100" y="222" class="m" text-anchor="middle">to publish</text>
+    <text x="980" y="242" class="m" text-anchor="middle">all or nothing: a refused command changes nothing</text>
+  </g>
+
+  <!-- 5 relay -->
+  <g>
+    <rect x="990" y="330" width="180" height="96" rx="12" fill="#2563EB"/>
+    <circle cx="1012" cy="352" r="12" fill="#FFFFFF"/><text x="1012" y="357" text-anchor="middle" font-size="13" font-weight="700" fill="#2563EB">5</text>
+    <text x="1032" y="357" font-size="15" font-weight="700" fill="#FFFFFF">Outbox relay</text>
+    <text x="1006" y="382" font-size="12" fill="#DBEAFE">One leader publishes</text>
+    <text x="1006" y="398" font-size="12" fill="#DBEAFE">rows in order, retries,</text>
+    <text x="1006" y="414" font-size="12" fill="#DBEAFE">parks what keeps failing</text>
+  </g>
+
+  <!-- Kafka -->
+  <g>
+    <rect x="720" y="330" width="220" height="96" rx="12" fill="#F1F5F9" stroke="#334155" stroke-width="1.6"/>
+    <text x="736" y="356" class="t">Kafka</text>
+    <rect x="736" y="368" width="188" height="22" rx="5" fill="#FFFFFF" stroke="#CBD5E1"/><text x="744" y="383" class="c">oms_orders · oms_executions</text>
+    <rect x="736" y="396" width="188" height="22" rx="5" fill="#FFFFFF" stroke="#CBD5E1"/><text x="744" y="411" class="c">commands</text>
+  </g>
+
+  <!-- 7 streaming + UI -->
+  <g>
+    <rect x="450" y="330" width="230" height="96" rx="12" fill="#CCFBF1" stroke="#0F766E" stroke-width="1.6"/>
+    <circle cx="472" cy="352" r="12" fill="#0F766E"/><text x="472" y="357" text-anchor="middle" class="num">7</text>
+    <text x="492" y="357" class="t">streaming-service</text>
+    <text x="466" y="382" class="s">Snapshot from the query API,</text>
+    <text x="466" y="398" class="s">then live events, filtered</text>
+    <text x="466" y="414" class="s">and entitled per subscriber</text>
+  </g>
+  <g>
+    <rect x="200" y="330" width="210" height="96" rx="12" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.6"/>
+    <text x="216" y="356" class="t">oms-ui blotter</text>
+    <text x="216" y="380" class="s">The row appears as UNACK,</text>
+    <text x="216" y="396" class="s">turns LIVE, its cumQty grows</text>
+    <text x="216" y="412" class="s">with each fill, then FILLED</text>
+  </g>
+
+  <!-- 6 simulator -->
+  <g>
+    <rect x="720" y="470" width="220" height="90" rx="12" fill="#FEF3C7" stroke="#D97706" stroke-width="1.6"/>
+    <circle cx="742" cy="492" r="12" fill="#D97706"/><text x="742" y="497" text-anchor="middle" class="num">6</text>
+    <text x="762" y="497" class="t">exchange-simulator</text>
+    <text x="736" y="520" class="s">Accepts the market order,</text>
+    <text x="736" y="536" class="s">fills it against a reference</text>
+    <text x="736" y="552" class="s">price from price-service</text>
+  </g>
+
+  <!-- arrows -->
+  <g fill="none" stroke-width="1.8">
+    <path d="M190,150 H228" stroke="#334155" marker-end="url(#ar)"/>
+    <path d="M228,196 H192" stroke="#334155" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+    <path d="M420,165 H458" stroke="#2563EB" marker-end="url(#ab)"/>
+    <path d="M770,170 H788" stroke="#2563EB" marker-end="url(#ab)"/>
+    <path d="M1100,250 V328" stroke="#0F766E" marker-end="url(#at)"/>
+    <path d="M990,378 H942" stroke="#2563EB" marker-end="url(#ab)"/>
+    <path d="M720,378 H682" stroke="#0F766E" marker-end="url(#at)"/>
+    <path d="M450,378 H412" stroke="#0F766E" marker-end="url(#at)"/>
+    <path d="M790,426 V468" stroke="#D97706" marker-end="url(#aa)"/>
+    <path d="M870,470 V428" stroke="#D97706" marker-end="url(#aa)"/>
+    <path d="M760,330 V290 H325 V232" stroke="#D97706" stroke-dasharray="7 4" marker-end="url(#aa)"/>
+  </g>
+  <g class="lbl">
+    <text x="209" y="144" text-anchor="middle">REST</text>
+    <text x="210" y="190" text-anchor="middle">201</text>
+    <text x="1108" y="294">relay polls</text>
+    <text x="966" y="372" text-anchor="middle">publish</text>
+    <text x="701" y="372" text-anchor="middle">consume</text>
+    <text x="431" y="372" text-anchor="middle">RSocket</text>
+    <text x="782" y="452" text-anchor="end">oms_orders</text>
+    <text x="878" y="452">commands</text>
+    <text x="545" y="312" text-anchor="middle">OrderAcceptCmd, ExecutionCreateCmd on the commands topic: the same path, through the lifecycle and execution pipelines</text>
+  </g>
+</svg>

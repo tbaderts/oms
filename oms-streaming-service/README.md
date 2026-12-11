@@ -1,224 +1,181 @@
-# OMS Streaming Service
+# oms-streaming-service
 
-Real-time streaming service for the OMS Trade Blotter UI. Consumes order and execution events from Kafka using Avro serialization and streams them to connected clients via RSocket over WebSocket.
+**Live orders and fills for the blotter.** oms-ui subscribes over RSocket. The service first sends a
+snapshot read from the oms-core query API, then streams the changes oms-core publishes to Kafka.
+Each subscription is filtered and limited to the accounts the subscriber may see.
+
+| | |
+| --- | --- |
+| HTTP port | `8092` |
+| RSocket | WebSocket on `7000`, path `/trade-blotter/stream` |
+| Stack | Java 25, Spring Boot 4.1 (WebFlux, RSocket), Reactor Kafka, Avro |
+| Talks to | Kafka + Schema Registry, the oms-core query API, Keycloak (token keys) |
+| Package | `org.example.streaming` |
+
+## Purpose
+
+A trader's blotter needs the current orders now and every change after that, without polling. This
+service joins the two sources for each subscriber:
+
+- the **snapshot**, what the database holds at that moment, read through the oms-core query API;
+- the **live stream** from the Kafka topics `oms_orders` and `oms_executions`.
+
+It holds no order state of its own and keeps nothing between subscriptions. Every snapshot is read
+fresh, so the service can be restarted or scaled without migrating any data.
 
 ## Architecture
 
-```
-┌─────────────────┐     ┌──────────────────────┐     ┌─────────────────┐
-│  OMS Core       │     │  Streaming Service   │     │ Trade Blotter   │
-│  Query API      │────▶│  (Initial Snapshot)  │     │      UI         │
-└─────────────────┘     │                      │────▶│  (RSocket/WS)   │
-                        │  - REST Client       │     └─────────────────┘
-┌─────────────────┐     │  - Avro Consumer     │
-│   Kafka Topics  │────▶│  - Filter Engine     │
-│  - orders       │     │  (no state, SPEC-0071)│
-│  - executions   │     └──────────────────────┘
-│  (Avro/Schema)  │
-└─────────────────┘
+![oms-streaming-service architecture](docs/images/streaming-architecture.svg)
 
-Data Flow:
-1. On client subscription, fetch the snapshot from the OMS Core Query API: orders from
-   /api/query/search, executions from /api/query/executions/search
-2. Follow it with the real-time Kafka stream (OrderMessage from oms_orders, Execution from
-   oms_executions), minus what the snapshot already showed
-3. Stream to the UI via RSocket over WebSocket. Nothing is cached: each snapshot is what the
-   database holds at that moment (SPEC-0071)
-```
+- **RSocket server.** It runs over WebSocket on port 7000. `RSocketSecurityConfig` validates the
+  bearer token sent in each stream request's metadata. It uses the same issuer, keys and audience as
+  oms-core.
+- **`TradeBlotterController`** serves the routes `orders.stream`, `executions.stream` and `health`.
+- **`KafkaEventStreamProvider`** builds one stream per subscriber:
+  - it reads the snapshot through `OmsQueryClient`, forwarding the subscriber's own token, so
+    oms-core returns only rows that subscriber may see;
+  - it then sends a `SNAPSHOT_END` marker carrying the number of rows that matched the filter;
+  - after that it passes on the live Kafka events that match the filter and fall in the accounts of
+    the token's `oms_accounts` claim (`*` means every account).
+- **Deduplication.** Order events carry a version sequenced per order (`eventId`). A live event at
+  or below the version the snapshot showed is dropped, because the snapshot already reflects it.
+  Fills are compared by `orderVersion` per `orderId` and `execId` in the same way.
+- **Backpressure.** Live events a subscriber has not yet requested wait in a buffer of at most
+  10,000 per subscriber (`SUBSCRIBER_MAX_PENDING`). Past that the stream ends with an error, and
+  the blotter's Retry starts again from a fresh snapshot.
+- **Kafka consumers** decode Avro through the Schema Registry and use the shared
+  [Kafka error policy](../oms-kafka-errors/). Retryable failures back off; anything else goes to
+  `<topic>.oms-streaming-service.DLT`.
 
-## Features
+## Core features
 
-- **Avro Serialization**: Consumes OrderMessage/Execution Avro records from Kafka via Schema Registry
-- **Initial Snapshot**: Fetches complete order data from OMS Core Query API on subscription
-- **Stream Merging**: Combines REST snapshot with real-time Kafka updates
-- **Reactive Kafka Consumer**: Non-blocking event consumption with backpressure
-- **RSocket over WebSocket**: Bidirectional streaming with flow control
-- **Filter Engine**: Dynamic filtering based on user-defined criteria
-- **No state**: no order or execution cache; a snapshot is always read from OMS Core (SPEC-0071)
-- **Mock Mode**: Development mode without Kafka dependency
+- **Snapshot then live**, with no gap and no duplicates at the handover.
+- **Filters** in the query API's format, applied to the snapshot and the live stream alike (see
+  below). `snapshotLimit` caps the snapshot, and `includeSnapshot: false` subscribes to live
+  events only.
+- **Per-subscriber entitlement.** Snapshot rows come from oms-core already entitled, and live events
+  are filtered by account.
+- **Field metadata** for the blotter's column and filter builders:
+  `GET /trade-blotter/metadata`, `/metadata/orders` and `/metadata/executions`.
+- **Observability.** Traces, metrics and logs over OTLP to Grafana Alloy, labelled
+  `service_name="oms-streaming-service"`.
 
-## Quick Start
+### Filters
 
-### Build
-
-```powershell
-.\gradlew.bat clean build
-```
-
-### Run with Kafka
-
-```powershell
-# Start Kafka, Schema Registry and OMS Core (from repo root)
-cd ..
-docker compose up broker schema-registry -d
-cd oms-core
-.\gradlew.bat bootRun
-
-# Run streaming service
-cd ..\oms-streaming-service
-.\gradlew.bat bootRun
-```
-
-### Run in Mock Mode (No Kafka)
-
-```powershell
-.\gradlew.bat bootRun --args='--streaming.kafka.enabled=false'
-```
-
-## Configuration
-
-| Property | Default | Description |
-|----------|---------|-------------|
-| `server.port` | 8092 | HTTP server port |
-| `spring.rsocket.server.port` | 7000 | RSocket server port |
-| `spring.rsocket.server.transport` | websocket | RSocket transport |
-| `spring.kafka.bootstrap-servers` | localhost:9092 | Kafka brokers |
-| `spring.kafka.properties.schema.registry.url` | http://localhost:8081 | Schema Registry URL |
-| `streaming.kafka.topics.orders` | orders | Orders topic (Avro) |
-| `streaming.kafka.topics.executions` | executions | Executions topic (Avro) |
-| `streaming.kafka.enabled` | true | Enable/disable Kafka |
-| `streaming.oms.base-url` | http://localhost:8090 | OMS Core base URL |
-| `spring.security.oauth2.resourceserver.jwt.issuer-uri` (`OMS_AUTH_ISSUER_URI`) | http://localhost:8180/realms/oms | Token issuer (SPEC-0105) |
-| `spring.security.oauth2.resourceserver.jwt.jwk-set-uri` (`OMS_AUTH_JWK_SET_URI`) | issuer's certs | Signing keys |
-| `spring.security.oauth2.resourceserver.jwt.audiences` (`OMS_AUTH_AUDIENCE`) | oms-core | Required audience |
-| `streaming.security.entitlements.accounts-claim` | oms_accounts | Claim listing the subscriber's accounts (`*` = all) |
-
-## Endpoints
-
-### REST (HTTP)
-
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/trade-blotter/metadata` | GET | All object metadata |
-| `/trade-blotter/metadata/orders` | GET | Order field metadata |
-| `/trade-blotter/metadata/executions` | GET | Execution field metadata |
-| `/trade-blotter/status` | GET | Service status |
-
-### RSocket
-
-| Route | Pattern | Description |
-|-------|---------|-------------|
-| `orders.stream` | Request-Stream | Stream order events |
-| `executions.stream` | Request-Stream | Stream execution events |
-| `health` | Request-Response | Health check |
-
-**Authentication (SPEC-0105).** `orders.stream` and `executions.stream` need the caller's bearer
-token on every request, as `message/x.rsocket.authentication.v0` metadata next to the route;
-without a valid token the stream ends with an error. `health` needs none. The snapshot is read from
-the Query API with the subscriber's token, and live events are filtered to the accounts in its
-`oms_accounts` claim.
-
-## Filtering
-
-Clients can apply filters when subscribing to streams:
+A subscription carries a `StreamFilter` as its data:
 
 ```json
 {
   "logicalOperator": "AND",
   "filters": [
-    {
-      "fieldName": "state",
-      "operator": "EQUALS",
-      "value": "LIVE"
-    },
-    {
-      "fieldName": "orderQty",
-      "operator": "GREATER_THAN",
-      "value": "1000"
-    }
-  ]
+    {"field": "symbol", "operator": "EQ", "value": "INTC"},
+    {"field": "side", "operator": "EQ", "value": "BUY"},
+    {"field": "price", "operator": "BETWEEN", "value": "30", "value2": "50"}
+  ],
+  "includeSnapshot": true
 }
 ```
 
-### Supported Operators
+| Operator | Meaning |
+| --- | --- |
+| `EQ` | Equal (case-insensitive) |
+| `LIKE` | Contains (case-insensitive) |
+| `GT`, `GTE`, `LT`, `LTE` | Numeric and date comparisons |
+| `BETWEEN` | Inclusive range from `value` to `value2` |
 
-- `EQUALS`, `NOT_EQUALS`
-- `GREATER_THAN`, `GREATER_THAN_OR_EQUALS`
-- `LESS_THAN`, `LESS_THAN_OR_EQUALS`
-- `CONTAINS`, `STARTS_WITH`, `ENDS_WITH`
-- `IN` (comma-separated values)
-- `BETWEEN` (comma-separated min,max)
+`logicalOperator` is `AND` (the default: every condition must hold) or `OR` (at least one must).
+The fields you can filter on:
 
-## Client Connection Example (JavaScript)
+- **Text:** `orderId`, `parentOrderId`, `rootOrderId`, `clOrdId`, `account`, `symbol`, `securityId`,
+  `securityType`, `exDestination`, `text`, `timeInForce`.
+- **Enums:** `side`, `ordType`, `state`, `cancelState`.
+- **Numbers:** `price`, `stopPx`, `orderQty`, `cumQty`, `leavesQty`, `avgPx`, `cashOrderQty`.
+- **Times:** `sendingTime`, `transactTime`, `expireTime`, `eventTime`.
 
-```javascript
-import { RSocketClient, BufferEncoders, encodeCompositeMetadata, encodeRoute, encodeBearerAuthMetadata,
-  MESSAGE_RSOCKET_COMPOSITE_METADATA, MESSAGE_RSOCKET_ROUTING, MESSAGE_RSOCKET_AUTHENTICATION } from 'rsocket-core';
-import RSocketWebSocketClient from 'rsocket-websocket-client';
+## Run
 
-// oms-ui's RSocketStreamingService is the full version; accessToken comes from the identity provider.
-const client = new RSocketClient({
-  setup: { dataMimeType: 'application/json', metadataMimeType: MESSAGE_RSOCKET_COMPOSITE_METADATA.string,
-    keepAlive: 30000, lifetime: 90000 },
-  transport: new RSocketWebSocketClient({
-    url: 'ws://localhost:7000/trade-blotter/stream'
-  }, BufferEncoders)
-});
-
-client.connect().subscribe({
-  onComplete: rsocket => {
-    // Stream orders
-    rsocket.requestStream({
-      data: Buffer.from(JSON.stringify({ logicalOperator: 'AND', filters: [] })),
-      metadata: encodeCompositeMetadata([
-        [MESSAGE_RSOCKET_ROUTING, encodeRoute('orders.stream')],
-        [MESSAGE_RSOCKET_AUTHENTICATION, encodeBearerAuthMetadata(accessToken)],
-      ])
-    }).subscribe({
-      onNext: event => console.log('Order event:', event),
-      onError: error => console.error('Error:', error)
-    });
-  }
-});
-```
-
-## Development
-
-### Project Structure
-
-```
-oms-streaming-service/
-├── src/main/java/org/example/streaming/
-│   ├── StreamingServiceApplication.java
-│   ├── config/
-│   │   ├── KafkaConfig.java
-│   │   └── RSocketConfig.java
-│   ├── controller/
-│   │   ├── TradeBlotterController.java
-│   │   └── MetadataController.java
-│   ├── model/
-│   │   ├── OrderDto.java
-│   │   ├── ExecutionDto.java
-│   │   ├── OrderEvent.java
-│   │   ├── ExecutionEvent.java
-│   │   ├── StreamFilter.java
-│   │   └── FilterCondition.java
-│   └── service/
-│       ├── OrderEventService.java
-│       ├── ExecutionEventService.java
-│       ├── FilterService.java
-│       ├── MetadataService.java
-│       └── MockEventService.java
-└── src/main/resources/
-    └── application.yml
-```
-
-### Testing
-
-```powershell
-.\gradlew.bat test
-```
-
-## Integration with OMS Core
-
-The streaming service consumes events published by OMS Core to Kafka topics:
-
-1. **Order Events**: Published when orders are created, updated, or cancelled
-2. **Execution Events**: Published when executions are reported
-
-Ensure Kafka topics are created before starting the service:
+The service needs Kafka, the Schema Registry, Keycloak and oms-core. The repository root
+`docker-compose.yml` starts all of them:
 
 ```bash
-kafka-topics --create --topic order-events --bootstrap-server localhost:9092
-kafka-topics --create --topic execution-events --bootstrap-server localhost:9092
+cd ..
+docker compose up -d                                      # everything
+docker compose up -d --build streaming-service            # rebuild only this service
 ```
+
+To run it on the host, with the rest of the stack running:
+
+```bash
+./gradlew bootRun
+./gradlew test        # unit tests
+```
+
+### Trying a stream
+
+[`rsc`](https://github.com/making/rsc) is a command-line RSocket client, and the repository keeps a
+copy in `tools/rsc-0.9.1.jar`. Every stream needs a bearer token; the `oms-dev-tools` client is
+entitled to every account:
+
+```bash
+TOKEN=$(curl -s -u oms-dev-tools:dev-tools-secret -d grant_type=client_credentials \
+  http://localhost:8180/realms/oms/protocol/openid-connect/token | jq -r .access_token)
+
+# INTC orders, snapshot first
+java -jar tools/rsc-0.9.1.jar --stream --authBearer "$TOKEN" --route orders.stream \
+  --dataMimeType application/json \
+  --data '{"filters":[{"field":"symbol","operator":"EQ","value":"INTC"}],"includeSnapshot":true}' \
+  ws://localhost:7000/trade-blotter/stream
+
+# all fills, live only
+java -jar tools/rsc-0.9.1.jar --stream --authBearer "$TOKEN" --route executions.stream \
+  --dataMimeType application/json --data '{"includeSnapshot":false}' \
+  ws://localhost:7000/trade-blotter/stream
+
+# health (no token)
+java -jar tools/rsc-0.9.1.jar --request --route health ws://localhost:7000/trade-blotter/stream
+```
+
+- **PowerShell:** get the token with `Import-Module .\oms-core\scripts\OmsAuth.psm1; $token = Get-OmsToken`.
+  Escape the JSON quotes as `\"`.
+- **Mime type:** always pass `--dataMimeType application/json`, or the filter is not parsed.
+
+In JavaScript, oms-ui's `RSocketStreamingService` is the reference client.
+
+## Configuration
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `SERVER_PORT` | `8092` | HTTP port (metadata, actuator) |
+| `KAFKA_BROKERS` | `localhost:9092` | Bootstrap servers |
+| `SCHEMA_REGISTRY_URL` | `http://localhost:8081` | Schema Registry |
+| `ORDER_TOPIC` / `EXECUTION_TOPIC` | `oms_orders` / `oms_executions` | Topics consumed |
+| `CONSUMER_GROUP` | `streaming-service-group` | Consumer group |
+| `OMS_CORE_URL` | `http://localhost:8090` | oms-core, for snapshots |
+| `OMS_AUTH_ISSUER_URI` | `http://localhost:8180/realms/oms` | Token issuer |
+| `OMS_AUTH_JWK_SET_URI` | the issuer's `/protocol/openid-connect/certs` | Signing keys |
+| `OMS_AUTH_AUDIENCE` | `oms-core` | Required audience |
+| `OMS_SECURITY_ACCOUNTS_CLAIM` | `oms_accounts` | Claim listing the subscriber's accounts |
+| `SUBSCRIBER_MAX_PENDING` | `10000` | Pending live events per subscriber before its stream ends |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:3000,http://localhost:5173,http://localhost:8080` | Origins allowed for the REST endpoints |
+| `KAFKA_RETRY_FOR` | `PT2M` | How long a retryable failure is retried before dead-lettering |
+| `OTLP_EXPORT_ENABLED` / `OTLP_ENDPOINT` | `false` / `http://localhost:4318` | OTLP export to Alloy |
+
+The RSocket port (`7000`) and path (`/trade-blotter/stream`) are set in `application.yml`. Kafka is
+required: the stream provider exists only while `KAFKA_ENABLED` is `true`, its default.
+
+## Endpoints
+
+| Endpoint | Kind | Purpose |
+| --- | --- | --- |
+| `orders.stream` | RSocket request-stream | Orders: snapshot, `SNAPSHOT_END`, then live (token required) |
+| `executions.stream` | RSocket request-stream | Fills, the same way (token required) |
+| `health` | RSocket request-response | Liveness, no token |
+| `GET /trade-blotter/metadata[/orders\|/executions]` | HTTP | Field metadata |
+| `GET /trade-blotter/status` | HTTP | Service status |
+| `GET /actuator/health` | HTTP | Health |
+
+## Further reading
+
+- [Streaming service in the system context](../oms-knowledge-base/architecture/context/streaming-service.md)
+- [Event streaming](../oms-knowledge-base/architecture/concepts/event-streaming.md)
+- [Kafka messaging patterns](../oms-knowledge-base/architecture/patterns/kafka-messaging.md)

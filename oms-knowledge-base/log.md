@@ -1,5 +1,24 @@
 # Knowledge Base Log
 
+## 2026-12-11
+
+A review of the whole knowledge base, together with the module documentation (SPEC-0117).
+- **No archive.** The `archive/` folder is gone, and so is the withdrawn FR-034. A superseded
+  document is deleted, and git history keeps it. `okf-check` now reports a deprecated page as
+  something to delete. See [Knowledge Base Strategy](semantic-layer/knowledge-base-strategy.md).
+- **Drift.** Every page whose cited sources had changed since its `updated` date was re-read
+  against the code, corrected where it was wrong, and re-stamped. Among the corrections:
+  - the [System Context](architecture/context/system-context.md) diagram;
+  - the pipelines in [Execution Processing](capabilities/execution-processing.md);
+  - the replace support in [Exchange Simulator](architecture/context/exchange-simulator.md);
+  - the [Technical Debt Register](architecture/technical-debt/technical-debt-register.md).
+- **Module READMEs.** Each service README now has the same sections (purpose, architecture, core
+  features, run, configuration) and an SVG diagram. `tools/docs-check` checks them in CI. Loose
+  module docs were folded into them, among them the streaming filter guide and the oms-ui notes.
+- **Gone elsewhere.** These were deleted: `ARCHITECTURE-REVIEW.md`, the chat mode, the Manim
+  animation scenes, the streaming service's `ANALYSIS.md` and oms-core's `readme.txt`. The
+  mission-control design notes moved to `mission-control/docs/`.
+
 ## 2026-11-29
 
 kb-server now serves a second knowledge repository next to this one: `openwiki`, the generated
@@ -18,7 +37,7 @@ The knowledge server and the KB explorer moved out of this repository into the g
   knowledge repositories kb-server is configured with. Its name is `oms-knowledge-base`, so every
   path, citation and alias is unchanged. See [Knowledge Server](tools/knowledge-server.md#running-it-for-oms).
 - **No order tool.** The `searchOrders` MCP tool is gone and
-  [FR-034](capabilities/functional-requirements/FR-034-search-orders-for-agents.md) is withdrawn.
+  FR-034 is withdrawn.
   Agents use the [Query API](domain/interfaces/query-api.md) for live orders.
 - **Citations.** Pages cite the moved code as GitHub links.
 - **Retrieval eval.** The golden queries moved to `tools/retrieval-evals/oms-golden-queries.yaml`
@@ -159,7 +178,7 @@ layout.
   decisions as ADR-001 to ADR-005, patterns, technical debt, assessments, illustrations),
   [Infrastructure](infrastructure/index.md), [User Interface](ui/index.md), [Tools](tools/index.md),
   [Software Delivery](delivery/index.md), [Semantic Layer](semantic-layer/index.md) and the
-  [Archive](archive/index.md). The old folders `oms-concepts`, `oms-framework`, `oms-methodolgy`,
+  Archive (`archive/`). The old folders `oms-concepts`, `oms-framework`, `oms-methodolgy`,
   `illustrations` and `interfaces` are gone; every moved document keeps its old id in `aliases`.
 - **Reviewed against the code.** Wrong facts were corrected (stack versions, topic names, tables,
   MCP tools, the Qdrant claim); specifications describing more than is built got an implementation

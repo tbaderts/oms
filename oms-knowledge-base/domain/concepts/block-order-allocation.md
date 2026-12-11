@@ -6,7 +6,7 @@ description: "Block orders for multi-account institutional clients, allocation o
 tags: [block-orders, allocation, average-pricing]
 status: draft
 version: "0.1"
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 ---
 # Block Orders, Allocation and Average Pricing — Concept Paper
 
@@ -232,7 +232,7 @@ The OMS updates it with each fill, without re-reading earlier fills:
 avgPx_new = (cumQty_prev × avgPx_prev + lastQty × lastPx) / (cumQty_prev + lastQty)
 ```
 
-This is already implemented (see `service/execution/README.md`). The rollup across the order tree
+This is already implemented (see [Execution Processing](../../capabilities/execution-processing.md)). The rollup across the order tree
 is specified in [Order Quantity Calculations](order-quantity-calculations.md) §4.1.4 and §15.2.
 Precision rule: carry the running notional `Σ(lastQty × lastPx)` exactly (as `BigDecimal`) and
 derive `avgPx` from it, rather than rounding `avgPx` at each step, so that rounding errors do not

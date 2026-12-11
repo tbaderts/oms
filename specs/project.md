@@ -28,10 +28,13 @@ It holds the OMS guidance that used to be written into the skills (SPEC-0086).
 - Shared Java code lives in a plain library build included with `includeBuild` (oms-contracts,
   oms-kafka-errors), never as copies in the services. The Kafka error policy classes are imported
   from `org.example.kafka.errors`.
-- Code paths: controllers in `oms-core/.../api`, command processors in `.../service/command`, tasks,
+- Code paths: controllers in `oms-core/.../api`, command processors in `.../service/command`,
+  `.../service/lifecycle` and `.../service/execution`, tasks,
   state machine config, entities.
-- Closest example for a new command flow: `OrderAcceptCommandProcessor`, its tasks and
-  `OrderAcceptCommandProcessorTest`. Design a change as a sibling of the most similar flow.
+- Closest example for a new command flow: `OrderLifecycleCommandProcessor` (accept, reject, cancel
+  and expire share one pipeline, `OrderLifecycleCommandProcessor#pipeline()`, with the rule table
+  `LifecycleAction`), its tasks and `OrderLifecycleCommandProcessorTest`. New command types are
+  registered once in `CommandRegistrations`. Design a change as a sibling of the most similar flow.
 - State changes go through the state machine and task pipeline, appending to `order_events` via
   `OrderEventAppender`. Kafka is reached only through the transactional outbox (`OutboxRelay`).
 - Typical acceptance-criteria observables: HTTP response, row in `orders` / `order_events`, message
@@ -42,7 +45,8 @@ It holds the OMS guidance that used to be written into the skills (SPEC-0086).
 - All contracts live in `oms-contracts/src/main/openapi/` and `oms-contracts/src/main/avro/`, and
   nowhere else (P-01).
 - Regenerate the models: `cd oms-contracts && ./gradlew build`. Regenerate the API interfaces:
-  `cd oms-core && ./gradlew openApiGenerateCmd openApiGenerateQuery`.
+  `cd oms-core && ./gradlew openApiGenerateCmd openApiGenerateQuery` (oms-price-service and oms-ui:
+  `openApiGenerateMarketData`).
 - Never touch `build/generated` (P-03). After changing an embedded `.avsc`, clean-build
   oms-contracts.
 - Schema changes: a new numbered Liquibase changelog in `oms-core/src/main/resources/db/changelog/`

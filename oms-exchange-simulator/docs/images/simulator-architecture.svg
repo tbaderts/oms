@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="640" viewBox="0 0 1200 640" role="img" aria-label="oms-exchange-simulator: reads market orders from Kafka, decides to reject, trade or rest each one against a reference price, and answers oms-core with commands on Kafka">
+  <defs>
+    <marker id="m-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
+    <marker id="m-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B45309"/></marker>
+    <marker id="m-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#16A34A"/></marker>
+    <style>
+      text { font-family: "Segoe UI", Inter, Helvetica, Arial, sans-serif; fill: #0F172A; }
+      .h1 { font-size: 20px; font-weight: 700; }
+      .sub { font-size: 13px; fill: #475569; }
+      .sec { font-size: 12px; font-weight: 700; letter-spacing: .06em; fill: #92400E; }
+      .t { font-size: 14px; font-weight: 600; }
+      .m { font-size: 11.5px; fill: #475569; }
+      .c { font-family: Consolas, "Cascadia Mono", monospace; font-size: 11.5px; fill: #1E293B; }
+      .w { fill: #FFFFFF; }
+    </style>
+  </defs>
+  <rect width="1200" height="640" fill="#FFFFFF"/>
+  <rect x="0.5" y="0.5" width="1199" height="639" rx="10" fill="none" stroke="#E2E8F0"/>
+
+  <text x="30" y="40" class="h1">oms-exchange-simulator</text>
+  <text x="30" y="61" class="sub">A venue for development and load runs: it answers oms-core's market orders over Kafka, as an exchange would, with FIX semantics</text>
+
+  <!-- top flow -->
+  <rect x="30" y="90" width="170" height="92" rx="10" fill="#F1F5F9" stroke="#334155" stroke-width="1.5"/>
+  <text x="46" y="116" class="t">Kafka</text>
+  <text x="46" y="136" class="c">oms_orders</text>
+  <text x="46" y="156" class="m">OrderMessage, Avro,</text>
+  <text x="46" y="171" class="m">published by oms-core</text>
+  <path d="M200,136 H226" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#m-slate)"/>
+
+  <rect x="232" y="90" width="236" height="92" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5"/>
+  <text x="248" y="116" class="t">OrderMessageListener</text>
+  <text x="248" y="136" class="m">only leg MKT; three triggers:</text>
+  <text x="248" y="152" class="m">a new order in UNACK, a cancel</text>
+  <text x="248" y="168" class="m">request (PCXL), a replace (PMOD)</text>
+  <path d="M468,136 H494" stroke="#B45309" stroke-width="1.6" fill="none" marker-end="url(#m-amber)"/>
+
+  <rect x="500" y="90" width="236" height="92" rx="10" fill="#D97706"/>
+  <text x="516" y="116" class="t w">ExchangeEngine</text>
+  <text x="516" y="136" class="m" style="fill:#FEF3C7">one thread; up to 100,000 orders</text>
+  <text x="516" y="152" class="m" style="fill:#FEF3C7">tracked in memory; FillSlicer</text>
+  <text x="516" y="168" class="m" style="fill:#FEF3C7">spreads fills over time</text>
+  <path d="M736,136 H762" stroke="#B45309" stroke-width="1.6" fill="none" marker-end="url(#m-amber)"/>
+
+  <rect x="768" y="90" width="196" height="92" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5"/>
+  <text x="784" y="116" class="t">CommandGateway</text>
+  <text x="784" y="136" class="m">keyed by orderId, so an</text>
+  <text x="784" y="152" class="m">order's ack precedes its</text>
+  <text x="784" y="168" class="m">fills; ids derived from events</text>
+  <path d="M964,136 H990" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#m-slate)"/>
+
+  <rect x="996" y="90" width="174" height="92" rx="10" fill="#F1F5F9" stroke="#334155" stroke-width="1.5"/>
+  <text x="1012" y="116" class="t">Kafka</text>
+  <text x="1012" y="136" class="c">commands</text>
+  <text x="1012" y="156" class="m">consumed by oms-core;</text>
+  <text x="1012" y="171" class="m">no role needed</text>
+
+  <path d="M618,182 V214" stroke="#B45309" stroke-width="1.6" fill="none" marker-end="url(#m-amber)"/>
+
+  <!-- evaluator -->
+  <rect x="30" y="220" width="1140" height="206" rx="12" fill="#FFFBEB" stroke="#D97706" stroke-width="1.5"/>
+  <text x="50" y="246" class="sec">ORDEREVALUATOR · WHAT HAPPENS TO A NEW ORDER</text>
+
+  <rect x="50" y="262" width="262" height="148" rx="10" fill="#FFFFFF" stroke="#DC2626"/>
+  <text x="66" y="286" class="t" style="fill:#991B1B">Reject</text>
+  <text x="66" y="306" class="m">unknown symbol, bad quantity,</text>
+  <text x="66" y="322" class="m">type or side; a limit price off the</text>
+  <text x="66" y="338" class="m">tick, or through the price collar</text>
+  <text x="66" y="362" class="c">OrderRejectCmd</text>
+  <text x="66" y="380" class="m">ExecType=8, the reason becomes</text>
+  <text x="66" y="396" class="m">the order's rejectReason</text>
+
+  <rect x="328" y="262" width="262" height="148" rx="10" fill="#FFFFFF" stroke="#16A34A"/>
+  <text x="344" y="286" class="t" style="fill:#166534">Trade now</text>
+  <text x="344" y="306" class="m">a market order, or a limit that is</text>
+  <text x="344" y="322" class="m">marketable at the reference price</text>
+  <text x="344" y="346" class="c">OrderAcceptCmd</text>
+  <text x="344" y="364" class="c">ExecutionCreateCmd × n</text>
+  <text x="344" y="384" class="m">ExecType=0, then F per slice,</text>
+  <text x="344" y="400" class="m">filled at the reference price</text>
+
+  <rect x="606" y="262" width="262" height="148" rx="10" fill="#FFFFFF" stroke="#2563EB"/>
+  <text x="622" y="286" class="t" style="fill:#1E40AF">Rest</text>
+  <text x="622" y="306" class="m">a passive limit (a buy below or a</text>
+  <text x="622" y="322" class="m">sell above the reference)</text>
+  <text x="622" y="346" class="c">OrderAcceptCmd</text>
+  <text x="622" y="366" class="m">stays LIVE until it is cancelled,</text>
+  <text x="622" y="382" class="m">replaced or expired by oms-core;</text>
+  <text x="622" y="398" class="m">there is no book to match it later</text>
+
+  <rect x="884" y="262" width="266" height="148" rx="10" fill="#FFFFFF" stroke="#7C3AED"/>
+  <text x="900" y="286" class="t" style="fill:#5B21B6">Cancel and replace requests</text>
+  <text x="900" y="310" class="c">OrderCancelCmd</text>
+  <text x="900" y="326" class="m">open quantity, or an IOC not marketable</text>
+  <text x="900" y="348" class="c">OrderReplaceCmd</text>
+  <text x="900" y="364" class="m">open, new quantity ≥ filled</text>
+  <text x="900" y="386" class="c">OrderCancelRejectCmd</text>
+  <text x="900" y="402" class="m">too late, or unknown order</text>
+
+  <!-- reference price chain -->
+  <text x="30" y="462" class="sec">REFERENCE PRICE · ONE PER SYMBOL, NO BID OR ASK</text>
+
+  <rect x="30" y="476" width="230" height="78" rx="10" fill="#FEF3C7" stroke="#D97706"/>
+  <text x="46" y="500" class="t">1 · Cache</text>
+  <text x="46" y="520" class="m">the price service's answers,</text>
+  <text x="46" y="536" class="m">"no price" too, for 5 minutes</text>
+  <path d="M260,515 H286" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#m-slate)"/>
+
+  <rect x="292" y="476" width="300" height="78" rx="10" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.5"/>
+  <text x="308" y="500" class="t">2 · oms-price-service</text>
+  <text x="308" y="520" class="c">GET /api/market-data/quotes/{symbol}</text>
+  <text x="308" y="538" class="m">its last price; after an outage left alone for 60 s</text>
+  <path d="M592,515 H618" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#m-slate)"/>
+
+  <rect x="624" y="476" width="262" height="78" rx="10" fill="#FFFFFF" stroke="#D97706"/>
+  <text x="640" y="500" class="t">3 · Static prices</text>
+  <text x="640" y="520" class="m">simulator.reference-prices: AAPL,</text>
+  <text x="640" y="536" class="m">MSFT, IBM, NVDA, INTC</text>
+  <path d="M886,515 H912" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#m-slate)"/>
+
+  <rect x="918" y="476" width="252" height="78" rx="10" fill="#FEF2F2" stroke="#DC2626"/>
+  <text x="934" y="500" class="t" style="fill:#991B1B">None of them</text>
+  <text x="934" y="520" class="m">rejected:</text>
+  <text x="934" y="538" class="c">Unknown symbol &lt;s&gt;</text>
+
+  <text x="30" y="590" class="m">Metrics simulator_*_total and simulator_reference_price_lookups_total{source, outcome}; traces cross the simulator through Kafka observation.</text>
+  <text x="30" y="610" class="m">Everything goes over OTLP to Grafana Alloy when OTLP_EXPORT_ENABLED=true. Dead letters follow the shared Kafka error policy.</text>
+</svg>

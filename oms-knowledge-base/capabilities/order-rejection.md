@@ -4,7 +4,7 @@ title: "Order Rejection"
 description: "The market refusing an order, and what the OMS records about the refusal."
 tags: [reject, order-lifecycle, orders]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 maturity: "implemented"
 commands: ["OrderRejectCmd"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }

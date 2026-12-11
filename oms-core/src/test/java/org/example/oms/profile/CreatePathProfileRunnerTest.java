@@ -19,7 +19,8 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
  * <p>Runs only with {@code OMS_PROFILE_LOAD_REPORT} set to the path of a load run's {@code .json}
  * report. It searches Tempo ({@code OMS_PROFILE_TEMPO_URL}, {@code OMS_PROFILE_TEMPO_AUTH}) for
  * {@link ProfileReportWriter#TRACEQL} over [startedAt − 2 s, startedAt + duration + 10 s], fetches
- * each trace and profiles the creates. It fails, writing nothing, with fewer than 100 creates. It
+ * each trace and profiles the creates whose entry span starts within [startedAt, startedAt + duration];
+ * the slack only widens the search, so the creates of a following run do not get in. It fails, writing nothing, with fewer than 100 creates. It
  * writes {@code create-path-profile-<label>-<timestamp>.md} and {@code .json} into
  * {@code OMS_PROFILE_REPORT_DIR} ({@code build/profile-reports} by default). The logic is unit-tested
  * in {@code SpanTreeTest}, {@code CreatePathProfileTest}, {@code TempoClientTest} and
@@ -44,12 +45,14 @@ class CreatePathProfileRunnerTest {
         for (String id : ids) {
             traces.add(SpanTree.parse(tempo.trace(id)));
         }
-        CreatePathProfile profile = CreatePathProfile.of(traces);
+        Instant runEnd = load.startedAt().plus(load.duration());
+        List<SpanTree> own = CreatePathProfile.startingWithin(traces, load.startedAt(), runEnd);
+        CreatePathProfile profile = CreatePathProfile.of(own);
 
         ProfileReport report = new ProfileReport(load.label(), load.concurrency(), load.orderCount(),
                 load.startedAt(), load.duration(), loadJson.getFileName().toString(), load.provenance(),
                 load.invalidReasons(), tempo.baseUrl(), ProfileReportWriter.TRACEQL, start, end, ids.size(),
-                profile, profile.verdict());
+                ids.size() - own.size(), profile, profile.verdict());
         Path markdown = ProfileReportWriter.write(report, reportDirectory());
         System.out.println(ProfileReportWriter.render(report));
         if (!load.valid()) {

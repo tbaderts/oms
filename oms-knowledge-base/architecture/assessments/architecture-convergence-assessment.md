@@ -745,4 +745,3 @@ Related existing concepts in this knowledge base:
 - [Domain model specification](../../domain/model/domain-model.md)
 - [State machine framework](../../framework/state-machine.md)
 - [Task orchestration framework](../../framework/task-orchestrator.md)
-- [State query store](../../archive/state-query-store.md)

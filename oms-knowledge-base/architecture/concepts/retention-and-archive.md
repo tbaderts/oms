@@ -4,7 +4,7 @@ title: "Retention and Archive"
 description: "How oms-core keeps its database to a retention window: order_events partitioned by month, closed orders archived after verifying a logical replica holds them, and emptied partitions dropped. The replica keeps the full history."
 tags: [retention, archive, partitioning, replica, state-store, cqrs]
 status: draft
-updated: "2026-11-29T16:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-17T12:00:00Z" }
 sources:
   - resource: "repo:oms-core/src/main/resources/db/changelog/017-partition-order-events.yaml"

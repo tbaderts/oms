@@ -25,7 +25,7 @@ class ProfileReportWriterTest {
                 "Windows 11, 16 processors, Docker 29.1");
         return new ProfileReport(label, concurrency, 500, STARTED, Duration.ofSeconds(12), "load-baseline-20261210-090000.json",
                 provenance, List.of(), "http://localhost:3200", ProfileReportWriter.TRACEQL,
-                STARTED.minusSeconds(2), STARTED.plusSeconds(22), 101, profile, profile.verdict());
+                STARTED.minusSeconds(2), STARTED.plusSeconds(22), 101, 1, profile, profile.verdict());
     }
 
     static CreatePathProfile profile(double total, double... tasks) {
@@ -44,7 +44,7 @@ class ProfileReportWriterTest {
         assertTrue(md.contains("load-baseline-20261210-090000.json"), "the load run it profiles");
         assertTrue(md.contains("`" + ProfileReportWriter.TRACEQL + "`"), "the TraceQL query");
         assertTrue(md.contains("2026-12-10T08:59:58Z .. 2026-12-10T09:00:22Z"), "the window");
-        assertTrue(md.contains("| Traces found | 101 (creates profiled: 100, other traces skipped: 0) |"), md);
+        assertTrue(md.contains("| Traces found | 101 (dropped, not a create starting within the run: 1; creates profiled: 100) |"), md);
         assertTrue(md.contains("| Load run valid | yes |"), md);
     }
 
@@ -59,6 +59,22 @@ class ProfileReportWriterTest {
         assertTrue(md.contains("Basis: median self time"), md);
         assertTrue(md.contains("1. `" + CreatePathProfileTest.PIPELINE + " > task T0`: 40.00 ms (40.0% of the create)"), md);
         assertTrue(md.contains("Together 70.00 ms of 100.00 ms (70.0%)"), md);
+        assertTrue(md.contains("| Before the processor (intake, binding, controller) | 0 | 0.00 | 0.00 |"), md);
+    }
+
+    @Test
+    void writesTheGapsAroundTheProcessor() {
+        CreatePathProfile profile = CreatePathProfile.of(CreatePathProfileTest.repeat(100, i -> SpanTree.of(List.of(
+                CreatePathProfileTest.span("e", null, SpanTree.ENTRY_NAME, 0, 60),
+                CreatePathProfileTest.span("s", "e", "secured request", 0.5, 59.5),
+                CreatePathProfileTest.span("c", "s", "OrderCreateCommandProcessor#process", 43, 53),
+                CreatePathProfileTest.span("p", "c", "pipeline OrderCreationPipeline", 43.5, 52.5)))));
+
+        String md = ProfileReportWriter.render(report("profile-c1", 1, profile));
+
+        assertTrue(md.contains("## Around the processor (ms)"), md);
+        assertTrue(md.contains("| Before the processor (intake, binding, controller) | 100 | 42.50 | 42.50 |"), md);
+        assertTrue(md.contains("| After the processor (dispatch commit, command log, response) | 100 | 6.50 | 6.50 |"), md);
     }
 
     @Test

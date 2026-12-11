@@ -5,7 +5,7 @@ title: "Reject duplicate client order ids"
 description: "A second order with the same clOrdId in the same session is refused and the first order is unchanged."
 tags: [functional, order-capture]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 id: "FR-004"
 priority: "must"
 implementation: "implemented"

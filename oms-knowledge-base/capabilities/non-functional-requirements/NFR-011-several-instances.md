@@ -4,7 +4,7 @@ title: "Run several oms-core instances safely"
 description: "oms-core can run as several instances against one database without losing ordering, duplicating scheduled work or applying a command twice."
 tags: [non-functional, scalability, reliability]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 id: "NFR-011"
 priority: "should"
 implementation: "implemented"

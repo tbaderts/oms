@@ -3,6 +3,7 @@ package org.example.oms.service.limits;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -152,12 +153,13 @@ class PreTradeLimitServiceTest {
             events.add("sum");
             return new BigDecimal("5");
         });
+        doAnswer(i -> events.add("refresh")).when(entityManager).refresh(limit);
 
         PreTradeLimitService.Exposure exposure = observed.openExposure("A");
 
         assertEquals(new BigDecimal("5"), exposure.open());
         assertEquals(List.of(
-                "start oms.limits.account-lock / limits account-lock", "lock read", "stop oms.limits.account-lock",
+                "start oms.limits.account-lock / limits account-lock", "lock read", "refresh", "stop oms.limits.account-lock",
                 "start oms.limits.open-exposure / limits open-exposure", "sum", "stop oms.limits.open-exposure"),
                 events);
         verify(entityManager).refresh(limit);

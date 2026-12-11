@@ -5,7 +5,7 @@ title: "Record order creation as an event"
 description: "Creating an order appends a NEW_ORDER event (version 1) and stages the order for publication in the same transaction."
 tags: [functional, order-capture]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 id: "FR-003"
 priority: "must"
 implementation: "implemented"

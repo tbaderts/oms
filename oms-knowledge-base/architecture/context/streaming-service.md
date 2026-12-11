@@ -5,7 +5,7 @@ title: "Streaming Service"
 description: "Spring Boot service that streams orders and executions to the UI over RSocket."
 tags: [component, rsocket, streaming]
 status: draft
-updated: "2026-12-03T13:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 component: "streaming-service"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:

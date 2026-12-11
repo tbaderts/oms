@@ -5,7 +5,7 @@ title: "Query API"
 description: "The contract-first query API: order search, one order and its tree, event and command logs, executions, and admin views; served by oms-core and the read-only query service."
 tags: [api, query, search]
 status: draft
-updated: "2026-12-06T15:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 covers: ["openapi:/search", "openapi:/orders/{orderId}", "openapi:/orders/{orderId}/tree", "openapi:/admin/outbox/summary", "openapi:/admin/outbox/messages", "openapi:/admin/outbox/messages/{id}", "openapi:/admin/dead-letters", "openapi:/admin/dead-letters/{topic}/records", "openapi:/orders/{orderId}/commands", "openapi:/orders/{orderId}/events", "openapi:/executions", "openapi:/executions/search", "http:/api/query"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:

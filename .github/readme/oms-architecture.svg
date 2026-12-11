@@ -1,0 +1,204 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" width="1200" height="760" role="img" aria-label="OMS system architecture. The OMS UI and API clients call oms-core over REST with Keycloak tokens. oms-core writes orders, events and outbox rows to PostgreSQL in one transaction; an outbox relay publishes to Kafka. The exchange simulator consumes orders and answers with commands; the streaming service consumes orders and fills and streams them over RSocket to the UI, taking its snapshot from the query API. A logical replica serves the read-only query service. The price service supplies prices to the UI, the simulator and the pre-trade limits. Every service pushes telemetry over OTLP to Grafana Alloy and the LGTM stack." font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif">
+  <title>OMS system architecture</title>
+  <defs>
+    <marker id="a-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
+    <marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563EB"/></marker>
+    <marker id="a-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D97706"/></marker>
+    <marker id="a-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0F766E"/></marker>
+    <marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#16A34A"/></marker>
+    <marker id="a-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7C3AED"/></marker>
+    <symbol id="db" viewBox="0 0 40 44">
+      <path d="M2,8 v28 a18,6 0 0 0 36,0 v-28" fill="#CCFBF1" stroke="#0F766E" stroke-width="1.6"/>
+      <ellipse cx="20" cy="8" rx="18" ry="6" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.6"/>
+    </symbol>
+  </defs>
+  <style>
+    .t { fill: #0F172A; font-size: 15px; font-weight: 700; }
+    .s { fill: #334155; font-size: 12px; }
+    .m { fill: #475569; font-size: 11px; }
+    .pill { fill: #FFFFFF; stroke: #93C5FD; stroke-width: 1; }
+    .lbl { fill: #475569; font-size: 11px; font-style: italic; }
+  </style>
+  <rect x="0" y="0" width="1200" height="760" rx="16" fill="#FFFFFF"/>
+  <rect x="0.5" y="0.5" width="1199" height="759" rx="16" fill="none" stroke="#E2E8F0"/>
+
+  <text x="40" y="38" font-size="20" font-weight="700" fill="#0F172A">System architecture</text>
+  <text x="40" y="58" font-size="13" fill="#64748B">Ports are the local defaults of the root docker-compose.yml</text>
+
+  <!-- ===================== left column ===================== -->
+  <g>
+    <rect x="40" y="110" width="200" height="80" rx="12" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.6"/>
+    <text x="56" y="136" class="t">oms-ui</text><text x="236" y="136" class="m" text-anchor="end">:8080</text>
+    <text x="56" y="156" class="s">React admin tool: blotters,</text>
+    <text x="56" y="172" class="s">order entry, operations</text>
+  </g>
+  <g>
+    <rect x="40" y="226" width="200" height="70" rx="12" fill="#F8FAFC" stroke="#64748B" stroke-width="1.4" stroke-dasharray="5 4"/>
+    <text x="56" y="252" class="t">API clients</text>
+    <text x="56" y="272" class="s">Traders, venues, scripts</text>
+    <text x="56" y="286" class="m">REST with a bearer token</text>
+  </g>
+  <g>
+    <rect x="40" y="332" width="200" height="70" rx="12" fill="#F1F5F9" stroke="#334155" stroke-width="1.4"/>
+    <text x="56" y="358" class="t">mission-control</text>
+    <text x="56" y="378" class="s">Load runs, latency charts,</text>
+    <text x="56" y="392" class="s">AI-assisted investigation</text>
+  </g>
+  <g>
+    <rect x="40" y="438" width="200" height="64" rx="12" fill="#F1F5F9" stroke="#334155" stroke-width="1.4"/>
+    <text x="56" y="464" class="t">Keycloak</text><text x="236" y="464" class="m" text-anchor="end">:8180</text>
+    <text x="56" y="484" class="s">OAuth2 issuer: JWTs with roles</text>
+  </g>
+
+  <!-- ===================== oms-core ===================== -->
+  <g>
+    <rect x="320" y="100" width="340" height="300" rx="14" fill="#DBEAFE" stroke="#2563EB" stroke-width="2"/>
+    <text x="340" y="128" class="t" font-size="17">oms-core</text><text x="646" y="128" class="m" text-anchor="end">:8090</text>
+    <text x="340" y="146" class="m">Command and query service (Spring Boot)</text>
+    <rect x="340" y="160" width="300" height="34" rx="8" class="pill"/>
+    <text x="352" y="182" class="s"><tspan font-weight="700">Command API</tspan>  POST /api/command/execute</text>
+    <rect x="340" y="202" width="300" height="34" rx="8" class="pill"/>
+    <text x="352" y="224" class="s"><tspan font-weight="700">Query API</tspan>  /api/query/**</text>
+    <rect x="340" y="244" width="300" height="34" rx="8" class="pill"/>
+    <text x="352" y="266" class="s"><tspan font-weight="700">State machine</tspan> + task pipelines</text>
+    <rect x="340" y="286" width="300" height="46" rx="8" class="pill"/>
+    <text x="352" y="306" class="s"><tspan font-weight="700">One transaction</tspan> per command:</text>
+    <text x="352" y="322" class="m">orders · order_events · outbox · command log</text>
+    <rect x="340" y="340" width="300" height="44" rx="8" fill="#2563EB"/>
+    <text x="352" y="360" font-size="12" font-weight="700" fill="#FFFFFF">Outbox relay (leader-elected)</text>
+    <text x="352" y="376" font-size="11" fill="#DBEAFE">publishes rows to Kafka in order</text>
+  </g>
+
+  <!-- ===================== storage ===================== -->
+  <g>
+    <use href="#db" x="330" y="440" width="40" height="44"/>
+    <text x="378" y="458" class="t" font-size="14">PostgreSQL</text>
+    <text x="378" y="476" class="m">primary :5432</text>
+    <use href="#db" x="520" y="440" width="40" height="44"/>
+    <text x="568" y="458" class="t" font-size="14">Replica</text>
+    <text x="568" y="476" class="m">:5433</text>
+  </g>
+  <g>
+    <rect x="510" y="520" width="150" height="58" rx="12" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.4"/>
+    <text x="524" y="544" class="t" font-size="14">oms-query</text><text x="652" y="544" class="m" text-anchor="end">:8093</text>
+    <text x="524" y="564" class="m">read-only query service</text>
+  </g>
+
+  <!-- ===================== Kafka ===================== -->
+  <g>
+    <rect x="740" y="140" width="180" height="240" rx="14" fill="#F1F5F9" stroke="#334155" stroke-width="1.8"/>
+    <text x="756" y="168" class="t">Kafka</text><text x="906" y="168" class="m" text-anchor="end">:9092</text>
+    <text x="756" y="186" class="m">+ Schema Registry (Avro)</text>
+    <g font-family="Consolas, Menlo, monospace" font-size="12" fill="#0F172A">
+      <rect x="756" y="200" width="148" height="26" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/><text x="766" y="218">commands</text>
+      <rect x="756" y="232" width="148" height="26" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/><text x="766" y="250">oms_orders</text>
+      <rect x="756" y="264" width="148" height="26" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/><text x="766" y="282">oms_executions</text>
+      <rect x="756" y="296" width="148" height="26" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/><text x="766" y="314">oms_order_executions</text>
+      <rect x="756" y="328" width="148" height="26" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-dasharray="4 3"/><text x="766" y="346">*.DLT</text>
+    </g>
+  </g>
+
+  <!-- ===================== right column ===================== -->
+  <g>
+    <rect x="990" y="110" width="180" height="90" rx="12" fill="#CCFBF1" stroke="#0F766E" stroke-width="1.6"/>
+    <text x="1006" y="136" class="t">streaming-service</text>
+    <text x="1006" y="156" class="m">HTTP :8092 · RSocket :7000</text>
+    <text x="1006" y="174" class="s">Snapshot + live orders</text>
+    <text x="1006" y="190" class="s">and fills, filtered</text>
+  </g>
+  <g>
+    <rect x="990" y="240" width="180" height="90" rx="12" fill="#FEF3C7" stroke="#D97706" stroke-width="1.6"/>
+    <text x="1006" y="266" class="t">exchange-simulator</text>
+    <text x="1006" y="284" class="m">HTTP :8094</text>
+    <text x="1006" y="302" class="s">A venue: accepts, fills</text>
+    <text x="1006" y="318" class="s">and expires market orders</text>
+  </g>
+  <g>
+    <rect x="990" y="390" width="180" height="90" rx="12" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.6"/>
+    <text x="1006" y="416" class="t">price-service</text><text x="1162" y="416" class="m" text-anchor="end">:8098</text>
+    <text x="1006" y="436" class="s">Quotes, instruments, closes</text>
+    <text x="1006" y="452" class="m">for the UI, the simulator</text>
+    <text x="1006" y="466" class="m">and pre-trade limits</text>
+  </g>
+  <g>
+    <rect x="990" y="516" width="180" height="56" rx="12" fill="#FFFFFF" stroke="#16A34A" stroke-width="1.4" stroke-dasharray="5 4"/>
+    <text x="1006" y="540" class="t" font-size="14">Market data provider</text>
+    <text x="1006" y="558" class="m">within a daily request budget</text>
+  </g>
+
+  <!-- ===================== arrows ===================== -->
+  <g fill="none" stroke-width="1.8">
+    <!-- UI / clients / MC to core -->
+    <path d="M240,150 H318" stroke="#7C3AED" marker-end="url(#a-violet)"/>
+    <path d="M240,261 H318" stroke="#64748B" marker-end="url(#a-slate)"/>
+    <path d="M240,367 H318" stroke="#334155" marker-end="url(#a-slate)"/>
+    <path d="M240,470 C290,470 290,400 318,392" stroke="#94A3B8" stroke-dasharray="5 4" marker-end="url(#a-slate)"/>
+    <!-- UI to streaming over the top lane -->
+    <path d="M140,110 V78 H1080 V108" stroke="#0F766E" marker-end="url(#a-teal)" marker-start="url(#a-teal)"/>
+    <!-- streaming snapshot from query API -->
+    <path d="M1030,110 V94 H600 V98" stroke="#0F766E" stroke-dasharray="6 4" marker-end="url(#a-teal)"/>
+    <!-- core to Kafka (relay) and commands back -->
+    <path d="M660,362 C700,362 700,245 738,245" stroke="#2563EB" marker-end="url(#a-blue)"/>
+    <path d="M740,213 H662" stroke="#334155" marker-end="url(#a-slate)"/>
+    <!-- Kafka to streaming / simulator -->
+    <path d="M920,250 C955,250 955,160 988,160" stroke="#0F766E" marker-end="url(#a-teal)"/>
+    <path d="M920,262 C955,262 960,272 988,272" stroke="#D97706" marker-end="url(#a-amber)"/>
+    <path d="M990,300 C955,300 950,213 922,213" stroke="#D97706" marker-end="url(#a-amber)"/>
+    <!-- price -->
+    <path d="M660,395 C800,410 860,430 988,432" stroke="#16A34A" marker-end="url(#a-green)"/>
+    <path d="M1080,330 V388" stroke="#16A34A" marker-end="url(#a-green)"/>
+    <path d="M1080,480 V514" stroke="#16A34A" stroke-dasharray="5 4" marker-end="url(#a-green)"/>
+    <!-- storage -->
+    <path d="M350,400 V438" stroke="#0F766E" marker-end="url(#a-teal)"/>
+    <path d="M440,462 H518" stroke="#0F766E" stroke-dasharray="6 4" marker-end="url(#a-teal)"/>
+    <path d="M540,520 V486" stroke="#2563EB" marker-end="url(#a-blue)"/>
+  </g>
+  <!-- arrow labels -->
+  <g class="lbl">
+    <text x="279" y="143" text-anchor="middle" class="lbl">REST</text>
+    <text x="279" y="254" text-anchor="middle" class="lbl">REST</text>
+    <text x="279" y="360" text-anchor="middle" class="lbl">REST</text>
+    <text x="250" y="422" class="lbl">JWT</text>
+    <text x="610" y="72" text-anchor="middle" class="lbl">RSocket over WebSocket: live blotter</text>
+    <text x="820" y="89" text-anchor="middle" class="lbl">snapshot via the query API</text>
+    <text x="700" y="300" class="lbl" text-anchor="middle">publish</text>
+    <text x="700" y="207" class="lbl" text-anchor="middle">consume</text>
+    <text x="820" y="420" class="lbl" text-anchor="middle">reference price for limits</text>
+    <text x="1088" y="364" class="lbl">price</text>
+    <text x="358" y="424" class="lbl">JPA</text>
+    <text x="478" y="454" class="lbl" text-anchor="middle">logical</text>
+    <text x="478" y="478" class="lbl" text-anchor="middle">replication</text>
+  </g>
+
+  <!-- ===================== observability band ===================== -->
+  <g>
+    <rect x="40" y="618" width="1130" height="112" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/>
+    <text x="60" y="646" class="t">Observability</text>
+    <text x="60" y="666" class="s">Every service pushes traces, metrics</text>
+    <text x="60" y="682" class="s">and logs over OTLP, labelled</text>
+    <text x="60" y="698" class="s">by <tspan font-family="Consolas, Menlo, monospace">service_name</tspan></text>
+    <g font-size="13" font-weight="600" fill="#0F172A">
+      <rect x="330" y="648" width="170" height="52" rx="10" fill="#FFFFFF" stroke="#F97316" stroke-width="1.6"/>
+      <text x="415" y="670" text-anchor="middle">Grafana Alloy</text>
+      <text x="415" y="688" text-anchor="middle" font-size="11" font-weight="400" fill="#475569">OTLP :4317 / :4318</text>
+      <rect x="560" y="648" width="120" height="52" rx="10" fill="#FFFFFF" stroke="#F97316" stroke-width="1.4"/>
+      <text x="620" y="670" text-anchor="middle">Mimir</text>
+      <text x="620" y="688" text-anchor="middle" font-size="11" font-weight="400" fill="#475569">metrics :9009</text>
+      <rect x="696" y="648" width="120" height="52" rx="10" fill="#FFFFFF" stroke="#F97316" stroke-width="1.4"/>
+      <text x="756" y="670" text-anchor="middle">Loki</text>
+      <text x="756" y="688" text-anchor="middle" font-size="11" font-weight="400" fill="#475569">logs :3100</text>
+      <rect x="832" y="648" width="120" height="52" rx="10" fill="#FFFFFF" stroke="#F97316" stroke-width="1.4"/>
+      <text x="892" y="670" text-anchor="middle">Tempo</text>
+      <text x="892" y="688" text-anchor="middle" font-size="11" font-weight="400" fill="#475569">traces :3200</text>
+      <rect x="1012" y="648" width="140" height="52" rx="10" fill="#F97316"/>
+      <text x="1082" y="670" text-anchor="middle" fill="#FFFFFF">Grafana</text>
+      <text x="1082" y="688" text-anchor="middle" font-size="11" font-weight="400" fill="#FFEDD5">dashboards, alerts :3000</text>
+    </g>
+    <g fill="none" stroke="#F97316" stroke-width="1.6">
+      <path d="M500,674 H556" marker-end="url(#a-slate)"/>
+      <path d="M952,674 H1008" marker-end="url(#a-slate)"/>
+    </g>
+    <text x="530" y="716" class="lbl" text-anchor="middle">push</text>
+    <text x="980" y="716" class="lbl" text-anchor="middle">query</text>
+  </g>
+</svg>

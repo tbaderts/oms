@@ -87,6 +87,7 @@ jobs:
         include:
           - { module: oms-knowledge-base, run: "node tools/okf-check/okf-check.mjs oms-knowledge-base" }
           - { module: spec-tooling,       run: "cd specs/tools && node --test" }
+          - { module: docs,               run: "npm ci --prefix tools/docs-check && node tools/docs-check/docs-check.mjs && npm --prefix tools/docs-check test" }
     steps:
       - uses: actions/checkout@v7
         with:

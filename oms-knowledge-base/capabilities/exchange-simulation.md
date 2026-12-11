@@ -4,7 +4,7 @@ title: "Exchange Simulation"
 description: "A simulated venue that acknowledges, fills, rejects and cancels OMS orders so the lifecycle runs end to end."
 tags: [exchange-simulator, testing, kafka]
 status: draft
-updated: "2026-11-26T15:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 maturity: "implemented"
 commands: []
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }

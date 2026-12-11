@@ -24,7 +24,6 @@ To understand an order, start with the [domain model](domain/model/index.md) and
 - [Tools](tools/index.md) — knowledge server (MCP), KB explorer, developer cockpit, mission control
 - [Software Delivery](delivery/index.md) — spec-driven development, testing, CI/CD, release, manifesto, skills, AI-augmented development
 - [Semantic Layer](semantic-layer/index.md) — how this knowledge base is organised and checked, the knowledge graph, review records
-- [Archive](archive/index.md) — superseded documents kept for history; deprecated, do not build on them
 
 Process journeys (storyboards) live in `storyboards/`, managed by the developer cockpit; they are
 not part of the bundle.

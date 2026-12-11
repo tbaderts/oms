@@ -4,7 +4,7 @@ title: "Log every command and its outcome"
 description: "Every command received over REST, Kafka or from the scheduler is recorded with its source and whether it was applied, refused or failed, and the log of one order can be read back."
 tags: [functional]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 id: "FR-049"
 priority: "must"
 implementation: "implemented"

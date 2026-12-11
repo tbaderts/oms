@@ -4,7 +4,7 @@ title: "Order Query"
 description: "Reading orders, order trees, executions, event and command logs and entity metadata, from oms-core or the read-only query service on the replica."
 tags: [query, read-model, api]
 status: draft
-updated: "2026-11-29T16:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 maturity: "implemented"
 commands: []
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
@@ -57,7 +57,6 @@ service**: oms-core in profile `query` on the archive replica, on port 8093.
 
 - [Query Engine](../framework/query-engine.md) — how queries are answered: filters, paging, sorting, read services
 - [State Store](../architecture/concepts/state-store.md) — the tables queries read
-- [State-Query Store](../archive/state-query-store.md) — archived design of a separate read store; not built
 
 ## Known gaps
 

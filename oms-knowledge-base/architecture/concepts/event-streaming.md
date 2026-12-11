@@ -5,7 +5,7 @@ title: "Trade Blotter Backend Component Specification"
 description: "Backend component that streams orders, executions and quotes in real time to the Trade Blotter UI."
 tags: [streaming, trade-blotter, kafka]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 ---
 # Trade Blotter Backend Component Specification
 
@@ -1028,6 +1028,5 @@ groups:
 ## Related Documents
 
 - [OMS State Store](state-store.md) — Event emission to Kafka topics after state mutations
-- [State Query Store](../../archive/state-query-store.md) — Read model synchronization from event streams
 - [OMS Admin UI](../../ui/admin-ui.md) — Real-time UI updates via WebSocket/RSocket streaming
 - [Domain Model](../../domain/model/domain-model.md) — Domain objects (Order, Execution, Quote, QuoteRequest) being streamed

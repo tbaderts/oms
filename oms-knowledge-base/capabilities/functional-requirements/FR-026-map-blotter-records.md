@@ -5,7 +5,7 @@ title: "Map OMS messages to blotter records"
 description: "Order messages from oms_orders are mapped to blotter rows with all fields the UI shows."
 tags: [functional, real-time-streaming]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 id: "FR-026"
 priority: "must"
 implementation: "implemented"

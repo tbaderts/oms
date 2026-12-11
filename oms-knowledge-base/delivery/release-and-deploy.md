@@ -4,7 +4,7 @@ title: "Release and Deploy"
 description: "How the OMS is built and run today (locally, with the root docker-compose.yml, images built from each module's Dockerfile), how versions are handled, and what a release process would add; Kubernetes via Cozystack is planned."
 tags: [release, deploy, docker, versioning]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 sources:
   - resource: "repo:docker-compose.yml"
   - resource: "repo:oms-core/Dockerfile"

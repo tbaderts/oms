@@ -5,7 +5,7 @@ title: "OMS Team Skill Profiles"
 description: "Skill profiles and general traits for building a well-rounded OMS team across the architecture pillars."
 tags: [team, skills, roles]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 ---
 # OMS Team Skill Profiles
 
@@ -205,4 +205,3 @@ Quadrant Descriptions:
 
 - [Software Architecture Methodology](software-architecture-methodology.md) — Four-pillar architecture framework that these skills support
 - [Manifesto](manifesto.md) — General traits (communication, collaboration, problem-solving) aligned with manifesto values
-- [Agent Profile](../archive/agent-profile-java-backend.md) — Specific Java backend developer profile example

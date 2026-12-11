@@ -1,0 +1,49 @@
+# docs-check
+
+Structural checks for the repository's human-facing documentation (SPEC-0117): the root README,
+the module READMEs, the diagrams they embed, links in the agent and project guides, retired terms in
+live documentation, and knowledge-base coverage of the deployable modules. The knowledge base's own
+conformance is checked by [okf-check](../okf-check/README.md).
+
+## Usage
+
+Requires Node.js 22.18 or later.
+
+```bash
+# from the repository root
+npm --prefix tools/docs-check install     # first time only
+node tools/docs-check/docs-check.mjs      # check the repository
+npm --prefix tools/docs-check test        # fixture tests and the repository tests
+```
+
+Options: `--root <dir>` (default: the current directory) and `--config <file>` (default:
+`docs-check.config.json` next to the script).
+
+Output is one `ERROR <file> [<RULE>]: <message>` line per finding and a summary line. Exit code `0`
+when clean, `1` on findings, `2` on a usage or configuration error. CI runs it in the `docs` entry of
+the `node` job in `.github/workflows/build.yml`.
+
+## Rules
+
+| Rule | What it checks |
+|---|---|
+| `MISSING` | A configured service or library README exists. |
+| `SECTIONS` | Every required `##` section is present. The match is a case-insensitive prefix, so `## Quick start (Docker)` satisfies "Quick start". |
+| `MODULE-LINKS` | The root README's `## Modules` section links every `includeBuild` of `settings.gradle` and every module in `specs/config.json`, except `spec-tooling`. |
+| `SVG-COUNT` | The README embeds at least `minSvg` repository-local `.svg` files, as `![…](x.svg)` or `<img src="x.svg">`. |
+| `SVG-RULES` | Every embedded SVG must pass all of these checks:<br>• It is well-formed XML.<br>• Its root is `<svg>` with a `viewBox`.<br>• It has no `<script>`, `<foreignObject>`, `<image>` or `on…=` handler.<br>• Its only `href` values are `#fragment` links.<br>• It is legible in dark themes: either the first drawn element is an opaque, full-size `<rect>`, or the file has `@media (prefers-color-scheme: dark)` styles. |
+| `PORT` | The `HTTP port` row of a service README's "At a glance" table equals the default `server.port` in `src/main/resources/application.yml`, where `${SERVER_PORT:8090}` resolves to `8090`. |
+| `LINKS` | Every relative link and image target in the `linkChecked` files exists. Anchors, URLs and links inside code are ignored. |
+| `RETIRED` | No `retiredTerms` entry appears in `liveDocs`. Excluded: the `liveDocsExclude` paths (the knowledge-base log) and any document with `point_in_time: true`. |
+| `KB-COVERAGE` | Each module in `kbCoverage.modules` has a concept whose front matter has a `repo:<module>/` source, and its folder's `index.md` links that concept. |
+
+## Writing a diagram that passes
+
+Diagrams are hand-written SVG in the house style of
+`oms-knowledge-base/architecture/illustrations/target-architecture/`. Start from an existing one
+such as `.github/readme/oms-architecture.svg`:
+
+- a `viewBox`, `role="img"` and an `aria-label` that describes the picture;
+- a white, full-size background `<rect>` as the first drawn element;
+- arrowheads as `<marker>`s in `<defs>`;
+- no external fonts, images or links.

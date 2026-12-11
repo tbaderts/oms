@@ -5,7 +5,7 @@ title: "Publish staged messages in commit order"
 description: "The outbox relay publishes each aggregate's staged messages to Kafka in primary-key order, one after another, and removes each one once acknowledged."
 tags: [functional, event-publication]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 id: "FR-023"
 priority: "must"
 implementation: "implemented"

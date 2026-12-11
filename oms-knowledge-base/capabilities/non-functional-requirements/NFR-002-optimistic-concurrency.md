@@ -5,7 +5,7 @@ title: "Optimistic concurrency on orders"
 description: "Concurrent commands on the same order never overwrite each other; the loser fails with a conflict."
 tags: [non-functional, consistency]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 id: "NFR-002"
 priority: "must"
 implementation: "implemented"

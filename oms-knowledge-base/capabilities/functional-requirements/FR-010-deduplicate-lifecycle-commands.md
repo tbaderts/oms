@@ -5,7 +5,7 @@ title: "Ignore redelivered commands"
 description: "A command whose commandId the order has already applied is refused without writing anything, on every path, with one typed answer."
 tags: [functional, order-cancellation]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 id: "FR-010"
 priority: "must"
 implementation: "implemented"

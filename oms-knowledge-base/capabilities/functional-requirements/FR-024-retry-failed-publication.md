@@ -5,7 +5,7 @@ title: "Retry failed publication"
 description: "A message that fails to publish stays in the outbox and holds back only its own aggregate; a retryable failure is retried with back-off for a configurable window, then the message is dead-lettered and parked, holding its aggregate until an operator acts."
 tags: [functional, event-publication]
 status: draft
-updated: "2026-12-06T10:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 id: "FR-024"
 priority: "must"
 implementation: "implemented"

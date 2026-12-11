@@ -65,7 +65,7 @@ __pycache__/
 *.py[cod]
 
 ### Rendered media and other binaries ###
-# Manim renders (videos plus text caches) are regenerated from the .py scenes next to them.
+# Former Manim renders (the scenes were removed in SPEC-0117); ignored until local copies are deleted.
 oms-knowledge-base/animations/media/
 *.mp4
 *.mov

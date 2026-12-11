@@ -5,7 +5,7 @@ title: "Leave no partial writes on failure"
 description: "If any step of a command fails, no order, execution, event or outbox row of that command remains."
 tags: [functional, event-sourcing-and-replay]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 id: "FR-022"
 priority: "must"
 implementation: "implemented"

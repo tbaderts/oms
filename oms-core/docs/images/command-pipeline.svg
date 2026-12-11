@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600" viewBox="0 0 1200 600" role="img" aria-label="oms-core command pipeline: a fill runs through ten tasks in one transaction; any failure rolls the transaction back and refuses the command">
+  <defs>
+    <marker id="m-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
+    <marker id="m-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#16A34A"/></marker>
+    <marker id="m-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#DC2626"/></marker>
+    <style>
+      text { font-family: "Segoe UI", Inter, Helvetica, Arial, sans-serif; fill: #0F172A; }
+      .h1 { font-size: 20px; font-weight: 700; }
+      .sub { font-size: 13px; fill: #475569; }
+      .sec { font-size: 12px; font-weight: 700; letter-spacing: .06em; fill: #1E3A8A; }
+      .t { font-size: 13.5px; font-weight: 600; }
+      .m { font-size: 11px; fill: #475569; }
+      .n { font-size: 11px; font-weight: 700; fill: #FFFFFF; }
+      .c { font-family: Consolas, "Cascadia Mono", monospace; font-size: 11.5px; fill: #1E293B; }
+      .lg { font-size: 11.5px; fill: #334155; }
+    </style>
+  </defs>
+  <rect width="1200" height="600" fill="#FFFFFF"/>
+  <rect x="0.5" y="0.5" width="1199" height="599" rx="10" fill="none" stroke="#E2E8F0"/>
+
+  <text x="30" y="40" class="h1">Command pipeline</text>
+  <text x="30" y="61" class="sub">One command, one transaction: a processor runs its TaskPipeline through the TaskOrchestrator, in the order it declares</text>
+
+  <!-- legend -->
+  <rect x="760" y="26" width="12" height="12" rx="3" fill="#F1F5F9" stroke="#334155"/><text x="778" y="36" class="lg">guard</text>
+  <rect x="832" y="26" width="12" height="12" rx="3" fill="#DBEAFE" stroke="#2563EB"/><text x="850" y="36" class="lg">compute</text>
+  <rect x="918" y="26" width="12" height="12" rx="3" fill="#CCFBF1" stroke="#0F766E"/><text x="936" y="36" class="lg">write</text>
+  <rect x="990" y="26" width="12" height="12" rx="3" fill="#EDE9FE" stroke="#7C3AED"/><text x="1008" y="36" class="lg">propagate</text>
+
+  <!-- example pipeline frame -->
+  <rect x="30" y="84" width="1140" height="262" rx="12" fill="#F8FAFC" stroke="#2563EB" stroke-width="1.5"/>
+  <text x="50" y="110" class="sec">EXAMPLE · EXECUTIONPROCESSINGPIPELINE (A FILL FROM THE VENUE)</text>
+
+  <!-- entry -->
+  <rect x="50" y="128" width="150" height="72" rx="10" fill="#2563EB"/>
+  <text x="64" y="154" class="t" fill="#FFFFFF" style="fill:#FFFFFF">CommandDispatcher</text>
+  <text x="64" y="173" class="m" style="fill:#DBEAFE">role check, command log,</text>
+  <text x="64" y="188" class="m" style="fill:#DBEAFE">opens the transaction</text>
+  <path d="M200,164 H226" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#m-slate)"/>
+
+  <!-- row 1: tasks 1-5 -->
+  <g>
+    <rect x="232" y="128" width="170" height="72" rx="10" fill="#F1F5F9" stroke="#334155"/>
+    <circle cx="250" cy="146" r="10" fill="#334155"/><text x="250" y="150" class="n" text-anchor="middle">1</text>
+    <text x="266" y="151" class="t">Deduplicate</text>
+    <text x="246" y="174" class="m">refuses an execId the</text>
+    <text x="246" y="188" class="m">order already applied</text>
+
+    <rect x="418" y="128" width="170" height="72" rx="10" fill="#F1F5F9" stroke="#334155"/>
+    <circle cx="436" cy="146" r="10" fill="#334155"/><text x="436" y="150" class="n" text-anchor="middle">2</text>
+    <text x="452" y="151" class="t" style="font-size:12.5px">CheckExpectedVersion</text>
+    <text x="432" y="174" class="m">refuses a stale version;</text>
+    <text x="432" y="188" class="m">the order row is locked</text>
+
+    <rect x="604" y="128" width="170" height="72" rx="10" fill="#F1F5F9" stroke="#334155"/>
+    <circle cx="622" cy="146" r="10" fill="#334155"/><text x="622" y="150" class="n" text-anchor="middle">3</text>
+    <text x="638" y="151" class="t">ValidateExecution</text>
+    <text x="618" y="174" class="m">checks the execution</text>
+    <text x="618" y="188" class="m">report fields</text>
+
+    <rect x="790" y="128" width="170" height="72" rx="10" fill="#DBEAFE" stroke="#2563EB"/>
+    <circle cx="808" cy="146" r="10" fill="#2563EB"/><text x="808" y="150" class="n" text-anchor="middle">4</text>
+    <text x="824" y="151" class="t">CalculateQuantities</text>
+    <text x="804" y="174" class="m">cumQty, leavesQty,</text>
+    <text x="804" y="188" class="m">avgPx after this fill</text>
+
+    <rect x="976" y="128" width="170" height="72" rx="10" fill="#DBEAFE" stroke="#2563EB"/>
+    <circle cx="994" cy="146" r="10" fill="#2563EB"/><text x="994" y="150" class="n" text-anchor="middle">5</text>
+    <text x="1010" y="151" class="t">DetermineState</text>
+    <text x="990" y="174" class="m">state machine: LIVE, or</text>
+    <text x="990" y="188" class="m">FILLED when leavesQty = 0</text>
+
+    <path d="M402,164 H412" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#m-slate)"/>
+    <path d="M588,164 H598" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#m-slate)"/>
+    <path d="M774,164 H784" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#m-slate)"/>
+    <path d="M960,164 H970" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#m-slate)"/>
+  </g>
+
+  <!-- wrap from task 5 to task 6 -->
+  <path d="M1061,200 V214 H317 V222" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#m-slate)"/>
+
+  <!-- row 2: tasks 6-10 -->
+  <g>
+    <rect x="232" y="228" width="170" height="72" rx="10" fill="#CCFBF1" stroke="#0F766E"/>
+    <circle cx="250" cy="246" r="10" fill="#0F766E"/><text x="250" y="250" class="n" text-anchor="middle">6</text>
+    <text x="266" y="251" class="t">PersistExecution</text>
+    <text x="246" y="274" class="m">executions row, unique</text>
+    <text x="246" y="288" class="m">on (orderId, execId)</text>
+
+    <rect x="418" y="228" width="170" height="72" rx="10" fill="#CCFBF1" stroke="#0F766E"/>
+    <circle cx="436" cy="246" r="10" fill="#0F766E"/><text x="436" y="250" class="n" text-anchor="middle">7</text>
+    <text x="452" y="251" class="t">UpdateOrder</text>
+    <text x="432" y="274" class="m">quantities, state and</text>
+    <text x="432" y="288" class="m">txNr on the orders row</text>
+
+    <rect x="604" y="228" width="170" height="72" rx="10" fill="#CCFBF1" stroke="#0F766E"/>
+    <circle cx="622" cy="246" r="10" fill="#0F766E"/><text x="622" y="250" class="n" text-anchor="middle">8</text>
+    <text x="638" y="251" class="t">PublishEvent</text>
+    <text x="618" y="274" class="m">order_events version +</text>
+    <text x="618" y="288" class="m">outbox row, same commit</text>
+
+    <rect x="790" y="228" width="170" height="72" rx="10" fill="#EDE9FE" stroke="#7C3AED"/>
+    <circle cx="808" cy="246" r="10" fill="#7C3AED"/><text x="808" y="250" class="n" text-anchor="middle">9</text>
+    <text x="824" y="251" class="t">Project</text>
+    <text x="804" y="274" class="m">order_execution_</text>
+    <text x="804" y="288" class="m">projection read rows</text>
+
+    <rect x="976" y="228" width="170" height="72" rx="10" fill="#EDE9FE" stroke="#7C3AED"/>
+    <circle cx="994" cy="246" r="10" fill="#7C3AED"/><text x="994" y="250" class="n" text-anchor="middle">10</text>
+    <text x="1010" y="251" class="t">RippleToParent</text>
+    <text x="990" y="274" class="m">rolls the fill up to a</text>
+    <text x="990" y="288" class="m">parent order, if any</text>
+
+    <path d="M402,264 H412" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#m-slate)"/>
+    <path d="M588,264 H598" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#m-slate)"/>
+    <path d="M774,264 H784" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#m-slate)"/>
+    <path d="M960,264 H970" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#m-slate)"/>
+  </g>
+
+  <!-- commit outcome -->
+  <path d="M1061,300 V310 H125 V306" stroke="#16A34A" stroke-width="1.6" fill="none" marker-end="url(#m-green)"/>
+  <rect x="50" y="228" width="150" height="72" rx="10" fill="#FFFFFF" stroke="#16A34A" stroke-width="1.5"/>
+  <text x="64" y="254" class="t" style="fill:#166534">Commit</text>
+  <text x="64" y="273" class="m">OutboxRelay later sends</text>
+  <text x="64" y="288" class="m">the row to Kafka</text>
+  <text x="50" y="332" class="m">Every task is a span (task &lt;name&gt;) and a sample of oms_task_* {oms_task, outcome, error}; the pipeline is a span and oms_pipeline_*.</text>
+
+  <!-- failure path -->
+  <rect x="30" y="364" width="1140" height="70" rx="12" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.3"/>
+  <path d="M60,380 V420" stroke="#DC2626" stroke-width="3" stroke-linecap="round"/>
+  <text x="76" y="388" class="t" style="fill:#991B1B">When any task fails</text>
+  <text x="76" y="408" class="lg">the orchestrator stops the pipeline, the transaction is rolled back and the command is refused: REST answers 4xx, a Kafka command is</text>
+  <text x="76" y="424" class="lg">acknowledged or dead-lettered by the shared error policy. Nothing of the command remains but its command_log entry with the refusal reason.</text>
+
+  <!-- other pipelines -->
+  <text x="30" y="468" class="sec">THE SAME SHAPE, OTHER COMMANDS</text>
+  <rect x="30" y="480" width="1140" height="42" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="46" y="506" class="t">OrderCreationPipeline</text>
+  <text x="222" y="506" class="c">CheckExpectedVersion → ValidateOrder → AssignOrderId → AssignExpireTime → SetOrderState → PersistOrder → PublishOrderEvent</text>
+  <rect x="30" y="530" width="1140" height="42" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="46" y="556" class="t">OrderPlacementPipeline</text>
+  <text x="222" y="556" class="c">Place → Deduplicate → CheckExpectedVersion → ValidatePlacement → BuildMarketOrder → SetOrderState → Persist → Publish → RecordPlacement</text>
+</svg>

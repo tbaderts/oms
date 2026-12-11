@@ -5,7 +5,7 @@ title: "Drive the OMS lifecycle over Kafka"
 description: "For each new UNACK order on oms_orders the simulator sends ack, fills, reject or cancel commands to the commands topic, and answers cancel and replace requests."
 tags: [functional, exchange-simulation]
 status: draft
-updated: "2026-11-30T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 id: "FR-029"
 priority: "must"
 implementation: "implemented"

@@ -5,7 +5,7 @@ title: "Complete audit trail of order changes"
 description: "Every order state change is recorded in the event log in the same transaction as the change."
 tags: [non-functional, auditability]
 status: draft
-updated: "2026-12-06T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 id: "NFR-003"
 priority: "must"
 implementation: "implemented"

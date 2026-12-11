@@ -5,7 +5,7 @@ title: "Order State"
 description: "The order states and cancel states, what each means, and the transitions the state machine and lifecycle actions allow as built."
 tags: [state-machine, order-lifecycle, cancel-state]
 status: draft
-updated: "2026-12-03T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
   - resource: "repo:oms-contracts/src/main/avro/State.avsc"

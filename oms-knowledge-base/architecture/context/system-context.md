@@ -5,7 +5,7 @@ title: "System Context"
 description: "The OMS components, the infrastructure they use and how commands, events and queries flow between them."
 tags: [architecture, system-context, overview]
 status: draft
-updated: "2026-11-26T15:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
   - resource: "repo:docker-compose.yml"
@@ -22,26 +22,28 @@ flowchart LR
   client([Clients / traders]) -->|commands REST| core
   sim[Exchange Simulator] -->|commands topic| core
   core[oms-core] -->|outbox → oms_orders, oms_executions, oms_order_executions| kafka[(Kafka + Schema Registry)]
-  kafka --> sim
-  kafka --> stream[Streaming Service]
-  core <-->|JPA| pg[(PostgreSQL)]
+  kafka -->|oms_orders| sim
+  kafka -->|oms_orders, oms_executions| stream[Streaming Service]
+  core <-->|JPA| pg[(PostgreSQL primary)]
+  pg -->|logical replication| replica[(PostgreSQL replica)]
+  query[oms-query: read-only oms-core] --> replica
   stream -->|snapshot via Query API| core
   ui[OMS UI] -->|RSocket| stream
   ui -->|REST| core
   ui -->|market data REST| price[Price Service]
   sim -->|reference price REST| price
+  core -->|reference price for limits| price
   price -->|budgeted| av[(Alpha Vantage)]
-  mcp[MCP Server] -->|Query API| core
-  mcp -->|reads| kb[(Knowledge base)]
-  agents([AI assistants]) -->|MCP| mcp
-  explorer[KB Explorer] -->|REST| mcp
+  kc[Keycloak] -.->|JWT| core & stream & ui
+  agents([AI assistants]) -->|MCP| kbs[Knowledge Server, external]
+  kbs -->|reads| kb[(oms-knowledge-base, openwiki)]
   mc[Mission Control] -->|REST commands| core
   kafka --> mc
 ```
 
 | Component | Role |
 |---|---|
-| [oms-core](oms-core.md) | Commands, state, events, queries (port 8090) |
+| [oms-core](oms-core.md) | Commands, state, events, queries (port 8090); the same image in profile `query` on the replica is the read-only query service `oms-query` (8093, SPEC-0021) |
 | [Streaming Service](streaming-service.md) | Real-time feed for the UI (8092 HTTP, 7000 RSocket) |
 | [Exchange Simulator](exchange-simulator.md) | Simulated venue (8094) |
 | [OMS UI](oms-ui.md) | Admin tool and trade blotter (8080) |

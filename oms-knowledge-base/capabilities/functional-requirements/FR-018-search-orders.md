@@ -5,7 +5,7 @@ title: "Search orders with dynamic filters"
 description: "The query API returns orders matching field filters (equality, like, ranges) with paging; invalid filter values are ignored rather than failing."
 tags: [functional, order-query]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 id: "FR-018"
 priority: "must"
 implementation: "partial"

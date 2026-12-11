@@ -4,7 +4,7 @@ title: "Transaction Handling"
 description: "One command, one database transaction: how oms-core bounds transactions, locks an order, appends events and stages outbox messages together, and what happens on refusal, failure and concurrent change."
 tags: [pattern, transactions, concurrency, locking, outbox]
 status: draft
-updated: "2026-12-05T09:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/command/CommandDispatcher.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/command/CommandRegistrations.java"

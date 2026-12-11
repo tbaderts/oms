@@ -5,7 +5,7 @@ title: "oms-core"
 description: "The Spring Boot core of the OMS: command processing, order state, event log, outbox, queries."
 tags: [component, spring-boot, core]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 component: "oms-core"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:

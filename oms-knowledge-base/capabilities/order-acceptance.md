@@ -4,7 +4,7 @@ title: "Order Acceptance"
 description: "Moving an order to LIVE when the market acknowledges it."
 tags: [order-acceptance, ack, orders]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 maturity: "implemented"
 commands: ["OrderAcceptCmd"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }

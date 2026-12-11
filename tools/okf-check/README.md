@@ -71,8 +71,8 @@ cd tools/okf-check && npm test               # fixtures + the real bundle
 | `OMS-SRC` | project (SPEC-0010) | every `repo:<path>` source exists under the repository root; an implemented or partial requirement cites a main source (a file under a `src/` tree) and a test (`src/test/…`, `*.test.*` or `*Test.java`), as `repo:` paths or, for code in another repository, GitHub file URLs (`https://github.com/<owner>/<repo>/blob/<ref>/<path>`, not checked for existence) |
 | `OMS-PROV` | project (SPEC-0010) | concepts of the structured types (Capability, Requirement, Domain Concept, Glossary, Interface, Architecture, Component, Decision) carry `generated` by a tool actor and non-empty `sources` |
 | `OMS-AGE` (warning) | project (SPEC-0064) | outside `archive/`, `updated` is older than the conventions' `review_after_days` (off when not set) |
-| `OMS-STALE` (warning) | OKF §5 | `stale_after` has passed |
-| `OMS-DEPRECATED` (warning) | project (SPEC-0064) | a `deprecated` document lies outside `archive/` |
+| `OMS-STALE` (warning) | OKF §5 | `stale_after` has passed; review it, then move `stale_after` or delete the document |
+| `OMS-DEPRECATED` (warning) | project (SPEC-0064, SPEC-0117) | a `deprecated` document lies outside `archive/`; since SPEC-0117 the fix is to delete it (git history keeps it) |
 | `OMS-DRIFT` (warning) | project (SPEC-0064) | outside `archive/`, a `repo:` source has a git commit later than both the document's `updated` and its own last commit (skipped without git) |
 
 `repo:` paths resolve against the repository root, by default the bundle's parent directory;

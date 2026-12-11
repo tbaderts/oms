@@ -4,7 +4,7 @@ title: "Enforce pre-trade limits per account"
 description: "A new order is refused when it would breach its account's maximum order quantity, maximum order notional or maximum open exposure, when the account has no limits, or when a MARKET order cannot be priced."
 tags: [functional, order-capture, risk]
 status: draft
-updated: "2026-12-05T16:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 id: "FR-057"
 priority: "must"
 implementation: "implemented"

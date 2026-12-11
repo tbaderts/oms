@@ -5,7 +5,7 @@ title: "Filter streamed orders and executions"
 description: "Streams can be filtered by field conditions (eq, like, gt, gte, lt, lte, between) combined with AND or OR."
 tags: [functional, real-time-streaming]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 id: "FR-025"
 priority: "must"
 implementation: "implemented"

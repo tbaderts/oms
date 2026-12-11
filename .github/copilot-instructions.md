@@ -1,21 +1,23 @@
 ## Quick context for AI coding agents
 
-- Repo: OMS (Order Management System) — Java 25, Spring Boot 4 microservices with OpenAPI + Avro specs. Primary modules: `oms-core`, `oms-ui`. The knowledge server (MCP) lives in its own repository, [knowledge-server](https://github.com/tbaderts/knowledge-server).
-- Spec-driven: APIs and DTOs are defined in OpenAPI YAML under `oms-contracts/src/main/openapi/` (e.g. `oms-query-api.yml`, `oms-cmd-api.yml`). Models are generated once in `oms-contracts`; only `oms-core` generates API interfaces.
-- Migrations & DB: project uses standard DB migration folders (look for `db/migration` or Liquibase conventions in module docs). Tests rely on Testcontainers for integration tests.
+- Repo: OMS (Order Management System) — Java 25, Spring Boot 4 microservices with OpenAPI + Avro specs. Modules: `oms-contracts` (contracts), `oms-kafka-errors` (Kafka error policy), `oms-core` (command and query service), `oms-streaming-service`, `oms-exchange-simulator`, `oms-price-service`, `oms-ui`, `oms-knowledge-base`; [README.md](../README.md) has the map and [CLAUDE.md](../CLAUDE.md) the conventions. The knowledge server (MCP) lives in its own repository, [knowledge-server](https://github.com/tbaderts/knowledge-server).
+- Spec-driven: APIs and DTOs are defined in OpenAPI YAML under `oms-contracts/src/main/openapi/` (e.g. `oms-query-api.yml`, `oms-cmd-api.yml`). Models are generated once in `oms-contracts`; a service generates only the API interfaces it implements (oms-core the command and query APIs, oms-price-service and oms-ui the Market Data API).
+- Migrations & DB: Liquibase changelogs in `oms-core/src/main/resources/db/changelog/`, numbered, included from `db.changelog-master.yaml`; never edit an applied one. Integration tests use Testcontainers (`@Tag("integration")`).
+- Spec-driven workflow: non-trivial changes go through spec tickets in `specs/` (see `specs/README.md`).
 
 ## Immediate tasks you can help with
 
-- Implement thin Spring controllers that map to OpenAPI paths and call service layer. See `oms-core/src/main/java/org/example/oms/api/*Controller.java` for examples and `oms-contracts/src/main/openapi/oms-query-api.yml` for the query API.
+- Implement thin Spring controllers that implement the generated API interfaces (`ExecuteApi`, `SearchApi`, `OrdersApi`, `ExecutionsApi`, `AdminApi`, `RedriveApi`) and call the service layer. See `oms-core/src/main/java/org/example/oms/api/*Controller.java` and `oms-contracts/src/main/openapi/oms-query-api.yml`.
 - Prefer small immutable DTOs and explicit mappers (controller -> dto/mapper -> service -> repository).
 - When asked to generate DB migrations, produce Liquibase changelogs and comments; add corresponding tests and note compatibility concerns in PR description.
 
 ## Build / run / test (concrete commands)
 
-- Full build (windows PowerShell):
-  .\gradlew.bat clean build
-- Fast build (skip tests / create jar):
-  .\gradlew.bat bootJar -x test
+- Quick build of every module, unit tests only (Windows PowerShell):
+  .\gradlew.bat buildAll
+- Everything, oms-core integration tests included (Docker):
+  .\gradlew.bat checkAll
+- The whole stack: `docker compose up -d` from the repository root
 - Knowledge server (MCP tools over `oms-knowledge-base` and `openwiki`), from its checkout next to this one:
   docker compose -f ..\knowledge-server\docker-compose.yml up -d   # with KB_REPO_NAME=oms-knowledge-base, KB_REPO_PATH=../oms/oms-knowledge-base, KB_REPO2_NAME=openwiki, KB_REPO2_PATH=../oms/openwiki
   MCP at http://localhost:8091/mcp (registered as `knowledge` in `.vscode/mcp.json`), UI at http://localhost:8097.
@@ -24,15 +26,15 @@
 ## Project-specific conventions & patterns
 
 - OpenAPI-first: OpenAPI YAML under `oms-contracts/src/main/openapi/` is the source of truth. Service modules must not keep their own copies.
-- Two API families: Command APIs (commands/commands) and Query APIs (under `/api/query/*`). Examples: `CommandController.java`, `QueryController.java`, `OrderQueryController.java`.
+- Two API families: the command API (`POST /api/command/execute`, plus the Kafka `commands` topic) and the query API (`/api/query/**`). Examples: `CommandController.java`, `QueryController.java`, `OrderQueryController.java`.
 - DTO nullability: repo uses jackson-databind-nullable and OpenAPI generator nullables — be explicit about nullable filters. See `build.gradle` for `org.openapitools:jackson-databind-nullable`.
 - Error format: RFC7807 Problem+JSON is used in examples — follow that shape for error responses.
-- Logging & observability: use structured SLF4J logging, include correlation/order ids when present. Prometheus and Actuator are configured in modules.
+- Logging & observability: structured SLF4J logging with correlation and order ids in the MDC. Services push traces, metrics and logs over OTLP to Grafana Alloy (LGTM stack); see `oms-knowledge-base/infrastructure/observability.md`.
 
 ## Integration points to be aware of
 
 - OMS backend APIs: controllers under `oms-core/src/main/java/org/example/oms/api` expose endpoints consumed by `oms-ui`.
-- OpenAPI generator tasks: `build.gradle` wires `openApiGenerate` to generate models and controllers; avoid manual edits to generated packages unless migrating generator configs.
+- Code generation: `oms-contracts` generates the models once; oms-core generates its API interfaces with `openApiGenerateCmd` and `openApiGenerateQuery`, oms-price-service and oms-ui with `openApiGenerateMarketData`. Never edit generated code.
 - Knowledge server: kb-server serves `oms-knowledge-base` over MCP; see `oms-knowledge-base/tools/knowledge-server.md`.
 
 ## What reviewers expect from generated code
@@ -50,7 +52,7 @@
 
 ## Safety & guardrails for AI agents
 
-- Never add secrets (API keys, passwords) to code. Use environment variables or Azure Key Vault conventions referenced in docs.
+- Never add secrets (API keys, passwords) to code. Use environment variables.
 - Always generate tests for substantive code changes and flag DB migration scripts for human review.
 - Make small, focused changes per PR; include a short summary linking changed OpenAPI spec (if applicable) and tests run locally.
 
@@ -60,7 +62,7 @@ When working on these areas, consult these files in `oms-knowledge-base/` (start
 organised: `semantic-layer/knowledge-base-strategy.md`). Each document's front matter says whether it is
 current (`status`, `updated`), and capabilities and requirements say what is built (`maturity`,
 `implementation`). A specification that describes more than is built starts with an *Implementation
-status* note. Do not build on anything in `archive/`.
+status* note. Superseded documents are deleted, so everything here is current.
 
 ### Domain & Business Logic
 

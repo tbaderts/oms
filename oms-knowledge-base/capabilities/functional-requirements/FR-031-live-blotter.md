@@ -5,7 +5,7 @@ title: "Show a live blotter"
 description: "The UI subscribes to the streaming service over RSocket and keeps the blotter rows in step with incoming orders and executions."
 tags: [functional, admin-ui]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 id: "FR-031"
 priority: "must"
 implementation: "implemented"

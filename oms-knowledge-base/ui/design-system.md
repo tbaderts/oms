@@ -4,7 +4,7 @@ title: "Design System"
 description: "The visual language of the OMS UI: design tokens in theme/_tokens.scss (surfaces, text, brand accent, status tones, borders, spacing, shape, type), their TypeScript mirror for AG Grid, and the tests that enforce token use and contrast."
 tags: [ui, design-system, tokens, accessibility, ag-grid]
 status: draft
-updated: "2026-11-16T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 sources:
   - resource: "repo:oms-ui/frontend/src/theme/_tokens.scss"
   - resource: "repo:oms-ui/frontend/src/theme/tokens.ts"

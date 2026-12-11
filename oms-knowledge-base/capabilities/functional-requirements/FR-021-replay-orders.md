@@ -5,7 +5,7 @@ title: "Reconstruct orders from their events"
 description: "Replaying an order's events reproduces the order at any version and matches the live row."
 tags: [functional, event-sourcing-and-replay]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 id: "FR-021"
 priority: "must"
 implementation: "implemented"

@@ -5,7 +5,7 @@ title: "Glossary"
 description: "Definitions of the OMS domain and technical terms used across the knowledge base."
 tags: [glossary, terms, fix]
 status: draft
-updated: "2026-12-05T16:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
   - resource: "repo:oms-contracts/src/main/avro/State.avsc"
@@ -24,7 +24,7 @@ sources:
 | clOrdId | Client order id (FIX 11); unique per session |
 | Command | A request to change state, sent to the command API or the `commands` topic |
 | cumQty | Quantity executed so far (FIX 14) |
-| DLT | Dead-letter topic: where a command that keeps failing ends up (`<topic>.DLT`) |
+| DLT | Dead-letter topic: where a command that keeps failing ends up (`<topic>.<service>.DLT`, for example `commands.oms-core.DLT`) |
 | Event (order event) | Record of one state change in the event log |
 | Execution / fill | A report that part or all of an order traded |
 | ExecType | FIX field 150: kind of execution report (new, fill, cancel, reject, …) |

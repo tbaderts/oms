@@ -1,0 +1,12 @@
+spring:
+  application:
+    name: svc-a
+server:
+  port: ${SERVER_PORT:8091}
+---
+spring:
+  config:
+    activate:
+      on-profile: other
+server:
+  port: 9999

@@ -4,7 +4,7 @@ title: "Spec-Driven Development"
 description: "How a change goes from intent to verified result in the OMS: spec tickets with proposal, design, plan, implement and verify stages, gates run by specs/tools/spec.mjs, human approvals, autopilot, and where the developer cockpit fits."
 tags: [process, spec-driven, workflow, gates, agents]
 status: stable
-updated: "2026-12-01T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 sources:
   - resource: "repo:specs/README.md"
   - resource: "repo:specs/config.json"

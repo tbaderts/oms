@@ -5,7 +5,7 @@ title: "Apply market rejects"
 description: "An OrderRejectCmd on an UNACK or LIVE order moves it to REJ, closes the open quantity and stores the reason truncated to the column width."
 tags: [functional, order-rejection]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 id: "FR-011"
 priority: "must"
 implementation: "implemented"

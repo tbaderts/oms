@@ -5,7 +5,7 @@ title: "oms-contracts"
 description: "Library holding the only copy of the OpenAPI and Avro contracts and the models generated from them."
 tags: [component, contracts, library]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 component: "oms-contracts"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:

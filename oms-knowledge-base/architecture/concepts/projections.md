@@ -6,7 +6,7 @@ description: "Read models computed from each order change inside the command tra
 tags: [projections, read-model, event-sourcing, outbox]
 status: draft
 version: "0.1"
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 ---
 # Projections
 
@@ -69,7 +69,8 @@ error naming the order and the event version, and the table is left as it was. I
 `oms.projection.rebuild` timer. Run it once after deploying a new projection, to fill it for
 existing orders, and after fixing a projection bug.
 
-The management endpoints, this one included, have no authentication today.
+The management endpoints, this one included, need a bearer token with the OPS role: every actuator
+endpoint except `health` and `info` is an operator endpoint (`SecurityConfig`, SPEC-0098).
 
 ## Not yet
 

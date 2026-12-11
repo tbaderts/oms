@@ -4,7 +4,7 @@ title: "Order-Execution Projection"
 description: "One row per applied fill with the order as of that fill: the read model behind GET /api/query/executions and the oms_order_executions topic, written in the fill's transaction and rebuildable from the event log."
 tags: [projection, execution, read-model, entity]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 entity: "OrderExecutionProjectionRow"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:

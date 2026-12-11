@@ -20,7 +20,7 @@ endpoint, topic and table names, technologies and versions, retired terms and li
 findings, and every specification that describes behaviour, were then read against the code: wrong
 facts were corrected, specifications that describe more than is built got an *Implementation
 status* banner instead of a rewrite, and superseded documents went to the
-[archive](../archive/index.md). Documents whose **disposition is keep** passed the mechanical scan
+archive (`archive/`, removed in SPEC-0117). Documents whose **disposition is keep** passed the mechanical scan
 and were moved or had their metadata normalised, but were **not read line by line**; their
 `updated` date records the move, not a full content review. An independent agent review then
 spot-checked the result and its findings were fixed. Machine-reviewed only: nobody has signed off a

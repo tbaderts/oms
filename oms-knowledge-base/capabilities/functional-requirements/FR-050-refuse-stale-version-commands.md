@@ -4,7 +4,7 @@ title: "Refuse commands sent against a stale version"
 description: "A command that carries the order version its sender acted on is refused, not applied, when the order has moved on."
 tags: [functional]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 id: "FR-050"
 priority: "should"
 implementation: "implemented"

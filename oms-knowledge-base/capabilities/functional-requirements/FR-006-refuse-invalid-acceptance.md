@@ -5,7 +5,7 @@ title: "Refuse invalid acknowledgements"
 description: "An OrderAcceptCmd for an unknown order or an order that cannot move to LIVE is refused and records no event."
 tags: [functional, order-acceptance]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 id: "FR-006"
 priority: "must"
 implementation: "implemented"

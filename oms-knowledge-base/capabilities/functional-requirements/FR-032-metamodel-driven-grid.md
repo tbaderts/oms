@@ -5,7 +5,7 @@ title: "Build columns and filters from the metamodel"
 description: "Grid columns and filter editors are derived from the oms-core metamodel rather than hard-coded."
 tags: [functional, admin-ui]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 id: "FR-032"
 priority: "should"
 implementation: "implemented"

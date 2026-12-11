@@ -5,7 +5,7 @@ title: "Manually cancel (whack) executions"
 description: "An ExecutionWhackCmd lets an operator cancel an execution manually."
 tags: [functional, execution-processing]
 status: draft
-updated: "2026-11-30T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 id: "FR-016"
 priority: "could"
 implementation: "implemented"

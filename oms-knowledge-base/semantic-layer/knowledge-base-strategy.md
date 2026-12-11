@@ -5,7 +5,7 @@ title: "Knowledge Base Strategy"
 description: "How the OMS knowledge base is organised, kept truthful and served to people and AI agents: the section layout, the two access channels, authoring rules for retrieval, and how freshness is checked."
 tags: [knowledge-base, strategy, okf, mcp, agents]
 status: stable
-updated: "2026-11-15T19:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 ---
 # Knowledge Base Strategy
 
@@ -29,23 +29,23 @@ The bundle is split by the question a reader brings:
 | Which tools help me? | [Tools](../tools/index.md) |
 | How do we build and ship? | [Software Delivery](../delivery/index.md) |
 | How is this knowledge base organised and checked? | this section |
-| What used to be true? | [Archive](../archive/index.md) |
+| What used to be true? | git history, the [log](../log.md) and the dated [assessments](../architecture/assessments/index.md) |
 
 Rules that follow from it:
 - **One topic, one place.** A topic that two documents describe is merged, or one of them is
-  archived. Capabilities link to the detailed specifications instead of repeating them.
+  deleted. Capabilities link to the detailed specifications instead of repeating them.
 - **Built versus planned is always visible.** Capabilities carry `maturity`, requirements carry
   `implementation`, and a specification that describes more than is built starts with an
   *Implementation status* banner naming what exists.
 - **Point-in-time records stay as written.** Assessments and reviews are dated and marked
   `point_in_time: true`; they are not rewritten when the system changes.
-- **Superseded documents go to the archive**, with `status: deprecated` and `superseded_by`. They
-  keep their reasoning but are left out of search by default.
+- **Superseded documents are deleted** (SPEC-0117). Git history keeps them, and reasoning that is
+  still needed moves into the live page first. There is no `archive/` folder any more.
 
 ## Two access channels
 
 The same files serve two channels (this reasoning is carried over from the
-[February strategy](../archive/knowledge-base-strategy-2026-02.md)):
+February 2026 strategy, now in git history):
 
 | Channel | Best for |
 |---|---|

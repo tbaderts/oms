@@ -1,0 +1,202 @@
+{
+  "label" : "profile-c1",
+  "concurrency" : 1,
+  "orderCount" : 200,
+  "loadStartedAt" : "2026-12-09T14:44:29.333269100Z",
+  "loadDuration" : "PT13.3770678S",
+  "loadReport" : "load-baseline-20261209-144429.json",
+  "provenance" : {
+    "gitSha" : "ad2308a45b52f4fed66dfaadad1d36d02678013a",
+    "commitTime" : "2026-12-09T14:29:07Z",
+    "treeClean" : true,
+    "onOriginMain" : true,
+    "omsCoreImage" : "sha256:351912d4fc76c8911d046779caaed434fb04fbef6a9626c4a76b5aca5456e960",
+    "omsCoreImageCreated" : "2026-12-09T14:41:55.270070609Z",
+    "simulatorImage" : "sha256:b9d39091f6dc744e9bb6199dbc9f90f8dccfa7f796e6c2661cfec107cec1e0c6",
+    "simulatorImageCreated" : "2026-12-09T14:41:44.074318008Z",
+    "host" : "Windows 11 10.0, 16 processors, docker 29.9.3"
+  },
+  "loadInvalidReasons" : [ ],
+  "tempoUrl" : "http://localhost:3200",
+  "traceQl" : "{ resource.service.name = \"oms-core\" && name = \"http post /api/command/execute\" } >> { name = \"pipeline OrderCreationPipeline\" }",
+  "windowStart" : "2026-12-09T14:44:27.333269100Z",
+  "windowEnd" : "2026-12-09T14:44:52.710336900Z",
+  "tracesFound" : 200,
+  "outsideRun" : 0,
+  "profile" : {
+    "traceCount" : 200,
+    "skipped" : 0,
+    "entryMedianMillis" : 58.92465,
+    "entryP99Millis" : 83.712618,
+    "entryMeanMillis" : 59.440205605,
+    "unattributedMedianMillis" : 0.174072,
+    "unattributedP99Millis" : 0.403276,
+    "paths" : [ {
+      "path" : "http post /api/command/execute",
+      "traces" : 200,
+      "medianMillis" : 58.92465,
+      "p99Millis" : 83.712618,
+      "medianSelfMillis" : 0.174072,
+      "p99SelfMillis" : 0.403276,
+      "meanSelfPerCreateMillis" : 0.189153825
+    }, {
+      "path" : "http post /api/command/execute > security filterchain before",
+      "traces" : 200,
+      "medianMillis" : 0.8678,
+      "p99Millis" : 1.73002,
+      "medianSelfMillis" : 0.374963,
+      "p99SelfMillis" : 0.669354,
+      "meanSelfPerCreateMillis" : 0.386555945
+    }, {
+      "path" : "http post /api/command/execute > security filterchain before > authenticate bearertoken",
+      "traces" : 200,
+      "medianMillis" : 0.457711,
+      "p99Millis" : 1.131091,
+      "medianSelfMillis" : 0.457711,
+      "p99SelfMillis" : 1.131091,
+      "meanSelfPerCreateMillis" : 0.478220215
+    }, {
+      "path" : "http post /api/command/execute > security filterchain before > authorize request",
+      "traces" : 200,
+      "medianMillis" : 0.0369,
+      "p99Millis" : 0.112614,
+      "medianSelfMillis" : 0.0369,
+      "p99SelfMillis" : 0.112614,
+      "meanSelfPerCreateMillis" : 0.04333208499999999
+    }, {
+      "path" : "http post /api/command/execute > secured request",
+      "traces" : 200,
+      "medianMillis" : 57.556431,
+      "p99Millis" : 82.702357,
+      "medianSelfMillis" : 48.754507,
+      "p99SelfMillis" : 60.588384,
+      "meanSelfPerCreateMillis" : 49.04091104
+    }, {
+      "path" : "http post /api/command/execute > secured request > OrderCreateCommandProcessor#process",
+      "traces" : 200,
+      "medianMillis" : 8.969769,
+      "p99Millis" : 16.481401,
+      "medianSelfMillis" : 0.296233,
+      "p99SelfMillis" : 0.614307,
+      "meanSelfPerCreateMillis" : 0.32753374999999996
+    }, {
+      "path" : "http post /api/command/execute > secured request > OrderCreateCommandProcessor#process > pipeline OrderCreationPipeline",
+      "traces" : 200,
+      "medianMillis" : 8.699827,
+      "p99Millis" : 15.938287,
+      "medianSelfMillis" : 0.074531,
+      "p99SelfMillis" : 0.171094,
+      "meanSelfPerCreateMillis" : 0.08108928
+    }, {
+      "path" : "http post /api/command/execute > secured request > OrderCreateCommandProcessor#process > pipeline OrderCreationPipeline > task CheckExpectedVersionTask",
+      "traces" : 200,
+      "medianMillis" : 0.035938,
+      "p99Millis" : 0.098588,
+      "medianSelfMillis" : 0.035938,
+      "p99SelfMillis" : 0.098588,
+      "meanSelfPerCreateMillis" : 0.03812462
+    }, {
+      "path" : "http post /api/command/execute > secured request > OrderCreateCommandProcessor#process > pipeline OrderCreationPipeline > task ValidateOrderTask",
+      "traces" : 200,
+      "medianMillis" : 4.970431,
+      "p99Millis" : 9.302709,
+      "medianSelfMillis" : 1.868147,
+      "p99SelfMillis" : 3.142544,
+      "meanSelfPerCreateMillis" : 1.8992697699999999
+    }, {
+      "path" : "http post /api/command/execute > secured request > OrderCreateCommandProcessor#process > pipeline OrderCreationPipeline > task ValidateOrderTask > http get",
+      "traces" : 200,
+      "medianMillis" : 1.93491,
+      "p99Millis" : 3.432833,
+      "medianSelfMillis" : 0.954747,
+      "p99SelfMillis" : 1.794898,
+      "meanSelfPerCreateMillis" : 1.00025613
+    }, {
+      "path" : "http post /api/command/execute > secured request > OrderCreateCommandProcessor#process > pipeline OrderCreationPipeline > task ValidateOrderTask > http get > http get /api/market-data/quotes/{symbol} [oms-price-service]",
+      "traces" : 200,
+      "medianMillis" : 0.985134,
+      "p99Millis" : 1.637935,
+      "medianSelfMillis" : 0.985134,
+      "p99SelfMillis" : 1.637935,
+      "meanSelfPerCreateMillis" : 1.041584105
+    }, {
+      "path" : "http post /api/command/execute > secured request > OrderCreateCommandProcessor#process > pipeline OrderCreationPipeline > task ValidateOrderTask > limits account-lock",
+      "traces" : 200,
+      "medianMillis" : 0.737151,
+      "p99Millis" : 1.889446,
+      "medianSelfMillis" : 0.737151,
+      "p99SelfMillis" : 1.889446,
+      "meanSelfPerCreateMillis" : 0.79232316
+    }, {
+      "path" : "http post /api/command/execute > secured request > OrderCreateCommandProcessor#process > pipeline OrderCreationPipeline > task ValidateOrderTask > limits open-exposure",
+      "traces" : 200,
+      "medianMillis" : 0.346009,
+      "p99Millis" : 0.567334,
+      "medianSelfMillis" : 0.346009,
+      "p99SelfMillis" : 0.567334,
+      "meanSelfPerCreateMillis" : 0.361283945
+    }, {
+      "path" : "http post /api/command/execute > secured request > OrderCreateCommandProcessor#process > pipeline OrderCreationPipeline > task AssignOrderIdTask",
+      "traces" : 200,
+      "medianMillis" : 0.061607,
+      "p99Millis" : 0.199259,
+      "medianSelfMillis" : 0.061607,
+      "p99SelfMillis" : 0.199259,
+      "meanSelfPerCreateMillis" : 0.07459592
+    }, {
+      "path" : "http post /api/command/execute > secured request > OrderCreateCommandProcessor#process > pipeline OrderCreationPipeline > task AssignExpireTimeTask",
+      "traces" : 200,
+      "medianMillis" : 0.043232,
+      "p99Millis" : 0.18392,
+      "medianSelfMillis" : 0.043232,
+      "p99SelfMillis" : 0.18392,
+      "meanSelfPerCreateMillis" : 0.057786005
+    }, {
+      "path" : "http post /api/command/execute > secured request > OrderCreateCommandProcessor#process > pipeline OrderCreationPipeline > task SetOrderStateTask",
+      "traces" : 200,
+      "medianMillis" : 0.101203,
+      "p99Millis" : 0.191153,
+      "medianSelfMillis" : 0.101203,
+      "p99SelfMillis" : 0.191153,
+      "meanSelfPerCreateMillis" : 0.10672297
+    }, {
+      "path" : "http post /api/command/execute > secured request > OrderCreateCommandProcessor#process > pipeline OrderCreationPipeline > task PersistOrderTask",
+      "traces" : 200,
+      "medianMillis" : 1.044312,
+      "p99Millis" : 2.296328,
+      "medianSelfMillis" : 1.044312,
+      "p99SelfMillis" : 2.296328,
+      "meanSelfPerCreateMillis" : 1.10800145
+    }, {
+      "path" : "http post /api/command/execute > secured request > OrderCreateCommandProcessor#process > pipeline OrderCreationPipeline > task PublishOrderEventTask",
+      "traces" : 200,
+      "medianMillis" : 2.223618,
+      "p99Millis" : 3.663006,
+      "medianSelfMillis" : 2.223618,
+      "p99SelfMillis" : 3.663006,
+      "meanSelfPerCreateMillis" : 2.304292845
+    }, {
+      "path" : "http post /api/command/execute > security filterchain after",
+      "traces" : 200,
+      "medianMillis" : 0.097486,
+      "p99Millis" : 0.28377,
+      "medianSelfMillis" : 0.097486,
+      "p99SelfMillis" : 0.28377,
+      "meanSelfPerCreateMillis" : 0.10916854499999999
+    } ],
+    "processorGaps" : {
+      "traces" : 200,
+      "beforeMedianMillis" : 42.568595,
+      "beforeP99Millis" : 47.946841,
+      "afterMedianMillis" : 5.918226,
+      "afterP99Millis" : 15.306687
+    }
+  },
+  "verdict" : {
+    "basis" : "median",
+    "paths" : [ "http post /api/command/execute > secured request" ],
+    "coveredMillis" : 48.754507,
+    "entryMillis" : 58.92465,
+    "reachedHalf" : true
+  }
+}

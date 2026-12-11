@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="620" viewBox="0 0 1200 620" role="img" aria-label="oms-streaming-service: the blotter subscribes over RSocket; the service reads a snapshot from the oms-core query API with the subscriber's token, then streams filtered, entitled live events from Kafka">
+  <defs>
+    <marker id="m-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
+    <marker id="m-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0F766E"/></marker>
+    <marker id="m-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563EB"/></marker>
+    <style>
+      text { font-family: "Segoe UI", Inter, Helvetica, Arial, sans-serif; fill: #0F172A; }
+      .h1 { font-size: 20px; font-weight: 700; }
+      .sub { font-size: 13px; fill: #475569; }
+      .sec { font-size: 12px; font-weight: 700; letter-spacing: .06em; fill: #115E59; }
+      .t { font-size: 14px; font-weight: 600; }
+      .m { font-size: 11.5px; fill: #475569; }
+      .c { font-family: Consolas, "Cascadia Mono", monospace; font-size: 11.5px; fill: #1E293B; }
+      .n { font-size: 11px; font-weight: 700; fill: #FFFFFF; }
+      .w { fill: #FFFFFF; }
+    </style>
+  </defs>
+  <rect width="1200" height="620" fill="#FFFFFF"/>
+  <rect x="0.5" y="0.5" width="1199" height="619" rx="10" fill="none" stroke="#E2E8F0"/>
+
+  <text x="30" y="40" class="h1">oms-streaming-service</text>
+  <text x="30" y="61" class="sub">Kafka → RSocket for the blotter: a snapshot first, then live changes. It keeps no order state of its own.</text>
+
+  <!-- oms-ui -->
+  <rect x="30" y="130" width="210" height="150" rx="12" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.5"/>
+  <text x="48" y="158" class="t">oms-ui blotter</text>
+  <text x="48" y="180" class="m">RSocketStreamingService</text>
+  <text x="48" y="204" class="c">orders.stream</text>
+  <text x="48" y="222" class="c">executions.stream</text>
+  <text x="48" y="246" class="m">filter + bearer token in</text>
+  <text x="48" y="262" class="m">the request metadata</text>
+  <path d="M240,158 H304" stroke="#7C3AED" stroke-width="1.6" fill="none" marker-end="url(#m-teal)"/>
+  <text x="246" y="176" class="m" style="fill:#6D28D9">ws :7000</text>
+
+  <!-- service frame -->
+  <rect x="290" y="90" width="560" height="356" rx="12" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.5"/>
+  <text x="310" y="116" class="sec">ORG.EXAMPLE.STREAMING · HTTP :8092</text>
+
+  <rect x="310" y="130" width="520" height="56" rx="10" fill="#0F766E"/>
+  <text x="326" y="154" class="t w">RSocket server · WebSocket :7000 /trade-blotter/stream</text>
+  <text x="326" y="173" class="m" style="fill:#CCFBF1">RSocketSecurityConfig validates the token like oms-core: same issuer, keys and audience</text>
+
+  <rect x="310" y="200" width="250" height="74" rx="10" fill="#FFFFFF" stroke="#0F766E"/>
+  <text x="326" y="224" class="t">TradeBlotterController</text>
+  <text x="326" y="244" class="m">orders.stream, executions.stream,</text>
+  <text x="326" y="260" class="m">health (no token)</text>
+
+  <rect x="580" y="200" width="250" height="74" rx="10" fill="#FFFFFF" stroke="#0F766E"/>
+  <text x="596" y="224" class="t">MetadataController</text>
+  <text x="596" y="244" class="m">REST /trade-blotter/metadata/**</text>
+  <text x="596" y="260" class="m">field metadata, /status</text>
+
+  <rect x="310" y="288" width="520" height="74" rx="10" fill="#CCFBF1" stroke="#0F766E"/>
+  <text x="326" y="312" class="t">KafkaEventStreamProvider + Subscriber</text>
+  <text x="326" y="332" class="m">applies the filter to snapshot and live events; live events only for the accounts in oms_accounts</text>
+  <text x="326" y="349" class="m">drops what the snapshot already showed; at most 10,000 pending events per subscriber</text>
+
+  <rect x="310" y="376" width="250" height="56" rx="10" fill="#FFFFFF" stroke="#0F766E"/>
+  <text x="326" y="400" class="t">OmsQueryClient</text>
+  <text x="326" y="419" class="m">snapshot, with the subscriber's token</text>
+
+  <rect x="580" y="376" width="250" height="56" rx="10" fill="#FFFFFF" stroke="#0F766E"/>
+  <text x="596" y="400" class="t">Avro consumers</text>
+  <text x="596" y="419" class="m">shared error policy, dead-letter topic</text>
+
+  <path d="M435,274 V284" stroke="#475569" stroke-width="1.5" fill="none" marker-end="url(#m-slate)"/>
+  <path d="M435,362 V372" stroke="#475569" stroke-width="1.5" fill="none" marker-end="url(#m-slate)"/>
+  <path d="M705,376 V366" stroke="#475569" stroke-width="1.5" fill="none" marker-end="url(#m-slate)"/>
+  <path d="M435,186 V196" stroke="#475569" stroke-width="1.5" fill="none" marker-end="url(#m-slate)"/>
+
+  <!-- externals -->
+  <rect x="310" y="490" width="250" height="70" rx="10" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.5"/>
+  <text x="326" y="514" class="t">oms-core query API</text>
+  <text x="326" y="533" class="c">/api/query/search</text>
+  <text x="326" y="550" class="c">/api/query/executions/search</text>
+  <path d="M435,432 V486" stroke="#2563EB" stroke-width="1.6" fill="none" marker-end="url(#m-blue)"/>
+  <text x="442" y="466" class="m" style="fill:#1D4ED8">HTTP, entitled rows only</text>
+
+  <rect x="580" y="490" width="250" height="70" rx="10" fill="#F1F5F9" stroke="#334155" stroke-width="1.5"/>
+  <text x="596" y="514" class="t">Kafka + Schema Registry</text>
+  <text x="596" y="533" class="c">oms_orders</text>
+  <text x="596" y="550" class="c">oms_executions</text>
+  <path d="M705,490 V436" stroke="#334155" stroke-width="1.6" fill="none" marker-end="url(#m-slate)"/>
+  <text x="712" y="466" class="m">Avro, published by oms-core</text>
+
+  <!-- subscription sequence -->
+  <rect x="890" y="90" width="280" height="470" rx="12" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="910" y="116" class="sec" style="fill:#334155">ONE SUBSCRIPTION</text>
+
+  <circle cx="922" cy="146" r="11" fill="#7C3AED"/><text x="922" y="150" class="n" text-anchor="middle">1</text>
+  <text x="942" y="144" class="t">Subscribe</text>
+  <text x="942" y="162" class="m">route, filter and token; an</text>
+  <text x="942" y="177" class="m">invalid token ends the stream</text>
+
+  <circle cx="922" cy="210" r="11" fill="#2563EB"/><text x="922" y="214" class="n" text-anchor="middle">2</text>
+  <text x="942" y="208" class="t">Snapshot</text>
+  <text x="942" y="226" class="m">what the database holds now,</text>
+  <text x="942" y="241" class="m">read as the subscriber</text>
+
+  <circle cx="922" cy="274" r="11" fill="#0F766E"/><text x="922" y="278" class="n" text-anchor="middle">3</text>
+  <text x="942" y="272" class="t">SNAPSHOT_END</text>
+  <text x="942" y="290" class="m">a marker with the number of</text>
+  <text x="942" y="305" class="m">rows that matched the filter</text>
+
+  <circle cx="922" cy="338" r="11" fill="#334155"/><text x="922" y="342" class="n" text-anchor="middle">4</text>
+  <text x="942" y="336" class="t">Live</text>
+  <text x="942" y="354" class="m">Kafka events that match the</text>
+  <text x="942" y="369" class="m">filter and the entitlement;</text>
+  <text x="942" y="384" class="m">versions at or below the</text>
+  <text x="942" y="399" class="m">snapshot's are dropped</text>
+
+  <circle cx="922" cy="432" r="11" fill="#DC2626"/><text x="922" y="436" class="n" text-anchor="middle">5</text>
+  <text x="942" y="430" class="t">Too slow?</text>
+  <text x="942" y="448" class="m">past 10,000 pending events the</text>
+  <text x="942" y="463" class="m">stream ends with an error; the</text>
+  <text x="942" y="478" class="m">blotter's Retry starts again</text>
+  <text x="942" y="493" class="m">from a fresh snapshot</text>
+
+  <text x="910" y="540" class="m">Nothing is kept between subscriptions.</text>
+
+  <text x="30" y="598" class="m">Telemetry: traces, metrics and logs over OTLP to Grafana Alloy when OTLP_EXPORT_ENABLED=true, labelled service_name="oms-streaming-service".</text>
+</svg>

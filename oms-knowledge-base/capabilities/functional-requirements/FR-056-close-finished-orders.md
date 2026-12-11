@@ -4,7 +4,7 @@ title: "Close finished orders at end of day"
 description: "At end of day every order that can do nothing more (filled, cancelled, rejected, expired) is closed, so only working orders remain open."
 tags: [functional]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 id: "FR-056"
 priority: "must"
 implementation: "implemented"

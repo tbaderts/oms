@@ -5,7 +5,7 @@ title: "Knowledge Server (MCP)"
 description: "kb-server, from the knowledge-server repository: a general-purpose MCP server that serves this knowledge base to AI assistants with search, read and overview tools."
 tags: [component, mcp, spring-ai, knowledge-base, search]
 status: draft
-updated: "2026-11-29T08:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 component: "kb-server"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
@@ -78,7 +78,7 @@ The tools return their Markdown as written (`PlainTextResultConverter`): clients
 not a JSON-quoted string.
 
 There is **no order tool** any more. The `searchOrders` tool was removed with the move
-([FR-034](../capabilities/functional-requirements/FR-034-search-orders-for-agents.md), withdrawn).
+(FR-034, withdrawn and removed).
 For live orders, use the [Query API](../domain/interfaces/query-api.md).
 
 The same index serves the REST API `/api/kb` for the KB Explorer. It covers repositories,

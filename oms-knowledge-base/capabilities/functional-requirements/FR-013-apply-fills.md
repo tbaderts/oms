@@ -5,7 +5,7 @@ title: "Apply fills to LIVE orders"
 description: "An ExecutionCreateCmd for a LIVE order adds lastQty to cumQty, recomputes leavesQty, keeps the order LIVE or moves it to FILLED, and records PARTIAL_FILL or FILL."
 tags: [functional, execution-processing]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 id: "FR-013"
 priority: "must"
 implementation: "implemented"

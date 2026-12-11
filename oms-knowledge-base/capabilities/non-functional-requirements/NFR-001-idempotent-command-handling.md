@@ -5,7 +5,7 @@ title: "Idempotent command handling"
 description: "A command delivered more than once has exactly one effect."
 tags: [non-functional, reliability]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 id: "NFR-001"
 priority: "must"
 implementation: "implemented"

@@ -5,7 +5,7 @@ title: "OMS Target Architecture"
 description: "Event sourcing and CQRS in the OMS as it will be once the planned changes (SPEC-0021 to SPEC-0030 and the November review) are in: principles, storage, command processing, publication, reads, scaling. A plan, not a description of today."
 tags: [architecture, target, event-sourcing, cqrs, roadmap]
 status: draft
-updated: "2026-12-05T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 ---
 # OMS Target Architecture
 
@@ -88,7 +88,7 @@ adapter, the streaming service and booking consume the topics.*
 | **PostgreSQL primary** | Current state (`orders`, `executions`), event log (`order_events`), audit (`command_log`), staging (`outbox`), inline projections | one primary |
 | **PostgreSQL replica** | Logical replica of every table; serves reads | one or more |
 | **oms-core, query instances** | The same application in a read-only profile: no listener, no relay, no schedulers, no Liquibase; datasource read-only; replication lag in health | M instances |
-| **Kafka** | `commands` in; `oms_orders`, `oms_executions`, `oms_order_executions` out; `commands.DLT` | cluster |
+| **Kafka** | `commands` in; `oms_orders`, `oms_executions`, `oms_order_executions` out; `commands.oms-core.DLT` | cluster |
 | **Venue adapter** | Consumes `oms_orders`, acts on market legs, answers with commands carrying a `CommandHeader` (exchange simulator today, FIX gateway later) | separate service |
 | **Streaming service** | Stateless fan-out (SPEC-0071): each subscription's snapshot from the query API, then live `oms_orders` and `oms_executions`, pushed over RSocket | separate service |
 | **Booking adapter** | Consumes `oms_order_executions` only; books fills, reverses busts | separate service, planned |
@@ -291,7 +291,7 @@ keeps per-key order with no shared state.
 | `oms_executions` | `Execution` | root order id | the fill with the order's resulting quantities, `orderVersion`, `execType` F / H / G | analytics, any fill consumer that has the order already |
 | `oms_order_executions` | `OrderExecution` | root order id | the fill with the order as of the fill, `orderVersion`, `tradeDate`; **the booking contract** | booking adapter, analytics (the streaming service reads `oms_executions`, SPEC-0071) |
 | `commands` | one record per command type | order id | `CommandHeader` first: `commandId`, `correlationId`, `causationId`, `sentAt`, `producer` | oms-core |
-| `commands.DLT` | the original bytes | order id | commands that failed after retries or could not be decoded | operators |
+| `commands.oms-core.DLT` | the original bytes | order id | commands that failed after retries or could not be decoded | operators |
 
 The contract every consumer relies on:
 
@@ -757,7 +757,7 @@ sequenceDiagram
 | Broker down | outbox rows accumulate; the relay retries without charging attempts; `oms.outbox.oldest.age` alerts | the rows are in the same database as the state |
 | Relay leader dies | another instance takes the advisory lock on its next poll | rows are claimed, not consumed, until acknowledged |
 | Relay crashes between send and delete | the row is published again | at least once; consumers deduplicate on the version |
-| Poison command (undecodable, unknown type) | straight to `commands.DLT` with the original bytes | operators replay it after the fix |
+| Poison command (undecodable, unknown type) | straight to `commands.oms-core.DLT` with the original bytes | operators replay it after the fix |
 | Projection bug | tier 1: fix, rebuild into a shadow table, swap; tier 2: fix, reset the consumer group or republish | the log and the topics are the sources |
 | A path writes an order without an event | the reconciliation sampler raises `oms.event_log.inconsistent` within minutes | replay is compared with the live row continuously |
 | Replica lag spike | query answers are stale by the lag; health reports it; clients that need their own write wait for the version | the write path is unaffected |

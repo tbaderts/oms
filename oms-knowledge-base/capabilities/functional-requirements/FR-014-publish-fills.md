@@ -5,7 +5,7 @@ title: "Publish fills with the resulting position"
 description: "Each applied fill stages the execution and the updated order for publication, carrying the fill and the resulting cumQty and leavesQty."
 tags: [functional, execution-processing]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 id: "FR-014"
 priority: "must"
 implementation: "implemented"

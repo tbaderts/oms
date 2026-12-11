@@ -5,7 +5,7 @@ title: "Command Log"
 description: "Every command the OMS receives, from REST, Kafka or its own scheduler, and what became of it: applied, refused or failed."
 tags: [audit, command, entity]
 status: draft
-updated: "2026-12-05T09:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 entity: "CommandLogEntry"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:

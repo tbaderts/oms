@@ -5,7 +5,7 @@ title: "Apply market cancels"
 description: "An OrderCancelCmd moves a LIVE order to CXL with cancelState CXL, sets leavesQty to 0 and keeps cumQty."
 tags: [functional, order-cancellation]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 id: "FR-008"
 priority: "must"
 implementation: "implemented"

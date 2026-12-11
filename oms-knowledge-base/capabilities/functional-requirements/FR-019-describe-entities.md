@@ -5,7 +5,7 @@ title: "Describe entities for the UI"
 description: "The metamodel endpoint lists each entity's fields, types and available operations so clients can build columns and filters."
 tags: [functional, order-query]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 id: "FR-019"
 priority: "should"
 implementation: "implemented"

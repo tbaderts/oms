@@ -5,7 +5,7 @@ title: "Apply cancel rejects"
 description: "An OrderCancelRejectCmd on an order with a pending cancel sets cancelState REJ, stores the reason and keeps the order LIVE."
 tags: [functional, order-cancellation]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 id: "FR-009"
 priority: "must"
 implementation: "implemented"

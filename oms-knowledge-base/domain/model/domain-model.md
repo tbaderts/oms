@@ -6,7 +6,7 @@ description: "Core domain entities and libraries that asset-class models extend,
 tags: [domain-model, entities, fix]
 status: draft
 version: "2.0"
-updated: "2026-12-02T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 ---
 # Domain Model Organization and OMS Core Libraries
 
@@ -51,7 +51,7 @@ Orchestration engine for managing business processes and workflows within the OM
 ### 2.5 Query Service & Specification Builder
 CQRS query patterns with specification builder for complex queries.
 
-**Reference:** [State Query Store](../../archive/state-query-store.md)
+**Reference:** [Query Engine](../../framework/query-engine.md)
 
 ---
 

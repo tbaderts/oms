@@ -6,7 +6,7 @@ description: "Error handling strategy: RFC 7807 problem responses, exception map
 tags: [error-handling, rfc7807, resilience]
 status: draft
 version: "1.0"
-updated: "2026-12-06T14:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 ---
 # Error Handling Specification
 
@@ -949,9 +949,9 @@ public class OrderCreateCommandProcessor {
 | Case | Outcome |
 |---|---|
 | Processor returns an unsuccessful result (duplicate, invalid transition) | Logged and acknowledged; counted `refused`. Retrying would never succeed |
-| Processor throws | Retried with exponential back-off, then sent to `commands.DLT`; counted `failed` per attempt |
-| Record cannot be decoded (not Avro, unknown schema id, no class for the record) | `UndecodableCommandException`, not retried, sent to `commands.DLT` |
-| Command type without a handler | `IllegalArgumentException`, not retried, sent to `commands.DLT` |
+| Processor throws | Retried with exponential back-off, then sent to `commands.oms-core.DLT`; counted `failed` per attempt |
+| Record cannot be decoded (not Avro, unknown schema id, no class for the record) | `UndecodableCommandException`, not retried, sent to `commands.oms-core.DLT` |
+| Command type without a handler | `IllegalArgumentException`, not retried, sent to `commands.oms-core.DLT` |
 
 ```java
 public void consume(ConsumerRecord<String, byte[]> record) {

@@ -4,7 +4,7 @@ title: "Knowledge Services"
 description: "Making the knowledge base available to AI assistants (MCP) and to people (KB explorer), through the external knowledge server."
 tags: [mcp, knowledge-base, ai-assisted-development]
 status: draft
-updated: "2026-11-28T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 maturity: "implemented"
 commands: []
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
@@ -35,7 +35,6 @@ Components: [Knowledge Server](../tools/knowledge-server.md), [KB Explorer](../t
 
 - [FR-033 Serve the knowledge base to AI agents](functional-requirements/FR-033-serve-knowledge-base.md)
 - [FR-045 Serve OKF metadata and links to AI agents](functional-requirements/FR-045-okf-aware-knowledge-tools.md)
-- [FR-034 Let AI agents search orders](functional-requirements/FR-034-search-orders-for-agents.md) — withdrawn in SPEC-0080
 - [FR-035 Browse the knowledge base in a web UI](functional-requirements/FR-035-browse-knowledge-base.md)
 - [FR-046 Browse the knowledge base by OKF type, metadata and links](functional-requirements/FR-046-okf-aware-kb-explorer.md)
 - [NFR-009 Knowledge retrieval quality](non-functional-requirements/NFR-009-knowledge-retrieval-quality.md)
@@ -57,4 +56,4 @@ Components: [Knowledge Server](../tools/knowledge-server.md), [KB Explorer](../t
 
 ## Verification
 
-`KnowledgeBaseToolsTest`, `DocumentRepositoryTest`, `KnowledgeIndexServiceTest`, `OkfMetadataTest`, `ConceptLinksTest`, `KbExplorerControllerTest`, `OrderSearchMcpToolsTest`, `RetrievalEvalTest`, explorer `src/okf/*.test.ts`, `frontMatter.test.ts`, cockpit `RequirementsService.test.ts` and `RequirementsView.test.tsx`. Conventions: [Testing Patterns](../delivery/testing.md).
+`KnowledgeBaseToolsTest`, `DocumentRepositoryTest`, `KnowledgeIndexServiceTest`, `OkfMetadataTest`, `ConceptLinksTest`, `RetrievalEvalTest`, explorer `src/okf/*.test.ts`, `frontMatter.test.ts`, cockpit `RequirementsService.test.ts` and `RequirementsView.test.tsx`. Conventions: [Testing Patterns](../delivery/testing.md).

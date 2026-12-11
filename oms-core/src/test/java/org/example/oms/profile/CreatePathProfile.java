@@ -1,5 +1,6 @@
 package org.example.oms.profile;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -28,6 +29,7 @@ import java.util.function.ToDoubleFunction;
  * @param unattributedMedianMillis median self time of the entry span
  * @param unattributedP99Millis p99 self time of the entry span
  * @param paths every span path, in first-seen order
+ * @param processorGaps the time inside {@code secured request} before and after the processor span
  */
 public record CreatePathProfile(
         int traceCount,
@@ -37,7 +39,37 @@ public record CreatePathProfile(
         double entryMeanMillis,
         double unattributedMedianMillis,
         double unattributedP99Millis,
-        List<PathStats> paths) {
+        List<PathStats> paths,
+        ProcessorGaps processorGaps) {
+
+    static final String SECURED_REQUEST = "secured request";
+    static final String PROCESSOR = "OrderCreateCommandProcessor#process";
+
+    /**
+     * Where the self time of {@code secured request} falls: before the processor span starts (request
+     * intake, binding and the controller up to the dispatch) or after it ends (dispatch commit, command
+     * log, response), per create, in ms.
+     *
+     * @param traces creates that have both spans
+     * @param beforeMedianMillis median time from the start of {@code secured request} to the processor start
+     * @param beforeP99Millis p99 of that time
+     * @param afterMedianMillis median time from the processor end to the end of {@code secured request}
+     * @param afterP99Millis p99 of that time
+     */
+    public record ProcessorGaps(int traces, double beforeMedianMillis, double beforeP99Millis,
+            double afterMedianMillis, double afterP99Millis) {}
+
+    /**
+     * The traces whose create entry span starts within [from, to], both inclusive, so a profile holds
+     * only the creates of its own run; traces that are not a create are dropped.
+     */
+    public static List<SpanTree> startingWithin(List<SpanTree> traces, Instant from, Instant to) {
+        long fromNanos = from.getEpochSecond() * 1_000_000_000L + from.getNano();
+        long toNanos = to.getEpochSecond() * 1_000_000_000L + to.getNano();
+        return traces.stream()
+                .filter(t -> t.createEntry().map(e -> e.startNanos() >= fromNanos && e.startNanos() <= toNanos).orElse(false))
+                .toList();
+    }
 
     /** Fewest creates a profile is made from (AC-2). */
     public static final int MIN_TRACES = 100;
@@ -70,7 +102,14 @@ public record CreatePathProfile(
         Map<String, List<Double>> selves = new LinkedHashMap<>();
         List<Double> entryDurations = new ArrayList<>();
         List<Double> unattributed = new ArrayList<>();
+        List<Double> before = new ArrayList<>();
+        List<Double> after = new ArrayList<>();
         for (SpanTree.Span entry : entries) {
+            entry.children().stream().filter(c -> c.name().equals(SECURED_REQUEST)).findFirst().ifPresent(secured ->
+                    secured.children().stream().filter(c -> c.name().equals(PROCESSOR)).findFirst().ifPresent(processor -> {
+                        before.add((processor.startNanos() - secured.startNanos()) / 1e6);
+                        after.add((secured.endNanos() - processor.endNanos()) / 1e6);
+                    }));
             entryDurations.add(entry.durationNanos() / 1e6);
             Map<String, Long> duration = new LinkedHashMap<>();
             durationsByPath(entry, entry.name(), duration);
@@ -87,7 +126,9 @@ public record CreatePathProfile(
         });
         return new CreatePathProfile(entries.size(), traces.size() - entries.size(),
                 nearestRank(entryDurations, 0.5), nearestRank(entryDurations, 0.99), sum(entryDurations) / entries.size(),
-                nearestRank(unattributed, 0.5), nearestRank(unattributed, 0.99), List.copyOf(paths));
+                nearestRank(unattributed, 0.5), nearestRank(unattributed, 0.99), List.copyOf(paths),
+                new ProcessorGaps(before.size(), nearestRank(before, 0.5), nearestRank(before, 0.99),
+                        nearestRank(after, 0.5), nearestRank(after, 0.99)));
     }
 
     /**

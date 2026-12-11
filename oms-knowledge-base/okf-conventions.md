@@ -4,7 +4,7 @@ title: "Knowledge Base Conventions (OKF)"
 description: "How the OMS knowledge base follows the Open Knowledge Format: document types, required metadata, lifecycle and how to add a document."
 tags: [knowledge-base, okf, conventions]
 status: stable
-updated: "2026-11-27T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 reviewed_since: "2026-11-14T00:00:00Z"
 review_after_days: 180
 retired_terms: [ReadySet, Spring Boot 3, oms-methodolgy, oms-concepts/, oms-framework/]
@@ -164,8 +164,9 @@ front matter keep the content honest:
   [the November 2026 review](semantic-layer/kb-review-2026-11.md).
 - `retired_terms`: words that describe things the OMS does not have or no longer uses. They may not
   appear in prose (code spans are fine) outside `archive/` and point-in-time records.
-- `archive/`: superseded documents, each `status: deprecated` with `superseded_by`. Search leaves
-  them out by default. Do not link to them from current documents except to explain history.
+- Superseded documents are deleted, not archived (SPEC-0117); git history keeps them. The checker
+  still understands an `archive/` folder (each document `status: deprecated` with `superseded_by`),
+  but the bundle has none, and a deprecated document anywhere is an `OMS-DEPRECATED` warning.
 - `review_after_days` (180): a document outside `archive/` whose `updated` is older than this gets
   an `OMS-AGE` warning. The checker also warns when `stale_after` has passed (`OMS-STALE`), when a
   deprecated document sits outside `archive/` (`OMS-DEPRECATED`), and when a `repo:` source was

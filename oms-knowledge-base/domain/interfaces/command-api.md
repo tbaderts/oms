@@ -5,7 +5,7 @@ title: "Command API"
 description: "POST /api/command/execute: the single HTTP entry point for commands, with its accepted command types and responses."
 tags: [api, commands, rest]
 status: draft
-updated: "2026-12-06T14:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 covers: ["openapi:/execute", "openapi:/admin/outbox/messages/{id}/redrive", "openapi:/admin/dead-letters/{topic}/records/{partition}/{offset}/redrive", "http:/api/command"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:

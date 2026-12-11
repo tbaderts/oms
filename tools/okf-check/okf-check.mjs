@@ -461,10 +461,10 @@ function checkFreshness(bundle, repoRoot, concepts, parsed, warn, settings, now)
     }
     const staleAfter = instantOf(fm.stale_after);
     if (!Number.isNaN(staleAfter) && staleAfter < now) {
-      warn(p, 'OMS-STALE', `stale since ${day(staleAfter)} (stale_after); review it, then move stale_after or archive it`);
+      warn(p, 'OMS-STALE', `stale since ${day(staleAfter)} (stale_after); review it, then move stale_after or delete it (git history keeps it)`);
     }
     if (fm.status === 'deprecated' && !inArchive(p)) {
-      warn(p, 'OMS-DEPRECATED', `deprecated but outside ${ARCHIVE_DIR}/; move it there`);
+      warn(p, 'OMS-DEPRECATED', `deprecated outside ${ARCHIVE_DIR}/; delete it (git history keeps it)`);
     }
   }
 

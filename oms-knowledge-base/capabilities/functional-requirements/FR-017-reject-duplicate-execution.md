@@ -5,7 +5,7 @@ title: "Reject duplicate executions"
 description: "An execution with an execID already applied to the order is refused and changes nothing."
 tags: [functional, execution-processing]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 id: "FR-017"
 priority: "must"
 implementation: "implemented"

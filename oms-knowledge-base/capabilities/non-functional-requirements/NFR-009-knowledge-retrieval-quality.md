@@ -5,7 +5,7 @@ title: "Knowledge retrieval quality"
 description: "Knowledge base search returns the right document among the top results for the evaluation queries."
 tags: [non-functional, quality]
 status: draft
-updated: "2026-11-28T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 id: "NFR-009"
 priority: "should"
 implementation: "implemented"

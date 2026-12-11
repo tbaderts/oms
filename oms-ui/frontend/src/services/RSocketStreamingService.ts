@@ -55,7 +55,7 @@ const signedInUsersToken: TokenProvider = () => AuthService.getInstance().getAcc
 
 /**
  * RSocket streaming service for real-time order and execution updates
- * Implements the filtered streaming protocol as specified in FILTERED_STREAMING.md
+ * Implements the filtered streaming protocol described in oms-streaming-service/README.md
  */
 export class RSocketStreamingService {
   private static instance: RSocketStreamingService | null = null;

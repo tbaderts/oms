@@ -5,7 +5,7 @@ title: "OMS Development Team Manifesto: Core Values & Principles"
 description: "Core values and principles of the OMS development team."
 tags: [team, values, principles]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 ---
 # OMS Development Team Manifesto: Core Values & Principles
 
@@ -99,4 +99,3 @@ By embracing these core values and principles, we are confident that we can buil
 - [Software Architecture Methodology](software-architecture-methodology.md) — Architecture framework aligned with manifesto values (four pillars)
 - [AI-Augmented Development](ai-augmented-development.md) — Practical application of "embrace generative AI" principle
 - [Skill Profiles](skill-profiles.md) — Skill matrix reflects manifesto values (ownership, collaboration, learning)
-- [Agent Profile](../archive/agent-profile-java-backend.md) — Developer role implementing manifesto principles

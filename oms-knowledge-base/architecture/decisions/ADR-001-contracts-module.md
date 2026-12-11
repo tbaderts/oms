@@ -6,7 +6,7 @@ title: "Decision: One Contracts Module"
 description: "All OpenAPI and Avro contracts live in oms-contracts and nowhere else."
 tags: [decision, contracts, spec-first]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
   - resource: "repo:oms-contracts/build.gradle"

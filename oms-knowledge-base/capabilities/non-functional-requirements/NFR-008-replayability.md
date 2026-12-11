@@ -5,7 +5,7 @@ title: "Orders can be rebuilt from their events"
 description: "Replaying the event log reproduces every order exactly."
 tags: [non-functional, auditability]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 id: "NFR-008"
 priority: "must"
 implementation: "implemented"

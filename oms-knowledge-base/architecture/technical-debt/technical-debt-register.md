@@ -4,7 +4,7 @@ title: "Technical Debt Register"
 description: "Known shortcuts, gaps and open review findings of the OMS, each with its impact, where it is, and the planned fix or ticket; kept current by the tickets that add or remove debt."
 tags: [technical-debt, architecture, review, backlog]
 status: draft
-updated: "2026-12-06T16:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 sources:
   - resource: "repo:docker-compose.yml"
   - resource: "repo:oms-core/src/main/java/org/example/oms/config/CommandListener.java"
@@ -25,12 +25,10 @@ Severity: **H** risks wrong behaviour or data, **M** costs effort or performance
 | # | Sev | Debt | Where | Impact | Fix |
 |---|---|---|---|---|---|
 | TD-6 | M | The Order Lifecycle specification disagrees with the state machine (NEW → REJ, NEW → CXL, UNACK → FILLED) | [Order Lifecycle](../../domain/concepts/order-lifecycle.md), `OrderStateMachineConfig` | Readers and agents can build on transitions the code refuses | Decide which is right; rewrite the specification or change the machine |
-| TD-7 | M | `order_events`, `executions` and `outbox` grow without bound; `CLOSED` drives no archival | schema, `EndOfDayService` | Storage and query cost grow forever | SPEC-0052 (blocked) |
-| TD-8 | M | The RSocket routes of the streaming service are not tested over RSocket: `TradeBlotterExecutionStreamTest` calls the controller methods directly, so routing, payload encoding and the snapshot-then-stream merge over the wire are untested | `TradeBlotterController` | The blotter's live path can break unnoticed | Route tests with an RSocket requester |
 | TD-10 | L | `leg` is not populated, so client and market orders are not separated in the SLA metrics. (The alerting half is done: SPEC-0100 provisions Grafana alert rules for SLA latency, outbox, dead letters, replica lag and leadership; the SLA limits stay provisional until NFR-006 has targets.) | [Order SLA Monitoring](../../capabilities/order-sla-monitoring.md) | Client and market latency cannot be told apart | Populate `leg` with order trees |
-| TD-11 | L | The knowledge index is built at startup only | `KnowledgeIndexService` | Knowledge base edits need a server restart | Watch the folder and re-index changed files |
 | TD-14 | M | The knowledge base checks (`okf-check`, its tests, `check-kb-refs`) are not in the `verify` list of `oms-knowledge-base` in `specs/config.json`, so `spec verify` does not run them | `specs/config.json` | A ticket can pass verify with a broken knowledge base | Add the three commands to the module's `verify` (a human change: gate config) |
 | TD-15 | H | The Kafka `commands` topic is unauthenticated and not role-checked: any producer that reaches the broker can send venue or operations commands (accept, fill, bust, close), and its `producer` header can be spoofed. REST commands are role-checked since SPEC-0098 | `CommandListener`, the broker's listeners in `docker-compose.yml` | Review finding S-3 stays open on the Kafka path: a client system with broker access could forge fills | Kafka authentication (SASL) and topic ACLs, then a role per producer; a ticket outside SPEC-0097..0111 |
+| TD-17 | L | Leftovers of the August 2026 architecture review (re-verified 2026-12-11, SPEC-0117): the OpenAPI generator runs with `useSpringBoot3: "true"` on Spring Boot 4 builds (oms-contracts, oms-core, oms-price-service); `oms-core/src/main/resources/test.txt` and `oms-streaming-service/src/main/resources/static/test.html` ship sample and test files in the jars; oms-core's build uses the deprecated `$buildDir` | `*/build.gradle`, `src/main/resources` | Generated code may target Boot 3 semantics; test files reach production artifacts; a Gradle deprecation warning | Check the generator's Boot 4 option, move the files to `src/test` or delete them, use `layout.buildDirectory` |
 | TD-16 | L | Watch item (SPEC-0105): a restricted reader's order search filters `account IN (…)` under the default `id DESC` sort with a limit. `orders` has `idx_orders_account_state` (SPEC-0103), but no `(account, id)` index serving that sort | `AccountEntitlementSpecifications`, `orders` | A reader entitled to a small share of a large book may page slowly | If restricted searches get slow, add an `(account, id)` index in a new changelog, on the primary and the archive replica |
 
 ## Findings of the November review, not re-verified here
@@ -45,6 +43,23 @@ From the [event sourcing and CQRS review](../assessments/event-sourcing-cqrs-rev
 - **F-19** (L) no aggregate-level test fixture.
 
 ## Resolved since the reviews
+
+TD-7, `order_events`, `executions` and `outbox` growing without bound, was resolved by SPEC-0052:
+the event log is partitioned and closed orders are archived to the replica; see
+[Retention and Archive](../concepts/retention-and-archive.md).
+
+TD-8, the streaming service's RSocket routes tested only by calling controller methods, is resolved:
+`EntitledStreamIntegrationTest` and `RSocketAuthenticationIntegrationTest` drive the routes over a
+real RSocket requester (SPEC-0097, SPEC-0105), and `TradeBlotterControllerRoutesTest` pins the route
+set.
+
+TD-11, the knowledge index built only at startup, left this register with the knowledge server: it
+lives in the knowledge-server repository now (SPEC-0080), and its debt is tracked there.
+
+The streaming service's own code analysis of February 2026 (`oms-streaming-service/ANALYSIS.md`,
+deleted in SPEC-0117) was re-checked against the code: the double snapshot subscription, the
+unbounded caches, the reflection-based filter, Kafka auto-commit, the missing authentication and
+CORS findings are all gone (SPEC-0018, SPEC-0071, SPEC-0097, SPEC-0105, SPEC-0114).
 
 Review finding O-1, operational conditions (stuck outbox, dead letters, replica lag, relay
 leadership, SLA breaches) seen only by looking at dashboards, was closed by SPEC-0100: Grafana alert
@@ -72,8 +87,8 @@ TD-1, Jackson 2 (`com.fasterxml.jackson.databind`) in `JsonHelper` against polic
 register in SPEC-0109: `JsonHelper` now uses Jackson 3 (`tools.jackson.databind`), so no Jackson 2
 data-binding import is left in oms-core.
 
-TD-2, an unused Qdrant container in compose (left over from before the knowledge server moved to an
-embedded Lucene index), was removed in SPEC-0061.
+TD-2, an unused vector-database container in compose (left over from before the knowledge server
+moved to an embedded Lucene index), was removed in SPEC-0061.
 
 TD-12, the knowledge server without an actuator, left this register in SPEC-0080: the server moved
 to its own repository (knowledge-server, `kb-server`, which has a `/api/kb/health` endpoint), and

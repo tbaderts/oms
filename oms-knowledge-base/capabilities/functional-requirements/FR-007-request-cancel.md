@@ -5,7 +5,7 @@ title: "Accept cancel requests"
 description: "An OrderCancelRequestCmd on a LIVE order with open quantity and no pending cancel sets cancelState PCXL, keeps the state and clears an earlier reject reason."
 tags: [functional, order-cancellation]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 id: "FR-007"
 priority: "must"
 implementation: "implemented"

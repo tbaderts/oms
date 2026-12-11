@@ -5,7 +5,7 @@ title: "Replace (amend) orders"
 description: "A client can change the quantity or price of a working order; the change is confirmed or refused by the market."
 tags: [functional, order-replace]
 status: draft
-updated: "2026-11-30T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 id: "FR-036"
 priority: "should"
 implementation: "partial"

@@ -23,6 +23,7 @@ import org.example.oms.load.Provenance;
  * @param windowStart start of the searched window
  * @param windowEnd end of the searched window
  * @param tracesFound trace ids the search returned
+ * @param outsideRun of those, traces dropped because they are not a create that started within the run
  * @param profile the profile of the creates among them
  * @param verdict the profile's AC-3 verdict
  */
@@ -40,5 +41,6 @@ public record ProfileReport(
         Instant windowStart,
         Instant windowEnd,
         int tracesFound,
+        int outsideRun,
         CreatePathProfile profile,
         CreatePathProfile.Verdict verdict) {}

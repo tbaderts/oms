@@ -6,7 +6,7 @@ description: "Docker Compose stays the everyday local stack; a k3d cluster with 
 decision: coexist
 tags: [decision, infrastructure, kubernetes, cozystack, k3d, docker-compose, local-development]
 status: draft
-updated: "2026-11-26T14:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-26T14:00:00Z" }
 sources:
   - resource: https://cozystack.io/docs/install/hardware-requirements/

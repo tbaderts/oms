@@ -4,7 +4,7 @@ title: "Load Baseline (2026-12-08)"
 description: "Load baseline on committed main 40f1007: three runs each at 500 and 5000 orders after a warm-up, with per-hop figures of the asynchronous leg and the limiting-hop finding."
 tags: [performance, load-test, baseline, latency, kafka, outbox]
 status: stable
-updated: "2026-12-08T14:00:00Z"
+updated: "2026-12-09T16:00:00Z"
 point_in_time: true
 ---
 # Load Baseline — 2026-12-08
@@ -186,6 +186,16 @@ SPEC-0116, "Profile the order create path", filed at the proposal stage. The pip
 - per-request token validation;
 - the reference-data and limit reads of validation;
 - contention between the 8 concurrent creates on the single `load-account`.
+
+**Profiled (2026-12-09).** [Create Path Profile (2026-12-09)](create-path-profile-2026-12-09.md) (SPEC-0116)
+measured it: at concurrency 8 the create waits a median 107 ms of 137 ms for the `FOR UPDATE` lock on
+`load-account`'s limit row, a wait that grows with concurrency.
+
+**Correction (2026-12-09).** The images of these runs were built from oms-core and simulator jars
+of 2026-12-06, because `docker compose build` copies the prebuilt jar and does not run Gradle. So
+the runs did not strictly measure `40f1007`. The only oms-core main-code change in between is
+`91ea3eb` (SPEC-0100): one telemetry resource attribute, no behaviour. The figures on this page stand
+and are not changed. Details: [Procedure problems](create-path-profile-2026-12-09.md#procedure-problems).
 
 To find where the asynchronous leg itself saturates, a later baseline would need more creates in
 flight. This spike kept concurrency 8 by design, so that is a shape change for its own ticket.

@@ -130,7 +130,9 @@ test('OMS-AGE leaves archived documents alone', () => {
 
 test('OMS-STALE warns once stale_after has passed', () => {
   // concept-a is stale after 2027-10-27.
-  assert.deepEqual(warningsOf(report({}, { now: Date.parse('2027-11-01T00:00:00Z') }), 'OMS-STALE'), ['concept-a.md']);
+  const stale = report({}, { now: Date.parse('2027-11-01T00:00:00Z') });
+  assert.deepEqual(warningsOf(stale, 'OMS-STALE'), ['concept-a.md']);
+  assert.match(stale.warnings.find((w) => w.rule === 'OMS-STALE').message, /move stale_after or delete it/);
   assert.deepEqual(warningsOf(report({}, { now: NOW }), 'OMS-STALE'), []);
 });
 
@@ -139,6 +141,8 @@ test('OMS-DEPRECATED warns about a deprecated document outside archive/', () => 
     'sub/concept-b.md': (s) => s.replace(/^status: .*$/m, 'status: deprecated\nsuperseded_by: none'),
   });
   assert.deepEqual(warningsOf(r, 'OMS-DEPRECATED'), ['sub/concept-b.md']);
+  // SPEC-0117: deprecated documents are deleted; git history keeps them.
+  assert.match(r.warnings.find((w) => w.rule === 'OMS-DEPRECATED').message, /delete it \(git history keeps it\)/);
   // The archived one (archive/old-foo.md) is where it belongs.
   assert.deepEqual(warningsOf(report(), 'OMS-DEPRECATED'), []);
 });

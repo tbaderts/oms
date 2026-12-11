@@ -4,7 +4,7 @@ title: "Order Replace"
 description: "Amending a working order's quantity or price (FIX OrderCancelReplaceRequest): built for quantity and price, on market orders through the venue and on client orders (SPEC-0023)."
 tags: [replace, amend, order-lifecycle, order-tree]
 status: draft
-updated: "2026-11-30T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 maturity: "partial"
 commands: ["OrderReplaceRequestCmd", "OrderReplaceCmd"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }

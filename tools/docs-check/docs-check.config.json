@@ -1,0 +1,84 @@
+{
+  "root": {
+    "file": "README.md",
+    "minSvg": 2,
+    "sections": [
+      "Overview",
+      "Architecture",
+      "Modules",
+      "Quick start",
+      "Observability",
+      "Documentation",
+      "Development workflow"
+    ]
+  },
+  "services": {
+    "modules": [
+      "oms-core",
+      "oms-streaming-service",
+      "oms-exchange-simulator",
+      "oms-price-service",
+      "oms-ui"
+    ],
+    "minSvg": 1,
+    "sections": [
+      "Purpose",
+      "Architecture",
+      "Core features",
+      "Run",
+      "Configuration"
+    ]
+  },
+  "libraries": {
+    "modules": [
+      "oms-contracts",
+      "oms-kafka-errors"
+    ],
+    "sections": [
+      "Purpose",
+      "Usage"
+    ]
+  },
+  "linkChecked": [
+    "README.md",
+    "*/README.md",
+    "*/docs/*.md",
+    "CLAUDE.md",
+    "AGENTS.md",
+    "specs/project.md",
+    ".github/copilot-instructions.md",
+    ".github/agents/*.md"
+  ],
+  "retiredTerms": [
+    "oms-mcp-server",
+    "oms-kb-explorer",
+    "Jaeger",
+    "Promtail",
+    "Spring Boot 4.0",
+    "chatmode",
+    "chatmodes"
+  ],
+  "liveDocs": [
+    "README.md",
+    "*/README.md",
+    "*/docs/*.md",
+    "CLAUDE.md",
+    "AGENTS.md",
+    "specs/project.md",
+    ".github/**/*.md",
+    "oms-knowledge-base/**/*.md"
+  ],
+  "liveDocsExclude": [
+    "oms-knowledge-base/log.md"
+  ],
+  "kbCoverage": {
+    "bundle": "oms-knowledge-base",
+    "modules": [
+      "oms-core",
+      "oms-streaming-service",
+      "oms-exchange-simulator",
+      "oms-price-service",
+      "oms-ui"
+    ]
+  }
+}

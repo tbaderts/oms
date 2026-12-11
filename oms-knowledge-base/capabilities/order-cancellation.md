@@ -4,7 +4,7 @@ title: "Order Cancellation"
 description: "Client cancel requests and the market's cancel confirmations and refusals."
 tags: [cancel, order-lifecycle, orders]
 status: draft
-updated: "2026-11-30T16:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 maturity: "implemented"
 commands: ["OrderCancelRequestCmd", "OrderCancelCmd", "OrderCancelRejectCmd"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
@@ -31,7 +31,7 @@ Clients (cancel request); the market (cancel, cancel reject).
 ## Behaviour
 
 `OrderLifecycleCommandProcessor` handles all four lifecycle commands with one pipeline:
-`LoadOrderTask` → `DeduplicateCommandTask` → `ValidateLifecycleActionTask` →
+`LoadOrderTask` → `DeduplicateCommandTask` → `CheckExpectedVersionTask` → `ValidateLifecycleActionTask` →
 `ApplyLifecycleActionTask` → `SaveOrderTask` → `PublishOrderEventTask` (records the event and stages
 publication) → `FanOutToChildrenTask` → `RippleToParentTask` (order trees). `LifecycleAction` is the rule table (target state,
 cancel state, event, whether open quantity closes, effect on `rejectReason`). Concurrent updates fail

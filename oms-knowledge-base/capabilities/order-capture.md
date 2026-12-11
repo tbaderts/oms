@@ -4,7 +4,7 @@ title: "Order Capture"
 description: "Taking a new client order into the OMS: validation, identity, initial state, persistence and the first event."
 tags: [order-capture, orders, commands]
 status: draft
-updated: "2026-12-05T16:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 maturity: "implemented"
 commands: ["OrderCreateCmd", "OrderPlaceCmd"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }

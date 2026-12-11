@@ -4,7 +4,7 @@ title: "Serve fills with the order as of each fill"
 description: "Clients can list fills, each with the order as it was after that fill, filtered and paged, from the order-execution projection."
 tags: [functional]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 id: "FR-054"
 priority: "should"
 implementation: "implemented"

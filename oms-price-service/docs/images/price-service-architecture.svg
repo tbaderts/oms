@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600" viewBox="0 0 1200 600" role="img" aria-label="oms-price-service: oms-ui, oms-core and the exchange simulator ask it for instruments and quotes; it answers from a cache, Alpha Vantage within a request budget, or an end-of-day store, and keeps its data in a data directory">
+  <defs>
+    <marker id="m-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
+    <marker id="m-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#16A34A"/></marker>
+    <style>
+      text { font-family: "Segoe UI", Inter, Helvetica, Arial, sans-serif; fill: #0F172A; }
+      .h1 { font-size: 20px; font-weight: 700; }
+      .sub { font-size: 13px; fill: #475569; }
+      .sec { font-size: 12px; font-weight: 700; letter-spacing: .06em; fill: #166534; }
+      .t { font-size: 14px; font-weight: 600; }
+      .m { font-size: 11.5px; fill: #475569; }
+      .c { font-family: Consolas, "Cascadia Mono", monospace; font-size: 11.5px; fill: #1E293B; }
+      .n { font-size: 11px; font-weight: 700; fill: #FFFFFF; }
+      .w { fill: #FFFFFF; }
+    </style>
+  </defs>
+  <rect width="1200" height="600" fill="#FFFFFF"/>
+  <rect x="0.5" y="0.5" width="1199" height="599" rx="10" fill="none" stroke="#E2E8F0"/>
+
+  <text x="30" y="40" class="h1">oms-price-service</text>
+  <text x="30" y="61" class="sub">Prices and instruments for the other services. The only holder of the market data key, and the only caller of the provider.</text>
+
+  <!-- callers -->
+  <text x="30" y="100" class="sec" style="fill:#334155">CALLERS</text>
+  <rect x="30" y="112" width="210" height="70" rx="10" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.5"/>
+  <text x="46" y="136" class="t">oms-ui</text>
+  <text x="46" y="155" class="m">order entry: instrument search</text>
+  <text x="46" y="170" class="m">and quotes, via its server</text>
+
+  <rect x="30" y="196" width="210" height="70" rx="10" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.5"/>
+  <text x="46" y="220" class="t">oms-core</text>
+  <text x="46" y="239" class="m">reference price for pre-trade</text>
+  <text x="46" y="254" class="m">limits; no answer refuses</text>
+
+  <rect x="30" y="280" width="210" height="70" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5"/>
+  <text x="46" y="304" class="t">exchange-simulator</text>
+  <text x="46" y="323" class="m">the price market orders fill</text>
+  <text x="46" y="338" class="m">at; static prices otherwise</text>
+
+  <path d="M240,147 H262 V231" stroke="#475569" stroke-width="1.6" fill="none"/>
+  <path d="M240,315 H262 V231" stroke="#475569" stroke-width="1.6" fill="none"/>
+  <path d="M240,231 H296" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#m-slate)"/>
+
+  <!-- service frame -->
+  <rect x="300" y="84" width="600" height="310" rx="12" fill="#F0FDF4" stroke="#16A34A" stroke-width="1.5"/>
+  <text x="320" y="110" class="sec">ORG.EXAMPLE.PRICE · HTTP :8098</text>
+
+  <rect x="320" y="124" width="560" height="56" rx="10" fill="#16A34A"/>
+  <text x="336" y="148" class="t w">MarketDataController · Market Data API (oms-contracts)</text>
+  <text x="336" y="167" class="c" style="fill:#DCFCE7">GET /api/market-data/instruments?query=…  ·  GET /api/market-data/quotes/{symbol}</text>
+
+  <rect x="320" y="194" width="200" height="186" rx="10" fill="#FFFFFF" stroke="#16A34A"/>
+  <text x="336" y="218" class="t">Instrument search</text>
+  <text x="336" y="238" class="m">from the local instrument list,</text>
+  <text x="336" y="254" class="m">never a live call</text>
+  <text x="336" y="278" class="m">exact symbol first, then</text>
+  <text x="336" y="294" class="m">prefixes, then names;</text>
+  <text x="336" y="310" class="m">at most 25 results</text>
+  <text x="336" y="340" class="c">source:</text>
+  <text x="336" y="356" class="c">REFERENCE_DATA</text>
+
+  <!-- quote chain -->
+  <rect x="536" y="194" width="344" height="186" rx="10" fill="#FFFFFF" stroke="#16A34A"/>
+  <text x="552" y="218" class="t">Quote, first that answers</text>
+  <circle cx="562" cy="244" r="10" fill="#16A34A"/><text x="562" y="248" class="n" text-anchor="middle">1</text>
+  <text x="580" y="248" class="m">cache: the live answer of the last 15 min</text>
+  <circle cx="562" cy="274" r="10" fill="#16A34A"/><text x="562" y="278" class="n" text-anchor="middle">2</text>
+  <text x="580" y="278" class="m">Alpha Vantage GLOBAL_QUOTE, if budget is left</text>
+  <text x="580" y="294" class="c">source: ALPHA_VANTAGE</text>
+  <circle cx="562" cy="320" r="10" fill="#16A34A"/><text x="562" y="324" class="n" text-anchor="middle">3</text>
+  <text x="580" y="324" class="m">end-of-day close, with a notice saying why</text>
+  <text x="580" y="340" class="c">source: END_OF_DAY</text>
+  <circle cx="562" cy="364" r="10" fill="#DC2626"/><text x="562" y="368" class="n" text-anchor="middle">4</text>
+  <text x="580" y="368" class="m">nobody prices it: 404 Problem+JSON</text>
+
+  <!-- provider -->
+  <rect x="940" y="124" width="230" height="140" rx="10" fill="#FFFFFF" stroke="#334155" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="956" y="148" class="t">Alpha Vantage</text>
+  <text x="956" y="168" class="m">external; key from</text>
+  <text x="956" y="183" class="c">ALPHAVANTAGE_API_KEY</text>
+  <text x="956" y="204" class="m">never logged or returned</text>
+  <text x="956" y="226" class="c">GLOBAL_QUOTE</text>
+  <text x="956" y="244" class="c">LISTING_STATUS (daily)</text>
+  <path d="M880,274 H912 V200 H936" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#m-slate)"/>
+
+  <rect x="940" y="282" width="230" height="112" rx="10" fill="#DCFCE7" stroke="#16A34A"/>
+  <text x="956" y="306" class="t">RequestBudget</text>
+  <text x="956" y="326" class="m">25 requests a day, 5 a minute;</text>
+  <text x="956" y="342" class="m">a rate-limit answer spends the</text>
+  <text x="956" y="358" class="m">rest of the day; kept across</text>
+  <text x="956" y="374" class="m">restarts in budget.txt</text>
+
+  <!-- data dir -->
+  <text x="30" y="432" class="sec">DATA DIRECTORY · ./data ON THE HOST, VOLUME price-data (/data) IN COMPOSE</text>
+  <rect x="30" y="446" width="270" height="88" rx="10" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="46" y="470" class="c">instruments.csv</text>
+  <text x="46" y="490" class="m">every active US listing, about 12,000</text>
+  <text x="46" y="506" class="m">rows, one request a day; the five</text>
+  <text x="46" y="522" class="m">seed symbols until the first download</text>
+
+  <rect x="316" y="446" width="270" height="88" rx="10" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="332" y="470" class="c">eod/*.csv</text>
+  <text x="332" y="490" class="m">closes the operator supplies:</text>
+  <text x="332" y="506" class="c">symbol,date,close[,…]</text>
+  <text x="332" y="522" class="m">picked up every minute, no restart</text>
+
+  <rect x="602" y="446" width="270" height="88" rx="10" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="618" y="470" class="c">learned-closes.csv</text>
+  <text x="618" y="490" class="m">every live quote, kept as that</text>
+  <text x="618" y="506" class="m">day's close; the most recent date</text>
+  <text x="618" y="522" class="m">wins over a file's</text>
+
+  <rect x="888" y="446" width="282" height="88" rx="10" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="904" y="470" class="c">seed (classpath)</text>
+  <text x="904" y="490" class="m">five demo closes, labelled "demo</text>
+  <text x="904" y="506" class="m">price from the seed data"; never</text>
+  <text x="904" y="522" class="m">wins over the others</text>
+
+  <path d="M860,394 V440" stroke="#16A34A" stroke-width="1.6" fill="none" marker-end="url(#m-green)"/>
+
+  <text x="30" y="570" class="m">Metrics oms.price.requests{kind, source, outcome} and oms.price.provider.budget.remaining; traces, metrics and logs over OTLP to Grafana Alloy.</text>
+</svg>

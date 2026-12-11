@@ -1,0 +1,27 @@
+{
+  "createdAt" : "2026-12-09T15:08:40.955633100Z",
+  "c1Profile" : "create-path-profile-profile-c1-20261209-144429.json",
+  "c1Label" : "profile-c1",
+  "c1Commit" : "ad2308a45b52f4fed66dfaadad1d36d02678013a",
+  "c8Profile" : "create-path-profile-profile-c8-20261209-144409.json",
+  "c8Label" : "profile-c8",
+  "c8Commit" : "ad2308a45b52f4fed66dfaadad1d36d02678013a",
+  "comparison" : {
+    "basis" : "median",
+    "c8Verdict" : {
+      "basis" : "median",
+      "paths" : [ "http post /api/command/execute > secured request > OrderCreateCommandProcessor#process > pipeline OrderCreationPipeline > task ValidateOrderTask > limits account-lock" ],
+      "coveredMillis" : 107.349036,
+      "entryMillis" : 137.258311,
+      "reachedHalf" : true
+    },
+    "rows" : [ {
+      "path" : "http post /api/command/execute > secured request > OrderCreateCommandProcessor#process > pipeline OrderCreationPipeline > task ValidateOrderTask > limits account-lock",
+      "c1Millis" : 0.737151,
+      "c8Millis" : 107.349036,
+      "ratio" : 145.62692853974286,
+      "deltaMillis" : 106.611885,
+      "trend" : "grows"
+    } ]
+  }
+}

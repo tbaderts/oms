@@ -5,7 +5,7 @@ title: "AI-Augmented Development with MCP, Agents & Skills"
 description: "Using MCP servers, Copilot agents and chat modes, and external AI agents in OMS development."
 tags: [ai-assisted-development, mcp, copilot]
 status: draft
-updated: "2026-11-28T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 ---
 # AI-Augmented Development with MCP, Agents & Skills
 
@@ -85,8 +85,7 @@ oms-knowledge-base/
 ├── ui/               # UI specifications and design system
 ├── tools/            # Knowledge server, KB explorer, developer cockpit, mission control
 ├── delivery/         # Spec-driven development, testing, CI/CD, manifesto, skills, this document
-├── semantic-layer/   # How the KB is organised and checked, knowledge graph, reviews
-└── archive/          # Superseded documents (deprecated; hidden from search by default)
+└── semantic-layer/   # How the KB is organised and checked, knowledge graph, reviews
 ```
 
 Each markdown file is:
@@ -144,7 +143,7 @@ GitHub Copilot in VS Code supports three layers of customization. Use them toget
 **OMS example** (excerpt from `.github/copilot-instructions.md`):
 ```markdown
 ## Quick context for AI coding agents
-- Repo: OMS — Java 21+, Spring Boot microservices with OpenAPI + Avro specs.
+- Repo: OMS — Java 25, Spring Boot 4 microservices with OpenAPI + Avro specs.
 - Spec-driven: APIs and DTOs are defined in OpenAPI YAML under `src/main/openapi/`.
 - Two API families: Command APIs and Query APIs.
 - Error format: RFC7807 Problem+JSON.
@@ -188,29 +187,12 @@ The agent definition includes:
 | Define task-specific workflows | Ensures consistent quality across interactions |
 | Keep the agent focused on one domain | Broad agents dilute tool selection accuracy |
 
-### 3.3 Chat Modes (`.github/chatmodes/<Name>.chatmode.md`)
+### 3.3 Chat modes
 
-**What**: Lightweight conversation presets that configure tone, tool availability, and behavioral rules — without the full agent persona. Think of them as "Copilot themes."
-
-**When to use**: When you want to quickly switch Copilot's behavior without needing a full agent identity. Useful for:
-- **Exploration mode** — read-only, search-heavy, no file edits
-- **Domain Q&A** — answer questions using only MCP knowledge, no code generation
-- **Strict compliance** — enforce that every answer cites a spec reference
-
-**OMS example** — the `Oms` chat mode (`.github/chatmodes/Oms.chatmode.md`) enforces:
-- Mandatory MCP tool invocation for all queries
-- Spec-referenced answers with document citations
-- Structured response format with headings and code blocks
-
-**When to use a chat mode vs. an agent**:
-
-| Need | Chat Mode | Agent |
-|------|-----------|-------|
-| Quick domain Q&A | Yes | Overkill |
-| Implementing a feature with file edits | No | Yes |
-| Enforcing tool-usage rules | Yes | Yes |
-| Multi-step task orchestration | Limited | Yes |
-| Sub-agent delegation | No | Yes |
+VS Code's chat modes (`.github/<folder>/<Name>.<kind>.md` presets) were folded into custom agents, and
+the OMS dropped its `Oms` chat mode in SPEC-0117. Its rules (call the knowledge tools first, cite the
+specification, answer in a fixed structure) live in the `oms` agent above. For a lighter preset,
+write a second agent with fewer tools rather than a chat mode.
 
 ### 3.4 Skills (Tool Binding)
 
@@ -460,7 +442,6 @@ cd ../knowledge-server && KB_REPO_NAME=oms-knowledge-base KB_REPO_PATH=../oms/om
 | `.vscode/settings.json` | Configure MCP sampling, model allowlists |
 | `.github/copilot-instructions.md` | Global Copilot system prompt |
 | `.github/agents/oms.agent.md` | Domain-specific coding agent with MCP tools |
-| `.github/chatmodes/Oms.chatmode.md` | Lightweight Q&A mode with MCP tools |
 
 ### 6.2 MCP Server Registration (`.vscode/mcp.json`)
 
@@ -521,7 +502,7 @@ tools: [                              # Skills available to this agent
 - **Keep knowledge base version-controlled** — specs evolve with code. The knowledge base lives in the repo and follows the same PR/review process.
 - **Use semantic search for conceptual questions, keyword search for exact terms** — "how does allocation work?" → semantic. "pro-rata" → keyword.
 - **Grant minimum tools per agent** — a review-only agent doesn't need `edit/editFiles`.
-- **Test your MCP tools in chat mode first** — validate tool behavior with the lightweight chat mode before wiring it into a full agent workflow.
+- **Test your MCP tools in a lightweight agent first** — validate tool behavior with a small, read-only agent before wiring it into a full agent workflow.
 - **Provide concrete examples in agent prompts** — agents follow demonstrated patterns far better than abstract instructions.
 
 ### Don't
@@ -568,7 +549,6 @@ If you want to replicate this pattern for another project:
 
 - [Manifesto](manifesto.md) — Foundation principle of "embrace generative AI"
 - [OMS Knowledge Base Strategy](../semantic-layer/knowledge-base-strategy.md) — Knowledge base optimization for AI access (filesystem vs MCP)
-- [Agent Profile](../archive/agent-profile-java-backend.md) — Java backend developer role using AI-augmented workflows
 - [All KB Specifications](../framework/index.md) — Specs exposed via MCP server to Copilot agents
 
 ---

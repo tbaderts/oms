@@ -5,7 +5,7 @@ title: "Validate new orders"
 description: "A new order breaking a declared order rule (required fields, positive quantity, price and stop price, time in force, known and active instrument and account) is refused; every rule has its own test."
 tags: [functional, order-capture]
 status: draft
-updated: "2026-12-05T16:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 id: "FR-002"
 priority: "must"
 implementation: "implemented"

@@ -5,7 +5,7 @@ title: "Reliable, ordered event publication"
 description: "Every committed order change reaches Kafka at least once and in order per order."
 tags: [non-functional, reliability]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 id: "NFR-004"
 priority: "must"
 implementation: "implemented"

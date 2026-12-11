@@ -49,12 +49,16 @@ const commandSchemas = avroSchemas.filter((s) => s.type === 'record' && s.name.e
 
 /**
  * Commands dispatched by oms-core. REST (CommandController), Kafka (CommandListener) and the
- * scheduler all go through CommandDispatcher (SPEC-0046): its own instanceof routes plus every
+ * scheduler all go through CommandDispatcher (SPEC-0046): the commands CommandRegistrations registers,
+ * its own instanceof routes plus every
  * command OrderLifecycleCommandProcessor#supports and ExecutionLifecycleCommandProcessor#supports
  * (SPEC-0030) accept. Anything else is refused as unsupported.
  */
 const instanceOfCmds = (file) => [...read(join(CORE, file)).matchAll(/instanceof\s+(\w+Cmd)\b/g)].map((m) => m[1]);
+// Since SPEC-0098 the commands are registered in CommandRegistrations as CommandType.of(<Cmd>.class, …).
+const registeredCmds = (file) => [...read(join(CORE, file)).matchAll(/CommandType\.of\(\s*(\w+Cmd)\.class/g)].map((m) => m[1]);
 const dispatched = new Set([
+  ...registeredCmds('java/org/example/oms/service/command/CommandRegistrations.java'),
   ...instanceOfCmds('java/org/example/oms/service/command/CommandDispatcher.java'),
   ...instanceOfCmds('java/org/example/oms/service/lifecycle/OrderLifecycleCommandProcessor.java'),
   ...instanceOfCmds('java/org/example/oms/service/execution/ExecutionLifecycleCommandProcessor.java'),
@@ -148,7 +152,8 @@ test('every interface item is documented exactly once', () => {
 // ----- AC-6 -----
 
 test('every entity and state symbol is documented', () => {
-  const documented = new Set(ofType('Domain Concept').map(([, { fm }]) => fm.entity).filter(Boolean));
+  // One page may document several entities: entity: "Instrument, Account, AccountLimit".
+  const documented = new Set(ofType('Domain Concept').flatMap(([, { fm }]) => String(fm.entity ?? '').split(',')).map((e) => e.trim()).filter(Boolean));
   assert.deepEqual(entities().filter((e) => !documented.has(e)), [], 'entities without a Domain Concept');
   const statePage = join(KB, 'domain/model/order-state.md');
   assert.ok(existsSync(statePage), 'domain/model/order-state.md is missing');
@@ -240,6 +245,8 @@ export function registerRows(text = read(REGISTER)) {
   return rows;
 }
 
+const REMOVED_IN_SPEC_0117 = new Set(['capabilities/functional-requirements/FR-034-search-orders-for-agents.md']);
+
 test('review register covers every pre-reorganisation document', () => {
   assert.ok(existsSync(REGISTER), 'semantic-layer/kb-review-2026-11.md is missing');
   const r = spawnSync('git', ['ls-tree', '-r', '--name-only', BASE_COMMIT, '--', 'oms-knowledge-base'], { cwd: REPO, encoding: 'utf8' });
@@ -253,6 +260,8 @@ test('review register covers every pre-reorganisation document', () => {
   for (const row of rows.filter((x) => before.includes(x.old))) {
     assert.ok(DISPOSITIONS.has(row.disposition), `${row.old}: disposition "${row.disposition}"`);
     if (row.disposition === 'delete') continue;
+    // SPEC-0117 deleted the archive and the withdrawn FR-034; the register keeps their old rows.
+    if (row.next && (row.next.startsWith('archive/') || REMOVED_IN_SPEC_0117.has(row.next))) continue;
     assert.ok(row.next && existsSync(join(KB, row.next)), `${row.old}: new path "${row.next}" does not exist`);
   }
 });

@@ -5,7 +5,7 @@ title: "C4 Model"
 description: "Curated C4 views of the OMS: system context, containers, messaging topology, storage and the order round trip. The authoritative architecture diagrams."
 tags: [architecture, c4, system-context, containers, kafka, diagrams]
 status: draft
-updated: "2026-12-05T09:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 generated: { by: claude/claude-opus-5-5, at: "2026-12-01T12:00:00Z" }
 sources:
   - resource: "repo:docker-compose.yml"

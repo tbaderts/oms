@@ -4,7 +4,7 @@ title: "Schema and Constraints"
 description: "Every rule that keeps the knowledge base consistent and truthful, what it protects and which tool enforces it: okf-check rules, its coverage tests against the code, check-kb-refs, the retrieval evaluation and the storyboard check."
 tags: [semantic-layer, okf, checker, constraints, quality]
 status: stable
-updated: "2026-11-27T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 sources:
   - resource: "repo:tools/okf-check/okf-check.mjs"
   - resource: "repo:tools/okf-check/test/kb-coverage.test.mjs"

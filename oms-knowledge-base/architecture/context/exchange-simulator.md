@@ -6,7 +6,7 @@ description: "FIX exchange simulator that acknowledges, fills, rejects and cance
 tags: [component, exchange-simulator, fix, kafka, testing]
 status: stable
 version: "1.0"
-updated: "2026-12-08T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 component: "exchange-simulator"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-25T12:00:00Z" }
 sources:
@@ -74,7 +74,7 @@ sequenceDiagram
 | FIX message from the venue | Command sent to oms-core |
 |---|---|
 | ExecutionReport ExecType=0 (New) | `OrderAcceptCmd` |
-| ExecutionReport ExecType=F (Trade) | `ExecutionCreateCmd`, execType `F`, execId `<orderId>-F<n>` |
+| ExecutionReport ExecType=F (Trade) | `ExecutionCreateCmd`, execType `F`, execId a deterministic ULID per fill (SPEC-0087; formerly `<orderId>-F<n>`) |
 | ExecutionReport ExecType=8 (Rejected) | `OrderRejectCmd`; its `text` reason lands in the order's `rejectReason` |
 | ExecutionReport ExecType=4 (Canceled) | `OrderCancelCmd` |
 | ExecutionReport ExecType=5 (Replaced) | `OrderReplaceCmd` (SPEC-0023) |
@@ -362,7 +362,7 @@ started.
   `Unknown order`.
 - **No FIX session layer.** Only FIX semantics are modelled; there is no tag=value encoding,
   sequence numbers or session.
-- **Not covered:** replace (35=G), busts and corrections, DAY/GTD expiry, and FOK. Other TIFs behave
+- **Not covered:** busts and corrections, DAY/GTD expiry (oms-core expires orders), and FOK. Other TIFs behave
   like DAY.
 
 ## 10. Related Documents

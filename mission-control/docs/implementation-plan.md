@@ -8,7 +8,7 @@
 
 **Tech Stack:** Mastra AI (`@mastra/core`, `@mastra/server`), Hono, React 19, Vite, Tailwind CSS 4, shadcn/ui, Zustand, React Flow, xterm.js, TypeScript, pnpm workspaces, Turborepo.
 
-**Spec:** `docs/superpowers/specs/2026-04-04-mission-control-design.md`
+**Spec:** [design.md](design.md)
 
 ---
 

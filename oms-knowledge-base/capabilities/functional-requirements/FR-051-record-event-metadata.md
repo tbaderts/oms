@@ -4,7 +4,7 @@ title: "Record who, where and what changed on every event"
 description: "Every order event records the correlation and causation ids of the causing command, the principal and source, and a field-by-field diff of the change."
 tags: [functional]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 id: "FR-051"
 priority: "should"
 implementation: "implemented"

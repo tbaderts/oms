@@ -6,7 +6,7 @@ title: "Decision: Shared-table CQRS"
 description: "Commands and queries have separate APIs and models but read and write the same tables."
 tags: [decision, cqrs]
 status: draft
-updated: "2026-11-29T16:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/api/QueryController.java"
@@ -20,7 +20,7 @@ CQRS separates writes from reads; a separate read store adds replication and lag
 
 ## Decision
 Separate command and query APIs and models (policy P-09), one set of tables. A separate read store
-was designed in the [State-Query Store](../../archive/state-query-store.md) specification (archived) but
+was designed in the State-Query Store specification (removed in SPEC-0117; see git history) but
 not built. Reads go through the [query engine](../../framework/query-engine.md) on the same tables.
 
 ## Consequences

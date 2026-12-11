@@ -5,7 +5,7 @@ title: "Backward-compatible contracts"
 description: "Avro schemas and OpenAPI contracts change only in backward-compatible ways unless a breaking change is versioned and announced."
 tags: [non-functional, compatibility]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-11T12:00:00Z"
 id: "NFR-010"
 priority: "must"
 implementation: "partial"
