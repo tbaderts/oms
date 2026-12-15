@@ -80,6 +80,43 @@ describe('OMSApiService', () => {
         symbol__like: '%BTC%',
       });
     });
+
+    // SPEC-0132 AC-5, AC-6: the Filter Builder's Today goes out as that local day's two midnights,
+    // worked out from the clock when the request is sent; the relative operator never leaves the UI.
+    describe('a Today filter', () => {
+      const today = { field: 'transactTime', operation: '__today', value: 'today' };
+      const midnight = (y: number, m: number, d: number) => new Date(y, m - 1, d).toISOString();
+      const paramsOfLastCall = () => mockGet.mock.calls[mockGet.mock.calls.length - 1][1].params;
+
+      beforeEach(() => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        mockGet.mockResolvedValue({ content: [], page: { totalElements: 0, totalPages: 0, size: 0, number: 0 } });
+      });
+      afterEach(() => vi.useRealTimers());
+
+      it("getOrders sends a Today filter as the local day's bounds", async () => {
+        vi.setSystemTime(new Date(2026, 11, 15, 14, 30));
+
+        await apiService.getOrders([today, { field: 'symbol', operation: '__like', value: '%AAP%' }]);
+
+        const params = paramsOfLastCall();
+        expect(params.transactTime__gte).toBe(midnight(2026, 12, 15));
+        expect(params.transactTime__lt).toBe(midnight(2026, 12, 16));
+        expect(params.symbol__like).toBe('%AAP%');
+        expect(params).not.toHaveProperty('transactTime__today');
+      });
+
+      it('a restored Today filter means the day it is sent', async () => {
+        vi.setSystemTime(new Date(2026, 11, 15, 9, 0));
+        await apiService.getExecutions([today]);
+        expect(paramsOfLastCall().transactTime__gte).toBe(midnight(2026, 12, 15));
+
+        vi.setSystemTime(new Date(2026, 11, 16, 9, 0));
+        await apiService.getExecutions([today]);
+        expect(paramsOfLastCall().transactTime__gte).toBe(midnight(2026, 12, 16));
+        expect(paramsOfLastCall().transactTime__lt).toBe(midnight(2026, 12, 17));
+      });
+    });
   });
 
   // SPEC-0070 AC-6: the REST execution blotter reads the specified execution search, with its
@@ -115,10 +152,10 @@ describe('OMSApiService', () => {
   });
 
   // SPEC-0125 AC-2: an order's Executions tab lists a child order's own fills, and every fill
-  // under a root order, oldest first, at most ORDER_EXECUTIONS_LIMIT.
+  // under a root order, newest first (SPEC-0131), at most ORDER_EXECUTIONS_LIMIT.
   describe('getOrderExecutions', () => {
     const empty = { content: [], page: { totalElements: 0, totalPages: 0, size: 500, number: 0 } };
-    const paging = { page: 0, size: ORDER_EXECUTIONS_LIMIT, sort: 'transactTime,ASC' };
+    const paging = { page: 0, size: ORDER_EXECUTIONS_LIMIT, sort: 'transactTime,DESC' };
 
     it('getOrderExecutions filters a child order by orderId and a root order by rootOrderId', async () => {
       mockGet.mockResolvedValue(empty);
@@ -300,6 +337,25 @@ describe('OMSApiService', () => {
   });
 
   /** SPEC-0123 AC-6: which lookup results oms-core accepts on a new order. */
+  // SPEC-0130: what the signed-in user may do, as oms-core serves it
+  describe('getMyEntitlements', () => {
+    it('reads /api/query/me', async () => {
+      const me = { user: 'ops-1', commandTypes: ['ExecutionBustCmd'], admin: true };
+      mockGet.mockResolvedValue(me);
+
+      await expect(apiService.getMyEntitlements()).resolves.toEqual(me);
+      expect(mockGet).toHaveBeenCalledWith('/api/query/me');
+    });
+
+    it('rejects when the request fails, and a malformed answer grants nothing', async () => {
+      mockGet.mockRejectedValueOnce(new Error('Request failed with status code 404'));
+      await expect(apiService.getMyEntitlements()).rejects.toThrow('404');
+
+      mockGet.mockResolvedValueOnce({ user: 'x', commandTypes: 'OrderCreateCmd', admin: 'yes' });
+      await expect(apiService.getMyEntitlements()).resolves.toEqual({ user: 'x', commandTypes: [], admin: false });
+    });
+  });
+
   describe('tradableSymbols', () => {
     it('asks /api/query/instruments for the symbols and returns the tradable ones', async () => {
       mockGet.mockResolvedValue([{ symbol: 'AAPL', name: 'Apple Inc' }]);

@@ -26,11 +26,14 @@ vi.mock('./services/ConfigService', () => ({
   DEFAULT_FEATURE_FLAGS: { quotesEnabled: false, quoteRequestsEnabled: false, streamingEnabled: true },
 }));
 
+// A user entitled to create orders (SPEC-0130): the Order Entry tab is offered
+vi.mock('./services/OMSApiService', async () => (await import('./testing/entitlements')).omsApiServiceModule());
+
 describe('App order entry tab (SPEC-0072)', () => {
-  it('shows the form, keeps its input across tabs, and leads to the Orders tab', () => {
+  it('shows the form, keeps its input across tabs, and leads to the Orders tab', async () => {
     render(<App />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Order Entry' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Order Entry' }));
     fireEvent.change(screen.getByLabelText('Symbol'), { target: { value: 'AAPL' } });
     fireEvent.click(screen.getByRole('button', { name: 'Executions' }));
     expect(screen.getByText('Live executions')).toBeVisible();

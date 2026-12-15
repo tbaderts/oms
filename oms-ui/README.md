@@ -70,6 +70,8 @@ to the backend appears in the blotter without a UI change.
   - Sends an `OrderCreateCmd` under the session `OMS_UI_SESSION_ID`, then shows the order in the
     blotter.
 - **Operator views.** The Outbox and Dead letters tabs, with redrive. They need role `oms-ops`.
+- **Tabs by entitlement.** Order Entry, Outbox and Dead letters are shown only when oms-core's
+  `GET /api/query/me` says the user may use them; oms-ui reads no roles from the token.
 - **Feature flags.**
   - The Quotes and Quote Requests tabs (placeholders) and the streaming mode switch on and off
     through `/api/config`, without a rebuild.
@@ -105,7 +107,7 @@ stop Grafana, or run `npx vite --port 3001` instead.
 | `./gradlew build` | npm install, type check and Vite build, copied into the Spring Boot jar, plus every test |
 | `./gradlew bootRun` | Runs the packaged app on `:8080` |
 | `npm test` (in `frontend/`) | Vitest and React Testing Library, single run (what CI and spec verify run) |
-| `npm run lint` | ESLint hook rules, on demand |
+| `npm run lint` | ESLint hook rules, on demand and in oms-ui's `spec verify` (SPEC-0126): an error fails it, warnings do not |
 | `node scripts/bundle-size.js` | After `npm run build`: raw and gzipped size of the main bundle |
 
 **Browser end-to-end test.** One Playwright test drives a trader's main journey through the

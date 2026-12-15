@@ -8,3 +8,15 @@ import '@testing-library/jest-dom/vitest';
     vi.advanceTimersByTime(ms);
   },
 };
+
+// Detail dialogs listen to the stream (SPEC-0128). No test opens a real connection: every test gets
+// the fake, idle until a test drives it, and fresh for each test.
+vi.mock('./services/liveStream', async () => {
+  const { fakeLiveStream } = await import('./testing/fakeLiveStream');
+  return { getLiveStream: async () => fakeLiveStream };
+});
+
+beforeEach(async () => {
+  const { fakeLiveStream } = await import('./testing/fakeLiveStream');
+  fakeLiveStream.reset();
+});

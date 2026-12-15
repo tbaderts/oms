@@ -3,7 +3,7 @@ import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { AgGridReact } from 'ag-grid-react';
 import '../theme/agGridModules';
 import { HISTORY_DEFAULT_COL_DEF } from '../theme/gridOptions';
-import { GridApi, GridReadyEvent, FilterChangedEvent, SortChangedEvent, RowDoubleClickedEvent, CellKeyDownEvent } from 'ag-grid-community';
+import { GridApi, GridReadyEvent, SortChangedEvent, RowDoubleClickedEvent, CellKeyDownEvent } from 'ag-grid-community';
 import { omsGridTheme } from '../theme/agGridTheme';
 import { FIT_COLUMNS_TO_WIDTH, fitColumnsOnResize } from '../theme/gridSizing';
 import Icon from './icons/Icon';
@@ -19,7 +19,6 @@ import ColumnSelector from './ColumnSelector';
 import DetailModal from './DetailModal';
 import BlotterToolbar from './BlotterToolbar';
 import { useShortcuts } from '../hooks/useKeyboard';
-import { dateFilterToConditions } from '../services/dateFilter';
 import './Blotter.scss';
 
 interface BlotterProps {
@@ -179,25 +178,6 @@ const Blotter: React.FC<BlotterProps> = ({ domainObject, pageSize: pageSizeProp 
     // Columns fit the grid's width (autoSizeStrategy); Auto-Size fits them to their content on demand.
   };
 
-  const onFilterChanged = (event: FilterChangedEvent) => {
-    // Convert AG Grid filter model to OMS filter format
-    const filterModel = event.api.getFilterModel();
-    const omsFilters: FilterCondition[] = [];
-
-    Object.entries(filterModel).forEach(([field, filter]: [string, any]) => {
-      if (filter.filterType === 'date') {
-        // A calendar day in the browser's zone, sent as instants (services/dateFilter.ts)
-        omsFilters.push(...dateFilterToConditions(field, filter));
-      } else if (filter.type === 'contains') {
-        omsFilters.push({ field, operation: '__like', value: `%${filter.filter}%` });
-      } else if (filter.type === 'equals') {
-        omsFilters.push({ field, operation: '', value: filter.filter });
-      }
-    });
-
-    setFilters(omsFilters);
-  };
-
   const onSortChanged = (event: SortChangedEvent) => {
     const sortModel = event.api.getColumnState()
       .filter(col => col.sort != null)
@@ -308,7 +288,6 @@ const Blotter: React.FC<BlotterProps> = ({ domainObject, pageSize: pageSizeProp 
           onNewColumnsLoaded={fitColumnsOnResize}
           pagination={false}
           onGridReady={onGridReady}
-          onFilterChanged={onFilterChanged}
           onSortChanged={onSortChanged}
           onRowDoubleClicked={onRowDoubleClicked}
           onCellKeyDown={onCellKeyDown}

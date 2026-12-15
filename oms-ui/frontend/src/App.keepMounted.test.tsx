@@ -8,6 +8,7 @@ import App from './App';
 
 // Signed in already (SPEC-0097): these tests are not about sign-in.
 vi.mock('./services/AuthService', async () => (await import('./testing/signedInAuthService')).module());
+vi.mock('./services/OMSApiService', async () => (await import('./testing/entitlements')).omsApiServiceModule());
 vi.mock('ag-grid-react', () => ({ AgGridReact: () => null }));
 vi.mock('./theme/agGridTheme', () => ({ omsGridTheme: {} }));
 vi.mock('./components/OrderBlotter', () => ({ default: (props: any) => (

@@ -198,6 +198,7 @@ public class OmsQueryClient {
         return ExecutionDto.builder()
                 .execId(getText(node, "execId"))
                 .orderId(getText(node, "orderId"))
+                .rootOrderId(getText(node, "rootOrderId"))
                 .symbol(getText(node, "symbol"))
                 .securityId(getText(node, "securityId"))
                 .lastQty(getBigDecimal(node, "lastQty"))

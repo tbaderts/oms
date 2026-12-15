@@ -27,6 +27,8 @@ public class ExecutionDto {
 
     private String execId;
     private String orderId;
+    /** The root of the fill's order tree (SPEC-0128): an order's detail follows its children's fills. */
+    private String rootOrderId;
     /** The instrument traded, for the blotter's symbol column (SPEC-0069). */
     private String symbol;
     private String securityId;

@@ -1,0 +1,36 @@
+{
+  "ranAt": "2026-12-15T14:05:08.371Z",
+  "result": "pass",
+  "modules": [
+    "oms-ui"
+  ],
+  "fingerprint": "71d28627c1700c73",
+  "policy": {
+    "errors": [],
+    "warnings": [],
+    "scope": "changes since main (merge-base 3310b694)"
+  },
+  "commands": [
+    {
+      "module": "oms-ui",
+      "command": "npm test",
+      "exitCode": 0,
+      "seconds": 20,
+      "log": "evidence/oms-ui-1.log"
+    },
+    {
+      "module": "oms-ui",
+      "command": "npm run lint",
+      "exitCode": 0,
+      "seconds": 3,
+      "log": "evidence/oms-ui-2.log"
+    },
+    {
+      "module": "oms-ui",
+      "command": "..\\gradlew.bat -p .. check",
+      "exitCode": 0,
+      "seconds": 36,
+      "log": "evidence/oms-ui-3.log"
+    }
+  ]
+}

@@ -119,6 +119,17 @@ class OmsQueryClientTest {
         assertEquals(1L, snapshot.matching().block());
     }
 
+    /** SPEC-0128 AC-8: a stored fill carries its root order like a live one. */
+    @Test
+    void storedExecutionsCarryRootOrderId() {
+        OmsQueryClient client = clientAnswering("{\"content\":[" + FILL_JSON + "],"
+                + "\"page\":{\"size\":500,\"number\":0,\"totalElements\":1,\"totalPages\":1}}");
+
+        var fill = client.fetchExecutionSnapshot(null, 10, TOKEN).rows().blockFirst();
+
+        assertEquals("ORD-1", fill.getRootOrderId());
+    }
+
     /**
      * SPEC-0071 AC-1: the execution snapshot pages the execution search newest first, with the
      * stream filter as search filters, stops at the limit and counts the matches.

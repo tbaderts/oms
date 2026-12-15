@@ -4,7 +4,7 @@ title: "Design System"
 description: "The visual language of the OMS UI: design tokens in theme/_tokens.scss (surfaces, text, brand accent, status tones, borders, spacing, shape, type), their TypeScript mirror for AG Grid, and the tests that enforce token use and contrast."
 tags: [ui, design-system, tokens, accessibility, ag-grid]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-15T16:00:00Z"
 sources:
   - resource: "repo:oms-ui/frontend/src/theme/_tokens.scss"
   - resource: "repo:oms-ui/frontend/src/theme/tokens.ts"
@@ -58,12 +58,18 @@ and registered by `theme/agGridModules.ts`.
   gzipped.
 - **Development builds** also register `ValidationModule`. A feature whose module is missing then
   shows in the console as AG Grid error #200, instead of failing silently.
-- **Boolean columns** use the Community text filter, on the "Yes"/"No" the cell shows.
+- **Column filters** exist only in the order detail's Fills grid: text, number and date filters.
+  The date filter is for Transact Time, whose ISO strings AG Grid filters as dates. The blotters
+  have none; Filters is applied by the backend (SPEC-0132, `ui/admin-ui.md`).
 
 `theme/gridModules.test.tsx` checks the list:
-- it runs real grids with both blotters' column definitions and options, on exactly that list;
-- it exercises filters, sort, transactions, cell flashing and column sizing;
+- it runs real grids with both blotters' and the Fills grid's column definitions and options, on
+  exactly that list;
+- it exercises sort, transactions, cell flashing and column sizing in the blotters, and filters,
+  sort and row clicks in the Fills grid;
 - it fails on error #200, or when a filter or sort does nothing;
+- it fails when a blotter header shows a filter button or a blotter grid holds a client-side filter
+  (SPEC-0132);
 - it also leaves out each module in turn and expects the failure, so every listed module is needed.
 
 When you use a new grid feature in a blotter, add it to that test. The test then names the module

@@ -1,5 +1,6 @@
 import React from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fakeLiveStream } from '../testing/fakeLiveStream';
 import Blotter from './Blotter';
 
 // AG Grid is stubbed: the test reads the rows and the getRowId the blotter hands it.
@@ -55,7 +56,7 @@ vi.mock('../services/MetamodelService', () => ({
     getInstance: () => ({
       getMetamodelAsync: async () => undefined,
       getMetamodel: () => ({ displayName: 'Executions', defaultColumns: ['execId'], fields: [], primaryKey: 'execId' }),
-      getFilterableFields: () => [],
+      getFilterableFields: () => mockFilterableFields,
     }),
   },
 }));
@@ -79,6 +80,7 @@ vi.mock('../services/BlotterStateService', () => ({
   },
 }));
 let mockColumnArgs: string[][] = [];
+let mockFilterableFields: any[] = [];
 let mockSavedState: any = null;
 let mockSaveCalls = 0;
 const lastColumns = () => mockColumnArgs[mockColumnArgs.length - 1];
@@ -311,6 +313,21 @@ describe('Blotter layout (SPEC-0058)', () => {
     expect(document.querySelector('.detail-modal h2')?.textContent).toBe('Execution details');
   });
 
+  // SPEC-0128 AC-1: a detail opened in REST mode shows its order's streamed updates too.
+  it("a REST blotter's order detail shows a streamed update", async () => {
+    render(<Blotter domainObject="Order" />);
+    await waitFor(() => expect(mockGridProps?.onRowDoubleClicked).toBeDefined());
+
+    act(() => mockGridProps.onRowDoubleClicked({ data: { orderId: 'O-1', symbol: 'AAPL', state: 'LIVE', eventId: 3 } }));
+    await waitFor(() => expect(fakeLiveStream.open('orders')).toHaveLength(1));
+    act(() => fakeLiveStream.emit('orders', {
+      eventType: 'UPDATE', orderId: 'O-1', eventId: 4, sequenceNumber: 4, timestamp: '',
+      order: { orderId: 'O-1', symbol: 'AAPL', side: 'BUY', state: 'FILLED' },
+    }));
+
+    expect(screen.getByRole('dialog', { name: 'Order details' }).textContent).toMatch(/FILLED/);
+  });
+
   it('gives each toolbar action an icon and keeps its name', async () => {
     render(<Blotter domainObject="Execution" />);
     await waitFor(() => expect(mockGridProps).not.toBeNull());
@@ -431,32 +448,52 @@ describe('Blotter ergonomics (SPEC-0059)', () => {
   });
 });
 
-// A date column's header filter means a calendar day in the browser's zone; the server gets the
-// instants of that day's local midnights, not the grid's zone-less "YYYY-MM-DD 00:00:00".
-describe('Blotter header filters', () => {
+// SPEC-0132: the grid has no column filters; Filters (the Filter Builder) is the only filter, and the
+// query API applies it. Nothing from the grid can replace the Filter Builder's filters.
+describe('Blotter filters (SPEC-0132)', () => {
   beforeEach(() => {
     mockSavedState = null;
     mockGetOrdersCalls = [];
     mockResponse = mockExecutions;
+    mockFilterableFields = [
+      { name: 'symbol', displayName: 'Symbol', type: 'string', required: false, filterable: true, sortable: true },
+      { name: 'transactTime', displayName: 'Transact Time', type: 'date', required: false, filterable: true, sortable: true },
+    ];
   });
+  afterEach(() => { mockFilterableFields = []; });
   const lastOrderFilters = () => mockGetOrdersCalls[mockGetOrdersCalls.length - 1][0];
-  const applyModel = (model: object) => act(async () => {
-    mockGridProps.onFilterChanged({ api: { getFilterModel: () => model } });
+
+  // AC-1
+  it('passes no onFilterChanged to the grid', async () => {
+    render(<Blotter domainObject="Order" />);
+    await waitFor(() => expect(mockGridProps).not.toBeNull());
+    expect(mockGridProps.onFilterChanged).toBeUndefined();
   });
 
-  it('sends "today" on a date column as that local day, and keeps text filters', async () => {
+  // AC-3
+  it('sends Filter Builder filters to the order search (SPEC-0132)', async () => {
     render(<Blotter domainObject="Order" />);
     await waitFor(() => expect(mockGetOrdersCalls.length).toBeGreaterThan(0));
 
-    await applyModel({
-      transactTime: { filterType: 'date', type: 'equals', dateFrom: '2026-11-25 00:00:00', dateTo: null },
-      symbol: { filterType: 'text', type: 'contains', filter: 'AA' },
-    });
+    fireEvent.click(screen.getByRole('button', { name: /^Filters/ }));
+    fireEvent.change(screen.getByLabelText('Field'), { target: { value: 'symbol' } });
+    fireEvent.change(screen.getByLabelText('Operator'), { target: { value: '__like' } });
+    fireEvent.change(screen.getByLabelText('Value'), { target: { value: 'AAP' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Apply Filters' }));
 
     await waitFor(() => expect(lastOrderFilters()).toEqual([
-      { field: 'transactTime', operation: '__gte', value: new Date(2026, 10, 25).toISOString() },
-      { field: 'transactTime', operation: '__lt', value: new Date(2026, 10, 26).toISOString() },
-      { field: 'symbol', operation: '__like', value: '%AA%' },
+      { field: 'symbol', operation: '__like', value: 'AAP', value2: undefined },
     ]));
+  });
+
+  // AC-7, AC-6: a saved Today stays one relative filter in the blotter; the API service works out its bounds.
+  it('counts a saved Today filter as one filter', async () => {
+    mockSavedState = { ...saved(['orderId']), filters: { transactTime__today: 'today' } };
+    render(<Blotter domainObject="Order" />);
+
+    await waitFor(() => expect(lastOrderFilters()).toEqual([
+      { field: 'transactTime', operation: '__today', value: 'today' },
+    ]));
+    expect(screen.getByRole('button', { name: /^Filters/ }).querySelector('.filter-badge')?.textContent).toBe('1');
   });
 });

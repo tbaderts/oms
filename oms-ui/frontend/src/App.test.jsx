@@ -6,6 +6,7 @@ import App from './App';
 // ignored and Vitest reports as an unhandled rejection that fails the run (SPEC-0110).
 // Signed in already (SPEC-0097): these tests are not about sign-in.
 vi.mock('./services/AuthService', async () => (await import('./testing/signedInAuthService')).module());
+vi.mock('./services/OMSApiService', async () => (await import('./testing/entitlements')).omsApiServiceModule());
 vi.mock('./services/ConfigService', async (importOriginal) => {
   const actual = await importOriginal();
   return {

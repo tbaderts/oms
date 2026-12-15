@@ -29,7 +29,10 @@ class ConfigControllerTest {
         assertEquals(Map.of("sessionId", "DESK-7"), config.get("orderEntry"));
     }
 
-    /** SPEC-0097 AC-7: the SPA signs in against this issuer as this public client. */
+    /**
+     * SPEC-0097 AC-7: the SPA signs in against this issuer as this public client. SPEC-0130 AC-9: and
+     * nothing more; the features it offers come from oms-core, so there is no roles claim to read.
+     */
     @Test
     void offersTheSignInSettings() {
         assertEquals(Map.of("authority", "http://idp.test/realms/oms", "clientId", "oms-ui-test", "scope", "openid profile"),

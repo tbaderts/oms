@@ -4,7 +4,7 @@ title: "Admin UI"
 description: "The React admin tool and trade blotter for viewing and managing orders, executions, quotes and quote requests."
 tags: [ui, react, blotter]
 status: draft
-updated: "2026-12-14T12:00:00Z"
+updated: "2026-12-15T12:00:00Z"
 maturity: "implemented"
 commands: []
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
@@ -35,10 +35,11 @@ Escape closes the top dialog first (SPEC-0125; see
 Traders, operations.
 
 What a user may do follows its roles (SPEC-0098). A trader (`oms-client`, `oms-trader`) enters and
-works orders; the Outbox and Dead letters tabs read the Admin operations, which need `oms-ops`. A
-user without it (e.g. `trader-1`) sees those tabs fail with the `403` problem
-(`urn:oms:error:forbidden`) shown as an error; sign in as `ops-1` for them. The UI does not yet hide
-what a user may not do (a later ticket).
+works orders; the Outbox and Dead letters tabs read the Admin operations, which need `oms-ops`.
+The UI shows only the tabs oms-core says a user is entitled to (SPEC-0129, SPEC-0130; see
+[Tabs by role](../ui/admin-ui.md#1-main-application-shell-apptsx)): `trader-1` gets Order Entry but
+not Outbox or Dead letters, and `ops-1` gets Outbox and Dead letters but not Order Entry. oms-core
+still refuses anything else with `403`.
 
 ## Behaviour
 
@@ -65,4 +66,4 @@ React with AG Grid; data from the [Query API](../domain/interfaces/query-api.md)
 
 ## Verification
 
-`RSocketStreamingService.test.ts`, `BlotterStateService.test.ts`, `MetamodelService.test.ts`, `filterUtils.test.ts`, `OMSApiService.test.ts`, `DetailPanel.test.tsx`, `DetailModal.test.tsx`, `OrderHistory.test.tsx`, `OrderExecutions.test.tsx`, `orderHistory.test.ts`, `JsonTree.test.tsx`. Conventions: [Testing Patterns](../delivery/testing.md).
+`RSocketStreamingService.test.ts`, `BlotterStateService.test.ts`, `MetamodelService.test.ts`, `filterUtils.test.ts`, `OMSApiService.test.ts`, `DetailPanel.test.tsx`, `DetailModal.test.tsx`, `OrderHistory.test.tsx`, `OrderExecutions.test.tsx`, `App.entitlements.test.tsx`, `entitlements.test.ts`, `orderHistory.test.ts`, `JsonTree.test.tsx`. Conventions: [Testing Patterns](../delivery/testing.md).

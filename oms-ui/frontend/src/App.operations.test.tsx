@@ -28,6 +28,8 @@ const mockRecords = vi.fn();
 vi.mock('./services/OMSApiService', () => ({
   OMSApiService: {
     getInstance: async () => ({
+      // An ops user (SPEC-0130): the Outbox and Dead letters tabs are offered
+      getMyEntitlements: async () => (await import('./testing/entitlements')).ALL_ENTITLEMENTS,
       getOutboxSummary: (...args: any[]) => mockSummary(...args),
       getOutboxMessages: (...args: any[]) => mockMessages(...args),
       getOutboxMessage: vi.fn(),
@@ -54,7 +56,7 @@ describe('App operations tabs (SPEC-0075)', () => {
   it('loads each view only when its tab is opened', async () => {
     render(<App />);
 
-    expect(screen.getByRole('button', { name: 'Outbox' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Outbox' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Dead letters' })).toBeInTheDocument();
     expect(mockSummary).not.toHaveBeenCalled();
     expect(mockTopics).not.toHaveBeenCalled();
@@ -69,7 +71,7 @@ describe('App operations tabs (SPEC-0075)', () => {
   it('keeps the Outbox tab working while the dead letters fail (AC-9)', async () => {
     render(<App />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Dead letters' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Dead letters' }));
     expect((await screen.findByRole('alert')).textContent).toMatch(/Kafka unreachable/);
 
     fireEvent.click(screen.getByRole('button', { name: 'Outbox' }));

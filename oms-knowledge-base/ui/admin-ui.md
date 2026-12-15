@@ -5,7 +5,7 @@ title: "User Interface Specification: OMS Admin Tool"
 description: "React and AG Grid admin tool for viewing and managing orders, executions, quotes and quote requests."
 tags: [ui, react, ag-grid]
 status: draft
-updated: "2026-12-14T12:00:00Z"
+updated: "2026-12-15T16:00:00Z"
 ---
 # User Interface Specification: OMS Admin Tool
 
@@ -71,17 +71,24 @@ Built with modern React patterns using functional components and hooks:
 ## Key Features
 
 - **Blotter Display**: Tabular view (blotter) for Orders, Quote Requests, Quotes, and Executions
-- **Dynamic Filtering**: Users can apply filters on any column with server-side filtering via Query API. Column filters are AG Grid Community's text, number and date filters; boolean columns filter on the "Yes"/"No" they show (SPEC-0060)
-  - **Date column filters pick calendar days in the browser's time zone**, the zone times are shown
-    in. The server gets the instants of that day's local midnights (`services/dateFilter.ts`):
-    - Equals (e.g. today) becomes `field__gte=<day start>&field__lt=<next day start>`.
-    - Before a day becomes `__lt=<day start>`; after a day becomes `__gte=<next day start>`.
-    - In range includes both days.
-  - The grid filters the rows it holds with the same day comparison, so the History and Live
-    blotters and the server agree.
-  - Only these four operators and one condition are offered: the Query API has no "not equal", no
-    "blank" and no OR.
-  - Before, a date filter reached the server as `field=undefined` and was ignored.
+- **Dynamic Filtering**: Filters (the Filter Builder, toolbar button or F) is the only filter, and
+  the backend applies it: the Query API in History, the stream subscription in Live (SPEC-0132).
+  - The History and Live blotter columns have **no AG Grid column filters**, no filter icon and no
+    column menu filter. AG Grid Community filters only the rows a grid holds, so in Live it hid rows
+    without asking the stream for the matching ones. In History it overwrote the Filter Builder's filters.
+  - **Today** on a date field (for example Transact Time) needs no value. It is the browser's local
+    calendar day, the zone times are shown in: `field__gte=<today 00:00 local>&field__lt=<tomorrow
+    00:00 local>` in History, and `GTE`/`LT` in Live (`services/dateFilter.ts`). A daylight saving
+    day is 23 or 25 hours long.
+  - Today stays relative in the blotter state and the saved filters (`transactTime__today`). Its
+    bounds are worked out each time filters are sent, in `OMSApiService.buildQueryParams` and
+    `RSocketStreamingService.convertToStreamFilter`. So a saved Today restored on a later day means
+    that day, and every History load or Live (re)subscribe takes the current day.
+  - A Live blotter left open over midnight keeps the day it subscribed with until it subscribes
+    again: a filter change, a reconnect or the Include Snapshot toggle. Switching back from History
+    with unchanged filters does not resubscribe (SPEC-0056), so it does not move to the new day either.
+  - The order detail's Fills grid keeps its client-side column filters: it holds every fill of
+    its order.
 - **Metamodel-driven Table**: Table columns generated from backend metamodel with automatic type handling
 - **Configurable Columns**: Users can select which attributes to display with state persistence
 - **State Persistence**: Filter, column, and sort preferences saved per domain object type
@@ -98,7 +105,7 @@ Built with modern React patterns using functional components and hooks:
 The main application component provides:
 
 - **Header**: Acme Capital logo, application title (dynamically configured), and OAuth authorization button
-- **Tab Navigation**: Orders, Executions, **Order Entry** for placing a new order ([Order Entry](order-entry.md), SPEC-0072), the operator tabs Outbox and Dead letters, and Quotes and Quote Requests when their flags are on
+- **Tab Navigation**: Orders, Executions, **Order Entry** for placing a new order ([Order Entry](order-entry.md), SPEC-0072), the operator tabs Outbox and Dead letters, and Quotes and Quote Requests when their flags are on. Only the tabs oms-core says the user is entitled to are shown (see Tabs by role)
 - **Feature Flags**: tab visibility and the streaming mode come from `GET /api/config`, so no rebuild is needed
 - **Signed-in User**: the user's name and a Sign out button (SPEC-0097)
 - **Footer**: Copyright with the current year and the app name (see Visual design)
@@ -110,6 +117,29 @@ The flags are the oms-ui server's `oms.ui.features.*` properties: `quotes-enable
 `OMS_UI_QUOTE_REQUESTS_ENABLED` and `OMS_UI_STREAMING_ENABLED`. `ConfigService` reads them from
 `/api/config` and falls back to `DEFAULT_FEATURE_FLAGS` (quotes off, quote requests off, streaming
 on). The Quotes and Quote Requests tabs are placeholders.
+
+**Tabs by role (SPEC-0129, SPEC-0130).** oms-ui shows only the features oms-core says the
+signed-in user is entitled to, so a user is never offered what oms-core would refuse with `403`.
+oms-ui reads no roles from the token: it asks oms-core, `GET /api/query/me`
+([Query API](../domain/interfaces/query-api.md#caller-entitlements)), and maps the answer:
+
+| Tab | Shown when `/api/query/me` answers |
+|---|---|
+| Orders, Executions | always: the query API filters the rows by account (SPEC-0097) |
+| Order Entry | `commandTypes` contains `OrderCreateCmd` |
+| Outbox, Dead letters | `admin` is true |
+
+With the dev realm, `trader-1` (`oms-client`, `oms-trader`) sees Orders, Executions and Order
+Entry, and `ops-1` (`oms-ops`) sees Orders, Executions, Outbox and Dead letters.
+- **When it asks.** `App.tsx` fetches the entitlements (`OMSApiService.getMyEntitlements()`) on
+  start and on every user change (sign-in, token renewal). Until the answer arrives only Orders and
+  Executions are shown; a late answer to an earlier request is dropped.
+- **Failure means deny.** If the call fails (an error status, no answer), oms-ui logs a warning and
+  shows Orders and Executions only, with no blocking error. The next user change asks again.
+- **Withdrawn features.** When a new answer withdraws a feature, its view is closed, so it stops
+  loading, and a user on its tab is taken to Orders.
+- **Only the UI.** The mapping lives in `services/entitlements.ts` (`isEntitled`); the rules
+  themselves stay in oms-core, which still enforces every request.
 
 ### 2. Blotter Component (`Blotter.tsx`)
 
@@ -133,13 +163,12 @@ The core data grid component with the following features:
 - Custom cell renderers for different data types (date, number, boolean, enum, object)
 - Automatic column sizing with min/max width constraints
 - Pinned columns for key fields (id, clOrdId)
-- Filter synchronization with backend query API
+- No column filters: Filters (Filter Builder) is sent to the backend query API (SPEC-0132)
 - Sort synchronization with backend query API
 
 **Event Handlers**:
 
 - `onGridReady`: Initializes grid API reference
-- `onFilterChanged`: Converts AG Grid filters to OMS query format
 - `onSortChanged`: Updates sort model for backend queries
 - `onRowDataUpdated`: Debug logging for data updates
 
@@ -153,6 +182,8 @@ Advanced filter UI for constructing complex queries:
 - **Value Inputs**: Type-appropriate input controls (text, number, date, enum)
 - **Range Support**: Special handling for `between` operator with two value inputs
 - **Date Handling**: Automatic UTC/local time conversion for date filters
+- **Today** (date fields only, SPEC-0132): no value input; the rule counts as active and is saved as
+  `__today`, resolved to the local day's midnights when the filters are sent (see Dynamic Filtering)
 - **Apply/Clear Actions**: Apply filters to grid or clear all filters
 
 **Filter Rule Structure**:
@@ -161,7 +192,7 @@ Advanced filter UI for constructing complex queries:
 interface FilterRule {
   id: string;
   field: string;      // Field name from metamodel
-  operator: string;   // '', '__like', '__gt', '__gte', '__lt', '__lte', '__between', etc.
+  operator: string;   // '', '__like', '__gt', '__gte', '__lt', '__lte', '__between', '__today'
   value: any;         // Primary value
   value2?: any;       // Secondary value for range operators
 }
@@ -190,8 +221,9 @@ The UI shows nothing until the user is signed in (SPEC-0097):
   data errors.
 - **Roles** (SPEC-0098): what the user may do follows the roles in its token. `trader-1` holds
   `oms-client` and `oms-trader` (order entry); the Outbox and Dead letters tabs need `oms-ops`
-  (dev user `ops-1`). A refused request answers `403` (`urn:oms:error:forbidden`), which the UI
-  shows as any other error; it does not yet hide what the user may not do.
+  (dev user `ops-1`). The UI shows only the tabs oms-core says those roles allow (SPEC-0130, see Tabs by role
+  in §1). A request oms-core still refuses answers `403` (`urn:oms:error:forbidden`), shown as any
+  other error.
 
 ### 6. Specialized Blotters
 
@@ -388,7 +420,10 @@ The four dialogs (details, filters, columns, authorization) are `role="dialog"` 
 opening one moves focus into it, Escape or Close returns focus to where it was, and a dialog left
 open in a hidden view ignores Escape (`useDialog`). When dialogs are stacked (an execution's details
 opened over its order's, SPEC-0125), Escape closes only the topmost shown one: `useDialog` keeps the
-open dialogs in the order they opened, and a second Escape closes the one below.
+open dialogs in the order they opened, and a second Escape closes the one below. A stacked dialog is
+rendered next to its parent's overlay, through a portal (`DialogLayerContext` in `DetailModal.tsx`,
+SPEC-0127), not inside the parent dialog. So no style of the parent (a transform, filter or
+`contain`) can trap its fixed overlay. It stays inside the same view, so a hidden view hides it too.
 
 ### 7. Detail Panel (`DetailPanel.tsx`)
 
@@ -409,8 +444,9 @@ sortable or filterable, since the query API does not search notices (`ColumnConf
 
 ### 8. Order History (`OrderHistory.tsx`, SPEC-0074)
 
-An order's detail modal (`DetailModal.tsx`) has three tabs: **Details** (the detail panel),
-**History** and **Executions** (SPEC-0125, [below](#executions-tab-orderexecutionstsx-spec-0125)).
+An order's detail modal (`DetailModal.tsx`) has three tabs, in this order (SPEC-0131): **Details**
+(the detail panel, selected when the modal opens), **Executions** (SPEC-0125,
+[below](#executions-tab-orderexecutionstsx-spec-0125)) and **History**.
 An execution's detail has no tabs.
 
 The History tab shows how the order reached its state, as one timeline, oldest first.
@@ -450,40 +486,76 @@ The History tab shows how the order reached its state, as one timeline, oldest f
   SPEC-0021.
 - Live updates: the view is a snapshot until refreshed.
 
+#### Live details (SPEC-0128)
+
+An open order or execution detail shows what the stream reports about its object, in both data
+modes and wherever it was opened: from either blotter, or an execution from an order's Executions
+tab. `DetailModal` reads its object through `useLiveObject`.
+- **The subscription.** An order subscribes to `orders.stream` on `orderId` EQ, and an execution to
+  `executions.stream` on `execId` and `orderId` EQ. Both take a snapshot of one row, so each
+  subscription starts from the object as it is now.
+- **Merging.** Streamed fields replace the loaded ones; fields the stream does not carry keep their
+  loaded values. An event older than what is shown (a lower `eventId`, or `txNr`, for an order; a
+  lower `orderVersion` for an execution) is ignored, as is one for another object.
+  - A REST-loaded order's `txNr` follows the streamed `eventId`.
+  - A known execution keeps its loaded `execType`. oms-core stores the type the venue reported,
+    while a bust or correction is streamed as H or G; its status shows what happened.
+- **The connection.** `useLiveSubscription` joins the blotters' shared connection (`liveStream.ts`),
+  connecting it if no blotter has, so a detail opened in REST mode opens the socket. If the stream is
+  unavailable or drops, the dialog keeps its data and shows no error. When the connection is back it
+  subscribes again, and the snapshot brings it up to date. Closing the dialog cancels its
+  subscriptions.
+- **The History tab is not live:** the event log is not streamed. It is fetched when first shown.
+
 #### Executions tab (`OrderExecutions.tsx`, SPEC-0125)
 
-The Executions tab lists the order's fills in an AG Grid, oldest first.
+The Executions tab lists the order's fills in an AG Grid, newest first by transact time (SPEC-0131).
 
 **Which fills.** `OMSApiService.getOrderExecutions(order)` reads
-`GET /api/query/executions/search`, sorted `transactTime,ASC`, page size 500:
+`GET /api/query/executions/search`, sorted `transactTime,DESC`, page size 500, so with more fills the newest 500 are loaded:
 - a root order (its `rootOrderId` is itself, or it has none) is filtered on `rootOrderId`, so a
   client order, which never has fills of its own, shows every fill of its market orders;
 - a child order is filtered on `orderId`, so it shows its own fills only.
 
 **Columns.** A fixed set, not from the metamodel (`ORDER_EXECUTION_COLUMNS`), formatted with the
-blotters' helpers: Exec ID and Order ID (`IdCell`), Exec Type (labelled badge), Last Qty, Last Px,
+blotters' helpers: Exec ID and Order ID (`IdCell`), Symbol (SPEC-0131), Exec Type (labelled badge), Last Qty, Last Px,
 Cum Qty, Leaves Qty, Avg Px (right-aligned, `formatNumber` / `formatPrice`), Last Mkt and Transact
 Time (local time). The grid is 320 px high and scrolls. Its headers sort and filter the loaded rows
-in the browser, as the History blotter's do; a header click can change the oldest-first order.
+in the browser; unlike the blotters (SPEC-0132) it keeps column filters, since it holds every fill
+of its order. A header click can change the newest-first order.
 
 **Opening an execution.** A click on a row, or Enter on a focused row, opens that execution's
-detail modal ("Execution details") over the order's. Closing it, or Escape, returns to the order's
-modal on the Executions tab.
+detail modal ("Execution details") over the order's, rendered next to the order's dialog rather than
+inside it (SPEC-0127). Closing it, or Escape, returns to the order's modal on the Executions tab.
 
 **Loading:**
 - Fetched when the tab is first selected, and kept while the modal stays open. **Refresh** fetches
   them again, keeping the rows in view while it loads.
 - A failed request shows the error with **Retry**; the other tabs keep working.
 - No fills shows "No executions for this order".
-- More than 500 shows "Showing the first 500 of N executions"; the tab does not page.
+- More than 500 shows "Showing the newest 500 of N executions"; the tab does not page.
+
+**Live (SPEC-0128).** While the tab is open it subscribes to `executions.stream` without a snapshot,
+on `rootOrderId` for a root order and `orderId` for a child order (the same rule as the fetch).
+- A streamed fill that isn't in the grid takes its place by transact time, newest on top, without
+  Refresh.
+- A known fill (same `orderId|execId`) is updated in place, so a bust or a correction changes its
+  row. An older `orderVersion` is ignored.
+- Fills streamed while a fetch is in flight are kept when it completes.
+- The first fetch waits for the subscription to be active (or to fail, at most 1 s), so no fill falls
+  between the two.
+- A subscription that becomes active after the fetch started fetches again: after a reconnect, or
+  when the stream was down when the tab opened. Fills made while it was down are not streamed again.
+- Rows added live are counted: after a truncated fetch the note reads "Showing N of T executions".
 
 ### 9. Operations: Outbox and Dead letters (SPEC-0075)
 
 Two tabs after Order Entry help operators see what didn't get where it was going. Each loads when
-its tab is first opened and stays mounted, keeping its filter, page and open detail. A failure in
-one never affects the other. Both read the Admin operations and redrive through the command API's
-Redrive operations (SPEC-0099), all of which need the role `oms-ops` (SPEC-0098): sign in as
-`ops-1` in dev; for `trader-1` they show the `403` problem as an error.
+its tab is first opened and stays mounted, keeping its filter, page and open detail, until the
+user's entitlements stop allowing it (then it is closed). A failure in one never affects the other. Both
+read the Admin operations and redrive through the command API's Redrive operations (SPEC-0099), all
+of which need the role `oms-ops` (SPEC-0098), so the two tabs are shown only to a user oms-core reports as
+`admin` (SPEC-0130): `ops-1` in dev, not `trader-1`.
 
 **Outbox** (`OutboxView.tsx`):
 - **Summary tiles:** pending, stuck (in the danger tone when above 0), held (in the warning tone) and
@@ -863,19 +935,18 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     participant User
-    participant AGGrid
-    participant Blotter
     participant FilterBuilder
+    participant Blotter
     participant OMSApiService
+    participant AGGrid
 
-    User->>AGGrid: Enter filter (symbol contains 'BTC')
-    AGGrid->>Blotter: onFilterChanged(filterModel)
-    Blotter->>Blotter: Convert to OMS format
-    Note over Blotter: { 'symbol__like': '%BTC%' }
-    Blotter->>FilterBuilder: Update filter display
-    Blotter->>OMSApiService: getOrders([{field:'symbol',operation:'__like',value:'%BTC%'}])
+    User->>FilterBuilder: Filters (F): Transact Time Today, Symbol contains 'BTC'
+    FilterBuilder->>Blotter: onApply([{transactTime,__today,today}, {symbol,__like,BTC}])
+    Note over Blotter: saved as { transactTime__today, symbol__like }
+    Blotter->>OMSApiService: getOrders(filters)
+    OMSApiService->>OMSApiService: resolveRelativeFilters: Today → __gte/__lt local midnights
     OMSApiService-->>Blotter: Filtered results
-    Blotter->>AGGrid: setRowData(results)
+    Blotter->>AGGrid: rowData(results)
 ```
 
 ### 5. State Persistence Flow

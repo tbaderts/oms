@@ -30,5 +30,8 @@ Capabilities: [Order Capture](../../capabilities/order-capture.md), [Order Accep
 [Order SLA Monitoring](../../capabilities/order-sla-monitoring.md).
 Interfaces: [Command API](../../domain/interfaces/command-api.md), [Query API](../../domain/interfaces/query-api.md),
 [REST Read API](../../domain/interfaces/rest-read-api.md), [Message API](../../domain/interfaces/message-api.md).
+Authorization: commands by the roles `CommandRegistrations` declares (`CommandAuthorizer`), the
+Admin paths by `SecurityConfig.ADMIN_ROLE`; `GET /api/query/me` serves the caller both, derived
+from the same rules ([Caller entitlements](../../domain/interfaces/query-api.md#caller-entitlements), SPEC-0130).
 
 Context: [System Context](system-context.md).

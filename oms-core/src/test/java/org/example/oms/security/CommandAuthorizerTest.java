@@ -248,4 +248,45 @@ class CommandAuthorizerTest {
             logger.detachAppender(logs);
         }
     }
+
+    /** Every subset of the OMS roles, the empty one included (SPEC-0130). */
+    static Stream<Set<OmsRole>> roleSets() {
+        OmsRole[] all = OmsRole.values();
+        List<Set<OmsRole>> sets = new ArrayList<>();
+        for (int mask = 0; mask < (1 << all.length); mask++) {
+            Set<OmsRole> set = java.util.EnumSet.noneOf(OmsRole.class);
+            for (int bit = 0; bit < all.length; bit++) {
+                if ((mask & (1 << bit)) != 0) {
+                    set.add(all[bit]);
+                }
+            }
+            sets.add(set);
+        }
+        return sets.stream();
+    }
+
+    /** SPEC-0130: the types reported as allowed are exactly those of the approved table for the roles held. */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("roleSets")
+    void allowedTypesAreTheApprovedTableForTheRolesHeld(Set<OmsRole> roles) {
+        List<String> expected = APPROVED.entrySet().stream()
+                .filter(entry -> roles.contains(entry.getValue()))
+                .map(Map.Entry::getKey).sorted().toList();
+
+        assertEquals(expected, authorizer.allowedTypes(holding(roles.toArray(OmsRole[]::new))));
+    }
+
+    /** SPEC-0130: admin access is the role ADMIN_PATHS require, oms-ops. */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("roleSets")
+    void adminIsTheRoleTheAdminPathsRequire(Set<OmsRole> roles) {
+        assertEquals(OmsRole.OPS, org.example.oms.config.SecurityConfig.ADMIN_ROLE);
+        assertEquals(roles.contains(OmsRole.OPS), CommandAuthorizer.isAdmin(holding(roles.toArray(OmsRole[]::new))));
+    }
+
+    @Test
+    void noCallerHasNothing() {
+        assertEquals(List.of(), authorizer.allowedTypes(null));
+        assertEquals(false, CommandAuthorizer.isAdmin(null));
+    }
 }

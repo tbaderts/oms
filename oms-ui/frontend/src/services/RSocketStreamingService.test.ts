@@ -67,6 +67,26 @@ describe('RSocketStreamingService.convertToStreamFilter', () => {
     expect(streamFilter.filters).toEqual([]);
     expect(streamFilter.includeSnapshot).toBe(true);
   });
+
+  // SPEC-0132 AC-5: Today reaches the stream as this local day's midnights, from the clock at subscribe.
+  it('convertToStreamFilter sends Today as GTE and LT', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date(2026, 11, 15, 14, 30));
+      const streamFilter = service.convertToStreamFilter([
+        { field: 'transactTime', operation: '__today', value: 'today' },
+        { field: 'side', operation: '', value: 'BUY' },
+      ], true);
+
+      expect(streamFilter.filters).toEqual([
+        { field: 'transactTime', operator: 'GTE', value: new Date(2026, 11, 15).toISOString() },
+        { field: 'transactTime', operator: 'LT', value: new Date(2026, 11, 16).toISOString() },
+        { field: 'side', operator: 'EQ', value: 'BUY' },
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe('RSocketStreamingService.normalizeOrderEvent', () => {

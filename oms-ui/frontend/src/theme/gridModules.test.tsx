@@ -16,7 +16,7 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { AgGridReact } from 'ag-grid-react';
 import { ColDef, GridApi, Module, ValidationModule } from 'ag-grid-community';
 import { OMS_GRID_MODULES } from './gridModules';
-import { HISTORY_DEFAULT_COL_DEF, LIVE_DEFAULT_COL_DEF } from './gridOptions';
+import { FILLS_DEFAULT_COL_DEF, HISTORY_DEFAULT_COL_DEF, LIVE_DEFAULT_COL_DEF } from './gridOptions';
 import { FIT_COLUMNS_TO_WIDTH, fitColumnsOnResize } from './gridSizing';
 import { omsGridTheme } from './agGridTheme';
 import { ColumnConfigService } from '../services/ColumnConfigService';
@@ -62,14 +62,15 @@ vi.mock('../services/MetamodelService', () => ({
   },
 }));
 
-/** One blotter entity: its rows, the columns the checks use, and what filter and sort must show. */
+/** One blotter entity: its rows, the columns the checks use, and what the sort must show. */
 interface Entity {
   name: DomainObjectType;
-  /** Two AAPL rows and one MSFT row: the AAPL filter keeps two, the quantity sort puts the bigger first. */
+  /** Two AAPL rows and one MSFT row; the quantity sort puts the bigger first. */
   rows: Record<string, unknown>[];
   quantity: string;
   price: string;
-  filteredAndSorted: string[];
+  /** Every row, biggest quantity first: no client-side filter hides one (SPEC-0132). */
+  sorted: string[];
 }
 
 const common = { symbol: 'AAPL', side: 'BUY', transactTime: '2026-11-15T09:30:00Z', manual: false };
@@ -87,14 +88,14 @@ const ENTITIES: Entity[] = [
     rows: [order('O-1', 100), order('O-2', 200, 'MSFT'), order('O-3', 300)],
     quantity: 'orderQty',
     price: 'price',
-    filteredAndSorted: ['O-3', 'O-1'],
+    sorted: ['O-3', 'O-2', 'O-1'],
   },
   {
     name: 'Execution',
     rows: [execution('E-1', 100), execution('E-2', 200, 'MSFT'), execution('E-3', 300)],
     quantity: 'lastQty',
     price: 'lastPx',
-    filteredAndSorted: ['ORD-1|E-3', 'ORD-1|E-1'],
+    sorted: ['ORD-1|E-3', 'ORD-1|E-2', 'ORD-1|E-1'],
   },
 ];
 
@@ -147,7 +148,6 @@ async function runGrid(modules: Module[], scenario: Scenario, entity: Entity): P
         pagination={false}
         animateRows={live ? false : undefined}
         onGridReady={event => { api = event.api; }}
-        onFilterChanged={event => event.api.getFilterModel()}
         onSortChanged={event => event.api.getColumnState()}
         onRowDoubleClicked={() => undefined}
         onCellKeyDown={() => undefined}
@@ -165,30 +165,25 @@ async function runGrid(modules: Module[], scenario: Scenario, entity: Entity): P
       act(() => { grid.applyTransaction({ update: [{ ...entity.rows[0], [entity.quantity]: 150 }] }); });
       await tick();
     }
-    // A missing module could also fail silently, with a filter or sort that does nothing, so the
-    // grid's behaviour is checked as well and counted as a missing module.
+    // SPEC-0132 AC-1: the blotters' columns have no column filter, so no header shows a filter button.
+    if (container.querySelector('.ag-header-cell-filter-button, .ag-header-cell-menu-button')) {
+      failures.push('a header shows a filter button');
+    }
+    // SPEC-0132 AC-2: a filter model the grid is handed has no filter to apply, so every row the
+    // blotter holds (live: every streamed row) is shown.
     act(() => { grid.setFilterModel({ symbol: { filterType: 'text', type: 'contains', filter: 'AA' } }); });
     await tick();
+    if (grid.isAnyFilterPresent()) failures.push('a client-side filter is present');
+    // A missing module could also fail silently, with a sort that does nothing, so the grid's
+    // behaviour is checked as well and counted as a missing module.
     act(() => { grid.applyColumnState({ state: [{ colId: entity.quantity, sort: 'desc' }] }); });
     await tick();
-    // History animates rows, so a filtered-out row stays in the page until its animation ends.
     try {
-      await waitFor(() => expect(shownRowIds(container)).toEqual(entity.filteredAndSorted), { timeout: 2000 });
+      await waitFor(() => expect(shownRowIds(container)).toEqual(entity.sorted), { timeout: 2000 });
     } catch {
-      missing.push(`filter and sort not applied, rows shown ${shownRowIds(container).join()}`);
+      missing.push(`sort not applied or rows hidden, rows shown ${shownRowIds(container).join()}`);
     }
     act(() => { grid.applyColumnState({ defaultState: { sort: null } }); });
-    // Column filters of each kind, as the user sets them in the column menus.
-    act(() => {
-      grid.setFilterModel({
-        symbol: { filterType: 'text', type: 'contains', filter: 'AA' },
-        [entity.price]: { filterType: 'number', type: 'greaterThan', filter: 100 },
-        transactTime: { filterType: 'date', type: 'greaterThan', dateFrom: '2026-01-01' },
-        manual: { filterType: 'text', type: 'equals', filter: 'No' },
-      });
-    });
-    await tick();
-    grid.getFilterModel();
     // A header click's sort, read back as column state.
     act(() => { grid.applyColumnState({ state: [{ colId: 'transactTime', sort: 'desc' }] }); });
     await tick();
@@ -210,7 +205,8 @@ async function runGrid(modules: Module[], scenario: Scenario, entity: Entity): P
 
 /**
  * The order detail's Executions tab (SPEC-0125): its fixed columns, a column filter and sort, a row
- * click and Enter on a focused cell, which open an execution's details.
+ * click and Enter on a focused cell, which open an execution's details. Unlike the blotters it keeps
+ * client-side column filters, since it holds every fill of its order (SPEC-0132).
  */
 async function runOrderExecutionsGrid(modules: Module[]): Promise<Outcome & { clicked: number; entered: number }> {
   const logged: string[] = [];
@@ -232,7 +228,7 @@ async function runOrderExecutionsGrid(modules: Module[]): Promise<Outcome & { cl
         theme={omsGridTheme}
         rowData={rows}
         columnDefs={ORDER_EXECUTION_COLUMNS}
-        defaultColDef={HISTORY_DEFAULT_COL_DEF}
+        defaultColDef={FILLS_DEFAULT_COL_DEF}
         getRowId={params => rowIdOf('Execution', params.data)}
         autoSizeStrategy={FIT_COLUMNS_TO_WIDTH}
         onGridSizeChanged={fitColumnsOnResize}
@@ -247,6 +243,11 @@ async function runOrderExecutionsGrid(modules: Module[]): Promise<Outcome & { cl
     await waitFor(() => expect(api).toBeDefined());
     const grid = api!;
     await tick();
+    // The positive control of the blotters' no-filter-button check (SPEC-0132): with column
+    // filters on, the same selector finds the header buttons.
+    if (!container.querySelector('.ag-header-cell-filter-button, .ag-header-cell-menu-button')) {
+      failures.push('no header filter button with column filters on');
+    }
     act(() => {
       grid.setFilterModel({
         execId: { filterType: 'text', type: 'contains', filter: 'E-' },
@@ -323,6 +324,11 @@ describe('AG Grid modules (SPEC-0060)', () => {
             caught = outcome.missing.length > 0 || outcome.failures.length > 0;
           }
         }
+      }
+      if (!caught) {
+        // The Fills grid keeps column filters (SPEC-0132), so its filter modules are needed there.
+        const outcome = await runOrderExecutionsGrid(rest);
+        caught = outcome.missing.length > 0 || outcome.failures.length > 0 || outcome.clicked !== 1 || outcome.entered !== 1;
       }
       if (!caught) unneeded.push(module.moduleName);
     }

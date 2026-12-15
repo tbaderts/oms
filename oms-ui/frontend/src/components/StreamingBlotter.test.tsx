@@ -1,5 +1,6 @@
 import React from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fakeLiveStream } from '../testing/fakeLiveStream';
 import StreamingBlotter from './StreamingBlotter';
 
 // AG Grid is stubbed by a fake grid that applies the blotter's transactions (SPEC-0057), keyed with
@@ -71,6 +72,7 @@ let mockStateListener: ((state: string) => void) | null = null;
 let mockConnectionState = 'connected';
 let mockConnectFailures = 0;
 let mockSnapshotArgs: boolean[] = [];
+let mockStreamFilterArgs: any[] = [];
 let mockSnapshotLimits: Array<number | undefined> = [];
 const mockSetConnectionState = (state: string) => {
   mockConnectionState = state;
@@ -88,7 +90,8 @@ const mockStreamingService = {
     mockSetConnectionState('connected');
   },
   disconnect: () => mockSetConnectionState('disconnected'),
-  convertToStreamFilter: (_filters: any, includeSnapshot: boolean, snapshotLimit?: number) => {
+  convertToStreamFilter: (filters: any, includeSnapshot: boolean, snapshotLimit?: number) => {
+    mockStreamFilterArgs.push(filters);
     mockSnapshotArgs.push(includeSnapshot);
     mockSnapshotLimits.push(snapshotLimit);
     return { filters: [], includeSnapshot, snapshotLimit };
@@ -118,6 +121,7 @@ vi.mock('../services/ConfigService', () => ({
   getMaxStreamingRows: () => (typeof mockMaxStreamingRows === 'number' && mockMaxStreamingRows > 0 ? mockMaxStreamingRows : 2000),
 }));
 let mockMaxStreamingRows: number | undefined = 2000;
+let mockFilterableFields: any[] = [];
 vi.mock('../services/MetamodelService', () => ({
   MetamodelService: {
     getInstance: () => ({
@@ -133,7 +137,7 @@ vi.mock('../services/MetamodelService', () => ({
         ],
         primaryKey: 'execId',
       }),
-      getFilterableFields: () => [],
+      getFilterableFields: () => mockFilterableFields,
     }),
   },
 }));
@@ -183,12 +187,46 @@ beforeEach(() => {
   mockConnectFailures = 0;
   mockSubscriptionActive = true;
   mockSnapshotArgs = [];
+  mockStreamFilterArgs = [];
+  mockFilterableFields = [];
   mockSnapshotLimits = [];
   mockOrderCallbacks = null;
 });
 
 /** Lets pending connects, subscribes and re-renders finish, so extra subscriptions would show. */
 const settle = () => act(async () => { await new Promise(resolve => setTimeout(resolve, 50)); });
+
+// SPEC-0132 AC-3: the live blotter's only filter is Filters (the Filter Builder), sent with the
+// subscription; the grid has no column filter of its own.
+describe('StreamingBlotter filters (SPEC-0132)', () => {
+  beforeEach(() => {
+    mockColumnArgs = [];
+    mockSavedState = null;
+    mockSubscribeCalls = 0;
+  });
+  const lastStreamFilters = () => mockStreamFilterArgs[mockStreamFilterArgs.length - 1];
+
+  it("subscribes with the Filter Builder's filters (SPEC-0132)", async () => {
+    mockFilterableFields = [{ name: 'orderId', displayName: 'Order Id', type: 'string', required: false }];
+    mockSavedState = { filters: { transactTime__today: 'today' }, visibleColumns: ['execId'], sortModel: [], pageSize: 100, currentPage: 1 };
+    render(<StreamingBlotter domainObject="Execution" />);
+
+    // The saved Today goes to the subscription as the relative operator; the stream service resolves it.
+    await waitFor(() => expect(lastStreamFilters()).toEqual([{ field: 'transactTime', operation: '__today', value: 'today' }]));
+    expect(mockGridProps.onFilterChanged).toBeUndefined();
+
+    fireEvent.click(screen.getByRole('button', { name: /^Filters/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Clear All' }));
+    fireEvent.change(screen.getByLabelText('Field'), { target: { value: 'orderId' } });
+    fireEvent.change(screen.getByLabelText('Operator'), { target: { value: '__like' } });
+    fireEvent.change(screen.getByLabelText('Value'), { target: { value: 'O-1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Apply Filters' }));
+
+    await waitFor(() => expect(lastStreamFilters()).toEqual([
+      { field: 'orderId', operation: '__like', value: 'O-1', value2: undefined },
+    ]));
+  });
+});
 
 // SPEC-0056 AC-5 and AC-6: live mode shows the columns it can fill; the rest stay saved for History.
 describe('StreamingBlotter columns (SPEC-0056)', () => {
@@ -911,6 +949,21 @@ describe('StreamingBlotter ergonomics (SPEC-0059)', () => {
 
     act(() => mockGridProps.onCellKeyDown({ event: { key: 'Enter' }, data: { orderId: 'O-1', execId: 'E-1' } }));
     expect(screen.getByRole('heading', { level: 2, name: 'Execution details' })).toBeInTheDocument();
+  });
+
+  // SPEC-0128 AC-1: the detail follows its own subscription, not the grid's.
+  it("a streaming blotter's order detail shows a streamed update", async () => {
+    render(<StreamingBlotter domainObject="Order" />);
+    await settle();
+
+    act(() => mockGridProps.onRowDoubleClicked({ data: { orderId: 'O-1', symbol: 'AAPL', state: 'LIVE', eventId: 3 } }));
+    await waitFor(() => expect(fakeLiveStream.open('orders')).toHaveLength(1));
+    act(() => fakeLiveStream.emit('orders', {
+      eventType: 'UPDATE', orderId: 'O-1', eventId: 4, sequenceNumber: 4, timestamp: '',
+      order: { orderId: 'O-1', symbol: 'AAPL', side: 'BUY', state: 'FILLED' },
+    }));
+
+    expect(screen.getByRole('dialog', { name: 'Order details' }).textContent).toMatch(/FILLED/);
   });
 
   it('shortcuts are ignored while typing in a text field; a focused checkbox does not block them', async () => {

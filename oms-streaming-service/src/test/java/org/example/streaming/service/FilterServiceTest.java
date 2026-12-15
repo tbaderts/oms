@@ -30,6 +30,16 @@ class FilterServiceTest {
         filterService = new FilterService();
     }
 
+    /** SPEC-0128 AC-8: a fill of a child order matches a filter on its root order, not on another. */
+    @Test
+    void filtersExecutionsOnRootOrderId() {
+        org.example.streaming.model.ExecutionDto fill = org.example.streaming.model.ExecutionDto.builder()
+                .execId("F1").orderId("ORD-1-C1").rootOrderId("ORD-1").build();
+
+        assertTrue(filterService.createExecutionPredicate(StreamFilter.eq("rootOrderId", "ORD-1")).test(fill));
+        assertFalse(filterService.createExecutionPredicate(StreamFilter.eq("rootOrderId", "ORD-2")).test(fill));
+    }
+
     @Test
     void testNullFilterReturnsTrue() {
         Predicate<OrderEvent> predicate = filterService.createOrderEventPredicate(null);

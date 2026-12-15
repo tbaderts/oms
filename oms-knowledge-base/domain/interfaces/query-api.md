@@ -6,7 +6,7 @@ description: "The contract-first query API: order search, one order and its tree
 tags: [api, query, search]
 status: draft
 updated: "2026-12-14T13:00:00Z"
-covers: ["openapi:/search", "openapi:/orders/{orderId}", "openapi:/orders/{orderId}/tree", "openapi:/admin/outbox/summary", "openapi:/admin/outbox/messages", "openapi:/admin/outbox/messages/{id}", "openapi:/admin/dead-letters", "openapi:/admin/dead-letters/{topic}/records", "openapi:/orders/{orderId}/commands", "openapi:/orders/{orderId}/events", "openapi:/executions", "openapi:/executions/search", "openapi:/instruments", "http:/api/query"]
+covers: ["openapi:/search", "openapi:/orders/{orderId}", "openapi:/orders/{orderId}/tree", "openapi:/admin/outbox/summary", "openapi:/admin/outbox/messages", "openapi:/admin/outbox/messages/{id}", "openapi:/admin/dead-letters", "openapi:/admin/dead-letters/{topic}/records", "openapi:/orders/{orderId}/commands", "openapi:/orders/{orderId}/events", "openapi:/executions", "openapi:/executions/search", "openapi:/instruments", "openapi:/me", "http:/api/query"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
   - resource: "repo:oms-contracts/src/main/openapi/oms-query-api.yml"
@@ -69,6 +69,26 @@ authenticated caller gets `403` with an RFC 7807 problem of type `urn:oms:error:
 WARN line `Request refused for missing role: principal=… method=… path=… roles=…`. The rule is a
 path rule in `SecurityConfig.ADMIN_PATHS`; an Admin operation added later (SPEC-0099's redrive)
 is added there. In dev, the user `ops-1` and the client `oms-ops-dev` hold `oms-ops`.
+
+## Caller entitlements
+
+`GET /api/query/me` (SPEC-0130, tag `User`, schema `UserEntitlementsDto`) tells the caller what
+oms-core lets it do, so a client offers only that. Any authenticated caller may call it, on oms-core
+and on the read-only query service; without a token it is `401`.
+
+```json
+{ "user": "trader-1", "commandTypes": ["OrderCancelRequestCmd", "OrderCreateCmd", "OrderPlaceCmd", "OrderReplaceRequestCmd"], "admin": false }
+```
+
+- `user`: the authenticated name.
+- `commandTypes`: the command types the caller may send, sorted. It is derived from the same
+  registry the command API enforces (`CommandRegistrations`, through
+  `CommandAuthorizer.allowedTypes`), so it cannot drift from what `/api/command/execute` accepts.
+- `admin`: whether the caller holds `SecurityConfig.ADMIN_ROLE` (`oms-ops`), the role the Admin
+  operations and the operator actuator endpoints require.
+
+A caller without any OMS role gets `commandTypes: []` and `admin: false`, not an error. oms-ui's
+tabs follow this answer ([Tabs by role](../../ui/admin-ui.md#1-main-application-shell-apptsx)).
 
 ## Account entitlements
 

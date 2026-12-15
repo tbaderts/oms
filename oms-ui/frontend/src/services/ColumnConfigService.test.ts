@@ -1,7 +1,6 @@
 import { ColumnConfigService } from './ColumnConfigService';
 import IdCell from '../components/IdCell';
 import EnumCellRenderer from '../components/EnumCellRenderer';
-import { DATE_FILTER_PARAMS } from './dateFilter';
 
 const mockField = (name: string, type: string, extra: object = {}) => ({ name, displayName: name, type, required: false, width: 150, ...extra });
 const mockFields = [
@@ -60,19 +59,26 @@ describe('ColumnConfigService (SPEC-0059)', () => {
 });
 
 describe('ColumnConfigService (SPEC-0060)', () => {
-  // AC-6: agSetColumnFilter is AG Grid Enterprise; Community filters a boolean as the text it shows.
-  test('boolean columns use a Community text filter on Yes/No', () => {
-    const manual = col('manual');
-    expect(manual.filter).toBe('agTextColumnFilter');
+  test('boolean columns show Yes/No', () => {
     expect(format('manual', true)).toBe('Yes');
     expect(format('manual', false)).toBe('No');
-    expect((manual.filterValueGetter as any)({ data: { manual: true } })).toBe('Yes');
-    expect((manual.filterValueGetter as any)({ data: { manual: false } })).toBe('No');
   });
+});
 
-  test('no column asks for an Enterprise filter', () => {
-    // false: a column without a filter (notices, SPEC-0094).
-    for (const c of columns()) expect(['agTextColumnFilter', 'agNumberColumnFilter', 'agDateColumnFilter', false]).toContain(c.filter);
+// SPEC-0132 AC-1: AG Grid Community filters only the rows the grid holds, so the blotters have no
+// column filters; Filters (the Filter Builder) is applied by the query API and the stream.
+describe('ColumnConfigService filters (SPEC-0132)', () => {
+  test('no blotter column has a filter (SPEC-0132)', () => {
+    for (const domainObject of ['Order', 'Execution'] as const) {
+      const all = ColumnConfigService.getInstance().getAllColumnConfig(domainObject);
+      // Every kind of field: ids, text, the FIX execType, enums, numbers, dates, booleans, notices.
+      expect(all.map(c => c.field)).toEqual(mockFields.map(f => f.name));
+      for (const c of all) {
+        expect(c.filter).toBe(false);
+        expect(c.filterParams).toBeUndefined();
+        expect(c.filterValueGetter).toBeUndefined();
+      }
+    }
   });
 });
 
@@ -101,13 +107,5 @@ describe('ColumnConfigService (SPEC-0068)', () => {
       saved = ColumnConfigService.getInstance().getColumnConfig('Execution', ['dayAvgPx', 'lastQty']);
     }).not.toThrow();
     expect(saved.map(c => c.field)).toEqual(['lastQty']);
-  });
-});
-
-describe('ColumnConfigService date filters', () => {
-  test('date columns filter by local calendar day, like the server query', () => {
-    expect(col('transactTime').filter).toBe('agDateColumnFilter');
-    expect(col('transactTime').filterParams).toBe(DATE_FILTER_PARAMS);
-    expect(col('lastQty').filterParams).toBeUndefined();
   });
 });

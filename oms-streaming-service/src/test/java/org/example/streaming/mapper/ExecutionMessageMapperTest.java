@@ -94,6 +94,20 @@ class ExecutionMessageMapperTest {
         }
     }
 
+    /** SPEC-0128 AC-8: the fill's root order is on the wire, so an order's detail can follow its tree. */
+    @Test
+    void carriesRootOrderId() {
+        Execution record = fill();
+        record.setOrderId("ORD-1-C1");
+        record.setRootOrderId("ORD-1");
+
+        ExecutionDto dto = mapper.toExecutionDto(record);
+
+        assertEquals("ORD-1", dto.getRootOrderId());
+        JsonNode json = JsonMapper.builder().build().valueToTree(dto);
+        assertEquals("ORD-1", json.path("rootOrderId").asString(), "rootOrderId is on the wire: " + json);
+    }
+
     private static Execution fill() {
         return Execution.newBuilder()
                 .setExecId("ORD-1-F1")

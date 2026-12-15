@@ -134,10 +134,21 @@ describe('DetailModal executions (SPEC-0125)', () => {
     });
   });
 
-  it('order details offer Details, History and Executions; executions fetched only when selected', async () => {
+  // SPEC-0131 AC-1
+  it("an order's tabs are Details, Executions, History, with Details selected", () => {
     render(<DetailModal data={order} title="Order details" domainObject="Order" onClose={() => undefined} />);
 
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Details', 'History', 'Executions']);
+    const tabs = screen.getAllByRole('tab');
+    expect(tabs.map((t) => t.textContent)).toEqual(['Details', 'Executions', 'History']);
+    expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
+    expect(tabs.slice(1).map((t) => t.getAttribute('aria-selected'))).toEqual(['false', 'false']);
+    const panels = Array.from(document.querySelectorAll('[role="tabpanel"]')).map((p) => p.id);
+    expect(panels).toEqual(['detail-panel-details', 'detail-panel-executions', 'detail-panel-history']);
+  });
+
+  it('order details fetch executions only when the Executions tab is selected', async () => {
+    render(<DetailModal data={order} title="Order details" domainObject="Order" onClose={() => undefined} />);
+
     await act(async () => undefined);
     expect(mockGetOrderExecutions).not.toHaveBeenCalled();
 
@@ -178,6 +189,8 @@ describe('DetailModal executions (SPEC-0125)', () => {
     expect(screen.getByRole('dialog', { name: 'Order details' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Executions' }).getAttribute('aria-selected')).toBe('true');
     expect(onClose).not.toHaveBeenCalled();
+    // SPEC-0127 AC-2: focus is back in the order's detail, though the execution's sat outside it
+    expect(screen.getByRole('dialog', { name: 'Order details' }).contains(document.activeElement)).toBe(true);
 
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -195,5 +208,100 @@ describe('DetailModal executions (SPEC-0125)', () => {
     expect(screen.getByRole('tab', { name: 'Details' }).getAttribute('aria-selected')).toBe('true');
     expect(screen.getAllByText('AAPL')[0]).toBeVisible();
     expect(screen.getByRole('alert', { hidden: true })).not.toBeVisible();
+  });
+});
+
+// SPEC-0127: a detail opened from another detail renders next to it, not inside it, so no style of
+// the parent dialog (a transform, filter or contain) can trap its fixed overlay.
+describe('DetailModal stacking (SPEC-0127)', () => {
+  const order = { orderId: 'O1', rootOrderId: 'C1', symbol: 'AAPL' };
+  const fill = { id: 1, orderId: 'O1', execId: 'E-1', execType: 'F', lastQty: 100, lastPx: 170.01, transactTime: '2026-12-14T09:00:00Z' };
+
+  beforeEach(() => {
+    mockGridProps = undefined;
+    mockGetOrderExecutions.mockReset().mockResolvedValue({
+      content: [fill], page: { totalElements: 1, totalPages: 1, size: 500, number: 0 },
+    });
+  });
+
+  /** The order's detail inside a view element, as the app renders it; `hidden` hides the view. */
+  const View: React.FC<{ hidden?: boolean; onClose?: () => void }> = ({ hidden, onClose = () => undefined }) => (
+    <div data-testid="view" hidden={hidden}>
+      <DetailModal data={order} title="Order details" domainObject="Order" onClose={onClose} />
+    </div>
+  );
+
+  const openExecution = async () => {
+    fireEvent.click(screen.getByRole('tab', { name: 'Executions' }));
+    await act(async () => undefined);
+    act(() => mockGridProps.onRowClicked({ data: fill }));
+  };
+
+  const overlayOf = (name: string) =>
+    screen.getByRole('dialog', { name, hidden: true }).closest('.modal-overlay') as HTMLElement;
+
+  // AC-1
+  it("an execution's detail opened from an order renders outside the order's dialog, in the same view", async () => {
+    render(<View />);
+    await openExecution();
+
+    const orderDialog = screen.getByRole('dialog', { name: 'Order details' });
+    const orderOverlay = overlayOf('Order details');
+    const executionOverlay = overlayOf('Execution details');
+    expect(orderDialog.contains(executionOverlay)).toBe(false);
+    expect(orderOverlay.contains(executionOverlay)).toBe(false);
+    expect(executionOverlay.parentElement).toBe(orderOverlay.parentElement);
+    expect(screen.getByTestId('view').contains(executionOverlay)).toBe(true);
+    // painted on top: the same z-index, later in the document
+    expect(orderOverlay.compareDocumentPosition(executionOverlay) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  // AC-5
+  it('a single detail renders in place, takes focus and closes on its backdrop only', () => {
+    const onClose = vi.fn();
+    render(<View onClose={onClose} />);
+    const dialog = screen.getByRole('dialog', { name: 'Order details' });
+    expect(overlayOf('Order details').parentElement).toBe(screen.getByTestId('view'));
+    expect(dialog.contains(document.activeElement)).toBe(true);
+
+    fireEvent.click(dialog);
+    expect(onClose).not.toHaveBeenCalled();
+
+    fireEvent.click(overlayOf('Order details'));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  // AC-3
+  it("a click on the execution's backdrop closes only it; a click inside closes nothing", async () => {
+    const onClose = vi.fn();
+    render(<View onClose={onClose} />);
+    await openExecution();
+
+    fireEvent.click(screen.getByRole('dialog', { name: 'Execution details' }));
+    expect(screen.getByRole('dialog', { name: 'Execution details' })).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+
+    fireEvent.click(overlayOf('Execution details'));
+    expect(screen.queryByRole('dialog', { name: 'Execution details' })).toBeNull();
+    expect(screen.getByRole('dialog', { name: 'Order details' })).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  // AC-4
+  it('stacked dialogs in a hidden view stay hidden and ignore Escape', async () => {
+    const onClose = vi.fn();
+    const { rerender } = render(<View onClose={onClose} />);
+    await openExecution();
+
+    rerender(<View hidden onClose={onClose} />);
+    expect(overlayOf('Order details')).not.toBeVisible();
+    expect(overlayOf('Execution details')).not.toBeVisible();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.getByRole('dialog', { name: 'Execution details', hidden: true })).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+
+    rerender(<View onClose={onClose} />);
+    expect(screen.getByRole('dialog', { name: 'Order details' })).toBeVisible();
+    expect(screen.getByRole('dialog', { name: 'Execution details' })).toBeVisible();
   });
 });

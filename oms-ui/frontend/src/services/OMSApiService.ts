@@ -1,6 +1,8 @@
 // OMSApiService.ts - Query domain objects from OMS backend
 import { ApiClient } from './ApiClient';
 import { ConfigService } from './ConfigService';
+import { UserEntitlements } from './entitlements';
+import { resolveRelativeFilters } from './dateFilter';
 import {
   FilterCondition, PageResponse, Order, Execution, OrderEventEntry, CommandLogEntry,
   OutboxState, OutboxSummary, OutboxMessagePage, OutboxMessageDetail, DeadLetterTopic, DeadLetterRecord,
@@ -119,6 +121,22 @@ export class OMSApiService {
     const commands = await this.apiClient.get<CommandLogEntry[] | null>(
       `/api/query/orders/${encodeURIComponent(orderId)}/commands`);
     return Array.isArray(commands) ? commands : [];
+  }
+
+  /**
+   * What the signed-in user may do (SPEC-0130): oms-core's answer, derived from the rules it
+   * enforces. A failed request rejects; a malformed answer grants nothing.
+   */
+  public async getMyEntitlements(): Promise<UserEntitlements> {
+    if (!this.apiClient) {
+      throw new Error('API client not initialized');
+    }
+    const me = await this.apiClient.get<Partial<UserEntitlements> | null>('/api/query/me');
+    return {
+      user: typeof me?.user === 'string' ? me.user : '',
+      commandTypes: Array.isArray(me?.commandTypes) ? me!.commandTypes.filter((t) => typeof t === 'string') : [],
+      admin: me?.admin === true,
+    };
   }
 
   // --- Operations (SPEC-0075): the outbox and the dead-letter topics; redrive (SPEC-0099) ---
@@ -245,14 +263,14 @@ export class OMSApiService {
   }
 
   /**
-   * The executions shown on an order's detail (SPEC-0125), oldest first, at most
-   * ORDER_EXECUTIONS_LIMIT. A root order (a client order, or a standalone market order) lists every
+   * The executions shown on an order's detail (SPEC-0125), newest first (SPEC-0131), at most
+   * ORDER_EXECUTIONS_LIMIT: past that, the newest are the ones loaded. A root order (a client order, or a standalone market order) lists every
    * fill in its tree; a child order lists its own.
    */
   public async getOrderExecutions(order: { orderId: string; rootOrderId?: string | null }): Promise<PageResponse<Execution>> {
     const isRoot = !order.rootOrderId || order.rootOrderId === order.orderId;
     const filter = OMSApiService.equals(isRoot ? 'rootOrderId' : 'orderId', order.orderId);
-    return this.getExecutions([filter], { field: 'transactTime', direction: 'asc' }, 0, ORDER_EXECUTIONS_LIMIT);
+    return this.getExecutions([filter], { field: 'transactTime', direction: 'desc' }, 0, ORDER_EXECUTIONS_LIMIT);
   }
 
   // Build query parameters from filters
@@ -272,7 +290,8 @@ export class OMSApiService {
     }
 
     if (filters) {
-      filters.forEach(filter => {
+      // A relative Today becomes this local day's midnights, from the clock now (SPEC-0132)
+      resolveRelativeFilters(filters).forEach(filter => {
         const paramKey = `${filter.field}${filter.operation}`;
         
         if (filter.operation === '__between' && filter.value2) {

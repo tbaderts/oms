@@ -21,7 +21,9 @@ export const OMS_GRID_MODULES: Module[] = [
   ColumnApiModule, // getColumnState / applyColumnState (sort)
   ColumnAutoSizeModule, // autoSizeStrategy, sizeColumnsToFit, Auto-Size
   HighlightChangesModule, // enableCellChangeFlash (live blotter)
-  TextFilterModule, // text, enum, id and Yes/No columns
-  NumberFilterModule, // number columns
-  DateFilterModule, // date columns
+  // Column filters: only the order detail's Fills grid has them; the blotters filter on the server
+  // (SPEC-0132). Its Transact Time column holds ISO strings, which AG Grid filters as dates.
+  TextFilterModule, // Fills grid text and id columns
+  NumberFilterModule, // Fills grid number columns
+  DateFilterModule, // Fills grid Transact Time
 ];

@@ -22,6 +22,7 @@ vi.mock('./services/AuthService', () => ({
   DEFAULT_AUTH_SETTINGS: { authority: 'http://default', clientId: 'oms-ui' },
 }));
 vi.mock('./loadHarness/LoadHarness', () => ({ default: () => <div>Load harness</div> }));
+vi.mock('./services/OMSApiService', async () => (await import('./testing/entitlements')).omsApiServiceModule());
 vi.mock('./components/OrderBlotter', () => ({ default: () => null }));
 vi.mock('./components/ExecutionBlotter', () => ({ default: () => null }));
 vi.mock('./components/StreamingOrderBlotter', () => ({ default: () => <div>Live orders</div> }));

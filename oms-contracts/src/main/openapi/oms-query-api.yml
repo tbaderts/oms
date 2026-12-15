@@ -67,6 +67,10 @@ info:
     Instruments (SPEC-0123):
       - `/instruments?symbols=…` returns which of the given symbols oms-core accepts on a new order
         (active rows of its instrument reference data). Any authenticated reader; no entitlement.
+
+    User (SPEC-0130):
+      - `/me` returns what the caller may do: the command types it may send and whether the Admin
+        operations are open to it, derived from the rules oms-core enforces.
 paths:
   /search:
     get:
@@ -447,6 +451,28 @@ paths:
         '400':
           description: No symbols, more than 100, or a symbol longer than 64 characters
 
+  /me:
+    get:
+      operationId: getMe
+      summary: What the caller may do
+      description: |
+        The signed-in caller's entitlements (SPEC-0130), derived from the rules oms-core enforces:
+        the command types the command API accepts from this caller (each type's roles, SPEC-0098)
+        and whether the Admin operations are open to it (the role ADMIN_PATHS require). Any
+        authenticated caller; a caller without OMS roles gets no command types and admin false.
+        Clients use it to decide what to offer; oms-core still enforces every request.
+      tags:
+        - User
+      responses:
+        '200':
+          description: The caller's entitlements
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserEntitlementsDto'
+        '401':
+          description: No valid bearer token
+
   /admin/outbox/summary:
     get:
       operationId: getOutboxSummary
@@ -657,6 +683,22 @@ components:
           type: string
         name:
           type: string
+    UserEntitlementsDto:
+      type: object
+      description: What the signed-in caller may do (SPEC-0130)
+      required: [user, commandTypes, admin]
+      properties:
+        user:
+          type: string
+          description: The caller's name, as recorded on its commands (preferred_username, else sub)
+        commandTypes:
+          type: array
+          description: The command types the command API accepts from the caller, sorted by name
+          items:
+            type: string
+        admin:
+          type: boolean
+          description: Whether the Admin operations (/api/query/admin/**, /api/command/admin/**) are open to the caller
     OutboxState:
       type: string
       description: >-

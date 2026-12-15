@@ -47,4 +47,17 @@ class MetadataServiceTest {
         assertTrue(fields.contains("execId"), fields.toString());
         assertFalse(fields.contains("executionId"), fields.toString());
     }
+
+    /** SPEC-0128 AC-8: subscribers can filter live fills on their root order. */
+    @Test
+    void executionRootOrderIdIsFilterable() {
+        ObjectMetadata.FieldMetadata field =
+                new MetadataService().getExecutionMetadata().getFields().stream()
+                        .filter(f -> "rootOrderId".equals(f.getName()))
+                        .findFirst()
+                        .orElseThrow(() -> new AssertionError("Execution metadata has no rootOrderId"));
+
+        assertEquals("String", field.getDataType());
+        assertTrue(field.isFilterable());
+    }
 }

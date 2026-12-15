@@ -1,6 +1,7 @@
 // ESLint flat config (SPEC-0110): replaces CRA's `eslintConfig: react-app`. The hook rules are the
-// part that catches real bugs. Lint runs on demand (`npm run lint`); it is not part of build, test,
-// the spec verify command or CI.
+// part that catches real bugs. Lint runs on demand (`npm run lint`) and as one of oms-ui's spec
+// verify commands (SPEC-0126), where an error fails the ticket's verify; warnings do not. It is not
+// part of the gradle build, the tests or CI.
 import tseslint from 'typescript-eslint';
 import reactHooks from 'eslint-plugin-react-hooks';
 

@@ -4,11 +4,20 @@
 // defaults each frame (SPEC-0057).
 import { ColDef } from 'ag-grid-community';
 
-/** History blotter (Blotter): sortable, filterable, resizable columns. */
-export const HISTORY_DEFAULT_COL_DEF: ColDef = { sortable: true, filter: true, resizable: true };
+/**
+ * History blotter (Blotter): sortable, resizable columns with no column filter (SPEC-0132). AG Grid
+ * Community filters only the rows a grid holds; the blotters filter with Filters on the server.
+ */
+export const HISTORY_DEFAULT_COL_DEF: ColDef = { sortable: true, filter: false, resizable: true };
 
 /** Live blotter (StreamingBlotter): as History, and a changed cell flashes. */
 export const LIVE_DEFAULT_COL_DEF: ColDef = { ...HISTORY_DEFAULT_COL_DEF, enableCellChangeFlash: true };
+
+/**
+ * The order detail's Fills grid (OrderExecutions): it holds every fill of its order, so client-side
+ * column filters there are complete (SPEC-0132).
+ */
+export const FILLS_DEFAULT_COL_DEF: ColDef = { sortable: true, filter: true, resizable: true };
 
 /** The field the live blotters sort on by default, newest first: orders and executions both carry it. */
 export const NEWEST_FIRST_FIELD = 'transactTime';

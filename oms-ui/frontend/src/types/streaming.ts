@@ -124,6 +124,8 @@ export interface StreamingOrderDto {
  * Execution DTO from streaming service
  */
 export interface StreamingExecutionDto extends Execution {
+  /** The root of the fill's order tree (SPEC-0128). */
+  rootOrderId?: string;
   lastMkt?: string;
   lastCapacity?: string;
   creationDate?: string;

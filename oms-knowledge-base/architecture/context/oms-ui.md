@@ -5,7 +5,7 @@ title: "OMS UI"
 description: "React admin tool and trade blotter."
 tags: [component, react, ui]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-15T12:00:00Z"
 component: "oms-ui"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -38,4 +38,5 @@ Create React App before).
   package, and `src/polyfills.ts`, imported first by `src/index.tsx`, sets `globalThis.Buffer`.
 - `npm test` runs the unit tests once; `npm run e2e` runs the Playwright browser test against the
   compose stack ([Testing](../../delivery/testing.md)). `npm run lint` (ESLint hook rules) runs on
-  demand only.
+  demand and as one of oms-ui's `spec verify` commands (SPEC-0126), where an error fails the
+  ticket's verify and warnings do not. It is not part of the gradle build or CI.

@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { DomainObjectType, FilterCondition, FilterRule } from '../types/types';
 import { MetamodelService } from '../services/MetamodelService';
 import { dateTimeService } from '../services/DateTimeService';
+import { TODAY_OPERATION, TODAY_VALUE } from '../services/dateFilter';
 import './FilterBuilder.scss';
 import Icon from './icons/Icon';
 
@@ -46,6 +47,8 @@ const FilterBuilder: React.FC<FilterBuilderProps> = ({
     { value: '__lt', label: 'Less Than', types: ['number', 'date'] },
     { value: '__lte', label: 'Less or Equal', types: ['number', 'date'] },
     { value: '__between', label: 'Between', types: ['number', 'date'] },
+    // Relative: today's local day, worked out when the filters are sent (SPEC-0132)
+    { value: TODAY_OPERATION, label: 'Today', types: ['date'] },
   ];
 
   // Get operators applicable for a field type
@@ -67,6 +70,17 @@ const FilterBuilder: React.FC<FilterBuilderProps> = ({
     setRules(rules.map(r => (r.id === id ? { ...r, ...updates } : r)));
   };
 
+  // Today needs no value: it carries a fixed one so it counts as active; leaving it asks for a value again.
+  const changeOperator = (rule: FilterRule, operator: string) => {
+    if (operator === TODAY_OPERATION) {
+      updateRule(rule.id, { operator, value: TODAY_VALUE, value2: undefined });
+    } else if (rule.operator === TODAY_OPERATION) {
+      updateRule(rule.id, { operator, value: '', value2: undefined });
+    } else {
+      updateRule(rule.id, { operator });
+    }
+  };
+
   const handleApply = () => {
     const filters: FilterCondition[] = rules
       .filter(r => r.field && r.value)
@@ -76,7 +90,7 @@ const FilterBuilder: React.FC<FilterBuilderProps> = ({
         let value2 = r.value2;
         
         // Convert date values from datetime-local input to ISO-8601 instant format for backend
-        if (field?.type === 'date') {
+        if (field?.type === 'date' && r.operator !== TODAY_OPERATION) {
           value = dateTimeService.localInputToInstant(r.value) || r.value;
           if (r.value2) {
             value2 = dateTimeService.localInputToInstant(r.value2) || r.value2;
@@ -120,6 +134,7 @@ const FilterBuilder: React.FC<FilterBuilderProps> = ({
                 if (field?.type === 'enum' && field.enumValues) {
                   return (
                     <select
+                      aria-label={placeholder}
                       value={value || ''}
                       onChange={(e) => onChange(e.target.value)}
                     >
@@ -134,6 +149,7 @@ const FilterBuilder: React.FC<FilterBuilderProps> = ({
                 } else if (field?.type === 'boolean') {
                   return (
                     <select
+                      aria-label={placeholder}
                       value={value || ''}
                       onChange={(e) => onChange(e.target.value)}
                     >
@@ -145,6 +161,7 @@ const FilterBuilder: React.FC<FilterBuilderProps> = ({
                 } else {
                   return (
                     <input
+                      aria-label={placeholder}
                       type={field?.type === 'number' ? 'number' : field?.type === 'date' ? 'datetime-local' : 'text'}
                       value={value || ''}
                       onChange={(e) => onChange(e.target.value)}
@@ -157,6 +174,7 @@ const FilterBuilder: React.FC<FilterBuilderProps> = ({
               return (
                 <div key={rule.id} className="filter-rule">
                 <select
+                  aria-label="Field"
                   value={rule.field}
                   onChange={(e) => updateRule(rule.id, { field: e.target.value, operator: '', value: '', value2: undefined })}
                 >
@@ -169,8 +187,9 @@ const FilterBuilder: React.FC<FilterBuilderProps> = ({
                 </select>
 
                 <select
+                  aria-label="Operator"
                   value={rule.operator}
-                  onChange={(e) => updateRule(rule.id, { operator: e.target.value })}
+                  onChange={(e) => changeOperator(rule, e.target.value)}
                 >
                   {applicableOperators.map(op => (
                     <option key={op.value} value={op.value}>
@@ -179,7 +198,8 @@ const FilterBuilder: React.FC<FilterBuilderProps> = ({
                   ))}
                 </select>
 
-                {renderValueInput(rule.value, (val) => updateRule(rule.id, { value: val }), 'Value')}
+                {rule.operator !== TODAY_OPERATION &&
+                  renderValueInput(rule.value, (val) => updateRule(rule.id, { value: val }), 'Value')}
 
                 {rule.operator === '__between' && (
                   renderValueInput(rule.value2, (val) => updateRule(rule.id, { value2: val }), 'Value 2')

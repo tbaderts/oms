@@ -38,6 +38,7 @@ public class ExecutionMessageMapper {
         return ExecutionDto.builder()
                 .execId(fill.getExecId())
                 .orderId(fill.getOrderId())
+                .rootOrderId(fill.getRootOrderId())
                 .symbol(fill.getSymbol())
                 .securityId(fill.getSecurityId())
                 .lastQty(fill.getLastQty())

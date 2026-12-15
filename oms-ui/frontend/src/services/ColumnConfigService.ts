@@ -6,7 +6,6 @@ import { dateTimeService } from './DateTimeService';
 import EnumCellRenderer from '../components/EnumCellRenderer';
 import IdCell from '../components/IdCell';
 import { execTypeLabel, formatNumber, formatPrice, ID_COLUMN_WIDTH, isIdField, isPriceField } from './fieldFormat';
-import { DATE_FILTER_PARAMS } from './dateFilter';
 
 export { ID_COLUMN_WIDTH };
 
@@ -48,7 +47,9 @@ export class ColumnConfigService {
       field: field.name,
       headerName: field.displayName,
       sortable: field.sortable !== false,
-      filter: this.getFilterType(field),
+      // No column filter (SPEC-0132): AG Grid Community filters only the rows the grid holds, while
+      // Filters (the Filter Builder) is applied by the query API and the stream.
+      filter: false,
       resizable: true,
       width: field.width,
       minWidth: field.minWidth || 80,
@@ -66,18 +67,14 @@ export class ColumnConfigService {
       colDef.valueFormatter = (params: any) => {
         return dateTimeService.formatForDisplay(params.value);
       };
-      // Filtered by local calendar day, in the grid and on the server alike (dateFilter.ts)
-      colDef.filterParams = DATE_FILTER_PARAMS;
     } else if (field.type === 'number') {
       // Right-aligned so digits line up; prices with 2 to 8 decimals, other numbers as they are (SPEC-0059)
       colDef.type = 'rightAligned';
       const format = isPriceField(field.name) ? formatPrice : formatNumber;
       colDef.valueFormatter = (params: any) => format(params.value);
     } else if (field.type === 'boolean') {
-      // Shown as Yes/No and filtered on that text, with Community's text filter (SPEC-0060)
-      const yesNo = (value: unknown) => (value ? 'Yes' : 'No');
-      colDef.valueFormatter = (params: any) => yesNo(params.value);
-      colDef.filterValueGetter = (params: any) => yesNo(params.data?.[field.name]);
+      // Shown as Yes/No (SPEC-0060)
+      colDef.valueFormatter = (params: any) => (params.value ? 'Yes' : 'No');
     } else if (field.type === 'enum' && field.enumValues) {
       const enumMap = new Map(field.enumValues.map(ev => [ev.value, ev.label]));
       colDef.valueFormatter = (params: any) => {
@@ -94,7 +91,6 @@ export class ColumnConfigService {
       // A list (SPEC-0094): the column shows the latest notice's text; the detail panel lists them all.
       colDef.headerName = 'Notices';
       colDef.sortable = false;
-      colDef.filter = false;
       colDef.valueFormatter = (params: any) => {
         const notices = params.value;
         return Array.isArray(notices) && notices.length > 0 ? notices[notices.length - 1].text ?? '' : '';
@@ -108,17 +104,5 @@ export class ColumnConfigService {
     }
 
     return colDef;
-  }
-
-  private getFilterType(field: FieldMetadata): string | boolean {
-    switch (field.type) {
-      case 'number':
-        return 'agNumberColumnFilter';
-      case 'date':
-        return 'agDateColumnFilter';
-      default:
-        // Text, enums, ids and booleans (on their Yes/No text): the set filter is Enterprise-only.
-        return 'agTextColumnFilter';
-    }
   }
 }

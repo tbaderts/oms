@@ -63,6 +63,12 @@ public class SecurityConfig {
      */
     public static final String[] ADMIN_PATHS = {"/api/query/admin/**", "/api/command/admin/**"};
 
+    /**
+     * The role every operator operation needs ({@link #ADMIN_PATHS} and the operator actuator paths). The
+     * one place this rule lives: {@code GET /api/query/me} reports admin access from it (SPEC-0130).
+     */
+    public static final OmsRole ADMIN_ROLE = OmsRole.OPS;
+
     /** The actuator endpoints that are not open: everything under {@code /actuator} but health and info. */
     static final String[] OPERATOR_ACTUATOR_PATHS = {"/actuator", "/actuator/**"};
 
@@ -83,8 +89,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers(OPEN_PATHS).permitAll()
                         // Before the /api/** rule: operators only (SPEC-0098).
-                        .requestMatchers(OPERATOR_ACTUATOR_PATHS).hasRole(OmsRole.OPS.roleName())
-                        .requestMatchers(ADMIN_PATHS).hasRole(OmsRole.OPS.roleName())
+                        .requestMatchers(OPERATOR_ACTUATOR_PATHS).hasRole(ADMIN_ROLE.roleName())
+                        .requestMatchers(ADMIN_PATHS).hasRole(ADMIN_ROLE.roleName())
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().authenticated())
                 .exceptionHandling(exceptions -> exceptions.authenticationEntryPoint(entryPoint)

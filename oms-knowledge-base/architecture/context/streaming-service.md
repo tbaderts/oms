@@ -5,7 +5,7 @@ title: "Streaming Service"
 description: "Spring Boot service that streams orders and executions to the UI over RSocket."
 tags: [component, rsocket, streaming]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-15T12:00:00Z"
 component: "streaming-service"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -70,7 +70,10 @@ now goes only to the subscribers connected when it arrives.
   - The stream carries on with the next record. Before SPEC-0077 a record that could not be
     deserialized failed inside the Kafka client, where no error handling could reach it.
   - An offset is acknowledged only once its record was emitted or dead-lettered.
-- Execution filters apply to execution fields (`orderId`, `symbol`, `execType`, `lastMkt`, …), the
+- Execution events carry the fill's `rootOrderId` (SPEC-0128), from the Avro `Execution` record or,
+  for snapshot rows, the execution search. It is a filter field too, so a client order's detail can
+  follow the fills of all its market orders.
+- Execution filters apply to execution fields (`orderId`, `rootOrderId`, `symbol`, `execType`, `lastMkt`, …), the
   same for snapshot and live fills; the snapshot passes them to the search as its filters. A live
   fill's `status` follows its FIX ExecType (H busted, G corrected, otherwise applied), as the
   search reports it for stored fills.

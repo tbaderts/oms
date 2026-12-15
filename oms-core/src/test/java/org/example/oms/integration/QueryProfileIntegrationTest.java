@@ -196,6 +196,32 @@ class QueryProfileIntegrationTest extends AbstractFillFlowIntegrationTest {
         assertEquals("F", json(replica).get(1).get("symbol").asString());
     }
 
+    /**
+     * SPEC-0130 AC-5: the query service answers {@code /api/query/me} as the primary does, through its
+     * real filter chain.
+     */
+    @Test
+    void servesTheCallersEntitlements() throws Exception {
+        noAmbientCaller();
+        String bearer = org.example.oms.testsupport.TestJwtIssuer.shared()
+                .bearer("ops-1", org.example.oms.security.OmsRole.OPS);
+        MockMvc securedQuery = MockMvcBuilders.webAppContextSetup((WebApplicationContext) query)
+                .apply(org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity())
+                .build();
+        MockMvc securedPrimary = MockMvcBuilders.webAppContextSetup(webApplicationContext)
+                .apply(org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity())
+                .build();
+
+        MvcResult replica = securedQuery.perform(get("/api/query/me").header("Authorization", bearer)).andReturn();
+        MvcResult primary = securedPrimary.perform(get("/api/query/me").header("Authorization", bearer)).andReturn();
+
+        assertEquals(200, replica.getResponse().getStatus(), () -> body(replica));
+        assertEquals(json(primary), json(replica));
+        assertEquals("ops-1", json(replica).get("user").asString());
+        assertTrue(json(replica).get("admin").asBoolean());
+        assertTrue(json(replica).get("commandTypes").size() > 0);
+    }
+
     /** AC-9: the replication component exists in the query profile only. */
     @Test
     void defaultProfileHasNoReplicationComponent() throws Exception {

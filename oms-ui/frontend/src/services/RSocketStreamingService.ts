@@ -24,6 +24,7 @@ import {
   StreamingOrderDto,
 } from '../types/streaming';
 import { FilterCondition } from '../types/types';
+import { resolveRelativeFilters } from './dateFilter';
 
 // Import Buffer for browser environment
 import { Buffer } from 'buffer';
@@ -271,7 +272,8 @@ export class RSocketStreamingService {
     includeSnapshot: boolean = true,
     snapshotLimit?: number
   ): StreamFilter {
-    const conditions: StreamFilterCondition[] = uiFilters
+    // A relative Today becomes this local day's midnights, from the clock at subscribe (SPEC-0132)
+    const conditions: StreamFilterCondition[] = resolveRelativeFilters(uiFilters)
       .filter(f => f.field && f.value)
       .map(f => this.convertFilterCondition(f));
 

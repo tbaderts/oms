@@ -77,3 +77,17 @@ describe('filterUtils', () => {
     });
   });
 });
+
+// SPEC-0132 AC-6: a Today filter is saved as the relative operator, so restoring it on a later day
+// means that day; its bounds are worked out only when the filters are sent (dateFilter.ts).
+describe('a saved Today filter', () => {
+  it('a Today filter is saved as the operator, not instants', () => {
+    const today = { field: 'transactTime', operation: '__today', value: 'today' };
+
+    const saved = convertFiltersToState([today]);
+
+    expect(saved).toEqual({ transactTime__today: 'today' });
+    expect(convertFiltersFromState(saved)).toEqual([today]);
+    expect(sameSavedFilters([today], saved)).toBe(true);
+  });
+});

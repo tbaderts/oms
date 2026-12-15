@@ -470,3 +470,73 @@ test('other rules are unchanged and the block ends at the plan gate (SPEC-0112 A
   assert.match(hook(after, 'specs/tools/spec.mjs').err, /^Policies, templates, tooling and gate config cannot change while SPEC-0001 is on autopilot\./);
   assert.equal(hook(after, 'oms-knowledge-base/index.md').err, '');
 });
+
+// --- SPEC-0126: lint is part of oms-ui's verify ---------------------------------------------
+
+test("oms-ui's verify runs its tests, lint and the gradle check (SPEC-0126 AC-1)", () => {
+  const ui = JSON.parse(NEW_CONFIG()).modules['oms-ui'];
+  assert.equal(ui.cwd, 'oms-ui/frontend');
+  assert.deepEqual(ui.verify, ['npm test', 'npm run lint', '..\\gradlew.bat -p .. check']);
+});
+
+test('a failing verify command fails verify and is recorded (SPEC-0126 AC-3)', () => {
+  const repo = repoWith({
+    engine: NEW_ENGINE(),
+    config: baseConfig({ modules: { app: { cwd: '.', verify: ['node -e "process.exit(0)"', 'node -e "process.exit(3)"'] } } }),
+  });
+  fs.writeFileSync(path.join(repo, 'app.txt'), 'x\n');
+  git(repo, 'add', '-A');
+  git(repo, 'commit', '-q', '-m', 'base');
+  const id = spec(repo, ['new', 'Probe a failing check', '--modules', 'app']).out.match(/Created (SPEC-\d{4})/)[1];
+
+  const v = spec(repo, ['verify', id]);
+
+  assert.notEqual(v.code, 0, v.out + v.err);
+  const dir = fs.readdirSync(path.join(repo, 'specs', 'changes')).find(d => d.startsWith(id));
+  const evidence = path.join(repo, 'specs', 'changes', dir, 'evidence');
+  const run = JSON.parse(fs.readFileSync(path.join(evidence, 'last-run.json'), 'utf8'));
+  assert.equal(run.result, 'fail');
+  assert.deepEqual(run.commands.map(c => c.exitCode), [0, 3]);
+  run.commands.forEach(c => assert.ok(fs.existsSync(path.join(evidence, '..', c.log)), c.log));
+});
+
+const OMS_UI_FRONTEND = path.join(OMS, 'oms-ui', 'frontend');
+
+/** Runs a command in oms-ui/frontend through the shell, as `spec verify` does. */
+const inFrontend = (cmd, input) => spawnSync(cmd, { cwd: OMS_UI_FRONTEND, shell: true, encoding: 'utf8', input });
+
+test('oms-ui lint fails on an error and passes on warnings (SPEC-0126 AC-3, AC-4)', {
+  skip: !fs.existsSync(path.join(OMS_UI_FRONTEND, 'node_modules')) && 'oms-ui/frontend has no node_modules (run npm install there)',
+}, () => {
+  // The probes below run ESLint itself; this pins that the verify command, npm run lint, is the
+  // same ESLint over src, so a probe's exit code is the command's (review finding 1).
+  const pkg = JSON.parse(fs.readFileSync(path.join(OMS_UI_FRONTEND, 'package.json'), 'utf8'));
+  assert.equal(pkg.scripts.lint, 'eslint src');
+  // Through stdin with the project's config, so no file is written into oms-ui.
+  const eslint = (code) => inFrontend('npx eslint --stdin --stdin-filename src/__lintProbe.tsx', code);
+
+  const hookInACondition = [
+    "import { useState } from 'react';",
+    'export function Probe({ on }: { on: boolean }) {',
+    '  if (on) { useState(0); }',
+    '  return null;',
+    '}',
+  ].join('\n');
+  const error = eslint(hookInACondition);
+  assert.notEqual(error.status, 0, 'a rules-of-hooks error fails lint');
+  assert.match(error.stdout, /react-hooks\/rules-of-hooks/);
+
+  const missingDependency = [
+    "import { useEffect } from 'react';",
+    'export function Probe({ id }: { id: string }) {',
+    '  useEffect(() => { console.log(id); }, []);',
+    '  return null;',
+    '}',
+  ].join('\n');
+  const warning = eslint(missingDependency);
+  assert.equal(warning.status, 0, warning.stdout + warning.stderr);
+  assert.match(warning.stdout, /react-hooks\/exhaustive-deps/);
+
+  const tree = inFrontend('npm run lint');
+  assert.equal(tree.status, 0, tree.stdout + tree.stderr);
+});

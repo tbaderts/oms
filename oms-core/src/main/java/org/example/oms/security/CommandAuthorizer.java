@@ -8,6 +8,7 @@ import java.util.stream.Collectors;
 
 import org.example.common.model.cmd.Command;
 import org.example.oms.api.CommandForbiddenException;
+import org.example.oms.config.SecurityConfig;
 import org.example.oms.service.command.CommandRegistry;
 import org.example.oms.service.command.CommandType;
 import org.example.oms.service.commandlog.CommandLogWriter;
@@ -47,8 +48,7 @@ public class CommandAuthorizer {
      */
     public void authorize(Command command, Authentication caller) {
         Set<OmsRole> allowed = registry.find(command).map(CommandType::roles).orElse(Set.of());
-        Set<OmsRole> held = held(caller);
-        if (allowed.stream().anyMatch(held::contains)) {
+        if (allows(allowed, held(caller))) {
             return;
         }
         String type = CommandLogWriter.typeOf(command);
@@ -68,6 +68,29 @@ public class CommandAuthorizer {
         throw new CommandForbiddenException(type, allowed.isEmpty()
                 ? "Command type " + type + " is not accepted over the command API"
                 : "Command type " + type + " requires one of the roles " + required);
+    }
+
+    /**
+     * The command types the caller may send over the command API, by name, sorted (SPEC-0130): the
+     * registered types {@link #authorize} would let through for this caller.
+     */
+    public List<String> allowedTypes(Authentication caller) {
+        Set<OmsRole> held = held(caller);
+        return registry.types().stream()
+                .filter(type -> allows(type.roles(), held))
+                .map(CommandType::name)
+                .sorted()
+                .toList();
+    }
+
+    /** Whether the Admin operations are open to the caller: it holds {@link SecurityConfig#ADMIN_ROLE} (SPEC-0130). */
+    public static boolean isAdmin(Authentication caller) {
+        return held(caller).contains(SecurityConfig.ADMIN_ROLE);
+    }
+
+    /** The one rule: a type is allowed to a caller holding any of its roles; a type without roles to none. */
+    static boolean allows(Set<OmsRole> typeRoles, Set<OmsRole> held) {
+        return typeRoles.stream().anyMatch(held::contains);
     }
 
     /**

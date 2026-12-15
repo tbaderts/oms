@@ -72,6 +72,8 @@ public class FilterService {
     private static final Map<String, Function<ExecutionDto, Object>> EXECUTION_ACCESSORS = Map.ofEntries(
             Map.entry("execId", e -> e.getExecId()),
             Map.entry("orderId", e -> e.getOrderId()),
+            // An order's detail follows its whole tree's fills (SPEC-0128)
+            Map.entry("rootOrderId", e -> e.getRootOrderId()),
             // The fill's instrument and status, filterable in the snapshot's search too (SPEC-0071)
             Map.entry("symbol", e -> e.getSymbol()),
             Map.entry("securityId", e -> e.getSecurityId()),

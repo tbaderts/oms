@@ -9,6 +9,8 @@ import StreamingExecutionBlotter from './components/StreamingExecutionBlotter';
 import OrderEntry from './components/OrderEntry';
 import OutboxView from './components/OutboxView';
 import DeadLetterView from './components/DeadLetterView';
+import { Feature, isEntitled, NO_ENTITLEMENTS, UserEntitlements } from './services/entitlements';
+import { OMSApiService } from './services/OMSApiService';
 import AcmeLogo from './components/AcmeLogo';
 import Icon from './components/icons/Icon';
 import './App.scss';
@@ -24,6 +26,11 @@ const OmsApp: React.FC = () => {
   const [appName, setAppName] = useState('OMS Admin Tool');
   const [activeTab, setActiveTab] = useState<TabType>('orders');
   const [userName, setUserName] = useState<string | null>(() => AuthService.getInstance().getUserName());
+  // The features offered follow the entitlements oms-core serves for the signed-in user (SPEC-0130),
+  // fetched on start and on every user change; until they arrive, or if they can't be fetched, only
+  // Orders and Executions are offered. oms-core still enforces every request.
+  const [entitlements, setEntitlements] = useState<UserEntitlements>(NO_ENTITLEMENTS);
+  const allowed = (feature: Feature) => isEntitled(feature, entitlements);
   const [dataMode, setDataMode] = useState<DataMode>('streaming'); // Default to streaming mode
   const [featureFlags, setFeatureFlags] = useState<FeatureFlags>(DEFAULT_FEATURE_FLAGS);
 
@@ -34,9 +41,31 @@ const OmsApp: React.FC = () => {
       setFeatureFlags(ConfigService.getFeatureFlags());
     });
 
-    // The signed-in user's name, kept current across token renewals (SPEC-0097)
+    // Only the latest request's answer counts: an earlier one arriving late is dropped.
+    let latest = 0;
+    let unmounted = false;
+    const loadEntitlements = async () => {
+      const request = ++latest;
+      let next = NO_ENTITLEMENTS;
+      try {
+        next = await (await OMSApiService.getInstance()).getMyEntitlements();
+      } catch (error) {
+        console.warn('Could not load the user entitlements; offering Orders and Executions only', error);
+      }
+      if (!unmounted && request === latest) setEntitlements(next);
+    };
+    loadEntitlements();
+
+    // The signed-in user's name and entitlements, kept current across token renewals (SPEC-0097)
     const authService = AuthService.getInstance();
-    return authService.onUserChanged(() => setUserName(authService.getUserName()));
+    const unsubscribe = authService.onUserChanged(() => {
+      setUserName(authService.getUserName());
+      loadEntitlements();
+    });
+    return () => {
+      unmounted = true;
+      unsubscribe();
+    };
   }, []);
 
   // The blotter views, one per data mode and tab. A view is mounted the first time it is shown and
@@ -77,6 +106,25 @@ const OmsApp: React.FC = () => {
       setOperationsOpened((opened) => (opened[activeTab] ? opened : { ...opened, [activeTab]: true }));
     }
   }, [activeTab]);
+
+  // A feature the entitlements no longer allow (a user change, SPEC-0129/SPEC-0130): its view is closed, so it sends
+  // no further request, and a user on its tab is taken to Orders.
+  const orderEntryAllowed = allowed('orderEntry');
+  const outboxAllowed = allowed('outbox');
+  const deadLettersAllowed = allowed('deadLetters');
+  useEffect(() => {
+    const permitted: Record<string, boolean> = {
+      orderEntry: orderEntryAllowed, outbox: outboxAllowed, deadLetters: deadLettersAllowed,
+    };
+    if (permitted[activeTab] === false) setActiveTab('orders');
+    if (!orderEntryAllowed) setOrderEntryOpened(false);
+    if (!outboxAllowed || !deadLettersAllowed) {
+      setOperationsOpened((opened) => ({
+        outbox: opened.outbox && outboxAllowed,
+        deadLetters: opened.deadLetters && deadLettersAllowed,
+      }));
+    }
+  }, [activeTab, orderEntryAllowed, outboxAllowed, deadLettersAllowed]);
 
   return (
     <div className="oms-app">
@@ -134,24 +182,30 @@ const OmsApp: React.FC = () => {
         >
           Executions
         </button>
-        <button
-          className={`tab ${activeTab === 'orderEntry' ? 'active' : ''}`}
-          onClick={() => setActiveTab('orderEntry')}
-        >
-          Order Entry
-        </button>
-        <button
-          className={`tab ${activeTab === 'outbox' ? 'active' : ''}`}
-          onClick={() => setActiveTab('outbox')}
-        >
-          Outbox
-        </button>
-        <button
-          className={`tab ${activeTab === 'deadLetters' ? 'active' : ''}`}
-          onClick={() => setActiveTab('deadLetters')}
-        >
-          Dead letters
-        </button>
+        {orderEntryAllowed && (
+          <button
+            className={`tab ${activeTab === 'orderEntry' ? 'active' : ''}`}
+            onClick={() => setActiveTab('orderEntry')}
+          >
+            Order Entry
+          </button>
+        )}
+        {outboxAllowed && (
+          <button
+            className={`tab ${activeTab === 'outbox' ? 'active' : ''}`}
+            onClick={() => setActiveTab('outbox')}
+          >
+            Outbox
+          </button>
+        )}
+        {deadLettersAllowed && (
+          <button
+            className={`tab ${activeTab === 'deadLetters' ? 'active' : ''}`}
+            onClick={() => setActiveTab('deadLetters')}
+          >
+            Dead letters
+          </button>
+        )}
         {featureFlags.quotesEnabled && (
           <button
             className={`tab ${activeTab === 'quotes' ? 'active' : ''}`}
@@ -185,7 +239,7 @@ const OmsApp: React.FC = () => {
               {BLOTTER_VIEWS[view](view === activeView)}
             </div>
           ))}
-        {(orderEntryOpened || activeTab === 'orderEntry') && (
+        {orderEntryAllowed && (orderEntryOpened || activeTab === 'orderEntry') && (
           <div
             className="blotter-view"
             hidden={activeTab !== 'orderEntry'}
@@ -194,7 +248,7 @@ const OmsApp: React.FC = () => {
             <OrderEntry onShowOrders={() => setActiveTab('orders')} />
           </div>
         )}
-        {(operationsOpened.outbox || activeTab === 'outbox') && (
+        {outboxAllowed && (operationsOpened.outbox || activeTab === 'outbox') && (
           <div
             className="blotter-view"
             hidden={activeTab !== 'outbox'}
@@ -203,7 +257,7 @@ const OmsApp: React.FC = () => {
             <OutboxView />
           </div>
         )}
-        {(operationsOpened.deadLetters || activeTab === 'deadLetters') && (
+        {deadLettersAllowed && (operationsOpened.deadLetters || activeTab === 'deadLetters') && (
           <div
             className="blotter-view"
             hidden={activeTab !== 'deadLetters'}

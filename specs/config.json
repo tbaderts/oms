@@ -70,6 +70,7 @@
       "cwd": "oms-ui/frontend",
       "verify": [
         "npm test",
+        "npm run lint",
         "..\\gradlew.bat -p .. check"
       ]
     },
