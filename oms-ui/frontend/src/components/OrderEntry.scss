@@ -114,6 +114,22 @@
     }
   }
 
+  // SPEC-0123: a result oms-core would refuse on a new order; shown, but not choosable.
+  li.not-tradable {
+    color: var(--oms-text-muted);
+    cursor: not-allowed;
+
+    &:hover,
+    &:focus {
+      background: transparent;
+    }
+  }
+
+  .lookup-tradable {
+    color: var(--oms-warning);
+    font-size: var(--oms-font-size-xs);
+  }
+
   .lookup-meta {
     color: var(--oms-text-muted);
     font-size: var(--oms-font-size-xs);

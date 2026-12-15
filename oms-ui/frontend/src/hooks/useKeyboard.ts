@@ -7,9 +7,23 @@ export function isShown(element: Element | null): boolean {
 }
 
 /**
+ * The dialogs open now, oldest first. A dialog opened over another (an execution's details over its
+ * order's, SPEC-0125) comes later, so Escape closes the last one that is shown.
+ */
+const openDialogs: RefObject<HTMLElement | null>[] = [];
+
+/** The dialog Escape belongs to: the most recently opened one that is shown. */
+function topmostShown(): RefObject<HTMLElement | null> | undefined {
+  for (let i = openDialogs.length - 1; i >= 0; i--) {
+    if (isShown(openDialogs[i].current)) return openDialogs[i];
+  }
+  return undefined;
+}
+
+/**
  * Wires a dialog for the keyboard. Attach the returned ref to the dialog element. While the dialog
  * is shown:
- * - Escape calls onClose;
+ * - Escape calls onClose, when it is the topmost shown dialog;
  * - focus moves into the dialog when it opens, and returns to where it was when it closes.
  * A dialog in a hidden view ignores Escape, so only the visible one closes.
  */
@@ -25,12 +39,15 @@ export function useDialog<T extends HTMLElement>(onClose: () => void): RefObject
       if (!dialog.hasAttribute('tabindex')) dialog.setAttribute('tabindex', '-1');
       dialog.focus();
     }
+    openDialogs.push(ref);
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && isShown(ref.current)) onCloseRef.current();
+      if (event.key === 'Escape' && topmostShown() === ref) onCloseRef.current();
     };
     document.addEventListener('keydown', onKeyDown);
     return () => {
       document.removeEventListener('keydown', onKeyDown);
+      const index = openDialogs.indexOf(ref);
+      if (index >= 0) openDialogs.splice(index, 1);
       if (previous && previous.isConnected && typeof previous.focus === 'function') previous.focus();
     };
   }, []);

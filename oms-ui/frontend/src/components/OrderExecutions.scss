@@ -1,0 +1,58 @@
+// OrderExecutions.scss - The order detail's Executions tab (SPEC-0125)
+.order-executions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--oms-space-2);
+  color: var(--oms-text);
+  font-family: var(--oms-font-family);
+  font-size: var(--oms-font-size-md);
+
+  .order-executions-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--oms-space-2);
+  }
+
+  .order-executions-title,
+  .order-executions-status,
+  .order-executions-note {
+    margin: 0;
+    color: var(--oms-text-muted);
+    font-size: var(--oms-font-size-sm);
+  }
+
+  .order-executions-error {
+    display: flex;
+    align-items: center;
+    gap: var(--oms-space-2);
+  }
+
+  .order-executions-refresh,
+  .order-executions-error button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--oms-space-1);
+    padding: var(--oms-space-1) var(--oms-space-2);
+    border: 1px solid var(--oms-border);
+    border-radius: var(--oms-radius-sm);
+    background: var(--oms-surface);
+    color: var(--oms-text);
+    cursor: pointer;
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.6;
+    }
+  }
+
+  // A fixed height inside the modal: about nine rows, then the grid scrolls.
+  .order-executions-grid {
+    height: 320px;
+    width: 100%;
+
+    .ag-row {
+      cursor: pointer;
+    }
+  }
+}

@@ -54,6 +54,8 @@ public class ExchangeEngine {
     private final SimulatorProperties properties;
     private final CommandSink sink;
     private final SimulatorMetrics metrics;
+    /** How a marketable order is split into executions (SPEC-0124); engine-thread only. */
+    private final FillPlanner planner;
     /**
      * Wrapped so that each task runs in the context it was submitted from: the answers to an order
      * continue the trace of the OrderMessage that caused them (SPEC-0033).
@@ -85,6 +87,7 @@ public class ExchangeEngine {
         this.properties = properties;
         this.sink = sink;
         this.metrics = metrics;
+        this.planner = FillPlanner.of(properties);
         int capacity = properties.maxTrackedOrders();
         this.orders =
                 new LinkedHashMap<>() {
@@ -188,7 +191,9 @@ public class ExchangeEngine {
         send(() -> sink.accept(order.cause, order.orderId), metrics::ack, "accept", order.orderId);
 
         if (evaluation.marketable()) {
-            scheduleFills(order, evaluation.fillPrice());
+            List<PlannedFill> plan = planner.plan(order.leavesQty, evaluation);
+            log.info("Planned {} fills for order {}", plan.size(), order.orderId);
+            executePlan(order, plan, 0);
         } else if (evaluation.ioc()) {
             order.done = true;
             send(() -> sink.cancel(order.cause, order.orderId, "IOC order not marketable", commandId(order.orderId, "CXL", message)), metrics::cancel, "cancel", order.orderId);
@@ -196,20 +201,24 @@ public class ExchangeEngine {
         // Otherwise the order rests until a cancel request arrives.
     }
 
-    private void scheduleFills(SimOrder order, BigDecimal price) {
-        List<BigDecimal> slices = FillSlicer.slice(order.leavesQty, properties.fillSlices());
-        long delayMillis = properties.fillDelay().toMillis();
-
-        for (int i = 0; i < slices.size(); i++) {
-            BigDecimal qty = slices.get(i);
-            if (delayMillis == 0) {
-                fill(order, qty, price);
-            } else {
+    /**
+     * Trades the plan from execution {@code from} on. An execution with no gap trades at once; the next
+     * one with a gap is scheduled that long after the previous execution, so a late task never
+     * shortens a gap (SPEC-0124). Stops as soon as the order is done: cancelled, finished by the OMS
+     * or filled.
+     */
+    private void executePlan(SimOrder order, List<PlannedFill> plan, int from) {
+        for (int i = from; i < plan.size() && !order.done; i++) {
+            PlannedFill next = plan.get(i);
+            if (i > from && next.gap().isPositive()) {
+                int resume = i;
                 thread.schedule(
-                        () -> withOrderContext(order.orderId, () -> fill(order, qty, price)),
-                        delayMillis * i,
+                        () -> withOrderContext(order.orderId, () -> executePlan(order, plan, resume)),
+                        next.gap().toMillis(),
                         TimeUnit.MILLISECONDS);
+                return;
             }
+            fill(order, next.qty(), next.price());
         }
     }
 

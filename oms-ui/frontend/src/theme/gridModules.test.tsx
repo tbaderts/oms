@@ -12,7 +12,7 @@
 import fs from 'fs';
 import path from 'path';
 import React from 'react';
-import { act, render, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { AgGridReact } from 'ag-grid-react';
 import { ColDef, GridApi, Module, ValidationModule } from 'ag-grid-community';
 import { OMS_GRID_MODULES } from './gridModules';
@@ -22,6 +22,7 @@ import { omsGridTheme } from './agGridTheme';
 import { ColumnConfigService } from '../services/ColumnConfigService';
 import { rowIdOf } from '../services/rowId';
 import { DomainObjectType } from '../types/types';
+import { ORDER_EXECUTION_COLUMNS } from '../components/OrderExecutions';
 
 // One field of every kind the column definitions handle, for both blotter entities: ids, text, the
 // FIX execType, enums, prices, quantities, dates, booleans and objects. The primary key is pinned.
@@ -207,6 +208,81 @@ async function runGrid(modules: Module[], scenario: Scenario, entity: Entity): P
   return { missing: [...logged.filter(message => message.includes('#200')), ...missing], failures };
 }
 
+/**
+ * The order detail's Executions tab (SPEC-0125): its fixed columns, a column filter and sort, a row
+ * click and Enter on a focused cell, which open an execution's details.
+ */
+async function runOrderExecutionsGrid(modules: Module[]): Promise<Outcome & { clicked: number; entered: number }> {
+  const logged: string[] = [];
+  const missing: string[] = [];
+  const failures: string[] = [];
+  const spy = vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => {
+    logged.push(args.map(String).join(' '));
+  });
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  let api: GridApi | undefined;
+  let clicked = 0;
+  let entered = 0;
+  const rows = [execution('E-1', 100), execution('E-2', 200), execution('E-3', 300)];
+
+  const { container, unmount } = render(
+    <div style={{ width: 1200, height: 320 }}>
+      <AgGridReact
+        modules={[...modules, ValidationModule]}
+        theme={omsGridTheme}
+        rowData={rows}
+        columnDefs={ORDER_EXECUTION_COLUMNS}
+        defaultColDef={HISTORY_DEFAULT_COL_DEF}
+        getRowId={params => rowIdOf('Execution', params.data)}
+        autoSizeStrategy={FIT_COLUMNS_TO_WIDTH}
+        onGridSizeChanged={fitColumnsOnResize}
+        onNewColumnsLoaded={fitColumnsOnResize}
+        onGridReady={event => { api = event.api; }}
+        onRowClicked={() => { clicked += 1; }}
+        onCellKeyDown={event => { if ((event.event as KeyboardEvent | undefined)?.key === 'Enter') entered += 1; }}
+      />
+    </div>,
+  );
+  try {
+    await waitFor(() => expect(api).toBeDefined());
+    const grid = api!;
+    await tick();
+    act(() => {
+      grid.setFilterModel({
+        execId: { filterType: 'text', type: 'contains', filter: 'E-' },
+        lastQty: { filterType: 'number', type: 'greaterThan', filter: 150 },
+        transactTime: { filterType: 'text', type: 'contains', filter: '2026' },
+      });
+    });
+    await tick();
+    act(() => { grid.applyColumnState({ state: [{ colId: 'lastQty', sort: 'desc' }] }); });
+    await tick();
+    try {
+      await waitFor(() => expect(shownRowIds(container)).toEqual(['ORD-1|E-3', 'ORD-1|E-2']), { timeout: 2000 });
+    } catch {
+      missing.push(`filter and sort not applied, rows shown ${shownRowIds(container).join()}`);
+    }
+    // By row id: a row the filter removed can still be in the page while its animation ends.
+    const cell = container.querySelector('.ag-row[row-id="ORD-1|E-3"] .ag-cell[col-id="execId"]') as HTMLElement | null;
+    if (!cell) throw new Error('no cell rendered');
+    fireEvent.click(cell);
+    await tick();
+    act(() => { grid.setFocusedCell(0, 'execId'); });
+    await tick();
+    const focused = container.querySelector('.ag-cell-focus') as HTMLElement | null;
+    fireEvent.keyDown(focused ?? cell, { key: 'Enter' });
+    await tick();
+  } catch (error) {
+    (String(error).includes('#200') ? missing : failures).push(String(error));
+  } finally {
+    unmount();
+    await tick();
+    spy.mockRestore();
+    warn.mockRestore();
+  }
+  return { missing: [...logged.filter(message => message.includes('#200')), ...missing], failures, clicked, entered };
+}
+
 describe('AG Grid modules (SPEC-0060)', () => {
   // AC-4
   it('registers named modules, not AllCommunityModule', () => {
@@ -227,6 +303,11 @@ describe('AG Grid modules (SPEC-0060)', () => {
       expect(await runGrid(OMS_GRID_MODULES, 'live', entity)).toEqual({ missing: [], failures: [] });
     });
   }
+
+  // SPEC-0125 AC-3, AC-4: the order detail's Executions grid needs no other module either.
+  it('the order executions configuration needs no other module', async () => {
+    expect(await runOrderExecutionsGrid(OMS_GRID_MODULES)).toEqual({ missing: [], failures: [], clicked: 1, entered: 1 });
+  });
 
   // AC-5: the check bites, and the list holds no module the grids do without. The full list runs
   // clean above, so whatever goes wrong without one module is down to that module.

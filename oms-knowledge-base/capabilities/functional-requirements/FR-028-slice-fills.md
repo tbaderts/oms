@@ -5,7 +5,7 @@ title: "Split executions into several fills"
 description: "A marketable quantity is split into positive slices that sum to the quantity."
 tags: [functional, exchange-simulation]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-14T12:00:00Z"
 id: "FR-028"
 priority: "should"
 implementation: "implemented"
@@ -17,6 +17,12 @@ sources:
 ---
 # Split executions into several fills
 
+This is the `fixed` fill model, the application default (SPEC-0124). `simulator.fill-slices` equal
+slices are traded at the reference price, `simulator.fill-delay` apart.
+
 Fewer units than slices reduces the slice count; fractions go into the last slice.
+
+The `random` model, which mimics an exchange, is
+[FR-058](FR-058-simulate-exchange-like-fills.md).
 
 Capability: [exchange-simulation](../exchange-simulation.md).

@@ -142,6 +142,9 @@ services:
       REGISTRY_URL: http://schema-registry:8081
       # Local runs register schemas as they go; elsewhere oms-contracts' registerSchemas does (SPEC-0025).
       KAFKA_AUTO_REGISTER_SCHEMAS: "true"
+      # Exchange-like fills: a random number of round-lot executions around the reference (SPEC-0124).
+      # A load-suite run needs fixed, which gives exactly SIMULATOR_FILL_SLICES fills per order.
+      SIMULATOR_FILL_MODEL: ${SIMULATOR_FILL_MODEL:-random}
       SIMULATOR_FILL_SLICES: ${SIMULATOR_FILL_SLICES:-1}
       SIMULATOR_FILL_DELAY: ${SIMULATOR_FILL_DELAY:-0ms}
       # Reference prices from the price service, as order entry shows them (SPEC-0079); when it cannot

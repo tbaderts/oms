@@ -2,16 +2,17 @@
 aliases: [interfaces/query-api]
 type: Interface
 title: "Query API"
-description: "The contract-first query API: order search, one order and its tree, event and command logs, executions, and admin views; served by oms-core and the read-only query service."
+description: "The contract-first query API: order search, one order and its tree, event and command logs, executions, tradable instruments, and admin views; served by oms-core and the read-only query service."
 tags: [api, query, search]
 status: draft
-updated: "2026-12-11T12:00:00Z"
-covers: ["openapi:/search", "openapi:/orders/{orderId}", "openapi:/orders/{orderId}/tree", "openapi:/admin/outbox/summary", "openapi:/admin/outbox/messages", "openapi:/admin/outbox/messages/{id}", "openapi:/admin/dead-letters", "openapi:/admin/dead-letters/{topic}/records", "openapi:/orders/{orderId}/commands", "openapi:/orders/{orderId}/events", "openapi:/executions", "openapi:/executions/search", "http:/api/query"]
+updated: "2026-12-14T13:00:00Z"
+covers: ["openapi:/search", "openapi:/orders/{orderId}", "openapi:/orders/{orderId}/tree", "openapi:/admin/outbox/summary", "openapi:/admin/outbox/messages", "openapi:/admin/outbox/messages/{id}", "openapi:/admin/dead-letters", "openapi:/admin/dead-letters/{topic}/records", "openapi:/orders/{orderId}/commands", "openapi:/orders/{orderId}/events", "openapi:/executions", "openapi:/executions/search", "openapi:/instruments", "http:/api/query"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
   - resource: "repo:oms-contracts/src/main/openapi/oms-query-api.yml"
   - resource: "repo:oms-core/src/main/java/org/example/oms/api/QueryController.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/config/SecurityConfig.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/api/InstrumentQueryController.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/api/OrderQueryController.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/api/ExecutionViewController.java"
   - resource: "repo:oms-core/src/test/java/org/example/oms/integration/ExecutionViewQueryIntegrationTest.java"
@@ -197,6 +198,22 @@ the `executions` table, the way `/search` searches orders:
 
 It replaced the hidden, uncontracted `GET /api/executions`, which no longer exists. oms-ui's REST
 execution blotter reads it, so its filters apply (they were ignored before).
+
+## Tradable instruments
+
+Since query API 3.4.0 (SPEC-0123), tag `Instruments`: `GET /api/query/instruments?symbols=AAPL,F,…`
+(`getInstruments`, generated `InstrumentsApi`, implemented by `InstrumentQueryController` →
+`ReferenceDataService.activeInstruments`). It returns the given symbols that a new order may name.
+- **Parameters:** `symbols`, comma-separated, 1–100 symbols of at most 64 characters each. None,
+  more than 100 or a longer symbol gives 400 Problem+JSON.
+- **Response:** `200` with an array of `InstrumentDto` (`symbol`, `name`), sorted by symbol. It holds
+  only the active rows of oms-core's [reference data](../model/reference-data.md). Unknown and inactive
+  symbols are left out, not errors. Matching is exact and case-sensitive.
+- **Access:** any authenticated caller. There is no entitlement filter, because instruments are not
+  account data. The read-only query service serves it too.
+
+oms-ui's order entry uses it to mark the price service's lookup results that oms-core would refuse
+([Order Entry](../../ui/order-entry.md)).
 
 ## Operations: outbox and dead letters
 

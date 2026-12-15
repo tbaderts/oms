@@ -28,6 +28,9 @@ const ID_FIELDS = new Set([
   'orderId', 'execId', 'clOrdId', 'origClOrdId', 'rootOrderId', 'parentOrderId', 'quoteId', 'quoteReqId', 'sessionId',
 ]);
 
+/** Identifier columns are at least this wide, so an exec id and its order id can be told apart (SPEC-0059). */
+export const ID_COLUMN_WIDTH = 220;
+
 /** Identifier columns, shown wide and start-truncated so their distinguishing end stays visible. */
 export function isIdField(name: string): boolean {
   return ID_FIELDS.has(name);

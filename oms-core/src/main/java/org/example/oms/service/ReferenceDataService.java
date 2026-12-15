@@ -1,5 +1,9 @@
 package org.example.oms.service;
 
+import java.util.Collection;
+import java.util.List;
+
+import org.example.oms.model.Instrument;
 import org.example.oms.repository.AccountRepository;
 import org.example.oms.repository.InstrumentRepository;
 import org.springframework.stereotype.Service;
@@ -21,6 +25,14 @@ public class ReferenceDataService {
     @Transactional(readOnly = true)
     public boolean isActiveInstrument(String symbol) {
         return symbol != null && !symbol.isBlank() && instrumentRepository.existsBySymbolAndActiveTrue(symbol);
+    }
+
+    /** The active instruments among the given symbols, sorted by symbol (SPEC-0123); exact match. */
+    @Transactional(readOnly = true)
+    public List<Instrument> activeInstruments(Collection<String> symbols) {
+        return symbols == null || symbols.isEmpty()
+                ? List.of()
+                : instrumentRepository.findBySymbolInAndActiveTrueOrderBySymbol(symbols);
     }
 
     @Transactional(readOnly = true)

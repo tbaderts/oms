@@ -183,6 +183,19 @@ class QueryProfileIntegrationTest extends AbstractFillFlowIntegrationTest {
         }
     }
 
+    /** SPEC-0123 AC-4: the query instance answers the instruments query as the primary does. */
+    @Test
+    void servesInstruments() throws Exception {
+        String path = "/api/query/instruments?symbols=AAPL,F,ZZZZ";
+        MvcResult primary = mockMvc().perform(get(path)).andReturn();
+        MvcResult replica = queryMvc().perform(get(path)).andReturn();
+        assertEquals(200, replica.getResponse().getStatus(), () -> body(replica));
+        assertEquals(json(primary), json(replica));
+        assertEquals(2, json(replica).size());
+        assertEquals("AAPL", json(replica).get(0).get("symbol").asString());
+        assertEquals("F", json(replica).get(1).get("symbol").asString());
+    }
+
     /** AC-9: the replication component exists in the query profile only. */
     @Test
     void defaultProfileHasNoReplicationComponent() throws Exception {

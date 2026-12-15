@@ -1,6 +1,6 @@
 import type { Mock, MockedClass } from 'vitest';
 // OMSApiService.test.ts - Tests for REST endpoint usage and page-shape normalization
-import { OMSApiService } from './OMSApiService';
+import { OMSApiService, ORDER_EXECUTIONS_LIMIT } from './OMSApiService';
 import { ApiClient } from './ApiClient';
 import { ConfigService } from './ConfigService';
 
@@ -111,6 +111,30 @@ describe('OMSApiService', () => {
       await apiService.getExecutions();
 
       expect(mockGet).not.toHaveBeenCalledWith('/api/executions', expect.anything());
+    });
+  });
+
+  // SPEC-0125 AC-2: an order's Executions tab lists a child order's own fills, and every fill
+  // under a root order, oldest first, at most ORDER_EXECUTIONS_LIMIT.
+  describe('getOrderExecutions', () => {
+    const empty = { content: [], page: { totalElements: 0, totalPages: 0, size: 500, number: 0 } };
+    const paging = { page: 0, size: ORDER_EXECUTIONS_LIMIT, sort: 'transactTime,ASC' };
+
+    it('getOrderExecutions filters a child order by orderId and a root order by rootOrderId', async () => {
+      mockGet.mockResolvedValue(empty);
+
+      await apiService.getOrderExecutions({ orderId: 'O1', rootOrderId: 'C1' });
+      await apiService.getOrderExecutions({ orderId: 'C1', rootOrderId: 'C1' });
+      await apiService.getOrderExecutions({ orderId: 'C2' });
+      await apiService.getOrderExecutions({ orderId: 'C3', rootOrderId: null });
+
+      expect(ORDER_EXECUTIONS_LIMIT).toBe(500);
+      expect(mockGet.mock.calls).toEqual([
+        ['/api/query/executions/search', { params: { ...paging, orderId: 'O1' } }],
+        ['/api/query/executions/search', { params: { ...paging, rootOrderId: 'C1' } }],
+        ['/api/query/executions/search', { params: { ...paging, rootOrderId: 'C2' } }],
+        ['/api/query/executions/search', { params: { ...paging, rootOrderId: 'C3' } }],
+      ]);
     });
   });
 
@@ -272,6 +296,35 @@ describe('OMSApiService', () => {
       const refused = { response: { status: 409, data: { title: 'Not Parked' } } };
       mockPost.mockRejectedValueOnce(refused);
       await expect(apiService.redriveOutboxMessage(5)).rejects.toBe(refused);
+    });
+  });
+
+  /** SPEC-0123 AC-6: which lookup results oms-core accepts on a new order. */
+  describe('tradableSymbols', () => {
+    it('asks /api/query/instruments for the symbols and returns the tradable ones', async () => {
+      mockGet.mockResolvedValue([{ symbol: 'AAPL', name: 'Apple Inc' }]);
+
+      const result = await apiService.tradableSymbols(['AAPL', 'ZZZZ']);
+
+      expect(mockGet).toHaveBeenCalledWith('/api/query/instruments', { params: { symbols: 'AAPL,ZZZZ' } });
+      expect(result).toEqual(new Set(['AAPL']));
+    });
+
+    it('returns null when the call fails', async () => {
+      mockGet.mockRejectedValue(Object.assign(new Error('Request failed'), { response: { status: 503 } }));
+
+      expect(await apiService.tradableSymbols(['AAPL'])).toBeNull();
+    });
+
+    it('returns null for an answer that is not a list', async () => {
+      mockGet.mockResolvedValue(null);
+
+      expect(await apiService.tradableSymbols(['AAPL'])).toBeNull();
+    });
+
+    it('answers an empty set for no symbols without a call', async () => {
+      expect(await apiService.tradableSymbols([])).toEqual(new Set());
+      expect(mockGet).not.toHaveBeenCalled();
     });
   });
 });

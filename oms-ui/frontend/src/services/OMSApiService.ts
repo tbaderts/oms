@@ -4,7 +4,7 @@ import { ConfigService } from './ConfigService';
 import {
   FilterCondition, PageResponse, Order, Execution, OrderEventEntry, CommandLogEntry,
   OutboxState, OutboxSummary, OutboxMessagePage, OutboxMessageDetail, DeadLetterTopic, DeadLetterRecord,
-  OutboxRedriveResult, CommandRedriveResult,
+  OutboxRedriveResult, CommandRedriveResult, TradableInstrument,
 } from '../types/types';
 
 /** What became of an order sent from order entry (SPEC-0072). */
@@ -31,6 +31,9 @@ function normalizePage<T>(raw: any): PageResponse<T> {
   // Unexpected shape — surface an empty page rather than crash the grid
   return { content: [], page: { totalElements: 0, totalPages: 0, size: 0, number: 0 } };
 }
+
+/** The most executions an order's Executions tab fetches (SPEC-0125). */
+export const ORDER_EXECUTIONS_LIMIT = 500;
 
 export class OMSApiService {
   private static instance: OMSApiService | null = null;
@@ -194,6 +197,24 @@ export class OMSApiService {
     }
   }
 
+  /**
+   * Which of these symbols oms-core accepts on a new order (SPEC-0123): the active instruments of its
+   * reference data. Null when oms-core cannot say (any failure); never throws. No call for no symbols.
+   */
+  public async tradableSymbols(symbols: string[]): Promise<Set<string> | null> {
+    if (symbols.length === 0) {
+      return new Set();
+    }
+    try {
+      const instruments = await this.client().get<TradableInstrument[] | null>('/api/query/instruments', {
+        params: { symbols: symbols.join(',') },
+      });
+      return Array.isArray(instruments) ? new Set(instruments.map(i => i.symbol)) : null;
+    } catch {
+      return null;
+    }
+  }
+
   /** The order with this client order id, or null (SPEC-0072: resolves a ticket's own duplicate). */
   public async findOrderByClOrdId(clOrdId: string): Promise<Order | null> {
     if (!this.apiClient) {
@@ -221,6 +242,17 @@ export class OMSApiService {
     // The specified execution search over stored fills, filtered like orders (SPEC-0070)
     const raw = await this.apiClient.get<any>('/api/query/executions/search', { params });
     return normalizePage<Execution>(raw);
+  }
+
+  /**
+   * The executions shown on an order's detail (SPEC-0125), oldest first, at most
+   * ORDER_EXECUTIONS_LIMIT. A root order (a client order, or a standalone market order) lists every
+   * fill in its tree; a child order lists its own.
+   */
+  public async getOrderExecutions(order: { orderId: string; rootOrderId?: string | null }): Promise<PageResponse<Execution>> {
+    const isRoot = !order.rootOrderId || order.rootOrderId === order.orderId;
+    const filter = OMSApiService.equals(isRoot ? 'rootOrderId' : 'orderId', order.orderId);
+    return this.getExecutions([filter], { field: 'transactTime', direction: 'asc' }, 0, ORDER_EXECUTIONS_LIMIT);
   }
 
   // Build query parameters from filters

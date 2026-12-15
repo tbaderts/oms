@@ -5,11 +5,10 @@ import { MetamodelService } from './MetamodelService';
 import { dateTimeService } from './DateTimeService';
 import EnumCellRenderer from '../components/EnumCellRenderer';
 import IdCell from '../components/IdCell';
-import { execTypeLabel, formatNumber, formatPrice, isIdField, isPriceField } from './fieldFormat';
+import { execTypeLabel, formatNumber, formatPrice, ID_COLUMN_WIDTH, isIdField, isPriceField } from './fieldFormat';
 import { DATE_FILTER_PARAMS } from './dateFilter';
 
-/** Identifier columns are at least this wide, so an exec id and its order id can be told apart (SPEC-0059). */
-export const ID_COLUMN_WIDTH = 220;
+export { ID_COLUMN_WIDTH };
 
 export class ColumnConfigService {
   private static instance: ColumnConfigService;

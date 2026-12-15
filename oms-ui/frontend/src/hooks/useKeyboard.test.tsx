@@ -57,6 +57,42 @@ describe('useDialog (SPEC-0059)', () => {
     expect(document.activeElement).toBe(opener);
   });
 
+  // SPEC-0125 AC-5: a dialog opened over another (an execution over its order) closes first.
+  test('only the topmost shown dialog closes on Escape', () => {
+    const closeHidden = vi.fn();
+    const Stacked = () => {
+      const [outer, setOuter] = useState(true);
+      const [inner, setInner] = useState(false);
+      return (
+        <>
+          <button onClick={() => setInner(true)}>Open inner</button>
+          {outer && <Dialog onClose={() => setOuter(false)} />}
+          {inner && (
+            <div className="modal-overlay">
+              <InnerDialog onClose={() => setInner(false)} />
+            </div>
+          )}
+        </>
+      );
+    };
+    const InnerDialog = ({ onClose }: { onClose: () => void }) => {
+      const ref = useDialog<HTMLDivElement>(onClose);
+      return <div ref={ref} role="dialog" aria-label="Inner dialog" />;
+    };
+    render(<Stacked />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open inner' }));
+    // a dialog opened later in a hidden view is not on top: it must not take the Escape
+    render(<div hidden><Dialog onClose={closeHidden} /></div>);
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: 'Inner dialog' })).toBeNull();
+    expect(screen.getByRole('dialog', { name: 'Test dialog' })).toBeTruthy();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: 'Test dialog' })).toBeNull();
+    expect(closeHidden).not.toHaveBeenCalled();
+  });
+
   test('a dialog in a hidden view ignores Escape', () => {
     const onClose = vi.fn();
     render(<div hidden><Dialog onClose={onClose} /></div>);

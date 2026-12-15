@@ -4,13 +4,14 @@ title: "Query Engine"
 description: "How oms-core answers queries: dynamic filters translated into JPA Specifications on the orders table, paging and sorting, the read services behind the Query API, and the rules a new query follows."
 tags: [query, cqrs, jpa, specification, framework]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-14T13:00:00Z"
 sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/OrderQueryService.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/OrderSpecifications.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/api/QueryController.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/api/OrderQueryController.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/api/ExecutionViewController.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/api/InstrumentQueryController.java"
   - resource: "repo:oms-core/src/test/java/org/example/oms/integration/OrderSpecificationsIntegrationTest.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/security/AccountEntitlementResolver.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/security/AccountEntitlementSpecifications.java"
@@ -89,6 +90,7 @@ policy P-16).
 | An order's command log | `GET /api/query/orders/{orderId}/commands` | `OrderQueryController` → `CommandLogReadService` (`command_log`) |
 | Stored fills, searched like orders | `GET /api/query/executions/search` | `ExecutionViewController` → `ExecutionQueryService` with `ExecutionSpecifications` (`executions`; SPEC-0070) |
 | Fills with their order | `GET /api/query/executions` | `ExecutionViewController` → `OrderExecutionProjectionQueryService` (`order_execution_projection`) |
+| Tradable instruments among given symbols | `GET /api/query/instruments?symbols=…` | `InstrumentQueryController` → `ReferenceDataService.activeInstruments` (`instrument`; active rows, sorted by symbol; no entitlement filter; SPEC-0123) |
 | Field metadata | `GET /api/v1/metamodel` | `MetamodelService`, for the UI's columns and filters |
 
 ## Adding a query

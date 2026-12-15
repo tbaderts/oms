@@ -39,12 +39,24 @@ describe('DetailModal keyboard (SPEC-0059)', () => {
 // SPEC-0074 AC-8, AC-9: an order's details offer a History view, fetched only when selected.
 const mockGetOrderEvents = vi.fn();
 const mockGetOrderCommands = vi.fn();
+const mockGetOrderExecutions = vi.fn();
+let mockGridProps: any;
+
+// The Executions tab's grid (SPEC-0125) is stubbed; theme/gridModules.test.tsx runs the real one.
+vi.mock('ag-grid-react', () => ({
+  AgGridReact: (props: any) => {
+    mockGridProps = props;
+    return <div data-testid="executions-grid" />;
+  },
+}));
+vi.mock('../theme/agGridTheme', () => ({ omsGridTheme: {} }));
 
 vi.mock('../services/OMSApiService', () => ({
   OMSApiService: {
     getInstance: async () => ({
       getOrderEvents: (...args: any[]) => mockGetOrderEvents(...args),
       getOrderCommands: (...args: any[]) => mockGetOrderCommands(...args),
+      getOrderExecutions: (...args: any[]) => mockGetOrderExecutions(...args),
     }),
   },
 }));
@@ -104,5 +116,84 @@ describe('DetailModal history (SPEC-0074)', () => {
     expect(screen.queryByRole('tab', { name: 'History' })).toBeNull();
     await act(async () => undefined);
     expect(mockGetOrderEvents).not.toHaveBeenCalled();
+  });
+});
+
+// SPEC-0125: an order's details offer its executions, fetched only when the tab is selected; each
+// opens its own details over the order, and Escape closes the top one first.
+describe('DetailModal executions (SPEC-0125)', () => {
+  const order = { orderId: 'O1', rootOrderId: 'C1', symbol: 'AAPL' };
+  const fill = { id: 1, orderId: 'O1', execId: 'E-1', execType: 'F', lastQty: 100, lastPx: 170.01, transactTime: '2026-12-14T09:00:00Z' };
+
+  beforeEach(() => {
+    mockGridProps = undefined;
+    mockGetOrderEvents.mockReset().mockResolvedValue([]);
+    mockGetOrderCommands.mockReset().mockResolvedValue([]);
+    mockGetOrderExecutions.mockReset().mockResolvedValue({
+      content: [fill], page: { totalElements: 1, totalPages: 1, size: 500, number: 0 },
+    });
+  });
+
+  it('order details offer Details, History and Executions; executions fetched only when selected', async () => {
+    render(<DetailModal data={order} title="Order details" domainObject="Order" onClose={() => undefined} />);
+
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Details', 'History', 'Executions']);
+    await act(async () => undefined);
+    expect(mockGetOrderExecutions).not.toHaveBeenCalled();
+
+    const executions = screen.getByRole('tab', { name: 'Executions' });
+    fireEvent.click(executions);
+    await act(async () => undefined);
+    expect(executions.getAttribute('aria-selected')).toBe('true');
+    expect(mockGetOrderExecutions).toHaveBeenCalledTimes(1);
+    expect(mockGetOrderExecutions).toHaveBeenCalledWith(order);
+    expect(screen.getByTestId('executions-grid')).toBeVisible();
+
+    // back to Details and again to Executions: kept, not fetched again
+    fireEvent.click(screen.getByRole('tab', { name: 'Details' }));
+    fireEvent.click(executions);
+    await act(async () => undefined);
+    expect(mockGetOrderExecutions).toHaveBeenCalledTimes(1);
+  });
+
+  it("an execution's details have no tabs", async () => {
+    render(<DetailModal data={fill} title="Execution details" domainObject="Execution" onClose={() => undefined} />);
+
+    expect(screen.queryByRole('tablist')).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'Executions' })).toBeNull();
+    await act(async () => undefined);
+    expect(mockGetOrderExecutions).not.toHaveBeenCalled();
+  });
+
+  it('Escape closes the execution detail first, then the order detail', async () => {
+    const onClose = vi.fn();
+    render(<DetailModal data={order} title="Order details" domainObject="Order" onClose={onClose} />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Executions' }));
+    await act(async () => undefined);
+    act(() => mockGridProps.onRowClicked({ data: fill }));
+    expect(screen.getByRole('dialog', { name: 'Execution details' })).toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: 'Execution details' })).toBeNull();
+    expect(screen.getByRole('dialog', { name: 'Order details' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Executions' }).getAttribute('aria-selected')).toBe('true');
+    expect(onClose).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('Details still works when executions fail', async () => {
+    mockGetOrderExecutions.mockReset().mockRejectedValue(new Error('Network Error'));
+    render(<DetailModal data={order} title="Order details" domainObject="Order" onClose={() => undefined} />);
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Executions' }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/Network Error/);
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeVisible();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Details' }));
+    expect(screen.getByRole('tab', { name: 'Details' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getAllByText('AAPL')[0]).toBeVisible();
+    expect(screen.getByRole('alert', { hidden: true })).not.toBeVisible();
   });
 });

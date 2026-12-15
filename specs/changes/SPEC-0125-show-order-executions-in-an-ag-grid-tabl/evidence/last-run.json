@@ -1,0 +1,67 @@
+{
+  "ranAt": "2026-12-14T17:35:08.847Z",
+  "result": "pass",
+  "modules": [
+    "oms-ui",
+    "oms-knowledge-base"
+  ],
+  "fingerprint": "c133785ba190fda9",
+  "policy": {
+    "errors": [],
+    "warnings": [
+      "[R10 P-17] docker-compose.yml: build or dependency change: record the decision in design.md (Alternatives & Decisions)"
+    ],
+    "scope": "changes since main (merge-base 7a17bacf)"
+  },
+  "commands": [
+    {
+      "module": "oms-ui",
+      "command": "npm test",
+      "exitCode": 0,
+      "seconds": 21,
+      "log": "evidence/oms-ui-1.log"
+    },
+    {
+      "module": "oms-ui",
+      "command": "..\\gradlew.bat -p .. check",
+      "exitCode": 0,
+      "seconds": 22,
+      "log": "evidence/oms-ui-2.log"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "node ../tools/okf-check/okf-check.mjs .",
+      "exitCode": 0,
+      "seconds": 2,
+      "log": "evidence/oms-knowledge-base-1.log"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "npm --prefix ../tools/okf-check test",
+      "exitCode": 0,
+      "seconds": 23,
+      "log": "evidence/oms-knowledge-base-2.log"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "node ../tools/okf-check/check-kb-refs.mjs ..",
+      "exitCode": 0,
+      "seconds": 1,
+      "log": "evidence/oms-knowledge-base-3.log"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "node ../tools/docs-check/docs-check.mjs --root ..",
+      "exitCode": 0,
+      "seconds": 1,
+      "log": "evidence/oms-knowledge-base-4.log"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "npm --prefix ../tools/docs-check test",
+      "exitCode": 0,
+      "seconds": 6,
+      "log": "evidence/oms-knowledge-base-5.log"
+    }
+  ]
+}

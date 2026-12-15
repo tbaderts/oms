@@ -4,7 +4,7 @@ title: "Technical Debt Register"
 description: "Known shortcuts, gaps and open review findings of the OMS, each with its impact, where it is, and the planned fix or ticket; kept current by the tickets that add or remove debt."
 tags: [technical-debt, architecture, review, backlog]
 status: draft
-updated: "2026-12-11T13:30:00Z"
+updated: "2026-12-14T13:00:00Z"
 sources:
   - resource: "repo:docker-compose.yml"
   - resource: "repo:oms-contracts/build.gradle"
@@ -28,6 +28,7 @@ Severity: **H** risks wrong behaviour or data, **M** costs effort or performance
 | TD-6 | M | The Order Lifecycle specification disagrees with the state machine (NEW → REJ, NEW → CXL, UNACK → FILLED) | [Order Lifecycle](../../domain/concepts/order-lifecycle.md), `OrderStateMachineConfig` | Readers and agents can build on transitions the code refuses | Decide which is right; rewrite the specification or change the machine |
 | TD-10 | L | `leg` is not populated, so client and market orders are not separated in the SLA metrics. (The alerting half is done: SPEC-0100 provisions Grafana alert rules for SLA latency, outbox, dead letters, replica lag and leadership; the SLA limits stay provisional until NFR-006 has targets.) | [Order SLA Monitoring](../../capabilities/order-sla-monitoring.md) | Client and market latency cannot be told apart | Populate `leg` with order trees |
 | TD-15 | H | The Kafka `commands` topic is unauthenticated and not role-checked: any producer that reaches the broker can send venue or operations commands (accept, fill, bust, close), and its `producer` header can be spoofed. REST commands are role-checked since SPEC-0098 | `CommandListener`, the broker's listeners in `docker-compose.yml` | Review finding S-3 stays open on the Kafka path: a client system with broker access could forge fills | Kafka authentication (SASL) and topic ACLs, then a role per producer; a ticket outside SPEC-0097..0111 |
+| TD-18 | M | oms-core's tradable instruments are a one-time snapshot of the price service's US listing (changelog 029, 2026-12-14; SPEC-0123), not synchronised with its daily-refreshed `InstrumentCatalog`. Instruments listed later are searchable but not tradable; delisted ones stay active | [Reference Data](../../domain/model/reference-data.md), `029-instrument-listing.yaml`, `InstrumentCatalog` | Traders see newly listed symbols marked *Not tradable*; orders for delisted symbols pass `instrument-known` and fail at the venue | A scheduled or event-driven sync (e.g. a reference-data topic from the price service) that adds and deactivates rows; until then, refresh with a new changeset |
 | TD-16 | L | Watch item (SPEC-0105): a restricted reader's order search filters `account IN (…)` under the default `id DESC` sort with a limit. `orders` has `idx_orders_account_state` (SPEC-0103), but no `(account, id)` index serving that sort | `AccountEntitlementSpecifications`, `orders` | A reader entitled to a small share of a large book may page slowly | If restricted searches get slow, add an `(account, id)` index in a new changelog, on the primary and the archive replica |
 
 ## Findings of the November review, not re-verified here

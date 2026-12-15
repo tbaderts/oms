@@ -68,7 +68,8 @@ class ApiAuthenticationIntegrationTest extends AbstractKafkaPostgresIntegrationT
         unauthorized(mockMvc.perform(create(clOrdId, commandId)));
         assertNothingWritten(clOrdId, commandId);
 
-        for (String path : List.of("/api/query/search", "/api/query/admin/outbox/summary", "/api/v1/metamodel")) {
+        for (String path : List.of("/api/query/search", "/api/query/admin/outbox/summary", "/api/v1/metamodel",
+                "/api/query/instruments?symbols=AAPL")) {
             unauthorized(mockMvc.perform(get(path)));
         }
     }

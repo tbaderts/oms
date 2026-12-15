@@ -176,6 +176,10 @@ and repeats the call once. `OMS_TOKEN_URI`, `OMS_DEV_TOOLS_CLIENT_ID` and
 
 **Run on an otherwise idle stack.** Anything else on the stack shows up in the numbers.
 
+**Fill model.** The compose stack fills in the simulator's `random` model (SPEC-0124): several
+executions per order with gaps of 50–500 ms. *Time to filled* therefore includes those gaps. For
+latency figures comparable with earlier runs, start the stack with `SIMULATOR_FILL_MODEL=fixed`.
+
 ## 7. Limitations
 
 - **Create-only scenarios.** Cancels and replaces are not generated; the tool only observes what

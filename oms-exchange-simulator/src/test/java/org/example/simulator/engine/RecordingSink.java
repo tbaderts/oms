@@ -19,6 +19,9 @@ public class RecordingSink implements CommandSink {
             Instrument instrument) {}
 
     private final List<Sent> sent = new ArrayList<>();
+    /** Per fill, in order: when it was sent ({@link System#nanoTime()}) and the leaves it reported (SPEC-0124). */
+    private final List<Long> fillNanos = new ArrayList<>();
+    private final List<BigDecimal> fillLeaves = new ArrayList<>();
 
     @Override
     public synchronized void accept(Cause cause, String orderId) {
@@ -36,6 +39,8 @@ public class RecordingSink implements CommandSink {
             BigDecimal cumQty,
             BigDecimal leavesQty) {
         sent.add(new Sent("FILL", orderId, execId, lastQty, lastPx, null, null, cause, instrument));
+        fillNanos.add(System.nanoTime());
+        fillLeaves.add(leavesQty);
     }
 
     @Override
@@ -64,5 +69,13 @@ public class RecordingSink implements CommandSink {
 
     public synchronized List<String> types() {
         return sent.stream().map(Sent::type).toList();
+    }
+
+    public synchronized List<Long> fillNanos() {
+        return List.copyOf(fillNanos);
+    }
+
+    public synchronized List<BigDecimal> fillLeaves() {
+        return List.copyOf(fillLeaves);
     }
 }

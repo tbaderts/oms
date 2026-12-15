@@ -1,0 +1,74 @@
+databaseChangeLog:
+  # ---------------------------------------------------------------------------
+  # SPEC-0123: oms-core's tradable instruments, filled once from the price
+  # service's instrument listing (Alpha Vantage LISTING_STATUS, snapshot
+  # 2026-12-14, data/029-instrument-listing.csv, committed verbatim). Rows
+  # already in instrument (027) are kept as they are. A later refresh is a new
+  # changeset, never an edit of this one.
+  #
+  # No context: the replica is migrated with this changelog too (SPEC-0052).
+  # ---------------------------------------------------------------------------
+  - changeSet:
+      id: 029-tag-before-instrument-listing
+      author: oms
+      changes:
+        - tagDatabase:
+            tag: before-029-instrument-listing
+  - changeSet:
+      id: 029-instrument-listing
+      author: oms
+      changes:
+        - createTable:
+            tableName: instrument_listing_import
+            columns:
+              - column:
+                  name: symbol
+                  type: varchar(255)
+              - column:
+                  name: name
+                  type: varchar(255)
+              - column:
+                  name: type
+                  type: varchar(32)
+              - column:
+                  name: region
+                  type: varchar(64)
+              - column:
+                  name: currency
+                  type: varchar(3)
+        - loadData:
+            tableName: instrument_listing_import
+            file: db/changelog/data/029-instrument-listing.csv
+            separator: ","
+            columns:
+              - column:
+                  name: symbol
+                  type: STRING
+              - column:
+                  name: name
+                  type: STRING
+              - column:
+                  name: type
+                  type: STRING
+              - column:
+                  name: region
+                  type: STRING
+              - column:
+                  name: currency
+                  type: STRING
+        - sql:
+            sql: >-
+              INSERT INTO instrument (symbol, name, active)
+              SELECT symbol, name, true FROM instrument_listing_import
+              WHERE symbol IS NOT NULL
+              ON CONFLICT (symbol) DO NOTHING
+        - dropTable:
+            tableName: instrument_listing_import
+      rollback:
+        # Back to the 027 seed: every instrument but its 33 symbols (ReferenceDataSeedTest checks the list).
+        - sql:
+            sql: >-
+              DELETE FROM instrument WHERE symbol NOT IN ('AAPL', 'MSFT', 'IBM', 'NVDA', 'INTC', 'ORCL',
+              'BTCUSD', 'ADBE', 'AMD', 'AMZN', 'BAC', 'COST', 'CSCO', 'CVX', 'DIS', 'GOOGL', 'HD', 'JNJ',
+              'JPM', 'KO', 'MA', 'MCD', 'META', 'NFLX', 'NKE', 'PFE', 'PG', 'PYPL', 'QCOM', 'TSLA', 'V',
+              'WMT', 'XOM')

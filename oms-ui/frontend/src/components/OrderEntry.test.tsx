@@ -6,11 +6,13 @@ import { MARKET_DATA_UNAVAILABLE } from '../services/MarketDataService';
 
 const mockCreateOrder = vi.fn();
 const mockFindOrderByClOrdId = vi.fn();
+const mockTradableSymbols = vi.fn();
 vi.mock('../services/OMSApiService', () => ({
   OMSApiService: {
     getInstance: async () => ({
       createOrder: (...args: any[]) => mockCreateOrder(...args),
       findOrderByClOrdId: (...args: any[]) => mockFindOrderByClOrdId(...args),
+      tradableSymbols: (...args: any[]) => mockTradableSymbols(...args),
     }),
   },
 }));
@@ -38,6 +40,8 @@ beforeEach(() => {
   mockSearch.mockResolvedValue({ instruments: [], source: 'BUILT_IN' });
   mockQuote.mockResolvedValue(null);
   mockFindOrderByClOrdId.mockResolvedValue(null);
+  // Unless a test says otherwise, oms-core accepts every looked-up symbol (SPEC-0123).
+  mockTradableSymbols.mockImplementation(async (symbols: string[]) => new Set(symbols));
 });
 
 /** oms-core's refusal of a repeated (sessionId, clOrdId), exactly as CommandDispatcher words it. */
@@ -337,5 +341,64 @@ describe('OrderEntry (SPEC-0072)', () => {
 
     render(<OrderEntry lookupDelayMs={0} />);
     expect(document.querySelector('datalist#order-entry-accounts option')?.getAttribute('value')).toBe('ACC-1');
+  });
+});
+
+describe('OrderEntry tradability (SPEC-0123)', () => {
+  /** AC-5 */
+  it('marks results oms-core will not accept as not tradable', async () => {
+    mockSearch.mockResolvedValue({
+      source: 'REFERENCE_DATA',
+      instruments: [{ symbol: 'AAPL', name: 'Apple Inc.' }, { symbol: 'ZZZZ', name: 'Unknown Co' }],
+    });
+    mockTradableSymbols.mockResolvedValue(new Set(['AAPL']));
+    render(<OrderEntry lookupDelayMs={0} />);
+
+    type('Symbol', 'zz');
+    const zzzz = await screen.findByRole('option', { name: /ZZZZ.*Not tradable/ });
+    expect(mockTradableSymbols).toHaveBeenCalledWith(['AAPL', 'ZZZZ']);
+    expect(zzzz).toHaveAttribute('aria-disabled', 'true');
+    const aapl = screen.getByRole('option', { name: /AAPL/ });
+    expect(aapl).not.toHaveAttribute('aria-disabled');
+    expect(within(aapl).queryByText('Not tradable')).toBeNull();
+
+    fireEvent.click(zzzz);
+    fireEvent.keyDown(zzzz, { key: 'Enter' });
+    expect(field('Symbol').value).toBe('ZZ');
+    expect(mockQuote).not.toHaveBeenCalled();
+    expect(screen.getByRole('option', { name: /ZZZZ/ })).toBeInTheDocument();
+
+    fireEvent.click(aapl);
+    expect(field('Symbol').value).toBe('AAPL');
+    await waitFor(() => expect(mockQuote).toHaveBeenCalledWith('AAPL'));
+  });
+
+  /** AC-6 */
+  it('keeps results choosable when tradability cannot be checked', async () => {
+    mockSearch.mockResolvedValue({
+      source: 'REFERENCE_DATA',
+      instruments: [{ symbol: 'AAPL', name: 'Apple Inc.' }, { symbol: 'ZZZZ', name: 'Unknown Co' }],
+    });
+    mockTradableSymbols.mockResolvedValue(null);
+    render(<OrderEntry lookupDelayMs={0} />);
+
+    type('Symbol', 'zz');
+    expect(await screen.findByText('Tradability could not be checked: oms-core did not answer')).toBeInTheDocument();
+    for (const option of screen.getAllByRole('option')) {
+      expect(option).not.toHaveAttribute('aria-disabled');
+    }
+    expect(screen.queryByText('Not tradable')).toBeNull();
+
+    fireEvent.click(screen.getByRole('option', { name: /ZZZZ/ }));
+    expect(field('Symbol').value).toBe('ZZZZ');
+  });
+
+  it('asks oms-core nothing when the lookup finds nothing', async () => {
+    mockSearch.mockResolvedValue({ source: 'REFERENCE_DATA', instruments: [] });
+    render(<OrderEntry lookupDelayMs={0} />);
+
+    type('Symbol', 'qq');
+    await waitFor(() => expect(mockSearch).toHaveBeenCalledWith('qq'));
+    expect(mockTradableSymbols).not.toHaveBeenCalled();
   });
 });

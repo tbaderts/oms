@@ -25,6 +25,9 @@ import {
 } from '../services/orderTicket';
 import './OrderEntry.scss';
 
+/** Shown when oms-core cannot say which lookup results it accepts (SPEC-0123); they stay choosable. */
+export const TRADABILITY_UNKNOWN = 'Tradability could not be checked: oms-core did not answer';
+
 interface OrderEntryProps {
   /** Debounce of the instrument lookup; tests set 0. */
   lookupDelayMs?: number;
@@ -86,7 +89,13 @@ const OrderEntry: React.FC<OrderEntryProps> = ({ lookupDelayMs = 400, onShowOrde
   const inFlight = useRef(false);
   const [accounts, setAccounts] = useState<string[]>(() => readAccounts());
 
-  const [lookup, setLookup] = useState<{ instruments: Instrument[]; notice?: string } | null>(null);
+  // tradable: which results oms-core accepts on a new order (SPEC-0123); undefined until it answers,
+  // null when it cannot (the results then stay choosable: the create is still checked).
+  const [lookup, setLookup] = useState<{
+    instruments: Instrument[];
+    notice?: string;
+    tradable?: Set<string> | null;
+  } | null>(null);
   const [quote, setQuote] = useState<Quote | null>(null);
   const lookupSeq = useRef(0);
 
@@ -114,9 +123,17 @@ const OrderEntry: React.FC<OrderEntryProps> = ({ lookupDelayMs = 400, onShowOrde
     const seq = ++lookupSeq.current;
     const timer = setTimeout(() => {
       MarketDataService.search(query).then(result => {
-        if (seq === lookupSeq.current) {
-          setLookup({ instruments: result.instruments, notice: result.notice });
-        }
+        if (seq !== lookupSeq.current) return;
+        setLookup({ instruments: result.instruments, notice: result.notice });
+        if (result.instruments.length === 0) return;
+        OMSApiService.getInstance()
+          .then(api => api.tradableSymbols(result.instruments.map(i => i.symbol)))
+          .catch(() => null)
+          .then(tradable => {
+            if (seq === lookupSeq.current) {
+              setLookup(l => (l ? { ...l, tradable } : l));
+            }
+          });
       });
     }, lookupDelayMs);
     return () => clearTimeout(timer);
@@ -264,15 +281,25 @@ const OrderEntry: React.FC<OrderEntryProps> = ({ lookupDelayMs = 400, onShowOrde
             {lookup && (
               <div className="lookup-results">
                 {lookup.notice && <div className="lookup-notice" role="status">{lookup.notice}</div>}
+                {lookup.tradable === null && lookup.instruments.length > 0 && (
+                  <div className="lookup-notice" role="status">{TRADABILITY_UNKNOWN}</div>
+                )}
                 {lookup.instruments.length > 0 && (
                   <ul role="listbox" aria-label="Instruments">
-                    {lookup.instruments.map(i => (
-                      <li key={i.symbol} role="option" aria-selected="false" tabIndex={0}
-                        onClick={() => choose(i)} onKeyDown={e => { if (e.key === 'Enter') choose(i); }}>
-                        <strong>{i.symbol}</strong> {i.name}
-                        {(i.region || i.currency) && <span className="lookup-meta"> {[i.region, i.currency].filter(Boolean).join(' · ')}</span>}
-                      </li>
-                    ))}
+                    {lookup.instruments.map(i => {
+                      const notTradable = lookup.tradable instanceof Set && !lookup.tradable.has(i.symbol);
+                      const pick = () => { if (!notTradable) choose(i); };
+                      return (
+                        <li key={i.symbol} role="option" aria-selected="false" tabIndex={0}
+                          aria-disabled={notTradable ? 'true' : undefined}
+                          className={notTradable ? 'not-tradable' : undefined}
+                          onClick={pick} onKeyDown={e => { if (e.key === 'Enter') pick(); }}>
+                          <strong>{i.symbol}</strong> {i.name}
+                          {(i.region || i.currency) && <span className="lookup-meta"> {[i.region, i.currency].filter(Boolean).join(' · ')}</span>}
+                          {notTradable && <span className="lookup-tradable"> Not tradable</span>}
+                        </li>
+                      );
+                    })}
                   </ul>
                 )}
               </div>

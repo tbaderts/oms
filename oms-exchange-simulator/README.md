@@ -74,10 +74,18 @@ exactly as a real venue adapter would. To test against a real venue, switch it o
   - **Tick size** (Reg NMS Rule 612): a price of 1.00 or more must be in whole cents.
   - **Price collar** (NYSE Limit Order Price Protection): 10 % for a reference up to 25.00, 5 % up
     to 50.00, 3 % above. Only the aggressive side is collared.
-- **Partial fills.** `SIMULATOR_FILL_SLICES` and `SIMULATOR_FILL_DELAY` split each fill into slices
-  and space them out, so the blotter shows orders filling over time.
+- **Partial fills** (SPEC-0124). `SIMULATOR_FILL_MODEL` chooses how a marketable order trades:
+  - **`fixed`**, the application default: `SIMULATOR_FILL_SLICES` equal slices at the reference
+    price, `SIMULATOR_FILL_DELAY` apart. It is exact, which the tests and the load suite rely on.
+  - **`random`**, the compose default, behaves like an exchange:
+    - **Count:** 1 to `SIMULATOR_MAX_FILLS` executions.
+    - **Sizes:** all but the last are whole round lots (`SIMULATOR_ROUND_LOT`), and an odd-lot
+      order fills at once.
+    - **Prices:** up to `SIMULATOR_PRICE_TICKS` ticks around the reference, never through a limit.
+    - **Timing:** random gaps between `SIMULATOR_FILL_DELAY_MIN` and `SIMULATOR_FILL_DELAY_MAX`.
+    - **Seed:** `SIMULATOR_FILL_SEED` makes a run repeatable.
 - **Cancel and replace.**
-  - A cancel request for open quantity is confirmed, and any remaining slices are dropped.
+  - A cancel request for open quantity is confirmed, and any remaining fills are dropped.
   - A replace request is confirmed if the new quantity is at least what has already filled.
   - A request that comes too late, or names an unknown order, is refused with
     `OrderCancelRejectCmd`.
@@ -93,6 +101,8 @@ exactly as a real venue adapter would. To test against a real venue, switch it o
 **Not modelled:**
 
 - an order book or matching, so resting orders never fill later;
+- a replace that raises the quantity mid-fill: fills are planned at acceptance, so the extra
+  quantity rests once the plan ends;
 - a FIX session layer;
 - busts and corrections;
 - FOK.
@@ -143,8 +153,14 @@ first. Docker compose sets the variable.
 | `simulator.provider-backoff` | `SIMULATOR_PROVIDER_BACKOFF` | `60s` |
 | `simulator.reference-prices.<SYMBOL>` | — | AAPL 170.00, MSFT 420.00, IBM 250.00, NVDA 120.00, INTC 86.96 |
 | `simulator.price-collar.tiers` / `.default-percent` | — | 10 % up to 25.00, 5 % up to 50.00; 3 % above |
-| `simulator.fill-slices` | `SIMULATOR_FILL_SLICES` | `1` |
-| `simulator.fill-delay` | `SIMULATOR_FILL_DELAY` | `0ms` |
+| `simulator.fill-model` | `SIMULATOR_FILL_MODEL` | `fixed` (compose: `random`) |
+| `simulator.fill-slices` | `SIMULATOR_FILL_SLICES` | `1` (fixed model) |
+| `simulator.fill-delay` | `SIMULATOR_FILL_DELAY` | `0ms` (fixed model) |
+| `simulator.random-fills.max-fills` | `SIMULATOR_MAX_FILLS` | `6` |
+| `simulator.random-fills.round-lot` | `SIMULATOR_ROUND_LOT` | `100` |
+| `simulator.random-fills.min-delay` / `.max-delay` | `SIMULATOR_FILL_DELAY_MIN` / `SIMULATOR_FILL_DELAY_MAX` | `50ms` / `500ms` |
+| `simulator.random-fills.price-ticks` | `SIMULATOR_PRICE_TICKS` | `2` |
+| `simulator.random-fills.seed` | `SIMULATOR_FILL_SEED` | empty (a different run each time) |
 | `simulator.last-mkt` | `SIMULATOR_LAST_MKT` | `XSIM` |
 | `simulator.order-topic` | `ORDER_TOPIC` | `oms_orders` |
 | `simulator.command-topic` | `COMMAND_TOPIC` | `commands` |

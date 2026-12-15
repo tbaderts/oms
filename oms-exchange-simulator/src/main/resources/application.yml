@@ -54,8 +54,24 @@ kafka:
 simulator:
   order-topic: ${ORDER_TOPIC:oms_orders}
   command-topic: ${COMMAND_TOPIC:commands}
+  # How a marketable order is split into executions (SPEC-0124). fixed: fill-slices equal slices at
+  # the reference price, fill-delay apart; exact, so tests and the load suite rely on it. random: an
+  # exchange-like spread, set by random-fills below.
+  fill-model: ${SIMULATOR_FILL_MODEL:fixed}
   fill-slices: ${SIMULATOR_FILL_SLICES:1}
   fill-delay: ${SIMULATOR_FILL_DELAY:0ms}
+  random-fills:
+    # 1 to min(max-fills, round lots) executions; all but the last are whole round lots, and an order
+    # smaller than one round lot fills at once.
+    max-fills: ${SIMULATOR_MAX_FILLS:6}
+    round-lot: ${SIMULATOR_ROUND_LOT:100}
+    # The pause between two executions of one order is random in [min-delay, max-delay].
+    min-delay: ${SIMULATOR_FILL_DELAY_MIN:50ms}
+    max-delay: ${SIMULATOR_FILL_DELAY_MAX:500ms}
+    # Each execution prints up to this many ticks either side of the reference, never through a limit.
+    price-ticks: ${SIMULATOR_PRICE_TICKS:2}
+    # Set to repeat a run exactly; empty means different executions every run.
+    seed: ${SIMULATOR_FILL_SEED:}
   last-mkt: ${SIMULATOR_LAST_MKT:XSIM}
   # Reference prices come from the price service (SPEC-0079), which owns market data: a live quote or
   # the last end-of-day close. Its answers are cached for quote-ttl; after an outage it is left alone

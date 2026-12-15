@@ -4,7 +4,7 @@ title: "Admin UI"
 description: "The React admin tool and trade blotter for viewing and managing orders, executions, quotes and quote requests."
 tags: [ui, react, blotter]
 status: draft
-updated: "2026-12-06T14:00:00Z"
+updated: "2026-12-14T12:00:00Z"
 maturity: "implemented"
 commands: []
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
@@ -24,6 +24,11 @@ named, ids stay readable, and the blotters work from the keyboard (SPEC-0059; se
 An order's detail also shows its command and event history, read from the event log and command
 log. Refused commands are included, and the JSON content is rendered readably (SPEC-0074; see
 [Order History](../ui/admin-ui.md#8-order-history-orderhistorytsx-spec-0074)).
+
+It also lists the order's executions in a grid, oldest first: a client order's fills on its market
+orders, a market order's own. A click or Enter opens an execution's details over the order, and
+Escape closes the top dialog first (SPEC-0125; see
+[Executions tab](../ui/admin-ui.md#executions-tab-orderexecutionstsx-spec-0125)).
 
 ## Actors
 
@@ -60,4 +65,4 @@ React with AG Grid; data from the [Query API](../domain/interfaces/query-api.md)
 
 ## Verification
 
-`RSocketStreamingService.test.ts`, `BlotterStateService.test.ts`, `MetamodelService.test.ts`, `filterUtils.test.ts`, `OMSApiService.test.ts`, `DetailPanel.test.tsx`, `DetailModal.test.tsx`, `OrderHistory.test.tsx`, `orderHistory.test.ts`, `JsonTree.test.tsx`. Conventions: [Testing Patterns](../delivery/testing.md).
+`RSocketStreamingService.test.ts`, `BlotterStateService.test.ts`, `MetamodelService.test.ts`, `filterUtils.test.ts`, `OMSApiService.test.ts`, `DetailPanel.test.tsx`, `DetailModal.test.tsx`, `OrderHistory.test.tsx`, `OrderExecutions.test.tsx`, `orderHistory.test.ts`, `JsonTree.test.tsx`. Conventions: [Testing Patterns](../delivery/testing.md).

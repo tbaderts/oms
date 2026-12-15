@@ -20,8 +20,12 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param providerBackoff after the price service was unreachable, how long it is not asked; the
  *     static prices are used meanwhile
  * @param priceService where reference prices come from (SPEC-0079); without a URL it is never asked
- * @param fillSlices how many executions a marketable quantity is split into (1 = single fill)
- * @param fillDelay pause between consecutive executions of one order
+ * @param fillModel how marketable quantity is split into executions (SPEC-0124): {@code fixed}
+ *     slicing by {@code fillSlices} and {@code fillDelay}, or {@code random} by {@code randomFills}
+ * @param fillSlices in the fixed model, how many executions a marketable quantity is split into
+ *     (1 = single fill)
+ * @param fillDelay in the fixed model, pause between consecutive executions of one order
+ * @param randomFills the settings of the random fill model
  * @param lastMkt market identifier reported on every execution (FIX LastMkt)
  * @param orderTopic topic the OMS publishes orders on
  * @param commandTopic topic the OMS consumes commands from
@@ -35,8 +39,10 @@ public record SimulatorProperties(
         @DefaultValue("5m") Duration quoteTtl,
         @DefaultValue("60s") Duration providerBackoff,
         @DefaultValue PriceService priceService,
+        @DefaultValue("fixed") FillModel fillModel,
         @DefaultValue("1") int fillSlices,
         @DefaultValue("0ms") Duration fillDelay,
+        @DefaultValue RandomFills randomFills,
         @DefaultValue("XSIM") String lastMkt,
         @DefaultValue("oms_orders") String orderTopic,
         @DefaultValue("commands") String commandTopic,
@@ -52,6 +58,8 @@ public record SimulatorProperties(
         referencePrices = Map.copyOf(referencePrices);
         priceCollar = priceCollar != null ? priceCollar : new PriceCollar(null, null);
         priceService = priceService != null ? priceService : new PriceService(null);
+        fillModel = fillModel != null ? fillModel : FillModel.FIXED;
+        randomFills = randomFills != null ? randomFills : new RandomFills(null, null, null, null, null, null);
     }
 
     /**
@@ -75,6 +83,46 @@ public record SimulatorProperties(
         }
 
         public record Tier(BigDecimal maxReference, BigDecimal percent) {}
+    }
+
+    /**
+     * The random fill model (SPEC-0124): an exchange-like spread of executions.
+     *
+     * @param maxFills the most executions one order is split into; an order gets a uniformly random
+     *     count between 1 and the smaller of this and its number of round lots
+     * @param roundLot shares per round lot; every execution but the last is a whole number of lots,
+     *     and an order smaller than one lot fills at once
+     * @param minDelay the shortest pause between two executions of one order
+     * @param maxDelay the longest pause between two executions of one order
+     * @param priceTicks how many ticks either side of the reference an execution may print; never
+     *     through a limit order's limit
+     * @param seed makes a run repeatable; unset (or empty) means a different run each time
+     */
+    public record RandomFills(
+            Integer maxFills, Integer roundLot, Duration minDelay, Duration maxDelay, Integer priceTicks, Long seed) {
+
+        public RandomFills {
+            maxFills = maxFills != null ? maxFills : 6;
+            roundLot = roundLot != null ? roundLot : 100;
+            minDelay = minDelay != null ? minDelay : Duration.ofMillis(50);
+            maxDelay = maxDelay != null ? maxDelay : Duration.ofMillis(500);
+            priceTicks = priceTicks != null ? priceTicks : 2;
+            if (maxFills < 1) {
+                throw new IllegalArgumentException("simulator.random-fills.max-fills must be at least 1");
+            }
+            if (roundLot < 1) {
+                throw new IllegalArgumentException("simulator.random-fills.round-lot must be at least 1");
+            }
+            if (minDelay.isNegative()) {
+                throw new IllegalArgumentException("simulator.random-fills.min-delay must not be negative");
+            }
+            if (maxDelay.compareTo(minDelay) < 0) {
+                throw new IllegalArgumentException("simulator.random-fills.max-delay must be at least min-delay");
+            }
+            if (priceTicks < 0) {
+                throw new IllegalArgumentException("simulator.random-fills.price-ticks must not be negative");
+            }
+        }
     }
 
     /** The price service (SPEC-0079), which owns market data; blank means static prices only. */

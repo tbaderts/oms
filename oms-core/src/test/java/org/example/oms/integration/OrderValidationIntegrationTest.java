@@ -96,6 +96,18 @@ class OrderValidationIntegrationTest extends AbstractKafkaPostgresIntegrationTes
         assertEquals(1, count("select count(*) from order_events where command_id = ?", order.commandId()));
     }
 
+    /** SPEC-0123 AC-3: a symbol imported from the price service's listing (changelog 029) is accepted. */
+    @Test
+    void importedInstrumentIsAccepted() throws Exception {
+        Order order = order("F", "ACC-1", "LIMIT", "12", null);
+
+        MockHttpServletResponse response = execute(order.json());
+
+        assertEquals(201, response.getStatus(), response.getContentAsString());
+        String orderId = JsonPath.read(response.getContentAsString(), "$.id");
+        assertEquals("F", jdbc.queryForObject("select symbol from orders where order_id = ?", String.class, orderId));
+    }
+
     // --- helpers -------------------------------------------------------------------------------
 
     record Order(String clOrdId, String commandId, String correlationId, String json) {

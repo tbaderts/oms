@@ -4,13 +4,14 @@ title: "Exchange Simulation"
 description: "A simulated venue that acknowledges, fills, rejects and cancels OMS orders so the lifecycle runs end to end."
 tags: [exchange-simulator, testing, kafka]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-14T12:00:00Z"
 maturity: "implemented"
 commands: []
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
   - resource: "repo:oms-exchange-simulator/src/main/java/org/example/simulator/engine/ExchangeEngine.java"
   - resource: "repo:oms-exchange-simulator/src/main/resources/application.yml"
+  - resource: "repo:oms-exchange-simulator/src/main/java/org/example/simulator/engine/RandomFillPlanner.java"
 ---
 # Exchange Simulation
 
@@ -40,6 +41,18 @@ root order (the order itself when it has no root), `causationId` is `orderId:eve
 `commandId` derived from the event they answer, so a replayed event yields a duplicate oms-core
 refuses; accepts and fills get a fresh UUID. See [Avro Messages](../domain/interfaces/message-api.md).
 
+How a marketable order trades depends on the **fill model** (SPEC-0124):
+- **`fixed`** is the application default. It gives `fill-slices` equal executions at the reference
+  price, `fill-delay` apart. The result is exact, so tests and the JUnit load suite rely on it.
+- **`random`** is the compose stack's default. It trades the way an order would against a real
+  book:
+  - **Count:** a random number of executions, from 1 up to `max-fills` (default 6). An order
+    smaller than one round lot trades once.
+  - **Sizes:** every execution but the last is whole round lots, and the last takes the remainder.
+  - **Prices:** a few ticks either side of the reference, never through a limit.
+  - **Timing:** the first execution trades at once, and later ones follow at random intervals.
+  - **Seed:** an optional seed makes a run repeatable.
+
 An order the OMS publishes in a final state (FILLED, CXL, REJ, EXP, CLOSED) is done: the simulator
 stops working it, so no scheduled fill follows an expiry or a close (SPEC-0029). The simulator
 never expires orders itself; the OMS does ([Order Expiry and Close](order-expiry-and-close.md)).
@@ -52,6 +65,7 @@ never expires orders itself; the OMS does ([Order Expiry and Close](order-expiry
 
 - [FR-027 Decide the venue outcome of an order](functional-requirements/FR-027-decide-venue-outcome.md)
 - [FR-028 Split executions into several fills](functional-requirements/FR-028-slice-fills.md)
+- [FR-058 Fill orders the way an exchange does](functional-requirements/FR-058-simulate-exchange-like-fills.md)
 - [FR-029 Drive the OMS lifecycle over Kafka](functional-requirements/FR-029-drive-oms-lifecycle.md)
 
 ## Interfaces and domain
@@ -68,4 +82,4 @@ None known.
 
 ## Verification
 
-`OrderEvaluatorTest`, `LimitPriceRulesTest`, `FillSlicerTest`, `ExchangeEngineTest`, `PriceServiceQuoteClientTest`, `ReferencePriceServiceTest`, `PriceServiceKafkaIntegrationTest`, `ExchangeSimulatorKafkaIntegrationTest`, `SimulatorMetricsIntegrationTest`. Conventions: [Testing Patterns](../delivery/testing.md).
+`OrderEvaluatorTest`, `LimitPriceRulesTest`, `FillSlicerTest`, `FixedFillPlannerTest`, `RandomFillPlannerTest`, `ExchangeEngineTest`, `ExchangeEngineRandomFillTest`, `SimulatorPropertiesTest`, `FillModelConfigTest`, `PriceServiceQuoteClientTest`, `ReferencePriceServiceTest`, `PriceServiceKafkaIntegrationTest`, `ExchangeSimulatorKafkaIntegrationTest`, `SimulatorMetricsIntegrationTest`. Conventions: [Testing Patterns](../delivery/testing.md).

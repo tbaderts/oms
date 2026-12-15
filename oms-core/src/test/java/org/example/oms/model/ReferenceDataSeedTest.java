@@ -74,4 +74,51 @@ class ReferenceDataSeedTest {
         instruments.forEach((symbol, active) -> assertEquals("true", active, symbol + " is not active"));
         accounts.forEach((account, active) -> assertEquals("true", active, account + " is not active"));
     }
+
+    static final String LISTING = "db/changelog/data/029-instrument-listing.csv";
+
+    /**
+     * SPEC-0123 AC-1: the price service's listing, committed verbatim, is a well-formed
+     * {@code symbol,name,type,region,currency} file that changelog 029 can load: one row per symbol,
+     * five fields each, no symbol with a comma (the query API splits {@code symbols} on commas).
+     */
+    @Test
+    void listingSnapshotIsWellFormed() throws IOException {
+        InputStream in = ReferenceDataSeedTest.class.getClassLoader().getResourceAsStream(LISTING);
+        assertNotNull(in, LISTING + " is missing");
+        List<String> lines;
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
+            lines = reader.lines().filter(line -> !line.isBlank()).toList();
+        }
+        assertEquals("symbol,name,type,region,currency", lines.get(0));
+        java.util.Set<String> symbols = new java.util.HashSet<>();
+        for (String line : lines.subList(1, lines.size())) {
+            String[] cells = line.split(",", -1);
+            assertEquals(5, cells.length, LISTING + ": " + line);
+            assertFalse(cells[0].isBlank(), LISTING + ": blank symbol in " + line);
+            assertTrue(symbols.add(cells[0]), LISTING + ": duplicate " + cells[0]);
+        }
+        assertTrue(symbols.size() >= 14_000, "the listing has only " + symbols.size() + " symbols");
+        assertTrue(symbols.containsAll(List.of("AAPL", "F")));
+        assertFalse(symbols.contains("ZZZZ"), "ZZZZ is the tests' unknown symbol");
+        assertFalse(symbols.contains("ZZZI"), "ZZZI is the tests' inactive symbol");
+        assertFalse(symbols.contains("ZZZQ"), "ZZZQ is InstrumentQueryIntegrationTest's inactive symbol");
+    }
+
+    /** SPEC-0123: changelog 029's rollback keeps exactly the 027 seed's symbols. */
+    @Test
+    void listingRollbackKeepsTheSeed() throws IOException {
+        InputStream in = ReferenceDataSeedTest.class.getClassLoader()
+                .getResourceAsStream("db/changelog/029-instrument-listing.yaml");
+        assertNotNull(in, "changelog 029 is missing");
+        String changelog = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        java.util.regex.Matcher list = java.util.regex.Pattern
+                .compile("DELETE FROM instrument WHERE symbol NOT IN \\(([^)]*)\\)").matcher(changelog);
+        assertTrue(list.find(), "changelog 029 has no rollback list");
+        java.util.Set<String> kept = new java.util.HashSet<>();
+        for (String quoted : list.group(1).split(",")) {
+            kept.add(quoted.strip().replace("'", ""));
+        }
+        assertEquals(read(INSTRUMENTS).keySet(), kept);
+    }
 }

@@ -55,8 +55,9 @@ fails.
 | 19–24 | `account-has-limits`, `limit-currency-matches`, `reference-price-available`, `max-order-qty`, `max-order-notional`, `max-open-exposure` | creates (not a resent one) | the account's pre-trade limits: see [FR-057](FR-057-enforce-pre-trade-limits.md) (SPEC-0103) |
 
 Rules 16 and 17 check the [reference data](../../domain/model/reference-data.md): the symbol and
-the account must name active rows of the `instrument` and `account` tables. Rules 10–12 and 16–17
-are new in SPEC-0102; the others keep the messages they had before.
+the account must name active rows of the `instrument` and `account` tables. The instrument table
+holds the 027 seed plus the price service's US listing, imported once by changelog 029 (SPEC-0123).
+Rules 10–12 and 16–17 are new in SPEC-0102; the others keep the messages they had before.
 
 A placement (`OrderPlaceCmd`) is checked by `ValidatePlacementTask`, not by this list. Since
 SPEC-0102 a price the placement carries must be positive (`price must be positive`, problem

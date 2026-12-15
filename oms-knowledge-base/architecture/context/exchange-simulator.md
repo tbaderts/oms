@@ -6,13 +6,15 @@ description: "FIX exchange simulator that acknowledges, fills, rejects and cance
 tags: [component, exchange-simulator, fix, kafka, testing]
 status: stable
 version: "1.0"
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-14T12:00:00Z"
 component: "exchange-simulator"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-25T12:00:00Z" }
 sources:
   - resource: "repo:oms-exchange-simulator/src/main/java/org/example/simulator/ExchangeSimulatorApplication.java"
   - resource: "repo:oms-exchange-simulator/src/main/resources/application.yml"
   - resource: "repo:oms-exchange-simulator/src/main/java/org/example/simulator/engine/LimitPriceRules.java"
+  - resource: "repo:oms-exchange-simulator/src/main/java/org/example/simulator/engine/RandomFillPlanner.java"
+  - resource: "repo:oms-exchange-simulator/src/main/java/org/example/simulator/engine/ExchangeEngine.java"
   - resource: "repo:oms-exchange-simulator/src/main/java/org/example/simulator/marketdata/ReferencePriceService.java"
   - resource: "repo:oms-exchange-simulator/src/main/java/org/example/simulator/marketdata/PriceServiceQuoteClient.java"
   - resource: "repo:oms-exchange-simulator/src/main/java/org/example/simulator/kafka/errors/KafkaErrorHandlingConfig.java"
@@ -134,8 +136,28 @@ read timeout per back-off period.
 The simulator has no market data provider and no key of its own (SPEC-0079). Before that, it asked
 Alpha Vantage directly, through its own client and cache, on the same key as oms-ui.
 
+### 4.2 Fill models (SPEC-0124)
+
+When a marketable order is accepted, a `FillPlanner` plans every execution it trades in. For each
+one it sets the quantity, the price and the gap after the previous execution. The engine trades the
+plan on its single thread. An execution with no gap trades at once. The next one is scheduled its
+gap after the previous execution, so a late task never shortens a gap. The plan stops as soon as the
+order is done.
+
+| `simulator.fill-model` | Executions | Price | Gaps |
+|---|---|---|---|
+| `fixed` (application default) | `fill-slices` equal slices ([FR-028](../../capabilities/functional-requirements/FR-028-slice-fills.md)) | the reference | first at once, then `fill-delay` |
+| `random` (compose default) | uniformly 1 … min(`max-fills`, round lots). Below one round lot: one execution. All but the last are whole round lots. | the reference rounded to its tick, ± a uniform 0 … `price-ticks` ticks; capped at a buy limit, floored at a sell limit, at least one tick | first at once, then uniform in [`min-delay`, `max-delay`] |
+
+The random model ([FR-058](../../capabilities/functional-requirements/FR-058-simulate-exchange-like-fills.md))
+uses one generator, which draws in a fixed order. With `seed` set, the same orders give the same
+executions. With 6 maximum fills, about one 1,000-share order in six fills in a single execution.
+Because prices differ between executions, `avgPx` is a real weighted average.
+
+### 4.3 Cancels and replaces
+
 A cancel request for an order with open quantity cancels it. If a fill sequence is still running,
-the remaining slices are dropped. A cancel request for a filled, cancelled, rejected or unknown
+the remaining executions are dropped. A cancel request for a filled, cancelled, rejected or unknown
 order is refused (`Too late to cancel` / `Unknown order`).
 
 A replace request (SPEC-0023) for an open order whose pending quantity, if any, is at least what it
@@ -154,8 +176,14 @@ receives its client's price change this way.
 | `simulator.provider-backoff` | `SIMULATOR_PROVIDER_BACKOFF` | 60s |
 | `simulator.reference-prices.<SYMBOL>` | — | the fallback: AAPL 170.00, MSFT 420.00, IBM 250.00, NVDA 120.00, INTC 86.96 |
 | `simulator.price-collar.tiers` / `.default-percent` | — | `{max-reference: 25.00, percent: 10}`, `{max-reference: 50.00, percent: 5}`; 3 |
-| `simulator.fill-slices` | `SIMULATOR_FILL_SLICES` | 1 |
-| `simulator.fill-delay` | `SIMULATOR_FILL_DELAY` | 0ms |
+| `simulator.fill-model` | `SIMULATOR_FILL_MODEL` | fixed (compose: random) |
+| `simulator.fill-slices` | `SIMULATOR_FILL_SLICES` | 1 (fixed model) |
+| `simulator.fill-delay` | `SIMULATOR_FILL_DELAY` | 0ms (fixed model) |
+| `simulator.random-fills.max-fills` | `SIMULATOR_MAX_FILLS` | 6 (at least 1) |
+| `simulator.random-fills.round-lot` | `SIMULATOR_ROUND_LOT` | 100 (at least 1) |
+| `simulator.random-fills.min-delay` / `.max-delay` | `SIMULATOR_FILL_DELAY_MIN` / `SIMULATOR_FILL_DELAY_MAX` | 50ms / 500ms (min ≤ max) |
+| `simulator.random-fills.price-ticks` | `SIMULATOR_PRICE_TICKS` | 2 (at least 0) |
+| `simulator.random-fills.seed` | `SIMULATOR_FILL_SEED` | empty: a different run each time |
 | `simulator.last-mkt` | `SIMULATOR_LAST_MKT` | XSIM |
 | `simulator.order-topic` | `ORDER_TOPIC` | oms_orders |
 | `simulator.command-topic` | `COMMAND_TOPIC` | commands |
@@ -216,6 +244,10 @@ price service only (SPEC-0079).
 
 The load suite is from SPEC-0024. It drives a scripted, repeatable order flow through oms-core
 while the simulator acks and fills, and it records the result. The simulator takes part unchanged.
+
+The suite needs the **fixed** fill model. Its validity check expects exactly one accept plus
+`SIMULATOR_FILL_SLICES` fills per order, but the compose stack defaults to `random` (SPEC-0124).
+Start the stack with `SIMULATOR_FILL_MODEL=fixed` for a load run.
 
 For runs at a configurable rate, with live latency charts and AI investigation, use
 [Mission Control](../../tools/mission-control.md) (SPEC-0055). This JUnit suite stays the fixed-shape baseline.
@@ -339,7 +371,7 @@ running containers, and for each order count:
 1. Commit and push the build to be measured. `git fetch`, then `git status` must show a clean
    tree on `origin/main`.
 2. Start a fresh stack with images built after that commit:
-   `docker compose down -v && docker compose build --no-cache oms-core exchange-simulator && docker compose up -d`.
+   `docker compose down -v && docker compose build --no-cache oms-core exchange-simulator && SIMULATOR_FILL_MODEL=fixed docker compose up -d`.
    Wait until oms-core's and the simulator's `/actuator/health` are `UP`.
 3. Run the suite four times with `OMS_LOAD_SUITE=true OMS_LOAD_ORDERS=<n> OMS_LOAD_CONCURRENCY=8 OMS_LOAD_FILL_SLICES=1 OMS_LOAD_RETENTION=false`:
    - first with `OMS_LOAD_RUN_LABEL=<n>-warmup` (discarded);
@@ -356,7 +388,10 @@ started.
 ## 9. Limitations
 
 - **No order book or matching.** Orders never trade against each other, and resting orders never
-  fill later.
+  fill later. In the random fill model, prices scatter around the reference rather than walking a
+  book.
+- **Fills are planned at acceptance.** A replace that raises the quantity while fills are still
+  running leaves the extra quantity resting once the plan ends.
 - **In-memory state.** After a restart, or once more than `max-tracked-orders` newer orders have
   been seen, resting orders are forgotten, and cancel requests for them are refused as
   `Unknown order`.

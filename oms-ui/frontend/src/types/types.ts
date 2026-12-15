@@ -225,3 +225,9 @@ export interface Execution {
   lastPx?: number;
   [key: string]: any;
 }
+
+/** An instrument oms-core accepts on a new order (SPEC-0123, GET /api/query/instruments). */
+export interface TradableInstrument {
+  symbol: string;
+  name?: string;
+}

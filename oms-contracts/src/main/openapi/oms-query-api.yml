@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Digital Assets OMS Query API
-  version: 3.3.0
+  version: 3.4.0
   description: |
     Query (read-only) API for searching Orders with dynamic filtering, pagination, and sorting.
     
@@ -63,6 +63,10 @@ info:
         held behind a stuck message).
       - `/admin/dead-letters*` lists the dead-letter topics and reads their latest records without
         consuming them.
+
+    Instruments (SPEC-0123):
+      - `/instruments?symbols=…` returns which of the given symbols oms-core accepts on a new order
+        (active rows of its instrument reference data). Any authenticated reader; no entitlement.
 paths:
   /search:
     get:
@@ -406,6 +410,43 @@ paths:
         '500':
           description: Internal server error
 
+  /instruments:
+    get:
+      operationId: getInstruments
+      summary: Which of the given symbols are tradable
+      description: |
+        The active instruments of oms-core's reference data among the given symbols (SPEC-0123):
+        the symbols a new order may name (order rule `instrument-known`). Symbols that are unknown
+        or inactive are left out; matching is exact and case-sensitive. Sorted by symbol.
+        Not entitlement-filtered: instruments are not account data.
+      tags:
+        - Instruments
+      parameters:
+        - name: symbols
+          in: query
+          required: true
+          style: form
+          explode: false
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 100
+            items:
+              type: string
+              maxLength: 64
+          description: Comma-separated symbols to check, at most 100
+      responses:
+        '200':
+          description: The active instruments among the given symbols, sorted by symbol
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/InstrumentDto'
+        '400':
+          description: No symbols, more than 100, or a symbol longer than 64 characters
+
   /admin/outbox/summary:
     get:
       operationId: getOutboxSummary
@@ -607,6 +648,15 @@ components:
           schema:
             type: object
   schemas:
+    InstrumentDto:
+      type: object
+      description: An instrument a new order may name (SPEC-0123)
+      required: [symbol]
+      properties:
+        symbol:
+          type: string
+        name:
+          type: string
     OutboxState:
       type: string
       description: >-

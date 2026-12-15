@@ -55,3 +55,5 @@ databaseChangeLog:
       file: db/changelog/027-reference-data.yaml
   - include:
       file: db/changelog/028-account-limits.yaml
+  - include:
+      file: db/changelog/029-instrument-listing.yaml

@@ -5,6 +5,7 @@ import static org.example.simulator.engine.TestOrders.market;
 import static org.example.simulator.engine.TestOrders.order;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
@@ -140,6 +141,21 @@ class OrderEvaluatorTest {
         assertTrue(evaluation.accepted());
         assertTrue(evaluation.marketable());
         assertEquals(0, new BigDecimal("170").compareTo(evaluation.fillPrice()), "price improvement to the reference");
+    }
+
+    // SPEC-0124 AC-4: the planner needs the limit and the side to keep every fill within the limit
+    @Test
+    void acceptedOrderCarriesItsLimitAndSide() {
+        Evaluation buyLimit = evaluator.evaluate(limit("O1", Side.BUY, "100", "172.00"));
+        Evaluation sellShortLimit = evaluator.evaluate(limit("O1", Side.SELL_SHORT, "100", "168.00"));
+        Evaluation market = evaluator.evaluate(market("O1", Side.SELL, "100"));
+
+        assertEquals(0, new BigDecimal("172.00").compareTo(buyLimit.limitPrice()));
+        assertTrue(buyLimit.buy());
+        assertEquals(0, new BigDecimal("168.00").compareTo(sellShortLimit.limitPrice()));
+        assertFalse(sellShortLimit.buy());
+        assertNull(market.limitPrice());
+        assertFalse(market.buy());
     }
 
     @Test

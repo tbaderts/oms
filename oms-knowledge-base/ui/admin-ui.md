@@ -5,7 +5,7 @@ title: "User Interface Specification: OMS Admin Tool"
 description: "React and AG Grid admin tool for viewing and managing orders, executions, quotes and quote requests."
 tags: [ui, react, ag-grid]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-14T12:00:00Z"
 ---
 # User Interface Specification: OMS Admin Tool
 
@@ -374,6 +374,7 @@ Auto-refresh).
 |---|---|---|
 | Escape | detail modal, filter builder, column selector, authorization | close |
 | Enter | a focused grid row | open its details |
+| Enter or click | an execution row in an order's Executions tab | open that execution's details over the order (SPEC-0125) |
 | F | blotter | open Filters |
 | C | blotter | open Columns |
 | R | History blotter | refresh |
@@ -385,7 +386,9 @@ does not block them), not with Ctrl, Meta or Alt held, and not while a visible d
 
 The four dialogs (details, filters, columns, authorization) are `role="dialog"` with `aria-modal`:
 opening one moves focus into it, Escape or Close returns focus to where it was, and a dialog left
-open in a hidden view ignores Escape (`useDialog`).
+open in a hidden view ignores Escape (`useDialog`). When dialogs are stacked (an execution's details
+opened over its order's, SPEC-0125), Escape closes only the topmost shown one: `useDialog` keeps the
+open dialogs in the order they opened, and a second Escape closes the one below.
 
 ### 7. Detail Panel (`DetailPanel.tsx`)
 
@@ -406,8 +409,9 @@ sortable or filterable, since the query API does not search notices (`ColumnConf
 
 ### 8. Order History (`OrderHistory.tsx`, SPEC-0074)
 
-An order's detail modal (`DetailModal.tsx`) has two tabs, **Details** (the detail panel) and
-**History**. An execution's detail has no History tab.
+An order's detail modal (`DetailModal.tsx`) has three tabs: **Details** (the detail panel),
+**History** and **Executions** (SPEC-0125, [below](#executions-tab-orderexecutionstsx-spec-0125)).
+An execution's detail has no tabs.
 
 The History tab shows how the order reached its state, as one timeline, oldest first.
 
@@ -445,6 +449,33 @@ The History tab shows how the order reached its state, as one timeline, oldest f
   (SPEC-0052). The blotters don't list them, and reading their history from the replica belongs to
   SPEC-0021.
 - Live updates: the view is a snapshot until refreshed.
+
+#### Executions tab (`OrderExecutions.tsx`, SPEC-0125)
+
+The Executions tab lists the order's fills in an AG Grid, oldest first.
+
+**Which fills.** `OMSApiService.getOrderExecutions(order)` reads
+`GET /api/query/executions/search`, sorted `transactTime,ASC`, page size 500:
+- a root order (its `rootOrderId` is itself, or it has none) is filtered on `rootOrderId`, so a
+  client order, which never has fills of its own, shows every fill of its market orders;
+- a child order is filtered on `orderId`, so it shows its own fills only.
+
+**Columns.** A fixed set, not from the metamodel (`ORDER_EXECUTION_COLUMNS`), formatted with the
+blotters' helpers: Exec ID and Order ID (`IdCell`), Exec Type (labelled badge), Last Qty, Last Px,
+Cum Qty, Leaves Qty, Avg Px (right-aligned, `formatNumber` / `formatPrice`), Last Mkt and Transact
+Time (local time). The grid is 320 px high and scrolls. Its headers sort and filter the loaded rows
+in the browser, as the History blotter's do; a header click can change the oldest-first order.
+
+**Opening an execution.** A click on a row, or Enter on a focused row, opens that execution's
+detail modal ("Execution details") over the order's. Closing it, or Escape, returns to the order's
+modal on the Executions tab.
+
+**Loading:**
+- Fetched when the tab is first selected, and kept while the modal stays open. **Refresh** fetches
+  them again, keeping the rows in view while it loads.
+- A failed request shows the error with **Retry**; the other tabs keep working.
+- No fills shows "No executions for this order".
+- More than 500 shows "Showing the first 500 of N executions"; the tab does not page.
 
 ### 9. Operations: Outbox and Dead letters (SPEC-0075)
 
@@ -607,6 +638,8 @@ const cached = cacheService.get<DomainObjectMetadata>('order-metadata');
 - `GET /api/query/orders/{orderId}/events` and `GET /api/query/orders/{orderId}/commands`: an
   order's event log and command log, for the History tab (`getOrderEvents`, `getOrderCommands`,
   SPEC-0074). A failed request rejects, so the view can show it
+- `GET /api/query/executions/search` filtered on `rootOrderId` or `orderId`: an order's fills, for
+  the Executions tab (`getOrderExecutions`, SPEC-0125)
 - `GET /api/query/admin/outbox/summary`, `…/outbox/messages`, `…/outbox/messages/{id}`,
   `GET /api/query/admin/dead-letters` and `…/dead-letters/{topic}/records`: the Outbox and Dead
   letters tabs (`getOutboxSummary`, `getOutboxMessages`, `getOutboxMessage`, `getDeadLetterTopics`,

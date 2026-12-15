@@ -64,7 +64,7 @@ public class OrderEvaluator {
         boolean ioc = order.getTimeInForce() == TimeInForce.IMMEDIATE_OR_CANCEL;
 
         if (order.getOrdType() == OrdType.MARKET) {
-            return Evaluation.accept(true, reference, ioc);
+            return Evaluation.accept(true, reference, ioc, null, buy);
         }
 
         BigDecimal price = order.getPrice();
@@ -82,6 +82,6 @@ public class OrderEvaluator {
         }
 
         boolean marketable = buy ? price.compareTo(reference) >= 0 : price.compareTo(reference) <= 0;
-        return Evaluation.accept(marketable, reference, ioc);
+        return Evaluation.accept(marketable, reference, ioc, price, buy);
     }
 }
