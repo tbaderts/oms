@@ -147,8 +147,19 @@ public interface OrderRepository
             + "and p.leg = org.example.common.model.Leg.CLI)")
     java.math.BigDecimal sumOpenExposure(@org.springframework.data.repository.query.Param("account") String account);
 
-    /** Orders currently in this state, for the orders-by-state gauge (SPEC-0038). */
+    /** Orders currently in this state (SPEC-0038). */
     long countByState(State state);
+
+    /** The number of orders in one state: a row of {@link #countGroupedByState}. */
+    interface StateCount {
+        State getState();
+
+        long getOrders();
+    }
+
+    /** Orders per state in one grouped query, for the orders-by-state gauge (SPEC-0139); a state with none is absent. */
+    @Query("select o.state as state, count(o) as orders from Order o group by o.state")
+    List<StateCount> countGroupedByState();
 
     /**
      * An order due to expire, with what its expiry text needs to say why (SPEC-0093) and what names

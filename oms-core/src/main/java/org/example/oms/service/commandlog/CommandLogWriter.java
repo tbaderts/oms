@@ -24,8 +24,11 @@ import lombok.extern.slf4j.Slf4j;
  *
  * <p>An applied command is logged in its own transaction, so the row exists exactly when the change
  * committed. A refused or failed command is logged in a new transaction, because the command's
- * transaction rolls back. Losing one of those audit rows must not turn the command's answer into
- * another one, so a failure to write them is logged and counted, never thrown.
+ * transaction rolls back. {@code CommandDispatcher} calls these after that transaction has ended, so
+ * the write needs no second connection and the order is no longer locked (SPEC-0137); the
+ * {@code REQUIRES_NEW} only matters for a caller that dispatches inside a transaction of its own.
+ * Losing one of those audit rows must not turn the command's answer into another one, so a failure
+ * to write them is logged and counted, never thrown.
  */
 @Component
 @Slf4j

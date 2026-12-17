@@ -4,7 +4,7 @@ title: "Kafka Messaging"
 description: "How services consume and produce Kafka messages in the OMS: Avro records from oms-contracts, one error policy for every client (retry what may succeed for a configurable window, dead-letter what cannot), consumers that decode and dispatch in one transaction, and producers that only publish through the transactional outbox."
 tags: [pattern, kafka, avro, consumer, producer, outbox, dead-letter, retry]
 status: draft
-updated: "2026-12-17T12:00:00Z"
+updated: "2026-12-17T16:00:00Z"
 sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/config/CommandListener.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/config/KafkaConsumerConfig.java"
@@ -123,8 +123,10 @@ their unit tests.
 2. **Put the ids in the log context.** `commandId` and `correlationId` go into the MDC for every
    line logged while the command is processed ([Logging and Tracing](logging-and-tracing.md)).
 3. **Dispatch in one transaction.** The command goes to `CommandDispatcher.dispatch`, which runs
-   the processor its type's registry entry names, records the outcome in the command log and
-   stages outgoing messages in the outbox, all in one database transaction ([Transaction Handling](transaction-handling.md)).
+   the processor its type's registry entry names in one database transaction: the change, the
+   outgoing messages staged in the outbox and an `APPLIED` command-log row commit together. A
+   `REFUSED` or `FAILED` row is written after that transaction has rolled back, on its own
+   (SPEC-0137; [Transaction Handling](transaction-handling.md#outcomes)).
 4. **Refusals are answers, not failures.** A command refused by the business rules (illegal state,
    duplicate `commandId`, `expectedVersion` mismatch) is logged as `REFUSED` and acknowledged.
    Only a business rule refuses. A pipeline task that fails with an exception is a fault: the

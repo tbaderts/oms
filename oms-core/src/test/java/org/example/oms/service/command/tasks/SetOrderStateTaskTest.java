@@ -20,7 +20,8 @@ class SetOrderStateTaskTest {
 
     private final SetOrderStateTask task =
             new SetOrderStateTask(
-                    new OrderSlaRecorder(new SimpleMeterRegistry(), Clock.systemUTC()),
+                    new OrderSlaRecorder(new SimpleMeterRegistry(), Clock.systemUTC(),
+                            org.mockito.Mockito.mock(org.example.oms.service.calendar.VenueResolver.class, invocation -> "XNAS")),
                     new org.example.common.state.OrderStateMachines());
 
     /**

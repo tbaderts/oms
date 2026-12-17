@@ -8,13 +8,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -40,14 +45,25 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.dao.QueryTimeoutException;
+import org.springframework.transaction.CannotCreateTransactionException;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionStatus;
+import org.springframework.transaction.TransactionSystemException;
+import org.springframework.transaction.support.SimpleTransactionStatus;
 
 /**
  * SPEC-0046: one place routes every command and logs what became of it. Applied commands are
- * logged in the command's transaction, refused and failed ones on their own.
+ * logged in the command's transaction, refused and failed ones on their own, after that transaction
+ * has ended (SPEC-0137).
+ *
+ * <p>The transaction manager is a mock: the template asks it for a status, and ends the transaction
+ * with {@code commit(status)}, which a real manager turns into a rollback when the status is
+ * rollback-only.
  */
 @ExtendWith(MockitoExtension.class)
 class CommandDispatcherTest {
@@ -63,13 +79,231 @@ class CommandDispatcherTest {
     @Mock private ExecutionLifecycleCommandProcessor executionLifecycle;
     @Mock private CommandLogWriter log;
     @Mock private jakarta.persistence.EntityManager entityManager;
+    @Mock private PlatformTransactionManager transactionManager;
 
     private CommandDispatcher dispatcher;
+    /** Every transaction the dispatcher began, in order. */
+    private final List<SimpleTransactionStatus> transactions = new ArrayList<>();
 
     @BeforeEach
     void setUp() {
+        lenient().when(transactionManager.getTransaction(any())).thenAnswer(invocation -> {
+            SimpleTransactionStatus status = new SimpleTransactionStatus();
+            transactions.add(status);
+            return status;
+        });
         dispatcher = new CommandDispatcher(new CommandRegistry(CommandRegistrations.types(
-                create, execution, place, lifecycle, executionLifecycle, orderMapper)), log, entityManager);
+                create, execution, place, lifecycle, executionLifecycle, orderMapper)), log, entityManager, transactionManager,
+                BeforeTransaction.NONE);
+    }
+
+    /**
+     * SPEC-0138 AC-1, AC-2: the dispatcher prepares the command before its transaction begins and
+     * closes the preparation after the transaction and its command-log row, even when the command fails.
+     */
+    @Test
+    void preparesBeforeTheTransactionAndClosesAfter() {
+        BeforeTransaction prepare = mock(BeforeTransaction.class);
+        BeforeTransaction.Scope scope = mock(BeforeTransaction.Scope.class);
+        var command = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd");
+        when(prepare.prepare(command)).thenReturn(scope);
+        var conflict = new OptimisticLockingFailureException("order changed");
+        when(lifecycle.process(command, RECEIVED)).thenThrow(conflict);
+        var prepared = new CommandDispatcher(new CommandRegistry(CommandRegistrations.types(
+                create, execution, place, lifecycle, executionLifecycle, orderMapper)), log, entityManager, transactionManager, prepare);
+
+        assertThrows(OptimisticLockingFailureException.class, () -> prepared.dispatch(command, REST));
+
+        InOrder order = inOrder(prepare, transactionManager, lifecycle, log, scope);
+        order.verify(prepare).prepare(command);
+        order.verify(transactionManager).getTransaction(any());
+        order.verify(lifecycle).process(command, RECEIVED);
+        order.verify(transactionManager).commit(rolledBack());
+        order.verify(log).failed(command, REST, "ORD-1", "order changed");
+        order.verify(scope).close();
+    }
+
+    /** The template ended the transaction rolled back: commit of a rollback-only status. */
+    private static TransactionStatus rolledBack() {
+        return argThat(TransactionStatus::isRollbackOnly);
+    }
+
+    /** SPEC-0137 AC-3: the REFUSED row is written once the command's transaction has rolled back. */
+    @Test
+    void refusedRowIsWrittenAfterTheTransactionEnded() {
+        var command = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd");
+        when(lifecycle.process(command, RECEIVED)).thenReturn(ProcessorResult.builder()
+                .success(false).orderId("ORD-1").action(LifecycleAction.CANCEL_REQUEST)
+                .errorMessage("CANCEL_REQUEST not allowed").build());
+
+        dispatcher.dispatch(command, REST);
+
+        InOrder order = inOrder(lifecycle, transactionManager, log);
+        order.verify(lifecycle).process(command, RECEIVED);
+        order.verify(transactionManager).commit(rolledBack());
+        order.verify(log).refused(command, REST, "ORD-1", "CANCEL_REQUEST not allowed");
+        assertEquals(1, transactions.size(), "one transaction: the row is not written inside another");
+    }
+
+    /** SPEC-0137 AC-3: the FAILED row too, and the processor's exception is rethrown as it was. */
+    @Test
+    void failedRowIsWrittenAfterTheTransactionEnded() {
+        var command = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd");
+        var conflict = new OptimisticLockingFailureException("order changed");
+        when(lifecycle.process(command, RECEIVED)).thenThrow(conflict);
+
+        assertSame(conflict, assertThrows(OptimisticLockingFailureException.class, () -> dispatcher.dispatch(command, REST)));
+
+        InOrder order = inOrder(transactionManager, log);
+        order.verify(transactionManager).commit(rolledBack());
+        order.verify(log).failed(command, REST, "ORD-1", "order changed");
+        verify(transactionManager, never()).rollback(any());
+    }
+
+    /** SPEC-0137 AC-6: an applied command's row is written and flushed inside its transaction, which commits. */
+    @Test
+    void appliedRowIsWrittenInsideTheTransaction() {
+        var command = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd");
+        when(lifecycle.process(command, RECEIVED)).thenReturn(ProcessorResult.builder()
+                .success(true).orderId("ORD-1").resultId("ORD-1").action(LifecycleAction.CANCEL_REQUEST).eventVersion(3L).build());
+
+        dispatcher.dispatch(command, REST);
+
+        InOrder order = inOrder(log, entityManager, transactionManager);
+        order.verify(log).applied(command, REST, "ORD-1", 3L);
+        order.verify(entityManager).flush();
+        order.verify(transactionManager).commit(argThat(status -> !status.isRollbackOnly()));
+    }
+
+    /**
+     * SPEC-0137 AC-5: no connection, so no transaction. The failure is rethrown and nothing is
+     * logged: writing a row would wait for the pool a second time (SPEC-0136).
+     */
+    @Test
+    void noRowWhenTheTransactionCannotBegin() {
+        var command = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd");
+        var noConnection = new CannotCreateTransactionException("Could not open JPA EntityManager for transaction");
+        when(transactionManager.getTransaction(any())).thenThrow(noConnection);
+
+        assertSame(noConnection, assertThrows(CannotCreateTransactionException.class, () -> dispatcher.dispatch(command, REST)));
+
+        verifyNoInteractions(log, lifecycle);
+    }
+
+    /**
+     * SPEC-0137 AC-6: a failing commit of an applied command is rethrown with no row, as before: the
+     * change may have committed, so a FAILED row could be false.
+     */
+    @Test
+    void commitFailureOfAnAppliedCommandLeavesNoRow() {
+        var command = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd");
+        when(lifecycle.process(command, RECEIVED)).thenReturn(ProcessorResult.builder()
+                .success(true).orderId("ORD-1").resultId("ORD-1").action(LifecycleAction.CANCEL_REQUEST).eventVersion(3L).build());
+        var commitFailed = new TransactionSystemException("Could not commit JPA transaction");
+        doThrow(commitFailed).when(transactionManager).commit(any());
+
+        assertSame(commitFailed, assertThrows(TransactionSystemException.class, () -> dispatcher.dispatch(command, REST)));
+
+        verify(log).applied(command, REST, "ORD-1", 3L);
+        verify(log, never()).failed(any(), any(), any(), any());
+        verify(log, never()).refused(any(), any(), any(), any());
+    }
+
+    /**
+     * SPEC-0137: a processor that refuses marks the shared transaction rollback-only through its own
+     * (participating) status: globally. Spring's commit of such a transaction throws
+     * {@code UnexpectedRollbackException} unless the outer status is marked too. Here with Spring's
+     * own commit logic ({@link AbstractPlatformTransactionManager}) and a transaction object that a
+     * participant marks, the refusal rolls back quietly and is logged.
+     */
+    @Test
+    void refusalAfterAGlobalRollbackOnlyRollsBackQuietly() {
+        var manager = new ParticipantMarkedTransactionManager();
+        var quiet = new CommandDispatcher(new CommandRegistry(CommandRegistrations.types(
+                create, execution, place, lifecycle, executionLifecycle, orderMapper)), log, entityManager, manager, BeforeTransaction.NONE);
+        var command = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd");
+        when(lifecycle.process(command, RECEIVED)).thenAnswer(invocation -> {
+            manager.markedByParticipant = true;
+            return ProcessorResult.builder().success(false).orderId("ORD-1").action(LifecycleAction.CANCEL_REQUEST)
+                    .errorMessage("CANCEL_REQUEST not allowed").build();
+        });
+
+        assertInstanceOf(CommandDispatch.Refused.class, quiet.dispatch(command, REST));
+
+        assertEquals(List.of("rollback"), manager.ended);
+        verify(log).refused(command, REST, "ORD-1", "CANCEL_REQUEST not allowed");
+    }
+
+    /**
+     * SPEC-0137 (design D5, revised): when the rollback after a refusal fails, the REFUSED row is
+     * still written, and the rollback's failure is what the caller gets, as before the change.
+     */
+    @Test
+    void rollbackFailureAfterARefusalStillLogsTheRefusal() {
+        var command = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd");
+        when(lifecycle.process(command, RECEIVED)).thenReturn(ProcessorResult.builder()
+                .success(false).orderId("ORD-1").action(LifecycleAction.CANCEL_REQUEST)
+                .errorMessage("CANCEL_REQUEST not allowed").build());
+        var rollbackFailed = new TransactionSystemException("Could not roll back JPA transaction");
+        doThrow(rollbackFailed).when(transactionManager).commit(any());
+
+        assertSame(rollbackFailed, assertThrows(TransactionSystemException.class, () -> dispatcher.dispatch(command, REST)));
+
+        verify(log).refused(command, REST, "ORD-1", "CANCEL_REQUEST not allowed");
+        verify(log, never()).failed(any(), any(), any(), any());
+    }
+
+    /** A transaction manager whose transaction a participant can mark rollback-only, as JPA's can. */
+    private static final class ParticipantMarkedTransactionManager
+            extends org.springframework.transaction.support.AbstractPlatformTransactionManager {
+        boolean markedByParticipant;
+        final List<String> ended = new ArrayList<>();
+
+        @Override
+        protected Object doGetTransaction() {
+            return new org.springframework.transaction.support.SmartTransactionObject() {
+                @Override
+                public boolean isRollbackOnly() {
+                    return markedByParticipant;
+                }
+
+                @Override
+                public void flush() {
+                }
+            };
+        }
+
+        @Override
+        protected void doBegin(Object transaction, org.springframework.transaction.TransactionDefinition definition) {
+        }
+
+        @Override
+        protected void doCommit(org.springframework.transaction.support.DefaultTransactionStatus status) {
+            ended.add("commit");
+        }
+
+        @Override
+        protected void doRollback(org.springframework.transaction.support.DefaultTransactionStatus status) {
+            ended.add("rollback");
+        }
+    }
+
+    /**
+     * SPEC-0137 (design D5): when the rollback after a failure fails too, the command's own failure is
+     * still logged and rethrown, with the rollback's failure attached.
+     */
+    @Test
+    void rollbackFailureStillLogsTheFailure() {
+        var command = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd");
+        var boom = new IllegalStateException("database down");
+        when(lifecycle.process(command, RECEIVED)).thenThrow(boom);
+        var rollbackFailed = new TransactionSystemException("Could not roll back JPA transaction");
+        doThrow(rollbackFailed).when(transactionManager).commit(any());
+
+        assertSame(boom, assertThrows(IllegalStateException.class, () -> dispatcher.dispatch(command, REST)));
+
+        assertEquals(List.of(rollbackFailed), List.of(boom.getSuppressed()));
+        verify(log).failed(command, REST, "ORD-1", "database down");
     }
 
     @Test
@@ -266,7 +500,7 @@ class CommandDispatcherTest {
     void unregisteredType_isUnsupportedAndLoggedRefused() {
         List<CommandType<?, ?>> withoutClose = CommandRegistrations.types(create, execution, place, lifecycle, executionLifecycle, orderMapper)
                 .stream().filter(type -> type.model() != OrderCloseCmd.class).toList();
-        var partial = new CommandDispatcher(new CommandRegistry(withoutClose), log, entityManager);
+        var partial = new CommandDispatcher(new CommandRegistry(withoutClose), log, entityManager, transactionManager, BeforeTransaction.NONE);
         var command = new OrderCloseCmd("ORD-1", "OrderCloseCmd");
 
         var unsupported = assertInstanceOf(CommandDispatch.Unsupported.class, partial.dispatch(command, REST));

@@ -45,6 +45,12 @@ public class Leadership implements SmartLifecycle {
     private Connection connection;
 
     /**
+     * The roles {@link #held} contained when it last changed, for readers that must neither take a
+     * role nor do I/O (SPEC-0139: the orders-by-state gauge).
+     */
+    private volatile Set<Role> lastKnown = Set.of();
+
+    /**
      * Whether this instance may hold roles. Cleared when the context stops: at the start of a graceful
      * shutdown, so a successor takes over at once, and when a context is paused (Spring 7 pauses cached
      * test contexts), so a context that no longer drains does not keep the relay leadership.
@@ -83,6 +89,23 @@ public class Leadership implements SmartLifecycle {
 
     /** Whether this instance holds the role now, taking it if no other instance does. */
     public synchronized boolean holds(Role role) {
+        try {
+            return check(role);
+        } finally {
+            lastKnown = Set.copyOf(held);
+        }
+    }
+
+    /**
+     * Whether the role was held when this instance last checked a role: no lock is taken, no role
+     * is taken and no I/O is done (SPEC-0139). The scheduled jobs' own {@link #holds} calls keep it
+     * current, so it trails a lost session by up to the next of those checks.
+     */
+    public boolean heldAtLastCheck(Role role) {
+        return lastKnown.contains(role);
+    }
+
+    private boolean check(Role role) {
         if (!running) {
             return false;
         }
@@ -161,6 +184,7 @@ public class Leadership implements SmartLifecycle {
             }
         }
         held.clear();
+        lastKnown = Set.of();
         closeQuietly();
     }
 

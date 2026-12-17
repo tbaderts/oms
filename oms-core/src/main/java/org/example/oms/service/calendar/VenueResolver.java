@@ -50,6 +50,19 @@ public class VenueResolver {
         return (venue == null ? calendars.defaultVenue() : calendars.venue(venue).orElse(calendars.defaultVenue())).mic();
     }
 
+    /**
+     * The venue tag of the SLA metrics (SPEC-0139): the MIC of a venue with a calendar, {@value #OTHER}
+     * for any other named venue, or the default venue when none is named. Bounded by the configuration,
+     * so client input cannot grow the series; nothing is logged or counted.
+     */
+    public String metricTag(String exDestination, String securityExchange) {
+        String venue = named(exDestination, securityExchange);
+        if (venue == null) {
+            return calendars.defaultVenue().mic();
+        }
+        return calendars.venue(venue).map(TradingCalendar::mic).orElse(OTHER);
+    }
+
     /** The venue the order names, trimmed and upper case, or null when it names none. */
     private static String named(String exDestination, String securityExchange) {
         if (exDestination != null && !exDestination.isBlank()) {

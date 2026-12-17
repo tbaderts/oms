@@ -49,6 +49,7 @@ import org.example.oms.mapper.OrderMapper;
 import org.example.oms.model.CommandSource;
 import org.example.oms.service.command.CommandDispatch;
 import org.example.oms.service.command.CommandDispatcher;
+import org.example.oms.service.command.NoTransactions;
 import org.example.oms.service.command.CommandRegistrations;
 import org.example.oms.service.command.CommandRegistry;
 import org.example.oms.service.place.OrderPlaceCommandProcessor;
@@ -105,7 +106,7 @@ class CommandListenerTest {
                 commandDecoder,
                 new CommandDispatcher(
                         registry(),
-                        commandLogWriter, mock(EntityManager.class)),
+                        commandLogWriter, mock(EntityManager.class), NoTransactions.manager(), org.example.oms.service.command.BeforeTransaction.NONE),
                 meterRegistry);
     }
 
@@ -440,7 +441,7 @@ class CommandListenerTest {
                 orderLifecycleCommandProcessor, executionLifecycleCommandProcessor, orderMapper));
         CommandListener listener = new CommandListener(
                 registry, commandHeaderMapper, commandDecoder,
-                new CommandDispatcher(registry, commandLogWriter, mock(EntityManager.class)), meterRegistry);
+                new CommandDispatcher(registry, commandLogWriter, mock(EntityManager.class), NoTransactions.manager(), org.example.oms.service.command.BeforeTransaction.NONE), meterRegistry);
         org.example.common.model.msg.Execution avroExecution =
                 org.example.common.model.msg.Execution.newBuilder().setExecId("EX-9").setOrderId("ORD-9").build();
         org.example.common.model.cmd.Execution mappedExecution =

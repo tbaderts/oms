@@ -25,6 +25,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.example.oms.mapper.OrderMapper;
 import org.example.oms.service.command.CommandDispatcher;
+import org.example.oms.service.command.NoTransactions;
 import org.example.oms.service.command.CommandRegistrations;
 import org.example.oms.service.command.CommandRegistry;
 import org.example.oms.service.command.CommandType;
@@ -95,7 +96,8 @@ class CommandControllerWebMvcTest {
         private MockMvc mockMvc(java.util.List<CommandType<?, ?>> types) {
                 CommandRegistry registry = new CommandRegistry(types);
                 CommandController commandController = new CommandController(
-                                new CommandDispatcher(registry, commandLogWriter, mock(EntityManager.class)), registry,
+                                new CommandDispatcher(registry, commandLogWriter, mock(EntityManager.class), NoTransactions.manager(),
+                                        org.example.oms.service.command.BeforeTransaction.NONE), registry,
                                 new org.example.oms.security.CommandAuthorizer(registry));
                 return MockMvcBuilders.standaloneSetup(commandController)
                                 .setControllerAdvice(new GlobalExceptionHandler())

@@ -10,7 +10,7 @@
   ],
   "approvals": {
     "proposal": true,
-    "design": false,
+    "design": true,
     "plan": false,
     "implement": false,
     "verify": false

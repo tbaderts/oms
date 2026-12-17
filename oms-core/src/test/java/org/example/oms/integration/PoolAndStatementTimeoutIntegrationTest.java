@@ -153,7 +153,7 @@ class PoolAndStatementTimeoutIntegrationTest extends AbstractFillFlowIntegration
             assertThat(result.getResolvedException()).as("the 5xx is the pool's timeout, before the command began")
                     .isInstanceOf(org.springframework.transaction.CannotCreateTransactionException.class)
                     .hasRootCauseInstanceOf(SQLTransientConnectionException.class);
-            assertThat(took).as("answered at the connection timeout").isLessThan(CONNECTION_TIMEOUT.plusSeconds(2));
+            assertThat(took).as("answered at the connection timeout, with no second wait for the pool (SPEC-0137)").isLessThan(CONNECTION_TIMEOUT.plusSeconds(1));
 
             double failedBefore = consumed("ExecutionCreateCmd", "failed");
             send(orderId, fill);

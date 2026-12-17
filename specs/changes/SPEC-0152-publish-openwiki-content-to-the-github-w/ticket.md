@@ -2,15 +2,15 @@
 id: SPEC-0152
 title: Publish OpenWiki content to the GitHub wiki
 type: chore
-status: blocked
+status: done
 awaiting:
-autopilot: true
+autopilot: false
 modules: [oms-knowledge-base]
 approvals: [proposal]
 owner: Toni Badertscher
 created: 2026-12-17
-blocked_from: verify
-blocked_reason: AC-8 needs the live wiki. To unblock: (1) create any first page in the repo's Wiki tab, (2) commit and push this ticket's files to main, (3) let 'OpenWiki Wiki Publish' run (it triggers on the push; or run it manually). Then unblock; I check https://github.com/tbaderts/oms/wiki and finish verification. AC-1..AC-7 pass, review findings fixed.
+blocked_from:
+blocked_reason:
 ---
 
 # SPEC-0152 — Publish OpenWiki content to the GitHub wiki
@@ -40,3 +40,7 @@ setup a Github Wiki Publish Action for the oms openwiki content. I would like to
 - 2026-12-17 11:05 — verify run: pass
 - 2026-12-17 11:05 — implement → verify
 - 2026-12-17 11:05 — blocked: AC-8 needs the live wiki. To unblock: (1) create any first page in the repo's Wiki tab, (2) commit and push this ticket's files to main, (3) let 'OpenWiki Wiki Publish' run (it triggers on the push; or run it manually). Then unblock; I check https://github.com/tbaderts/oms/wiki and finish verification. AC-1..AC-7 pass, review findings fixed.
+- 2026-12-17 12:51 — unblocked → verify
+- 2026-12-17 12:53 — verify run: pass
+- 2026-12-17 12:53 — verify → done
+- 2026-12-17 12:53 — autopilot off

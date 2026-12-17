@@ -80,7 +80,8 @@ class OrderLifecycleCommandProcessorTest {
                         new ApplyLifecycleActionTask(
                                 new org.example.oms.service.sla.OrderSlaRecorder(
                                         new io.micrometer.core.instrument.simple.SimpleMeterRegistry(),
-                                        java.time.Clock.systemUTC())),
+                                        java.time.Clock.systemUTC(),
+                                        org.mockito.Mockito.mock(org.example.oms.service.calendar.VenueResolver.class, invocation -> "XNAS"))),
                         new SaveOrderTask(orderRepository),
                         new PublishOrderEventTask(orderEventAppender),
                         new org.example.oms.service.tree.RippleToParentTask(

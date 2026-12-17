@@ -13,6 +13,8 @@ import org.example.common.model.State;
 import org.example.common.model.msg.OrderAcceptCmd;
 import org.example.common.model.msg.OrderCancelCmd;
 import org.example.oms.model.Event;
+import org.example.oms.service.leadership.Leadership;
+import org.example.oms.service.leadership.Role;
 import org.example.oms.service.metrics.OrderFlowMetrics;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,6 +31,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 class OrderFlowMetricsIntegrationTest extends AbstractFillFlowIntegrationTest {
 
     @Autowired MeterRegistry meterRegistry;
+    @Autowired Leadership leadership;
 
     @Test
     void eventsAreCountedOncePerAppendedEvent() throws Exception {
@@ -82,6 +85,12 @@ class OrderFlowMetricsIntegrationTest extends AbstractFillFlowIntegrationTest {
 
         assertTrue(rows.get(State.LIVE) > 0 && rows.get(State.FILLED) > 0 && rows.get(State.CXL) > 0, rows.toString());
         assertEquals(0L, rows.get(State.NEW), "no order is stored in NEW");
+        // The gauge reads a grouped count cached for the refresh interval, 1 s in these tests, on the
+        // instance that held the scheduler leadership at its last check (SPEC-0139). No scheduled job
+        // checks it in the tests, so the test checks it, as the expiry poll does every minute.
+        awaitUntil(() -> leadership.holds(Role.SCHEDULER) && java.util.Arrays.stream(State.values()).allMatch(state ->
+                rows.get(state).doubleValue() == meterRegistry.get(OrderFlowMetrics.ORDERS_BY_STATE)
+                        .tag("state", state.name()).gauge().value()), "orders by state match the table");
         for (State state : State.values()) {
             double gauge = meterRegistry.get(OrderFlowMetrics.ORDERS_BY_STATE).tag("state", state.name()).gauge().value();
             assertEquals(rows.get(state).doubleValue(), gauge, state.name());

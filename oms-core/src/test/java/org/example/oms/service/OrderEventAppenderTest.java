@@ -51,7 +51,9 @@ class OrderEventAppenderTest {
     void setUp() {
         appender = new OrderEventAppender(
                 orderEventRepository, outboxRepository, "oms_orders", "oms_executions", new AvroPayloadCodec(),
-                new OrderFlowMetrics(new SimpleMeterRegistry(), mock(OrderRepository.class)),
+                new OrderFlowMetrics(new SimpleMeterRegistry(), mock(OrderRepository.class),
+                        mock(org.example.oms.service.leadership.Leadership.class), java.time.Clock.systemUTC(),
+                        java.time.Duration.ofSeconds(15)),
                 mock(org.example.oms.repository.ExecutionRepository.class),
                 new org.example.oms.mapper.ExecutionMessageMapper(),
                 mock(OutboxNudge.class),

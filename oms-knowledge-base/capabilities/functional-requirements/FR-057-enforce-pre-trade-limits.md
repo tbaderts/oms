@@ -4,7 +4,7 @@ title: "Enforce pre-trade limits per account"
 description: "A new order is refused when it would breach its account's maximum order quantity, maximum order notional or maximum open exposure, when the account has no limits, or when a MARKET order cannot be priced."
 tags: [functional, order-capture, risk]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-17T16:00:00Z"
 id: "FR-057"
 priority: "must"
 implementation: "implemented"
@@ -14,6 +14,9 @@ sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/command/validation/OrderRules.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/limits/PreTradeLimitService.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/limits/PriceServiceReferencePriceSource.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/service/limits/ReferencePricePrefetch.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/service/limits/CircuitBreakingReferencePriceSource.java"
+  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/ReferencePriceOutsideTransactionIntegrationTest.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/limits/PreTradeLimitMetrics.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/repository/OrderRepository.java"
   - resource: "repo:oms-core/src/main/resources/db/changelog/028-account-limits.yaml"
@@ -65,6 +68,15 @@ still reported as a duplicate ([FR-004](FR-004-reject-duplicate-client-order-id.
   sums.
 - **Fail closed:** no quote (404, or no positive last) or no answer within the timeouts (connect 1 s,
   read 3 s) refuses a MARKET order within 5 s. There is no retry and no cache in oms-core.
+- **Fetched before the transaction** (SPEC-0138). The quote is asked for once, before the create's
+  database transaction begins, so a slow price service holds no database connection and no lock. The
+  rule uses that answer; LIMIT, STOP and STOP_LIMIT creates and other commands ask nothing.
+- **Circuit breaker** (SPEC-0138). After `OMS_PRICE_SERVICE_CIRCUIT_FAILURES` (default 5)
+  consecutive answers "unavailable", the price service is not asked for
+  `OMS_PRICE_SERVICE_CIRCUIT_OPEN_FOR` (default 30 s): MARKET creates are refused at once as
+  `… is unavailable`. Then one create makes a trial call; a quote or "no quote" closes the circuit,
+  another failure opens it again, and creates during the trial are refused. "No quote" never counts
+  as a failure. A threshold of 0 switches the breaker off.
 - **Currency:** there is no FX conversion. An order whose `settlCurrency` differs from the limit
   currency is refused, so non-USD instruments are refused for accounts with USD limits. An absent
   `settlCurrency` is taken as the limit currency.
@@ -98,11 +110,16 @@ Every refusal by these rules increments `oms_pretrade_limit_refusals_total{limit
 `oms.pretrade.limit.refusals`), with `limit` one of `no_limits`, `currency`, `no_reference_price`,
 `order_qty`, `order_notional`, `open_exposure`, and logs one INFO line with the account, clOrdId, rule
 id, limit and attempted value. A price-service failure logs a WARN with the symbol and elapsed time.
+The circuit logs a WARN when it opens and an INFO when it closes, and the gauge
+`oms_pretrade_price_service_circuit_open` is 1 while it refuses.
 
 **Implemented**: `PreTradeLimitRulesTest` and `OrderRulesTest` (each rule passes and refuses),
 `PreTradeLimitIntegrationTest` (HTTP refusals, exposure after cancel, fills and placement, MARKET
 valuation, metric), `PreTradeLimitConcurrencyIntegrationTest` (10 concurrent creates, one accepted),
 `PreTradeLimitKafkaIntegrationTest` (Kafka refusal, not dead-lettered) and
-`PreTradeLimitPriceServiceIntegrationTest` (silent or quote-less price service).
+`PreTradeLimitPriceServiceIntegrationTest` (silent or quote-less price service),
+`ReferencePriceOutsideTransactionIntegrationTest` (a slow price service holds no connection over REST
+or Kafka; the circuit opens, refuses without a call and closes after a trial) and
+`CircuitBreakingReferencePriceSourceTest`.
 
 Capability: [order-capture](../order-capture.md).

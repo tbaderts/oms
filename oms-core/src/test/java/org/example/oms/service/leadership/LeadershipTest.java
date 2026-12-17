@@ -119,6 +119,40 @@ class LeadershipTest {
         }
     }
 
+    /**
+     * SPEC-0139: a metric reads leadership without taking a role or opening a session. The view
+     * follows what the last {@code holds} call left held.
+     */
+    @Test
+    void heldAtLastCheckFollowsHoldsWithoutTakingARole() {
+        java.util.concurrent.atomic.AtomicInteger opened = new java.util.concurrent.atomic.AtomicInteger();
+        Leadership first = new Leadership(() -> {
+            opened.incrementAndGet();
+            return DriverManager.getConnection(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
+        });
+        Leadership second = leadership();
+        try {
+            assertFalse(first.heldAtLastCheck(Role.SCHEDULER), "nothing checked yet");
+            assertEquals(0, opened.get(), "the view opens no session");
+            assertTrue(second.holds(Role.SCHEDULER), "nothing was taken by the view, so the other instance leads");
+
+            assertFalse(first.holds(Role.SCHEDULER));
+            assertFalse(first.heldAtLastCheck(Role.SCHEDULER));
+            second.release();
+            assertTrue(first.holds(Role.SCHEDULER));
+            int sessions = opened.get();
+            assertTrue(first.heldAtLastCheck(Role.SCHEDULER));
+            assertFalse(first.heldAtLastCheck(Role.OUTBOX_RELAY));
+            assertEquals(sessions, opened.get());
+
+            first.release();
+            assertFalse(first.heldAtLastCheck(Role.SCHEDULER), "released: no longer held");
+        } finally {
+            first.release();
+            second.release();
+        }
+    }
+
     private static Leadership leadership() {
         return new Leadership(() -> DriverManager.getConnection(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword()));
     }

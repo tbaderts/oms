@@ -4,7 +4,7 @@ title: "Transaction Handling"
 description: "One command, one database transaction: how oms-core bounds transactions, locks an order, appends events and stages outbox messages together, what happens on refusal, failure and concurrent change, and the limits on every wait for the database."
 tags: [pattern, transactions, concurrency, locking, outbox, timeouts]
 status: draft
-updated: "2026-12-17T13:00:00Z"
+updated: "2026-12-17T16:00:00Z"
 sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/command/CommandDispatcher.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/command/CommandRegistrations.java"
@@ -20,6 +20,9 @@ sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/projection/ProjectionRebuilder.java"
   - resource: "repo:oms-core/src/test/java/org/example/oms/integration/LockTimeoutIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/example/oms/integration/PoolAndStatementTimeoutIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/CommandLogOneConnectionIntegrationTest.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/service/command/BeforeTransaction.java"
+  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/ReferencePriceOutsideTransactionIntegrationTest.java"
 ---
 # Transaction Handling
 
@@ -32,7 +35,8 @@ written by the outbox relay after commit
 ## Where the boundary is
 
 - REST (`CommandController`) and Kafka (`CommandListener`) both call
-  `CommandDispatcher.dispatch`, which is `@Transactional`. It routes through the `CommandRegistry`
+  `CommandDispatcher.dispatch`, which begins and ends the command's transaction itself, with a
+  `TransactionTemplate` (SPEC-0137). It routes through the `CommandRegistry`
   to the processor named by the command type's entry (`OrderCreateCommandProcessor`,
   `ExecutionCommandProcessor`, `OrderPlaceCommandProcessor`, `OrderLifecycleCommandProcessor`,
   `ExecutionLifecycleCommandProcessor`), whose own `@Transactional` joins the same transaction. A
@@ -51,9 +55,20 @@ written by the outbox relay after commit
 | Outcome | Transaction | Command log |
 |---|---|---|
 | Applied | Commits the change, the event, the outbox and projection rows | `APPLIED` row in the same transaction, flushed before commit so a late failure is still logged as one |
-| Refused (business rule, duplicate, version mismatch: a task returned a failed result) | Marked rollback-only: nothing changes | `REFUSED` row, written by `CommandLogWriter` in its own (`REQUIRES_NEW`) transaction, so it survives the rollback |
-| Failed (an exception, including one a pipeline task threw) | Rolled back | `FAILED` row per attempt, also in its own transaction; Kafka retries the command or dead-letters it, REST answers with an error (`500` for a task's exception, `409` for a concurrency failure, which includes a [lock timeout](#bounded-waits)) |
+| Refused (business rule, duplicate, version mismatch: a task returned a failed result) | Marked rollback-only: nothing changes | `REFUSED` row, written by `CommandLogWriter` in a transaction of its own **after** the command's has rolled back, so it survives the rollback |
+| Failed (an exception, including one a pipeline task threw) | Rolled back | `FAILED` row per attempt, also in a transaction of its own after the rollback; Kafka retries the command or dead-letters it, REST answers with an error (`500` for a task's exception, `409` for a concurrency failure, which includes a [lock timeout](#bounded-waits)) |
 | No connection from the pool | Never begins | None: there is no connection to write one with. Kafka retries the command or dead-letters it, REST answers `500` |
+
+**One connection per command (SPEC-0137).** The dispatcher only decides the outcome inside the
+transaction; a `REFUSED` or `FAILED` row is written after the transaction has ended, so the order
+lock is released first and the command never waits for a second connection while it holds one.
+Connections are held by the EntityManager until it closes (Spring's Hibernate setting). Over Kafka
+and in the jobs the EntityManager closes with the transaction, and the row is written on a
+connection the pool has back. Over REST the request's open-in-view EntityManager still holds its
+connection, and the row's transaction runs on it, because no transaction is active any more. Two
+exceptions keep their earlier behaviour: an applied command whose commit fails leaves no row (it may
+have committed), and a caller that dispatched inside a transaction of its own would still see the
+row written on a second connection; no caller does.
 
 ## Concurrency
 
@@ -126,8 +141,7 @@ oms-core's connection pool carries three limits, and the pool has one of its own
     archive replica (`archive/ReplicaDatabase`), and anyone's `psql`. A `psql` session that
     holds a row lock makes the commands on that order fail and retry until it ends.
 - **What follows for callers.** Creates of one account queue on the account's limit row. A create
-  that waits there for more than the lock limit now fails as retryable where it used to wait, for
-  instance behind a create that is slow to get its reference price.
+  that waits there for more than the lock limit now fails as retryable where it used to wait.
 
 ## Do and don't
 
@@ -136,6 +150,10 @@ oms-core's connection pool carries three limits, and the pool has one of its own
 - Do read with `@Transactional(readOnly = true)` on the query side
   ([Query Engine](../../framework/query-engine.md)).
 - Don't publish to Kafka, call another service, or write a file inside a command transaction.
+  A command that needs another service's answer gets it before its transaction begins: the
+  dispatcher runs `BeforeTransaction` first and closes its scope after the transaction and the
+  command-log row. That is how a MARKET create's reference price is fetched (SPEC-0138), so a slow
+  price service holds no connection.
 - Don't catch and swallow an exception inside a pipeline: let the transaction roll back and the
   command log record it. A task catches an exception only to turn a known failure into a refusal
   (the unique `(session_id, cl_ord_id)` into "duplicate order").

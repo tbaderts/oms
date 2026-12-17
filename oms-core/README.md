@@ -30,7 +30,9 @@ completely or not at all. Everything else in the system reads what oms-core publ
   the `CommandDispatcher`.
   - `CommandRegistrations` declares each command type once: the role it needs, how its payload is
     mapped, whether it is checked for duplicates, and the processor that runs it.
-  - The dispatcher checks the role, writes the `command_log` entry and opens the transaction.
+  - The controller checks the role (`CommandAuthorizer`). The dispatcher begins the command's
+    transaction and runs the processor; an `APPLIED` `command_log` row is written inside that
+    transaction, a `REFUSED` or `FAILED` row after it has rolled back (SPEC-0137).
 - **Pipelines.** A processor runs its `TaskPipeline` through the `TaskOrchestrator`; the pipeline
   is the one list of tasks it declares.
   - The order rules and the state machine decide what is allowed.
@@ -73,7 +75,8 @@ This arrangement holds three properties, and each one has a test:
 - **Event log and replay.** `order_events` is partitioned and sequenced per order.
   `OrderReplayService` rebuilds an order from it.
 - **Pre-trade checks.** Account limits and reference data (instruments, accounts) are checked
-  before an order is accepted. Prices come from oms-price-service.
+  before an order is accepted. Prices come from oms-price-service, asked before the create's
+  transaction, behind a circuit breaker.
 - **Scheduled work.** End-of-day expiry and close run per venue trading calendar, together with the
   retention of closed orders and the upkeep of event-log partitions. Leader election makes sure only
   one instance runs them.
@@ -145,6 +148,8 @@ variable. These are the ones worth knowing:
 | `COMMAND_TOPIC` | `commands` | Inbound commands; failures go to `commands.oms-core.DLT` |
 | `OUTBOX_POLL_INTERVAL_MS` | `200` | Relay poll interval, the publish latency it adds |
 | `OMS_PRICE_SERVICE_URL` | `http://localhost:8098` | oms-price-service |
+| `OMS_PRICE_SERVICE_CIRCUIT_FAILURES` | `5` | Consecutive price service failures that open its circuit; `0` switches it off |
+| `OMS_PRICE_SERVICE_CIRCUIT_OPEN_FOR` | `30s` | How long MARKET orders are refused without asking, before a trial call |
 | `OTLP_EXPORT_ENABLED` | `false` | Traces, metrics and logs over OTLP (compose: `true`) |
 | `OTLP_ENDPOINT` | `http://localhost:4318` | OTLP/HTTP base URL of the Alloy agent |
 | `TRACING_SAMPLING_PROBABILITY` | `0.1` | Share of traces sampled |

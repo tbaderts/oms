@@ -5,7 +5,7 @@ title: "Order latency is measured"
 description: "Time to acknowledge, OMS processing time and market round trip are measured for every order."
 tags: [non-functional, performance]
 status: draft
-updated: "2026-12-06T16:00:00Z"
+updated: "2026-12-17T22:00:00Z"
 id: "NFR-006"
 priority: "should"
 implementation: "partial"
@@ -30,5 +30,10 @@ rule watches it (SPEC-0100): `oms-sla-latency` fires when p99 `time_to_ack` is a
 `oms_processing_time` is above 250 ms over 5 minutes, with at least one order in the window. Those
 limits are **provisional**; agreed numeric targets are still open, and agreeing them is a product
 decision. Alert details: [Observability](../../infrastructure/observability.md#alerts).
+
+The intervals (SPEC-0139): `time_to_ack` is receipt to the create's commit, and
+`oms_processing_time` is receipt to the broker's acknowledgement of the order's creation, so it
+includes the time in the outbox. Only committed changes are measured. Definitions:
+[Order SLA Monitoring](../order-sla-monitoring.md#behaviour).
 
 Capability: [order-sla-monitoring](../order-sla-monitoring.md).

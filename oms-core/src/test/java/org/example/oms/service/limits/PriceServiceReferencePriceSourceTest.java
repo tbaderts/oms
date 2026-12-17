@@ -61,8 +61,11 @@ class PriceServiceReferencePriceSourceTest {
         exchange.close();
     }
 
-    private static PriceServiceReferencePriceSource source(String url) {
-        return new PriceServiceConfig().referencePriceSource(io.micrometer.observation.ObservationRegistry.NOOP, url, Duration.ofSeconds(1), Duration.ofSeconds(3));
+    /** The configured client with the circuit breaker switched off (threshold 0): this class tests the client. */
+    private static ReferencePriceSource source(String url) {
+        return new PriceServiceConfig().referencePriceSource(io.micrometer.observation.ObservationRegistry.NOOP,
+                new io.micrometer.core.instrument.simple.SimpleMeterRegistry(), java.time.Clock.systemUTC(),
+                url, Duration.ofSeconds(1), Duration.ofSeconds(3), 0, Duration.ofSeconds(30));
     }
 
     @Test

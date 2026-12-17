@@ -179,6 +179,29 @@ tests:
         exp_alerts:
           - exp_labels: { severity: warning, timer: time_to_ack }
           - exp_labels: { severity: warning, timer: oms_processing_time }
+  # SPEC-0139: processing time runs to publication, so a slow outbox alone raises the alert.
+  - name: processing time of about 500 ms alone fires
+    interval: 15s
+    input_series:
+      - series: 'oms_order_time_to_ack_bucket{service_name="oms-core", le="100"}'
+        values: '0+10x40'
+      - series: 'oms_order_time_to_ack_bucket{service_name="oms-core", le="+Inf"}'
+        values: '0+10x40'
+      - series: 'oms_order_time_to_ack_count{service_name="oms-core"}'
+        values: '0+10x40'
+      - series: 'oms_order_oms_processing_time_bucket{service_name="oms-core", le="100"}'
+        values: '0x40'
+      - series: 'oms_order_oms_processing_time_bucket{service_name="oms-core", le="500"}'
+        values: '0+10x40'
+      - series: 'oms_order_oms_processing_time_bucket{service_name="oms-core", le="+Inf"}'
+        values: '0+10x40'
+      - series: 'oms_order_oms_processing_time_count{service_name="oms-core"}'
+        values: '0+10x40'
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: oms_sla_latency
+        exp_alerts:
+          - exp_labels: { severity: warning, timer: oms_processing_time }
   - name: p99 of about 100 ms stays quiet
     interval: 15s
     input_series:

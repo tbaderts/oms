@@ -29,7 +29,9 @@ import lombok.extern.slf4j.Slf4j;
  * </ul>
  *
  * <p>The SLA stamping happens here, before {@code PersistOrderTask}, so the checkpoints reach the
- * database in the same write as the state they describe. Validation has already passed by this point
+ * database in the same write as the state they describe. The timers are recorded later: time to ack
+ * once this transaction commits, processing time when the relay publishes the creation (SPEC-0139).
+ * Validation has already passed by this point
  * — {@code ValidateOrderTask} runs earlier in the pipeline — which is what makes this the moment the
  * OMS has genuinely assumed responsibility for the order.
  *
@@ -95,8 +97,8 @@ public class SetOrderStateTask implements Task<OrderTaskContext> {
 
         Order updatedOrder = builder.build();
 
-        // Ingress first — the two stamps below measure their latency from it, and would record
-        // nothing if it were missing.
+        // Ingress first: the timers recorded after commit and at publication measure from it, and
+        // record nothing if it is missing (SPEC-0139).
         updatedOrder = slaRecorder.stampReceived(updatedOrder, context.getReceivedTime());
         updatedOrder = slaRecorder.stampAcknowledged(updatedOrder);
         if (!client) {

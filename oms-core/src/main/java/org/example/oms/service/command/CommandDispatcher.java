@@ -7,12 +7,10 @@ import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.support.PersistenceExceptionTranslator;
 import org.springframework.orm.jpa.vendor.HibernateJpaDialect;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.interceptor.TransactionAspectSupport;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import jakarta.persistence.EntityManager;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -21,24 +19,31 @@ import lombok.extern.slf4j.Slf4j;
  * a command, and which order it names, is its type's entry in the {@link CommandRegistry}
  * (SPEC-0106).
  *
- * <p>The dispatch opens the command's transaction, which the processor joins:
+ * <p>The dispatch begins and ends the command's transaction itself, and the processor joins it:
  *
  * <ul>
  *   <li>applied: the command-log row is written in that transaction, so it exists exactly when the
  *       change committed;
- *   <li>refused: the transaction rolls back, and the row is written on its own. This method marks
- *       its own transaction rollback-only too, so the commit rolls back quietly rather than failing
- *       on the rollback-only the processor set;
- *   <li>an exception: the row is written on its own as failed, and the exception is rethrown for the
- *       entry point to answer (REST) or retry and dead-letter (Kafka). A concurrency failure of the
- *       final flush is rethrown as Spring's, see {@link #flush()}. A task that failed with an
- *       exception inside the processor's pipeline arrives here this way too, as a
- *       {@code PipelineFaultException} (SPEC-0134); only a business refusal is a result.
+ *   <li>refused: the transaction rolls back, and then the row is written on its own;
+ *   <li>an exception: the transaction rolls back, the row is written on its own as failed, and the
+ *       exception is rethrown for the entry point to answer (REST) or retry and dead-letter (Kafka).
+ *       A concurrency failure of the final flush is rethrown as Spring's, see {@link #flush()}. A
+ *       task that failed with an exception inside the processor's pipeline arrives here this way
+ *       too, as a {@code PipelineFaultException} (SPEC-0134); only a business refusal is a result.
  * </ul>
+ *
+ * <p>A REFUSED or FAILED row is written only once the command's transaction has ended (SPEC-0137):
+ * the order's lock is released by then, and the command never holds two connections. Kafka and the
+ * jobs have given their connection back to the pool; a REST request writes the row on the one its
+ * open-in-view EntityManager still holds. No row is written when the transaction cannot begin (no
+ * connection: it would wait for the pool a second time, SPEC-0136) or when an applied command's
+ * commit fails (the change may have committed).
+ *
+ * <p>Before the transaction begins, {@link BeforeTransaction} prepares the command: the reference
+ * price of a MARKET create is fetched there, with no connection held (SPEC-0138).
  */
 @Service
 @Slf4j
-@RequiredArgsConstructor
 public class CommandDispatcher {
 
     /** The translation Spring applies to repository calls; stateless. */
@@ -47,47 +52,109 @@ public class CommandDispatcher {
     private final CommandRegistry commandRegistry;
     private final CommandLogWriter commandLog;
     private final EntityManager entityManager;
+    /** The command's transaction (REQUIRED: a caller's own transaction would be joined, as before). */
+    private final TransactionTemplate transaction;
+    /** Work done before the transaction begins, such as fetching a reference price (SPEC-0138). */
+    private final BeforeTransaction beforeTransaction;
 
-    @Transactional
+    public CommandDispatcher(
+            CommandRegistry commandRegistry,
+            CommandLogWriter commandLog,
+            EntityManager entityManager,
+            PlatformTransactionManager transactionManager,
+            BeforeTransaction beforeTransaction) {
+        this.commandRegistry = commandRegistry;
+        this.commandLog = commandLog;
+        this.entityManager = entityManager;
+        this.transaction = new TransactionTemplate(transactionManager);
+        this.beforeTransaction = beforeTransaction;
+    }
+
     public CommandDispatch dispatch(Command command, CommandOrigin origin) {
         // Where the command came from, for the event it produces (SPEC-0049).
         CommandOrigin outer = CommandContext.bind(origin);
-        try {
-            return dispatchBound(command, origin);
+        // Outside calls first, so no connection is held while they wait (SPEC-0138).
+        try (BeforeTransaction.Scope prepared = beforeTransaction.prepare(command)) {
+            Attempt attempt = runInTransaction(command, origin);
+            // The transaction has ended: a REFUSED or FAILED row needs no second connection now.
+            return logged(command, origin, attempt);
         } finally {
             CommandContext.restore(outer);
         }
     }
 
-    private CommandDispatch dispatchBound(Command command, CommandOrigin origin) {
-        CommandDispatch outcome;
+    /** What the command's transaction decided: its outcome, or the exception that ended it. */
+    private record Attempt(CommandDispatch outcome, RuntimeException failure) {
+    }
+
+    /**
+     * Runs the command in its transaction and returns what it decided. A refusal or an exception
+     * marks the transaction rollback-only and returns, so the template rolls back quietly: the
+     * status is marked here, so the rollback-only a participating processor set globally does not
+     * turn the commit into an {@code UnexpectedRollbackException}.
+     *
+     * <p>An exception from the template itself is rethrown with no attempt to log when the
+     * transaction could not begin, or when an applied command's commit failed. When the rollback
+     * after a failure fails, the command's own failure is still returned, with the rollback's failure
+     * attached. When the rollback after a refusal fails, the refusal is still logged and the rollback's
+     * failure thrown, as the transaction proxy did before SPEC-0137.
+     */
+    private Attempt runInTransaction(Command command, CommandOrigin origin) {
+        Attempt[] decided = new Attempt[1];
         try {
-            outcome = route(command, origin);
-            if (outcome instanceof CommandDispatch.Applied applied) {
-                commandLog.applied(command, origin, applied.orderId(), applied.eventVersion());
-                // Write everything now, while a failure can still be logged as one: left to the
-                // commit, it would roll back the APPLIED row with the change and leave no trace.
-                flush();
-            }
+            transaction.executeWithoutResult(status -> {
+                try {
+                    CommandDispatch outcome = route(command, origin);
+                    if (outcome instanceof CommandDispatch.Applied applied) {
+                        commandLog.applied(command, origin, applied.orderId(), applied.eventVersion());
+                        // Write everything now, while a failure can still be logged as one: left to
+                        // the commit, it would roll back the APPLIED row with the change and leave
+                        // no trace.
+                        flush();
+                    } else {
+                        status.setRollbackOnly();
+                    }
+                    decided[0] = new Attempt(outcome, null);
+                } catch (RuntimeException e) {
+                    status.setRollbackOnly();
+                    decided[0] = new Attempt(null, e);
+                }
+            });
         } catch (RuntimeException e) {
-            commandLog.failed(command, origin, orderIdOf(command), reasonOf(e));
+            Attempt attempt = decided[0];
+            if (attempt == null || attempt.outcome() instanceof CommandDispatch.Applied) {
+                throw e;
+            }
+            if (attempt.failure() != null) {
+                attempt.failure().addSuppressed(e);
+                return attempt;
+            }
+            logRefusal(command, origin, attempt.outcome());
             throw e;
         }
+        return decided[0];
+    }
 
+    /** Writes the REFUSED or FAILED row of an attempt whose transaction has ended, and answers it. */
+    private CommandDispatch logged(Command command, CommandOrigin origin, Attempt attempt) {
+        if (attempt.failure() != null) {
+            commandLog.failed(command, origin, orderIdOf(command), reasonOf(attempt.failure()));
+            throw attempt.failure();
+        }
+        logRefusal(command, origin, attempt.outcome());
+        return attempt.outcome();
+    }
+
+    /** Writes the REFUSED row of a refused or unsupported command; an applied one was logged in its transaction. */
+    private void logRefusal(Command command, CommandOrigin origin, CommandDispatch outcome) {
         switch (outcome) {
             case CommandDispatch.Applied applied -> {
-                // Logged above, in the command's transaction.
+                // Logged in the command's transaction.
             }
-            case CommandDispatch.Refused refused -> {
-                markRollbackOnly();
-                commandLog.refused(command, origin, refused.orderId(), refused.reason());
-            }
-            case CommandDispatch.Unsupported unsupported -> {
-                markRollbackOnly();
-                commandLog.refused(command, origin, unsupported.orderId(), unsupported.message());
-            }
+            case CommandDispatch.Refused refused -> commandLog.refused(command, origin, refused.orderId(), refused.reason());
+            case CommandDispatch.Unsupported unsupported ->
+                    commandLog.refused(command, origin, unsupported.orderId(), unsupported.message());
         }
-        return outcome;
     }
 
     /**
@@ -135,11 +202,5 @@ public class CommandDispatcher {
         }
         // A wrapper that already quotes its cause (PipelineFaultException) says it once.
         return own.contains(message) ? own : own + ": " + message;
-    }
-
-    private static void markRollbackOnly() {
-        if (TransactionSynchronizationManager.isActualTransactionActive()) {
-            TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
-        }
     }
 }

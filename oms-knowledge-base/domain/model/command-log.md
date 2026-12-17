@@ -5,7 +5,7 @@ title: "Command Log"
 description: "Every command the OMS receives, from REST, Kafka or its own scheduler, and what became of it: applied, refused or failed."
 tags: [audit, command, entity]
 status: draft
-updated: "2026-12-17T13:00:00Z"
+updated: "2026-12-17T15:00:00Z"
 entity: "CommandLogEntry"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
@@ -51,11 +51,19 @@ their outcome logged:
 
 - **Applied**: the row is written in the command's own transaction, so it exists exactly when the
   change committed.
-- **Refused**: the command's transaction rolls back; the row is written in a transaction of its own
-  (`REQUIRES_NEW`), so it survives. Over Kafka a refused fact of the venue that is not a repeat
-  is then dead-lettered (SPEC-0135): the row has the reason, the dead letter the payload.
+- **Refused**: the command's transaction rolls back; then the row is written in a transaction of
+  its own, so it survives. Over Kafka a refused fact of the venue that is not a repeat is then
+  dead-lettered (SPEC-0135): the row has the reason, the dead letter the payload.
 - **Failed**: the same, then the exception goes on to the entry point (REST answers it, Kafka retries
   and dead-letters it).
+
+A `REFUSED` or `FAILED` row is written only after the command's transaction has ended (SPEC-0137).
+The order is no longer locked by then, and the command never holds two connections: over Kafka and
+from the scheduled jobs its connection is back in the pool, and a REST request writes the row on the
+connection its request already holds. So the row is written even when the pool is nearly used up;
+before SPEC-0137 a refusing command waited for a second connection while it held the order lock.
+If the rollback itself fails, the row is still written: for a failure the command's exception goes
+on with the rollback's attached, for a refusal the caller gets the rollback's error.
 
 If writing a refused or failed row itself fails, the command's answer stands; the failure is logged
 and counted in `oms.command_log.write_failures`.

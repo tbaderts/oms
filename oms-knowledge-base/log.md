@@ -2,6 +2,34 @@
 
 ## 2026-12-17
 
+The SLA timers measure what they say (SPEC-0139). `time_to_ack` runs to the create's commit and
+`oms_processing_time` to the broker's acknowledgement of the order's creation; a create that rolls
+back records neither. A new histogram `oms_outbox_dwell{topic}` shows how long rows wait in the
+outbox, the SLA histograms carry a bounded `venue` tag instead of `exDestination`, and orders by
+state are one grouped count every 15 s on the scheduler leader. This closes findings R-14, R-16
+and R-17 of the
+[architecture review](architecture/assessments/architecture-review-2026-12-16.md); see
+[Order SLA Monitoring](capabilities/order-sla-monitoring.md#behaviour) and the
+[runbook](infrastructure/observability.md#oms-sla-latency).
+
+A slow price service no longer holds a database connection (SPEC-0138). A MARKET create's reference
+price is fetched before its transaction begins, once, and a circuit breaker stops calling the price
+service after 5 consecutive failures for 30 s, refusing MARKET orders at once meanwhile. This closes
+finding R-3 of the
+[architecture review](architecture/assessments/architecture-review-2026-12-16.md); see
+[FR-057](capabilities/functional-requirements/FR-057-enforce-pre-trade-limits.md#valuing-an-order),
+[Price Service](architecture/context/price-service.md) and the
+[runbook](infrastructure/observability.md#oms-pretrade-config-refusals). A separate connection budget
+for REST and Kafka was not needed for this and is not done.
+
+A refused or failed command uses one database connection, not two (SPEC-0137). The dispatcher ends
+the command's transaction before it writes the `REFUSED` or `FAILED` row, so the order lock is
+released first and refusing commands no longer wait on each other for a second connection when
+the pool is nearly used up. This closes finding R-2 of the
+[architecture review](architecture/assessments/architecture-review-2026-12-16.md); see
+[Command Log](domain/model/command-log.md#how-it-is-written) and
+[Transaction Handling](architecture/patterns/transaction-handling.md#outcomes).
+
 No command waits for the database without a limit (SPEC-0136). Every session of oms-core's pool
 has a lock limit (3 s), a statement limit (30 s) and an idle-in-transaction limit (60 s), and a
 caller waits at most 5 s for a connection. A lock timeout is retried as a concurrency failure over

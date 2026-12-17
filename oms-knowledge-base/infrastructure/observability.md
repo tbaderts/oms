@@ -4,7 +4,7 @@ title: "Observability"
 description: "The Grafana LGTM stack of the OMS: services push traces, logs and metrics over OTLP to Grafana Alloy, which feeds Tempo, Loki and Mimir; Grafana shows the provisioned OMS dashboards, links traces to logs and metrics, and alerts through the provisioned OMS alert rules."
 tags: [infrastructure, observability, telemetry, grafana, opentelemetry, logs, traces, metrics, alerting]
 status: draft
-updated: "2026-12-17T13:00:00Z"
+updated: "2026-12-17T22:00:00Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
   - resource: "repo:docker-compose.yml"
@@ -93,7 +93,11 @@ whole flow with `{ span.oms.correlation_id = "<id>" }`, and a slow task with `{ 
 Mimir (9009, Prometheus API under `/prometheus`). oms-core's order-flow metrics include
 `oms_order_events{event}`, `oms_orders_by_state{state}`, `oms_executions_quantity_*{side}`, the SLA
 histograms `oms_order_time_to_ack`, `oms_order_oms_processing_time`, `oms_order_market_round_trip`,
-and outbox pending, stuck and oldest-age gauges ([Order SLA Monitoring](../capabilities/order-sla-monitoring.md)).
+outbox pending, stuck and oldest-age gauges, and `oms_outbox_dwell{topic}`, each published row's time
+from creation to the broker's acknowledgement ([Order SLA Monitoring](../capabilities/order-sla-monitoring.md)).
+The SLA histograms are tagged `leg` and `venue`, and recorded after commit (SPEC-0139). Orders by
+state are one grouped count every 15 s, reported only by the instance that holds the scheduler
+leadership; the others report `NaN`.
 
 Processing metrics (SPEC-0082), all with histogram buckets:
 - `oms_pipeline_*{oms_pipeline, outcome, oms_command_type, error}`: one per pipeline run;
@@ -363,8 +367,12 @@ Mimir has received nothing from oms-core for 2 minutes: oms-core is down, or its
 
 The p99 of `time_to_ack` or of `oms_processing_time` was above its **provisional** limit (1 s and
 250 ms) over the last 5 minutes; the alert's value is p99 divided by the limit, its `timer` label
-says which. Look at the OMS Pipeline dashboard for the slow pipeline or task, and at the slow
-traces. The limits are placeholders until NFR-006 has agreed targets; change them in `oms-rules.yml`.
+says which. `time_to_ack` ends at the create's commit; `oms_processing_time` ends when the broker
+acknowledges the order's creation, so it includes the time in the outbox (SPEC-0139). If only
+`oms_processing_time` is high, compare it with the outbox dwell p99 on the OMS Overview panel
+"Outbox oldest pending age and dwell p99": a high dwell means the relay or the broker is behind
+(the outbox alerts and the relay's log), not the creates. Otherwise look at the OMS Pipeline
+dashboard for the slow pipeline or task, and at the slow traces. The limits are placeholders until NFR-006 has agreed targets; change them in `oms-rules.yml`.
 
 ### oms-calendar-coverage
 
@@ -386,6 +394,15 @@ Pre-trade limits (SPEC-0103) refused orders because reference data is missing, n
 was exceeded: `no_limits` means the account has no limits row, `no_reference_price` means the
 instrument has no reference price. Add the account's limits or the instrument's price. Refusals by
 quantity, notional, exposure or currency are the limits working and do not alert.
+
+`no_reference_price` also counts MARKET orders refused because the price service is unavailable.
+If oms-core logged `Price service circuit opened after n consecutive failures` and the OMS Overview
+panel shows "price service circuit open" at 1 (SPEC-0138), oms-core is not calling the price
+service: every MARKET create is refused at once for the open period
+(`OMS_PRICE_SERVICE_CIRCUIT_OPEN_FOR`, 30 s), then one create tries again. Check oms-price-service
+(`docker compose ps`, its log, `OMS_PRICE_SERVICE_URL`). The circuit closes by itself on the first
+successful trial (`Price service circuit closed` in the log); nothing needs a restart. Priced orders
+are not affected.
 
 ### oms-kafka-consumer-lag
 

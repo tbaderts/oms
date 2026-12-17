@@ -219,6 +219,8 @@ public abstract class AbstractKafkaPostgresIntegrationTest {
         // The mock registry starts empty; tests register as they go, as the compose dev setup does.
         registry.add("KAFKA_AUTO_REGISTER_SCHEMAS", () -> "true");
         registry.add("kafka.enabled", () -> "true");
+        // Orders by state are cached per refresh (SPEC-0139): a test that changes orders sees them within 1 s.
+        registry.add("oms.metrics.orders-by-state.refresh", () -> "1s");
         // Concurrency retries are unbounded (SPEC-0048); capped low here so a test outlasting the
         // retry budget stays fast.
         registry.add("kafka.consumer.concurrency-max-interval-ms", () -> "500");

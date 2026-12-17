@@ -265,7 +265,7 @@ groups:
           severity: warning
         annotations:
           summary: "p99 {{ $labels.timer }} is {{ $values.A }} times its provisional limit (time_to_ack 1 s, oms_processing_time 250 ms, 5 min)"
-          description: "PROVISIONAL thresholds (NFR-006 has no agreed targets): p99 oms_order_time_to_ack above 1 s, or p99 oms_order_oms_processing_time above 250 ms, over 5 min with at least one order in the window. The value is p99 divided by its limit."
+          description: "PROVISIONAL thresholds (NFR-006 has no agreed targets): p99 oms_order_time_to_ack (receipt to the create's commit) above 1 s, or p99 oms_order_oms_processing_time (receipt to the broker's acknowledgement of the order's creation, so it includes the time in the outbox) above 250 ms, over 5 min with at least one order in the window. The value is p99 divided by its limit. Compare with oms_outbox_dwell to tell a slow outbox from slow creates (SPEC-0139)."
           runbook_url: https://github.com/tbaderts/oms/blob/main/oms-knowledge-base/infrastructure/observability.md#oms-sla-latency
           __dashboardUid__: oms-overview
           __panelId__: "6"

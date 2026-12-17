@@ -1,5 +1,6 @@
 package org.example.oms.service;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -23,6 +24,7 @@ import org.example.oms.model.OutboxMessage;
 import org.example.oms.repository.OutboxRepository;
 import org.example.oms.service.leadership.Leadership;
 import org.example.oms.service.leadership.Role;
+import org.example.oms.service.sla.OrderSlaRecorder;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.SmartLifecycle;
@@ -30,9 +32,12 @@ import org.springframework.data.domain.Limit;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionOperations;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
 
@@ -82,6 +87,9 @@ import lombok.extern.slf4j.Slf4j;
         matchIfMissing = false)
 public class OutboxRelay implements SmartLifecycle {
 
+    /** Time an outbox row waited, from its creation to the broker's acknowledgement (SPEC-0139). */
+    public static final String DWELL = "oms.outbox.dwell";
+
     private final OutboxRepository outboxRepository;
     private final MessagePublisher messagePublisher;
     private final int batchSize;
@@ -102,6 +110,9 @@ public class OutboxRelay implements SmartLifecycle {
     private final Leadership leadership;
     private final OutboxPayloads outboxPayloads;
     private final io.micrometer.core.instrument.Counter drains;
+    private final MeterRegistry meterRegistry;
+    private final Clock clock;
+    private final OrderSlaRecorder slaRecorder;
     private final TransactionOperations transactions;
 
     /** Drains of this instance run one at a time; see the class comment. */
@@ -127,7 +138,12 @@ public class OutboxRelay implements SmartLifecycle {
             OutboxDeadLetterPublisher deadLetterPublisher,
             @Value("${kafka.outbox.batch-size:100}") int batchSize,
             @Value("${kafka.outbox.max-attempts:50}") int maxAttempts,
-            @Value("${kafka.outbox.drain-timeout-ms:30000}") long drainTimeoutMs) {
+            @Value("${kafka.outbox.drain-timeout-ms:30000}") long drainTimeoutMs,
+            Clock clock,
+            OrderSlaRecorder slaRecorder) {
+        this.meterRegistry = meterRegistry;
+        this.clock = clock;
+        this.slaRecorder = slaRecorder;
         this.outboxRepository = outboxRepository;
         this.messagePublisher = messagePublisher;
         this.outboxPayloads = outboxPayloads;
@@ -162,7 +178,8 @@ public class OutboxRelay implements SmartLifecycle {
 
     /** What happened to each row of one drain; written by the chains, read by the drain thread. */
     private static final class Outcomes {
-        final Set<OutboxMessage> acknowledged = ConcurrentHashMap.newKeySet();
+        /** Each acknowledged row, with when the broker acknowledged it (SPEC-0139). */
+        final Map<OutboxMessage, Instant> acknowledged = new ConcurrentHashMap<>();
         final Map<OutboxMessage, Throwable> failed = new ConcurrentHashMap<>();
         final AtomicBoolean closed = new AtomicBoolean();
     }
@@ -328,8 +345,12 @@ public class OutboxRelay implements SmartLifecycle {
             outcomes.closed.set(true);
         }
 
-        apply(byAggregate.values(), outcomes, records);
-        return new BatchResult(pending.size(), outcomes.acknowledged.size());
+        // One copy serves the deletes and the recording: a send that settles after the drain stopped
+        // waiting is in neither, and is sent again and recorded with its delete (SPEC-0139).
+        Map<OutboxMessage, Instant> acknowledged = Map.copyOf(outcomes.acknowledged);
+        apply(byAggregate.values(), acknowledged, outcomes, records);
+        recordPublished(acknowledged, records);
+        return new BatchResult(pending.size(), acknowledged.size());
     }
 
     /**
@@ -382,11 +403,49 @@ public class OutboxRelay implements SmartLifecycle {
         return sent.handle((result, failure) -> {
             inFlight.remove(key);
             if (failure == null) {
-                outcomes.acknowledged.add(row);
+                outcomes.acknowledged.put(row, clock.instant());
                 return true;
             }
             outcomes.failed.put(row, unwrap(failure));
             return false;
+        });
+    }
+
+    /**
+     * Records, once the claiming transaction commits, each acknowledged row's dwell (SPEC-0139):
+     * {@value #DWELL} from its {@code created_at} to the broker's acknowledgement, per topic. A row
+     * that publishes an order's creation (its first change, {@code eventId} 1) of an order that is not
+     * a client order also ends that order's {@code oms_processing_time}. A drain whose transaction rolls
+     * back records nothing; its rows are sent again and recorded then.
+     */
+    private void recordPublished(Map<OutboxMessage, Instant> acknowledged, Map<OutboxMessage, OutboxPayloads.Resolution> records) {
+        if (acknowledged.isEmpty()) {
+            return;
+        }
+        Runnable record = () -> acknowledged.forEach((row, at) -> {
+            if (row.getCreatedAt() != null && !at.isBefore(row.getCreatedAt())) {
+                Timer.builder(DWELL)
+                        .description("Time from an outbox row's creation to the broker's acknowledgement of its send")
+                        .tag("topic", row.getTopic())
+                        .register(meterRegistry)
+                        .record(Duration.between(row.getCreatedAt(), at));
+            }
+            OutboxPayloads.Resolution resolution = records.get(row);
+            if (resolution != null && resolution.record() instanceof org.example.common.model.msg.OrderMessage order
+                    && Long.valueOf(1L).equals(order.getEventId()) && !"CLI".equals(order.getLeg())) {
+                slaRecorder.recordPublished(order.getLeg(), order.getExDestination(), order.getSecurityExchange(),
+                        order.getOrderReceivedTime(), at);
+            }
+        });
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            record.run();
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                record.run();
+            }
         });
     }
 
@@ -401,12 +460,13 @@ public class OutboxRelay implements SmartLifecycle {
      */
     private void apply(
             Iterable<List<OutboxMessage>> aggregates,
+            Map<OutboxMessage, Instant> acknowledged,
             Outcomes outcomes,
             Map<OutboxMessage, OutboxPayloads.Resolution> records) {
         int unfinished = 0;
         for (List<OutboxMessage> rows : aggregates) {
             for (OutboxMessage row : rows) {
-                if (outcomes.acknowledged.contains(row)) {
+                if (acknowledged.containsKey(row)) {
                     outboxRepository.delete(row);
                     continue;
                 }

@@ -48,6 +48,24 @@ class VenueResolverTest {
         logger.detachAppender(logs);
     }
 
+    /**
+     * SPEC-0139 AC-5: the SLA metrics' venue tag is bounded: a configured venue's MIC, OTHER for any
+     * other named venue (MIC-shaped or not), the default venue when none is named. Nothing is logged
+     * or counted.
+     */
+    @Test
+    void metricTagIsAConfiguredVenueOtherOrTheDefault() {
+        assertEquals("XSWX", resolver.metricTag("XSWX", "XNAS"));
+        assertEquals("XSWX", resolver.metricTag(" xswx ", null), "trimmed, any case");
+        assertEquals("XSWX", resolver.metricTag(null, "XSWX"), "securityExchange next");
+        assertEquals("OTHER", resolver.metricTag("my-broker-123", null), "free text");
+        assertEquals("OTHER", resolver.metricTag("XLON", null), "a MIC without a calendar");
+        assertEquals("XNAS", resolver.metricTag(null, null), "none named: the default venue");
+        assertEquals("XNAS", resolver.metricTag(" ", ""), "blank names none");
+        assertNull(registry.find(VenueResolver.UNKNOWN_VENUE).counter(), "nothing counted");
+        assertThat(logs.list).isEmpty();
+    }
+
     @Test
     void resolvesExDestinationThenSecurityExchangeThenDefault() {
         assertEquals("XSWX", resolver.resolve("O1", "XSWX", "XNAS").mic(), "exDestination first");

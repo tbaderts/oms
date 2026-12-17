@@ -184,6 +184,35 @@ class PreTradeLimitIntegrationTest extends AbstractKafkaPostgresIntegrationTest 
                 "one quote per MARKET create");
     }
 
+    /**
+     * SPEC-0138 AC-3: the price fetched before the transaction is the one the rule uses: one call per
+     * MARKET create, accepted or refused, and the accepted order stores it as its reference price.
+     */
+    @Test
+    void marketCreateAsksForItsPriceOnce() throws Exception {
+        referencePrices.quote("AAPL", new BigDecimal("50"));
+        String market = assertAccepted(create().ordType("MARKET").qty("10"));
+        assertEquals(java.util.List.of("AAPL"), referencePrices.requested(), "one call for the accepted create");
+        assertEquals(0, new BigDecimal("50").compareTo(
+                jdbc.queryForObject("select reference_px from orders where order_id = ?", BigDecimal.class, market)));
+
+        referencePrices.answer("INTC", org.example.oms.service.limits.ReferencePrice.noQuote());
+        assertRefusedAndNothingWritten(create().ordType("MARKET").symbol("INTC").qty("1"),
+                "No reference price is available for INTC: the price service has no quote");
+        assertEquals(java.util.List.of("AAPL", "INTC"), referencePrices.requested(), "one call for the refused create");
+    }
+
+    /** SPEC-0138 AC-3: creates with a price of their own, and other commands, ask the price service nothing. */
+    @Test
+    void limitCreateAsksForNoPrice() throws Exception {
+        String limit = assertAccepted(create().qty("10").price("100"));
+        assertAccepted(create().ordType("STOP").qty("10").stopPx("100"));
+        assertAccepted(create().ordType("STOP_LIMIT").qty("10").price("100").stopPx("99"));
+        accept(limit);
+
+        assertEquals(java.util.List.of(), referencePrices.requested());
+    }
+
     /** AC-6 (stubbed price service): no quote or unavailable refuses a MARKET order. */
     @Test
     void marketOrderWithoutReferencePriceIsRefused() throws Exception {

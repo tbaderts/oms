@@ -774,7 +774,7 @@
       "id": 110,
       "type": "stat",
       "title": "Time to ack p99",
-      "description": "p99 time from order arrival to acknowledgement (SLA). (SPEC-0133)",
+      "description": "p99 time from order arrival to the commit of its create (SLA; SPEC-0139). (SPEC-0133)",
       "datasource": {
         "type": "prometheus",
         "uid": "oms-mimir"
@@ -1167,7 +1167,7 @@
       "id": 2,
       "type": "bargauge",
       "title": "Orders by state",
-      "description": "oms.orders.by_state: orders currently in each state, read from the orders table.",
+      "description": "oms.orders.by_state: orders currently in each state, one grouped count of the orders table every 15 s, reported by the instance that holds the scheduler leadership (SPEC-0139).",
       "datasource": {
         "type": "prometheus",
         "uid": "oms-mimir"
@@ -1362,7 +1362,7 @@
       "id": 6,
       "type": "timeseries",
       "title": "Order SLA latency p99",
-      "description": "SLA timers (oms.order.*), 99th percentile.",
+      "description": "SLA timers (oms.order.*), 99th percentile, tagged leg and venue (SPEC-0139). time_to_ack: receipt to the create's commit. oms_processing_time: receipt to the broker's acknowledgement of the order's creation, including the time in the outbox. market_round_trip: marketSendTime (stamped in the create) to the venue's ack, so it includes the commit and the outbox. time_to_market: receipt to the venue's ack.",
       "datasource": {
         "type": "prometheus",
         "uid": "oms-mimir"
@@ -1554,8 +1554,8 @@
     {
       "id": 9,
       "type": "timeseries",
-      "title": "Outbox oldest pending age",
-      "description": "Age of the oldest outbox row still to be published.",
+      "title": "Outbox oldest pending age and dwell p99",
+      "description": "Age of the oldest outbox row still to be published, and oms.outbox.dwell p99 per topic: each published row's time from creation to the broker's acknowledgement (SPEC-0139).",
       "datasource": {
         "type": "prometheus",
         "uid": "oms-mimir"
@@ -1596,6 +1596,16 @@
           },
           "expr": "max(oms_outbox_oldest_age{service_name=\"oms-core\"})",
           "legendFormat": "oldest",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "histogram_quantile(0.99, sum by (le, topic) (rate(oms_outbox_dwell_bucket{service_name=\"oms-core\"}[$__rate_interval]))) / 1000",
+          "legendFormat": "dwell p99 {{topic}}",
           "range": true
         }
       ]
@@ -2140,7 +2150,7 @@
       "id": 19,
       "type": "timeseries",
       "title": "Unknown venues and pre-trade data refusals (15 min)",
-      "description": "Orders naming a venue without a trading calendar (SPEC-0104), and orders refused by pre-trade limits for missing data: no limits row or no reference price (SPEC-0103), per 15 min. Alerts oms-unknown-venue and oms-pretrade-config-refusals (SPEC-0100).",
+      "description": "Orders naming a venue without a trading calendar (SPEC-0104), and orders refused by pre-trade limits for missing data: no limits row or no reference price (SPEC-0103), per 15 min. Price service circuit open (SPEC-0138) is 1 while MARKET orders are refused without asking the price service, a cause of no_reference_price refusals. Alerts oms-unknown-venue and oms-pretrade-config-refusals (SPEC-0100).",
       "datasource": {
         "type": "prometheus",
         "uid": "oms-mimir"
@@ -2191,6 +2201,16 @@
           },
           "expr": "sum by (limit) (increase(oms_pretrade_limit_refusals{service_name=\"oms-core\", limit=~\"no_limits|no_reference_price\"}[15m]))",
           "legendFormat": "refused {{limit}}",
+          "range": true
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "max(oms_pretrade_price_service_circuit_open{service_name=\"oms-core\"})",
+          "legendFormat": "price service circuit open",
           "range": true
         }
       ]

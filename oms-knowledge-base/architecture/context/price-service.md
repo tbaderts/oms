@@ -4,7 +4,7 @@ title: "Price Service"
 description: "Owns market data for the other services: instrument search from a local list, quotes from Alpha Vantage within a request budget, and end-of-day closes from files as the fallback."
 tags: [component, price-service, market-data, alpha-vantage, reference-data]
 status: draft
-updated: "2026-12-05T16:00:00Z"
+updated: "2026-12-17T16:00:00Z"
 component: "price-service"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-26T15:00:00Z" }
 sources:
@@ -17,6 +17,8 @@ sources:
   - resource: "repo:oms-price-service/src/main/resources/application.yml"
   - resource: "repo:oms-contracts/src/main/openapi/oms-marketdata-api.yml"
   - resource: "repo:tools/stooq-eod/stooq_eod.py"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/service/limits/CircuitBreakingReferencePriceSource.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/service/limits/ReferencePricePrefetch.java"
 ---
 # Price Service
 
@@ -35,6 +37,15 @@ the quote's `last` (`GET /api/market-data/quotes/{symbol}`, `PriceServiceReferen
   `http://price-service:8098` in compose).
 - **Fail closed:** a 404, a quote without a positive `last`, an error or no answer refuses the order.
   No retry and no cache in oms-core; this service's own cache and end-of-day closes keep it cheap.
+- **Asked before the transaction** (SPEC-0138): oms-core fetches the quote before the create's
+  database transaction begins (`ReferencePricePrefetch`), so waiting for this service holds no
+  database connection.
+- **Circuit breaker** (SPEC-0138, `CircuitBreakingReferencePriceSource`): after 5 consecutive
+  failures (`OMS_PRICE_SERVICE_CIRCUIT_FAILURES`; 0 = off) oms-core stops calling for 30 s
+  (`OMS_PRICE_SERVICE_CIRCUIT_OPEN_FOR`) and refuses MARKET orders as unavailable at once; then one
+  trial call decides. A 404 is an answer, not a failure. Gauge
+  `oms_pretrade_price_service_circuit_open`; runbook in
+  [Observability](../../infrastructure/observability.md#oms-pretrade-config-refusals).
 
 ## 1. Why it exists
 

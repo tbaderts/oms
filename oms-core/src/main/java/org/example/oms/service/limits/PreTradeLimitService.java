@@ -20,7 +20,8 @@ import lombok.extern.slf4j.Slf4j;
 
 /**
  * The arithmetic and the locking behind the pre-trade limit rules of order creation (SPEC-0103), which
- * are declared in {@code OrderRules}. Runs inside the create transaction.
+ * are declared in {@code OrderRules}. Runs inside the create transaction; the reference price of an
+ * unpriced order was fetched before it began ({@link ReferencePricePrefetch}, SPEC-0138).
  *
  * <ul>
  *   <li><b>Check price:</b> {@code price} for LIMIT and STOP_LIMIT, {@code stopPx} for STOP, the price
@@ -88,7 +89,9 @@ public class PreTradeLimitService {
         return switch (order.getOrdType()) {
             case LIMIT, STOP_LIMIT -> priced(order.getPrice());
             case STOP -> priced(order.getStopPx());
-            case MARKET, MARKET_ON_CLOSE -> referencePriceSource.lastPrice(order.getSymbol());
+            // Fetched before the transaction began (SPEC-0138); asked here only when it was not.
+            case MARKET, MARKET_ON_CLOSE -> PrefetchedReferencePrice.of(order.getSymbol())
+                    .orElseGet(() -> referencePriceSource.lastPrice(order.getSymbol()));
         };
     }
 

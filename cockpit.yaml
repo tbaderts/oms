@@ -202,4 +202,4 @@ monitoring:
     - title: Orders by state (Mimir)
       type: bars
       by: state
-      source: { kind: promql, query: "sum by (state) (oms_orders_by_state)" }
+      source: { kind: promql, query: "max by (state) (oms_orders_by_state{service_name=\"oms-core\"})" }

@@ -18,7 +18,7 @@ suite, 0 skipped) in `evidence/oms-knowledge-base-5.log`.
 | AC-5 | zero broken internal links; sidebar lists every page | "the converted openwiki has no broken internal links (AC-5)" (every wiki link of the real output resolves; > 50 links), "the sidebar groups pages under their section (AC-5)" (exact text) | PASS |
 | AC-6 | broken internal link → non-zero exit, names page and link, nothing written | "a broken internal link fails the conversion (AC-6)" (CLI exit 1, `ERROR alpha/one.md: broken link …`, `--out` not created), "the CLI writes every page and reports the count (AC-6)" | PASS |
 | AC-7 | workflow triggers, `GITHUB_TOKEN` only, converter before push, replace, no-op when unchanged | "the publish workflow is wired as specified (AC-7)" on `.github/workflows/openwiki-wiki-publish.yml`; `specs/tools/ci-workflow.test.mjs` still 9/9 | PASS |
-| AC-8 | the live wiki renders `Home`, sidebar, cross-section links | Not yet observable: needs the change on `main`, the wiki's first page saved in the GitHub UI, and one workflow run. To check then: open `https://github.com/tbaderts/oms/wiki` (the root, not only `/wiki/Home`), follow a sidebar link and a cross-section link | PENDING |
+| AC-8 | the live wiki renders `Home`, sidebar, cross-section links | Commit `dd5bbc0` on `main` triggered run https://github.com/tbaderts/oms/actions/runs/50057074501 (2026-12-17 12:51 UTC, conclusion `success`). `oms.wiki.git` now holds commit `3679a31 Publish OpenWiki @ dd5bbc0` with 33 files. `https://github.com/tbaderts/oms/wiki` (the root view) returns 200 with title `Home`, the sidebar (`wiki-rightbar`) and the footer; its links to `oms-core-*` pages are absolute `/wiki/` URLs. `wiki/oms-core-components` and `wiki/architecture-system-overview` (a cross-section link target and source) return 200. Checked with `curl` and a clone of the wiki repository on 2026-12-17 | PASS |
 
 ## Goal Assessment
 
@@ -56,7 +56,7 @@ belong to other sessions' tickets.
 | P-11 | Layering and conventions | PASS | docs-check conventions: ESM, exported pure functions + CLI, exit codes 0/1/2 |
 | P-12 | Jackson 3 only | N/A | no Java |
 | P-13 | Errors and validation follow the framework specs | N/A | no service errors; explicit `ERROR` lines and exit codes |
-| P-14 | Test first, every acceptance criterion is proven by an automated test | PASS | AC-1…AC-7 by tests written before the code; AC-8 is a declared live check (pending) |
+| P-14 | Test first, every acceptance criterion is proven by an automated test | PASS | AC-1…AC-7 by tests written before the code; AC-8 is a declared live check, done after the first run (PASS) |
 | P-15 | Observability | N/A | no service; the workflow logs the page count and "Wiki is up to date" |
 | P-16 | Security | PASS | only `secrets.GITHUB_TOKEN`, `contents: write`; passed as a per-command `http.extraheader`, not in the URL or `.git/config`; only first-party actions |
 | P-17 | Simplicity and dependencies | PASS | no new dependency; `package.json` unchanged. The R10 warnings concern other tickets' `docker-compose.yml` and `oms-core/build.gradle` |
@@ -65,7 +65,7 @@ belong to other sessions' tickets.
 
 ## Independent Review
 
-spec-reviewer: AC-1…AC-7 proven, AC-8 not yet proven (by design); no blocking or major findings.
+spec-reviewer: AC-1…AC-7 proven, AC-8 not yet provable at review time (checked afterwards, see the AC table); no blocking or major findings.
 Minor findings and their resolution (implement was reopened once, T-10):
 
 1. Bare relative wiki links could resolve outside the wiki on the `/wiki` root view → **fixed**:
@@ -102,6 +102,4 @@ policy check 0 errors, 4 warnings (all on other tickets' uncommitted files).
 
 ## Verdict
 
-Verdict: GOAL NOT MET — AC-8 (the live wiki) is pending: it needs this change pushed to `main`,
-the wiki's first page created in the GitHub UI, and one run of `openwiki-wiki-publish.yml`.
-Everything else is met.
+Verdict: GOAL MET

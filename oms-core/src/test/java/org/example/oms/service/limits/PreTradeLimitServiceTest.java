@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -61,6 +62,35 @@ class PreTradeLimitServiceTest {
 
         assertEquals(ReferencePrice.quoted(new BigDecimal("50")), service.checkPrice(order(OrdType.MARKET).build()));
         assertEquals(ReferencePrice.quoted(new BigDecimal("50")), service.checkPrice(order(OrdType.MARKET_ON_CLOSE).build()));
+    }
+
+    /**
+     * SPEC-0138 AC-1, AC-3: a price fetched before the transaction is used, with no second call; a
+     * price bound for another symbol is not.
+     */
+    @Test
+    void checkPriceUsesThePrefetchedPrice() {
+        when(prices.lastPrice("MSFT")).thenReturn(ReferencePrice.quoted(new BigDecimal("300")));
+
+        try (var bound = PrefetchedReferencePrice.bind("AAPL", ReferencePrice.quoted(new BigDecimal("170")))) {
+            assertEquals(ReferencePrice.quoted(new BigDecimal("170")), service.checkPrice(order(OrdType.MARKET).build()));
+            assertEquals(ReferencePrice.quoted(new BigDecimal("300")), service.checkPrice(order(OrdType.MARKET).symbol("MSFT").build()));
+        }
+
+        verify(prices, never()).lastPrice("AAPL");
+        assertEquals(java.util.Optional.empty(), PrefetchedReferencePrice.of("AAPL"), "closing the binding clears it");
+    }
+
+    /** A nested binding is undone to the outer one, not cleared. */
+    @Test
+    void nestedBindingRestoresTheOuterOne() {
+        try (var outer = PrefetchedReferencePrice.bind("AAPL", ReferencePrice.quoted(new BigDecimal("170")))) {
+            try (var inner = PrefetchedReferencePrice.bind("MSFT", ReferencePrice.quoted(new BigDecimal("300")))) {
+                assertEquals(java.util.Optional.empty(), PrefetchedReferencePrice.of("AAPL"));
+            }
+            assertEquals(java.util.Optional.of(ReferencePrice.quoted(new BigDecimal("170"))), PrefetchedReferencePrice.of("AAPL"));
+        }
+        assertEquals(java.util.Optional.empty(), PrefetchedReferencePrice.of("AAPL"));
     }
 
     @Test

@@ -149,6 +149,11 @@ kafka:
     drain-timeout-ms: ${OUTBOX_DRAIN_TIMEOUT_MS:30000}
 
 oms:
+  # Orders by state are read in one grouped query at most once per refresh, by the scheduler leader
+  # only (SPEC-0139). The default is the metrics export interval.
+  metrics:
+    orders-by-state:
+      refresh: ${OMS_ORDERS_BY_STATE_REFRESH:${management.otlp.metrics.export.step:15s}}
   # Bounds on every wait of a pooled database session (SPEC-0136), in milliseconds; 0 switches one
   # off. DatabaseTimeoutGuard checks them at start-up. Liquibase migrates on a connection of its own
   # that keeps the lock limit and has no statement or idle limit (MigrationConnection).
@@ -215,6 +220,11 @@ oms:
       url: ${OMS_PRICE_SERVICE_URL:http://localhost:8098}
       connect-timeout: ${OMS_PRICE_SERVICE_CONNECT_TIMEOUT:1s}
       read-timeout: ${OMS_PRICE_SERVICE_READ_TIMEOUT:3s}
+      # SPEC-0138: after this many consecutive failures MARKET creates are refused at once for
+      # open-for, then one trial call decides. 0 switches the breaker off.
+      circuit:
+        failure-threshold: ${OMS_PRICE_SERVICE_CIRCUIT_FAILURES:5}
+        open-for: ${OMS_PRICE_SERVICE_CIRCUIT_OPEN_FOR:30s}
 
 management:
   endpoint:
@@ -245,6 +255,7 @@ management:
         "[oms.pipeline]": true
         "[oms.task]": true
         "[oms.outbox.publish]": true
+        "[oms.outbox.dwell]": true
         "[oms.order-create-processor.process]": true
         "[oms.execution-processor.process]": true
         "[oms.order-lifecycle-processor.process]": true

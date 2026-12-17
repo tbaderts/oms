@@ -31,6 +31,11 @@ import org.example.oms.model.OutboxMessage;
 import org.example.oms.repository.OutboxRepository;
 import org.example.oms.service.leadership.Leadership;
 import org.example.oms.service.leadership.Role;
+import org.example.oms.service.sla.OrderSlaRecorder;
+import org.example.common.model.msg.OrderMessage;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionSynchronizationUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -71,6 +76,11 @@ class OutboxRelayTest {
 
     private final FakePublisher publisher = new FakePublisher();
     private final SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
+    /** The broker acknowledges at NOW; the SPEC-0139 rows were created a known time before. */
+    private static final Instant NOW = Instant.parse("2026-12-17T10:00:00Z");
+    private final java.time.Clock clock = java.time.Clock.fixed(NOW, java.time.ZoneOffset.UTC);
+    private final OrderSlaRecorder slaRecorder = new OrderSlaRecorder(meterRegistry, clock,
+            org.mockito.Mockito.mock(org.example.oms.service.calendar.VenueResolver.class, invocation -> "XNAS"));
     private OutboxRelay relay;
 
     @BeforeEach
@@ -78,7 +88,7 @@ class OutboxRelayTest {
         lenient().when(deadLetterPublisher.deadLetter(any(), any(), any()))
                 .thenAnswer(inv -> new OutboxDeadLetterPublisher.Outcome.DeadLettered(
                         inv.<OutboxMessage>getArgument(0).getTopic() + ".oms-core.DLT"));
-        relay = new OutboxRelay(outboxRepository, publisher, PASS_THROUGH, meterRegistry, leadership, TransactionOperations.withoutTransaction(), POLICY, deadLetterPublisher, 100, MAX_ATTEMPTS, 5_000);
+        relay = new OutboxRelay(outboxRepository, publisher, PASS_THROUGH, meterRegistry, leadership, TransactionOperations.withoutTransaction(), POLICY, deadLetterPublisher, 100, MAX_ATTEMPTS, 5_000, clock, slaRecorder);
     }
 
     @AfterEach
@@ -115,6 +125,151 @@ class OutboxRelayTest {
         verify(outboxRepository, never()).delete(message);
         assertEquals(1, message.getAttempts());
         assertEquals("broker down", message.getLastError());
+    }
+
+    // --- SPEC-0139: dwell and processing time ---------------------------------------------------
+
+    /** AC-4: each acknowledged row records its dwell under its topic, from created_at to the broker's ack. */
+    @Test
+    void dwellIsRecordedPerTopicFromCreatedAtToAck() {
+        claim(createdBefore(1L, "A", "oms_orders", 1_000), createdBefore(2L, "B", "oms_orders", 500),
+                createdBefore(3L, "C", "oms_executions", 2_000));
+
+        relay.drainBatch();
+
+        assertEquals(2, dwell("oms_orders").count());
+        assertEquals(1_500.0, dwell("oms_orders").totalTime(TimeUnit.MILLISECONDS), 0.001);
+        assertEquals(1, dwell("oms_executions").count());
+        assertEquals(2_000.0, dwell("oms_executions").totalTime(TimeUnit.MILLISECONDS), 0.001);
+    }
+
+    /**
+     * AC-4 (SPEC-0139 review): an acknowledgement that lands after the drain stopped waiting, while
+     * the drain is deleting, is neither deleted nor recorded in this drain. The row is sent again and
+     * recorded once, with its delete.
+     */
+    @Test
+    void lateAckAfterTimeoutIsNeitherDeletedNorRecorded() {
+        relay.shutdown();
+        relay = new OutboxRelay(outboxRepository, publisher, PASS_THROUGH, meterRegistry, leadership, TransactionOperations.withoutTransaction(), POLICY, deadLetterPublisher, 100, MAX_ATTEMPTS, 300, clock, slaRecorder);
+        OutboxMessage late = createdBefore(1L, "B", "oms_orders", 1_000);
+        OutboxMessage prompt = createdBefore(2L, "A", "oms_orders", 1_000);
+        claim(late, prompt);
+        CompletableFuture<SendResult<String, Object>> lateAck = new CompletableFuture<>();
+        publisher.answer = m -> m == late ? lateAck : acked(m);
+        org.mockito.Mockito.doAnswer(inv -> lateAck.complete(null)).when(outboxRepository).delete(prompt);
+
+        relay.drainBatch();
+
+        verify(outboxRepository).delete(prompt);
+        verify(outboxRepository, never()).delete(late);
+        assertEquals(1, dwell("oms_orders").count(), "only the deleted row is recorded");
+    }
+
+    /** AC-4: a row whose send failed is not published and records no dwell. */
+    @Test
+    void failedRowRecordsNoDwell() {
+        claim(createdBefore(1L, "A", "oms_orders", 1_000));
+        publisher.answer = m -> failed("broker down");
+
+        relay.drainBatch();
+
+        assertEquals(null, meterRegistry.find(OutboxRelay.DWELL).timer());
+    }
+
+    /** AC-4 (D3): a drain whose transaction rolls back records nothing; a committed one records at commit. */
+    @Test
+    void rolledBackDrainRecordsNothing() {
+        claim(createdBefore(1L, "A", "oms_orders", 1_000));
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            relay.drainBatch();
+            assertEquals(null, meterRegistry.find(OutboxRelay.DWELL).timer(), "nothing before the commit");
+            TransactionSynchronizationUtils.triggerAfterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK);
+            assertEquals(null, meterRegistry.find(OutboxRelay.DWELL).timer(), "nothing after a rollback");
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+
+        claim(createdBefore(2L, "A", "oms_orders", 1_000));
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            relay.drainBatch();
+            TransactionSynchronizationUtils.triggerAfterCommit();
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+        assertEquals(1, dwell("oms_orders").count(), "recorded once its drain committed");
+    }
+
+    /** AC-3: the ack of the row that publishes a market order's creation ends its processing time. */
+    @Test
+    void processingTimeRunsToTheAckOfTheCreation() {
+        OutboxMessage creation = message(1L, "ORD-1");
+        relay = relayResolving(Map.of(creation, orderMessage(1L, "MKT", NOW.minusMillis(1_500))));
+        claim(creation);
+
+        relay.drainBatch();
+
+        var timer = meterRegistry.find(OrderSlaRecorder.OMS_PROCESSING_TIME).tag("leg", "MKT").tag("venue", "XNAS").timer();
+        assertEquals(1, timer.count());
+        assertEquals(1_500.0, timer.totalTime(TimeUnit.MILLISECONDS), 0.001);
+    }
+
+    /** AC-3: a client order is never released, and a later change of a market order is not its creation. */
+    @Test
+    void clientOrderAndLaterEventsRecordNoProcessingTime() {
+        OutboxMessage client = message(1L, "ORD-CLI");
+        OutboxMessage later = message(2L, "ORD-MKT");
+        relay = relayResolving(Map.of(client, orderMessage(1L, "CLI", NOW.minusSeconds(1)),
+                later, orderMessage(2L, "MKT", NOW.minusSeconds(1))));
+        claim(client, later);
+
+        relay.drainBatch();
+
+        assertEquals(2, publisher.sentIds().size());
+        assertEquals(null, meterRegistry.find(OrderSlaRecorder.OMS_PROCESSING_TIME).timer());
+    }
+
+    private io.micrometer.core.instrument.Timer dwell(String topic) {
+        return meterRegistry.get(OutboxRelay.DWELL).tag("topic", topic).timer();
+    }
+
+    /** A row on {@code topic} created {@code millis} before the broker's ack at NOW. */
+    private static OutboxMessage createdBefore(long id, String aggregate, String topic, long millis) {
+        return OutboxMessage.builder()
+                .id(id)
+                .aggregateType(OutboxMessage.AggregateType.ORDER)
+                .aggregateId(aggregate)
+                .topic(topic)
+                .orderPayload(Order.builder().orderId(aggregate).build())
+                .createdAt(NOW.minusMillis(millis))
+                .attempts(0)
+                .build();
+    }
+
+    private static OrderMessage orderMessage(long eventId, String leg, Instant received) {
+        OrderMessage message = new OrderMessage();
+        message.setEventId(eventId);
+        message.setLeg(leg);
+        message.setExDestination("XNAS");
+        message.setOrderReceivedTime(received);
+        return message;
+    }
+
+    /** A relay whose rows resolve to the given records (the rest to themselves). */
+    private OutboxRelay relayResolving(Map<OutboxMessage, Object> recordsByRow) {
+        relay.shutdown();
+        OutboxPayloads payloads = new OutboxPayloads(null, null, null, null, null, null) {
+            @Override
+            public Map<OutboxMessage, Resolution> resolve(List<OutboxMessage> rows) {
+                Map<OutboxMessage, Resolution> resolved = new java.util.HashMap<>();
+                rows.forEach(row -> resolved.put(row, Resolution.of(recordsByRow.getOrDefault(row, row))));
+                return resolved;
+            }
+        };
+        return new OutboxRelay(outboxRepository, publisher, payloads, meterRegistry, leadership,
+                TransactionOperations.withoutTransaction(), POLICY, deadLetterPublisher, 100, MAX_ATTEMPTS, 5_000, clock, slaRecorder);
     }
 
     @Test
@@ -214,7 +369,7 @@ class OutboxRelayTest {
     @Test
     void timeoutLeavesUnfinishedRowsUntouched() {
         relay.shutdown();
-        relay = new OutboxRelay(outboxRepository, publisher, PASS_THROUGH, meterRegistry, leadership, TransactionOperations.withoutTransaction(), POLICY, deadLetterPublisher, 100, MAX_ATTEMPTS, 300);
+        relay = new OutboxRelay(outboxRepository, publisher, PASS_THROUGH, meterRegistry, leadership, TransactionOperations.withoutTransaction(), POLICY, deadLetterPublisher, 100, MAX_ATTEMPTS, 300, clock, slaRecorder);
         OutboxMessage a1 = message(1L, "A");
         OutboxMessage b1 = message(2L, "B");
         OutboxMessage a2 = message(3L, "A");
@@ -236,7 +391,7 @@ class OutboxRelayTest {
     @Test
     void lateAcknowledgementAfterTheDrainChangesNothing() throws Exception {
         relay.shutdown();
-        relay = new OutboxRelay(outboxRepository, publisher, PASS_THROUGH, meterRegistry, leadership, TransactionOperations.withoutTransaction(), POLICY, deadLetterPublisher, 100, MAX_ATTEMPTS, 300);
+        relay = new OutboxRelay(outboxRepository, publisher, PASS_THROUGH, meterRegistry, leadership, TransactionOperations.withoutTransaction(), POLICY, deadLetterPublisher, 100, MAX_ATTEMPTS, 300, clock, slaRecorder);
         OutboxMessage a1 = message(1L, "A");
         OutboxMessage a2 = message(2L, "A");
         claim(a1, a2);
@@ -307,7 +462,7 @@ class OutboxRelayTest {
     @Test
     void aggregateWithASendStillInFlightIsSkipped() {
         relay.shutdown();
-        relay = new OutboxRelay(outboxRepository, publisher, PASS_THROUGH, meterRegistry, leadership, TransactionOperations.withoutTransaction(), POLICY, deadLetterPublisher, 100, MAX_ATTEMPTS, 300);
+        relay = new OutboxRelay(outboxRepository, publisher, PASS_THROUGH, meterRegistry, leadership, TransactionOperations.withoutTransaction(), POLICY, deadLetterPublisher, 100, MAX_ATTEMPTS, 300, clock, slaRecorder);
         OutboxMessage a1 = message(1L, "A");
         OutboxMessage b1 = message(2L, "B");
         claim(a1, b1);
@@ -484,7 +639,7 @@ class OutboxRelayTest {
     @Test
     void aFullBatchIsFollowedByAnotherAtOnce() {
         when(leadership.holds(Role.OUTBOX_RELAY)).thenReturn(true);
-        relay = new OutboxRelay(outboxRepository, publisher, PASS_THROUGH, meterRegistry, leadership, TransactionOperations.withoutTransaction(), POLICY, deadLetterPublisher, 2, MAX_ATTEMPTS, 5_000);
+        relay = new OutboxRelay(outboxRepository, publisher, PASS_THROUGH, meterRegistry, leadership, TransactionOperations.withoutTransaction(), POLICY, deadLetterPublisher, 2, MAX_ATTEMPTS, 5_000, clock, slaRecorder);
         when(outboxRepository.claimPending(any()))
                 .thenReturn(List.of(message(1L, "A"), message(2L, "B")))
                 .thenReturn(List.of(message(3L, "C"), message(4L, "D")))
@@ -534,7 +689,7 @@ class OutboxRelayTest {
     void leadershipIsCheckedAgainBeforeEveryBatch() {
         // Leader when the drain starts and for its first batch, then the lock is lost.
         when(leadership.holds(Role.OUTBOX_RELAY)).thenReturn(true, true, false);
-        relay = new OutboxRelay(outboxRepository, publisher, PASS_THROUGH, meterRegistry, leadership, TransactionOperations.withoutTransaction(), POLICY, deadLetterPublisher, 2, MAX_ATTEMPTS, 5_000);
+        relay = new OutboxRelay(outboxRepository, publisher, PASS_THROUGH, meterRegistry, leadership, TransactionOperations.withoutTransaction(), POLICY, deadLetterPublisher, 2, MAX_ATTEMPTS, 5_000, clock, slaRecorder);
         when(outboxRepository.claimPending(any()))
                 .thenReturn(List.of(message(1L, "A"), message(2L, "B")))
                 .thenReturn(List.of(message(3L, "C"), message(4L, "D")));
