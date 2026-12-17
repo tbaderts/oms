@@ -1,0 +1,55 @@
+{
+  "ranAt": "2026-12-17T11:05:15.274Z",
+  "result": "pass",
+  "modules": [
+    "oms-knowledge-base"
+  ],
+  "fingerprint": "48ac660c30da3472",
+  "policy": {
+    "errors": [],
+    "warnings": [
+      "[R09 P-16] docker-compose.yml:448: possible hard-coded secret; use an environment variable → POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}",
+      "[R09 P-16] docker-compose.yml:450: possible hard-coded secret; use an environment variable → REPLICA_DB_PASSWORD: ${REPLICA_DB_PASSWORD:-changeme}",
+      "[R10 P-17] docker-compose.yml: build or dependency change: record the decision in design.md (Alternatives & Decisions)",
+      "[R10 P-17] oms-core/build.gradle: build or dependency change: record the decision in design.md (Alternatives & Decisions)"
+    ],
+    "scope": "changes since main (merge-base 02bcdc80)"
+  },
+  "commands": [
+    {
+      "module": "oms-knowledge-base",
+      "command": "node ../tools/okf-check/okf-check.mjs .",
+      "exitCode": 0,
+      "seconds": 2,
+      "log": "evidence/oms-knowledge-base-1.log"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "npm --prefix ../tools/okf-check test",
+      "exitCode": 0,
+      "seconds": 19,
+      "log": "evidence/oms-knowledge-base-2.log"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "node ../tools/okf-check/check-kb-refs.mjs ..",
+      "exitCode": 0,
+      "seconds": 1,
+      "log": "evidence/oms-knowledge-base-3.log"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "node ../tools/docs-check/docs-check.mjs --root ..",
+      "exitCode": 0,
+      "seconds": 1,
+      "log": "evidence/oms-knowledge-base-4.log"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "npm --prefix ../tools/docs-check test",
+      "exitCode": 0,
+      "seconds": 8,
+      "log": "evidence/oms-knowledge-base-5.log"
+    }
+  ]
+}

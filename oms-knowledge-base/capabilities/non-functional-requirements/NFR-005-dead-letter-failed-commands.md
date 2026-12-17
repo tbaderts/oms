@@ -5,7 +5,7 @@ title: "No silently dropped commands"
 description: "A command from Kafka that keeps failing is retried and then parked on a dead-letter topic, never dropped."
 tags: [non-functional, reliability]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-17T10:00:00Z"
 id: "NFR-005"
 priority: "must"
 implementation: "implemented"
@@ -30,8 +30,10 @@ sources:
 | reliability | Commands lost without trace | 0 |
 
 Exponential back-off, then `<topic>.<service>.DLT` via `DeadLetterPublishingRecoverer`. Unsupported command
-types also reach the DLT. A lifecycle command refused by its business rules is acknowledged, not
-retried.
+types also reach the DLT. A command refused by its business rules is acknowledged, not
+retried. The exception is a fact the venue reports (a fill, accept, reject, cancel, cancel reject
+or replace): refused, and not a repeat of something applied, it is sent to the DLT at once with the
+reason, so that an operator can redrive or book it (SPEC-0135).
 
 Every command also leaves a row in the command log (`APPLIED`, `REFUSED` or `FAILED`, SPEC-0046), so
 nothing is lost without trace. Tested end to end: `CommandRetryBudgetIntegrationTest` (back-off, then

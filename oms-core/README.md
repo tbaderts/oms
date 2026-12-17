@@ -131,6 +131,10 @@ variable. These are the ones worth knowing:
 | `SERVER_PORT` | `8090` | HTTP port |
 | `DB_URL` | `jdbc:postgresql://localhost:5432/postgres` | Database (compose: `jdbc:postgresql://postgres:5432/oms`) |
 | `DB_USER` / `DB_PASSWORD` | `postgres` / `changeme` | Database credentials |
+| `DB_LOCK_TIMEOUT_MS` | `3000` | Longest wait of a pooled session for a lock; a command that meets it is retried (Kafka) or answered 409 retryable (REST). 0 = off |
+| `DB_STATEMENT_TIMEOUT_MS` | `30000` | Longest run of one statement; must be above the lock limit. 0 = off |
+| `DB_IDLE_IN_TRANSACTION_TIMEOUT_MS` | `60000` | PostgreSQL ends a session idle in a transaction for this long; must be above `OUTBOX_DRAIN_TIMEOUT_MS`. 0 = off |
+| `DB_CONNECTION_TIMEOUT_MS` | `5000` | Longest wait for a connection from the pool. 0 = wait without end |
 | `REPLICA_DB_URL` | `jdbc:postgresql://localhost:5433/oms_replica` | Replica used by the `query` profile |
 | `KAFKA_ENABLED` | `false` | Enables the command listener and the outbox relay |
 | `KAFKA_BROKERS` | `localhost:9092` | Bootstrap servers (compose: `broker:29092`) |

@@ -242,6 +242,21 @@ tests:
       - eval_time: 20m
         alertname: oms_dead_letters
         exp_alerts: []
+  # SPEC-0135 AC-8: a refused fact of the venue is a dead letter like any other to the rule: quiet
+  # before the first one, firing after it.
+  - name: a refused venue fact fires oms-dead-letters for oms-core and the command topic
+    interval: 15s
+    input_series:
+      - series: 'kafka_dead_letters{service_name="oms-core", service="oms-core", topic="commands", side="consumer", exception="VenueFactRefusedException"}'
+        values: '_x20 1x20'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: oms_dead_letters
+        exp_alerts: []
+      - eval_time: 7m
+        alertname: oms_dead_letters
+        exp_alerts:
+          - exp_labels: { severity: warning, service_name: oms-core, topic: commands }
   - name: a flat dead-letter counter stays quiet
     interval: 15s
     input_series:
@@ -321,3 +336,66 @@ tests:
       - eval_time: 8m
         alertname: oms_pretrade_config_refusals
         exp_alerts: []
+
+  # --- oms-kafka-consumer-lag (SPEC-0133): max lag per group and topic > 1000 for 5m, warning ----
+  - name: consumer lag of 500 stays quiet
+    interval: 15s
+    input_series:
+      - series: 'kafka_consumergroup_lag{service_name="kafka", consumergroup="exchange-simulator", topic="oms_orders", partition="0"}'
+        values: '500x40'
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: oms_kafka_consumer_lag
+        exp_alerts: []
+  - name: consumer lag above 1000 on two partitions of one topic fires after 5 min
+    interval: 15s
+    input_series:
+      - series: 'kafka_consumergroup_lag{service_name="kafka", consumergroup="exchange-simulator", topic="oms_orders", partition="0"}'
+        values: '600x40'
+      - series: 'kafka_consumergroup_lag{service_name="kafka", consumergroup="exchange-simulator", topic="oms_orders", partition="1"}'
+        values: '600x40'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: oms_kafka_consumer_lag
+        exp_alerts: [] # pending
+      - eval_time: 9m
+        alertname: oms_kafka_consumer_lag
+        exp_alerts:
+          - exp_labels: { severity: warning, consumergroup: exchange-simulator, topic: oms_orders }
+  - name: Control Center's own groups never fire
+    interval: 15s
+    input_series:
+      - series: 'kafka_consumergroup_lag{service_name="kafka", consumergroup="_confluent-controlcenter-7-9-9-1", topic="_confluent-metrics", partition="0"}'
+        values: '50000x40'
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: oms_kafka_consumer_lag
+        exp_alerts: []
+
+  # --- oms-database-down (SPEC-0133): min pg_up over 1m per server < 1 for 1m, critical ---------
+  - name: both databases up stay quiet
+    interval: 15s
+    input_series:
+      - series: 'pg_up{service_name="postgres"}'
+        values: '1x20'
+      - series: 'pg_up{service_name="postgres-replica"}'
+        values: '1x20'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: oms_database_down
+        exp_alerts: []
+  - name: an unreachable replica fires for the replica only
+    interval: 15s
+    input_series:
+      - series: 'pg_up{service_name="postgres"}'
+        values: '1x20'
+      - series: 'pg_up{service_name="postgres-replica"}'
+        values: '1x3 0x16'
+    alert_rule_test:
+      - eval_time: 1m30s
+        alertname: oms_database_down
+        exp_alerts: [] # pending
+      - eval_time: 4m
+        alertname: oms_database_down
+        exp_alerts:
+          - exp_labels: { severity: critical, service_name: postgres-replica }

@@ -20,7 +20,6 @@ import org.example.oms.service.command.tasks.SetOrderStateTask;
 import org.example.oms.service.command.tasks.ValidateOrderTask;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.interceptor.TransactionAspectSupport;
 
 import io.micrometer.observation.annotation.Observed;
 import lombok.RequiredArgsConstructor;
@@ -80,15 +79,16 @@ public class OrderCreateCommandProcessor {
 
         logPipelineResult(result);
 
-        // The orchestrator converts every task failure into a result rather than an exception, so
-        // without this the transaction would commit whatever the earlier tasks already wrote and
-        // still report failure to the caller. A rejected command must leave no trace.
+        // The orchestrator returns a task's failure as a result, so without the rollback the
+        // transaction would commit whatever the earlier tasks already wrote and still report failure
+        // to the caller. A refused command must leave no trace. A fault (a task that failed with an
+        // exception) is thrown on from here, for the caller to answer 500 or retry (SPEC-0134).
         if (!result.isSuccess()) {
-            TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+            PipelineResults.rollBackAndRethrowFault(result);
             log.warn(
-                    "OrderCreationPipeline failed for clOrdId={}, rolling back: {}",
+                    "OrderCreationPipeline refused clOrdId={}, rolled back: {}",
                     command.getOrder().getClOrdId(),
-                    context.getErrorMessage());
+                    PipelineResults.refusalReason(result, context, null));
         }
 
         return createResult(result, context);

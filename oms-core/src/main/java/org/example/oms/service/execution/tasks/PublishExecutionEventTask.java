@@ -6,7 +6,6 @@ import org.example.common.model.Execution;
 import org.example.common.model.Order;
 import org.example.common.model.State;
 import org.example.common.orchestration.ConditionalTask;
-import org.example.common.orchestration.TaskExecutionException;
 import org.example.common.orchestration.TaskResult;
 import org.example.oms.model.Event;
 import org.example.oms.model.OrderTaskContext;
@@ -37,46 +36,36 @@ public class PublishExecutionEventTask implements ConditionalTask<OrderTaskConte
     private final OrderEventAppender orderEventAppender;
 
     @Override
-    public TaskResult execute(OrderTaskContext context) throws TaskExecutionException {
+    public TaskResult execute(OrderTaskContext context) {
         Order order = context.getOrder();
         Execution execution = context.getExecution();
 
-        try {
-            Event event = order.getState() == State.FILLED ? Event.FILL : Event.PARTIAL_FILL;
+        Event event = order.getState() == State.FILLED ? Event.FILL : Event.PARTIAL_FILL;
 
-            long version =
-                    orderEventAppender.appendExecutionEvent(
-                            order, execution, event, context.getCommand());
+        long version =
+                orderEventAppender.appendExecutionEvent(
+                        order, execution, event, context.getCommand());
 
-            context.put("eventVersion", version);
+        context.put("eventVersion", version);
 
-            log.info(
-                    "Recorded {} v{} - orderId={}, execId={}, lastQty={}, lastPx={}, "
-                            + "cumQty={}, leavesQty={}, state={}",
-                    event,
-                    version,
-                    order.getOrderId(),
-                    execution.getExecId(),
-                    execution.getLastQty(),
-                    execution.getLastPx(),
-                    order.getCumQty(),
-                    order.getLeavesQty(),
-                    order.getState());
+        log.info(
+                "Recorded {} v{} - orderId={}, execId={}, lastQty={}, lastPx={}, "
+                        + "cumQty={}, leavesQty={}, state={}",
+                event,
+                version,
+                order.getOrderId(),
+                execution.getExecId(),
+                execution.getLastQty(),
+                execution.getLastPx(),
+                order.getCumQty(),
+                order.getLeavesQty(),
+                order.getState());
 
-            return TaskResult.success(
-                    getName(),
-                    String.format(
-                            "%s v%d recorded for orderId=%s, execId=%s",
-                            event, version, order.getOrderId(), execution.getExecId()));
-
-        } catch (Exception e) {
-            log.error(
-                    "Failed to record execution event for orderId={}, execId={}",
-                    order.getOrderId(),
-                    execution.getExecId(),
-                    e);
-            throw new TaskExecutionException(getName(), "Failed to record execution event", e);
-        }
+        return TaskResult.success(
+                getName(),
+                String.format(
+                        "%s v%d recorded for orderId=%s, execId=%s",
+                        event, version, order.getOrderId(), execution.getExecId()));
     }
 
     @Override

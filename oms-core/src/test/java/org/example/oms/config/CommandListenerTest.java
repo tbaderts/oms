@@ -10,6 +10,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.notNull;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -37,7 +38,12 @@ import org.example.common.model.cmd.OrderCreateCmd;
 import org.example.common.model.cmd.OrderRejectCmd;
 import org.example.common.model.msg.CommandHeader;
 import org.example.common.model.msg.QuoteCreateCmd;
+import org.example.common.orchestration.TaskOrchestrator;
+import org.example.oms.service.PipelineFaultException;
 import org.example.oms.service.ProcessorResult;
+import org.example.oms.service.execution.tasks.PersistExecutionTask;
+import org.example.oms.service.tree.TreeLock;
+import org.example.oms.testsupport.MockedProcessors;
 import org.example.oms.mapper.CommandHeaderMapper;
 import org.example.oms.mapper.OrderMapper;
 import org.example.oms.model.CommandSource;
@@ -61,6 +67,7 @@ import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
+import org.springframework.dao.QueryTimeoutException;
 
 import ch.qos.logback.classic.Logger;
 import jakarta.persistence.EntityManager;
@@ -306,10 +313,73 @@ class CommandListenerTest {
                 .thenReturn(ProcessorResult.builder().success(false).orderId("ORD-6")
                         .errorMessage("CANCEL not allowed for order ORD-6 in state CXL/CXL").build());
 
-        // A duplicate delivery is refused by the processor; returning normally lets the container
-        // commit the offset instead of retrying a command that can never succeed.
+        // A client's request that the rules refuse: returning normally lets the container commit
+        // the offset instead of retrying a command that can never succeed. (A refused fact of the
+        // venue is kept instead: refusalIsKeptExactlyForVenueFacts, SPEC-0135.)
         assertDoesNotThrow(() -> commandListener.handle(
-                new org.example.common.model.msg.OrderCancelCmd(header("C-6"), "ORD-6", null), Instant.now()));
+                new org.example.common.model.msg.OrderCancelRequestCmd(header("C-6"), "ORD-6"), Instant.now()));
+    }
+
+    static final java.util.Set<String> KEPT = java.util.Set.of(
+            "ExecutionCreateCmd", "OrderAcceptCmd", "OrderRejectCmd", "OrderCancelCmd", "OrderCancelRejectCmd",
+            "OrderReplaceCmd");
+
+    /**
+     * SPEC-0135 AC-3, AC-7: a refusal that is not a repeat leaves the listener as
+     * {@link VenueFactRefusedException} exactly for the six types the venue reports its facts with, so
+     * the error handler dead-letters it; for the other nine it is acknowledged. Either way it is
+     * counted refused, never failed.
+     */
+    @ParameterizedTest
+    @MethodSource("registeredRecords")
+    void refusalIsKeptExactlyForVenueFacts(SpecificRecord record) {
+        String type = record.getClass().getSimpleName();
+        lenient().when(orderMapper.toCmdOrder(any(org.example.common.model.msg.Order.class)))
+                .thenReturn(new org.example.common.model.cmd.Order().clOrdId("C1"));
+        lenient().when(orderMapper.toCmdExecution(any(org.example.common.model.msg.Execution.class)))
+                .thenReturn(new org.example.common.model.cmd.Execution().execId("E1").orderId("ORD-1"));
+        CommandDispatcher dispatcher = mock(CommandDispatcher.class);
+        when(dispatcher.dispatch(any(), any())).thenReturn(
+                new CommandDispatch.Refused("ORD-1", "not allowed in state EXP", false, "C-" + type, "refused: not allowed in state EXP"));
+        CommandListener listener = new CommandListener(registry(), commandHeaderMapper, commandDecoder, dispatcher, meterRegistry);
+
+        if (KEPT.contains(type)) {
+            VenueFactRefusedException kept =
+                    assertThrows(VenueFactRefusedException.class, () -> listener.handle(record, Instant.now()));
+            assertEquals(type, kept.getType());
+            assertEquals("ORD-1", kept.getOrderId());
+            assertEquals("C-" + type, kept.getCommandId());
+            assertEquals("not allowed in state EXP", kept.getReason());
+            assertEquals(type + " refused: not allowed in state EXP", kept.getMessage());
+            assertNull(kept.getCause(), "the root cause the dead-letter counter is tagged with");
+        } else {
+            assertDoesNotThrow(() -> listener.handle(record, Instant.now()));
+        }
+        assertEquals(1.0, consumed(type, "refused"));
+        assertEquals(0.0, consumed(type, "failed"));
+        assertNull(MDC.get(CommandListener.MDC_COMMAND_ID), "the MDC is cleared either way");
+    }
+
+    /**
+     * SPEC-0135 AC-4: a repeat of an applied fact is acknowledged also for a kept type: a commandId the
+     * order applied, and a fill whose execId is stored.
+     */
+    @Test
+    void repeatOfAKeptTypeIsAcknowledged() {
+        lenient().when(orderMapper.toCmdExecution(any(org.example.common.model.msg.Execution.class)))
+                .thenReturn(new org.example.common.model.cmd.Execution().execId("E1").orderId("ORD-1"));
+        CommandDispatcher dispatcher = mock(CommandDispatcher.class);
+        when(dispatcher.dispatch(any(), any())).thenReturn(
+                new CommandDispatch.Refused("ORD-1", "Duplicate command C-1 for order ORD-1", true, "C-1", "duplicate"),
+                new CommandDispatch.Refused("ORD-1", "Execution already applied: orderId=ORD-1, execId=E1", false, "C-2",
+                        "already applied", false, true));
+        CommandListener listener = new CommandListener(registry(), commandHeaderMapper, commandDecoder, dispatcher, meterRegistry);
+        SpecificRecord fill = sample(org.example.common.model.msg.ExecutionCreateCmd.class);
+
+        assertDoesNotThrow(() -> listener.handle(fill, Instant.now()));
+        assertDoesNotThrow(() -> listener.handle(fill, Instant.now()));
+
+        assertEquals(2.0, consumed("ExecutionCreateCmd", "refused"));
     }
 
     /**
@@ -353,12 +423,48 @@ class CommandListenerTest {
         verify(commandLogWriter).refused(any(), any(), eq("ORD-9"), eq("Duplicate command C-9 for order ORD-9"));
     }
 
+    /**
+     * SPEC-0134 AC-1: a task that throws inside the fill pipeline is a fault, not a refusal. Through the
+     * real dispatcher, processor and orchestrator it leaves the listener as an exception, so the
+     * container does not acknowledge the record and the error policy retries or dead-letters it.
+     */
+    @Test
+    void taskFaultLeavesTheListenerAndCountsFailed() throws Exception {
+        var built = MockedProcessors.build(ExecutionCommandProcessor.class, new TaskOrchestrator());
+        when(built.dependency(TreeLock.class).lock("ORD-9")).thenReturn(java.util.Optional.of(new TreeLock.Locked(
+                org.example.common.model.Order.builder().orderId("ORD-9").build(), null)));
+        QueryTimeoutException timeout = new QueryTimeoutException("statement cancelled");
+        doThrow(timeout).when(built.dependency(PersistExecutionTask.class)).execute(any());
+        CommandRegistry registry = new CommandRegistry(CommandRegistrations.types(
+                orderCreateCommandProcessor, built.processor(), orderPlaceCommandProcessor,
+                orderLifecycleCommandProcessor, executionLifecycleCommandProcessor, orderMapper));
+        CommandListener listener = new CommandListener(
+                registry, commandHeaderMapper, commandDecoder,
+                new CommandDispatcher(registry, commandLogWriter, mock(EntityManager.class)), meterRegistry);
+        org.example.common.model.msg.Execution avroExecution =
+                org.example.common.model.msg.Execution.newBuilder().setExecId("EX-9").setOrderId("ORD-9").build();
+        org.example.common.model.cmd.Execution mappedExecution =
+                new org.example.common.model.cmd.Execution().execId("EX-9").orderId("ORD-9");
+        when(orderMapper.toCmdExecution(avroExecution)).thenReturn(mappedExecution);
+        when(orderMapper.toExecution(mappedExecution)).thenReturn(
+                org.example.common.model.Execution.builder().orderId("ORD-9").execId("EX-9").build());
+
+        PipelineFaultException fault = assertThrows(PipelineFaultException.class, () -> listener.handle(
+                new org.example.common.model.msg.ExecutionCreateCmd(header("c-fault"), avroExecution), Instant.now()));
+
+        assertSame(timeout, fault.getCause(), "the cause the error policy classifies");
+        assertEquals(1.0, consumed("ExecutionCreateCmd", "failed"));
+        assertEquals(0.0, consumed("ExecutionCreateCmd", "refused"), "not acknowledged as a refusal");
+        verify(commandLogWriter).failed(any(), any(), eq("ORD-9"), any());
+        verify(commandLogWriter, never()).refused(any(), any(), any(), any());
+    }
+
     // SPEC-0025 AC-7
     @Test
     void countsAppliedRefusedFailed() {
         when(orderLifecycleCommandProcessor.process(any(), any()))
                 .thenReturn(ProcessorResult.builder().success(true).orderId("ORD-7").resultId("ORD-7").build())
-                .thenReturn(ProcessorResult.builder().success(false).orderId("ORD-7")
+                .thenReturn(ProcessorResult.builder().success(false).duplicate(true).orderId("ORD-7")
                         .errorMessage("Duplicate command C-1").build())
                 .thenThrow(new IllegalStateException("database down"));
         when(commandDecoder.decode(eq("commands"), any())).thenThrow(new UndecodableCommandException("not Avro", null));
@@ -494,7 +600,8 @@ class CommandListenerTest {
         CommandDispatcher dispatcher = mock(CommandDispatcher.class);
         when(dispatcher.dispatch(any(), any())).thenReturn(
                 new CommandDispatch.Applied("ORD-1", "ORD-1", 1L, "applied", false),
-                new CommandDispatch.Refused("ORD-1", "no", false, "C-" + type, "no"));
+                // A repeat, which is acknowledged for every type (SPEC-0135).
+                new CommandDispatch.Refused("ORD-1", "no", true, "C-" + type, "no"));
         CommandListener listener = new CommandListener(registry(), commandHeaderMapper, commandDecoder, dispatcher, meterRegistry);
 
         listener.handle(record, Instant.now());

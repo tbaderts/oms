@@ -4,7 +4,7 @@ title: "Report a fill"
 description: "The venue reports an execution; the OMS applies it to the order and publishes it with the order as of the fill."
 tags: [use-case]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-17T10:30:00Z"
 id: "UC-005"
 actors: [/capabilities/actors/venue.md]
 capability: "/capabilities/execution-processing.md"
@@ -28,8 +28,8 @@ Capability: [execution-processing](../execution-processing.md). Actors: [Venue](
 
 ## Alternative Flows
 
-- The same `execId` arrives again for the order: the fill is refused as a duplicate.
-- The fill would exceed the order quantity: it is refused.
+- The same `execId` arrives again for the order: the fill is refused as a duplicate. Over Kafka it is acknowledged.
+- The fill would exceed the order quantity, or the order is not LIVE (not yet accepted, expired, closed): it is refused. Over Kafka the refused fill is kept on the command dead-letter topic for an operator (SPEC-0135).
 
 ## Postconditions
 

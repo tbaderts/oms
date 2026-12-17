@@ -99,7 +99,11 @@ class ExpectedVersionIntegrationTest extends AbstractFillFlowIntegrationTest {
         assertEquals(events, orderEventRepository.findByOrderIdOrderByVersionAsc(orderId).size(), "no event");
     }
 
-    /** AC-3: a stale version over Kafka is refused and acknowledged; the current version applies. */
+    /**
+     * AC-3: a stale version over Kafka is refused and not retried; the current version applies. The
+     * stale command here is a fill, a fact of the venue, so since SPEC-0135 its refusal is kept on the
+     * dead-letter topic and not only acknowledged.
+     */
     @Test
     void staleVersionIsRefusedOverKafka() throws Exception {
         String orderId = createLiveOrder();
@@ -118,7 +122,8 @@ class ExpectedVersionIntegrationTest extends AbstractFillFlowIntegrationTest {
         CommandLogEntry logged = commandLog.findByOrderIdOrderByReceivedAtAscIdAsc(orderId).stream()
                 .filter(e -> e.getOutcome() == CommandOutcome.REFUSED).findFirst().orElseThrow();
         assertNamesBoth(logged.getReason(), n - 1, n);
-        assertEquals(0, deadLetters(deadLetterTopics.topicFor(commandTopic), orderId), "nothing dead-lettered");
+        assertEquals(1, deadLetters(deadLetterTopics.topicFor(commandTopic), orderId),
+                "the refused fill is kept for an operator, once (SPEC-0135)");
 
         var current = fill(orderId + "-K1", orderId, "10");
         current.setHeader(header(n));

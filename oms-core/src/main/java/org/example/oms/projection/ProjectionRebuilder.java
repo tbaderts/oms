@@ -89,6 +89,9 @@ public class ProjectionRebuilder {
 
         // The table comes from a registered bean's constant, never from the request, so it is safe in SQL.
         entityManager.createNativeQuery("LOCK TABLE " + projection.table() + " IN EXCLUSIVE MODE").executeUpdate();
+        // The rebuild reads whole tables, so the pool's statement limit (SPEC-0136) does not apply to it.
+        // For this transaction only, and after the lock: waiting for the table keeps its limit.
+        entityManager.createNativeQuery("SET LOCAL statement_timeout = 0").executeUpdate();
 
         Map<String, List<OrderEvent>> fillEventsByOrder = orderEventRepository
                 .findAll(Sort.by("orderId", "version"))

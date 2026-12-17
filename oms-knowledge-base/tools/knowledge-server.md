@@ -5,7 +5,7 @@ title: "Knowledge Server (MCP)"
 description: "kb-server, from the knowledge-server repository: a general-purpose MCP server that serves this knowledge base to AI assistants with search, read and overview tools."
 tags: [component, mcp, spring-ai, knowledge-base, search]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-17T12:00:00Z"
 component: "kb-server"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
@@ -47,6 +47,19 @@ KB_REPO2_NAME=openwiki KB_REPO2_PATH=../oms/openwiki docker compose up -d --buil
   spans both and labels every hit with its repository; `repository: oms-knowledge-base` or
   `repository: openwiki` narrows it. Specifications, requirements and decisions live here, so the
   spec workflow cites this knowledge base. openwiki pages describe the code as it is.
+- **openwiki on GitHub.** The same pages are published read-only to the repository's GitHub wiki,
+  <https://github.com/tbaderts/oms/wiki>, by `.github/workflows/openwiki-wiki-publish.yml` whenever
+  `openwiki/` changes on `main` (merging the OpenWiki update pull request) or on a manual run.
+  - `tools/docs-check/wiki-publish.mjs` flattens the pages for the wiki. `openwiki/index.md` becomes
+    `Home`, `oms-core/components.md` becomes `oms-core-components`. Links are rewritten to wiki pages
+    or GitHub URLs, front matter is dropped, and a sidebar is generated. A broken link fails the run
+    and leaves the wiki as it was.
+  - The wiki is replaced as a whole on each run, so edits made in the wiki are lost.
+  - **One-time setup.** GitHub creates the wiki's git repository only when its first page is saved:
+    open the repository's Wiki tab once and save any page before the first run.
+  - The workflow pushes with its own `GITHUB_TOKEN` (`contents: write`). If GitHub refuses that
+    push (HTTP 403), store a fine-grained token with Contents read and write on this repository as a
+    secret and use it in the workflow's `GH_TOKEN` line instead.
 
 - **Endpoints.** MCP is at `http://localhost:8091/mcp` and the UI at `http://localhost:8097`.
 - **Registration.** `.mcp.json` and `.vscode/mcp.json` register the server as `knowledge`.

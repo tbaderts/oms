@@ -4,7 +4,7 @@ title: "Logging and Tracing"
 description: "How a service logs, traces and correlates work in the OMS: the correlation block on every log line, commandId and correlationId in the MDC, OTLP export of traces, logs and metrics to Alloy, and how a trace crosses Kafka and the outbox."
 tags: [pattern, logging, tracing, opentelemetry, correlation, observability]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-17T08:00:00Z"
 sources:
   - resource: "repo:oms-core/src/main/resources/application.yml"
   - resource: "repo:oms-core/src/main/resources/logback-spring.xml"
@@ -78,6 +78,11 @@ http post /api/command/execute        (or: commands process — the Kafka consum
 - **Task spans carry** `oms.task` and `outcome` (`success`, `failure`, `skipped`, `warning`).
 - **A failed task marks its span and the pipeline span as ERROR**, with an `exception` event. A
   failure without an exception is recorded as `TaskOrchestrator.TaskFailureException`.
+- **A task's exception is logged once at ERROR**, by `TaskOrchestrator`, with the task's name, the
+  context's ids (`oms.order_id`, `oms.correlation_id`) and the stack trace (SPEC-0134). Tasks and
+  processors add no ERROR line of their own for it. A refusal is logged at WARN by the processor
+  and writes no ERROR line, with one exception: a duplicate caught by the unique constraint, which
+  reaches the orchestrator as an exception.
 - **The relay's send is `outbox publish <topic>`**, with the template's `<topic> send` producer
   span inside it. It carries `oms.order_id`, `oms.correlation_id` (from the outbox row's
   `correlation_id`) and `oms.aggregate_id`.

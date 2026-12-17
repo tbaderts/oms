@@ -64,23 +64,30 @@ class CommandLogKafkaIntegrationTest extends AbstractFillFlowIntegrationTest {
         assertEquals(ack.getVersion(), entry.getEventVersion());
     }
 
-    /** AC-3: a refused Kafka command is acknowledged (logged once, not retried) and logged refused. */
+    /**
+     * AC-3: a refused Kafka command is acknowledged (logged once, not retried) and logged refused. A
+     * client's request, whose refusal is final; a refused fact of the venue is kept instead
+     * (SPEC-0135, {@code VenueFactRefusalIntegrationTest}).
+     */
     @Test
     void refusedKafkaCommandIsAcknowledgedAndLogged() throws Exception {
         String orderId = createLiveOrder();
         String refusedId = "CR-REF-" + UUID.randomUUID();
 
-        // No cancel is pending, so a cancel reject is refused; the request after it is the sentinel.
-        send(orderId, new OrderCancelRejectCmd(TestCommands.header(refusedId), orderId, "Unknown order"));
+        // A cancel is pending after the first request, so the second is refused; the venue's reject
+        // after it is the sentinel.
         send(orderId, new OrderCancelRequestCmd(TestCommands.header(), orderId));
-        awaitUntil(() -> orderRepository.findByOrderId(orderId).orElseThrow().getCancelState() == CancelState.PCXL,
-                orderId + " cancel request after the refused reject");
+        send(orderId, new OrderCancelRequestCmd(TestCommands.header(refusedId), orderId));
+        send(orderId, new OrderCancelRejectCmd(TestCommands.header(), orderId, "Too late to cancel"));
+        awaitUntil(() -> orderRepository.findByOrderId(orderId).orElseThrow().getCancelState() == CancelState.REJ,
+                orderId + " cancel reject after the refused request");
 
         List<CommandLogEntry> refused = entries(orderId, refusedId);
         assertEquals(1, refused.size(), "one attempt: acknowledged, not retried");
         assertEquals(CommandOutcome.REFUSED, refused.getFirst().getOutcome());
-        assertEquals("OrderCancelRejectCmd", refused.getFirst().getType());
+        assertEquals("OrderCancelRequestCmd", refused.getFirst().getType());
         assertNull(refused.getFirst().getEventVersion());
+        assertEquals(0, deadLetterCount(orderId, Duration.ofSeconds(2)), "acknowledged, not dead-lettered");
     }
 
     /** AC-4: a fill for an order that does not exist fails, is dead-lettered and logged failed. */

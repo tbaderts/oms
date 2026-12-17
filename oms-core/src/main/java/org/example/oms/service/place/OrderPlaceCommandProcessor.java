@@ -20,7 +20,6 @@ import org.example.oms.service.place.tasks.RecordPlacementTask;
 import org.example.oms.service.place.tasks.ValidatePlacementTask;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.interceptor.TransactionAspectSupport;
 
 import io.micrometer.observation.annotation.Observed;
 import lombok.RequiredArgsConstructor;
@@ -70,8 +69,8 @@ public class OrderPlaceCommandProcessor {
         PipelineResult result = orchestrator.execute(pipeline(), context);
 
         if (!result.isSuccess()) {
-            TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
-            PipelineResults.rethrowConcurrencyFailure(result);
+            // A refusal is rolled back and answered; a fault is thrown on (SPEC-0134).
+            PipelineResults.rollBackAndRethrowFault(result);
             String reason = PipelineResults.refusalReason(result, context, "Placement failed");
             log.warn("OrderPlaceCmd refused for client order {}: {}", command.getOrderId(), reason);
             return ProcessorResult.builder()

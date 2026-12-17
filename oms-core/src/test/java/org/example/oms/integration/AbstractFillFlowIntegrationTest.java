@@ -66,6 +66,14 @@ abstract class AbstractFillFlowIntegrationTest extends AbstractKafkaPostgresInte
 
     /** As {@link #createLiveOrder(String, String)}, with the given clOrdId (session {@code SES-PRJ}). */
     String createLiveOrder(String rootOrderId, String account, String clOrdId) throws Exception {
+        String orderId = createOrder(rootOrderId, account, clOrdId);
+        send(orderId, new OrderAcceptCmd(TestCommands.header(), orderId));
+        awaitUntil(() -> state(orderId) == State.LIVE, orderId + " LIVE");
+        return orderId;
+    }
+
+    /** Creates a limit order for 100 and leaves it UNACK: the venue has not accepted it yet. */
+    String createOrder(String rootOrderId, String account, String clOrdId) {
         var order = new org.example.common.model.cmd.Order()
                 .clOrdId(clOrdId)
                 .sessionId("SES-PRJ")
@@ -80,10 +88,7 @@ abstract class AbstractFillFlowIntegrationTest extends AbstractKafkaPostgresInte
                 .parentOrderId(rootOrderId);
         var result = orderCreateCommandProcessor.process(new OrderCreateCmd().type("OrderCreateCmd").order(order), Instant.now());
         assertTrue(result.isSuccess(), result.getErrorMessage());
-        String orderId = result.getOrderId();
-        send(orderId, new OrderAcceptCmd(TestCommands.header(), orderId));
-        awaitUntil(() -> state(orderId) == State.LIVE, orderId + " LIVE");
-        return orderId;
+        return result.getOrderId();
     }
 
     /** Posts a fill at 170 over REST and returns the HTTP status. */

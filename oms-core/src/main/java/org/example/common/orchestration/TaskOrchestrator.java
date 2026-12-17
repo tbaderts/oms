@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.TreeMap;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,6 +25,15 @@ import lombok.Getter;
  * <name>} with one {@code task <name>} span per task, and Micrometer times both, tagged with the
  * pipeline, the task, the {@code outcome} and, on failure, the {@code error} class. A failed task is
  * recorded as an error on both observations; the results returned are unchanged.
+ *
+ * <p>A task fails in one of two ways, and the orchestrator returns a failed result for both: it
+ * refuses, by returning {@code TaskResult.failed(name, message)}, or it throws. An exception a task
+ * throws is logged here, once, at ERROR with its stack trace and the context's ids, and returned in
+ * the result; tasks do not catch, log and wrap it themselves. What a failed result means to the
+ * caller (answer a refusal, throw a fault on) is the caller's decision.
+ *
+ * <p>A failure that is not a task's (the orchestrator's own bookkeeping, an observation handler) is
+ * no task result: it is logged and thrown, so no caller can take it for a refusal.
  *
  * @see <a href="file:///oms-knowledge-base/domain/concepts/execution-reporting.md">Execution Reporting - Task Pipeline Pattern</a>
  */
@@ -164,10 +174,12 @@ public class TaskOrchestrator {
                     }
                 }
             }
-        } catch (Exception e) {
-            logger.error("Unexpected error during pipeline execution", e);
+        } catch (RuntimeException e) {
+            // Not a task's failure: there is no failed task result to carry it, so it is thrown.
+            logger.error("Pipeline {} failed outside its tasks {}", pipeline.getName(), idsOf(context), e);
             overallSuccess = false;
             failure = e;
+            throw e;
         } finally {
             context.lowCardinalityObservationKeys().forEach(observation::lowCardinalityKeyValue);
             context.highCardinalityObservationKeys().forEach(observation::highCardinalityKeyValue);
@@ -245,13 +257,15 @@ public class TaskOrchestrator {
             TaskResult result = task.execute(context);
             return result != null ? result : TaskResult.success(taskName);
 
-        } catch (TaskExecutionException e) {
-            logger.error("Task execution failed: {}", taskName, e);
-            return TaskResult.failed(taskName, e);
-
         } catch (Exception e) {
-            logger.error("Unexpected error in task: {}", taskName, e);
+            // The one ERROR line of a task's exception: the ids say which order and command.
+            logger.error("Task {} failed {}", taskName, idsOf(context), e);
             return TaskResult.failed(taskName, e);
         }
+    }
+
+    /** The context's ids (order, correlation), sorted, for a log line. */
+    private static String idsOf(TaskContext context) {
+        return new TreeMap<>(context.highCardinalityObservationKeys()).toString();
     }
 }

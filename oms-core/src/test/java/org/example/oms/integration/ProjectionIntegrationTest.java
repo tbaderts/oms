@@ -20,10 +20,13 @@ import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.example.common.model.Order;
 import org.example.common.model.msg.OrderExecution;
+import org.example.oms.model.CommandLogEntry;
+import org.example.oms.model.CommandOutcome;
 import org.example.oms.model.OrderEvent;
 import org.example.oms.model.OrderExecutionProjectionRow;
 import org.example.oms.projection.OrderExecutionProjection;
 import org.example.oms.projection.Projection;
+import org.example.oms.repository.CommandLogRepository;
 import org.example.oms.repository.OrderEventRepository;
 import org.example.oms.repository.OrderExecutionProjectionRepository;
 import org.junit.jupiter.api.Test;
@@ -43,6 +46,7 @@ class ProjectionIntegrationTest extends AbstractSpiedWorldIntegrationTest {
 
     @Autowired private OrderExecutionProjectionRepository viewRepository;
     @Autowired private OrderEventRepository orderEventRepository;
+    @Autowired private CommandLogRepository commandLogRepository;
     @Autowired private ConsumerFactory<Object, Object> consumerFactory;
     @Autowired private List<Projection> projections;
     @Autowired private JdbcTemplate jdbcTemplate;
@@ -103,7 +107,14 @@ class ProjectionIntegrationTest extends AbstractSpiedWorldIntegrationTest {
 
         int status = postFill(orderId + "-FAIL", orderId, "10", null);
 
-        assertNotEquals(201, status, "the fill is refused");
+        // SPEC-0134 AC-6: a failing task is a fault, not a refusal.
+        assertEquals(500, status, "the fill fails with an internal error");
+        assertEquals(List.of(CommandOutcome.FAILED),
+                commandLogRepository.findByOrderIdOrderByReceivedAtAscIdAsc(orderId).stream()
+                        .filter(entry -> "ExecutionCreateCmd".equals(entry.getType()))
+                        .map(CommandLogEntry::getOutcome)
+                        .toList(),
+                "the attempt is logged FAILED, not REFUSED");
         Order after = orderRepository.findByOrderId(orderId).orElseThrow();
         assertEquals(before.getState(), after.getState(), "state");
         assertEquals(0, before.getCumQty().compareTo(after.getCumQty()), "cumQty");

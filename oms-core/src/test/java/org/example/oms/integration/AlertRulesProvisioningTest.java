@@ -43,11 +43,12 @@ class AlertRulesProvisioningTest extends AbstractFillFlowIntegrationTest {
     private static final Path DASHBOARDS = Path.of("grafana", "dashboards");
     private static final Path UNKNOWN_METRIC_FIXTURE = Path.of("src", "test", "resources", "alerting", "unknown-metric-rules.yml");
 
-    /** The eight rules of AC-1 and the three for the SPEC-0103/0104 signals. */
+    /** The eight rules of AC-1, the three for the SPEC-0103/0104 signals and the two of SPEC-0133. */
     static final Set<String> RULE_UIDS = Set.of(
             "oms-outbox-stuck", "oms-outbox-backlog-age", "oms-dead-letters", "oms-dead-letter-failures",
             "oms-replication-lag", "oms-leadership", "oms-core-metrics-absent", "oms-sla-latency",
-            "oms-calendar-coverage", "oms-unknown-venue", "oms-pretrade-config-refusals");
+            "oms-calendar-coverage", "oms-unknown-venue", "oms-pretrade-config-refusals",
+            "oms-kafka-consumer-lag", "oms-database-down"); // SPEC-0133
 
     /**
      * Uids of rules removed from the file. Grafana keeps a provisioned rule that merely disappears from
@@ -70,7 +71,7 @@ class AlertRulesProvisioningTest extends AbstractFillFlowIntegrationTest {
     @Test
     void everyRuleQueriesAKnownMetric() throws Exception {
         createLiveOrder(); // the SLA timers are created by an order's flow
-        Set<String> known = KnownMeters.of(meterRegistry);
+        Set<String> known = KnownMeters.ofStack(meterRegistry);
 
         assertEquals(Set.of(), unknownMetrics(RULES, known), "metrics queried by " + RULES + " that no service registers");
     }
@@ -116,7 +117,7 @@ class AlertRulesProvisioningTest extends AbstractFillFlowIntegrationTest {
 
     @Test
     void anUnknownMetricFailsTheCheck() throws Exception {
-        Set<String> known = KnownMeters.of(meterRegistry);
+        Set<String> known = KnownMeters.ofStack(meterRegistry);
 
         assertEquals(Set.of("oms_bare_unknown", "oms_no_such_metric"), unknownMetrics(UNKNOWN_METRIC_FIXTURE, known));
     }

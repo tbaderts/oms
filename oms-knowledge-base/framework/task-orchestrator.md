@@ -5,7 +5,7 @@ title: "Task Orchestration Framework Specification"
 description: "Spring-based framework for composing business logic from ordered, reusable task components."
 tags: [task-orchestration, framework, spring]
 status: draft
-updated: "2026-12-05T10:00:00Z"
+updated: "2026-12-17T10:00:00Z"
 ---
 # Task Orchestration Framework Specification
 
@@ -220,7 +220,7 @@ and records no metric or span.
 | `OrderCreationPipeline` | `OrderCreateCommandProcessor#pipeline()` | CheckExpectedVersionTask, ValidateOrderTask, AssignOrderIdTask, AssignExpireTimeTask, SetOrderStateTask, PersistOrderTask, PublishOrderEventTask |
 | `OrderPlacementPipeline` | `OrderPlaceCommandProcessor#pipeline()` | PlaceOrderTask, DeduplicateCommandTask, CheckExpectedVersionTask, ValidatePlacementTask, BuildMarketOrderTask, SetOrderStateTask, PersistOrderTask, PublishOrderEventTask, RecordPlacementTask |
 | `OrderLifecyclePipeline` | `OrderLifecycleCommandProcessor#pipeline()` | LoadOrderTask, DeduplicateCommandTask, CheckExpectedVersionTask, ValidateLifecycleActionTask, ApplyLifecycleActionTask, SaveOrderTask, PublishOrderEventTask, FanOutToChildrenTask, RippleToParentTask |
-| `ExecutionProcessingPipeline` | `ExecutionCommandProcessor#pipeline()` | DeduplicateCommandTask, CheckExpectedVersionTask, ValidateExecutionTask, CalculateOrderQuantitiesTask, DetermineOrderStateTask, PersistExecutionTask, UpdateOrderTask, PublishExecutionEventTask, ProjectTask, RippleToParentTask |
+| `ExecutionProcessingPipeline` | `ExecutionCommandProcessor#pipeline()` | DeduplicateCommandTask, DeduplicateExecutionTask, CheckExpectedVersionTask, ValidateExecutionTask, CalculateOrderQuantitiesTask, DetermineOrderStateTask, PersistExecutionTask, UpdateOrderTask, PublishExecutionEventTask, ProjectTask, RippleToParentTask |
 | `ExecutionLifecyclePipeline` | `ExecutionLifecycleCommandProcessor#pipeline()` | DeduplicateCommandTask, CheckExpectedVersionTask, ValidateExecutionLifecycleTask, ApplyExecutionLifecycleTask, RecordExecutionLifecycleTask, ProjectTask, RippleToParentTask |
 
 **Inserting a task:** add it at its place in the processor's `pipeline()` list, and extend the
@@ -411,12 +411,14 @@ TaskPipeline<OrderTaskContext> pipeline =
 
 PipelineResult result = orchestrator.execute(pipeline, context);
 
-if (result.hasFailures()) {
-    result.getTaskResults().stream()
+List<String> problems = result.getTaskResults().stream()
         .filter(TaskResult::isFailed)
-        .forEach(r -> log.error("Task failed: {}", r));
-}
+        .map(TaskResult::getMessage)
+        .toList();
 ```
+
+The caller collects the failures; it does not log them again (see [Error Handling](#error-handling)).
+The command pipelines of oms-core all stop on the first failure.
 
 ### Pattern 5: Dynamic Pipeline Construction
 
@@ -535,43 +537,83 @@ Optional<String> correlationId = context.getMetadata("correlationId");
 
 ## Error Handling
 
-### Task-Level Error Handling
+A task ends in one of two ways when it cannot do its work, and the difference decides what the
+caller of the command is told (SPEC-0134).
+
+| | Refusal | Fault |
+|---|---|---|
+| What happened | The command broke a business rule: validation, an illegal state, an overfill, a duplicate | The system failed: a database timeout, a missing context value, a bug |
+| What the task does | Returns `TaskResult.failed(getName(), message)` | Throws, and catches nothing |
+| What the processor does | Rolls back and returns an unsuccessful result | Rolls back and throws `PipelineFaultException`, with the task's exception as its cause |
+| REST | 4xx with the refusal's problem type | 500 `urn:oms:error:internal` |
+| Kafka | Acknowledged; a refusal is never retried. A refused fact of the venue that is not a repeat is dead-lettered at once instead (SPEC-0135) | Retried, then dead-lettered, by the cause's class (see [exception-handling.md](exception-handling.md)) |
+| Command log | `REFUSED` | `FAILED`, one row per attempt |
+
+### In a task
 
 ```java
 @Override
 public TaskResult execute(OrderTaskContext context) throws TaskExecutionException {
-    try {
-        // Task logic
-        return TaskResult.success(getName());
-    } catch (ValidationException e) {
-        // Return failed result (soft error)
-        return TaskResult.failed(getName(), e.getMessage());
-    } catch (CriticalException e) {
-        // Throw exception (hard error, stops pipeline)
-        throw new TaskExecutionException(getName(), "Critical failure", e);
+    if (context.getOrder() == null) {
+        // A missing input is a fault: an earlier task did not do its work.
+        throw new TaskExecutionException(getName(), "Order is required in context");
     }
+    if (!rules.allow(context.getOrder())) {
+        // A broken business rule is a refusal: say why, throw nothing.
+        return TaskResult.failed(getName(), "Order quantity exceeds the limit");
+    }
+    repository.save(context.getOrder());   // a failure here is a fault: let it through
+    return TaskResult.success(getName());
 }
 ```
 
-### Pipeline-Level Error Handling
+- **A task does not catch what it cannot handle.** No `catch (Exception e)` that logs and wraps:
+  the orchestrator catches the exception, logs it once at ERROR with the task's name, the
+  context's ids (`oms.order_id`, `oms.correlation_id`) and the stack trace, and records it on the
+  task's span.
+- **Catch only to turn a known failure into a refusal.** `PersistOrderTask` catches the
+  `DataIntegrityViolationException` of the unique `(session_id, cl_ord_id)` and refuses the order
+  as a duplicate. It checks the constraint's name with `ConstraintViolations.names`, and lets any
+  other violation through as a fault.
+- **A duplicate command is a refusal even when it arrives as an exception.**
+  `DuplicateCommandException` anywhere in the cause chain is the one exception the processors
+  treat as a refusal.
+
+### In a processor
+
+The orchestrator never throws for a task: it turns the exception into a failed `TaskResult` that
+carries it, and returns the `PipelineResult`. The processor decides, with one call:
 
 ```java
 PipelineResult result = orchestrator.execute(pipeline, context);
 
-if (result.hasFailures()) {
-    log.error("Pipeline failed: {}", result.getPipelineName());
-    
-    result.getTaskResults().stream()
-        .filter(TaskResult::isFailed)
-        .forEach(taskResult -> {
-            log.error("Failed task: {}", taskResult.getTaskName());
-            log.error("Error: {}", taskResult.getMessage());
-            taskResult.getException().ifPresent(e -> 
-                log.error("Exception", e)
-            );
-        });
+if (!result.isSuccess()) {
+    // Marks the transaction rollback-only, then throws a concurrency failure as itself or a
+    // fault as PipelineFaultException. Returns only for a refusal.
+    PipelineResults.rollBackAndRethrowFault(result);
+    log.warn("{} refused orderId={}, rolled back: {}", result.getPipelineName(), orderId,
+            PipelineResults.refusalReason(result, context, "Processing failed"));
 }
+return toResult(result, context);
 ```
+
+- **Every processor that runs a pipeline calls `rollBackAndRethrowFault` first** on a result that
+  did not succeed. Returning a fault as an unsuccessful result would acknowledge a Kafka command
+  that was never applied.
+- **A concurrency failure is thrown as itself**, not wrapped: any Spring
+  `ConcurrencyFailureException` in the cause chain, so REST answers 409 and Kafka retries without
+  a time limit.
+- **A fault is logged once at ERROR inside the pipeline**, by the orchestrator. The processor logs
+  refusals at WARN and adds no ERROR line of its own. The entry point reports the failed command
+  as it does any other failure: over REST `GlobalExceptionHandler` logs "Unexpected error" with
+  the stack trace a second time; over Kafka the listener only counts it, and the container's error
+  handler logs the retry and the dead letter.
+- **One refusal still writes an ERROR line**: a duplicate that the unique constraint caught
+  arrives as an exception, and the orchestrator cannot know the processor will treat it as a
+  refusal.
+- **A failure that is not a task's is thrown by the orchestrator itself** (its own bookkeeping, an
+  observation handler): there is no failed task result to carry it, so it never reaches the
+  processor as a result.
 
 ## Testing Strategies
 

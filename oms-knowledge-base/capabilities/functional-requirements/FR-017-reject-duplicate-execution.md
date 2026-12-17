@@ -5,7 +5,7 @@ title: "Reject duplicate executions"
 description: "An execution with an execID already applied to the order is refused and changes nothing."
 tags: [functional, execution-processing]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-17T10:30:00Z"
 id: "FR-017"
 priority: "must"
 implementation: "implemented"
@@ -18,6 +18,6 @@ sources:
 ---
 # Reject duplicate executions
 
-`PersistExecutionTask` checks `existsByOrderIdAndExecID`; the unique constraint `uq_executions_order_id_execid` backs it under concurrency.
+`DeduplicateExecutionTask`, the second step of the fill pipeline, checks `existsByOrderIdAndExecId` and refuses the fill as `Execution already applied`, whatever the order's state is by now (SPEC-0135); the unique constraint `uq_executions_order_id_execid` backs it under concurrency. Over Kafka the repeat is acknowledged, not dead-lettered. The check compares the `execId` only: a fill that reuses a stored `execId` with another quantity or price is treated as the same fill.
 
 Capability: [execution-processing](../execution-processing.md).

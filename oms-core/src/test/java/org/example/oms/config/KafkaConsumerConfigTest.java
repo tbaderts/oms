@@ -20,6 +20,26 @@ import org.springframework.util.backoff.BackOffExecution;
 class KafkaConsumerConfigTest {
 
     private final BackOff concurrency = CommandBackOffs.concurrencyBackOff(500, 5_000);
+    private final BackOff noRetry = new org.springframework.util.backoff.FixedBackOff(0, 0);
+
+    /**
+     * SPEC-0135 AC-3: a refused fact of the venue is dead-lettered at once. The same rules would
+     * refuse it again, so it gets the no-retry back-off, found through the container's wrapper.
+     */
+    @Test
+    void keptRefusalIsNotRetried() {
+        VenueFactRefusedException kept =
+                new VenueFactRefusedException("ExecutionCreateCmd", "ORD-1", "C-1", "Order must be in LIVE state");
+        Exception wrapped = new ListenerExecutionFailedException("listener failed", kept);
+
+        assertSame(kept, CommandBackOffs.keptRefusal(wrapped));
+        assertSame(kept, CommandBackOffs.keptRefusal(kept));
+        assertSame(noRetry, CommandBackOffs.backOffFor(wrapped, concurrency, noRetry));
+        assertSame(BackOffExecution.STOP, noRetry.start().nextBackOff(), "no attempt after the first");
+        assertNull(CommandBackOffs.keptRefusal(
+                new ListenerExecutionFailedException("listener failed", new IllegalStateException("database down"))));
+        assertFalse(CommandBackOffs.isConcurrencyFailure(wrapped));
+    }
 
     @Test
     void concurrencyFailureHasUnboundedBackOff() {
@@ -28,7 +48,7 @@ class KafkaConsumerConfigTest {
 
         assertTrue(CommandBackOffs.isConcurrencyFailure(wrapped));
         assertTrue(CommandBackOffs.isConcurrencyFailure(new CannotAcquireLockException("deadlock detected")));
-        assertSame(concurrency, CommandBackOffs.backOffFor(wrapped, concurrency));
+        assertSame(concurrency, CommandBackOffs.backOffFor(wrapped, concurrency, noRetry));
 
         BackOffExecution execution = concurrency.start();
         for (int attempt = 0; attempt < 500; attempt++) {
@@ -43,6 +63,6 @@ class KafkaConsumerConfigTest {
         Exception other = new ListenerExecutionFailedException("listener failed", new IllegalStateException("database down"));
 
         assertFalse(CommandBackOffs.isConcurrencyFailure(other));
-        assertNull(CommandBackOffs.backOffFor(other, concurrency), "null: the handler's bounded default applies");
+        assertNull(CommandBackOffs.backOffFor(other, concurrency, noRetry), "null: the handler's bounded default applies");
     }
 }

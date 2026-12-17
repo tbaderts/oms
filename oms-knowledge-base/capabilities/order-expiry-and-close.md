@@ -4,7 +4,7 @@ title: "Order Expiry and Close"
 description: "Orders expiring when their time in force runs out, and orders being closed administratively or at end of day."
 tags: [expiry, close, end-of-day, trading-calendar, venue, order-lifecycle, orders]
 status: draft
-updated: "2026-12-05T12:00:00Z"
+updated: "2026-12-17T10:00:00Z"
 maturity: "implemented"
 commands: ["OrderExpireCmd", "OrderCloseCmd"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-02T12:00:00Z" }
@@ -87,7 +87,10 @@ Both are lifecycle actions, handled by the shared lifecycle pipeline (see
 | `OrderCloseCmd` | `CLOSE` | FILLED, CXL, REJ, EXP | CLOSED | already 0 | `CLOSE` |
 
 - **Refusals:** any other state is refused by the state machine, like an invalid cancel. Over REST
-  that is 400; over Kafka it is acknowledged. A fill for an EXP or CLOSED order is refused.
+  that is 400; over Kafka it is acknowledged. A fill for an EXP or CLOSED order is refused. The
+  trade happened at the venue all the same, so over Kafka that fill is kept on the command
+  dead-letter topic and raises `oms-dead-letters` (SPEC-0135); the OMS cannot apply it, and an
+  operator books it.
 - **What stays:** the cancel state is left as it was. The reason (`text`) is kept with the event's
   command. An expiry also appends it to the order as an `EXPIRY` / INFO notice (SPEC-0094), so the
   query API, `OrderMessage` and oms-ui show why the order expired; the client's `text` is untouched.

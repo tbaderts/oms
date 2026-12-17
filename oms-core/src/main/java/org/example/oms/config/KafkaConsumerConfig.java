@@ -99,7 +99,9 @@ public class KafkaConsumerConfig {
      * <p>Records that cannot succeed on a retry skip the retries ({@link ErrorClassifier}): a
      * malformed payload, an unknown command type, a programming error or a permission error would
      * only block the partition while the inevitable is delayed. A concurrency failure is retried until
-     * it clears and never dead-lettered (SPEC-0048).
+     * it clears and never dead-lettered (SPEC-0048). A refused fact of the venue
+     * ({@link VenueFactRefusedException}, SPEC-0135) is not a failure at all: it is dead-lettered at
+     * once, with a WARN line in place of the ERROR line.
      */
     @Bean
     public DefaultErrorHandler commandErrorHandler(
@@ -115,13 +117,29 @@ public class KafkaConsumerConfig {
                         deadLetterTemplate,
                         (record, exception) -> {
                             String destination = deadLetters.topicFor(record.topic());
-                            log.error(
-                                    "Routing record from {}-{} offset {} to {} after failure: {}",
-                                    record.topic(),
-                                    record.partition(),
-                                    record.offset(),
-                                    destination,
-                                    exception.getMessage());
+                            VenueFactRefusedException kept = CommandBackOffs.keptRefusal(exception);
+                            if (kept != null) {
+                                // Not a fault: the one line of a refused fact of the venue (SPEC-0135).
+                                // The listener's MDC is gone here, so the ids are in the line.
+                                log.warn(
+                                        "{} refused, kept for an operator on {}: orderId={}, commandId={}, reason={} (from {}-{} offset {})",
+                                        kept.getType(),
+                                        destination,
+                                        kept.getOrderId(),
+                                        kept.getCommandId(),
+                                        kept.getReason(),
+                                        record.topic(),
+                                        record.partition(),
+                                        record.offset());
+                            } else {
+                                log.error(
+                                        "Routing record from {}-{} offset {} to {} after failure: {}",
+                                        record.topic(),
+                                        record.partition(),
+                                        record.offset(),
+                                        destination,
+                                        exception.getMessage());
+                            }
                             deadLetterMetrics.deadLettered(record.topic(), DeadLetters.CONSUMER, exception);
                             return new TopicPartition(destination, record.partition());
                         });
@@ -133,15 +151,15 @@ public class KafkaConsumerConfig {
 
         DefaultErrorHandler errorHandler = new DefaultErrorHandler(recoverer, errorPolicy.windowBackOff());
 
-        // Precedence (design D-5): a concurrency failure is retried until the competing command has
-        // committed; otherwise a failure that cannot succeed is dead-lettered at once, and the rest
+        // Precedence (design D-5): a refused fact of the venue is never retried (SPEC-0135); a
+        // concurrency failure is retried until the competing command has committed; otherwise a failure that cannot succeed is dead-lettered at once, and the rest
         // back off until the window has passed.
         BackOff concurrency = CommandBackOffs.concurrencyBackOff(errorPolicy.initialInterval().toMillis(), concurrencyMaxIntervalMs);
         BackOff noRetry = new FixedBackOff(0, 0);
         errorHandler.setBackOffFunction((record, failure) -> {
-            BackOff conflict = CommandBackOffs.backOffFor(failure, concurrency);
-            if (conflict != null) {
-                return conflict;
+            BackOff decided = CommandBackOffs.backOffFor(failure, concurrency, noRetry);
+            if (decided != null) {
+                return decided;
             }
             return ErrorClassifier.isRetryable(failure) ? errorPolicy.windowBackOff() : noRetry;
         });

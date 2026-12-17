@@ -45,6 +45,7 @@ class CommandRegistryStartupTest {
                     .orderId(OrderAcceptCmd::getOrderId)
                     .handler((c, origin) -> null)
                     .roles()
+                    .refusal(RefusalPolicy.KEPT)
                     .build());
             return new CommandRegistry(types);
         }

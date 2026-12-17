@@ -1,6 +1,7 @@
 package org.example.oms.service;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -17,8 +18,12 @@ import org.junit.jupiter.api.Test;
 import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.dao.QueryTimeoutException;
 
-/** SPEC-0027: a concurrency failure inside a pipeline task reaches the caller as itself. */
+/**
+ * SPEC-0027: a concurrency failure inside a pipeline task reaches the caller as itself. SPEC-0134: any
+ * other exception reaches it as a {@link PipelineFaultException}; a refusal is left to the caller.
+ */
 class PipelineResultsTest {
 
     @Test
@@ -40,11 +45,58 @@ class PipelineResultsTest {
                 () -> PipelineResults.rethrowConcurrencyFailure(result)));
     }
 
+    // SPEC-0134: any other exception a task failed with is a fault, thrown on with its task and cause.
     @Test
-    void otherFailuresAreLeftToTheCaller() {
-        PipelineResult result = failedWith(new TaskExecutionException("UpdateOrderTask", "exceeds orderQty"));
+    void faultIsThrownWithItsTaskAndCause() {
+        QueryTimeoutException timeout = new QueryTimeoutException("statement cancelled");
+        PipelineResult result = new PipelineResult(
+                "ExecutionProcessingPipeline",
+                List.of(TaskResult.success("ValidateExecutionTask"), TaskResult.failed("PersistExecutionTask", timeout)),
+                false,
+                Duration.ZERO);
 
-        assertDoesNotThrow(() -> PipelineResults.rethrowConcurrencyFailure(result));
+        PipelineFaultException fault =
+                assertThrows(PipelineFaultException.class, () -> PipelineResults.rollBackAndRethrowFault(result));
+
+        assertSame(timeout, fault.getCause());
+        assertEquals("ExecutionProcessingPipeline", fault.getPipelineName());
+        assertEquals("PersistExecutionTask", fault.getTaskName());
+        assertEquals("PersistExecutionTask of ExecutionProcessingPipeline failed: statement cancelled", fault.getMessage());
+    }
+
+    // A task's own TaskExecutionException (an invariant it guards) is a fault too.
+    @Test
+    void faultWrappedByATaskIsThrown() {
+        TaskExecutionException invariant = new TaskExecutionException("UpdateOrderTask", "Missing calculated values in context");
+
+        PipelineFaultException fault = assertThrows(
+                PipelineFaultException.class, () -> PipelineResults.rollBackAndRethrowFault(failedWith(invariant)));
+
+        assertSame(invariant, fault.getCause());
+    }
+
+    // A refusal is a result without an exception, or a duplicate command: left to the caller to answer.
+    @Test
+    void refusalsAreLeftToTheCaller() {
+        PipelineResult refused = new PipelineResult(
+                "test", List.of(TaskResult.failed("ValidateExecutionTask", "Order is not LIVE")), false, Duration.ZERO);
+        assertDoesNotThrow(() -> PipelineResults.rollBackAndRethrowFault(refused));
+
+        PipelineResult duplicate = failedWith(new DuplicateCommandException("ORD-1", "C-1"));
+        assertDoesNotThrow(() -> PipelineResults.rollBackAndRethrowFault(duplicate));
+
+        PipelineResult wrappedDuplicate = failedWith(new TaskExecutionException(
+                "PublishExecutionEventTask", "failed", new DuplicateCommandException("ORD-1", "C-1")));
+        assertDoesNotThrow(() -> PipelineResults.rollBackAndRethrowFault(wrappedDuplicate));
+    }
+
+    // A concurrency failure keeps its own path (409, unbounded retry): thrown as itself, not as a fault.
+    @Test
+    void concurrencyFailureIsThrownAsItselfNotAsAFault() {
+        OptimisticLockingFailureException conflict = new OptimisticLockingFailureException("order changed");
+
+        assertSame(conflict, assertThrows(OptimisticLockingFailureException.class,
+                () -> PipelineResults.rollBackAndRethrowFault(failedWith(conflict))));
     }
 
     /** SPEC-0046: the dedup lookup marks the context; the constraint race arrives as an exception. */

@@ -410,6 +410,8 @@ For project-specific questions, refer to:
 - Knowledge server (MCP) documentation: `oms-knowledge-base/tools/knowledge-server.md` and the [knowledge-server](https://github.com/tbaderts/knowledge-server) README
 - Core OMS documentation: `oms-core/README.md`
 - Knowledge base: `oms-knowledge-base/`
+- Generated code wiki: `openwiki/` (start at `openwiki/quickstart.md`; never hand-edit it), published
+  read-only to <https://github.com/tbaderts/oms/wiki> by `.github/workflows/openwiki-wiki-publish.yml`
 
 ---
 

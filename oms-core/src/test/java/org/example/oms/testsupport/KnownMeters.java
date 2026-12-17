@@ -33,6 +33,18 @@ public final class KnownMeters {
         return names;
     }
 
+    /**
+     * What a dashboard or alert rule may query across the stack (SPEC-0133): {@link #of} plus the
+     * meters the other OMS services register ({@link SourceMeters}) and the Kafka and Postgres
+     * exporter metrics ({@link ExporterMetrics}).
+     */
+    public static Set<String> ofStack(MeterRegistry live) {
+        Set<String> names = of(live);
+        names.addAll(SourceMeters.ofRepository().names());
+        names.addAll(ExporterMetrics.NAMES);
+        return names;
+    }
+
     private static MeterRegistry lazyAndOtherProfiles() {
         MeterRegistry registry = new SimpleMeterRegistry();
         new ReplicationLagMetrics(mock(ReplicationHealthIndicator.class)).bindTo(registry);

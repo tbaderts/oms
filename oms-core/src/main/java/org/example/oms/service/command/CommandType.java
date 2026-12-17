@@ -13,8 +13,8 @@ import org.example.oms.security.OmsRole;
 /**
  * One command type oms-core handles, declared once in {@link CommandRegistrations} (SPEC-0106): its
  * command-API model, its Avro record and how the record maps to the model, the order it names, the
- * processor that handles it, the problem type of its REST refusal and the roles that may send it
- * over REST (SPEC-0098).
+ * processor that handles it, the problem type of its REST refusal, the roles that may send it over
+ * REST (SPEC-0098) and whether a refusal over Kafka is final or kept (SPEC-0135).
  *
  * <p>A final class with a builder rather than a record, so that a later attribute (SPEC-0098's
  * role) can be added without touching the existing declarations.
@@ -31,6 +31,7 @@ public final class CommandType<C extends Command, R extends SpecificRecord> {
     private final CommandHandler<C> handler;
     private final URI refusalProblemType;
     private final Set<OmsRole> roles;
+    private final RefusalPolicy refusal;
 
     private CommandType(Builder<C, R> builder) {
         this.model = Objects.requireNonNull(builder.model, "model");
@@ -40,6 +41,7 @@ public final class CommandType<C extends Command, R extends SpecificRecord> {
         this.handler = Objects.requireNonNull(builder.handler, () -> "handler of " + model.getSimpleName());
         this.refusalProblemType = builder.refusalProblemType;
         this.roles = Set.copyOf(Objects.requireNonNull(builder.roles, () -> "roles of " + model.getSimpleName()));
+        this.refusal = Objects.requireNonNull(builder.refusal, () -> "refusal of " + model.getSimpleName());
     }
 
     /** Starts the declaration of the type whose model and Avro record are these classes. */
@@ -66,6 +68,11 @@ public final class CommandType<C extends Command, R extends SpecificRecord> {
      */
     public Set<OmsRole> roles() {
         return roles;
+    }
+
+    /** What becomes of a refused command of this type that arrived over Kafka (SPEC-0135). */
+    public RefusalPolicy refusal() {
+        return refusal;
     }
 
     /** The type's name: the model's simple name, as in the API discriminator. */
@@ -95,7 +102,8 @@ public final class CommandType<C extends Command, R extends SpecificRecord> {
 
     /**
      * Builds one {@link CommandType}; every part but the refusal problem type is required, the roles
-     * included (SPEC-0098), so that no entry is declared without deciding who may send it.
+     * (SPEC-0098) and the refusal policy (SPEC-0135) included, so that no entry is declared without
+     * deciding who may send it and what becomes of its refusal.
      */
     public static final class Builder<C extends Command, R extends SpecificRecord> {
 
@@ -106,6 +114,7 @@ public final class CommandType<C extends Command, R extends SpecificRecord> {
         private CommandHandler<C> handler;
         private URI refusalProblemType;
         private Set<OmsRole> roles;
+        private RefusalPolicy refusal;
 
         private Builder(Class<C> model, Class<R> avro) {
             this.model = model;
@@ -135,6 +144,12 @@ public final class CommandType<C extends Command, R extends SpecificRecord> {
         /** The roles that may send this type over REST; none means no caller may (SPEC-0098). */
         public Builder<C, R> roles(OmsRole... roles) {
             this.roles = roles.length == 0 ? EnumSet.noneOf(OmsRole.class) : EnumSet.copyOf(Set.of(roles));
+            return this;
+        }
+
+        /** Whether a refusal over Kafka is the answer or is kept for an operator (SPEC-0135). */
+        public Builder<C, R> refusal(RefusalPolicy refusal) {
+            this.refusal = refusal;
             return this;
         }
 

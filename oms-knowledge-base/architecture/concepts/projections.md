@@ -6,7 +6,7 @@ description: "Read models computed from each order change inside the command tra
 tags: [projections, read-model, event-sourcing, outbox]
 status: draft
 version: "0.1"
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-17T14:00:00Z"
 ---
 # Projections
 
@@ -58,8 +58,7 @@ published record cannot disagree. Read through `GET /api/query/executions`
 
 `POST /actuator/projections/{name}/rebuild` runs `ProjectionRebuilder`, for example
 `POST /actuator/projections/order_execution/rebuild`. The selector is the projection's name; the
-former `order_execution_view` answers 404. In one transaction it locks the projection's `table()`
-(fills wait meanwhile),
+former `order_execution_view` answers 404. In one transaction it locks the projection's `table()`,
 clears it, and re-runs the projection for every fill event in `order_events`, matched to its
 `executions` row by the event's `exec_id` (SPEC-0044). The migration that added `exec_id` backfilled
 older fills, from the stored command or by position for REST fills recorded before SPEC-0018. The
@@ -68,6 +67,15 @@ error naming the order and the event version, and the table is left as it was. I
 `{"projection": name, "rows": n}`, `404` for an unknown projection, and records the
 `oms.projection.rebuild` timer. Run it once after deploying a new projection, to fill it for
 existing orders, and after fixing a projection bug.
+
+While it runs, a fill for that table does not wait: it fails with a lock timeout after the lock
+limit (3 s), REST answers `409` retryable, and a Kafka fill is retried until the rebuild is done
+and is not dead-lettered (SPEC-0136). The rebuild itself must get its table lock within the lock
+limit, or it fails and is run again. Once it has the lock it lifts the statement limit for its
+transaction (`SET LOCAL statement_timeout = 0`), because it reads whole tables. See
+[Bounded waits](../patterns/transaction-handling.md#bounded-waits),
+[TD-19](../technical-debt/technical-debt-register.md) and the
+[runbook](../../infrastructure/observability.md#database-waits-lock-statement-and-pool-timeouts).
 
 The management endpoints, this one included, need a bearer token with the OPS role: every actuator
 endpoint except `health` and `info` is an operator endpoint (`SecurityConfig`, SPEC-0098).

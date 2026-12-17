@@ -4,7 +4,7 @@ title: "Observability"
 description: "The Grafana LGTM stack of the OMS: services push traces, logs and metrics over OTLP to Grafana Alloy, which feeds Tempo, Loki and Mimir; Grafana shows the provisioned OMS dashboards, links traces to logs and metrics, and alerts through the provisioned OMS alert rules."
 tags: [infrastructure, observability, telemetry, grafana, opentelemetry, logs, traces, metrics, alerting]
 status: draft
-updated: "2026-12-09T12:00:00Z"
+updated: "2026-12-17T13:00:00Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
   - resource: "repo:docker-compose.yml"
@@ -12,6 +12,7 @@ sources:
   - resource: "repo:oms-core/grafana/dashboards/oms-overview.json"
   - resource: "repo:oms-core/grafana/dashboards/oms-services.json"
   - resource: "repo:oms-core/grafana/dashboards/oms-pipeline.json"
+  - resource: "repo:oms-core/grafana/dashboards/oms-infrastructure.json"
   - resource: "repo:oms-core/grafana/provisioning/alerting/oms-rules.yml"
   - resource: "repo:oms-core/grafana/provisioning/alerting/oms-contact-points.yml"
   - resource: "repo:oms-core/grafana/provisioning/alerting/oms-policies.yml"
@@ -19,10 +20,13 @@ sources:
   - resource: "repo:oms-core/src/test/java/org/example/oms/integration/AlertRuleEvaluationTest.java"
   - resource: "repo:oms-core/src/test/java/org/example/oms/integration/AlertingProvisioningContainerTest.java"
   - resource: "repo:oms-core/scripts/dashboard-panel-check.ps1"
+  - resource: "repo:oms-core/scripts/infrastructure-monitoring-check.ps1"
+  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/DashboardMetricCoverageTest.java"
   - resource: "repo:oms-core/scripts/instrumentation-overhead.ps1"
   - resource: "repo:oms-core/scripts/lgtm-smoke-test.ps1"
   - resource: "repo:oms-core/src/main/resources/application.yml"
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/limits/PreTradeLimitService.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/config/DatabaseTimeoutGuard.java"
 ---
 # Observability
 
@@ -30,6 +34,8 @@ sources:
 flowchart LR
   core[oms-core] & stream[streaming-service] & sim[exchange-simulator] -->|OTLP/HTTP 4318| alloy[Grafana Alloy]
   infra[infrastructure containers] -->|stdout via docker.sock| alloy
+  alloy -->|scrape every 15 s| kexp[kafka-exporter] --> kafka[(Kafka broker)]
+  alloy -->|built-in exporter, every 15 s| pg[(postgres, postgres-replica)]
   alloy --> tempo[(Tempo: traces)]
   alloy --> loki[(Loki: logs)]
   alloy --> mimir[(Mimir: metrics)]
@@ -40,7 +46,9 @@ flowchart LR
 The four Java services **push** all three signals over OTLP/HTTP to Alloy when
 `OTLP_EXPORT_ENABLED=true` (compose sets it). Alloy is the only agent: it forwards to Tempo, Loki and
 Mimir and also ships the stdout of the infrastructure containers to Loki (the services' own logs
-arrive over OTLP, not stdout). Nothing scrapes `/actuator/prometheus` any more. On oms-core and the
+arrive over OTLP, not stdout). Nothing scrapes `/actuator/prometheus` any more. Since SPEC-0133 Alloy
+also collects Kafka and Postgres metrics with exporters (see
+[Kafka and Postgres metrics](#kafka-and-postgres-metrics)). On oms-core and the
 query service it, `/actuator/metrics` and `/actuator/projections` need a token with the role `oms-ops`
 (SPEC-0098; `401` without a token, `403` without the role); `/actuator/health` and `/actuator/info`
 stay open. The load suite reads `/actuator/prometheus` with an ops token: `OMS_LOAD_OPS_TOKEN` when
@@ -91,8 +99,9 @@ Processing metrics (SPEC-0082), all with histogram buckets:
 - `oms_pipeline_*{oms_pipeline, outcome, oms_command_type, error}`: one per pipeline run;
 - `oms_task_*{oms_pipeline, oms_task, outcome, error}`: one per task;
 - `oms_outbox_publish_*{topic, oms_aggregate_type, error}`: one per outbox row sent;
-- the processor timers `oms_order_create_processor_process_*`, `oms_execution_processor_process_*`
-  and `oms_order_lifecycle_processor_process_*`.
+- the processor timers `oms_order_create_processor_process_*`, `oms_order_place_processor_process_*`,
+  `oms_order_lifecycle_processor_process_*`, `oms_execution_processor_process_*` and
+  `oms_execution_lifecycle_processor_process_*`.
 
 The two limit-check spans also record timers, the observations `oms.limits.account-lock` and
 `oms.limits.open-exposure` (series `oms_limits_account_lock_*` and `oms_limits_open_exposure_*`),
@@ -108,7 +117,7 @@ End of day and trading calendars (SPEC-0104):
   venues with `holidays-covered-until`; the alert `oms-calendar-coverage` fires below 30 days.
 
 Operator redrives (SPEC-0099):
-- `oms_admin_redrive_total{kind, outcome}`: one per redrive call that reaches the service; `kind` is
+- `oms_admin_redrive{kind, outcome}`: one per redrive call that reaches the service; `kind` is
   `OUTBOX` or `COMMAND`, `outcome` one of `REDRIVEN`, `NOT_FOUND`, `NOT_PARKED`, `NOT_REDRIVABLE`,
   `UNAVAILABLE`, `ERROR`;
 - each call also writes one `[redrive]` log line (INFO when redriven, WARN otherwise) with
@@ -119,16 +128,63 @@ Operator redrives (SPEC-0099):
 Timer values are in **milliseconds**, the OTLP registry's base unit, and so are their `le`
 bounds. No metric carries an order, correlation or other id as a label.
 
+### Kafka and Postgres metrics
+
+The broker and the databases do not speak OTLP. Since SPEC-0133 Alloy scrapes two exporters every
+15 s and remote-writes the samples to Mimir: the `kafka-exporter` container
+(`danielqsj/kafka-exporter`, in-network on 9308) and its own built-in Postgres exporter
+(`prometheus.exporter.postgres`, the embedded postgres_exporter). Kafka has a container of its own
+because Alloy's built-in Kafka exporter fails Alloy's whole startup when the broker is unreachable,
+which stopped every OTLP signal with it; the Postgres exporter connects lazily and reports a database
+it cannot reach as `pg_up = 0`. The samples are written to Mimir
+(`/api/v1/push`), with `service_name` `kafka`, `postgres` or `postgres-replica` and
+`job="integrations/kafka"` or `"integrations/postgres"`. Alloy reads the database credentials
+from its own environment (`POSTGRES_USER`, `POSTGRES_PASSWORD`, `REPLICA_DB_USER`,
+`REPLICA_DB_PASSWORD`, with the same compose defaults as the databases) and logs in as those users;
+a dedicated read-only monitoring login is left for the Cozystack deployment. The series the
+dashboards and alerts use:
+- Kafka: `kafka_brokers`; consumer-group lag per group, topic and partition as
+  `kafka_consumergroup_lag`, measured on the broker from committed offsets, so a stopped consumer
+  still shows its lag; `kafka_consumergroup_members`, `kafka_topic_partitions`,
+  `kafka_topic_partition_current_offset`. Control Center's own `_confluent-*` groups and the
+  internal `_*` topics are filtered out of the panels and the lag alert;
+- Postgres, per server: `pg_up` (0 when the exporter cannot connect),
+  `pg_stat_database_numbackends`, `_xact_commit`, `_xact_rollback`, `_deadlocks`, `_blks_hit`,
+  `_blks_read`, `pg_database_size_bytes`;
+- replication, on the primary: the archive replica is a logical subscriber, so its lag is the
+  primary's slot: `pg_replication_slot_slot_current_wal_lsn` minus
+  `pg_replication_slot_slot_confirmed_flush_lsn` (bytes not yet confirmed; the primary keeps that
+  WAL, up to `max_slot_wal_keep_size`), and `pg_replication_slot_slot_is_active`. The exporter
+  reports the confirmed LSN only while the slot is active; while the replica is down it does not
+  move, so the panel uses its last value of the past 7 days. A replica down for longer than 7 days
+  leaves the slot-lag panel empty; "Replication slot active" still shows it. The application
+  heartbeat lag `oms_query_replication_lag` (oms-query, milliseconds) stays the measure the query
+  service's health uses.
+
+A host-native run without Alloy reaching the containers has none of these series: the cockpit then
+shows Kafka and Postgres as DOWN, which is what it sees.
+
 ## Dashboards
 
 Provisioned read-only from `oms-core/grafana/dashboards/*.json` into the OMS folder:
 - **OMS Overview** (`oms-overview`):
+  - the **Cockpit** row on top (SPEC-0133): one health tile per component, UP (green) or DOWN
+    (red): the five service instances oms-core, oms-query, oms-streaming-service,
+    oms-exchange-simulator and oms-price-service (UP while their `process_uptime` arrived in the last
+    minute), the Kafka broker (`kafka_brokers`) and the Postgres primary and replica (`pg_up`). A
+    stopped component reads DOWN within about 75 s, never an empty tile. Below them six headline tiles:
+    orders per second, time-to-ack p99, outbox backlog, the largest consumer-group lag, replication
+    lag and dead letters in 5 min, each linking to the dashboard that explains it;
   - order events per second, orders by state, fills and filled quantity by side;
   - commands consumed, SLA latency p99, outbox health, end of day, warnings and errors;
   - health panels (SPEC-0082): leadership held, event-log gaps and inconsistencies, command-log
     write failures and retention;
   - for the alert rules (SPEC-0100): query replication lag, dead letters by service (5 min),
-    trading calendar coverage, and unknown venues and pre-trade data refusals (15 min).
+    trading calendar coverage, and unknown venues and pre-trade data refusals (15 min);
+  - since SPEC-0133 also orders sampled by the event-log reconciler, retention failures and dropped
+    partitions, and a **Services** row: exchange simulator activity and reference price lookups,
+    price service requests and provider budget, streaming subscriber overflow, API authentication
+    failures, admin redrives and projection rebuilds.
 - **OMS Services** (`oms-services`): per service, HTTP requests, errors and p95 latency, JVM
   memory, CPU, threads, Kafka records consumed and lag. Since SPEC-0082 also the DB connection
   pool and Kafka producer record errors.
@@ -136,12 +192,24 @@ Provisioned read-only from `oms-core/grafana/dashboards/*.json` into the OMS fol
   - Intake: commands by type and outcome, HTTP command requests, Kafka listener p95;
   - Pipelines: runs, p50/p95/p99 and failure ratio per pipeline;
   - Tasks: p95 per task, mean time per task (the bottleneck), the ten slowest tasks, task
-    failures by error;
-  - Processors: p95 and errors;
+    failures by error, and the pre-trade limit checks (p95 and rate, SPEC-0133);
+  - Processors: p95 and errors of all five processors;
   - Publish: outbox publish rate and p95 by topic, Kafka template, outbox backlog, dead letters,
-    producer errors;
+    producer errors, outbox drains;
   - Database: Hikari pool, connection-acquire p95, the ten slowest repository methods;
   - Traces: slow, failed and recent pipeline traces from Tempo.
+- **OMS Infrastructure** (`oms-infrastructure`, SPEC-0133), from the Kafka and Postgres exporters:
+  - Kafka: brokers, consumer-group lag by group and topic, group members, lag by partition,
+    messages in per topic, partitions per topic;
+  - Postgres, primary and replica side by side: up, connections, commits and rollbacks, deadlocks
+    (5 min), database size, cache hit ratio;
+  - Replication: slot lag (bytes) and slot active on the primary, heartbeat lag (oms-query) and
+    replica heartbeat failures (oms-core).
+
+Every metric the OMS services register is on at least one dashboard: `DashboardMetricCoverageTest`
+reads the meter names from the sources of oms-core, oms-streaming-service, oms-exchange-simulator,
+oms-price-service and oms-kafka-errors and fails, naming them, on any that no dashboard queries,
+unless it is excluded there with a reason (SPEC-0133).
 
 A dashboard drafted through the Grafana MCP server is kept by exporting its JSON into that folder.
 
@@ -175,7 +243,7 @@ Each rule carries a `severity` label (`critical` or `warning`), a `summary`, a `
 `runbook_url` to its section below (on GitHub `main`) and a link to the dashboard panel that shows
 its signal.
 
-| Rule uid | Fires when | Pending | Severity | Panel (`oms-overview`) |
+| Rule uid | Fires when | Pending | Severity | Panel (`oms-overview` unless named) |
 |---|---|---|---|---|
 | `oms-outbox-stuck` | `max(oms_outbox_stuck) > 0` | 1 min | critical | Outbox stuck |
 | `oms-outbox-backlog-age` | `max(oms_outbox_oldest_age) > 60` s | 2 min | critical | Outbox oldest pending age |
@@ -188,10 +256,14 @@ its signal.
 | `oms-calendar-coverage` | `min by (venue) (oms_trading_calendar_coverage_days) < 30` | 5 min | warning | Trading calendar coverage (days) |
 | `oms-unknown-venue` | `oms_trading_calendar_unknown_venue` grew in the last 15 min, per `venue` | none | warning | Unknown venues and pre-trade data refusals (15 min) |
 | `oms-pretrade-config-refusals` | `oms_pretrade_limit_refusals{limit=~"no_limits\|no_reference_price"}` grew in the last 15 min, per `limit` | none | warning | Unknown venues and pre-trade data refusals (15 min) |
+| `oms-kafka-consumer-lag` | **provisional**: an OMS consumer group has more than 1000 unread records on a topic, `kafka_consumergroup_lag` summed per `consumergroup` and `topic` (SPEC-0133) | 5 min | warning | `oms-infrastructure`: Consumer-group lag by group and topic |
+| `oms-database-down` | the latest `pg_up` of the primary or the replica (within the last minute) is 0, per `service_name` (SPEC-0133) | 1 min | critical | `oms-infrastructure`: Database up |
 
 Every rule except `oms-core-metrics-absent` treats "no data" as Normal: a counter that has never
 counted, or no order in the SLA window, is not an alert, and oms-core being gone is
-`oms-core-metrics-absent`'s job. That rule turns absence into 0, so it never sees "no data".
+`oms-core-metrics-absent`'s job. That rule turns absence into 0, so it never sees "no data". `oms-database-down`
+needs the exporter to report `pg_up = 0`; with Alloy itself down there is no data and no alert, and
+the cockpit shows every exporter-fed tile DOWN.
 
 How the rules are checked: `AlertRulesProvisioningTest` (every queried metric is registered, every
 rule reads Mimir and is routed to `oms-webhook`), `AlertRuleEvaluationTest` (each rule, converted to
@@ -229,6 +301,33 @@ the OMS did not apply that command or event. Look at the record in the oms-ui **
 is valid and the cause is fixed, redrive it (oms-core commands); otherwise tell its sender. The
 alert resolves 5 minutes after the last dead letter. A dead letter within 5 minutes after a service
 restart can be missed, because its counter starts again from zero; the dashboard panel still shows it.
+
+**A refused fact of the venue (SPEC-0135).** Not every dead letter of `commands` is a fault. When
+the record's cause is `VenueFactRefusedException` (`kafka.dead.letters{exception="VenueFactRefusedException"}`,
+and one WARN line `<type> refused, kept for an operator on commands.oms-core.DLT: orderId=…`),
+the venue reported a fill, accept, reject, cancel, cancel reject or replace that the order's state
+did not allow, for example a fill after the OMS expired the order, or a fill that would overfill.
+The OMS and the venue disagree about that order.
+1. Read the reason in the record's exception message and the order's events.
+2. If the cause can be removed, remove it and redrive the record: for a fill that outran its
+   accept, redrive the accept first, then the fills in offset order. A redriven fact that is
+   refused again comes back as a new dead letter. A redriven fact is judged against the order as
+   it is now, not as it was: before redriving a cancel reject or a replace, check that it still
+   answers the request that is pending on the order.
+3. If the order's state will not allow it (the order is expired or closed), the OMS cannot apply
+   the fact. Book it outside the OMS and tell the venue's operator. The same holds for a fact
+   refused on its `expectedVersion` (`Expected version … but order … is at version …`): the
+   redrive sends the original bytes, so the same version is refused again. Have the sender send
+   it again without the version, or book it.
+4. Act within the dead-letter topic's retention (the broker default, seven days). After that the
+   `REFUSED` command-log row remains, with the reason but without the payload.
+
+The alert is per service and topic, not per record: while it fires, further refused facts raise no
+new notification, and it resolves five minutes after the last one whether or not anyone acted. The
+Dead letters view and `command_log` rows with outcome `REFUSED` are the list to work from.
+A second accept from oms-exchange-simulator after it replayed an order event is such a dead letter
+too (its accepts carry a fresh `commandId`, SPEC-0151); the order is LIVE already and nothing
+needs booking.
 
 ### oms-dead-letter-failures
 
@@ -288,6 +387,87 @@ was exceeded: `no_limits` means the account has no limits row, `no_reference_pri
 instrument has no reference price. Add the account's limits or the instrument's price. Refusals by
 quantity, notional, exposure or currency are the limits working and do not alert.
 
+### oms-kafka-consumer-lag
+
+An OMS consumer group (`orders-group` of oms-core, `exchange-simulator`, `streaming-service-group`)
+has had more than 1000 unread records on a topic for 5 minutes, measured on the broker, so it
+fires even when the consumer is down. The threshold is **provisional**. Look at the
+OMS Infrastructure dashboard: `Consumer-group members` at 0 means nobody is reading (the service is
+down: `docker compose ps`, its logs); members present and lag growing means the consumer is too slow
+or stuck (its Kafka listener and pipeline panels, rebalances in its log). The lag drains by itself
+once the consumer is back; nothing is lost while it waits.
+
+### oms-database-down
+
+Alloy's Postgres exporter could not reach `postgres` or `postgres-replica` for a minute
+(`pg_up = 0`). The primary down stops every command and the outbox. The replica down stops the
+query service and archive replication: the primary keeps the slot's WAL until
+`max_slot_wal_keep_size` (2 GB), then invalidates the slot, and the replica must be re-seeded.
+Check `docker compose ps`, the database's logs (`docker logs postgres-replica`) and its disk; start
+it again. The replication slot lag on OMS Infrastructure shows how much WAL is waiting.
+
+### Database waits: lock, statement and pool timeouts
+
+No alert rule covers these yet; this is what an operator sees and does. The limits themselves are
+in [Transaction Handling](../architecture/patterns/transaction-handling.md#bounded-waits)
+(SPEC-0136). oms-core logs them once at start-up: "Database waits are bounded: lock … ms,
+statement … ms, idle in transaction … ms, connection … ms".
+
+**Lock timeouts.** A command waited longer than the lock limit (3 s) for a row another session
+holds. It is retried and applied once the holder is done, so a few are normal under load; many on
+one order mean something holds its row.
+
+- What shows it:
+  - `command_log` rows with outcome `FAILED` and a reason containing "lock timeout", one per
+    attempt;
+  - `oms_commands_consumed_total{outcome="failed"}` rising while `applied` stalls for that type;
+  - WARN lines of the Kafka retry listener, ERROR from the 120th attempt, and one ERROR line
+    "Task LoadOrderTask failed" or "Task ValidateOrderTask failed" per attempt of a lifecycle
+    command or create (Loki: `{service_name="oms-core"} |= "lock timeout"`);
+  - over REST the caller gets `409` with `retryable: true`.
+- Find the holder on the primary, oldest open transaction first:
+
+  ```sql
+  select pid, application_name, state, now() - xact_start as open_for, left(query, 80) as last_query
+  from pg_stat_activity
+  where xact_start is not null and pid <> pg_backend_pid()
+  order by xact_start
+  limit 10;
+  ```
+
+  - A session of oms-core that sits `idle in transaction` is ended by PostgreSQL after the idle
+    limit (60 s), which releases its locks; nothing to do.
+  - A session from outside the pool (`psql`, a tool) has no limit. Ask its owner to commit, or end
+    it: `select pg_terminate_backend(<pid>);`.
+  - A projection rebuild holds a table lock on purpose; fills retry until it is done and are not
+    dead-lettered. "lock timeout" from the rebuild itself means it could not get its table lock
+    within 3 s: run it again. It has no statement limit
+    ([Projections](../architecture/concepts/projections.md#rebuild)).
+
+**Pool timeouts.** A caller got no connection within the connection timeout (5 s):
+"Connection is not available, request timed out" in the log, `500` over REST, Kafka commands
+retried for the window and then dead-lettered (redrive them when the pool is back). There is no
+`command_log` row for such an attempt.
+
+- `hikaricp_connections_active` at the pool size (32) with `hikaricp_connections_pending` above
+  0 means the pool is exhausted; `hikaricp_connections_timeout_total` counts the callers that gave up.
+- The usual cause is statements that are slow or wait: look at lock timeouts above and at the
+  database panels on OMS Infrastructure. More instances or a larger pool only help when the
+  database has room.
+
+**Cancelled statements.** "canceling statement due to statement timeout" in oms-core's and
+PostgreSQL's log: one statement ran longer than the statement limit (30 s). Kafka retries the
+command for the window; a statement that is always that slow ends on the dead-letter topic and
+needs a fix, not a higher limit.
+
+**Changing or lifting a limit.** Set `DB_LOCK_TIMEOUT_MS`, `DB_STATEMENT_TIMEOUT_MS`,
+`DB_IDLE_IN_TRANSACTION_TIMEOUT_MS` or `DB_CONNECTION_TIMEOUT_MS` and restart; 0 switches a
+limit off and is logged as a WARN at start-up (for the connection timeout: callers then wait for a
+connection without end). oms-core refuses to start, naming the
+settings, when the idle limit is not above `OUTBOX_DRAIN_TIMEOUT_MS`, when the lock limit is not
+below the statement limit, or when `DB_URL` (or `spring.liquibase.url`, when one is set) carries
+an `options` parameter.
+
 ## Checking it
 
 `powershell -File oms-core/scripts/lgtm-smoke-test.ps1` sends traffic and checks that traces, logs and
@@ -300,7 +480,16 @@ metrics arrive (exit 0 when every check passes). Since SPEC-0082 it also checks:
   `commands` makes `oms-dead-letters` fire for oms-core and `alert-sink` log the notification.
 
 At the end it runs `oms-core/scripts/dashboard-panel-check.ps1`, which runs every panel query of
-the three dashboards and fails on an error, or on an empty panel that is not on its list of
-rare-event panels. `oms-core/scripts/instrumentation-overhead.ps1` measures command latency under
+every provisioned dashboard (collapsed rows included) and fails on an error, or on an empty panel that is not on its list of
+rare-event panels.
+
+`powershell -File oms-core/scripts/infrastructure-monitoring-check.ps1` (SPEC-0133, `S133-AC-n`)
+checks the cockpit and the infrastructure panels on the running stack: every health tile reads 1;
+it stops `exchange-simulator` (its tile reads 0 within 2 minutes, its consumer group lags on the
+broker once orders are sent) and `postgres-replica` (its tile reads 0, the slot lag grows,
+`oms-database-down` fires and reaches `alert-sink`), and starts both again, also on failure. Run it in
+a quiet window.
+
+`oms-core/scripts/instrumentation-overhead.ps1` measures command latency under
 load (500 orders) for before-and-after comparisons. See also
 [NFR-007 Observability](../capabilities/non-functional-requirements/NFR-007-observability.md).

@@ -4,11 +4,14 @@ title: "Kafka Messaging"
 description: "How services consume and produce Kafka messages in the OMS: Avro records from oms-contracts, one error policy for every client (retry what may succeed for a configurable window, dead-letter what cannot), consumers that decode and dispatch in one transaction, and producers that only publish through the transactional outbox."
 tags: [pattern, kafka, avro, consumer, producer, outbox, dead-letter, retry]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-17T12:00:00Z"
 sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/config/CommandListener.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/config/KafkaConsumerConfig.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/config/CommandBackOffs.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/config/VenueFactRefusedException.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/service/command/RefusalPolicy.java"
+  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/VenueFactRefusalIntegrationTest.java"
   - resource: "repo:oms-kafka-errors/src/main/java/org/example/kafka/errors/ErrorClassifier.java"
   - resource: "repo:oms-kafka-errors/src/main/java/org/example/kafka/errors/ErrorPolicyProperties.java"
   - resource: "repo:oms-kafka-errors/src/main/java/org/example/kafka/errors/DeadLetters.java"
@@ -124,6 +127,33 @@ their unit tests.
    stages outgoing messages in the outbox, all in one database transaction ([Transaction Handling](transaction-handling.md)).
 4. **Refusals are answers, not failures.** A command refused by the business rules (illegal state,
    duplicate `commandId`, `expectedVersion` mismatch) is logged as `REFUSED` and acknowledged.
+   Only a business rule refuses. A pipeline task that fails with an exception is a fault: the
+   processor throws `PipelineFaultException`, the command is logged as `FAILED`, and rule 5
+   applies to the task's exception, which is the wrapper's cause (SPEC-0134;
+   [Task Orchestrator](../../framework/task-orchestrator.md#error-handling)).
+   - **A refused fact of the venue is kept, not acknowledged** (SPEC-0135). A fill, accept, reject,
+     cancel, cancel reject or replace happened at the venue whether or not the OMS can apply it.
+     Each command type states its `RefusalPolicy` in `CommandRegistrations`:
+
+     | Command types | Sent by | A refusal over Kafka is |
+     |---|---|---|
+     | `ExecutionCreateCmd`, `OrderAcceptCmd`, `OrderRejectCmd`, `OrderCancelCmd`, `OrderCancelRejectCmd`, `OrderReplaceCmd` | the venue | `KEPT` |
+     | the other nine | clients, traders, operations, the schedulers | `FINAL`: acknowledged |
+
+     For a `KEPT` type the listener still counts `refused` and the command log still gets its
+     `REFUSED` row. Then it throws `VenueFactRefusedException`, and the error handler writes the
+     record to `commands.oms-core.DLT` at once, without a retry: the same rules would refuse it
+     again. The dead letter has the original bytes and the reason
+     (`<type> refused: <reason>`); `kafka.dead.letters` counts it with
+     `exception="VenueFactRefusedException"`; one WARN line names the type, the order, the reason
+     and the topic. An operator redrives it once the cause is gone, for example after the missing
+     accept was applied, or books it outside the OMS
+     ([runbook](../../infrastructure/observability.md#oms-dead-letters)).
+   - **A repeat is acknowledged whatever its type**: a `commandId` the order already applied, and a
+     fill whose `(orderId, execId)` is stored (`DeduplicateExecutionTask`, the second step of the
+     fill pipeline, so it is recognised whatever the order's state is by now). A fact that was
+     refused is not a repeat when it comes again: it is refused and dead-lettered again.
+   - Over REST nothing is dead-lettered: the caller has the refusal and keeps the fact.
 5. **Failures follow the [error policy](#error-policy-every-consumer-and-producer).**
    `KafkaConsumerConfig.commandErrorHandler` retries a retryable failure for the window. It sends the
    record to `commands.oms-core.DLT` once the window has passed, or at once if the failure cannot
@@ -131,14 +161,34 @@ their unit tests.
    - **Where operators see it.** oms-ui's **Dead letters** tab lists every `.DLT` topic and shows its
      latest records, with those details and the value decoded through the schema registry. It
      reads without consuming: no consumer group, no commit (SPEC-0075; [Query API](../../domain/interfaces/query-api.md#operations-outbox-and-dead-letters)).
-   - **Resending** is a follow-up ticket.
+   - **Resending** is the Redrive button there, or the redrive endpoint (SPEC-0099;
+     [below](#producing)).
    Concurrency failures (a lost version race, lock timeout, deadlock) take precedence. They are
    retried with their own back-off, capped at `kafka.consumer.concurrency-max-interval-ms`, and are
    never dead-lettered; after `kafka.consumer.concurrency-error-after-attempts` each retry is logged
    as an error (`CommandBackOffs`).
+   - **A lock timeout is the common case** (SPEC-0136). A command waits at most
+     `oms.database.lock-timeout-ms` (3 s) for the order's row or the account's limit row, then
+     fails and is redelivered until the holder is done; it is applied once. The command log has a
+     `FAILED` row per attempt
+     ([Transaction Handling](transaction-handling.md#bounded-waits)).
+   - **A cancelled statement and an empty connection pool are not concurrency failures.** They
+     are retried for the window and then dead-lettered, like any other retryable failure.
 6. **Be idempotent.** Delivery is at least once. oms-core de-duplicates lifecycle commands on
-   `(orderId, commandId)`; a consumer of the event topics de-duplicates on the record's natural key
-   (for fills `(orderId, execId, orderVersion)`).
+   `(orderId, commandId)` and fills on `(orderId, execId)`; a consumer of the event topics
+   de-duplicates on the record's natural key (for fills `(orderId, execId, orderVersion)`).
+   - **A venue adapter sends stable ids.** A resent answer must carry the `commandId` of the first
+     send, and a resent fill its `execId`. Resent under a new id, an accept or a cancel is refused
+     by the order's state, not as a repeat, and is dead-lettered (rule 4).
+     oms-exchange-simulator derives the `commandId` of a reject, cancel, cancel reject and
+     replace from the event it answers, and the `execId` of a fill from the order and the fill's
+     number. Its accepts and fills carry a fresh `commandId`: a replayed order event yields a
+     repeated fill, which is acknowledged, and a second accept, which is dead-lettered
+     (SPEC-0151 gives the accept a derived id).
+   - **What counts as a repeat is decided by the id alone.** A fill that reuses a stored `execId`
+     with another quantity or price is acknowledged as already applied. A `commandId` must not be
+     reused for another order of the same tree: the fact's own order would accept it, the client
+     order's event log would not, and the fact would be acknowledged as a duplicate.
 
 ### Adding a command type
 
@@ -148,7 +198,10 @@ Every command type oms-core handles is declared once, as a `CommandType` entry i
 - the command-API model, the Avro record and how the record maps to the model;
 - the order the command names, for the command log;
 - the processor, with the adapter that turns its result into a `CommandDispatch`;
-- the problem type of a REST refusal, when it has one.
+- the problem type of a REST refusal, when it has one;
+- the roles that may send it over REST (SPEC-0098);
+- whether a refusal over Kafka is `FINAL` or `KEPT` (SPEC-0135, rule 4 above). The builder requires
+  it, so a type cannot be added without the decision.
 
 `CommandListener`, `CommandDispatcher` and `CommandController` ask the `CommandRegistry` and list no
 types themselves. To add a type:

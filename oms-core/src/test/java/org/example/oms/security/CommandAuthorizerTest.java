@@ -177,7 +177,8 @@ class CommandAuthorizerTest {
         types.replaceAll(type -> type.model() == OrderAcceptCmd.class
                 ? CommandType.of(OrderAcceptCmd.class, org.example.common.model.msg.OrderAcceptCmd.class)
                         .fromAvro(m -> new OrderAcceptCmd()).orderId(OrderAcceptCmd::getOrderId)
-                        .handler((c, origin) -> null).roles().build()
+                        .handler((c, origin) -> null).roles()
+                        .refusal(org.example.oms.service.command.RefusalPolicy.KEPT).build()
                 : type);
         CommandAuthorizer unmapped = new CommandAuthorizer(new CommandRegistry(types));
         OrderAcceptCmd accept = new OrderAcceptCmd().type("OrderAcceptCmd").orderId("ORD-1");

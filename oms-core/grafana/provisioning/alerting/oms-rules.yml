@@ -362,6 +362,68 @@ groups:
           runbook_url: https://github.com/tbaderts/oms/blob/main/oms-knowledge-base/infrastructure/observability.md#oms-pretrade-config-refusals
           __dashboardUid__: oms-overview
           __panelId__: "19"
+      - uid: oms-kafka-consumer-lag
+        title: OMS Kafka consumer group lagging
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 1200, to: 0 }
+            datasourceUid: oms-mimir
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: 'max by (consumergroup, topic) (sum by (consumergroup, topic) (kafka_consumergroup_lag{service_name="kafka", consumergroup!~"_confluent.*"}))'
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [1000] }
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+        annotations:
+          summary: "Consumer group {{ $labels.consumergroup }} is {{ $values.A }} records behind on {{ $labels.topic }}"
+          description: "For 5 min, the consumer group has had more than 1000 unread records on the topic, measured on the broker (SPEC-0133, provisional threshold). Its service is down, stuck or too slow: commands, fills or blotter updates are delayed."
+          runbook_url: https://github.com/tbaderts/oms/blob/main/oms-knowledge-base/infrastructure/observability.md#oms-kafka-consumer-lag
+          __dashboardUid__: oms-infrastructure
+          __panelId__: "3"
+      - uid: oms-database-down
+        title: OMS database unreachable
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 1200, to: 0 }
+            datasourceUid: oms-mimir
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: 'min by (service_name) (last_over_time(pg_up{service_name=~"postgres|postgres-replica"}[1m]))'
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [1] }
+        for: 1m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.service_name }} is unreachable"
+          description: "For 1 min, Alloy's Postgres exporter could not reach {{ $labels.service_name }} (pg_up = 0, SPEC-0133). The primary down stops every command; the replica down stops the query service and archive replication, and the primary keeps WAL for it."
+          runbook_url: https://github.com/tbaderts/oms/blob/main/oms-knowledge-base/infrastructure/observability.md#oms-database-down
+          __dashboardUid__: oms-infrastructure
+          __panelId__: "9"
 
 # Rules removed from the groups above, by uid, so Grafana deletes them (see the header).
 deleteRules: []

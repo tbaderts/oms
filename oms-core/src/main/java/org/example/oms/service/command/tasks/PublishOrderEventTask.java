@@ -4,7 +4,6 @@ import java.util.function.Predicate;
 
 import org.example.common.model.Order;
 import org.example.common.orchestration.ConditionalTask;
-import org.example.common.orchestration.TaskExecutionException;
 import org.example.common.orchestration.TaskResult;
 import org.example.oms.model.Event;
 import org.example.oms.model.OrderTaskContext;
@@ -27,27 +26,21 @@ public class PublishOrderEventTask implements ConditionalTask<OrderTaskContext> 
     private final OrderEventAppender orderEventAppender;
 
     @Override
-    public TaskResult execute(OrderTaskContext context) throws TaskExecutionException {
-        try {
-            Order order = context.getOrder();
+    public TaskResult execute(OrderTaskContext context) {
+        Order order = context.getOrder();
 
-            // The create pipeline never sets an event; every other pipeline that reuses this task
-            // names the change it made.
-            Event event = context.getEvent() != null ? context.getEvent() : Event.NEW_ORDER;
+        // The create pipeline never sets an event; every other pipeline that reuses this task
+        // names the change it made.
+        Event event = context.getEvent() != null ? context.getEvent() : Event.NEW_ORDER;
 
-            long version = orderEventAppender.appendOrderEvent(order, event, context.getCommand());
+        long version = orderEventAppender.appendOrderEvent(order, event, context.getCommand());
 
-            context.put("eventVersion", version);
+        context.put("eventVersion", version);
 
-            log.info("Recorded {} v{} for order {}", event, version, order.getOrderId());
+        log.info("Recorded {} v{} for order {}", event, version, order.getOrderId());
 
-            return TaskResult.success(
-                    getName(), "Event recorded for order: " + order.getOrderId());
-
-        } catch (Exception e) {
-            log.error("Failed to record order event: {}", e.getMessage(), e);
-            throw new TaskExecutionException(getName(), "Failed to record order event", e);
-        }
+        return TaskResult.success(
+                getName(), "Event recorded for order: " + order.getOrderId());
     }
 
     @Override

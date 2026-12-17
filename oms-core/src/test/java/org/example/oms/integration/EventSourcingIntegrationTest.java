@@ -2,6 +2,7 @@ package org.example.oms.integration;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
@@ -22,12 +23,15 @@ import org.example.oms.repository.ExecutionRepository;
 import org.example.oms.repository.OrderExecutionProjectionRepository;
 import org.example.oms.repository.OrderRepository;
 import org.example.oms.repository.OutboxRepository;
+import org.example.oms.service.ConstraintViolations;
 import org.example.oms.service.OrderReplayService;
+import org.example.oms.service.command.tasks.PersistOrderTask;
 import org.example.oms.service.lifecycle.OrderLifecycleCommandProcessor;
 import org.example.oms.service.execution.ExecutionCommandProcessor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Limit;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -360,6 +364,28 @@ class EventSourcingIntegrationTest extends AbstractKafkaOffIntegrationTest {
         TestCommands.applyFill(executionCommandProcessor, execution("EX-V", "1.0000"));
         long afterFill = orderRepository.findByOrderId(ORDER_ID).orElseThrow().getTxNr();
         assertTrue(afterFill > afterAccept, "fill must bump the version");
+    }
+
+    /**
+     * SPEC-0134: PersistOrderTask refuses a create as a duplicate only when the violation names the
+     * unique (session_id, cl_ord_id). Shown here on PostgreSQL: the insert of a second order with the
+     * same pair is recognised by that name, and another violation of the same insert is not, so it
+     * stays a fault.
+     */
+    @Test
+    void duplicateSessionAndClOrdId_isRecognisedByItsConstraintName() {
+        Order first = orderRepository.findByOrderId(ORDER_ID).orElseThrow();
+
+        DataIntegrityViolationException duplicate = assertThrows(DataIntegrityViolationException.class,
+                () -> orderRepository.saveAndFlush(first.toBuilder().id(null).orderId("ORD-ES-2").build()));
+        assertTrue(ConstraintViolations.names(duplicate, PersistOrderTask.SESSION_CL_ORD_ID_CONSTRAINT),
+                String.valueOf(duplicate.getMostSpecificCause().getMessage()));
+
+        DataIntegrityViolationException tooLong = assertThrows(DataIntegrityViolationException.class,
+                () -> orderRepository.saveAndFlush(
+                        first.toBuilder().id(null).orderId("ORD-ES-3").clOrdId("C".repeat(300)).build()));
+        assertFalse(ConstraintViolations.names(tooLong, PersistOrderTask.SESSION_CL_ORD_ID_CONSTRAINT),
+                String.valueOf(tooLong.getMostSpecificCause().getMessage()));
     }
 
     private void accept() {

@@ -39,7 +39,14 @@ $MayBeEmpty = @(
     'Slow pipelines (> 100 ms)',
     'Outbox stuck',
     'oms-core warnings and errors',
-    'Warnings and errors'
+    'Warnings and errors',
+    # SPEC-0133: counters that only move on a rare event
+    'Dead letters (5 min)',
+    'Streaming subscriber overflow (5 min)',
+    'API authentication failures (5 min)',
+    'Admin redrives (24 h)',
+    'Projection rebuilds (24 h)',
+    'Replica heartbeat failures (5 min)'
 )
 
 $password = if ($env:GF_SECURITY_ADMIN_PASSWORD) { $env:GF_SECURITY_ADMIN_PASSWORD } else { 'secret' }
@@ -99,7 +106,9 @@ $total = 0
 foreach ($file in Get-ChildItem -Path $DashboardDir -Filter '*.json' | Sort-Object Name) {
     $dash = Get-Content $file.FullName -Raw | ConvertFrom-Json
     Write-Host "== $($dash.uid) ($($file.Name))"
-    foreach ($panel in @($dash.panels)) {
+    # A collapsed row keeps its panels inside it (SPEC-0133).
+    $panels = foreach ($p in @($dash.panels)) { $p; if ($p.panels) { @($p.panels) } }
+    foreach ($panel in @($panels)) {
         if ($panel.type -eq 'row' -or -not $panel.targets) { continue }
         $total++
         $rows = 0

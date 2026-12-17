@@ -37,6 +37,12 @@ import lombok.extern.slf4j.Slf4j;
  * by the processors as unsuccessful results, not exceptions, and are logged and acknowledged here.
  * Retrying those would never succeed.
  *
+ * <p>One kind of refusal is not acknowledged (SPEC-0135): a command that reports a fact of the venue
+ * (its type's {@code RefusalPolicy} is {@code KEPT}) and is not a repeat of something applied. The
+ * fact happened whether or not the OMS can apply it, so the listener throws
+ * {@link VenueFactRefusedException} and the error handler writes the record to the dead-letter topic
+ * at once, for an operator.
+ *
  * @see KafkaConsumerConfig#commandErrorHandler
  */
 @Component
@@ -85,8 +91,9 @@ public class CommandListener {
 
     /**
      * Processes one decoded command record with its ids in the MDC, and counts the outcome:
-     * applied, refused (an unsuccessful result, duplicates included; acknowledged) or failed (an
-     * exception, retried or dead-lettered; counted per attempt). The dispatcher logs each attempt in
+     * applied, refused (an unsuccessful result, duplicates included; acknowledged, or for a kept
+     * refusal thrown as {@link VenueFactRefusedException}) or failed (any other exception, retried
+     * or dead-lettered; counted per attempt). The dispatcher logs each attempt in
      * the command log, with the header's producer as principal (SPEC-0046).
      */
     void handle(SpecificRecord command, Instant receivedTime) {
@@ -104,12 +111,22 @@ public class CommandListener {
             if (outcome instanceof CommandDispatch.Applied) {
                 log.info("Processed {} from Kafka: orderId={}", type, outcome.orderId());
                 count(type, OUTCOME_APPLIED);
+            } else if (outcome instanceof CommandDispatch.Refused refused
+                    && !refused.isRepeat()
+                    && commandRegistry.keepsRefusal(cmd)) {
+                // A fact of the venue the rules refuse: kept for an operator, not acknowledged
+                // (SPEC-0135). The error handler writes the one WARN line, where it routes the record.
+                count(type, OUTCOME_REFUSED);
+                throw new VenueFactRefusedException(type, refused.orderId(), refused.commandId(), refused.reason());
             } else {
                 // Refusals include redelivered duplicates; acknowledging them is what keeps the
                 // command idempotent rather than endlessly retried.
                 log.warn("{} refused: orderId={}, {}", type, outcome.orderId(), outcome.message());
                 count(type, OUTCOME_REFUSED);
             }
+        } catch (VenueFactRefusedException e) {
+            // Counted refused above: a refusal, not a failed attempt.
+            throw e;
         } catch (RuntimeException e) {
             count(type, OUTCOME_FAILED);
             throw e;

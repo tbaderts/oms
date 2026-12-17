@@ -58,7 +58,8 @@ class QueryProfileIntegrationTest extends AbstractFillFlowIntegrationTest {
                     environment.getProperty("spring.datasource.url"),
                     environment.getProperty("spring.datasource.username"),
                     environment.getProperty("spring.datasource.password"),
-                    Map.of());
+                    // SPEC-0136: limits of its own, set as an operator would, for sessionsAreReadOnlyAndBounded.
+                    Map.of("DB_STATEMENT_TIMEOUT_MS", "7000", "DB_CONNECTION_TIMEOUT_MS", "1500"));
         }
     }
 
@@ -149,6 +150,27 @@ class QueryProfileIntegrationTest extends AbstractFillFlowIntegrationTest {
         assertEquals(before, counts());
         assertEquals(0, jdbc.queryForObject(
                 "select count(*) from information_schema.tables where table_name = 'query_profile_probe'", Integer.class));
+    }
+
+    /**
+     * SPEC-0136 AC-10: the query service's sessions carry the limits on their waits (here the values
+     * the instance was started with, and the default lock limit) and are read-only as before. The
+     * profile's own connection-init-sql and the limits do not replace each other.
+     */
+    @Test
+    void sessionsAreReadOnlyAndBounded() throws SQLException {
+        JdbcTemplate readOnly = query.getBean(JdbcTemplate.class);
+
+        assertEquals("7s", readOnly.queryForObject("show statement_timeout", String.class));
+        assertEquals("3s", readOnly.queryForObject("show lock_timeout", String.class));
+        assertEquals("1min", readOnly.queryForObject("show idle_in_transaction_session_timeout", String.class));
+        assertEquals(1500, query.getBean(javax.sql.DataSource.class)
+                .unwrap(com.zaxxer.hikari.HikariDataSource.class).getConnectionTimeout());
+
+        assertEquals("on", readOnly.queryForObject("show default_transaction_read_only", String.class));
+        DataAccessException refused = org.junit.jupiter.api.Assertions.assertThrows(DataAccessException.class,
+                () -> readOnly.update("insert into replication_heartbeat (id, beat_at) values (1, now())"));
+        assertEquals("25006", sqlState(refused));
     }
 
     /** AC-4: the query API answers on the query instance exactly as on the default profile. */

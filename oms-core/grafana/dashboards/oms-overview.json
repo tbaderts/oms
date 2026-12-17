@@ -29,9 +29,1091 @@
       "title": "OMS Pipeline",
       "type": "link",
       "url": "/d/oms-pipeline"
+    },
+    {
+      "title": "OMS Infrastructure",
+      "type": "link",
+      "url": "/d/oms-infrastructure"
+    },
+    {
+      "title": "OMS Services",
+      "type": "link",
+      "url": "/d/oms-services"
     }
   ],
   "panels": [
+    {
+      "id": 100,
+      "type": "row",
+      "title": "Cockpit",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 101,
+      "type": "stat",
+      "title": "oms-core",
+      "description": "UP while oms-core pushes metrics (process_uptime seen in the last minute); DOWN when it stopped pushing. (SPEC-0133)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "oms-mimir"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 3,
+        "h": 4
+      },
+      "links": [
+        {
+          "title": "Details",
+          "url": "/d/oms-services?var-service_name=oms-core"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "DOWN",
+                  "color": "red",
+                  "index": 1
+                },
+                "1": {
+                  "text": "UP",
+                  "color": "green",
+                  "index": 0
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "max(last_over_time(process_uptime{service_name=\"oms-core\"}[1m])) > bool 0 or on() vector(0)",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 102,
+      "type": "stat",
+      "title": "oms-query",
+      "description": "UP while oms-query pushes metrics (process_uptime seen in the last minute); DOWN when it stopped pushing. (SPEC-0133)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "oms-mimir"
+      },
+      "gridPos": {
+        "x": 3,
+        "y": 1,
+        "w": 3,
+        "h": 4
+      },
+      "links": [
+        {
+          "title": "Details",
+          "url": "/d/oms-services?var-service_name=oms-query"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "DOWN",
+                  "color": "red",
+                  "index": 1
+                },
+                "1": {
+                  "text": "UP",
+                  "color": "green",
+                  "index": 0
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "max(last_over_time(process_uptime{service_name=\"oms-query\"}[1m])) > bool 0 or on() vector(0)",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 103,
+      "type": "stat",
+      "title": "oms-streaming-service",
+      "description": "UP while oms-streaming-service pushes metrics (process_uptime seen in the last minute); DOWN when it stopped pushing. (SPEC-0133)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "oms-mimir"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 1,
+        "w": 3,
+        "h": 4
+      },
+      "links": [
+        {
+          "title": "Details",
+          "url": "/d/oms-services?var-service_name=oms-streaming-service"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "DOWN",
+                  "color": "red",
+                  "index": 1
+                },
+                "1": {
+                  "text": "UP",
+                  "color": "green",
+                  "index": 0
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "max(last_over_time(process_uptime{service_name=\"oms-streaming-service\"}[1m])) > bool 0 or on() vector(0)",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 104,
+      "type": "stat",
+      "title": "oms-exchange-simulator",
+      "description": "UP while oms-exchange-simulator pushes metrics (process_uptime seen in the last minute); DOWN when it stopped pushing. (SPEC-0133)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "oms-mimir"
+      },
+      "gridPos": {
+        "x": 9,
+        "y": 1,
+        "w": 3,
+        "h": 4
+      },
+      "links": [
+        {
+          "title": "Details",
+          "url": "/d/oms-services?var-service_name=oms-exchange-simulator"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "DOWN",
+                  "color": "red",
+                  "index": 1
+                },
+                "1": {
+                  "text": "UP",
+                  "color": "green",
+                  "index": 0
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "max(last_over_time(process_uptime{service_name=\"oms-exchange-simulator\"}[1m])) > bool 0 or on() vector(0)",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 105,
+      "type": "stat",
+      "title": "oms-price-service",
+      "description": "UP while oms-price-service pushes metrics (process_uptime seen in the last minute); DOWN when it stopped pushing. (SPEC-0133)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "oms-mimir"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 3,
+        "h": 4
+      },
+      "links": [
+        {
+          "title": "Details",
+          "url": "/d/oms-services?var-service_name=oms-price-service"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "DOWN",
+                  "color": "red",
+                  "index": 1
+                },
+                "1": {
+                  "text": "UP",
+                  "color": "green",
+                  "index": 0
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "max(last_over_time(process_uptime{service_name=\"oms-price-service\"}[1m])) > bool 0 or on() vector(0)",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 106,
+      "type": "stat",
+      "title": "Kafka broker",
+      "description": "UP while Alloy's Kafka exporter sees at least one broker in the last minute; DOWN when the broker is unreachable or no sample arrived for a minute. (SPEC-0133)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "oms-mimir"
+      },
+      "gridPos": {
+        "x": 15,
+        "y": 1,
+        "w": 3,
+        "h": 4
+      },
+      "links": [
+        {
+          "title": "Details",
+          "url": "/d/oms-infrastructure"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "DOWN",
+                  "color": "red",
+                  "index": 1
+                },
+                "1": {
+                  "text": "UP",
+                  "color": "green",
+                  "index": 0
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "max(last_over_time(kafka_brokers{service_name=\"kafka\"}[1m])) > bool 0 or on() vector(0)",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 107,
+      "type": "stat",
+      "title": "Postgres primary",
+      "description": "UP while Alloy's Postgres exporter reaches postgres (pg_up = 1 in the last minute); DOWN when it cannot, or when no sample arrived for a minute. (SPEC-0133)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "oms-mimir"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 1,
+        "w": 3,
+        "h": 4
+      },
+      "links": [
+        {
+          "title": "Details",
+          "url": "/d/oms-infrastructure"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "DOWN",
+                  "color": "red",
+                  "index": 1
+                },
+                "1": {
+                  "text": "UP",
+                  "color": "green",
+                  "index": 0
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "max(last_over_time(pg_up{service_name=\"postgres\"}[1m])) or on() vector(0)",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 108,
+      "type": "stat",
+      "title": "Postgres replica",
+      "description": "UP while Alloy's Postgres exporter reaches postgres-replica (pg_up = 1 in the last minute); DOWN when it cannot, or when no sample arrived for a minute. (SPEC-0133)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "oms-mimir"
+      },
+      "gridPos": {
+        "x": 21,
+        "y": 1,
+        "w": 3,
+        "h": 4
+      },
+      "links": [
+        {
+          "title": "Details",
+          "url": "/d/oms-infrastructure"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "DOWN",
+                  "color": "red",
+                  "index": 1
+                },
+                "1": {
+                  "text": "UP",
+                  "color": "green",
+                  "index": 0
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "max(last_over_time(pg_up{service_name=\"postgres-replica\"}[1m])) or on() vector(0)",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 109,
+      "type": "stat",
+      "title": "Orders / s",
+      "description": "New orders accepted per second. (SPEC-0133)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "oms-mimir"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 4,
+        "h": 4
+      },
+      "links": [
+        {
+          "title": "Details",
+          "url": "/d/oms-pipeline"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "sum(rate(oms_order_events{service_name=\"oms-core\", event=\"NEW_ORDER\"}[$__rate_interval])) or on() vector(0)",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 110,
+      "type": "stat",
+      "title": "Time to ack p99",
+      "description": "p99 time from order arrival to acknowledgement (SLA). (SPEC-0133)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "oms-mimir"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 5,
+        "w": 4,
+        "h": 4
+      },
+      "links": [
+        {
+          "title": "Details",
+          "url": "/d/oms-pipeline"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 500
+              },
+              {
+                "color": "red",
+                "value": 1000
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(oms_order_time_to_ack_bucket{service_name=\"oms-core\"}[$__rate_interval])))",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 111,
+      "type": "stat",
+      "title": "Outbox backlog",
+      "description": "Outbox rows still to be published. (SPEC-0133)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "oms-mimir"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 5,
+        "w": 4,
+        "h": 4
+      },
+      "links": [
+        {
+          "title": "Details",
+          "url": "/d/oms-pipeline"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 100
+              },
+              {
+                "color": "red",
+                "value": 1000
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "max(oms_outbox_pending{service_name=\"oms-core\"})",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 112,
+      "type": "stat",
+      "title": "Max consumer-group lag",
+      "description": "Largest broker-side lag of an OMS consumer group on one topic, in records (Control Center groups excluded). (SPEC-0133)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "oms-mimir"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 5,
+        "w": 4,
+        "h": 4
+      },
+      "links": [
+        {
+          "title": "Details",
+          "url": "/d/oms-infrastructure"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 100
+              },
+              {
+                "color": "red",
+                "value": 1000
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "max(sum by (consumergroup, topic) (kafka_consumergroup_lag{service_name=\"kafka\", consumergroup!~\"_confluent.*\"}))",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 113,
+      "type": "stat",
+      "title": "Replication lag",
+      "description": "Age of the newest replication heartbeat on the replica, as read by oms-query. (SPEC-0133)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "oms-mimir"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 5,
+        "w": 4,
+        "h": 4
+      },
+      "links": [
+        {
+          "title": "Details",
+          "url": "/d/oms-infrastructure"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 5000
+              },
+              {
+                "color": "red",
+                "value": 30000
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "max(oms_query_replication_lag{service_name=\"oms-query\"})",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 114,
+      "type": "stat",
+      "title": "Dead letters (5 min)",
+      "description": "Records dead-lettered by any OMS service in the last 5 minutes. (SPEC-0133)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "oms-mimir"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 5,
+        "w": 4,
+        "h": 4
+      },
+      "links": [
+        {
+          "title": "Details",
+          "url": "/d/oms-pipeline"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "sum(kafka_dead_letters - (kafka_dead_letters offset 5m or kafka_dead_letters * 0)) or on() vector(0)",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 115,
+      "type": "row",
+      "title": "Order flow",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
     {
       "id": 1,
       "type": "timeseries",
@@ -43,7 +1125,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 0,
+        "y": 10,
         "w": 12,
         "h": 8
       },
@@ -92,7 +1174,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 0,
+        "y": 10,
         "w": 12,
         "h": 8
       },
@@ -140,7 +1222,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 8,
+        "y": 18,
         "w": 12,
         "h": 8
       },
@@ -189,7 +1271,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 8,
+        "y": 18,
         "w": 12,
         "h": 8
       },
@@ -238,7 +1320,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 16,
+        "y": 26,
         "w": 12,
         "h": 8
       },
@@ -287,7 +1369,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 16,
+        "y": 26,
         "w": 12,
         "h": 8
       },
@@ -366,7 +1448,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 24,
+        "y": 34,
         "w": 6,
         "h": 6
       },
@@ -423,7 +1505,7 @@
       },
       "gridPos": {
         "x": 6,
-        "y": 24,
+        "y": 34,
         "w": 6,
         "h": 6
       },
@@ -480,7 +1562,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 24,
+        "y": 34,
         "w": 6,
         "h": 6
       },
@@ -529,7 +1611,7 @@
       },
       "gridPos": {
         "x": 18,
-        "y": 24,
+        "y": 34,
         "w": 6,
         "h": 6
       },
@@ -588,7 +1670,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 30,
+        "y": 40,
         "w": 24,
         "h": 10
       },
@@ -621,7 +1703,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 40,
+        "y": 50,
         "w": 6,
         "h": 7
       },
@@ -672,14 +1754,14 @@
       "id": 13,
       "type": "timeseries",
       "title": "Event log gaps and inconsistencies",
-      "description": "EventLogReconciler: missing versions and state mismatches found in order_events.",
+      "description": "EventLogReconciler: missing versions and state mismatches found in order_events. Also the orders the reconciler sampled (oms.event_log.sampled, SPEC-0133).",
       "datasource": {
         "type": "prometheus",
         "uid": "oms-mimir"
       },
       "gridPos": {
         "x": 6,
-        "y": 40,
+        "y": 50,
         "w": 9,
         "h": 7
       },
@@ -724,6 +1806,16 @@
           "expr": "sum(increase(oms_event_log_inconsistent{service_name=\"oms-core\"}[$__rate_interval])) or on() vector(0)",
           "legendFormat": "inconsistent",
           "range": true
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "sum(increase(oms_event_log_sampled{service_name=\"oms-core\"}[$__rate_interval])) or on() vector(0)",
+          "legendFormat": "orders sampled",
+          "range": true
         }
       ]
     },
@@ -738,7 +1830,7 @@
       },
       "gridPos": {
         "x": 15,
-        "y": 40,
+        "y": 50,
         "w": 9,
         "h": 7
       },
@@ -780,14 +1872,14 @@
       "id": 15,
       "type": "timeseries",
       "title": "Retention",
-      "description": "RetentionJob: closed orders eligible for archiving and archived.",
+      "description": "RetentionJob: closed orders eligible for archiving and archived. Also retention failures by reason and event-log partitions dropped (SPEC-0133).",
       "datasource": {
         "type": "prometheus",
         "uid": "oms-mimir"
       },
       "gridPos": {
         "x": 0,
-        "y": 47,
+        "y": 57,
         "w": 12,
         "h": 7
       },
@@ -832,6 +1924,26 @@
           "expr": "sum(increase(oms_retention_archived{service_name=\"oms-core\"}[$__rate_interval])) or on() vector(0)",
           "legendFormat": "archived",
           "range": true
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "sum by (reason) (increase(oms_retention_failures{service_name=\"oms-core\"}[$__rate_interval])) or on() vector(0)",
+          "legendFormat": "failures {{reason}}",
+          "range": true
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "sum(increase(oms_retention_partitions_dropped{service_name=\"oms-core\"}[$__rate_interval])) or on() vector(0)",
+          "legendFormat": "partitions dropped",
+          "range": true
         }
       ]
     },
@@ -846,7 +1958,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 47,
+        "y": 57,
         "w": 6,
         "h": 7
       },
@@ -911,7 +2023,7 @@
       },
       "gridPos": {
         "x": 18,
-        "y": 47,
+        "y": 57,
         "w": 6,
         "h": 7
       },
@@ -970,7 +2082,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 54,
+        "y": 64,
         "w": 12,
         "h": 7
       },
@@ -1035,7 +2147,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 54,
+        "y": 64,
         "w": 12,
         "h": 7
       },
@@ -1079,6 +2191,481 @@
           },
           "expr": "sum by (limit) (increase(oms_pretrade_limit_refusals{service_name=\"oms-core\", limit=~\"no_limits|no_reference_price\"}[15m]))",
           "legendFormat": "refused {{limit}}",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 116,
+      "type": "row",
+      "title": "Services",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 71,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 117,
+      "type": "timeseries",
+      "title": "Exchange simulator / s",
+      "description": "simulator.*: what the simulated venue received and answered, per second. (SPEC-0133)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "oms-mimir"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 72,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "sum(rate(simulator_orders_received{service_name=\"oms-exchange-simulator\"}[$__rate_interval]))",
+          "legendFormat": "orders received",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "sum(rate(simulator_acks{service_name=\"oms-exchange-simulator\"}[$__rate_interval]))",
+          "legendFormat": "acks",
+          "range": true
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "sum(rate(simulator_executions{service_name=\"oms-exchange-simulator\"}[$__rate_interval]))",
+          "legendFormat": "executions",
+          "range": true
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "sum(rate(simulator_rejects{service_name=\"oms-exchange-simulator\"}[$__rate_interval]))",
+          "legendFormat": "rejects",
+          "range": true
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "sum(rate(simulator_cancels{service_name=\"oms-exchange-simulator\"}[$__rate_interval]))",
+          "legendFormat": "cancels",
+          "range": true
+        },
+        {
+          "refId": "F",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "sum(rate(simulator_cancel_rejects{service_name=\"oms-exchange-simulator\"}[$__rate_interval]))",
+          "legendFormat": "cancel rejects",
+          "range": true
+        },
+        {
+          "refId": "G",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "sum(rate(simulator_replaces{service_name=\"oms-exchange-simulator\"}[$__rate_interval]))",
+          "legendFormat": "replaces",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 118,
+      "type": "timeseries",
+      "title": "Simulator reference price lookups / s",
+      "description": "simulator.reference.price.lookups: where the simulator found its reference price, and why not from the price service. (SPEC-0133)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "oms-mimir"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 72,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "sum by (source, outcome) (rate(simulator_reference_price_lookups{service_name=\"oms-exchange-simulator\"}[$__rate_interval]))",
+          "legendFormat": "{{source}} {{outcome}}",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 119,
+      "type": "timeseries",
+      "title": "Price requests / s",
+      "description": "oms.price.requests: price service requests by kind, source and outcome. (SPEC-0133)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "oms-mimir"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 80,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "sum by (kind, source, outcome) (rate(oms_price_requests{service_name=\"oms-price-service\"}[$__rate_interval]))",
+          "legendFormat": "{{kind}} {{source}} {{outcome}}",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 120,
+      "type": "timeseries",
+      "title": "Price provider budget remaining",
+      "description": "oms.price.provider.budget.remaining: market data provider calls left today before the static fallback. (SPEC-0133)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "oms-mimir"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 80,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "min(oms_price_provider_budget_remaining{service_name=\"oms-price-service\"})",
+          "legendFormat": "remaining",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 121,
+      "type": "timeseries",
+      "title": "Streaming subscriber overflow (5 min)",
+      "description": "oms.streaming.subscriber.overflow: blotter subscribers dropped for falling behind, by route. (SPEC-0133)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "oms-mimir"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 88,
+        "w": 6,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "sum by (route) (increase(oms_streaming_subscriber_overflow{service_name=\"oms-streaming-service\"}[5m])) or on() vector(0)",
+          "legendFormat": "{{route}}",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 122,
+      "type": "timeseries",
+      "title": "API authentication failures (5 min)",
+      "description": "oms.api.authentication.failures: refused API calls by service and reason (SPEC-0097). (SPEC-0133)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "oms-mimir"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 88,
+        "w": 6,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "sum by (service_name, reason) (increase(oms_api_authentication_failures[5m])) or on() vector(0)",
+          "legendFormat": "{{service_name}} {{reason}}",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 123,
+      "type": "timeseries",
+      "title": "Admin redrives (24 h)",
+      "description": "oms.admin.redrive: operator redrive calls by kind and outcome (SPEC-0099). (SPEC-0133)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "oms-mimir"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 88,
+        "w": 6,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "sum by (kind, outcome) (increase(oms_admin_redrive{service_name=\"oms-core\"}[1d])) or on() vector(0)",
+          "legendFormat": "{{kind}} {{outcome}}",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 124,
+      "type": "timeseries",
+      "title": "Projection rebuilds (24 h)",
+      "description": "oms.projection.rebuild: projection rebuilds and their mean duration. (SPEC-0133)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "oms-mimir"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 88,
+        "w": 6,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "sum by (projection) (increase(oms_projection_rebuild_count{service_name=\"oms-core\"}[1d])) or on() vector(0)",
+          "legendFormat": "{{projection}} rebuilds",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "sum by (projection) (increase(oms_projection_rebuild_sum{service_name=\"oms-core\"}[1d])) / sum by (projection) (increase(oms_projection_rebuild_count{service_name=\"oms-core\"}[1d]))",
+          "legendFormat": "{{projection}} mean",
           "range": true
         }
       ]

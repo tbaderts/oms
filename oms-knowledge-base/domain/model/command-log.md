@@ -5,7 +5,7 @@ title: "Command Log"
 description: "Every command the OMS receives, from REST, Kafka or its own scheduler, and what became of it: applied, refused or failed."
 tags: [audit, command, entity]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-17T13:00:00Z"
 entity: "CommandLogEntry"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
@@ -52,7 +52,8 @@ their outcome logged:
 - **Applied**: the row is written in the command's own transaction, so it exists exactly when the
   change committed.
 - **Refused**: the command's transaction rolls back; the row is written in a transaction of its own
-  (`REQUIRES_NEW`), so it survives.
+  (`REQUIRES_NEW`), so it survives. Over Kafka a refused fact of the venue that is not a repeat
+  is then dead-lettered (SPEC-0135): the row has the reason, the dead letter the payload.
 - **Failed**: the same, then the exception goes on to the entry point (REST answers it, Kafka retries
   and dead-letters it).
 
@@ -60,8 +61,13 @@ If writing a refused or failed row itself fails, the command's answer stands; th
 and counted in `oms.command_log.write_failures`.
 
 An applied command's writes, including its APPLIED row, are flushed before the dispatch returns.
-A failure there is still logged `FAILED` before the command rolls back. The one case that can leave
-no row is a failure of the database commit itself, after a successful flush.
+A failure there is still logged `FAILED` before the command rolls back. Two cases leave no row:
+
+- a failure of the database commit itself, after a successful flush;
+- a command that gets no connection from the pool within the connection timeout (SPEC-0136). Its
+  transaction never begins, so there is nothing to write a row with. Over Kafka the attempt is
+  counted in `oms.commands.consumed{outcome="failed"}` and retried; over REST the caller gets
+  `500` ([Transaction Handling](../../architecture/patterns/transaction-handling.md#bounded-waits)).
 
 Not logged: Kafka records that cannot be decoded, or whose type has no command-API model (a quote,
 a bust until SPEC-0030). They are not commands the OMS can process; their trace is the dead-letter

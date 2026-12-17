@@ -1,0 +1,43 @@
+== S133-AC-1: every health tile reads 1
+    waiting (up to 120s): all eight cockpit tiles UP
+    [PASS] S133-AC-1 all eight cockpit health tiles read 1 as expected
+== S133-AC-4: Postgres panels for primary and replica
+    waiting (up to 120s): Connections returns both databases
+    [PASS] S133-AC-4 Connections returns postgres and postgres-replica postgres,postgres-replica
+    waiting (up to 120s): Commits and rollbacks / s returns both databases
+    [PASS] S133-AC-4 Commits and rollbacks / s returns postgres and postgres-replica postgres,postgres-replica
+    waiting (up to 120s): Deadlocks (5 min) returns both databases
+    [PASS] S133-AC-4 Deadlocks (5 min) returns postgres and postgres-replica postgres,postgres-replica
+    waiting (up to 120s): Database size returns both databases
+    [PASS] S133-AC-4 Database size returns postgres and postgres-replica postgres,postgres-replica
+    waiting (up to 120s): Cache hit ratio returns both databases
+    [PASS] S133-AC-4 Cache hit ratio returns postgres and postgres-replica postgres,postgres-replica
+== S133-AC-5: replication lag panels return data
+    [PASS] S133-AC-5 Replication slot lag returns data slots=1
+    [PASS] S133-AC-5 Heartbeat replication lag returns data lag=44 ms
+== S133-AC-2 and AC-3: exchange-simulator stopped
+    [PASS] S133-AC-2 docker compose stop exchange-simulator 
+    waiting (up to 120s): simulator tile 0, the others 1
+    [PASS] S133-AC-2 oms-exchange-simulator tile reads 0 within 120 s, others 1 as expected
+    [PASS] S133-AC-3 orders sent through oms-core while the simulator is down sent=20
+    waiting (up to 120s): exchange-simulator group lag > 0 on the broker
+    [PASS] S133-AC-3 broker-side lag of consumer group exchange-simulator > 0 lag=20
+    [PASS] S133-AC-3 the lag panel shows exchange-simulator lagging series=1
+    [PASS] S133-AC-2 docker compose start exchange-simulator 
+    waiting (up to 120s): simulator tile back to 1
+    [PASS] S133-AC-2 oms-exchange-simulator tile reads 1 again within 120 s as expected
+== S133-AC-2, AC-5 and AC-8: postgres-replica stopped
+    [PASS] S133-AC-2 docker compose stop postgres-replica 
+    waiting (up to 120s): replica tile 0, the others 1
+    [PASS] S133-AC-2 Postgres replica tile reads 0 within 120 s, others 1 as expected
+    waiting (up to 120s): slot lag above its value before the stop
+    [PASS] S133-AC-5 replication slot lag grows while the replica is down before=0 after=3072 bytes, orders=20
+    waiting (up to 240s): rule OMS database unreachable firing for postgres-replica
+    [PASS] S133-AC-8 OMS database unreachable is Firing for service_name=postgres-replica, severity=critical state=firing alerts=postgres-replica/Alerting,postgres/Normal
+    waiting (up to 120s): alert-sink received a FIRING notification naming OMS database unreachable
+    [PASS] S133-AC-8 alert-sink received a FIRING webhook POST naming OMS database unreachable mentions=2
+    [PASS] S133-AC-2 docker compose start postgres-replica 
+    waiting (up to 120s): replica tile back to 1
+    [PASS] S133-AC-2 Postgres replica tile reads 1 again within 120 s as expected
+checks=22 failed=0
+EXIT 0

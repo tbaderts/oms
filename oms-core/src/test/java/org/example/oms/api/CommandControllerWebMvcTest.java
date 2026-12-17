@@ -285,6 +285,38 @@ class CommandControllerWebMvcTest {
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.retryable").value(true));
     }
 
+    // SPEC-0134 AC-3: the create processor throws a concurrency failure on as the others do, so a create is retryable too.
+    @Test
+    void orderCreate_lockFailure_returns409Retryable() throws Exception {
+        when(orderCreateCommandProcessor.process(any(), any()))
+                .thenThrow(new org.springframework.dao.CannotAcquireLockException("deadlock detected"));
+
+        mockMvc.perform(post("/api/command/execute")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"OrderCreateCmd\",\"version\":\"1.0.0\",\"order\":{\"sessionId\":\"S1\",\"clOrdId\":\"C1\",\"symbol\":\"AAPL\",\"account\":\"A1\",\"ordType\":\"LIMIT\",\"orderQty\":1,\"price\":1,\"side\":\"BUY\"}}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.retryable").value(true));
+    }
+
+    /**
+     * SPEC-0134 AC-6: a task fault is a server error, whatever failed inside the task. An
+     * {@code IllegalArgumentException} thrown on its own answers 400; as the cause of a fault it must not.
+     */
+    @Test
+    void taskFault_returns500EvenWhenItsCauseMapsTo4xx() throws Exception {
+        when(orderLifecycleCommandProcessor.process(any(), any()))
+                .thenThrow(new org.example.oms.service.PipelineFaultException(
+                        "OrderLifecyclePipeline", "PublishOrderEventTask",
+                        new IllegalArgumentException("No execution E-1 on order ORD-204")));
+
+        mockMvc.perform(post("/api/command/execute")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"OrderCancelCmd\",\"orderId\":\"ORD-204\"}"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.type").value("urn:oms:error:internal"))
+                .andExpect(jsonPath("$.detail").value("An unexpected error occurred"));
+    }
+
     /** SPEC-0106 AC-2: a refused placement is a placement-refused problem detail. */
     @Test
     void placementRefusal_isPlacementRefusedProblem() throws Exception {

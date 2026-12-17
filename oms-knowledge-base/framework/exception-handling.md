@@ -6,7 +6,7 @@ description: "Error handling strategy: RFC 7807 problem responses, exception map
 tags: [error-handling, rfc7807, resilience]
 status: draft
 version: "1.0"
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-17T12:00:00Z"
 ---
 # Error Handling Specification
 
@@ -15,7 +15,11 @@ updated: "2026-12-11T12:00:00Z"
 > `IllegalArgumentException`), `409` for illegal state transitions (`StateTransitionException`),
 > duplicate commands (`DuplicateCommandException`), integrity violations and concurrent
 > modifications, and `500` otherwise. Kafka commands that fail are retried and dead-lettered as
-> described on the [Message API](../domain/interfaces/message-api.md). **Not built:** the exception
+> described on the [Message API](../domain/interfaces/message-api.md). A pipeline task that fails
+> with an exception is a fault, not a refusal (SPEC-0134): the processor throws
+> `PipelineFaultException`, which answers `500` `urn:oms:error:internal` whatever its cause, and
+> which Kafka retries or dead-letters by its cause; see
+> [task-orchestrator.md](task-orchestrator.md#error-handling). **Not built:** the exception
 > hierarchy (`OmsException`, `OrderNotFoundException`, …), the retry and circuit-breaker
 > components, `CorrelationIdFilter` and `ErrorMetrics` in this document; they are the target design.
 >
@@ -36,6 +40,19 @@ updated: "2026-12-11T12:00:00Z"
 > chain's `ForbiddenAccessHandler` forwards to the same handler, detail "Access Denied"). Each
 > refusal writes one WARN line naming the principal, the type or path and the roles held; the
 > handler itself logs nothing.
+>
+> **Database waits (SPEC-0136).** Every wait of a command for the database has a limit
+> ([Transaction Handling](../architecture/patterns/transaction-handling.md#bounded-waits)), and each
+> limit ends as one of three failures:
+>
+> | Failure | Exception | REST | Kafka |
+> |---|---|---|---|
+> | Lock timeout: another session held the order's row or the account's limit row for longer than the lock limit | `CannotAcquireLockException` (a `ConcurrencyFailureException`) | `409` `urn:oms:error:concurrent-modification`, `retryable: true`, as for a lost version race | Retried with the concurrency back-off, never dead-lettered; command log `FAILED` per attempt |
+> | Cancelled statement: it ran longer than the statement limit | `QueryTimeoutException` | `500` `urn:oms:error:internal` | Retried for the error policy's window, then dead-lettered |
+> | No connection from the pool within the connection timeout | `CannotCreateTransactionException` | `500` `urn:oms:error:internal` | Retried for the window, then dead-lettered; no command-log row, as the command never began |
+>
+> A `503` for the last two would tell a caller more than `500`, but needs a new problem type in
+> the command API; it is not built.
 
 ---
 
@@ -948,8 +965,12 @@ public class OrderCreateCommandProcessor {
 
 | Case | Outcome |
 |---|---|
-| Processor returns an unsuccessful result (duplicate, invalid transition) | Logged and acknowledged; counted `refused`. Retrying would never succeed |
-| Processor throws | Retried with exponential back-off, then sent to `commands.oms-core.DLT`; counted `failed` per attempt |
+| Processor returns an unsuccessful result: a refusal (duplicate, invalid transition, failed validation) | Logged and acknowledged; counted `refused`, command log `REFUSED`. Retrying would never succeed |
+| The refused command reports a fact of the venue (`ExecutionCreateCmd`, `OrderAcceptCmd`, `OrderRejectCmd`, `OrderCancelCmd`, `OrderCancelRejectCmd`, `OrderReplaceCmd`) and is not a repeat of something applied (SPEC-0135) | Counted `refused` and logged `REFUSED` as above, then the listener throws `VenueFactRefusedException`: not retried, sent to `commands.oms-core.DLT` with the reason, one WARN line and no ERROR. An operator redrives or books it ([Kafka Messaging](../architecture/patterns/kafka-messaging.md#consuming-oms-core-commands), rule 4) |
+| A pipeline task fails with an exception: a fault (SPEC-0134) | The processor rolls back and throws `PipelineFaultException` with the task's exception as its cause. Classified by that cause: a programming error (`NullPointerException`, `IllegalArgumentException`, …) is dead-lettered at once, anything else is retried first. Counted `failed`, command log `FAILED`, per attempt. A concurrency failure is thrown as itself and retried without a time limit |
+| The command meets a lock timeout (SPEC-0136): another session holds the order's row or the account's limit row | `CannotAcquireLockException`, a concurrency failure: retried without a time limit with the concurrency back-off, never dead-lettered; counted `failed`, command log `FAILED`, per attempt |
+| A statement is cancelled at the statement limit, or the pool gives no connection within the connection timeout (SPEC-0136) | Retried with exponential back-off for the window, then sent to `commands.oms-core.DLT`; counted `failed` per attempt. Without a connection there is no command-log row |
+| Processor throws anything else | Retried with exponential back-off, then sent to `commands.oms-core.DLT`; counted `failed` per attempt |
 | Record cannot be decoded (not Avro, unknown schema id, no class for the record) | `UndecodableCommandException`, not retried, sent to `commands.oms-core.DLT` |
 | Command type without a handler | `IllegalArgumentException`, not retried, sent to `commands.oms-core.DLT` |
 

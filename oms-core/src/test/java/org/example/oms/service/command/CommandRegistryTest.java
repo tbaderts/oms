@@ -134,6 +134,65 @@ class CommandRegistryTest {
         }
     }
 
+    /** SPEC-0135 AC-3: the six types the venue reports facts with are kept, the other nine are final. */
+    @Test
+    void refusalPolicyOfEachType() {
+        Set<String> kept = Set.of("ExecutionCreateCmd", "OrderAcceptCmd", "OrderRejectCmd", "OrderCancelCmd",
+                "OrderCancelRejectCmd", "OrderReplaceCmd");
+        assertEquals(15, CommandSamples.all().size());
+        for (Command command : CommandSamples.all()) {
+            String name = command.getClass().getSimpleName();
+            assertEquals(kept.contains(name) ? RefusalPolicy.KEPT : RefusalPolicy.FINAL,
+                    registry.find(command).orElseThrow().refusal(), name);
+            assertEquals(kept.contains(name), registry.keepsRefusal(command), name);
+        }
+        assertEquals(false, registry.keepsRefusal(null), "an unregistered command keeps nothing");
+    }
+
+    /**
+     * SPEC-0135 AC-4, AC-5: a fill refused for its stored execId is a repeat, but not a duplicate
+     * commandId, which REST would answer with 409.
+     */
+    @Test
+    void aRepeatedFillIsARepeatNotADuplicate() {
+        var fillCmd = CommandSamples.all().stream()
+                .filter(c -> c instanceof org.example.common.model.cmd.ExecutionCreateCmd).findFirst().orElseThrow();
+        lenient().when(orderMapper.toExecution(any())).thenReturn(Execution.builder().execId("EX-1").orderId("ORD-1").build());
+        lenient().when(fill.process(any(), any())).thenReturn(ProcessorResult.builder()
+                .success(false).alreadyApplied(true).orderId("ORD-1")
+                .errorMessage("Execution already applied: orderId=ORD-1, execId=EX-1").build());
+
+        var refused = assertInstanceOf(CommandDispatch.Refused.class, registry.find(fillCmd).orElseThrow().handle(fillCmd, REST));
+
+        assertTrue(refused.isRepeat());
+        assertTrue(refused.alreadyApplied());
+        assertEquals(false, refused.duplicate());
+        assertEquals("Execution already applied: orderId=ORD-1, execId=EX-1", refused.reason());
+        assertEquals("Execution processing failed: Execution already applied: orderId=ORD-1, execId=EX-1", refused.message());
+    }
+
+    /** A duplicate commandId is a repeat too; a plain refusal is not. */
+    @Test
+    void duplicateIsARepeatAndAPlainRefusalIsNot() {
+        assertTrue(new CommandDispatch.Refused("ORD-1", "dup", true, "C-1", "dup").isRepeat());
+        assertEquals(false, new CommandDispatch.Refused("ORD-1", "no", false, "C-1", "no").isRepeat());
+        assertEquals(false, new CommandDispatch.Refused("ORD-1", "no", false, "C-1", "no", true).isRepeat());
+    }
+
+    /** SPEC-0135: an entry cannot be built without deciding what becomes of its refusal. */
+    @Test
+    void missingRefusal_isNamedWithTheType() {
+        var builder = CommandType.of(OrderAcceptCmd.class, org.example.common.model.msg.OrderAcceptCmd.class)
+                .fromAvro(m -> new OrderAcceptCmd())
+                .orderId(OrderAcceptCmd::getOrderId)
+                .handler((c, origin) -> null)
+                .roles();
+
+        var e = assertThrows(NullPointerException.class, builder::build);
+
+        assertEquals("refusal of OrderAcceptCmd", e.getMessage());
+    }
+
     @Test
     void orderIdOfEachType() {
         for (Command command : CommandSamples.all()) {
@@ -194,7 +253,7 @@ class CommandRegistryTest {
         var e = assertThrows(NullPointerException.class, builder::build);
 
         assertEquals("roles of OrderAcceptCmd", e.getMessage());
-        assertEquals(java.util.Set.of(), builder.roles().build().roles(), "an empty set is allowed: not sendable over REST");
+        assertEquals(java.util.Set.of(), builder.roles().refusal(RefusalPolicy.FINAL).build().roles(), "an empty set is allowed: not sendable over REST");
     }
 
     private static <C extends Command, R extends org.apache.avro.specific.SpecificRecord> CommandType<C, R> entry(
@@ -204,6 +263,7 @@ class CommandRegistryTest {
                 .orderId(c -> null)
                 .handler((c, origin) -> null)
                 .roles()
+                .refusal(RefusalPolicy.FINAL)
                 .build();
     }
 }

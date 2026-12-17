@@ -26,6 +26,12 @@ import org.apache.kafka.common.serialization.StringDeserializer;
 import org.example.common.model.cmd.Command;
 import org.example.common.model.cmd.ExecutionCreateCmd;
 import org.example.oms.config.KafkaTopicProvisioner;
+import org.example.oms.model.CommandLogEntry;
+import org.example.oms.model.CommandOutcome;
+import org.example.oms.model.OrderEvent;
+import org.example.oms.projection.ProjectionContext;
+import org.example.oms.repository.CommandLogRepository;
+import org.example.oms.repository.OrderEventRepository;
 import org.example.kafka.errors.DeadLetterMetrics;
 import org.example.kafka.errors.DeadLetters;
 import org.example.oms.service.command.CommandDispatcher;
@@ -35,6 +41,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.PermissionDeniedDataAccessException;
+import org.springframework.dao.QueryTimeoutException;
 import org.springframework.kafka.config.KafkaListenerEndpointRegistry;
 import org.springframework.kafka.listener.ConcurrentMessageListenerContainer;
 import org.springframework.kafka.listener.MessageListenerContainer;
@@ -62,6 +69,8 @@ class CommandErrorPolicyIntegrationTest extends AbstractSpiedWorldIntegrationTes
     @Autowired MeterRegistry meterRegistry;
     @Autowired KafkaListenerEndpointRegistry listeners;
     @Autowired KafkaTopicProvisioner provisioner;
+    @Autowired OrderEventRepository orderEvents;
+    @Autowired CommandLogRepository commandLog;
     @Value("${kafka.error-policy.retry-for}") Duration retryFor;
     @Value("${spring.kafka.consumer.group-id}") String groupId;
 
@@ -186,6 +195,83 @@ class CommandErrorPolicyIntegrationTest extends AbstractSpiedWorldIntegrationTes
         assertThat(deadLetters(orderId, 0, TestWindows.QUIET)).isEmpty();
     }
 
+    /**
+     * SPEC-0134 AC-4: a transient failure inside a pipeline task leaves the listener, so the fill is
+     * delivered again and applied once: one execution row, the fill's event at the next version, one
+     * message per topic, and a FAILED command log row before the APPLIED one.
+     */
+    @Test
+    void faultInsideATaskIsRetriedAndAppliedOnce() throws Exception {
+        String orderId = createLiveOrder();
+        String execId = orderId + "-E1";
+        AtomicInteger calls = new AtomicInteger();
+        doAnswer(invocation -> {
+            if (calls.incrementAndGet() == 1) {
+                throw new QueryTimeoutException("canceling statement due to statement timeout");
+            }
+            return invocation.callRealMethod();
+        }).when(projection).project(argThat(projects(execId)));
+
+        send(orderId, fill(execId, orderId, "10"));
+
+        awaitUntil(() -> executionCount(orderId) == 1, "the fill applied on redelivery");
+        awaitUntil(() -> published("oms_order_executions", orderId) == 1, "the fill with its order published");
+        awaitUntil(() -> published("oms_executions", orderId) == 1, "the execution published");
+        awaitUntil(() -> published("orders", orderId) == 3, "the filled order published");
+        Thread.sleep(TestWindows.QUIET.toMillis());
+
+        assertThat(calls.get()).as("failed once, then ran").isEqualTo(2);
+        assertThat(executionCount(orderId)).as("applied once").isEqualTo(1);
+        List<OrderEvent> events = orderEvents.findByOrderIdOrderByVersionAsc(orderId);
+        assertThat(events).extracting(OrderEvent::getVersion).as("create, accept, fill").containsExactly(1L, 2L, 3L);
+        assertThat(events.getLast().getExecId()).isEqualTo(execId);
+        assertThat(fillOutcomes(orderId)).containsExactly(CommandOutcome.FAILED, CommandOutcome.APPLIED);
+        assertThat(published("oms_order_executions", orderId)).as("one fill with its order").isEqualTo(1);
+        assertThat(published("oms_executions", orderId)).as("one execution").isEqualTo(1);
+        assertThat(published("orders", orderId)).as("one order message per event").isEqualTo(3);
+        assertThat(deadLetters(orderId, 0, TestWindows.QUIET)).as("nothing dead-lettered").isEmpty();
+    }
+
+    /**
+     * SPEC-0134 AC-5: a programming error inside a pipeline task is dead-lettered without a retry and
+     * recorded as FAILED, not REFUSED; nothing of the fill is kept, and the partition moves on.
+     */
+    @Test
+    void programmingErrorInsideATaskIsDeadLetteredAtOnce() throws Exception {
+        String orderId = createLiveOrder();
+        String broken = orderId + "-NPE";
+        AtomicInteger calls = new AtomicInteger();
+        doAnswer(invocation -> {
+            calls.incrementAndGet();
+            throw new NullPointerException("order.avgPx");
+        }).when(projection).project(argThat(projects(broken)));
+        double before = deadLettered("NullPointerException");
+        long sent = System.nanoTime();
+
+        send(orderId, fill(broken, orderId, "10"));
+        send(orderId, fill(orderId + "-OK", orderId, "20"));
+
+        awaitUntil(() -> executionCount(orderId) == 1, "the fill behind the dead letter applied");
+        Duration took = Duration.ofNanos(System.nanoTime() - sent);
+        List<ConsumerRecord<String, byte[]>> dead = deadLetters(orderId, 1, TIMEOUT);
+        assertThat(dead).hasSize(1);
+        assertThat(dead.getFirst().value()[0]).as("the original Avro bytes, magic byte first").isZero();
+        assertThat(header(dead.getFirst(), KafkaHeaders.DLT_EXCEPTION_MESSAGE)).contains("order.avgPx");
+        assertThat(calls.get()).as("a null pointer inside a task is not retried").isEqualTo(1);
+        assertThat(took).as("no back-off spent on it").isLessThan(retryFor);
+
+        assertThat(executionRepository.findByOrderIdAndExecId(orderId, broken)).as("the failed fill is not kept").isEmpty();
+        List<OrderEvent> events = orderEvents.findByOrderIdOrderByVersionAsc(orderId);
+        assertThat(events).extracting(OrderEvent::getVersion).as("create, accept, the second fill").containsExactly(1L, 2L, 3L);
+        assertThat(events.getLast().getExecId()).isEqualTo(orderId + "-OK");
+        assertThat(fillOutcomes(orderId)).as("the fault is FAILED, never REFUSED")
+                .containsExactly(CommandOutcome.FAILED, CommandOutcome.APPLIED);
+        awaitUntil(() -> published("oms_executions", orderId) == 1, "the second fill published");
+        Thread.sleep(TestWindows.QUIET.toMillis());
+        assertThat(published("oms_executions", orderId)).as("only the second fill is published").isEqualTo(1);
+        assertThat(deadLettered("NullPointerException") - before).isEqualTo(1.0);
+    }
+
     /** SPEC-0077 AC-9: the command listener's container runs with the policy's error handler. */
     @Test
     void listenerFactoryUsesThePolicy(@Autowired org.springframework.kafka.listener.DefaultErrorHandler commandErrorHandler) {
@@ -201,6 +287,29 @@ class CommandErrorPolicyIntegrationTest extends AbstractSpiedWorldIntegrationTes
     private static org.mockito.ArgumentMatcher<Command> fillOf(String orderId, String execId) {
         return c -> c instanceof ExecutionCreateCmd fill && fill.getExecution() != null
                 && orderId.equals(fill.getExecution().getOrderId()) && execId.equals(fill.getExecution().getExecId());
+    }
+
+    /** The projection's change for the fill {@code execId}. */
+    private static org.mockito.ArgumentMatcher<ProjectionContext> projects(String execId) {
+        return change -> change != null && change.execution() != null && execId.equals(change.execution().getExecId());
+    }
+
+    /** The outcomes of the order's fill commands in the command log, one per attempt, oldest first. */
+    private List<CommandOutcome> fillOutcomes(String orderId) {
+        return commandLog.findByOrderIdOrderByReceivedAtAscIdAsc(orderId).stream()
+                .filter(entry -> "ExecutionCreateCmd".equals(entry.getType()))
+                .map(CommandLogEntry::getOutcome)
+                .toList();
+    }
+
+    /** The records under {@code key} on {@code topic} so far. */
+    private static int published(String topic, String key) {
+        try {
+            return TestConsumers.count(topic, record -> key.equals(record.key()));
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        }
     }
 
     private double deadLettered(String exception) {

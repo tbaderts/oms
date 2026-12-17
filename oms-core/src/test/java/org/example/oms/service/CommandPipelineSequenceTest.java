@@ -1,26 +1,20 @@
 package org.example.oms.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
-import java.lang.reflect.Constructor;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Function;
 
-import org.example.common.orchestration.ConditionalTask;
-import org.example.common.orchestration.Task;
 import org.example.common.orchestration.TaskOrchestrator;
 import org.example.common.orchestration.TaskPipeline;
-import org.example.common.orchestration.TaskResult;
 import org.example.oms.model.OrderTaskContext;
 import org.example.oms.service.command.OrderCreateCommandProcessor;
 import org.example.oms.service.execution.ExecutionCommandProcessor;
 import org.example.oms.service.execution.ExecutionLifecycleCommandProcessor;
 import org.example.oms.service.lifecycle.OrderLifecycleCommandProcessor;
 import org.example.oms.service.place.OrderPlaceCommandProcessor;
+import org.example.oms.testsupport.MockedProcessors;
 import org.junit.jupiter.api.Test;
 
 import io.micrometer.observation.Observation;
@@ -68,8 +62,8 @@ class CommandPipelineSequenceTest {
     void executionProcessingPipelineRunsItsDeclaredSequence() {
         assertRuns(ExecutionCommandProcessor.class, ExecutionCommandProcessor::pipeline,
                 "ExecutionProcessingPipeline",
-                List.of("DeduplicateCommandTask", "CheckExpectedVersionTask", "ValidateExecutionTask",
-                        "CalculateOrderQuantitiesTask", "DetermineOrderStateTask", "PersistExecutionTask",
+                List.of("DeduplicateCommandTask", "DeduplicateExecutionTask", "CheckExpectedVersionTask",
+                        "ValidateExecutionTask", "CalculateOrderQuantitiesTask", "DetermineOrderStateTask", "PersistExecutionTask",
                         "UpdateOrderTask", "PublishExecutionEventTask", "ProjectTask", "RippleToParentTask"));
     }
 
@@ -87,7 +81,7 @@ class CommandPipelineSequenceTest {
             Function<P, TaskPipeline<OrderTaskContext>> declaration,
             String pipelineName,
             List<String> expected) {
-        P processor = withMockedDependencies(processorType);
+        P processor = MockedProcessors.build(processorType).processor();
         Recorder recorded = new Recorder();
         ObservationRegistry registry = ObservationRegistry.create();
         registry.observationConfig().observationHandler(recorded);
@@ -106,40 +100,6 @@ class CommandPipelineSequenceTest {
                 .map(Observation.Context::getContextualName)
                 .toList();
         assertEquals(expected.stream().map(name -> "task " + name).toList(), tasks);
-    }
-
-    /**
-     * The processor built through its one constructor, with a mock for every dependency. Each task
-     * mock keeps its real name (the inline mock maker keeps the real class), succeeds, and, if
-     * conditional, always runs.
-     */
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    private static <P> P withMockedDependencies(Class<P> processorType) {
-        Constructor<?>[] constructors = processorType.getConstructors();
-        assertEquals(1, constructors.length, processorType + " has one constructor");
-        Constructor<?> constructor = constructors[0];
-        Object[] arguments = new Object[constructor.getParameterCount()];
-        Class<?>[] types = constructor.getParameterTypes();
-        for (int i = 0; i < types.length; i++) {
-            Object dependency = mock(types[i]);
-            if (dependency instanceof Task task) {
-                try {
-                    when(task.getName()).thenCallRealMethod();
-                    when(task.execute(any())).thenAnswer(call -> TaskResult.success(task.getName()));
-                } catch (Exception e) {
-                    throw new IllegalStateException(e);
-                }
-                if (dependency instanceof ConditionalTask conditional) {
-                    when(conditional.shouldExecute(any())).thenReturn(true);
-                }
-            }
-            arguments[i] = dependency;
-        }
-        try {
-            return (P) constructor.newInstance(arguments);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
     }
 
     /** Keeps every stopped observation, in the order they stopped. */

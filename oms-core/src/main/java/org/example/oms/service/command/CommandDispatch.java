@@ -27,12 +27,28 @@ public sealed interface CommandDispatch {
      * @param commandId the command's commandId, when it had one
      * @param notFound refused because the order it addresses does not exist: 404 on REST. Only the
      *     placement says so (SPEC-0022); other commands answer an unknown order with 400.
+     * @param alreadyApplied refused because the fill it reports is already stored under its
+     *     {@code (orderId, execId)} (SPEC-0135). REST answers it like any refusal (400).
      */
-    record Refused(String orderId, String reason, boolean duplicate, String commandId, String message, boolean notFound)
+    record Refused(
+            String orderId, String reason, boolean duplicate, String commandId, String message, boolean notFound,
+            boolean alreadyApplied)
             implements CommandDispatch {
 
         public Refused(String orderId, String reason, boolean duplicate, String commandId, String message) {
-            this(orderId, reason, duplicate, commandId, message, false);
+            this(orderId, reason, duplicate, commandId, message, false, false);
+        }
+
+        public Refused(String orderId, String reason, boolean duplicate, String commandId, String message, boolean notFound) {
+            this(orderId, reason, duplicate, commandId, message, notFound, false);
+        }
+
+        /**
+         * Whether the command repeats something the order already applied: its commandId, or the
+         * fill it reports. A repeat is acknowledged on Kafka whatever its type (SPEC-0135).
+         */
+        public boolean isRepeat() {
+            return duplicate || alreadyApplied;
         }
     }
 

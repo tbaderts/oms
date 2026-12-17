@@ -59,16 +59,17 @@ class PublishOrderEventTaskTest {
         assertEquals(4L, context.get("eventVersion").orElseThrow());
     }
 
+    // SPEC-0134: the failure leaves the task as itself; the processor throws it on and the command rolls back.
     @Test
-    void execute_wrapsAppenderFailureSoThePipelineRollsBack() {
+    void execute_letsAnAppenderFailureThroughAsItself() {
         Order order = Order.builder().id(101L).orderId("ORD-101").build();
         OrderTaskContext context = new OrderTaskContext(order);
+        IllegalStateException failure = new IllegalStateException("outbox unavailable");
 
-        when(orderEventAppender.appendOrderEvent(eq(order), eq(Event.NEW_ORDER), any()))
-                .thenThrow(new IllegalStateException("outbox unavailable"));
+        when(orderEventAppender.appendOrderEvent(eq(order), eq(Event.NEW_ORDER), any())).thenThrow(failure);
 
-        org.junit.jupiter.api.Assertions.assertThrows(
-                org.example.common.orchestration.TaskExecutionException.class,
-                () -> task.execute(context));
+        org.junit.jupiter.api.Assertions.assertSame(
+                failure,
+                org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class, () -> task.execute(context)));
     }
 }

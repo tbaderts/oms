@@ -23,8 +23,6 @@ import org.example.oms.service.tree.RippleToParentTask;
 import org.example.oms.service.tree.TreeLock;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.interceptor.TransactionAspectSupport;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import io.micrometer.observation.annotation.Observed;
 import lombok.RequiredArgsConstructor;
@@ -37,7 +35,8 @@ import lombok.extern.slf4j.Slf4j;
  *
  * <p>A refusal (no orderId, unknown order or execution, an execution no longer applied, an unsound
  * correction, a duplicate delivery) is a result, rolled back, with its reason. A lost race for the next
- * event version is rethrown, because retrying it can succeed.
+ * event version is rethrown, because retrying it can succeed. A task that fails with any other
+ * exception is a fault, thrown as {@code PipelineFaultException} (SPEC-0134).
  */
 @Service
 @Slf4j
@@ -111,8 +110,8 @@ public class ExecutionLifecycleCommandProcessor {
 
         PipelineResult result = orchestrator.execute(pipeline(), context);
         if (!result.isSuccess()) {
-            markRollbackOnly();
-            PipelineResults.rethrowConcurrencyFailure(result);
+            // A refusal is rolled back and answered; a fault is thrown on (SPEC-0134).
+            PipelineResults.rollBackAndRethrowFault(result);
             String reason = PipelineResults.refusalReason(result, context, action + " failed");
             log.warn("{} of execution {} refused for order {}: {}", action, execId, orderId, reason);
             return ProcessorResult.builder()
@@ -157,12 +156,5 @@ public class ExecutionLifecycleCommandProcessor {
                 .action(action)
                 .errorMessage(reason)
                 .build();
-    }
-
-    /** Rolls back whatever earlier tasks wrote; a refused command must leave no trace. */
-    private static void markRollbackOnly() {
-        if (TransactionSynchronizationManager.isActualTransactionActive()) {
-            TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
-        }
     }
 }

@@ -69,6 +69,14 @@ public class CommandRegistry {
         return find(command).map(CommandType::refusalProblemType);
     }
 
+    /**
+     * Whether a refusal of this command over Kafka is kept for an operator (SPEC-0135): its type
+     * reports a fact of the venue. False for an unregistered type.
+     */
+    public boolean keepsRefusal(Command command) {
+        return find(command).map(type -> type.refusal() == RefusalPolicy.KEPT).orElse(false);
+    }
+
     /** Every entry, in declaration order. */
     public Collection<CommandType<?, ?>> types() {
         return Collections.unmodifiableList(types);

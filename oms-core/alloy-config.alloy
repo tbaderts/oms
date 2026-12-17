@@ -107,3 +107,73 @@ loki.write "default" {
 		url = "http://loki:3100/loki/api/v1/push"
 	}
 }
+
+// ---- infrastructure metrics (SPEC-0133) ----
+// The Kafka broker and both databases do not speak OTLP. Their metrics are scraped every 15 s and
+// remote-written to Mimir with a service_name of their own, like the OTLP series: kafka, postgres,
+// postgres-replica.
+// - Postgres: Alloy's built-in exporter (embedded postgres_exporter). It connects lazily, so a
+//   database that is down reads pg_up = 0. The credentials come from the alloy service's environment.
+// - Kafka: the kafka-exporter container (docker-compose.yml), scraped here. Not Alloy's built-in
+//   Kafka exporter: that one fails Alloy's whole config load when the broker is unreachable, which
+//   would stop every OTLP signal with it (SPEC-0133, design Decisions).
+// No depends_on on broker or databases: a component that is down must be reported down, not stop Alloy.
+
+prometheus.exporter.postgres "primary" {
+	data_source_names = [string.format("postgresql://%s:%s@postgres:5432/postgres?sslmode=disable",
+		sys.env("POSTGRES_USER"), sys.env("POSTGRES_PASSWORD"))]
+}
+
+prometheus.exporter.postgres "replica" {
+	data_source_names = [string.format("postgresql://%s:%s@postgres-replica:5432/oms_replica?sslmode=disable",
+		sys.env("REPLICA_DB_USER"), sys.env("REPLICA_DB_PASSWORD"))]
+}
+
+discovery.relabel "kafka" {
+	targets = [{"__address__" = "kafka-exporter:9308"}]
+
+	rule {
+		target_label = "service_name"
+		replacement  = "kafka"
+	}
+
+	// the same job label the Postgres targets get from their exporter
+	rule {
+		target_label = "job"
+		replacement  = "integrations/kafka"
+	}
+}
+
+discovery.relabel "postgres" {
+	targets = prometheus.exporter.postgres.primary.targets
+
+	rule {
+		target_label = "service_name"
+		replacement  = "postgres"
+	}
+}
+
+discovery.relabel "postgres_replica" {
+	targets = prometheus.exporter.postgres.replica.targets
+
+	rule {
+		target_label = "service_name"
+		replacement  = "postgres-replica"
+	}
+}
+
+prometheus.scrape "infrastructure" {
+	targets = array.concat(
+		discovery.relabel.kafka.output,
+		discovery.relabel.postgres.output,
+		discovery.relabel.postgres_replica.output,
+	)
+	scrape_interval = "15s"
+	forward_to      = [prometheus.remote_write.mimir.receiver]
+}
+
+prometheus.remote_write "mimir" {
+	endpoint {
+		url = "http://mimir:9009/api/v1/push"
+	}
+}

@@ -5,7 +5,7 @@ title: "Execution"
 description: "A fill reported by a venue against an order, persisted in the executions table, identified by (orderId, execId) and carrying the order's average price as of that fill."
 tags: [execution, fill, entity]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-17T10:30:00Z"
 entity: "Execution"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -26,8 +26,8 @@ price (`lastPx`). Applying it changes the order's quantities and possibly its st
 
 - Table `executions`, entity `org.example.common.model.Execution`, index on `order_id`.
 - **Uniqueness**: constraint `uq_executions_order_id_execid` on `(order_id, execid)`, and
-  `PersistExecutionTask` checks `existsByOrderIdAndExecId` first, so a redelivered execution is
-  refused without changing anything ([FR-017](../../capabilities/functional-requirements/FR-017-reject-duplicate-execution.md)).
+  `DeduplicateExecutionTask` checks `existsByOrderIdAndExecId` first, so a redelivered execution is
+  refused as `Execution already applied` without changing anything ([FR-017](../../capabilities/functional-requirements/FR-017-reject-duplicate-execution.md)).
 
 ## Fields
 

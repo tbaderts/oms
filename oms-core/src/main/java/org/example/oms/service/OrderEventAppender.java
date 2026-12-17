@@ -411,15 +411,7 @@ public class OrderEventAppender {
      * </ul>
      */
     private static boolean violates(DataIntegrityViolationException e, String constraint) {
-        for (Throwable cause = e; cause != null && cause.getCause() != cause; cause = cause.getCause()) {
-            if (cause instanceof org.hibernate.exception.ConstraintViolationException violation
-                    && violation.getConstraintName() != null) {
-                return constraint.equalsIgnoreCase(violation.getConstraintName());
-            }
-        }
-        // No constraint name reported: fall back to the driver's message, which names it on Postgres.
-        String detail = e.getMostSpecificCause().getMessage();
-        return detail != null && detail.contains(constraint);
+        return ConstraintViolations.names(e, constraint);
     }
 
     private static final String VERSION_CONSTRAINT = "uq_order_events_order_id_version";

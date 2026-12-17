@@ -6,7 +6,7 @@ description: "Workflows for processing execution reports from venues and brokers
 tags: [executions, execution-report, fix]
 status: draft
 version: "1.0"
-updated: "2026-12-05T10:00:00Z"
+updated: "2026-12-17T10:00:00Z"
 ---
 # Execution Reporting Specification
 
@@ -118,8 +118,12 @@ codes, OrdRejReason (103) and CxlRejReason (102), are not modelled yet.
 
 The `ExecutionCreateCmd` execution carries `execId`, `orderId`, `lastQty`, `lastPx`, `cumQty`,
 `leavesQty`, `execType`, `lastMkt`, `lastCapacity` and `transactTime`. oms-core recomputes cumQty
-and leavesQty itself and does not trust the venue's values. A redelivered fill is refused by the
-unique constraint on `(orderId, execId)`.
+and leavesQty itself and does not trust the venue's values. A redelivered fill is refused as
+`Execution already applied` by `DeduplicateExecutionTask`, before it is validated, so whatever the
+order's state is by now; the unique constraint on `(orderId, execId)` is the safety net. Over Kafka
+that repeat is acknowledged. Any other refused fill (the order is not LIVE, the fill would
+overfill) is a fact the venue reported and is kept on the command dead-letter topic for an operator
+(SPEC-0135; [Kafka Messaging](../../architecture/patterns/kafka-messaging.md#consuming-oms-core-commands), rule 4).
 
 ---
 
@@ -176,7 +180,7 @@ flowchart TD
 
 **Pipeline Configuration:**
 - **Stop on Failure**: `true` (any task failure aborts pipeline)
-- **Task Ordering**: The list declared in `ExecutionCommandProcessor#pipeline()` (`TaskPipeline.of("ExecutionProcessingPipeline", …)`) is the order the tasks run, and the only source of it (SPEC-0108): DeduplicateCommandTask, CheckExpectedVersionTask, ValidateExecutionTask, CalculateOrderQuantitiesTask, DetermineOrderStateTask, PersistExecutionTask, UpdateOrderTask, PublishExecutionEventTask, ProjectTask, RippleToParentTask. Tasks carry no order value; `CommandPipelineSequenceTest` pins the sequence
+- **Task Ordering**: The list declared in `ExecutionCommandProcessor#pipeline()` (`TaskPipeline.of("ExecutionProcessingPipeline", …)`) is the order the tasks run, and the only source of it (SPEC-0108): DeduplicateCommandTask, DeduplicateExecutionTask, CheckExpectedVersionTask, ValidateExecutionTask, CalculateOrderQuantitiesTask, DetermineOrderStateTask, PersistExecutionTask, UpdateOrderTask, PublishExecutionEventTask, ProjectTask, RippleToParentTask. Tasks carry no order value; `CommandPipelineSequenceTest` pins the sequence
 - **Transaction Boundary**: Entire pipeline wrapped in `@Transactional`
 
 ---

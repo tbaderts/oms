@@ -269,6 +269,17 @@ services:
     networks:
       - app-net
 
+  # Broker-side Kafka metrics (SPEC-0133): consumer-group lag, topics, brokers, scraped by Alloy on
+  # :9308 (in-network only). A container of its own, so that an unreachable broker only restarts it
+  # and never stops Alloy; the cockpit then shows Kafka DOWN.
+  kafka-exporter:
+    image: danielqsj/kafka-exporter:v1.9.0
+    container_name: kafka-exporter
+    command: ["--kafka.server=broker:29092"]
+    networks:
+      - app-net
+    restart: unless-stopped
+
   schema-registry:
     image: confluentinc/cp-schema-registry:7.9.9
     hostname: schema-registry
@@ -425,11 +436,18 @@ services:
     restart: unless-stopped
 
   # Telemetry agent of the LGTM stack (SPEC-0032): OTLP in on 4317/4318 (host and
-  # in-network), container log tailing over the Docker socket (Promtail's successor),
-  # oms-core actuator scrape. Forwards traces→Tempo, metrics→Mimir, logs→Loki.
+  # in-network), container log tailing over the Docker socket (Promtail's successor), and
+  # Postgres metrics from its built-in exporter, which reads both databases with the credentials
+  # below, and a scrape of kafka-exporter (SPEC-0133). Forwards traces→Tempo, metrics→Mimir,
+  # logs→Loki. No depends_on on broker or databases: when one is down, Alloy reports it down.
   alloy:
     image: grafana/alloy:v1.21.3
     container_name: alloy
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+      REPLICA_DB_USER: ${REPLICA_DB_USER:-postgres}
+      REPLICA_DB_PASSWORD: ${REPLICA_DB_PASSWORD:-changeme}
     command:
       - run
       - /etc/alloy/config.alloy

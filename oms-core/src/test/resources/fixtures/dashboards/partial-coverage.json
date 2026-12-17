@@ -1,0 +1,31 @@
+{
+  "uid": "fixture-partial-coverage",
+  "title": "SPEC-0133 fixture: covers oms_fixture_plain and oms_fixture_timer, not oms_fixture_missing",
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "plain",
+      "datasource": { "type": "prometheus", "uid": "oms-mimir" },
+      "targets": [ { "refId": "A", "datasource": { "type": "prometheus", "uid": "oms-mimir" }, "expr": "sum(rate(oms_fixture_plain[1m]))" } ]
+    },
+    {
+      "type": "row",
+      "title": "collapsed",
+      "collapsed": true,
+      "panels": [
+        {
+          "type": "timeseries",
+          "title": "by regex",
+          "datasource": { "type": "prometheus", "uid": "oms-mimir" },
+          "targets": [ { "refId": "A", "datasource": { "type": "prometheus", "uid": "oms-mimir" }, "expr": "sum(rate({__name__=~\"oms_fixture_(timer|other)_bucket\"}[1m]))" } ]
+        }
+      ]
+    },
+    {
+      "type": "logs",
+      "title": "loki mentions oms_fixture_missing, which does not count",
+      "datasource": { "type": "loki", "uid": "oms-loki" },
+      "targets": [ { "refId": "A", "datasource": { "type": "loki", "uid": "oms-loki" }, "expr": "{service_name=\"oms-core\"} |= \"oms_fixture_missing\"" } ]
+    }
+  ]
+}

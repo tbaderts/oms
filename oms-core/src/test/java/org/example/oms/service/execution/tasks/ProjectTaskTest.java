@@ -16,7 +16,6 @@ import java.util.List;
 import org.example.common.model.Execution;
 import org.example.common.model.Order;
 import org.example.common.model.msg.OrderExecution;
-import org.example.common.orchestration.TaskExecutionException;
 import org.example.oms.model.OrderTaskContext;
 import org.example.oms.projection.Projection;
 import org.example.oms.projection.ProjectionContext;
@@ -57,12 +56,13 @@ class ProjectTaskTest {
         };
         ProjectTask task = new ProjectTask(List.of(failing), appender);
 
-        TaskExecutionException e = assertThrows(TaskExecutionException.class, () -> task.execute(context()));
-        assertTrue(e.getMessage().contains("Projection failing failed"), e.getMessage());
+        // SPEC-0134: the projection's own exception, not a wrapper; the processor throws it on as a fault.
+        IllegalStateException e = assertThrows(IllegalStateException.class, () -> task.execute(context()));
+        assertEquals("boom", e.getMessage());
         verify(appender, never()).stageMessage(any());
     }
 
-    /** Staging can fail too (e.g. a value the message schema cannot encode); it must fail as the projection. */
+    /** Staging can fail too (e.g. a value the message schema cannot encode); it fails the task as well. */
     @Test
     void aFailingStageFailsTheTask() {
         StagedMessage message = message("a");
@@ -71,8 +71,8 @@ class ProjectTaskTest {
                 .stageMessage(message);
         ProjectTask task = new ProjectTask(List.of(projection("a_view", message, new ArrayList<>())), appender);
 
-        TaskExecutionException e = assertThrows(TaskExecutionException.class, () -> task.execute(context()));
-        assertTrue(e.getMessage().contains("a_view"), e.getMessage());
+        IllegalStateException e = assertThrows(IllegalStateException.class, () -> task.execute(context()));
+        assertEquals("cannot encode", e.getMessage());
     }
 
     private static OrderTaskContext context() {

@@ -28,8 +28,6 @@ import org.example.oms.service.tree.RippleToParentTask;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.interceptor.TransactionAspectSupport;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import io.micrometer.observation.annotation.Observed;
 import lombok.RequiredArgsConstructor;
@@ -45,7 +43,8 @@ import lombok.extern.slf4j.Slf4j;
  *
  * <p>A refusal (unknown order, action not allowed in the current state, or a duplicate delivery)
  * is a result, not an exception, and leaves no trace: the transaction is rolled back. An optimistic
- * locking conflict is rethrown, because retrying it can succeed.
+ * locking conflict is rethrown, because retrying it can succeed. A task that fails with any other
+ * exception is a fault, thrown as {@code PipelineFaultException} (SPEC-0134).
  *
  * @see <a href="file:///oms-knowledge-base/domain/concepts/order-lifecycle.md">Order Lifecycle</a>
  * @see <a href="file:///oms-knowledge-base/architecture/context/exchange-simulator.md">Exchange Simulator</a>
@@ -151,8 +150,8 @@ public class OrderLifecycleCommandProcessor {
         PipelineResult result = orchestrator.execute(pipeline(), context);
 
         if (!result.isSuccess()) {
-            markRollbackOnly();
-            PipelineResults.rethrowConcurrencyFailure(result);
+            // A refusal is rolled back and answered; a fault is thrown on (SPEC-0134).
+            PipelineResults.rollBackAndRethrowFault(result);
             log.warn("{} refused for orderId={}: {}", action, orderId, context.getErrorMessage());
             return ProcessorResult.builder()
                     .success(false)
@@ -192,14 +191,6 @@ public class OrderLifecycleCommandProcessor {
                 fanOutToChildrenTask,
                 rippleToParentTask);
     }
-
-    /** Rolls back whatever earlier tasks wrote; a refused command must leave no trace. */
-    private static void markRollbackOnly() {
-        if (TransactionSynchronizationManager.isActualTransactionActive()) {
-            TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
-        }
-    }
-
 
     private static String errorMessage(OrderTaskContext context, PipelineResult result) {
         return PipelineResults.refusalReason(result, context, "Lifecycle command failed");

@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.example.common.orchestration.RecordingObservationHandler.high;
 import static org.example.common.orchestration.RecordingObservationHandler.low;
@@ -15,11 +16,18 @@ import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
+
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.observation.DefaultMeterObservationHandler;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.micrometer.observation.Observation;
+import io.micrometer.observation.ObservationHandler;
 import io.micrometer.observation.ObservationRegistry;
 
 /**
@@ -82,6 +90,56 @@ class TaskOrchestratorObservationTest {
     @SafeVarargs
     private TaskPipeline<TaskContext> pipeline(String name, Task<TaskContext>... tasks) {
         return TaskPipeline.<TaskContext>create(name).addTasks(tasks).stopOnFailure(true);
+    }
+
+    /**
+     * SPEC-0134: a failure of the orchestrator's own machinery (here an observation handler) is not a
+     * task result. Returned as a failed pipeline with no failed task, a processor would take it for a
+     * refusal; it is thrown.
+     */
+    @Test
+    void failureOutsideATaskIsThrownNotReturned() {
+        IllegalStateException broken = new IllegalStateException("handler broken");
+        ObservationRegistry registry = ObservationRegistry.create();
+        registry.observationConfig().observationHandler(new ObservationHandler<Observation.Context>() {
+            @Override
+            public boolean supportsContext(Observation.Context context) {
+                return true;
+            }
+
+            @Override
+            public void onScopeOpened(Observation.Context context) {
+                if ("oms.task".equals(context.getName())) {
+                    throw broken;
+                }
+            }
+        });
+        TaskPipeline<TaskContext> pipeline = pipeline("P", new Fixed("A", TaskResult.success("A")));
+
+        assertSame(broken, assertThrows(IllegalStateException.class,
+                () -> new TaskOrchestrator(registry).execute(pipeline, new KeyedContext())));
+    }
+
+    /** SPEC-0134: the one ERROR line of a task's exception names the task and the context's ids. */
+    @Test
+    void taskFailureIsLoggedOnceWithTheContextIds() {
+        ListAppender<ILoggingEvent> logs = new ListAppender<>();
+        Logger logger = (Logger) LoggerFactory.getLogger(TaskOrchestrator.class);
+        logs.start();
+        logger.addAppender(logs);
+        try {
+            orchestrator.execute(pipeline("P", new Throwing("A")), new KeyedContext());
+        } finally {
+            logger.detachAppender(logs);
+        }
+
+        List<ILoggingEvent> errors = logs.list.stream().filter(event -> event.getLevel() == Level.ERROR).toList();
+        assertEquals(1, errors.size(), () -> errors.toString());
+        String line = errors.getFirst().getFormattedMessage();
+        assertTrue(line.contains("Task A failed"), line);
+        assertTrue(line.contains("oms.order_id=ORD-1"), line);
+        assertTrue(line.contains("oms.correlation_id=CORR-1"), line);
+        assertNotNull(errors.getFirst().getThrowableProxy(), "the exception is attached");
     }
 
     @Test

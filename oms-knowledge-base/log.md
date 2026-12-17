@@ -1,5 +1,61 @@
 # Knowledge Base Log
 
+## 2026-12-17
+
+No command waits for the database without a limit (SPEC-0136). Every session of oms-core's pool
+has a lock limit (3 s), a statement limit (30 s) and an idle-in-transaction limit (60 s), and a
+caller waits at most 5 s for a connection. A lock timeout is retried as a concurrency failure over
+Kafka and answered `409` retryable over REST; oms-core refuses to start with limits that do not
+fit the outbox relay. This closes finding R-4 of the
+[architecture review](architecture/assessments/architecture-review-2026-12-16.md).
+[Transaction Handling](architecture/patterns/transaction-handling.md#bounded-waits) has the limits
+and the rules; [Observability](infrastructure/observability.md#database-waits-lock-statement-and-pool-timeouts)
+says what an operator sees and does.
+
+A fact the venue reports that oms-core refuses is kept for an operator (SPEC-0135). Over Kafka a
+refused fill, accept, reject, cancel, cancel reject or replace that is not a repeat of something
+applied goes to `commands.oms-core.DLT` at once, with its reason; the Dead letters view, the
+redrive and the alert `oms-dead-letters` do the rest. A repeated fill is now refused as
+`Execution already applied` before it is validated. This closes finding R-5 of the
+[architecture review](architecture/assessments/architecture-review-2026-12-16.md).
+[Kafka Messaging](architecture/patterns/kafka-messaging.md#consuming-oms-core-commands) has the rule and the
+table of command types; the runbook is in
+[Observability](infrastructure/observability.md#oms-dead-letters).
+
+A pipeline task that fails with an exception is now a fault, not a refusal (SPEC-0134): the
+processor rolls back and throws `PipelineFaultException`, so REST answers `500` and Kafka retries
+or dead-letters the command instead of acknowledging it as `REFUSED`. This closes findings R-1 and
+R-18 of the [architecture review](architecture/assessments/architecture-review-2026-12-16.md).
+[Task Orchestrator](framework/task-orchestrator.md#error-handling) has the rule for tasks and
+processors; [Exception Handling](framework/exception-handling.md),
+[Kafka Messaging](architecture/patterns/kafka-messaging.md),
+[Transaction Handling](architecture/patterns/transaction-handling.md) and
+[Logging and Tracing](architecture/patterns/logging-and-tracing.md) say what each entry point does
+with a fault.
+
+## 2026-12-16
+
+The OMS core stays without an event-sourcing framework:
+[ADR-008](architecture/decisions/ADR-008-no-event-sourcing-framework.md) compares it with Axon
+Framework 5 and records why. The
+[Technical Debt Register](architecture/technical-debt/technical-debt-register.md) gained TD-19 to
+TD-23, the gaps a framework would have covered, and the four November review findings it carried
+unverified were checked against the code. The
+[convergence assessment](architecture/assessments/architecture-convergence-assessment.md) has a
+dated note with the Axon facts that are now known.
+
+A code review of oms-core against ten architecture priorities:
+[OMS Core Architecture Review (2026-12-16)](architecture/assessments/architecture-review-2026-12-16.md),
+with findings R-1 to R-23. The most serious, R-1: a fault inside a pipeline task is answered as a
+business refusal, so a Kafka command that hits one is acknowledged and not retried.
+
+The dashboards gained a cockpit and infrastructure coverage (SPEC-0133):
+[Observability](infrastructure/observability.md) now describes the Cockpit row of OMS Overview, the
+new OMS Infrastructure dashboard, the Kafka and Postgres metrics Alloy collects through
+`kafka-exporter` and its built-in Postgres exporter, the alerts `oms-kafka-consumer-lag` and `oms-database-down` with their runbooks, and
+`infrastructure-monitoring-check.ps1`. [Local Docker Stack](infrastructure/local-docker-stack.md)
+lists the new `kafka-exporter` container and the database credentials Alloy now uses.
+
 ## 2026-12-11
 
 A review of the whole knowledge base, together with the module documentation (SPEC-0117).

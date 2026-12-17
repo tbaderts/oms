@@ -4,9 +4,12 @@ title: "Technical Debt Register"
 description: "Known shortcuts, gaps and open review findings of the OMS, each with its impact, where it is, and the planned fix or ticket; kept current by the tickets that add or remove debt."
 tags: [technical-debt, architecture, review, backlog]
 status: draft
-updated: "2026-12-14T13:00:00Z"
+updated: "2026-12-17T13:00:00Z"
 sources:
   - resource: "repo:docker-compose.yml"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/projection/ProjectionRebuilder.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/service/OrderEventAppender.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/service/endofday/EndOfDayScheduler.java"
   - resource: "repo:oms-contracts/build.gradle"
   - resource: "repo:oms-core/src/main/java/org/example/oms/config/CommandListener.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/api/OrderQueryController.java"
@@ -29,18 +32,28 @@ Severity: **H** risks wrong behaviour or data, **M** costs effort or performance
 | TD-10 | L | `leg` is not populated, so client and market orders are not separated in the SLA metrics. (The alerting half is done: SPEC-0100 provisions Grafana alert rules for SLA latency, outbox, dead letters, replica lag and leadership; the SLA limits stay provisional until NFR-006 has targets.) | [Order SLA Monitoring](../../capabilities/order-sla-monitoring.md) | Client and market latency cannot be told apart | Populate `leg` with order trees |
 | TD-15 | H | The Kafka `commands` topic is unauthenticated and not role-checked: any producer that reaches the broker can send venue or operations commands (accept, fill, bust, close), and its `producer` header can be spoofed. REST commands are role-checked since SPEC-0098 | `CommandListener`, the broker's listeners in `docker-compose.yml` | Review finding S-3 stays open on the Kafka path: a client system with broker access could forge fills | Kafka authentication (SASL) and topic ACLs, then a role per producer; a ticket outside SPEC-0097..0111 |
 | TD-18 | M | oms-core's tradable instruments are a one-time snapshot of the price service's US listing (changelog 029, 2026-12-14; SPEC-0123), not synchronised with its daily-refreshed `InstrumentCatalog`. Instruments listed later are searchable but not tradable; delisted ones stay active | [Reference Data](../../domain/model/reference-data.md), `029-instrument-listing.yaml`, `InstrumentCatalog` | Traders see newly listed symbols marked *Not tradable*; orders for delisted symbols pass `instrument-known` and fail at the venue | A scheduled or event-driven sync (e.g. a reference-data topic from the price service) that adds and deactivates rows; until then, refresh with a new changeset |
+| TD-19 | M | Rebuilding a projection takes an exclusive lock on its table and loads every event and execution into memory (review finding F-15; verified 2026-12-16) | `ProjectionRebuilder.rebuild` | Fills fail with a lock timeout and are retried for the whole rebuild (they waited before SPEC-0136), each attempt a `FAILED` row; memory grows with the log. The rebuild fails if it cannot lock the table within the lock limit (3 s) and is run again; its transaction has no statement limit | Read by order with keyset pagination, fill a shadow table, swap it in by rename |
+| TD-20 | L | No given/when/then fixture for a command against an order (review finding F-19; verified 2026-12-16). Pipeline behaviour is tested through Testcontainers integration tests | `oms-core/src/test` | A new event or rule is slow to test first | A small fixture over the real processors: given a snapshot, when a command, expect the event, the state and the staged messages |
+| TD-21 | L | The event appender is written for orders only. Quote and QuoteRequest exist as Avro schemas with no entity or processor | `OrderEventAppender` | The second aggregate type would copy the appender, the replay service and the reconciler | Make the appender generic over the aggregate and its event table when the second type is built ([ADR-008](../decisions/ADR-008-no-event-sourcing-framework.md)) |
+| TD-22 | L | Timers are a one-minute expiry poll and cron triggers on the scheduler leader. There is no durable deadline per order | `EndOfDayScheduler`, `OrderExpiryService` | Enough for expiry and end of day; a quote that expires in seconds would wait for a scan | A `deadlines` table keyed by aggregate and due time, read by the scheduler leader, when quotes are built |
+| TD-23 | M | Nothing republishes messages from the event log. A consumer that lost records can be refilled only while Kafka still retains them | `OrderEventAppender`, `OutboxRelay` | A booking resend or a reconciliation break needs manual work | Re-stage the `OrderExecution` records of one order or one trade date into the outbox; planned with the booking adapter ([Target Architecture](../concepts/target-architecture.md), section 6.3) |
 | TD-16 | L | Watch item (SPEC-0105): a restricted reader's order search filters `account IN (…)` under the default `id DESC` sort with a limit. `orders` has `idx_orders_account_state` (SPEC-0103), but no `(account, id)` index serving that sort | `AccountEntitlementSpecifications`, `orders` | A reader entitled to a small share of a large book may page slowly | If restricted searches get slow, add an `(account, id)` index in a new changelog, on the primary and the archive replica |
 
-## Findings of the November review, not re-verified here
+## Findings of the November review
 
-From the [event sourcing and CQRS review](../assessments/event-sourcing-cqrs-review-2026-11-07.md)
-(section on findings). They may have been addressed by later tickets; check the code before acting:
+The four findings of the
+[event sourcing and CQRS review](../assessments/event-sourcing-cqrs-review-2026-11-07.md) that this
+register carried unverified were checked against the code on 2026-12-16:
 
-- **F-7** (M) publication latency floor from the relay's poll interval.
-- **F-14** (L) projection outbox payloads encoded and decoded with possibly different schemas
-  across a deployment.
-- **F-15** (M) projection rebuild loads everything into memory and locks the table.
-- **F-19** (L) no aggregate-level test fixture.
+- **F-15** and **F-19** are still open. They are TD-19 and TD-20 above.
+- **F-7**, the publication latency floor of the relay's poll, is resolved: a commit that stages
+  rows asks the relay to drain at once (`OutboxNudge`, SPEC-0048).
+- **F-14**, projection payloads encoded and decoded with different schemas across a deployment, is
+  resolved: the row stores the writer schema's id and the relay decodes with it
+  (`OutboxRecordMapper`, SPEC-0049).
+
+TD-21 to TD-23 are the gaps an event-sourcing framework would have covered; see
+[ADR-008](../decisions/ADR-008-no-event-sourcing-framework.md).
 
 ## Resolved since the reviews
 

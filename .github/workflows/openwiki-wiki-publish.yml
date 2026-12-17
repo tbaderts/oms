@@ -1,0 +1,55 @@
+name: OpenWiki Wiki Publish
+
+# Publishes openwiki/ to the repository's GitHub wiki (SPEC-0152), converted to flat wiki pages by
+# tools/docs-check/wiki-publish.mjs. Runs when openwiki/ changes on main (merging the OpenWiki update
+# pull request) and on demand. The wiki is replaced as a whole: edits made in the wiki are lost.
+# The wiki must exist first: create one page in the GitHub UI once (oms-knowledge-base/tools/knowledge-server.md).
+on:
+  push:
+    branches: [main]
+    paths:
+      - "openwiki/**"
+      - "tools/docs-check/wiki-publish.mjs"
+      - ".github/workflows/openwiki-wiki-publish.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: openwiki-wiki-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Install docs-check
+        run: npm ci --prefix tools/docs-check
+
+      - name: Convert openwiki to wiki pages
+        run: >-
+          node tools/docs-check/wiki-publish.mjs --src openwiki --out "$RUNNER_TEMP/wiki-out"
+          --repo-url "https://github.com/${{ github.repository }}" --branch main --commit "${{ github.sha }}"
+
+      - name: Publish to the wiki
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        # The token goes in a per-command header, so it is neither in the URL nor stored in .git/config.
+        run: |
+          AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c http.extraheader="$AUTH" clone --depth 1 "https://github.com/${{ github.repository }}.wiki.git" "$RUNNER_TEMP/wiki"
+          cd "$RUNNER_TEMP/wiki"
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -R "$RUNNER_TEMP/wiki-out/." .
+          git add -A
+          if git diff --cached --quiet; then echo "Wiki is up to date"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "Publish OpenWiki @ ${GITHUB_SHA::7}"
+          git -c http.extraheader="$AUTH" push origin HEAD

@@ -15,7 +15,6 @@ import org.example.oms.projection.ProjectionContext;
 import org.example.oms.service.OrderEventAppender;
 import org.springframework.stereotype.Component;
 
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * Runs every projection for the fill and stages their messages, inside the command transaction
@@ -28,7 +27,6 @@ import lombok.extern.slf4j.Slf4j;
  * with the order.
  */
 @Component
-@Slf4j
 public class ProjectTask implements Task<OrderTaskContext> {
 
     private final List<Projection> projections;
@@ -50,19 +48,8 @@ public class ProjectTask implements Task<OrderTaskContext> {
         ProjectionContext change = new ProjectionContext(order, execution, version, context.getCommand(), Instant.now());
 
         for (Projection projection : projections) {
-            try {
-                // Staging encodes the message, so it can fail on a value the schema cannot carry.
-                projection.project(change).forEach(orderEventAppender::stageMessage);
-            } catch (RuntimeException e) {
-                log.error(
-                        "Projection {} failed - orderId={}, execId={}, version={}",
-                        projection.name(),
-                        order.getOrderId(),
-                        execution.getExecId(),
-                        version,
-                        e);
-                throw new TaskExecutionException(getName(), "Projection " + projection.name() + " failed", e);
-            }
+            // Staging encodes the message, so it can fail on a value the schema cannot carry.
+            projection.project(change).forEach(orderEventAppender::stageMessage);
         }
 
         return TaskResult.success(

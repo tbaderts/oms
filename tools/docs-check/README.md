@@ -49,3 +49,29 @@ such as `.github/readme/oms-architecture.svg`:
 - a white, full-size background `<rect>` as the first drawn element;
 - arrowheads as `<marker>`s in `<defs>`;
 - no external fonts, images or links.
+
+## Publishing the OpenWiki to the GitHub wiki
+
+`wiki-publish.mjs` converts the generated code wiki in `openwiki/` into flat GitHub wiki pages
+(SPEC-0152). `.github/workflows/openwiki-wiki-publish.yml` runs it and pushes the result to the
+repository's wiki whenever `openwiki/` changes on `main`, or on a manual run.
+
+```bash
+# from the repository root
+node tools/docs-check/wiki-publish.mjs --src openwiki --out <empty or new dir> \
+  [--repo-url https://github.com/tbaderts/oms] [--branch main] [--commit <sha>]
+```
+
+| What | Rule |
+|---|---|
+| Pages | Every `*.md` under `--src` except `INSTRUCTIONS.md` and anything under a dot-folder (`.claims/`). |
+| Names | `index.md` → `Home`; `<section>/index.md` → `<section>`; `<section>/<page>.md` → `<section>-<page>`. Two sources with one name are an error. |
+| Front matter | Removed. If the body has no `# ` heading, the front-matter `title` becomes one. The rest of the body is unchanged. |
+| Links | A link to another page (or to a folder with an `index.md`) becomes the absolute `<repo-url>/wiki/<page>` URL, `#anchor` kept. It is absolute because the wiki home is served at `<repo-url>/wiki`, where a bare page name would resolve outside the wiki. A link to a repository file outside `--src` becomes `<repo-url>/blob/<branch>/<path>` (`/tree/` for a folder); a leading `/` means the repository root. URLs, `mailto:` and `#anchor` links are unchanged, and so are links in fenced code and inline code. A link to a missing page, or one that leaves the repository, is an error. |
+| Not rewritten | Only inline links `[text](target)` and `![alt](target)` are handled. Angle-bracket targets (`<a b.md>`), targets containing parentheses, single-quoted titles, reference definitions (`[x]: page.md`) and HTML `<a href>` pass through unchanged and unchecked; OpenWiki does not produce them today. |
+| Extras | `_Sidebar.md` lists Home, the root pages and every section with its pages; `_Footer.md` says the wiki is generated, with the source commit. |
+
+Exit code `0` after writing the pages, `1` on errors (one `ERROR <source>: <message>` line each, and
+nothing written), `2` on a usage error or a non-empty `--out`. The tests are in
+`test/wiki-publish.test.mjs`. Setting up the wiki and the token: see
+`oms-knowledge-base/tools/knowledge-server.md` → "openwiki on GitHub".

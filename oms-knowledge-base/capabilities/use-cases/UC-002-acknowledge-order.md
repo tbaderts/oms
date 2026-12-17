@@ -4,7 +4,7 @@ title: "Acknowledge an order at the venue"
 description: "The venue confirms it has the order, and the OMS marks it as working."
 tags: [use-case]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-17T10:00:00Z"
 id: "UC-002"
 actors: [/capabilities/actors/venue.md]
 capability: "/capabilities/order-acceptance.md"
@@ -27,7 +27,7 @@ Capability: [order-acceptance](../order-acceptance.md). Actors: [Venue](../actor
 
 ## Alternative Flows
 
-- The order is not UNACK (already LIVE, rejected, unknown): the command is refused and acknowledged, not retried.
+- The order is not UNACK (already LIVE, rejected, unknown): the command is refused, not retried. A repeat of an applied accept (same `commandId`) is acknowledged; any other refused accept over Kafka is kept on the command dead-letter topic for an operator (SPEC-0135).
 
 ## Postconditions
 

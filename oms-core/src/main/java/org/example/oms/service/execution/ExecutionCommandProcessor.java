@@ -12,6 +12,7 @@ import org.example.oms.service.PipelineResults;
 import org.example.oms.service.ProcessorResult;
 import org.example.oms.service.command.tasks.CheckExpectedVersionTask;
 import org.example.oms.service.execution.tasks.CalculateOrderQuantitiesTask;
+import org.example.oms.service.execution.tasks.DeduplicateExecutionTask;
 import org.example.oms.service.execution.tasks.DetermineOrderStateTask;
 import org.example.oms.service.execution.tasks.PersistExecutionTask;
 import org.example.oms.service.execution.tasks.ProjectTask;
@@ -22,7 +23,6 @@ import org.example.oms.service.lifecycle.tasks.DeduplicateCommandTask;
 import org.example.oms.service.tree.RippleToParentTask;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.interceptor.TransactionAspectSupport;
 
 import io.micrometer.observation.annotation.Observed;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +35,7 @@ import lombok.extern.slf4j.Slf4j;
  * <p>The execution pipeline runs these tasks, in the order {@link #pipeline()} declares:
  * <ol>
  *   <li>DeduplicateCommandTask - Refuses a command the order already applied</li>
+ *   <li>DeduplicateExecutionTask - Refuses a fill whose execId the order already has (SPEC-0135)</li>
  *   <li>CheckExpectedVersionTask - Refuses the command if its expected version does not match</li>
  *   <li>ValidateExecutionTask - Validates execution report fields</li>
  *   <li>CalculateOrderQuantitiesTask - Calculates cumQty, leavesQty</li>
@@ -58,6 +59,7 @@ public class ExecutionCommandProcessor {
     private final TreeLock treeLock;
     private final ValidateExecutionTask validateExecutionTask;
     private final DeduplicateCommandTask deduplicateCommandTask;
+    private final DeduplicateExecutionTask deduplicateExecutionTask;
     private final CheckExpectedVersionTask checkExpectedVersionTask;
     private final CalculateOrderQuantitiesTask calculateOrderQuantitiesTask;
     private final DetermineOrderStateTask determineOrderStateTask;
@@ -104,13 +106,15 @@ public class ExecutionCommandProcessor {
         // told the fill was rejected while the execution row sits committed against an order whose
         // quantities were never updated.
         if (!result.isSuccess()) {
-            TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+            // Another command changed the order first: a retry, not a refusal (SPEC-0027). A task that
+            // failed with any other exception is a fault, thrown on so the fill is retried or
+            // dead-lettered rather than acknowledged as refused (SPEC-0134).
+            PipelineResults.rollBackAndRethrowFault(result);
             log.warn(
-                    "ExecutionProcessingPipeline failed for orderId={}, execId={}, rolling back",
+                    "ExecutionProcessingPipeline refused orderId={}, execId={}, rolled back: {}",
                     execution.getOrderId(),
-                    execution.getExecId());
-            // Another command changed the order first: a retry, not a refusal (SPEC-0027).
-            PipelineResults.rethrowConcurrencyFailure(result);
+                    execution.getExecId(),
+                    PipelineResults.refusalReason(result, context, "Execution processing failed"));
         }
 
         return createResult(result, context, execution);
@@ -142,6 +146,7 @@ public class ExecutionCommandProcessor {
     public TaskPipeline<OrderTaskContext> pipeline() {
         return TaskPipeline.of("ExecutionProcessingPipeline",
                 deduplicateCommandTask,
+                deduplicateExecutionTask,
                 checkExpectedVersionTask,
                 validateExecutionTask,
                 calculateOrderQuantitiesTask,
@@ -163,19 +168,6 @@ public class ExecutionCommandProcessor {
                 result.getSuccessCount(),
                 result.getFailedCount(),
                 result.getSkippedCount());
-
-        if (!result.isSuccess()) {
-            result.getTaskResults()
-                    .forEach(
-                            taskResult -> {
-                                if (taskResult.isFailed()) {
-                                    log.error(
-                                            "Task failed: {} - {}",
-                                            taskResult.getTaskName(),
-                                            taskResult.getMessage());
-                                }
-                            });
-        }
     }
 
     private ProcessorResult createResult(
@@ -184,6 +176,7 @@ public class ExecutionCommandProcessor {
             return ProcessorResult.builder()
                     .success(false)
                     .duplicate(PipelineResults.isDuplicate(result, context))
+                    .alreadyApplied(context.isAlreadyApplied())
                     // The order the command names.
                     .orderId(reported.getOrderId())
                     .errorMessage(PipelineResults.refusalReason(result, context, "Execution processing failed"))

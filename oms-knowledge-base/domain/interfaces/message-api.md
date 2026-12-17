@@ -5,7 +5,7 @@ title: "Message API"
 description: "The asynchronous interface of the OMS: the Kafka topics it consumes and publishes, and the catalogue of Avro schemas on them, with keys, ordering, registration and evolution rules."
 tags: [kafka, topics, events, avro, schemas, contracts]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-17T10:00:00Z"
 covers: ["kafka:oms_orders", "kafka:oms_executions", "kafka:oms_order_executions", "kafka:commands", "avro:CommandHeader", "avro:CommandResult", "avro:CommandStatus", "avro:OrderCreateCmd", "avro:OrderAcceptCmd", "avro:OrderRejectCmd", "avro:OrderCancelCmd", "avro:OrderCancelRequestCmd", "avro:OrderCancelRejectCmd", "avro:OrderExpireCmd", "avro:OrderCloseCmd", "avro:OrderPlaceCmd", "avro:OrderReplaceRequestCmd", "avro:OrderReplaceCmd", "avro:ExecutionCreateCmd", "avro:ExecutionBustCmd", "avro:ExecutionWhackCmd", "avro:ExecutionCorrectCmd", "avro:QuoteCreateCmd", "avro:QuoteRequestCreateCmd", "avro:Order", "avro:OrderMessage", "avro:OrderNotice", "avro:NoticeSeverity", "avro:Execution", "avro:OrderExecution", "avro:Quote", "avro:QuoteRequest", "avro:State", "avro:CancelState", "avro:Side", "avro:OrdType", "avro:TimeInForce", "avro:PriceType", "avro:ExecInst", "avro:HandlInst", "avro:PositionEffect", "avro:SecurityIDSource"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T10:00:00Z" }
 sources:
@@ -63,7 +63,8 @@ setup ([Avro Messages](#subjects-and-registration)).
   partitions they were written to. No consumer reads the key (the streaming service takes `orderId`
   from the payload).
 - A command that keeps failing is retried with exponential back-off and then sent to
-  `<topic>.<service>.DLT`; refused lifecycle commands are acknowledged, not retried
+  `<topic>.<service>.DLT`; refused commands are acknowledged, not retried, except a
+  refused fact of the venue, which is sent there at once (SPEC-0135)
   ([NFR-005](../../capabilities/non-functional-requirements/NFR-005-dead-letter-failed-commands.md)). A record
   that cannot be decoded, or a command type oms-core has no handler for, goes to `commands.oms-core.DLT`
   without retries. oms-core reads command values as bytes and decodes them itself, so every dead
@@ -108,7 +109,7 @@ name is the command type, and the first field of every command is `header`, a `C
 | `sentAt` | `timestamp-micros` | When the producer sent it |
 | `producer` | string | Service name, for diagnosis |
 | `version` | string, default `1.0.0` | Command API version |
-| `expectedVersion` | optional long, default null | The order version the sender acted on (0 for a create). If set and the order is at another version, the command is refused and acknowledged, not retried (SPEC-0050). Null: no check |
+| `expectedVersion` | optional long, default null | The order version the sender acted on (0 for a create). If set and the order is at another version, the command is refused, not retried (SPEC-0050). Null: no check |
 
 oms-core copies the header onto the command model's base fields (`CommandHeaderMapper`), so the
 stored command of every event carries it, and logs each command's `commandId` and `correlationId`

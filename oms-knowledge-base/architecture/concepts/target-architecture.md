@@ -5,7 +5,7 @@ title: "OMS Target Architecture"
 description: "Event sourcing and CQRS in the OMS as it will be once the planned changes (SPEC-0021 to SPEC-0030 and the November review) are in: principles, storage, command processing, publication, reads, scaling. A plan, not a description of today."
 tags: [architecture, target, event-sourcing, cqrs, roadmap]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-17T10:30:00Z"
 ---
 # OMS Target Architecture
 
@@ -252,7 +252,9 @@ pointing at the corrected one.*
 A refusal (duplicate, illegal transition, failed validation, expected version mismatch) marks the
 transaction rollback-only, so none of the rows of figure 3 is written. The command log row is written
 in its own transaction with the reason. REST answers 400; the Kafka listener acknowledges the record,
-because retrying a refusal can never succeed. A failure (an exception) rolls back the same way, is
+because retrying a refusal can never succeed. One refusal is not acknowledged: a fact the venue
+reports (fill, accept, reject, cancel, cancel reject, replace) that is not a repeat of something
+applied is written to the dead-letter topic at once, with its reason, for an operator (SPEC-0135). A failure (an exception) rolls back the same way, is
 logged as FAILED, and on Kafka is retried with backoff and then dead-lettered with its original
 bytes. A concurrency failure is neither: it is retried without consuming the dead-letter budget,
 because it cannot be a poison message.
@@ -448,7 +450,8 @@ sequenceDiagram
 
 The causation id on the stored command says which published event the venue was answering. A
 replayed `oms_orders` record would produce a second accept with a fresh command id, which the state
-machine refuses: the order is no longer UNACK.
+machine refuses: the order is no longer UNACK. That refused accept is not a repeat by its id, so
+it is dead-lettered (SPEC-0135) until the simulator derives the accept's id (SPEC-0151).
 
 ### 8.3 Version 3: the first fill, 40 at 171.95
 
@@ -512,8 +515,8 @@ sequenceDiagram
 ```
 
 Had the venue sent 70 instead of 60, step 4 would have refused the fill: cumQty 110 exceeds
-orderQty 100, nothing is written, the command log says REFUSED with that reason, and the record is
-acknowledged on Kafka.
+orderQty 100, nothing is written, the command log says REFUSED with that reason, and the record goes
+to `commands.oms-core.DLT` for an operator: the venue did trade 70 (SPEC-0135).
 
 ### 8.5 Publication and consumption of a fill
 

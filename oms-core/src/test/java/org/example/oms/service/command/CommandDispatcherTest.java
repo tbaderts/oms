@@ -43,6 +43,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.dao.QueryTimeoutException;
 
 /**
  * SPEC-0046: one place routes every command and logs what became of it. Applied commands are
@@ -141,6 +142,70 @@ class CommandDispatcherTest {
         verify(log).failed(command, kafka, "ORD-404", "Order not found for orderId: ORD-404");
         assertEquals(CommandSource.KAFKA, kafka.source());
         assertEquals("exchange-simulator", kafka.principal());
+    }
+
+    /** SPEC-0134: the FAILED reason of a pipeline fault names the task and the cause, once. */
+    @Test
+    void pipelineFaultIsLoggedAsFailedWithItsCauseOnce() {
+        var command = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd");
+        var fault = new org.example.oms.service.PipelineFaultException(
+                "OrderCancelPipeline", "PublishOrderEventTask", new QueryTimeoutException("statement timeout"));
+        when(lifecycle.process(command, RECEIVED)).thenThrow(fault);
+
+        assertSame(fault, assertThrows(RuntimeException.class, () -> dispatcher.dispatch(command, REST)));
+
+        verify(log).failed(command, REST, "ORD-1", "PublishOrderEventTask of OrderCancelPipeline failed: statement timeout");
+    }
+
+    /**
+     * SPEC-0136: a lock wait that only shows when the command's changes are written (an insert behind
+     * a table lock) fails the flush with a JPA exception. It leaves the dispatcher as Spring's
+     * concurrency failure, which is what the Kafka back-off and the REST advice recognise.
+     */
+    @Test
+    void lockTimeoutAtTheFlushIsAConcurrencyFailure() {
+        var command = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd");
+        when(lifecycle.process(command, RECEIVED)).thenReturn(ProcessorResult.builder()
+                .success(true).orderId("ORD-1").resultId("ORD-1").action(LifecycleAction.CANCEL_REQUEST).eventVersion(3L).build());
+        var lockTimeout = new jakarta.persistence.PessimisticLockException("could not execute batch",
+                new org.hibernate.exception.LockTimeoutException("canceling statement due to lock timeout",
+                        new java.sql.SQLException("canceling statement due to lock timeout", "55P03"), "insert into t"));
+        org.mockito.Mockito.doThrow(lockTimeout).when(entityManager).flush();
+
+        var thrown = assertThrows(org.springframework.dao.ConcurrencyFailureException.class,
+                () -> dispatcher.dispatch(command, REST));
+
+        assertEquals("55P03", ((java.sql.SQLException) org.springframework.core.NestedExceptionUtils
+                .getMostSpecificCause(thrown)).getSQLState(), "the database's error is kept as the cause");
+        verify(log).failed(eq(command), eq(REST), eq("ORD-1"), anyString());
+    }
+
+    /** As above for a lost race that only shows at the flush: the row was changed by another transaction. */
+    @Test
+    void optimisticConflictAtTheFlushIsAConcurrencyFailure() {
+        var command = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd");
+        when(lifecycle.process(command, RECEIVED)).thenReturn(ProcessorResult.builder()
+                .success(true).orderId("ORD-1").resultId("ORD-1").action(LifecycleAction.CANCEL_REQUEST).eventVersion(3L).build());
+        org.mockito.Mockito.doThrow(new jakarta.persistence.OptimisticLockException("row was updated by another transaction",
+                new org.hibernate.StaleObjectStateException("Order", 1L))).when(entityManager).flush();
+
+        assertThrows(OptimisticLockingFailureException.class, () -> dispatcher.dispatch(command, REST));
+
+        verify(log).failed(eq(command), eq(REST), eq("ORD-1"), anyString());
+    }
+
+    /** Only a concurrency failure is translated: any other failure of the flush is rethrown as it is. */
+    @Test
+    void otherFailureOfTheFlushKeepsItsType() {
+        var command = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd");
+        when(lifecycle.process(command, RECEIVED)).thenReturn(ProcessorResult.builder()
+                .success(true).orderId("ORD-1").resultId("ORD-1").action(LifecycleAction.CANCEL_REQUEST).eventVersion(3L).build());
+        var broken = new jakarta.persistence.PersistenceException("could not write");
+        org.mockito.Mockito.doThrow(broken).when(entityManager).flush();
+
+        assertSame(broken, assertThrows(RuntimeException.class, () -> dispatcher.dispatch(command, REST)));
+
+        verify(log).failed(eq(command), eq(REST), eq("ORD-1"), anyString());
     }
 
     @Test

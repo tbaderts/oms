@@ -6,7 +6,7 @@ description: "Whether and how two teams building similar OMS cores on different 
 tags: [architecture, convergence, decision]
 status: draft
 point_in_time: true
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-16T12:00:00Z"
 ---
 # OMS Architecture Convergence Assessment
 
@@ -721,6 +721,25 @@ them.
 | Command routing | How commands are distributed across instances without Axon Server |
 | Kafka integration | Which mechanism publishes events to Kafka and with which delivery guarantee |
 | Approach A in production | Whether production matches the oms-core prototype (snapshot per event, outbox, replicated query service) |
+
+**Note, 2026-12-16.** Several of these were checked for
+[ADR-008](../decisions/ADR-008-no-event-sourcing-framework.md), which holds the links. They come
+from AxonIQ's own pages and change with each release:
+
+- **Axon version.** Axon Framework 4 reached end of support on 2026-06-30, with one more year of
+  long-term support. New work means Axon 5.
+- **Axon 5 changes.** Aggregates became entities. Sagas are replaced by Workflows. The deadline
+  manager is not decided, and the Axon 4 one returned as a legacy module in 5.4.
+- **Licensing.** Axon 5 is two products. Axon Framework stays Apache 2.0. Axoniq Framework is
+  commercial and holds the dead-letter queue, distributed tracing, Workflows, the Axon Server
+  connector and the Kafka integration. Section 4.2's "open source, Apache 2.0" therefore holds for
+  Axon 4, and for Axon 5 only for the open-source part.
+- **PostgreSQL storage.** The aggregate-based JPA event store is open source. The PostgreSQL store
+  for Dynamic Consistency Boundaries is commercial, and the JPA one is not decided.
+- **Stack compatibility.** Axon Framework 4.13 added Spring Boot 4 and Jackson 3 support; Axon 5
+  ships examples for Spring Boot 3 and 4. The Java version was not checked.
+
+Command routing without Axon Server and what team B uses remain for team B to answer.
 
 ---
 

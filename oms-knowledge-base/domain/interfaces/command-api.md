@@ -5,7 +5,7 @@ title: "Command API"
 description: "POST /api/command/execute: the single HTTP entry point for commands, with its accepted command types and responses."
 tags: [api, commands, rest]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-17T13:00:00Z"
 covers: ["openapi:/execute", "openapi:/admin/outbox/messages/{id}/redrive", "openapi:/admin/dead-letters/{topic}/records/{partition}/{offset}/redrive", "http:/api/command"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -54,7 +54,7 @@ Kafka `CommandHeader`, and the event log stores them with the command whichever 
 order version the sender acted on, as search showed it in `eventVersion` (0 for a create).
 - If it is set and the order is at another version, the command is **refused**, not treated as a
   conflict: 400 with `CommandResult` status `FAILED` and a message such as `Expected version 4 but
-  order ORD-1 is at version 5`. On Kafka it is acknowledged (not retried, not dead-lettered). The
+  order ORD-1 is at version 5`. On Kafka it is not retried; it is acknowledged, or for a fact the venue reports dead-lettered at once (SPEC-0135). The
   command log records it as REFUSED with that reason. Nothing is applied.
 - The check runs under the order's row lock, after duplicate detection: a resent command whose id
   was already applied is still answered as a duplicate (409).
@@ -72,9 +72,21 @@ reject, fill) on a client order are refused: they address its market orders (SPE
 A body with an unknown `type` cannot be read and is rejected with 400 before the controller.
 Exceptions are answered by `GlobalExceptionHandler` as RFC 7807 problem details instead of a
 `CommandResult`: `IllegalArgumentException` (e.g. an execution for an unknown order) → 400;
-`StateTransitionException`, an optimistic-lock conflict (concurrent update of the same order) or a
-database constraint violation → 409; anything unexpected → 500. A command type without a registry
-entry is refused with 403 before dispatch (deny by default, SPEC-0098; it was 501 before). The same commands are accepted on the
+`StateTransitionException`, a concurrency failure or a database constraint violation → 409;
+anything unexpected → 500.
+
+- **A concurrency failure** is a lost race for the order's next version, or a lock timeout
+  (SPEC-0136): another command or session held the order's row, or the account's limit row for a
+  create, for longer than the lock limit (3 s). The problem has type
+  `urn:oms:error:concurrent-modification` and `retryable: true`; nothing was stored, and the
+  caller sends the same command again.
+- **500 within seconds, not after a long wait:** a command that gets no database connection is
+  answered after the connection timeout (5 s), and one whose statement runs longer than the
+  statement limit (30 s) when that is cancelled
+  ([Transaction Handling](../../architecture/patterns/transaction-handling.md#bounded-waits)).
+
+A command type without a registry entry is refused with 403 before dispatch (deny by default,
+SPEC-0098; it was 501 before). The same commands are accepted on the
 `commands` Kafka topic (see [Kafka Topics](message-api.md)).
 
 ## Authentication

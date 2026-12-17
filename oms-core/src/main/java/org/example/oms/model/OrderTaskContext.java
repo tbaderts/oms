@@ -79,6 +79,9 @@ public class OrderTaskContext extends TaskContext {
     /** Whether the command was refused because the order already applied its commandId (SPEC-0046). */
     private boolean duplicateCommand;
 
+    /** Whether the fill was refused because its {@code (orderId, execId)} is already stored (SPEC-0135). */
+    private boolean alreadyApplied;
+
     public OrderTaskContext() {
         super();
         this.validationPassed = true;
@@ -112,6 +115,16 @@ public class OrderTaskContext extends TaskContext {
     public void markDuplicate(String errorMessage) {
         markValidationFailed(errorMessage);
         this.duplicateCommand = true;
+    }
+
+    /**
+     * Marks the fill as a repeat: an execution with its {@code (orderId, execId)} is stored
+     * (SPEC-0135). A validation failure too, so the pipeline stops and nothing is written. Not
+     * {@link #markDuplicate}: that is about the commandId, and answers 409 on REST.
+     */
+    public void markAlreadyApplied(String errorMessage) {
+        markValidationFailed(errorMessage);
+        this.alreadyApplied = true;
     }
 
     /**
