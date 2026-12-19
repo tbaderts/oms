@@ -2,11 +2,11 @@
 id: SPEC-0157
 title: Bind autopilot hooks to the owning session
 type: fix
-status: proposal
+status: done
 awaiting:
 autopilot: false
-modules: [spec-tooling]
-approvals: []
+modules: [spec-tooling, oms-knowledge-base]
+approvals: [proposal, design]
 owner: Toni Badertscher
 created: 2026-12-17
 blocked_from:
@@ -25,3 +25,20 @@ I would like to run more in parallel; now I do many things sequentially to avoid
 ## Log
 
 - 2026-12-17 created
+- 2026-12-18 13:43 — autopilot on
+- 2026-12-18 13:46 — set modules = spec-tooling, oms-knowledge-base
+- 2026-12-18 13:49 — proposal gate passed; awaiting human approval
+- 2026-12-18 15:03 — proposal approved by Toni Badertscher
+- 2026-12-18 15:03 — proposal → design
+- 2026-12-18 15:07 — design gate passed; awaiting human approval
+- 2026-12-18 15:13 — design approved by Toni Badertscher
+- 2026-12-18 15:13 — design → plan
+- 2026-12-18 15:14 — plan → implement
+- 2026-12-18 15:53 — autopilot off
+- 2026-12-18 16:04 — verify run: pass
+- 2026-12-18 16:04 — implement → verify
+- 2026-12-18 16:14 — reopened at implement: Independent review: a claim has no lifetime, so a session that only quoted the command can become the owner later; the Stop hook can undo a take-over; .autopilot.json is unguarded and not ignored in the sibling repositories; an owner is held first by an unowned ticket; documentation and test gaps
+- 2026-12-18 16:23 — verify run: pass
+- 2026-12-18 16:23 — implement → verify
+- 2026-12-18 16:30 — verify run: pass
+- 2026-12-18 16:30 — verify → done

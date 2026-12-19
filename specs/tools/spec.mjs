@@ -232,17 +232,167 @@ function ticketJson(t) {
     meta: t.meta,
     tasks: { done: tasks.filter(x => x.done).length, total: tasks.length },
     acs: acceptanceCriteria(t),
+    changesRequested: changesRequested(t),
+    autopilotSession: ownerSession(t) || null,
+    verify: verifyProgress(t),
   };
 }
 
 function saveTicket(t) { fs.writeFileSync(t.file, formatFrontmatter(t.meta) + t.body); }
 function logTo(t, msg) { t.body = t.body.replace(/\s*$/, '\n') + `- ${now()} — ${msg}\n`; }
+/** Front-matter values come back as arrays or booleans when they look like one; feedback is text. */
+const asText = v => (Array.isArray(v) ? `[${v.join(', ')}]` : String(v ?? ''));
+/** Feedback a requester gave with `request-changes` that the stage has not been resubmitted for (SPEC-0153). */
+function changesRequested(t) {
+  const stage = asText(t.meta.changes_requested_stage);
+  return stage ? { stage, feedback: asText(t.meta.changes_requested), by: asText(t.meta.changes_requested_by) } : null;
+}
+function clearChangesRequested(t) {
+  for (const k of ['changes_requested', 'changes_requested_stage', 'changes_requested_by']) delete t.meta[k];
+}
+/** What the author revises at a stage: its document, or the work itself where the stage has none (implement). */
+const stageWork = stage => DOCS[stage] ?? `the ${stage} work`;
+// The Stop hook's state for an autopilot ticket, local to this checkout: { strikes, lastFp, session, claim }.
+// `session` is the Claude Code session that drives the ticket (SPEC-0157); `claim` is { session, at }
+// for the session whose `autopilot <id> on` the PreToolUse hook has just seen, until that command runs.
+const autopilotFile = t => path.join(t.dir, '.autopilot.json');
+const autopilotState = t => readJsonSafe(autopilotFile(t)) || {};
+// The command runs right after its hook. An older claim is from a command that never ran, or from
+// text that only mentioned it; it must not bind that session to the ticket later.
+const CLAIM_TTL_MS = 2 * 60 * 1000;
+function claimedSession(t) {
+  const claim = autopilotState(t).claim;
+  const age = Date.now() - Number(claim?.at);
+  return claim && age >= 0 && age <= CLAIM_TTL_MS ? asText(claim.session) : '';
+}
+/** The session that drives an autopilot ticket; '' when there is none, autopilot is off or the ticket is done. */
+function ownerSession(t) {
+  return t.meta.autopilot && t.meta.status !== 'done' ? asText(autopilotState(t).session) : '';
+}
+/** Do the autopilot hooks act on this session for this ticket? Yes without an owner or a session id, as before SPEC-0157. */
+const holds = (t, sessionId) => { const owner = ownerSession(t); return !owner || !sessionId || owner === sessionId; };
+const shortSession = id => id.slice(0, 8);
+
+// Live progress of a verification (SPEC-0154): evidence/progress.json, local and written only by the
+// engine. `spec verify` writes its plan and position when they change; readers derive the elapsed
+// time from the start times, and whether the run is alive from its process id.
+const VERIFY_STEPS = ['evidence', 'trace', 'policy', 'review', 'write-up'];   // 'evidence' is the run itself
+const STEP_LABELS = { trace: 'acceptance criteria', policy: 'policy review', review: 'independent review', 'write-up': 'write-up' };
+/** One of the agent's verify steps; own keys only, so `constructor` or `__proto__` is not a step. */
+const isAgentStep = s => typeof s === 'string' && Object.hasOwn(STEP_LABELS, s);
+const progressFile = t => path.join(t.dir, 'evidence', 'progress.json');
+function readProgress(t) {
+  const p = readJsonSafe(progressFile(t));     // null when absent or half-written
+  return p && typeof p === 'object' && !Array.isArray(p) ? p : null;
+}
+/** Best effort: showing progress must never fail the run (a reader may hold the file open on Windows). */
+function writeProgress(t, p) {
+  try {
+    fs.mkdirSync(path.dirname(progressFile(t)), { recursive: true });
+    fs.writeFileSync(progressFile(t), JSON.stringify(p, null, 2) + '\n');
+  } catch { /* not shown; the run goes on */ }
+}
+/** Ends an announced verify step: the ticket left the verify stage. */
+function clearAgentStep(t) {
+  const p = readProgress(t);
+  if (p?.agentStep) { delete p.agentStep; writeProgress(t, p); }
+}
+function alive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; }
+}
+function median(xs) {
+  if (!xs?.length) return null;
+  const s = [...xs].sort((a, b) => a - b), mid = Math.floor(s.length / 2);
+  return s.length % 2 ? s[mid] : Math.round((s[mid - 1] + s[mid]) / 2);
+}
+/** Median seconds of the newest successful runs of each module command, from the tickets' last-run.json files. */
+function expectedDurations() {
+  const runs = ticketDirs(true).map(d => readJsonSafe(path.join(d, 'evidence', 'last-run.json'))).filter(r => r && Array.isArray(r.commands))
+    .sort((a, b) => String(b.ranAt).localeCompare(String(a.ranAt)));
+  const samples = new Map();   // "module\0command" → seconds, newest first
+  for (const run of runs) {
+    for (const c of run.commands) {
+      if (!c || typeof c !== 'object' || c.exitCode !== 0 || !Number.isFinite(c.seconds)) continue;
+      const key = `${c.module}\0${c.command}`;
+      if (!samples.has(key)) samples.set(key, []);
+      if (samples.get(key).length < 20) samples.get(key).push(c.seconds);
+    }
+  }
+  return (module, command) => median(samples.get(`${module}\0${command}`));
+}
+function fmtDuration(s) {
+  if (!Number.isFinite(s)) return '?';
+  if (s < 60) return `${s}s`;
+  if (s < 3600) return `${Math.floor(s / 60)}m${String(s % 60).padStart(2, '0')}s`;
+  return `${Math.floor(s / 3600)}h${String(Math.floor(s / 60) % 60).padStart(2, '0')}m`;
+}
+/** The `verify` field of status and list: where a verification is, or null without a progress file. */
+function verifyProgress(t) {
+  const p = readProgress(t);
+  if (!p) return null;
+  const nowMs = Date.now();
+  const since = iso => (iso && Number.isFinite(Date.parse(iso)) ? Math.max(0, Math.round((nowMs - Date.parse(iso)) / 1000)) : null);
+  let state = ['running', 'passed', 'failed'].includes(p.state) ? p.state : 'none';
+  if (state === 'running' && !alive(p.pid)) state = 'interrupted';
+  const inRun = state === 'running' || state === 'interrupted';
+  const commands = (Array.isArray(p.commands) ? p.commands : []).map(c => ({
+    index: c.index, module: c.module, command: c.command, log: c.log,
+    expectedSeconds: c.expectedSeconds ?? null, exitCode: c.exitCode ?? null, seconds: c.seconds ?? null, startedAt: c.startedAt ?? null,
+  }));
+  const cur = inRun ? commands.find(c => c.index === p.current) : null;
+  const agent = !inRun && t.meta.status === 'verify' && isAgentStep(p.agentStep?.step) ? p.agentStep : null;
+  const step = inRun ? (p.phase === 'commands' ? 'commands' : 'policy-check') : agent ? agent.step : null;
+  const stepStartedAt = inRun ? p.startedAt ?? null : agent ? agent.startedAt ?? null : null;
+  return {
+    state,
+    startedAt: p.startedAt ?? null,
+    endedAt: p.endedAt ?? null,
+    step,
+    stepIndex: step ? (inRun ? 1 : VERIFY_STEPS.indexOf(step) + 1) : null,
+    stepTotal: step ? VERIFY_STEPS.length : null,
+    stepStartedAt,
+    stepElapsedSeconds: step ? since(stepStartedAt) : null,
+    note: agent ? asText(agent.note) : '',
+    command: cur ? {
+      index: cur.index, total: commands.length, module: cur.module, command: cur.command, startedAt: cur.startedAt,
+      elapsedSeconds: state === 'running' ? since(cur.startedAt) : null, expectedSeconds: cur.expectedSeconds, log: cur.log,
+    } : null,
+    commands: commands.map(({ startedAt, ...c }) => c),
+  };
+}
+/** The `verify:` line of `spec status`, or '' when there is nothing in progress to show. */
+function verifyLine(v) {
+  if (!v) return '';
+  const what = c => `command ${c.index} of ${c.total}: [${c.module}] ${c.command}`;
+  const utc = iso => (iso ? `${iso.slice(11, 16)} UTC` : 'at an unknown time');
+  if (v.state === 'interrupted') {
+    return `interrupted at ${v.command ? `${what(v.command)}, started ${utc(v.command.startedAt)}` : `the policy check, started ${utc(v.startedAt)}`}; the run's process is gone`;
+  }
+  if (v.state === 'running') {
+    if (!v.command) return `running, step 1 of ${v.stepTotal} — policy check, ${fmtDuration(v.stepElapsedSeconds)}`;
+    const c = v.command;
+    const estimate = c.expectedSeconds == null ? ', no earlier run to estimate from' : ` of about ${fmtDuration(c.expectedSeconds)}`;
+    return `running, step 1 of ${v.stepTotal} — ${what(c)}, ${fmtDuration(c.elapsedSeconds)}${estimate} (${c.log})`;
+  }
+  if (!v.step) return '';
+  return `step ${v.stepIndex} of ${v.stepTotal} — ${STEP_LABELS[v.step]}${v.note ? `: ${v.note}` : ''}, ${fmtDuration(v.stepElapsedSeconds)}`
+    + (['passed', 'failed'].includes(v.state) ? ` (run ${v.state})` : '');
+}
 function activeTickets() { return ticketDirs(false).map(tryLoadTicket).filter(r => r.ticket).map(r => r.ticket); }
 // `gate --draft <file>`: that document's content comes from stdin instead of disk; nothing is written.
 let DRAFT = null;
 function doc(t, stage) {
   if (DRAFT && DOCS[stage] === DRAFT.file) return DRAFT.content;
   return read(path.join(t.dir, DOCS[stage]));
+}
+
+/** The tickets a reference names: by id number, or by a part of the folder name. */
+function findTickets(ref, all) {
+  const num = String(ref).match(ID_REF);
+  return num
+    ? all.filter(t => idNumber(t.id) === parseInt(num[1], 10))
+    : all.filter(t => path.basename(t.dir).toLowerCase().includes(String(ref).toLowerCase()));
 }
 
 function resolveTicket(ref, { includeArchive = false } = {}) {
@@ -252,10 +402,7 @@ function resolveTicket(ref, { includeArchive = false } = {}) {
     if (active.length === 1) return active[0];
     fail(active.length ? `Several active tickets, name one: ${active.map(t => t.id).join(', ')}` : 'No active ticket.');
   }
-  const num = String(ref).match(ID_REF);
-  const hits = num
-    ? all.filter(t => idNumber(t.id) === parseInt(num[1], 10))
-    : all.filter(t => path.basename(t.dir).toLowerCase().includes(String(ref).toLowerCase()));
+  const hits = findTickets(ref, all);
   if (hits.length !== 1) fail(hits.length ? `"${ref}" matches several tickets: ${hits.map(t => t.id).join(', ')}` : `No ticket matches "${ref}".`);
   return hits[0];
 }
@@ -651,7 +798,7 @@ function cmdList(opts) {
   }
   if (!ts.length) return console.log('No tickets.');
   const rows = ts.map(t => [t.id,
-    t.archived ? (t.meta.status === 'withdrawn' ? 'withdrawn' : 'archived') : t.meta.status + (t.meta.awaiting ? ' (awaiting approval)' : ''),
+    t.archived ? (t.meta.status === 'withdrawn' ? 'withdrawn' : 'archived') : t.meta.status + (t.meta.awaiting ? ' (awaiting approval)' : '') + (changesRequested(t) ? ' (changes requested)' : ''),
     t.meta.autopilot ? 'auto' : '', progress(t), t.meta.title]);
   const w = [0, 1, 2, 3].map(i => Math.max(...rows.map(r => r[i].length)));
   rows.forEach(r => console.log(r.map((c, i) => (i < 4 ? c.padEnd(w[i]) : c)).join('  ')));
@@ -662,9 +809,12 @@ function gateJson(stage, r) {
 }
 
 function nextStep(t) {
-  return t.meta.awaiting
-    ? `waiting for a human to run \`${CLI} approve ${t.id}\` in their own terminal.`
-    : NEXT[t.meta.status];
+  if (t.meta.awaiting) return `waiting for a human to run \`${CLI} approve ${t.id}\` in their own terminal.`;
+  const cr = changesRequested(t);
+  if (cr && cr.stage === t.meta.status) {
+    return `Changes were requested on ${cr.stage} by ${cr.by}: ${cr.feedback} Revise ${stageWork(cr.stage)}, then \`spec advance\`.`;
+  }
+  return NEXT[t.meta.status];
 }
 
 function statusJson(t) {
@@ -697,11 +847,15 @@ function cmdStatus(t, opts = {}) {
   const m = t.meta;
   console.log(`${t.id} — ${m.title}`);
   console.log(`  dir:       ${path.relative(ROOT, t.dir).replace(/\\/g, '/')}`);
-  console.log(`  status:    ${m.status}${m.awaiting ? ` (awaiting human approval of ${m.awaiting})` : ''}${m.status === 'blocked' ? ` — ${m.blocked_reason}` : ''}${m.status === 'withdrawn' ? ` — withdrawn from ${m.withdrawn_from}: ${m.withdrawn_reason}` : ''}`);
-  console.log(`  autopilot: ${m.autopilot ? 'on' : 'off'}`);
+  console.log(`  status:    ${m.status}${m.awaiting ? ` (awaiting human approval of ${m.awaiting})` : ''}${changesRequested(t) ? ' (changes requested)' : ''}${m.status === 'blocked' ? ` — ${m.blocked_reason}` : ''}${m.status === 'withdrawn' ? ` — withdrawn from ${m.withdrawn_from}: ${m.withdrawn_reason}` : ''}`);
+  const owner = ownerSession(t);
+  const bound = m.status === 'done' ? '' : owner ? ` (session ${shortSession(owner)})` : ' (no session bound; the hooks hold every session)';
+  console.log(`  autopilot: ${m.autopilot ? `on${bound}` : 'off'}`);
   console.log(`  modules:   ${m.modules.join(', ') || '(none)'}${verifyModules(t).length > m.modules.length ? `  → verified with ${verifyModules(t).join(', ')}` : ''}`);
   console.log(`  approvals: ${m.approvals.join(', ') || '(none)'}`);
   console.log(`  tasks:     ${progress(t)}`);
+  const verifying = verifyLine(verifyProgress(t));
+  if (verifying) console.log(`  verify:    ${verifying}`);
   if (GATES[m.status]) { console.log(''); printGate(t, m.status, runGate(t, m.status)); }
   console.log(`\nNext: ${nextStep(t)}`);
 }
@@ -727,12 +881,15 @@ function cmdAdvance(t) {
   const r = runGate(t, stage);
   printGate(t, stage, r);
   if (r.errors.length) process.exit(1);
+  // The gate passed: the stage is submitted (again), so feedback from `request-changes` is answered.
+  const answered = Boolean(changesRequested(t));
+  clearChangesRequested(t);
   if (approvalRequired(stage, r) && !t.meta.approvals.includes(stage)) {
     if (t.meta.awaiting !== stage) {
       t.meta.awaiting = stage;
       logTo(t, `${stage} gate passed; awaiting human approval${r.exceptions.length ? ` (policy exceptions: ${r.exceptions.join(', ')})` : ''}`);
       saveTicket(t);
-    }
+    } else if (answered) saveTicket(t);
     console.log(`\n${t.id}: ${stage} needs human approval. The requester reviews it and runs: ${CLI} approve ${t.id}`);
     process.exit(3);
   }
@@ -741,6 +898,7 @@ function cmdAdvance(t) {
   t.meta.awaiting = '';
   logTo(t, `${stage} → ${next}`);
   saveTicket(t);
+  if (stage === 'verify') clearAgentStep(t);
   console.log(`\n${t.id}: ${stage} → ${next}. Next: ${NEXT[next]}`);
 }
 
@@ -755,6 +913,28 @@ function cmdApprove(t, stage, opts) {
   if (t.meta.status === stage) cmdAdvance(loadTicket(t.dir));
 }
 
+/**
+ * Sends a stage that awaits approval back to its author with feedback (SPEC-0153). The ticket stays
+ * at the stage, not approved; a running `spec wait` returns with the log line. The PreToolUse hook
+ * reserves this for humans, like approve. Every refusal comes before anything is written.
+ */
+function cmdRequestChanges(t, feedback, opts) {
+  // One line: any line break (also a lone CR or a Unicode line separator) would cut the front-matter value.
+  const text = feedback.replace(/[\r\n\u2028\u2029]+/g, ' ').trim();
+  if (!text) fail(`usage: ${CLI} request-changes <id> "<feedback>"`);
+  if (t.meta.status === 'blocked') fail(`${t.id} is blocked; unblock it first (\`${CLI} unblock ${t.id}\`)`);
+  const stage = t.meta.awaiting;
+  if (!stage) {
+    fail(`${t.id} is not awaiting approval (status ${t.meta.status}). Changes are requested on a stage that awaits approval; `
+      + `to go back to an earlier stage use \`${CLI} reopen ${t.id} <stage> "<reason>"\``);
+  }
+  const by = (typeof opts.by === 'string' && opts.by) || gitUser() || 'unknown';
+  Object.assign(t.meta, { awaiting: '', changes_requested: text, changes_requested_stage: stage, changes_requested_by: by });
+  logTo(t, `changes requested on ${stage} by ${by}: ${text}`);
+  saveTicket(t);
+  console.log(`${t.id}: changes requested on ${stage}. The author revises ${stageWork(stage)} and runs \`${CLI} advance ${t.id}\`.`);
+}
+
 function cmdReopen(t, stage, reason) {
   const from = t.meta.status === 'blocked' ? t.meta.blocked_from : t.meta.status;
   if (!STAGES.includes(stage) || STAGES.indexOf(stage) >= STAGES.indexOf(from)) fail('reopen moves a ticket back to an earlier stage');
@@ -762,8 +942,10 @@ function cmdReopen(t, stage, reason) {
   const idx = STAGES.indexOf(stage);
   t.meta.approvals = t.meta.approvals.filter(s => STAGES.indexOf(s) < idx);
   Object.assign(t.meta, { status: stage, awaiting: '', blocked_from: '', blocked_reason: '' });
+  clearChangesRequested(t);
   logTo(t, `reopened at ${stage}: ${reason}`);
   saveTicket(t);
+  clearAgentStep(t);
   console.log(`${t.id}: back to ${stage}. Approvals from ${stage} on were cleared.`);
 }
 
@@ -793,7 +975,7 @@ async function cmdWait(t, opts) {
   const intervalMs = Math.max(1, Number(opts.interval) || 5) * 1000;
   const waiting = x => Boolean(x.meta.awaiting) || x.meta.status === 'blocked';
   const logLines = x => nonEmptyLines(section(x.body, 'Log')).filter(l => l.startsWith('- '));
-  const describe = x => `${x.meta.status}${x.meta.awaiting ? ` (awaiting approval of ${x.meta.awaiting})` : ''}`;
+  const describe = x => `${x.meta.status}${x.meta.awaiting ? ` (awaiting approval of ${x.meta.awaiting})` : ''}${changesRequested(x) ? ' (changes requested)' : ''}`;
   const seen = logLines(t).length;
   if (waiting(t)) {
     console.log(`${t.id}: waiting for a human (${describe(t)})…`);
@@ -811,13 +993,34 @@ async function cmdWait(t, opts) {
   if (fresh.length) console.log(`Log since waiting:\n${fresh.join('\n')}`);
 }
 
+/** The agent announces which verify step it is on, so that status can show it (SPEC-0154). */
+function cmdStep(t, step, note) {
+  if (!isAgentStep(step)) fail(`usage: ${CLI} step <id> <${Object.keys(STEP_LABELS).join('|')}> ["note"]`);
+  if (t.meta.status !== 'verify') fail(`${t.id} is at ${t.meta.status}; verify steps are announced at the verify stage`);
+  const p = readProgress(t) || {};
+  if (p.state === 'running') {
+    if (alive(p.pid)) fail(`${t.id}: a verify run is in progress; announce the step when it has finished`);
+    // An interrupted run is shown instead of any step, so the announcement would never appear.
+    fail(`${t.id}: the last verify run was interrupted; run \`${CLI} verify ${t.id}\` again before the next step`);
+  }
+  p.agentStep = { step, note: note.replace(/[\r\n\u2028\u2029]+/g, ' ').trim(), startedAt: new Date().toISOString() };
+  writeProgress(t, p);
+  console.log(`${t.id}: verify step ${VERIFY_STEPS.indexOf(step) + 1} of ${VERIFY_STEPS.length} — ${STEP_LABELS[step]}.`);
+}
+
 function cmdAutopilot(t, mode) {
   if (!['on', 'off'].includes(mode)) fail(`usage: ${CLI} autopilot <id> on|off`);
+  // A claim comes from the PreToolUse hook of the session whose agent runs this command; that session
+  // becomes the owner (SPEC-0157). Without one, a ticket that is already on keeps its owner, and a
+  // ticket switched on from a terminal or the cockpit has none.
+  const session = mode === 'on' ? claimedSession(t) || ownerSession(t) : '';
   t.meta.autopilot = mode === 'on';
-  fs.rmSync(path.join(t.dir, '.autopilot.json'), { force: true });
-  logTo(t, `autopilot ${mode}`);
+  fs.rmSync(autopilotFile(t), { force: true });
+  if (session) fs.writeFileSync(autopilotFile(t), JSON.stringify({ strikes: 0, session }));
+  const bound = session ? ` (session ${shortSession(session)})` : '';
+  logTo(t, `autopilot ${mode}${bound}`);
   saveTicket(t);
-  console.log(`${t.id}: autopilot ${mode}.`);
+  console.log(`${t.id}: autopilot ${mode}${bound}.`);
 }
 
 function cmdSet(t, key, value) {
@@ -851,34 +1054,54 @@ function cmdVerify(t, opts) {
   if (!mods.length) fail(`${t.id} has no modules`);
   const evDir = path.join(t.dir, 'evidence');
   fs.mkdirSync(evDir, { recursive: true });
-  const policy = policyCheck({ base: opts.base || CONFIG.baseBranch });
-  printPolicy(policy);
-  const commands = [];
+  // The whole run is planned first, so that its progress can name every command (SPEC-0154).
+  const plan = [];
   for (const m of mods) {
     const mc = CONFIG.modules[m];
     const cwd = path.join(ROOT, mc.cwd || m);
     (mc.verify || []).forEach((cmd, i) => {
       const shellCmd = process.platform === 'win32' ? cmd.replace(/^\.\/gradlew\b/, '.\\gradlew.bat') : cmd;
-      const logFile = path.join(evDir, `${m}-${i + 1}.log`);
-      console.log(`\n[${m}] ${shellCmd}`);
-      const fd = fs.openSync(logFile, 'w');
-      fs.writeSync(fd, `$ ${shellCmd}\n# cwd: ${path.relative(ROOT, cwd).replace(/\\/g, '/')}\n# started: ${new Date().toISOString()}\n\n`);
-      const start = Date.now();
-      const r = spawnSync(shellCmd, { cwd, shell: true, stdio: ['ignore', fd, fd] });
-      fs.closeSync(fd);
-      const exitCode = r.status ?? 1;
-      const seconds = Math.round((Date.now() - start) / 1000);
-      commands.push({ module: m, command: cmd, exitCode, seconds, log: path.relative(t.dir, logFile).replace(/\\/g, '/') });
-      console.log(`  exit ${exitCode} after ${seconds}s, log: ${path.relative(ROOT, logFile).replace(/\\/g, '/')}`);
-      if (exitCode !== 0) {
-        const tail = fs.readFileSync(logFile, 'utf8').split(/\r?\n/).slice(-40).join('\n');
-        console.log(tail.replace(/^/gm, '  | '));
-      }
+      plan.push({ module: m, command: cmd, cwd, shellCmd, logFile: path.join(evDir, `${m}-${i + 1}.log`) });
     });
   }
+  const expected = expectedDurations();
+  const progress = {
+    pid: process.pid, state: 'running', startedAt: new Date().toISOString(), endedAt: null, phase: 'policy-check', current: null,
+    commands: plan.map((c, i) => ({
+      index: i + 1, module: c.module, command: c.command, log: path.relative(t.dir, c.logFile).replace(/\\/g, '/'),
+      expectedSeconds: expected(c.module, c.command), startedAt: null, exitCode: null, seconds: null,
+    })),
+  };
+  writeProgress(t, progress);   // a new run also ends a verify step the agent announced earlier
+  const policy = policyCheck({ base: opts.base || CONFIG.baseBranch });
+  printPolicy(policy);
+  const commands = [];
+  plan.forEach(({ module: m, command: cmd, cwd, shellCmd, logFile }, i) => {
+    const step = progress.commands[i];
+    Object.assign(progress, { phase: 'commands', current: step.index });
+    step.startedAt = new Date().toISOString();
+    writeProgress(t, progress);
+    console.log(`\n[${m}] ${shellCmd}`);
+    const fd = fs.openSync(logFile, 'w');
+    fs.writeSync(fd, `$ ${shellCmd}\n# cwd: ${path.relative(ROOT, cwd).replace(/\\/g, '/')}\n# started: ${new Date().toISOString()}\n\n`);
+    const start = Date.now();
+    const r = spawnSync(shellCmd, { cwd, shell: true, stdio: ['ignore', fd, fd] });
+    fs.closeSync(fd);
+    const exitCode = r.status ?? 1;
+    const seconds = Math.round((Date.now() - start) / 1000);
+    Object.assign(step, { exitCode, seconds });
+    commands.push({ module: m, command: cmd, exitCode, seconds, log: path.relative(t.dir, logFile).replace(/\\/g, '/') });
+    console.log(`  exit ${exitCode} after ${seconds}s, log: ${path.relative(ROOT, logFile).replace(/\\/g, '/')}`);
+    if (exitCode !== 0) {
+      const tail = fs.readFileSync(logFile, 'utf8').split(/\r?\n/).slice(-40).join('\n');
+      console.log(tail.replace(/^/gm, '  | '));
+    }
+  });
   const result = !policy.errors.length && commands.every(c => c.exitCode === 0) ? 'pass' : 'fail';
   const evidence = { ranAt: new Date().toISOString(), result, modules: mods, fingerprint: fingerprint(mods), policy, commands };
   fs.writeFileSync(path.join(evDir, 'last-run.json'), JSON.stringify(evidence, null, 2) + '\n');
+  Object.assign(progress, { state: result === 'pass' ? 'passed' : 'failed', endedAt: new Date().toISOString(), current: null });
+  writeProgress(t, progress);
   const fresh = loadTicket(t.dir);
   logTo(fresh, `verify run: ${result}`);
   saveTicket(fresh);
@@ -914,6 +1137,7 @@ function cmdWithdraw(t, reason) {
     status: 'withdrawn', withdrawn_from: from, withdrawn_reason: oneLine,
     awaiting: '', autopilot: false, blocked_from: '', blocked_reason: '',
   });
+  clearChangesRequested(t);
   logTo(t, `withdrawn: ${oneLine}`);
   moveToArchive(t);
   console.log(`${t.id} withdrawn (was ${from}) and moved to ${relDir(target)}`);
@@ -923,7 +1147,8 @@ function cmdWithdraw(t, reason) {
 function moveToArchive(t) {
   const evDir = path.join(t.dir, 'evidence');
   if (fs.existsSync(evDir)) fs.readdirSync(evDir).filter(f => f.endsWith('.log')).forEach(f => fs.rmSync(path.join(evDir, f)));
-  fs.rmSync(path.join(t.dir, '.autopilot.json'), { force: true });
+  fs.rmSync(autopilotFile(t), { force: true });
+  fs.rmSync(progressFile(t), { force: true });
   saveTicket(t);
   fs.mkdirSync(ARCHIVE, { recursive: true });
   const target = path.join(ARCHIVE, path.basename(t.dir));
@@ -1129,14 +1354,26 @@ function deny(msg) {
 async function hookPreTool() {
   const input = await stdinJson();
   const ti = input.tool_input || {};
+  const sid = asText(input.session_id);
   const autopilot = activeTickets().filter(t => t.meta.autopilot && !['done', 'blocked'].includes(t.meta.status));
 
   if (typeof ti.command === 'string') {
-    const human = ti.command.match(/spec\.mjs["']?\s+(approve|withdraw)\b/);
+    const human = ti.command.match(/spec\.mjs["']?\s+(approve|withdraw|request-changes)\b/);
     if (human) {
-      deny(human[1] === 'approve'
-        ? 'Approvals are a human gate. Do not run `spec approve`; ask the requester to review and run it in their own terminal.'
-        : "Withdrawing a ticket is the requester's decision. Do not run `spec withdraw`; block the ticket with the reason and ask the requester.");
+      deny({
+        approve: 'Approvals are a human gate. Do not run `spec approve`; ask the requester to review and run it in their own terminal.',
+        withdraw: "Withdrawing a ticket is the requester's decision. Do not run `spec withdraw`; block the ticket with the reason and ask the requester.",
+        'request-changes': "Requesting changes is the requester's action. Do not run `spec request-changes`; to rework a document that awaits approval, edit it and run `spec advance` again.",
+      }[human[1]]);
+    }
+    // `autopilot <id> on` from an agent: note the session, so that the command binds the ticket to
+    // it (SPEC-0157). An input without a session id cannot claim, and clears an older claim.
+    for (const m of ti.command.matchAll(/spec\.mjs["']?\s+autopilot\s+["']?([^\s"']+)["']?\s+["']?on\b/g)) {
+      const hits = findTickets(m[1], activeTickets());
+      if (hits.length !== 1) continue;
+      const state = autopilotState(hits[0]);
+      if (sid) state.claim = { session: sid, at: Date.now() }; else delete state.claim;
+      if (sid || fs.existsSync(autopilotFile(hits[0]))) fs.writeFileSync(autopilotFile(hits[0]), JSON.stringify(state));
     }
     return;
   }
@@ -1147,8 +1384,9 @@ async function hookPreTool() {
 
   // `early` rules apply only while an autopilot ticket is before its plan gate, and only inside that
   // ticket's module folders (SPEC-0112), so parallel tickets in other modules are not blocked. A
-  // ticket without modules yet still applies them everywhere.
-  const earlyTickets = autopilot.filter(t => ['proposal', 'design', 'plan'].includes(t.meta.status));
+  // ticket without modules yet still applies them everywhere. They hold the session that drives the
+  // ticket, or every session while it has no owner (SPEC-0157).
+  const earlyTickets = autopilot.filter(t => ['proposal', 'design', 'plan'].includes(t.meta.status) && holds(t, sid));
   const within = (dir) => dir === '' || rel === dir || rel.startsWith(dir + '/');
   const early = earlyTickets.find(t => t.meta.modules.some(m => moduleFolders(m).some(within)))
     ?? earlyTickets.find(t => !t.meta.modules.length);
@@ -1168,7 +1406,10 @@ async function hookPreTool() {
   if (/^specs\/(changes|archive)\/[^/]+\/ticket\.md$/.test(rel)) {
     deny(`ticket.md belongs to the requester and the spec CLI. Use \`${CLI} set|note|block|reopen …\` to change ticket state.`);
   }
-  if (/^specs\/(changes|archive)\/[^/]+\/evidence\//.test(rel)) deny('evidence/ is written only by `spec verify`.');
+  if (/^specs\/(changes|archive)\/[^/]+\/evidence\//.test(rel)) deny('evidence/ is written only by the spec CLI (`spec verify`, and `spec step` for the progress).');
+  if (/^specs\/(changes|archive)\/[^/]+\/\.autopilot\.json$/.test(rel)) {
+    deny(`.autopilot.json is the hooks' own state. Use \`${CLI} autopilot <id> on|off\` to change which session a ticket holds.`);
+  }
   if (autopilot.length && /^specs\/(policies|tools|templates)\/|^specs\/config\.json$/.test(rel)) {
     deny(`Policies, templates, tooling and gate config cannot change while ${autopilot[0].id} is on autopilot. If a policy is wrong, block the ticket and explain why.`);
   }
@@ -1182,21 +1423,28 @@ function progressFingerprint(t) {
 
 async function hookStop() {
   const input = await stdinJson();
-  const t = activeTickets().find(x => x.meta.autopilot && !['done', 'blocked'].includes(x.meta.status) && !x.meta.awaiting);
+  // A session is held by the tickets it drives and by tickets without an owner; the stops of any
+  // other session pass and count no strike (SPEC-0157).
+  const sid = asText(input.session_id);
+  const live = activeTickets().filter(x => x.meta.autopilot && !['done', 'blocked'].includes(x.meta.status) && !x.meta.awaiting && holds(x, sid));
+  // The ticket this session drives comes before one without an owner, which holds everybody.
+  const t = live.find(x => sid && ownerSession(x) === sid) ?? live[0];
   if (!t) return;
-  const stateFile = path.join(t.dir, '.autopilot.json');
-  const state = readJsonSafe(stateFile) || { strikes: 0 };
+  // The fingerprint runs git and takes a while. The state is read after it, and nothing is written
+  // when another session took the ticket over meanwhile, so a stop cannot undo a take-over.
   const fp = progressFingerprint(t);
-  state.strikes = input.stop_hook_active && state.lastFp === fp ? state.strikes + 1 : 0;
+  if (!holds(t, sid)) return;
+  const state = autopilotState(t);
+  state.strikes = input.stop_hook_active && state.lastFp === fp ? (state.strikes || 0) + 1 : 0;
   state.lastFp = fp;
-  fs.writeFileSync(stateFile, JSON.stringify(state));
+  fs.writeFileSync(autopilotFile(t), JSON.stringify(state));
   if (state.strikes >= (CONFIG.autopilot?.maxIdleStops ?? 2)) {
     t.meta.autopilot = false;
     logTo(t, `autopilot switched off: no progress after ${state.strikes} continuation prompts at stage ${t.meta.status}`);
     saveTicket(t);
     return;
   }
-  deny(`Autopilot: ${t.id} "${t.meta.title}" is at stage "${t.meta.status}" and not finished. ${NEXT[t.meta.status]} `
+  deny(`Autopilot: ${t.id} "${t.meta.title}" is at stage "${t.meta.status}" and not finished. ${nextStep(t)} `
     + 'Keep following the spec-run skill. If you are genuinely stuck (a human decision is needed, a system is unavailable, '
     + `or the same gate keeps failing), run \`${CLI} block ${t.id} "<reason>"\` and then stop.`);
 }
@@ -1212,6 +1460,7 @@ const HELP = `${CONFIG.project ? `${CONFIG.project} ` : ''}spec workflow — ${C
        [--draft <file>]                gate <file> (e.g. proposal.md) as read from stdin; nothing is written
   advance [id]                         run the current gate; move to the next stage if it passes
   approve [id] [stage] [--by name]     human only: record approval, then advance
+  request-changes <id> "<feedback>"    human only: send a stage that awaits approval back with feedback
   reopen <id> <stage> "<reason>"       move back to an earlier stage
   block <id> "<reason>" | unblock <id>
   withdraw <id> "<reason>"             human only: close a ticket that will not be done and archive it
@@ -1221,6 +1470,7 @@ const HELP = `${CONFIG.project ? `${CONFIG.project} ` : ''}spec workflow — ${C
   note <id> "<text>"                   append to the ticket log
   check [--all] [--base ref]           policy rules on changes since the base branch (or all files)
   verify [id]                          policy check + module verify commands → evidence/last-run.json
+  step <id> <trace|policy|review|write-up> ["note"]   announce the agent's verify step (shown by status)
   archive [id]                         move a done ticket to specs/archive
   ci [--base ref]                      policy check + re-check passed gates of all tickets
   hook pre-tool|stop                   Claude Code hooks (read JSON on stdin)
@@ -1242,6 +1492,7 @@ async function main() {
     case 'gate': return cmdGate(resolveTicket(STAGES.includes(args[0]) ? undefined : args[0]), STAGES.includes(args[0]) ? args[0] : args[1], opts);
     case 'advance': return cmdAdvance(ticket());
     case 'approve': return cmdApprove(resolveTicket(STAGES.includes(args[0]) ? undefined : args[0]), STAGES.includes(args[0]) ? args[0] : args[1], opts);
+    case 'request-changes': return cmdRequestChanges(ticket(), args.slice(1).join(' '), opts);
     case 'reopen': return cmdReopen(ticket(), args[1], args.slice(2).join(' '));
     case 'block': return cmdBlock(ticket(), args.slice(1).join(' '));
     case 'unblock': return cmdUnblock(ticket());
@@ -1253,6 +1504,7 @@ async function main() {
     case 'note': return cmdNote(ticket(), args.slice(1).join(' '));
     case 'check': return cmdCheck(opts);
     case 'verify': return cmdVerify(ticket(), opts);
+    case 'step': return cmdStep(ticket(), args[1], args.slice(2).join(' '));
     case 'archive': return cmdArchive(ticket());
     case 'ci': return cmdCi(opts);
     case 'install': return cmdInstall(args, opts);

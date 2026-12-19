@@ -19,7 +19,7 @@ developer-cockpit and knowledge-server; see [Tickets in several repositories](#t
    why & what  │    how + policy      ordered,          test-first,        evidence: tests,
    + ACs       │    compliance        traceable tasks   tick on verify     policies, review,
                │                                                           verdict
-        human approval (default)
+        human approval (default: proposal and design)
 ```
 
 ## Layout
@@ -51,7 +51,7 @@ In Claude Code:
 | Command | What happens |
 |---|---|
 | `/spec-new <what you want>` | creates `specs/changes/SPEC-NNNN-…/` with your goal in `ticket.md` |
-| `/spec-run SPEC-NNNN` | autopilot: drafts the proposal, stops for your approval, then designs, plans, implements and verifies to done |
+| `/spec-run SPEC-NNNN` | autopilot: drafts the proposal and stops for your approval, designs and stops again, then plans, implements and verifies to done |
 | `/spec-propose`, `/spec-design`, `/spec-plan`, `/spec-implement`, `/spec-verify` | run one stage at a time, reviewing as you go |
 | `/spec-archive SPEC-NNNN` | close out, update the knowledge base, draft the PR text |
 
@@ -61,8 +61,10 @@ From any terminal:
 node specs/tools/spec.mjs list
 node specs/tools/spec.mjs status SPEC-0003
 node specs/tools/spec.mjs approve SPEC-0003        # humans only, the hook blocks agents
+node specs/tools/spec.mjs request-changes SPEC-0003 "Split AC-2"         # humans only: send it back
 node specs/tools/spec.mjs withdraw SPEC-0028 "Superseded by SPEC-0039"   # humans only
 node specs/tools/spec.mjs check --all              # audit the whole repo against rules.json
+node specs/tools/spec.mjs step SPEC-0003 review "second round"   # agent: the verify step it is on
 ```
 
 `node specs/tools/spec.mjs help` lists every command.
@@ -72,7 +74,7 @@ text output and exit codes stay the same:
 
 ```bash
 node specs/tools/spec.mjs list --all --json        # { user, types, tickets: [...], errors: [{ dir, error }] }
-node specs/tools/spec.mjs status SPEC-0003 --json  # ticket + goal, log, taskList, gate, evidence { fresh }, next
+node specs/tools/spec.mjs status SPEC-0003 --json  # ticket + goal, log, taskList, gate, evidence { fresh }, verify, next
 node specs/tools/spec.mjs gate SPEC-0003 --json    # { stage, pass, errors, warnings, exceptions }
 ```
 
@@ -94,7 +96,7 @@ The current stage's document can be edited there, with the gate re-checked as yo
 Its buttons run the same CLI commands (new, advance, reopen, block/unblock, withdraw, note,
 autopilot, approve), so every rule above applies unchanged. **Approve** there is a human action: it asks for
 confirmation, is only offered while a stage is awaiting approval, and records the git user as
-approver. The cockpit's WebSocket and AI features cannot trigger it. See `spec/03-features.md` §1
+approver. The cockpit's WebSocket and AI features cannot trigger it. See `spec/03-views.md` (Spec Tickets)
 in the cockpit's repository.
 
 ## The documents
@@ -126,6 +128,39 @@ pieces of evidence before `done`:
 4. **Goal assessment.** The result is compared with the requester's original words in `ticket.md`,
    not only with the ACs the agent wrote.
 
+## Following a verification
+
+A verification takes a while: `spec verify` runs every affected module's commands, and then the
+agent traces the acceptance criteria, reviews the policies, waits for the independent review and
+writes `verification.md`. `spec status <id>` shows where it is (SPEC-0154):
+
+```
+  verify:    running, step 1 of 5 — command 2 of 6: [oms-core] ./gradlew check, 3m12s of about 7m40s (evidence/oms-core-1.log)
+  verify:    interrupted at command 2 of 6: [oms-core] ./gradlew check, started 14:02 UTC; the run's process is gone
+  verify:    step 4 of 5 — independent review: second round, 6m05s (run passed)
+```
+
+- **Step 1** is the `spec verify` run: the policy check, then each command with its position, the
+  time it has been running and how long it usually takes. The log it names can be followed with any
+  tool. *About* is the median of the newest successful runs of the same command in the same module,
+  from the tickets' `evidence/last-run.json`; a command that never ran before has no estimate.
+- **Steps 2 to 5** are the agent's: `trace` (acceptance criteria), `policy` (policy review), `review`
+  (independent review) and `write-up` (`verification.md`). The agent announces each with
+  `spec step <id> <step> ["note"]`; the line shows the step since it was announced. The step ends
+  when the ticket leaves the verify stage (advance or reopen) or a new run starts. While the ticket
+  is blocked the step is not shown, and its elapsed time, once shown again, includes the blocked
+  time. After an interrupted run, `spec step` refuses until `spec verify` has run again.
+- A run whose process ended without finishing (killed, machine restarted) shows as `interrupted`.
+- `status --json` and `list --json` carry the same facts as `verify`: `state` (`running`,
+  `interrupted`, `passed`, `failed`, `none`), the step with its index and start time, the running
+  `command` with `elapsedSeconds` and `expectedSeconds`, and every command of the run. That is where
+  the developer cockpit can read it once DC-0012 ships; until then, follow it with `spec status`.
+- The facts live in the ticket's `evidence/progress.json`. It is local working state: ignored by
+  git (a repository that installs the engine needs `specs/*/*/evidence/progress.json` in its
+  `.gitignore`), written only by the spec CLI (`spec verify` and `spec step`, and `spec advance` and
+  `spec reopen` when they end the agent's step), never part of the evidence fingerprint, and removed
+  when the ticket is archived.
+
 ## Withdrawing a ticket
 
 A ticket that will not be implemented (superseded by another, merged, or dropped) is closed with
@@ -137,17 +172,38 @@ show it. A `done` ticket is archived instead. Withdrawing is the requester's dec
 approving: the PreToolUse hook blocks it for agents, which block a ticket they think is obsolete
 and say why. There is no un-withdraw command; move the folder back and edit `ticket.md` by hand.
 
+## Requesting changes
+
+While a stage awaits approval, the requester can send it back instead of approving it (SPEC-0153):
+
+```bash
+node specs/tools/spec.mjs request-changes SPEC-0003 "Use one table instead of two"
+```
+
+The ticket stays at its stage, not approved, and earlier approvals are kept. The feedback goes into
+the ticket log with the requester's name, and `spec status` and the `--json` outputs
+(`changesRequested`: `stage`, `feedback`, `by`) show it until the author submits the stage again
+with `spec advance`. An agent that is waiting in `spec wait` is woken with the feedback, revises
+the document and advances, which asks for approval again. The command is refused for a ticket
+that is not awaiting approval or is blocked, and when no feedback is given; to go back to a stage
+that is already approved, use `spec reopen`. Like approving, it is the requester's action: the
+PreToolUse hook blocks it for agents.
+
 ## Human gates and autonomy
 
 You choose how much autonomy to give in `specs/config.json`:
 
 - `approvals.<stage>: true` means the ticket stops after that stage's gate passes until a human runs
-  `spec approve`. The default asks only for **proposal** approval, the one place where a human
-  confirms *what* is being built. Everything after that is checked by evidence. Set
+  `spec approve`. The default asks for **proposal** and **design** approval (SPEC-0153): the proposal
+  is where a human confirms *what* is being built, the design *how* (contracts, data model,
+  locking) before any code exists. Everything after that is checked by evidence. Set
   `"verify": true` as well if you want to sign off on every result.
+- A stage that awaits approval can also be sent back; see [Requesting changes](#requesting-changes).
+  Agents do not `spec block` a document to get it reviewed: a block means something is wrong.
 - A design that declares a policy `exception` **always** requires approval, whatever the config says.
 - `autopilot.maxIdleStops`: how often the Stop hook may push a stalled agent before it gives up and
-  switches autopilot off.
+  switches autopilot off. Only the stops of the ticket's owning session count
+  (see [Which session a ticket holds](#which-session-a-ticket-holds)).
 - `autopilot.maxGateAttempts` / `maxVerifyAttempts`: when the agent should block instead of
   retrying.
 - `git.branchPerTicket`: create a `spec/<id>-…` branch when implementation starts. It is off,
@@ -160,8 +216,38 @@ You choose how much autonomy to give in `specs/config.json`:
 
 | Hook | Always | Only while a ticket is on autopilot |
 |---|---|---|
-| PreToolUse | blocks the edits `config.json` → `hooks.deny` lists (in oms: `build/generated*` (P-03), stray `src/main/{openapi,avro}` outside oms-contracts (P-01)); blocks edits to `ticket.md` and `evidence/`; blocks `spec approve` and `spec withdraw` from the agent | blocks the `early` rules of `hooks.deny` before the plan gate passes, only inside that ticket's module folders (its name and `cwd`), or everywhere while it has no modules (in oms: code in the ticket's `oms-*` modules; SPEC-0112); blocks edits to policies, templates, tools and config |
-| Stop | — | refuses to let the agent stop before the ticket is done, awaiting approval or blocked |
+| PreToolUse | blocks the edits `config.json` → `hooks.deny` lists (in oms: `build/generated*` (P-03), stray `src/main/{openapi,avro}` outside oms-contracts (P-01)); blocks edits to `ticket.md`, `evidence/` and a ticket's `.autopilot.json`; blocks `spec approve`, `spec request-changes` and `spec withdraw` from the agent | for the owning session: blocks the `early` rules of `hooks.deny` before the plan gate passes, only inside that ticket's module folders (its name and `cwd`), or everywhere while it has no modules (in oms: code in the ticket's `oms-*` modules; SPEC-0112); for every session: blocks edits to policies, templates, tools and config |
+| Stop | — | refuses to let the owning session stop before the ticket is done, awaiting approval or blocked |
+
+### Which session a ticket holds
+
+Several Claude Code sessions can work in one checkout, so a ticket on autopilot has an **owning
+session** (SPEC-0157): the session whose agent ran `spec autopilot <id> on`, which is the first step
+of `/spec-run`. The Stop hook and the `early` rules act on that session and its subagents only.
+Another session can stop, and can edit the ticket's modules, as if the ticket were not on autopilot;
+its stops count no strike against the ticket.
+
+- `spec status <id>` shows the owner, `autopilot: on (session 1a2b3c4d)`, and `--json` carries the
+  full id as `autopilotSession`. The ticket log names the session that switched autopilot on.
+- `/spec-run <id>` in another session takes the ticket over: that session becomes the owner and the
+  idle-stop count starts again. Do this when the owning session has ended, or after `--resume` or
+  `/clear` if the ticket no longer holds the session.
+- `spec autopilot <id> off`, a withdrawal and the archive release the session. So does reaching
+  `done`, as long as the ticket stays done: after a `spec reopen` the ticket holds that session again.
+- A ticket switched on from a terminal or the developer cockpit has no owner: `spec status` shows
+  `no session bound`, and the hooks hold every session, as they did before SPEC-0157, until a
+  session runs `/spec-run` for it. One exception: a session that drives a ticket of its own is
+  prompted about that ticket first, and its stops count no strike against the ticket without an
+  owner while its own ticket holds it.
+- The owner is kept in the ticket's `.autopilot.json`, which is local to the checkout, ignored by
+  git and not editable by agents. A repository that installs the engine needs the line
+  `specs/*/*/.autopilot.json` in its `.gitignore`.
+- The binding goes through the PreToolUse hook, which sees the agent's `autopilot <id> on` command
+  and notes the session for the command that follows. The note is valid for two minutes. A command
+  the hook cannot read (the id or the CLI path in a shell variable) switches autopilot on without
+  an owner; `spec status` shows that.
+- The block on policies, templates, tools and config is not bound to a session: it holds everyone
+  while any ticket is on autopilot.
 
 The hooks are guardrails against an agent drifting, not a security boundary. A determined shell
 command can still change files.
@@ -200,8 +286,9 @@ ticket. `spec check --all` audits the whole repository. In oms it currently repo
   build does not run from the module root).
 - **New hook rule:** add `{ "pattern", "unless"?, "early"?, "message" }` to `config.json` →
   `hooks.deny`. `pattern` and `unless` are regular expressions on the repository-relative path;
-  `early` rules apply only while an autopilot ticket is before its plan gate, and only to paths inside
-  that ticket's module folders (or everywhere while it has no modules); the message may use
+  `early` rules apply only while an autopilot ticket is before its plan gate, only to paths inside
+  that ticket's module folders (or everywhere while it has no modules) and only to the ticket's
+  owning session; the message may use
   `{path}`, `{ticket}` and `{stage}`.
 
 ## Tickets in several repositories

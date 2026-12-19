@@ -30,6 +30,6 @@ Request: $ARGUMENTS
 4. **Report** the ticket id and folder, and offer the two ways forward:
    - `/spec-propose <id>`: work stage by stage with the user reviewing each document, or
    - `/spec-run <id>`: autopilot, which drafts the proposal and stops only at human gates
-     (by default the proposal approval; see `approvals` in `specs/config.json`).
+     (by default the proposal and the design approval; see `approvals` in `specs/config.json`).
 
 Do not start filling the proposal in this skill unless the user asked for that in the same request.

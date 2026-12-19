@@ -93,4 +93,6 @@ desktop.ini
 # Command logs are bulky and reproducible; last-run.json (the verdict evidence) is kept.
 specs/*/*/evidence/*.log
 specs/*/*/.autopilot.json
+# Live progress of a verification (SPEC-0154): local working state, written by spec verify and spec step.
+specs/*/*/evidence/progress.json
 

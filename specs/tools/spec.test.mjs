@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const TOOLS = path.dirname(fileURLToPath(import.meta.url));
@@ -96,7 +96,18 @@ test('oms config keeps SPEC ids and an unchanged list (SPEC-0086 AC-1)', () => {
     assert.equal(r.code, 0, r.err);
     return JSON.parse(r.out);
   };
-  assert.deepEqual(listed(after), listed(before));
+  // SPEC-0153 added `changesRequested` to each ticket (null unless feedback is outstanding); the
+  // rest of the listing must be what the committed engine prints.
+  // SPEC-0157 added `autopilotSession` (null unless a session drives the ticket on autopilot).
+  // SPEC-0154 added `verify` (null unless the ticket has a progress file).
+  const withoutFeedback = (l) => ({ ...l, tickets: l.tickets.map(({ changesRequested, autopilotSession, verify, ...rest }) => rest) });
+  const now = listed(after);
+  // Null exactly when the ticket has no feedback outstanding: a live ticket may have some (review).
+  now.tickets.forEach(t => assert.equal(t.changesRequested === null, !t.meta.changes_requested_stage, t.id));
+  // A live ticket may be on autopilot with an owner; one that is off or done never has one.
+  now.tickets.forEach(t => assert.ok(t.autopilotSession === null || (typeof t.autopilotSession === 'string' && t.meta.autopilot === true && t.meta.status !== 'done'), t.id));
+  now.tickets.forEach(t => assert.ok(t.verify === null || ['running', 'interrupted', 'passed', 'failed', 'none'].includes(t.verify.state), t.id));
+  assert.deepEqual(withoutFeedback(now), withoutFeedback(listed(before)));
   // oms states no idPrefix: the SPEC default applies (review)
   assert.equal(JSON.parse(NEW_CONFIG()).idPrefix, undefined);
   const next = spec(after, ['new', 'Next one', '--modules', 'oms-core']);
@@ -124,7 +135,9 @@ test('OMS hook rules come from config and deny as before (SPEC-0086 AC-2)', () =
     const r = spec(repo, ['hook', 'pre-tool'], hookInput(p));
     return [p, r.code, r.err.trim()];
   });
-  const old = decisions(before);
+  // SPEC-0154 reworded the evidence/ denial (spec step writes there too); a no-op once committed.
+  const old = decisions(before).map(([p, code, err]) => [p, code,
+    err.replace('evidence/ is written only by `spec verify`.', 'evidence/ is written only by the spec CLI (`spec verify`, and `spec step` for the progress).')]);
   assert.deepEqual(decisions(after), old);
   // and they really are denials with the P-03/P-01 messages
   assert.equal(old[0][1], 2);
@@ -540,3 +553,991 @@ test('oms-ui lint fails on an error and passes on warnings (SPEC-0126 AC-3, AC-4
   const tree = inFrontend('npm run lint');
   assert.equal(tree.status, 0, tree.stdout + tree.stderr);
 });
+
+// --- SPEC-0153: design approval and request-changes -------------------------------------------
+
+const ticketFile = (repo) => {
+  const dir = fs.readdirSync(path.join(repo, 'specs', 'changes')).find(d => d.startsWith('SPEC-0001'));
+  return path.join(repo, 'specs', 'changes', dir, 'ticket.md');
+};
+const ticketText = (repo) => fs.readFileSync(ticketFile(repo), 'utf8');
+/** The fixture ticket's front-matter as strings. */
+const meta = (repo) => Object.fromEntries(
+  [...ticketText(repo).split(/\r?\n---\r?\n/)[0].matchAll(/^([\w-]+):[ \t]*(.*)$/gm)].map(m => [m[1], m[2].trim()]));
+
+/** Fills a fixture ticket's document so that its gate passes: one AC, every policy ruled n/a. */
+function fillDoc(repo, file) {
+  const p = path.join(path.dirname(ticketFile(repo)), file);
+  const filled = fs.readFileSync(p, 'utf8')
+    .replace(/<!-- FILL --> \| \|/g, 'n/a | fixture |')
+    .replace(/<!--\s*FILL[\s\S]*?-->/g, 'Fixture: AC-1, given a, when b, then c.')
+    .replace(/(## Open Questions\r?\n)/, '$1\nNone.\n');
+  fs.writeFileSync(p, filled);
+}
+
+/** A temp repository with oms's approvals whose only ticket awaits approval of `stage`. */
+function awaitingTicket(stage) {
+  const repo = repoWith({ engine: NEW_ENGINE(), config: baseConfig() });
+  const created = spec(repo, ['new', 'T', '--modules', 'app', '--goal', 'g']);
+  assert.equal(created.code, 0, created.err);
+  fillDoc(repo, 'proposal.md');
+  const proposal = spec(repo, ['advance', '1']);
+  assert.equal(proposal.code, 3, proposal.out + proposal.err);
+  if (stage === 'design') {
+    const approved = spec(repo, ['approve', '1', '--by', 'Tester']);
+    assert.equal(approved.code, 0, approved.out + approved.err);
+    fillDoc(repo, 'design.md');
+    const design = spec(repo, ['advance', '1']);
+    assert.equal(design.code, 3, design.out + design.err);
+  }
+  return repo;
+}
+
+test('the design stage stops for approval (SPEC-0153 AC-1)', () => {
+  assert.equal(JSON.parse(NEW_CONFIG()).approvals.design, true);
+  const repo = awaitingTicket('proposal');
+  assert.equal(spec(repo, ['approve', '1', '--by', 'Tester']).code, 0);
+  fillDoc(repo, 'design.md');
+
+  const advance = spec(repo, ['advance', '1']);
+
+  assert.equal(advance.code, 3, advance.out + advance.err);
+  assert.equal(meta(repo).status, 'design');
+  assert.equal(meta(repo).awaiting, 'design');
+  assert.match(ticketText(repo), /^- .* — design gate passed; awaiting human approval$/m);
+
+  const approve = spec(repo, ['approve', '1', '--by', 'Tester']);
+  assert.equal(approve.code, 0, approve.out + approve.err);
+  assert.equal(meta(repo).status, 'plan');
+});
+
+test('request-changes clears the wait and keeps the stage (SPEC-0153 AC-2)', () => {
+  for (const stage of ['proposal', 'design']) {
+    const repo = awaitingTicket(stage);
+
+    const r = spec(repo, ['request-changes', '1', 'Use one table']);
+
+    assert.equal(r.code, 0, r.out + r.err);
+    const m = meta(repo);
+    assert.equal(m.awaiting, '', stage);
+    assert.equal(m.status, stage);
+    assert.ok(!m.approvals.includes(stage), m.approvals);
+    assert.match(ticketText(repo), new RegExp(`^- .* — changes requested on ${stage} by Spec Test: Use one table$`, 'm'));
+  }
+  // --by names the requester, as for approve; a bare --by falls back to the git user.
+  const named = awaitingTicket('design');
+  assert.equal(spec(named, ['request-changes', '1', 'Rename it', '--by', 'Reviewer']).code, 0);
+  assert.match(ticketText(named), /changes requested on design by Reviewer: Rename it$/m);
+  const bare = awaitingTicket('design');
+  assert.equal(spec(bare, ['request-changes', '1', 'Rename it', '--by']).code, 0);
+  assert.match(ticketText(bare), /changes requested on design by Spec Test: Rename it$/m);
+});
+
+test('status and json show the feedback until the stage is resubmitted (SPEC-0153 AC-3)', () => {
+  const repo = awaitingTicket('design');
+  assert.equal(spec(repo, ['request-changes', '1', 'Use one table']).code, 0);
+  const expected = { stage: 'design', feedback: 'Use one table', by: 'Spec Test' };
+  const statusJson = () => JSON.parse(spec(repo, ['status', '1', '--json']).out);
+  const listJson = () => JSON.parse(spec(repo, ['list', '--json']).out).tickets[0];
+
+  const text = spec(repo, ['status', '1']).out;
+  assert.match(text, /status:\s+design \(changes requested\)/);
+  assert.match(text, /Next: Changes were requested on design by Spec Test: Use one table Revise design\.md, then `spec advance`\./);
+  assert.deepEqual(statusJson().changesRequested, expected);
+  assert.deepEqual(listJson().changesRequested, expected);
+  assert.match(spec(repo, ['list']).out, /design \(changes requested\)/);
+
+  const again = spec(repo, ['advance', '1']);
+
+  assert.equal(again.code, 3, again.out + again.err);
+  assert.equal(statusJson().changesRequested, null);
+  assert.equal(listJson().changesRequested, null);
+  assert.ok(!spec(repo, ['status', '1']).out.includes('Use one table'));
+  assert.doesNotMatch(ticketText(repo), /^changes_requested/m);
+  assert.equal(meta(repo).awaiting, 'design');
+});
+
+test('feedback text survives the front-matter (SPEC-0153 AC-3, review)', () => {
+  // Values that the front-matter parser reads as a boolean or a list, a colon, a leading dash, and
+  // line separators, which would break the one-line value.
+  const cases = [['true', 'true'], ['[a, b]', '[a, b]'], ['key: value - and more', 'key: value - and more'],
+    ['- drop the index', '- drop the index'], ['one\u2028two\rthree\nfour', 'one two three four']];
+  for (const [given, shown] of cases) {
+    const repo = awaitingTicket('proposal');
+    assert.equal(spec(repo, ['request-changes', '1', given]).code, 0, given);
+    const got = JSON.parse(spec(repo, ['status', '1', '--json']).out).changesRequested;
+    assert.deepEqual(got, { stage: 'proposal', feedback: shown, by: 'Spec Test' }, given);
+    assert.equal(spec(repo, ['note', '1', 'another command rewrites the file']).code, 0);
+    assert.deepEqual(JSON.parse(spec(repo, ['status', '1', '--json']).out).changesRequested, got, `${given} after a rewrite`);
+  }
+});
+
+test('reopen and withdraw drop outstanding feedback (SPEC-0153 AC-3, review)', () => {
+  const reopened = awaitingTicket('design');
+  assert.equal(spec(reopened, ['request-changes', '1', 'Wrong scope']).code, 0);
+  assert.equal(spec(reopened, ['reopen', '1', 'proposal', 'scope']).code, 0);
+  assert.doesNotMatch(ticketText(reopened), /^changes_requested/m);
+  assert.equal(JSON.parse(spec(reopened, ['status', '1', '--json']).out).changesRequested, null);
+
+  const withdrawn = awaitingTicket('design');
+  assert.equal(spec(withdrawn, ['request-changes', '1', 'Not needed']).code, 0);
+  assert.equal(spec(withdrawn, ['withdraw', '1', 'dropped']).code, 0);
+  const archived = fs.readdirSync(path.join(withdrawn, 'specs', 'archive')).find(d => d.startsWith('SPEC-0001'));
+  assert.doesNotMatch(fs.readFileSync(path.join(withdrawn, 'specs', 'archive', archived, 'ticket.md'), 'utf8'), /^changes_requested/m);
+});
+
+test('feedback on a blocked ticket shows the block, and a resubmission always clears it (SPEC-0153 AC-3, review)', () => {
+  const repo = awaitingTicket('design');
+  assert.equal(spec(repo, ['request-changes', '1', 'Use one table']).code, 0);
+  assert.equal(spec(repo, ['block', '1', 'waiting for the DBA']).code, 0);
+  const blocked = JSON.parse(spec(repo, ['status', '1', '--json']).out);
+  assert.match(blocked.next, /^Blocked\./);
+  assert.equal(blocked.changesRequested.feedback, 'Use one table');
+  assert.equal(spec(repo, ['unblock', '1']).code, 0);
+  // A hand-edited ticket that is awaiting and still carries feedback: advance clears and saves it.
+  fs.writeFileSync(ticketFile(repo), ticketText(repo).replace(/^awaiting:.*$/m, 'awaiting: design'));
+  assert.equal(spec(repo, ['advance', '1']).code, 3);
+  assert.doesNotMatch(ticketText(repo), /^changes_requested/m);
+});
+
+test('a stage without a document is named without "undefined" (SPEC-0153 AC-2, review)', () => {
+  const repo = awaitingTicket('proposal');
+  // The implement gate runs the policy check, which diffs against the base branch: give it a commit.
+  git(repo, 'add', '-A');
+  git(repo, 'commit', '-q', '-m', 'base');
+  fs.writeFileSync(ticketFile(repo), ticketText(repo).replace(/^status:.*$/m, 'status: implement').replace(/^awaiting:.*$/m, 'awaiting: implement'));
+  const r = spec(repo, ['request-changes', '1', 'Split the commit']);
+  assert.equal(r.code, 0, r.err);
+  const status = spec(repo, ['status', '1']).out;
+  for (const text of [r.out, status]) assert.doesNotMatch(text, /undefined/);
+  assert.match(status, /Changes were requested on implement by Spec Test: Split the commit Revise the implement work, then/);
+});
+
+test('a reopened design needs approval again (SPEC-0153 AC-1, review)', () => {
+  const repo = awaitingTicket('design');
+  assert.equal(spec(repo, ['approve', '1', '--by', 'Tester']).code, 0);
+  assert.equal(meta(repo).status, 'plan');
+  assert.equal(spec(repo, ['reopen', '1', 'design', 'the index is missing']).code, 0);
+  assert.ok(!meta(repo).approvals.includes('design'), meta(repo).approvals);
+  assert.equal(spec(repo, ['advance', '1']).code, 3);
+  assert.equal(meta(repo).awaiting, 'design');
+});
+
+test('a running wait returns with the feedback (SPEC-0153 AC-4)', { timeout: 30000 }, async () => {
+  const repo = awaitingTicket('design');
+  const child = spawn(process.execPath, [path.join(repo, 'specs', 'tools', 'spec.mjs'), 'wait', '1', '--interval', '1'], { cwd: repo });
+  let out = '';
+  child.stdout.setEncoding('utf8');
+  child.stdout.on('data', d => { out += d; });
+  const exited = new Promise(resolve => child.on('close', resolve));
+  try {
+    for (let i = 0; i < 100 && !out.includes('waiting for a human'); i++) await new Promise(r => setTimeout(r, 100));
+    assert.match(out, /waiting for a human/);
+
+    assert.equal(spec(repo, ['request-changes', '1', 'Split AC-2']).code, 0);
+
+    const code = await Promise.race([exited, new Promise(r => setTimeout(() => r('timeout'), 20000))]);
+    assert.equal(code, 0, out);
+    assert.match(out, /now design \(changes requested\)\./);
+    assert.match(out, /changes requested on design by Spec Test: Split AC-2/);
+  } finally {
+    child.kill();
+  }
+});
+
+test('request-changes refuses a ticket that is not awaiting, and empty feedback (SPEC-0153 AC-5)', () => {
+  const refused = (repo, args, reason) => {
+    const before = ticketText(repo);
+    const r = spec(repo, args);
+    assert.equal(r.code, 1, r.out + r.err);
+    assert.match(r.err, reason);
+    assert.equal(ticketText(repo), before, 'ticket.md is unchanged');
+  };
+  const inProgress = repoWith({ engine: NEW_ENGINE(), config: baseConfig() });
+  assert.equal(spec(inProgress, ['new', 'T', '--modules', 'app', '--goal', 'g']).code, 0);
+  refused(inProgress, ['request-changes', '1', 'x'], /not awaiting approval[\s\S]*reopen/);
+
+  setStatus(inProgress, 1, 'done');
+  refused(inProgress, ['request-changes', '1', 'x'], /not awaiting approval \(status done\)/);
+
+  const blocked = awaitingTicket('proposal');
+  assert.equal(spec(blocked, ['block', '1', 'why']).code, 0);
+  refused(blocked, ['request-changes', '1', 'x'], /is blocked/);
+
+  const awaiting = awaitingTicket('design');
+  refused(awaiting, ['request-changes', '1'], /usage: .*request-changes <id> "<feedback>"/);
+  refused(awaiting, ['request-changes', '1', '   '], /usage: .*request-changes/);
+  assert.equal(meta(awaiting).awaiting, 'design');
+});
+
+test('the hook reserves request-changes for humans (SPEC-0153 AC-6)', () => {
+  const repo = repoWith({ engine: NEW_ENGINE(), config: baseConfig() });
+  const run = (command) => spec(repo, ['hook', 'pre-tool'], JSON.stringify({ tool_input: { command } }));
+
+  for (const command of ['node specs/tools/spec.mjs request-changes SPEC-0001 "x"', 'node "specs/tools/spec.mjs" request-changes 1 x']) {
+    const denied = run(command);
+    assert.equal(denied.code, 2, command);
+    assert.match(denied.err, /Requesting changes is the requester's action/);
+  }
+  for (const allowed of ['note SPEC-0001 "request-changes was discussed"', 'status SPEC-0001', 'advance SPEC-0001']) {
+    assert.equal(run(`node specs/tools/spec.mjs ${allowed}`).code, 0, allowed);
+  }
+});
+
+test('the stop hook holds a ticket again after changes were requested (SPEC-0153 AC-7)', () => {
+  const repo = awaitingTicket('design');
+  assert.equal(spec(repo, ['autopilot', '1', 'on']).code, 0);
+  const stop = () => spec(repo, ['hook', 'stop'], '{}');
+
+  assert.equal(stop().code, 0, 'awaiting approval: the agent may stop');
+
+  assert.equal(spec(repo, ['request-changes', '1', 'Name the index']).code, 0);
+  const held = stop();
+  assert.equal(held.code, 2, held.err);
+  for (const s of ['SPEC-0001', 'design', 'Name the index']) assert.ok(held.err.includes(s), s);
+
+  assert.equal(spec(repo, ['advance', '1']).code, 3);
+  assert.equal(stop().code, 0, 'awaiting approval again');
+});
+
+test('README and skills describe design approval and request-changes (SPEC-0153 AC-8)', () => {
+  const readme = fs.readFileSync(path.join(SPECS, 'README.md'), 'utf8');
+  assert.ok(readme.includes('spec.mjs request-changes'), 'the command in the commands block');
+  assert.match(readme, /^## Requesting changes$/m);
+  const hookRow = readme.split(/\r?\n/).find(l => l.startsWith('| PreToolUse'));
+  assert.ok(hookRow.includes('`spec request-changes`'), 'hook table');
+  assert.ok(readme.includes('asks for **proposal** and **design** approval'), 'the default approvals');
+  const skill = (name) => fs.readFileSync(path.join(OMS, '.claude', 'skills', name, 'SKILL.md'), 'utf8');
+  for (const name of ['spec-run', 'spec-design']) {
+    assert.ok(skill(name).includes('request-changes'), `${name}: request-changes`);
+  }
+  // Each stage skill says what the author does with the feedback: revise the document and advance again.
+  for (const name of ['spec-run', 'spec-design', 'spec-propose']) {
+    assert.match(skill(name), /changes requested on[\s\S]{0,200}revise[\s\S]{0,200}advance/i, `${name}: revise and advance`);
+  }
+  assert.match(skill('spec-new'), /proposal and the design approval/, 'spec-new names both approval stops');
+});
+
+for (const name of ['developer-cockpit', 'knowledge-server']) {
+  const repo = path.join(WORKSPACE, name);
+  test(`${name} asks for design approval and has the current engine (SPEC-0153 AC-9)`, { skip: !fs.existsSync(path.join(repo, '.git')) && `${name} is not checked out next to oms` }, () => {
+    const check = omsSpec(['install', repo, '--check']);
+    assert.equal(check.code, 0, check.out + check.err);
+    assert.equal(JSON.parse(fs.readFileSync(path.join(repo, 'specs/config.json'), 'utf8')).approvals.design, true);
+  });
+}
+
+// --- SPEC-0157: session-owned autopilot --------------------------------------------------------
+
+const A = 'aaaaaaaa-0000-4000-8000-000000000001';
+const B = 'bbbbbbbb-0000-4000-8000-000000000002';
+const EARLY_PATH = 'oms-core/src/main/java/A.java';
+const AUTOPILOT_ON = (n = 1) => `node specs/tools/spec.mjs autopilot ${n} on`;
+
+/** The hook input Claude Code sends for a session; without `session_id` when `id` is null. */
+const asInput = (id, rest) => JSON.stringify({ ...(id ? { session_id: id } : {}), ...rest });
+/** An agent's shell call as Claude Code makes it: the PreToolUse hook first, then the command itself. */
+function asSession(repo, id, command) {
+  const hooked = spec(repo, ['hook', 'pre-tool'], asInput(id, { tool_input: { command } }));
+  assert.deepEqual([hooked.code, hooked.out, hooked.err], [0, '', ''], 'the hook lets the command through silently');
+  const args = command.replace(/^.*?spec\.mjs["']?\s+/, '').split(/\s+/).map(a => a.replace(/^["']|["']$/g, ''));
+  const ran = spec(repo, args);
+  assert.equal(ran.code, 0, ran.err);
+  return ran;
+}
+const stopAs = (repo, id, active = true) => spec(repo, ['hook', 'stop'], asInput(id, { stop_hook_active: active }));
+const editAs = (repo, id, file, extra = {}) => spec(repo, ['hook', 'pre-tool'], asInput(id, { tool_input: { file_path: file }, ...extra }));
+const ticketDirOf = (repo, n) => {
+  const dir = fs.readdirSync(path.join(repo, 'specs', 'changes')).find(d => d.startsWith(`SPEC-${String(n).padStart(4, '0')}`));
+  return path.join(repo, 'specs', 'changes', dir);
+};
+const statusOf = (repo, n) => JSON.parse(spec(repo, ['status', String(n), '--json']).out);
+const owner = (repo, n) => statusOf(repo, n).autopilotSession;
+const stateFile = (repo, n) => path.join(ticketDirOf(repo, n), '.autopilot.json');
+const state = (repo, n) => JSON.parse(fs.readFileSync(stateFile(repo, n), 'utf8'));
+const ticketOf = (repo, n) => fs.readFileSync(path.join(ticketDirOf(repo, n), 'ticket.md'), 'utf8');
+/**
+ * A temp repository with one oms-core ticket per entry [stage, session], each on autopilot and bound to
+ * that session; without a session it is switched on as from a terminal, so it has no owner. The
+ * fixture is committed: `status` runs the implement gate, whose policy check diffs against main.
+ */
+function ownedRepo(...tickets) {
+  const repo = earlyRepo(tickets.map(([status]) => ['oms-core', status]));
+  // As in the real repositories: the hook state is not part of the tree the Stop hook fingerprints.
+  fs.writeFileSync(path.join(repo, '.gitignore'), 'specs/*/*/.autopilot.json\n');
+  git(repo, 'add', '-A');
+  git(repo, 'commit', '-qm', 'fixture');
+  tickets.forEach(([, session], i) => { if (session) asSession(repo, session, AUTOPILOT_ON(i + 1)); });
+  return repo;
+}
+
+test('autopilot on binds the ticket to the session that runs it (SPEC-0157 AC-1)', () => {
+  const commands = [AUTOPILOT_ON(), 'node "C:/work/repo/specs/tools/spec.mjs" autopilot SPEC-0001 on', "cd . && node 'specs/tools/spec.mjs' autopilot \"SPEC-0001\" on"];
+  for (const command of commands) {
+    const repo = repoWith({ engine: NEW_ENGINE(), config: NEW_CONFIG() });
+    assert.equal(spec(repo, ['new', 'Ticket 1', '--modules', 'oms-core']).code, 0);
+    assert.equal(owner(repo, 1), null, 'autopilot off: no owner');
+
+    const ran = asSession(repo, A, command);
+    assert.match(ran.out, /SPEC-0001: autopilot on \(session aaaaaaaa\)\./, command);
+    assert.equal(statusOf(repo, 1).meta.autopilot, true, command);
+    assert.equal(owner(repo, 1), A, command);
+    assert.match(spec(repo, ['status', '1']).out, /^ {2}autopilot: on \(session aaaaaaaa\)$/m, command);
+    assert.match(ticketOf(repo, 1), /^- .* — autopilot on \(session aaaaaaaa\)$/m, command);
+    const listed = JSON.parse(spec(repo, ['list', '--json']).out).tickets.find(t => t.id === 'SPEC-0001');
+    assert.equal(listed.autopilotSession, A, command);
+  }
+});
+
+test('the stop hook holds the owner and counts its idle stops (SPEC-0157 AC-2)', () => {
+  const repo = ownedRepo(['implement', A]);
+  const idleStops = JSON.parse(NEW_CONFIG()).autopilot.maxIdleStops;
+
+  const first = stopAs(repo, A, false);
+  assert.equal(first.code, 2, first.err);
+  assert.match(first.err, /^Autopilot: SPEC-0001 "Ticket 1" is at stage "implement" and not finished\. Work through tasks\.md/);
+  for (let i = 1; i < idleStops; i++) assert.equal(stopAs(repo, A).code, 2, `idle stop ${i}`);
+  assert.equal(statusOf(repo, 1).meta.autopilot, true);
+
+  const last = stopAs(repo, A);
+  assert.deepEqual([last.code, last.err], [0, '']);
+  assert.equal(statusOf(repo, 1).meta.autopilot, false);
+  assert.match(ticketOf(repo, 1), new RegExp(`autopilot switched off: no progress after ${idleStops} continuation prompts at stage implement`));
+  assert.equal(owner(repo, 1), null, 'a ticket whose autopilot was switched off has no owner');
+});
+
+test('stops of another session pass and leave the ticket alone (SPEC-0157 AC-3)', () => {
+  const repo = ownedRepo(['implement', A]);
+  assert.equal(stopAs(repo, A, false).code, 2);
+  assert.equal(stopAs(repo, A).code, 2);
+  assert.equal(state(repo, 1).strikes, 1, "the owner's first idle stop");
+  const before = [ticketOf(repo, 1), fs.readFileSync(stateFile(repo, 1), 'utf8')];
+
+  for (const active of [false, true, true, true, true]) {
+    const r = stopAs(repo, B, active);
+    assert.deepEqual([r.code, r.out, r.err], [0, '', ''], `session B, stop_hook_active ${active}`);
+  }
+  assert.deepEqual([ticketOf(repo, 1), fs.readFileSync(stateFile(repo, 1), 'utf8')], before);
+  assert.equal(statusOf(repo, 1).meta.autopilot, true);
+  assert.equal(owner(repo, 1), A);
+
+  // Five foreign stops later the owner is still at its first idle stop, not past the limit.
+  const fresh = ownedRepo(['implement', A]);
+  for (let i = 0; i < 5; i++) assert.equal(stopAs(fresh, B).code, 0);
+  assert.equal(stopAs(fresh, A, false).code, 2);
+  assert.equal(state(fresh, 1).strikes, 0);
+  assert.equal(stopAs(fresh, A).code, 2);
+  assert.equal(state(fresh, 1).strikes, 1, 'counted as the first idle stop of session A');
+});
+
+test('the early rule blocks the owner only (SPEC-0157 AC-4)', () => {
+  const repo = ownedRepo(['design', A]);
+  const mine = editAs(repo, A, EARLY_PATH);
+  assert.equal(mine.code, 2);
+  assert.match(mine.err, blockedBy('SPEC-0001', 'design'));
+  const theirs = editAs(repo, B, EARLY_PATH);
+  assert.deepEqual([theirs.code, theirs.err], [0, '']);
+});
+
+test('each session is held by its own ticket (SPEC-0157 AC-5)', () => {
+  const repo = ownedRepo(['implement', A], ['implement', B]);
+  const before = [ticketOf(repo, 1), fs.readFileSync(stateFile(repo, 1), 'utf8')];
+
+  const held = stopAs(repo, B);
+  assert.equal(held.code, 2, held.err);
+  assert.match(held.err, /^Autopilot: SPEC-0002 /);
+  assert.ok(!held.err.includes('SPEC-0001'), held.err);
+  assert.deepEqual([ticketOf(repo, 1), fs.readFileSync(stateFile(repo, 1), 'utf8')], before);
+
+  assert.match(stopAs(repo, A).err, /^Autopilot: SPEC-0001 /);
+  // Each early ticket also blocks only its own session's edits.
+  const early = ownedRepo(['design', A], ['design', B]);
+  assert.match(editAs(early, B, EARLY_PATH).err, blockedBy('SPEC-0002', 'design'));
+  assert.match(editAs(early, A, EARLY_PATH).err, blockedBy('SPEC-0001', 'design'));
+});
+
+test('a ticket without an owner holds every session (SPEC-0157 AC-6)', () => {
+  const repo = ownedRepo(['design', null]);   // `spec autopilot 1 on` with no hook call
+  assert.equal(statusOf(repo, 1).meta.autopilot, true);
+  assert.equal(owner(repo, 1), null);
+  assert.match(spec(repo, ['status', '1']).out, /^ {2}autopilot: on \(no session bound; the hooks hold every session\)$/m);
+  assert.match(ticketOf(repo, 1), /^- .* — autopilot on$/m);
+
+  for (const id of [A, B]) {
+    const edit = editAs(repo, id, EARLY_PATH);
+    assert.equal(edit.code, 2, id);
+    assert.match(edit.err, blockedBy('SPEC-0001', 'design'), id);
+  }
+  // Strikes are shared, as before: the stops of two sessions add up and switch autopilot off.
+  assert.equal(stopAs(repo, A, false).code, 2);
+  assert.equal(stopAs(repo, B).code, 2);
+  assert.equal(state(repo, 1).strikes, 1);
+  assert.equal(stopAs(repo, A).code, 0);
+  assert.equal(statusOf(repo, 1).meta.autopilot, false);
+});
+
+test('autopilot on from another session takes the ticket over (SPEC-0157 AC-7)', () => {
+  const repo = ownedRepo(['implement', A]);
+  assert.equal(stopAs(repo, A, false).code, 2);
+  assert.equal(stopAs(repo, A).code, 2);
+  assert.equal(state(repo, 1).strikes, 1);
+
+  asSession(repo, B, AUTOPILOT_ON());
+  assert.equal(owner(repo, 1), B);
+  assert.deepEqual(state(repo, 1), { strikes: 0, session: B });
+  assert.match(ticketOf(repo, 1), /^- .* — autopilot on \(session bbbbbbbb\)$/m);
+  assert.equal(stopAs(repo, B).code, 2);
+  assert.deepEqual([stopAs(repo, A).code, stopAs(repo, A).err], [0, '']);
+
+  // Switching it on again where no hook sees it (a terminal, the cockpit) keeps the owner.
+  assert.equal(spec(repo, ['autopilot', '1', 'on']).code, 0);
+  assert.equal(owner(repo, 1), B);
+  // An unowned ticket is bound by the first session that runs autopilot on for it.
+  const unowned = ownedRepo(['implement', null]);
+  asSession(unowned, A, AUTOPILOT_ON());
+  assert.equal(owner(unowned, 1), A);
+  assert.equal(stopAs(unowned, B).code, 0);
+});
+
+test('autopilot off and done release the session (SPEC-0157 AC-8)', () => {
+  const repo = ownedRepo(['design', A], ['implement', A]);
+  assert.equal(editAs(repo, A, EARLY_PATH).code, 2);
+  assert.equal(stopAs(repo, A).code, 2);
+
+  assert.equal(spec(repo, ['autopilot', '1', 'off']).code, 0);
+  assert.equal(owner(repo, 1), null);
+  assert.ok(!fs.existsSync(stateFile(repo, 1)));
+  assert.equal(editAs(repo, A, EARLY_PATH).code, 0, 'the early rule no longer holds session A');
+  assert.match(stopAs(repo, A).err, /^Autopilot: SPEC-0002 /, 'only the second ticket still holds session A');
+
+  setStatus(repo, 2, 'done');
+  assert.equal(owner(repo, 2), null, 'a done ticket reports no owner');
+  const stop = stopAs(repo, A);
+  assert.deepEqual([stop.code, stop.err], [0, '']);
+
+  // Switching it on from a terminal after it was off leaves it without an owner.
+  assert.equal(spec(repo, ['autopilot', '1', 'on']).code, 0);
+  assert.equal(owner(repo, 1), null);
+});
+
+test('a subagent of the owner is held like the owner (SPEC-0157 AC-9)', () => {
+  const repo = ownedRepo(['design', A]);
+  const agent = { agent_id: 'agent-1', agent_type: 'general-purpose' };
+  const mine = editAs(repo, A, EARLY_PATH, agent);
+  assert.equal(mine.code, 2);
+  assert.match(mine.err, blockedBy('SPEC-0001', 'design'));
+  assert.equal(editAs(repo, B, EARLY_PATH, agent).code, 0);
+});
+
+test('an input without a session id is held as before (SPEC-0157 AC-10)', () => {
+  const repo = ownedRepo(['design', A]);
+  const edit = editAs(repo, null, EARLY_PATH);
+  assert.equal(edit.code, 2);
+  assert.match(edit.err, blockedBy('SPEC-0001', 'design'));
+  setStatus(repo, 1, 'implement');
+  assert.match(stopAs(repo, null).err, /^Autopilot: SPEC-0001 /);
+  assert.equal(spec(repo, ['hook', 'stop'], '{}').code, 2);
+
+  // A client that sends no session id cannot bind: an owned ticket keeps its owner, …
+  asSession(repo, null, AUTOPILOT_ON());
+  assert.equal(owner(repo, 1), A);
+  // … a ticket that was off gets none, even when an earlier claim was left behind.
+  assert.equal(spec(repo, ['autopilot', '1', 'off']).code, 0);
+  assert.equal(spec(repo, ['hook', 'pre-tool'], asInput(B, { tool_input: { command: AUTOPILOT_ON() } })).code, 0);
+  asSession(repo, null, AUTOPILOT_ON());
+  assert.equal(owner(repo, 1), null);
+});
+
+test('policies, tools, templates and config stay blocked for every session (SPEC-0157 AC-11)', () => {
+  const guarded = ['specs/policies/architecture-policies.md', 'specs/tools/spec.mjs', 'specs/templates/design.md', 'specs/config.json'];
+  for (const [label, repo] of [['owned by A', ownedRepo(['implement', A])], ['no owner', ownedRepo(['implement', null])]]) {
+    for (const p of guarded) {
+      for (const id of [B, A, null]) {
+        const r = editAs(repo, id, p);
+        assert.equal(r.code, 2, `${label}: ${p} as ${id}`);
+        assert.match(r.err, /cannot change while SPEC-0001 is on autopilot/, `${label}: ${p} as ${id}`);
+      }
+    }
+    assert.equal(spec(repo, ['autopilot', '1', 'off']).code, 0);
+    for (const p of guarded) assert.equal(editAs(repo, B, p).code, 0, `${label}: ${p} with no ticket on autopilot`);
+  }
+});
+
+test('a claim needs a known ticket and a command that is let through (SPEC-0157 AC-1, AC-7)', () => {
+  const repo = ownedRepo(['implement', A]);
+  // An unknown reference writes nothing; the command reports its own error.
+  const unknown = spec(repo, ['hook', 'pre-tool'], asInput(B, { tool_input: { command: AUTOPILOT_ON(99) } }));
+  assert.deepEqual([unknown.code, unknown.err], [0, '']);
+  assert.deepEqual(state(repo, 1), { strikes: 0, session: A });
+  // A line the hook denies leaves no claim, so the ticket stays with session A.
+  const denied = spec(repo, ['hook', 'pre-tool'], asInput(B, { tool_input: { command: `${AUTOPILOT_ON()} && node specs/tools/spec.mjs approve 1` } }));
+  assert.equal(denied.code, 2);
+  assert.deepEqual(state(repo, 1), { strikes: 0, session: A });
+  assert.equal(spec(repo, ['autopilot', '1', 'on']).code, 0);
+  assert.equal(owner(repo, 1), A);
+  // `autopilot off`, status and other commands are not claims.
+  for (const command of ['node specs/tools/spec.mjs autopilot 1 off', 'node specs/tools/spec.mjs status 1', 'echo autopilot 1 on']) {
+    assert.equal(spec(repo, ['hook', 'pre-tool'], asInput(B, { tool_input: { command } })).code, 0, command);
+    assert.equal(state(repo, 1).claim, undefined, command);
+  }
+});
+
+/** Makes the claim in ticket n's hook state `minutes` old. */
+function ageClaim(repo, n, minutes) {
+  const st = state(repo, n);
+  st.claim.at -= minutes * 60000;
+  fs.writeFileSync(stateFile(repo, n), JSON.stringify(st));
+}
+
+test('a claim expires, so quoted command text cannot bind a session later (SPEC-0157 AC-1, AC-7, review)', () => {
+  // Session B only mentions the command; the hook cannot tell that from running it.
+  const quoted = asInput(B, { tool_input: { command: 'grep -rn "node specs/tools/spec.mjs autopilot 1 on" docs/' } });
+
+  const owned = ownedRepo(['implement', A]);
+  assert.equal(spec(owned, ['hook', 'pre-tool'], quoted).code, 0);
+  assert.equal(state(owned, 1).claim.session, B);
+  assert.equal(typeof state(owned, 1).claim.at, 'number');
+  assert.equal(owner(owned, 1), A, 'a claim alone moves nothing');
+  // The owner's stops keep counting with the claim in the file, and are not B's.
+  assert.equal(stopAs(owned, A, false).code, 2);
+  assert.equal(stopAs(owned, B).code, 0);
+  ageClaim(owned, 1, 3);
+  const again = spec(owned, ['autopilot', '1', 'on']);   // from a terminal, three minutes later
+  assert.match(again.out, /autopilot on \(session aaaaaaaa\)\./);
+  assert.equal(owner(owned, 1), A);
+  assert.equal(state(owned, 1).claim, undefined, 'the stale claim is gone');
+  assert.equal(stopAs(owned, A).code, 2);
+  assert.equal(stopAs(owned, B).code, 0);
+
+  // After a strike-off, a terminal `on` leaves the ticket without an owner, not with the bystander.
+  const struck = ownedRepo(['implement', A]);
+  assert.equal(spec(struck, ['hook', 'pre-tool'], quoted).code, 0);
+  ageClaim(struck, 1, 3);
+  assert.equal(stopAs(struck, A, false).code, 2);
+  assert.equal(stopAs(struck, A).code, 2);
+  assert.equal(stopAs(struck, A).code, 0);
+  assert.equal(statusOf(struck, 1).meta.autopilot, false);
+  assert.equal(spec(struck, ['autopilot', '1', 'on']).code, 0);
+  assert.equal(owner(struck, 1), null);
+
+  // A claim that is still fresh binds: one second old, as when the command runs right after its hook.
+  const fresh = ownedRepo(['implement', A]);
+  assert.equal(spec(fresh, ['hook', 'pre-tool'], asInput(B, { tool_input: { command: AUTOPILOT_ON() } })).code, 0);
+  ageClaim(fresh, 1, 1 / 60);
+  assert.equal(spec(fresh, ['autopilot', '1', 'on']).code, 0);
+  assert.equal(owner(fresh, 1), B);
+});
+
+test('a session is held by its own ticket before one without an owner (SPEC-0157 AC-5, AC-6, review)', () => {
+  const repo = ownedRepo(['implement', null], ['implement', B]);
+  const before = ticketOf(repo, 1);
+  for (let i = 0; i < 2; i++) {
+    const held = stopAs(repo, B);
+    assert.equal(held.code, 2, held.err);
+    assert.match(held.err, /^Autopilot: SPEC-0002 /, "session B is prompted about the ticket it drives");
+  }
+  assert.equal(ticketOf(repo, 1), before, "B's stops count no strike against the unowned ticket");
+  assert.ok(!fs.existsSync(stateFile(repo, 1)));
+  assert.match(stopAs(repo, A).err, /^Autopilot: SPEC-0001 /, 'a session that owns nothing is held by the unowned ticket');
+  // Once B's own ticket no longer holds it, the unowned ticket does.
+  assert.equal(spec(repo, ['block', '2', 'waiting']).code, 0);
+  assert.match(stopAs(repo, B, false).err, /^Autopilot: SPEC-0001 /);
+});
+
+test('the hook state file cannot be edited (SPEC-0157 AC-3, review)', () => {
+  const repo = ownedRepo(['design', A]);
+  const file = path.relative(repo, stateFile(repo, 1)).replace(/\\/g, '/');
+  for (const id of [A, B, null]) {
+    const r = editAs(repo, id, file);
+    assert.equal(r.code, 2, String(id));
+    assert.match(r.err, /\.autopilot\.json is the hooks' own state/, String(id));
+  }
+  assert.equal(spec(repo, ['autopilot', '1', 'off']).code, 0);
+  assert.equal(editAs(repo, A, file).code, 2, 'also with autopilot off');
+  assert.equal(editAs(repo, A, 'specs/archive/SPEC-0009-x/.autopilot.json').code, 2);
+});
+
+test('withdraw and archive release the session, a reopen restores it (SPEC-0157 AC-8, review)', () => {
+  const repo = ownedRepo(['implement', A], ['implement', A], ['implement', A]);
+  const archived = (n) => fs.readdirSync(path.join(repo, 'specs', 'archive')).find(d => d.startsWith(`SPEC-000${n}`));
+
+  assert.equal(spec(repo, ['withdraw', '1', 'Dropped']).code, 0);
+  assert.ok(!fs.existsSync(path.join(repo, 'specs', 'archive', archived(1), '.autopilot.json')));
+  assert.equal(statusOf(repo, 1).autopilotSession, null);
+
+  setStatus(repo, 2, 'done');
+  assert.equal(owner(repo, 2), null);
+  assert.equal(spec(repo, ['archive', '2']).code, 0);
+  assert.ok(!fs.existsSync(path.join(repo, 'specs', 'archive', archived(2), '.autopilot.json')));
+  assert.equal(statusOf(repo, 2).autopilotSession, null);
+
+  // A done ticket only hides its owner: the session that drove it holds it again when it is reopened.
+  setStatus(repo, 3, 'done');
+  assert.equal(owner(repo, 3), null);
+  assert.equal(stopAs(repo, A).code, 0);
+  assert.equal(spec(repo, ['reopen', '3', 'implement', 'review finding']).code, 0);
+  assert.equal(owner(repo, 3), A);
+  assert.match(stopAs(repo, A).err, /^Autopilot: SPEC-0003 /);
+  assert.equal(stopAs(repo, B).code, 0);
+});
+
+test('a blocked or awaiting ticket keeps its owner (SPEC-0157 AC-8, review)', () => {
+  const repo = ownedRepo(['implement', A]);
+  assert.equal(spec(repo, ['block', '1', 'needs a decision']).code, 0);
+  assert.equal(owner(repo, 1), A);
+  assert.equal(stopAs(repo, A).code, 0, 'a blocked ticket lets its session stop');
+  assert.equal(spec(repo, ['unblock', '1']).code, 0);
+  assert.match(stopAs(repo, A, false).err, /^Autopilot: SPEC-0001 /);
+  assert.equal(stopAs(repo, B).code, 0);
+
+  const awaiting = awaitingTicket('proposal');
+  asSession(awaiting, A, AUTOPILOT_ON());
+  assert.equal(owner(awaiting, 1), A);
+  assert.equal(stopAs(awaiting, A).code, 0, 'awaiting approval lets its session stop');
+  assert.equal(spec(awaiting, ['approve', '1', '--by', 'Tester']).code, 0);
+  assert.match(stopAs(awaiting, A, false).err, /^Autopilot: SPEC-0001 /);
+  assert.equal(stopAs(awaiting, B).code, 0);
+});
+
+test('README, skill and knowledge base describe the owning session (SPEC-0157 AC-12)', () => {
+  const readme = fs.readFileSync(path.join(SPECS, 'README.md'), 'utf8');
+  const docs = {
+    'specs/README.md': readme,
+    'spec-run skill': fs.readFileSync(path.join(OMS, '.claude', 'skills', 'spec-run', 'SKILL.md'), 'utf8'),
+    'knowledge base': fs.readFileSync(path.join(OMS, 'oms-knowledge-base', 'delivery', 'spec-driven-development.md'), 'utf8'),
+  };
+  for (const [name, text] of Object.entries(docs)) {
+    assert.match(text, /owning session/, `${name}: names the owning session`);
+    assert.match(text, /\/spec-run[\s\S]{0,200}takes? (it|the ticket) over|takes? (it|the ticket) over[\s\S]{0,200}\/spec-run/, `${name}: /spec-run takes a ticket over`);
+  }
+  const rows = readme.split(/\r?\n/);
+  // The hook table says whom each autopilot rule applies to.
+  assert.match(rows.find(l => l.startsWith('| PreToolUse')), /for the owning session: blocks the `early` rules.*for every session: blocks edits to policies/, 'PreToolUse row');
+  assert.match(rows.find(l => l.startsWith('| Stop')), /refuses to let the owning session stop/, 'Stop row');
+  assert.match(readme, /no session bound/, 'README explains a ticket without an owner');
+  assert.match(readme, /reopen[\s\S]{0,120}holds (it|that session) again/, 'README: a reopened ticket holds its session again');
+  const processDoc = fs.readFileSync(path.join(SPECS, 'docs', '01-spec-driven-process.md'), 'utf8').split(/\r?\n/);
+  assert.match(processDoc.find(l => l.startsWith('| **PreToolUse**')), /for the owning session: blocks code edits before the plan gate passes; for every session: blocks edits to policies/, 'process doc, PreToolUse row');
+  assert.match(processDoc.find(l => l.startsWith('| **Stop**')), /refuses to let the owning session end its turn/, 'process doc, Stop row');
+  const skill = docs['spec-run skill'];
+  assert.match(skill, /every session/, 'the skill says which rules are not bound to the session');
+  assert.match(skill, /`autopilot: on \(session …\)`[\s\S]{0,120}run the\s+command again/, 'the skill has the agent confirm that status names its session');
+});
+
+for (const name of ['developer-cockpit', 'knowledge-server']) {
+  const repo = path.join(WORKSPACE, name);
+  test(`${name} has the session-aware engine (SPEC-0157 AC-12)`, { skip: !fs.existsSync(path.join(repo, '.git')) && `${name} is not checked out next to oms` }, () => {
+    const check = omsSpec(['install', repo, '--check']);
+    assert.equal(check.code, 0, check.out + check.err);
+    assert.ok(fs.readFileSync(path.join(repo, 'specs/tools/spec.mjs'), 'utf8').includes('autopilotSession'));
+    // The owner's session id is local state: git must not offer it for a commit there either (review).
+    assert.equal(spawnSync('git', ['check-ignore', '-q', 'specs/changes/X-1-a/.autopilot.json'], { cwd: repo }).status, 0, '.autopilot.json is ignored');
+    assert.equal(fs.readFileSync(path.join(repo, 'specs/README.md'), 'utf8').replace(/\r/g, ''), fs.readFileSync(path.join(SPECS, 'README.md'), 'utf8').replace(/\r/g, ''));
+  });
+}
+
+// --- SPEC-0154: live verify progress -------------------------------------------------------------
+
+const ISO = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/;
+const ZERO = 'node -e "process.exit(0)"';
+// A verify command that holds the run open until the test writes tmp/release.
+const WAIT_MJS = `import fs from 'node:fs';
+fs.mkdirSync('tmp', { recursive: true });
+fs.writeFileSync('tmp/started', '');
+const end = Date.now() + 60000;
+const tick = () => {
+  if (fs.existsSync('tmp/release') || Date.now() > end) { fs.writeFileSync('tmp/released', ''); process.exit(0); }
+  setTimeout(tick, 100);
+};
+tick();
+`;
+
+/** A temp repository whose module \`app\` (the repository root) has the given verify commands, and ticket 1 for it. */
+function verifyRepo(commands) {
+  const repo = repoWith({ engine: NEW_ENGINE(), config: baseConfig({ modules: { app: { cwd: '.', verify: commands } } }) });
+  fs.writeFileSync(path.join(repo, 'wait.mjs'), WAIT_MJS);
+  fs.writeFileSync(path.join(repo, '.gitignore'), 'tmp/\nspecs/*/*/evidence/*.log\nspecs/*/*/evidence/progress.json\n');
+  git(repo, 'add', '-A');
+  git(repo, 'commit', '-qm', 'fixture');
+  const created = spec(repo, ['new', 'T', '--modules', 'app', '--goal', 'g']);
+  assert.equal(created.code, 0, created.err);
+  return repo;
+}
+/** Starts `spec verify <n>` without waiting for it. */
+function startVerify(repo, n = 1) {
+  const child = spawn(process.execPath, [path.join(repo, 'specs', 'tools', 'spec.mjs'), 'verify', String(n)], { cwd: repo, stdio: 'ignore' });
+  return { child, done: new Promise(res => child.on('exit', code => res(code))) };
+}
+const pause = ms => new Promise(r => setTimeout(r, ms));
+async function until(fn, what) {
+  const end = Date.now() + 30000;
+  while (Date.now() < end) { const v = fn(); if (v) return v; await pause(100); }
+  assert.fail(`timed out waiting for ${what}`);
+}
+const verifyOf = (repo, n = 1) => statusOf(repo, n).verify;
+const verifyLines = (repo, n = 1) => spec(repo, ['status', String(n)]).out.split(/\r?\n/).filter(l => l.startsWith('  verify:'));
+/** Waits until the run of ticket n is on command \`index\` and that command has started. */
+const onCommand = (repo, index) => until(() => {
+  const v = verifyOf(repo);
+  return v?.command?.index === index && fs.existsSync(path.join(repo, 'tmp', 'started')) && v;
+}, `command ${index}`);
+/** Lets wait.mjs end and waits until it has. */
+async function release(repo) {
+  fs.mkdirSync(path.join(repo, 'tmp'), { recursive: true });
+  fs.writeFileSync(path.join(repo, 'tmp', 'release'), '');
+  await until(() => fs.existsSync(path.join(repo, 'tmp', 'released')), 'the held command to end');
+}
+/** A further ticket whose evidence says it ran these [command, seconds, exitCode?] of module app. */
+function seedRun(repo, ranAt, commands, { archive = false } = {}) {
+  const created = spec(repo, ['new', `Seed ${ranAt}`, '--modules', 'app']);
+  const n = Number(created.out.match(/Created SPEC-(\d{4})/)[1]);
+  const dir = ticketDirOf(repo, n);
+  fs.mkdirSync(path.join(dir, 'evidence'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'evidence', 'last-run.json'), JSON.stringify({
+    ranAt, result: 'pass', modules: ['app'], fingerprint: 'seed', policy: { errors: [], warnings: [] },
+    commands: commands.map(([command, seconds, exitCode = 0]) => ({ module: 'app', command, exitCode, seconds, log: 'evidence/app-1.log' })),
+  }));
+  if (archive) {
+    fs.mkdirSync(path.join(repo, 'specs', 'archive'), { recursive: true });
+    fs.renameSync(dir, path.join(repo, 'specs', 'archive', path.basename(dir)));
+  }
+}
+const withoutElapsed = v => ({ ...v, stepElapsedSeconds: null, command: v.command && { ...v.command, elapsedSeconds: null } });
+const progressPath = (repo, n = 1) => path.join(ticketDirOf(repo, n), 'evidence', 'progress.json');
+/** A verification.md that passes the verify gate for a fixture ticket with AC-1. */
+function writeVerification(repo, n = 1) {
+  const ids = [...fs.readFileSync(path.join(repo, 'specs', 'policies', 'architecture-policies.md'), 'utf8').matchAll(/^###\s+(P-\d+)\s+[—–-]/gm)].map(m => m[1]);
+  fs.writeFileSync(path.join(ticketDirOf(repo, n), 'verification.md'), [
+    '# Verification', '', '## Acceptance Criteria Results', '', '| AC | Criterion | Evidence | Result |', '|---|---|---|---|',
+    '| AC-1 | c | fixture test | PASS |', '', '## Goal Assessment', '', 'Met.', '', '## Policy Review', '',
+    '| Policy | Title | Result | Notes |', '|---|---|---|---|', ...ids.map(p => `| ${p} | t | N/A | fixture |`), '',
+    '## Independent Review', '', 'None.', '', '## Automated Evidence', '', 'Passed.', '', '## Verdict', '', 'Verdict: GOAL MET', '',
+  ].join('\n'));
+}
+
+test('status shows the command a running verify is on (SPEC-0154 AC-1)', { timeout: 90000 }, async () => {
+  const repo = verifyRepo([ZERO, 'node wait.mjs']);
+  const run = startVerify(repo);
+  try {
+    const v = await onCommand(repo, 2);
+    assert.equal(v.state, 'running');
+    assert.equal(v.step, 'commands');
+    const c = v.command;
+    assert.deepEqual([c.index, c.total, c.module, c.command, c.log], [2, 2, 'app', 'node wait.mjs', 'evidence/app-2.log']);
+    assert.match(c.startedAt, ISO);
+    assert.match(v.startedAt, ISO);
+    assert.ok(Date.parse(v.startedAt) <= Date.parse(c.startedAt), 'the run started before its second command');
+    assert.ok(fs.existsSync(path.join(ticketDirOf(repo, 1), c.log)), 'the log file it names');
+    assert.equal(v.commands[0].exitCode, 0, 'the first command is done');
+    assert.equal(v.commands[1].exitCode, null);
+    const listed = JSON.parse(spec(repo, ['list', '--json']).out).tickets.find(t => t.id === 'SPEC-0001').verify;
+    assert.deepEqual(withoutElapsed(listed), withoutElapsed(v));
+  } finally {
+    await release(repo);
+  }
+  assert.equal(await run.done, 0);
+});
+
+test('the status line names command, position, elapsed and expected time (SPEC-0154 AC-2)', { timeout: 120000 }, async () => {
+  for (const history of [true, false]) {
+    const repo = verifyRepo([ZERO, 'node wait.mjs']);
+    if (history) seedRun(repo, '2026-12-01T00:00:00.000Z', [['node wait.mjs', 20]]);
+    const run = startVerify(repo);
+    try {
+      await onCommand(repo, 2);
+      const lines = verifyLines(repo);
+      assert.equal(lines.length, 1, lines.join('\n'));
+      assert.match(lines[0], history
+        ? /^ {2}verify: {4}running, step 1 of 5 — command 2 of 2: \[app\] node wait\.mjs, \d+s of about 20s \(evidence\/app-2\.log\)$/
+        : /^ {2}verify: {4}running, step 1 of 5 — command 2 of 2: \[app\] node wait\.mjs, \d+s, no earlier run to estimate from \(evidence\/app-2\.log\)$/);
+    } finally {
+      await release(repo);
+    }
+    assert.equal(await run.done, 0);
+  }
+});
+
+test('the expected duration is the median of earlier successful runs (SPEC-0154 AC-3)', () => {
+  const repo = verifyRepo([ZERO, 'node -e "1"']);
+  seedRun(repo, '2026-12-01T00:00:00.000Z', [[ZERO, 10], [ZERO, 300, 1]]);
+  seedRun(repo, '2026-12-02T00:00:00.000Z', [[ZERO, 20]]);
+  seedRun(repo, '2026-12-03T00:00:00.000Z', [[ZERO, 60]], { archive: true });
+  // Malformed evidence of another ticket does not stop the run (review).
+  seedRun(repo, '2026-12-04T00:00:00.000Z', []);
+  const broken = path.join(ticketDirOf(repo, 5), 'evidence', 'last-run.json');
+  fs.writeFileSync(broken, JSON.stringify({ ...JSON.parse(fs.readFileSync(broken, 'utf8')), commands: [null, 'x'] }));
+  const v = spec(repo, ['verify', '1']);
+  assert.equal(v.code, 0, v.out + v.err);
+  const commands = verifyOf(repo).commands;
+  assert.equal(commands[0].expectedSeconds, 20, 'median of 10, 20 and 60; the failed run does not count');
+  assert.equal(commands[1].expectedSeconds, null, 'no earlier run of this command');
+});
+
+test('a finished run reports its result and nothing running (SPEC-0154 AC-4)', () => {
+  for (const [commands, state, code] of [[[ZERO], 'passed', 0], [[ZERO, 'node -e "process.exit(3)"'], 'failed', 1]]) {
+    const repo = verifyRepo(commands);
+    const r = spec(repo, ['verify', '1']);
+    assert.equal(r.code, code, r.out + r.err);
+    const v = verifyOf(repo);
+    assert.equal(v.state, state);
+    assert.equal(v.command, null);
+    assert.match(v.endedAt, ISO);
+    assert.equal(v.step, null);
+    v.commands.forEach(c => assert.notEqual(c.exitCode, null, c.command));
+    assert.deepEqual(verifyLines(repo), []);
+    const run = JSON.parse(fs.readFileSync(path.join(ticketDirOf(repo, 1), 'evidence', 'last-run.json'), 'utf8'));
+    assert.deepEqual(Object.keys(run), ['ranAt', 'result', 'modules', 'fingerprint', 'policy', 'commands']);
+    run.commands.forEach(c => assert.deepEqual(Object.keys(c), ['module', 'command', 'exitCode', 'seconds', 'log']));
+  }
+});
+
+test('a killed run shows as interrupted (SPEC-0154 AC-5)', { timeout: 90000 }, async () => {
+  const repo = verifyRepo([ZERO, 'node wait.mjs']);
+  const run = startVerify(repo);
+  try {
+    await onCommand(repo, 2);
+    run.child.kill();
+    await run.done;
+    const v = verifyOf(repo);
+    assert.equal(v.state, 'interrupted');
+    assert.equal(v.command.index, 2);
+    assert.equal(v.command.command, 'node wait.mjs');
+    const lines = verifyLines(repo);
+    assert.equal(lines.length, 1, lines.join('\n'));
+    assert.match(lines[0], /^ {2}verify: {4}interrupted at command 2 of 2: \[app\] node wait\.mjs, started \d\d:\d\d UTC; the run's process is gone$/);
+    assert.ok(!/running/.test(spec(repo, ['status', '1']).out));
+    // A step cannot be announced over an interrupted run: it would never be shown (review).
+    setStatus(repo, 1, 'verify');
+    const before = fs.readFileSync(progressPath(repo));
+    const step = spec(repo, ['step', '1', 'trace']);
+    assert.equal(step.code, 1);
+    assert.match(step.err, /interrupted; run `.*verify SPEC-0001` again/);
+    assert.deepEqual(fs.readFileSync(progressPath(repo)), before);
+  } finally {
+    await release(repo);   // the orphaned command
+  }
+});
+
+test("spec step shows the agent's verify step (SPEC-0154 AC-6)", () => {
+  const repo = verifyRepo([ZERO]);
+  assert.equal(spec(repo, ['verify', '1']).code, 0);
+  setStatus(repo, 1, 'verify');
+  const r = spec(repo, ['step', '1', 'review', 'second round']);
+  assert.equal(r.code, 0, r.err);
+  assert.match(r.out, /SPEC-0001: verify step 4 of 5 — independent review\./);
+  const v = verifyOf(repo);
+  assert.deepEqual([v.step, v.stepIndex, v.stepTotal, v.note, v.state], ['review', 4, 5, 'second round', 'passed']);
+  assert.match(v.stepStartedAt, ISO);
+  assert.deepEqual(verifyLines(repo).length, 1);
+  assert.match(verifyLines(repo)[0], /^ {2}verify: {4}step 4 of 5 — independent review: second round, \d+s \(run passed\)$/);
+  for (const [step, index] of [['trace', 2], ['policy', 3], ['write-up', 5]]) {
+    assert.equal(spec(repo, ['step', '1', step]).code, 0, step);
+    assert.deepEqual([verifyOf(repo).step, verifyOf(repo).stepIndex, verifyOf(repo).note], [step, index, ''], step);
+  }
+
+  const before = fs.readFileSync(progressPath(repo));
+  // Inherited property names are not steps either (review).
+  for (const name of ['bogus', 'constructor', 'toString', '__proto__', 'evidence']) {
+    const bogus = spec(repo, ['step', '1', name]);
+    assert.equal(bogus.code, 1, name);
+    assert.ok(bogus.err.includes('trace|policy|review|write-up'), `${name}: ${bogus.err}`);
+    assert.deepEqual(fs.readFileSync(progressPath(repo)), before, name);
+  }
+  setStatus(repo, 1, 'implement');
+  const early = spec(repo, ['step', '1', 'trace']);
+  assert.equal(early.code, 1);
+  assert.match(early.err, /verify steps are announced at the verify stage/);
+  assert.deepEqual(fs.readFileSync(progressPath(repo)), before);
+});
+
+test('an announced step ends with the verify stage or a new run (SPEC-0154 AC-7)', () => {
+  const repo = verifyRepo([ZERO]);
+  assert.equal(spec(repo, ['verify', '1']).code, 0);
+  setStatus(repo, 1, 'verify');
+  assert.equal(spec(repo, ['step', '1', 'review']).code, 0);
+  assert.equal(verifyOf(repo).step, 'review');
+
+  assert.equal(spec(repo, ['reopen', '1', 'implement', 'review finding']).code, 0);
+  assert.equal(verifyOf(repo).step, null);
+  assert.deepEqual(verifyLines(repo), []);
+  setStatus(repo, 1, 'verify');
+  assert.equal(verifyOf(repo).step, null, 'the reopen ended the step, not only hid it');
+
+  assert.equal(spec(repo, ['step', '1', 'review']).code, 0);
+  assert.equal(spec(repo, ['verify', '1']).code, 0);
+  assert.equal(verifyOf(repo).step, null, 'a new run replaces the announced step');
+
+  assert.equal(spec(repo, ['step', '1', 'write-up']).code, 0);
+  writeVerification(repo);
+  const done = spec(repo, ['advance', '1']);
+  assert.equal(done.code, 0, done.out + done.err);
+  assert.equal(statusOf(repo, 1).meta.status, 'done');
+  assert.equal(verifyOf(repo).step, null);
+  assert.equal(spec(repo, ['reopen', '1', 'verify', 'one more look']).code, 0);
+  assert.equal(verifyOf(repo).step, null, 'reaching done ended the step');
+});
+
+test('the progress file is local, protected and removed at archive (SPEC-0154 AC-8)', () => {
+  const repo = verifyRepo([ZERO]);
+  assert.equal(spec(repo, ['verify', '1']).code, 0);
+  assert.ok(fs.existsSync(progressPath(repo)));
+  assert.equal(statusOf(repo, 1).evidence.fresh, true);
+  const rel = path.relative(repo, progressPath(repo)).replace(/\\/g, '/');
+  assert.equal(spec(repo, ['hook', 'pre-tool'], hookInput(rel)).code, 2);
+  // The ignore rule as this repository has it.
+  assert.equal(spawnSync('git', ['check-ignore', '-q', 'specs/changes/X-1-a/evidence/progress.json'], { cwd: OMS }).status, 0);
+
+  setStatus(repo, 1, 'done');
+  assert.equal(spec(repo, ['archive', '1']).code, 0);
+  const archived = path.join(repo, 'specs', 'archive', fs.readdirSync(path.join(repo, 'specs', 'archive')).find(d => d.startsWith('SPEC-0001')));
+  assert.ok(!fs.existsSync(path.join(archived, 'evidence', 'progress.json')));
+  assert.ok(fs.existsSync(path.join(archived, 'evidence', 'last-run.json')));
+});
+
+test('spec step waits for a live run, and a half-written progress file is ignored (SPEC-0154 AC-6, AC-1)', { timeout: 90000 }, async () => {
+  const repo = verifyRepo(['node wait.mjs']);
+  setStatus(repo, 1, 'verify');
+  const run = startVerify(repo);
+  try {
+    await onCommand(repo, 1);
+    const r = spec(repo, ['step', '1', 'trace']);
+    assert.equal(r.code, 1);
+    assert.match(r.err, /a verify run is in progress/);
+  } finally {
+    await release(repo);
+  }
+  assert.equal(await run.done, 0);
+
+  fs.writeFileSync(progressPath(repo), '{"pid":');
+  const s = spec(repo, ['status', '1', '--json']);
+  assert.equal(s.code, 0, s.err);
+  assert.equal(JSON.parse(s.out).verify, null);
+  assert.equal(spec(repo, ['status', '1']).code, 0);
+});
+
+test('README, skill and knowledge base describe following a verification (SPEC-0154 AC-9)', () => {
+  const readme = fs.readFileSync(path.join(SPECS, 'README.md'), 'utf8');
+  assert.ok(readme.includes('node specs/tools/spec.mjs step '), 'spec step in the commands block');
+  assert.match(readme.split(/\r?\n/).find(l => l.includes('status SPEC-0003 --json')), /verify/, 'the status --json comment names verify');
+  assert.match(readme, /^## Following a verification$/m);
+  const skill = fs.readFileSync(path.join(OMS, '.claude', 'skills', 'spec-verify', 'SKILL.md'), 'utf8');
+  for (const step of ['trace', 'policy', 'review', 'write-up']) assert.ok(skill.includes(`spec step <id> ${step}`), `skill: ${step}`);
+  const kb = fs.readFileSync(path.join(OMS, 'oms-knowledge-base', 'delivery', 'spec-driven-development.md'), 'utf8');
+  assert.match(kb, /followed with `spec status`/);
+  // The cockpit does not show the progress yet (DC-0012); no document may say it does (review).
+  for (const [name, text] of [['README', readme], ['skill', skill], ['knowledge base', kb]]) {
+    assert.ok(!/or in the developer cockpit|and the developer cockpit show|The developer\s+cockpit reads it there/.test(text), name);
+    assert.match(text, /DC-0012/, `${name}: names the cockpit ticket that will show it`);
+  }
+  assert.ok(!readme.includes('written only by `spec verify` and `spec step`'), 'README: who writes the file');
+});
+
+for (const name of ['developer-cockpit', 'knowledge-server']) {
+  const repo = path.join(WORKSPACE, name);
+  test(`${name} has the progress-aware engine (SPEC-0154 AC-9)`, { skip: !fs.existsSync(path.join(repo, '.git')) && `${name} is not checked out next to oms` }, () => {
+    const check = omsSpec(['install', repo, '--check']);
+    assert.equal(check.code, 0, check.out + check.err);
+    assert.ok(fs.readFileSync(path.join(repo, 'specs/tools/spec.mjs'), 'utf8').includes('progress.json'));
+    assert.equal(spawnSync('git', ['check-ignore', '-q', 'specs/changes/X-1-a/evidence/progress.json'], { cwd: repo }).status, 0, 'progress.json is ignored');
+  });
+}

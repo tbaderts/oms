@@ -59,3 +59,6 @@ node specs/tools/spec.mjs advance <id>
   `! node specs/tools/spec.mjs approve <id>` in the Claude Code prompt). **Never run approve
   yourself**; the hook blocks it anyway.
 - Exit 0: the ticket is at design. Continue with `spec-design` if on autopilot.
+
+When the ticket log shows `changes requested on proposal`, the requester sent the proposal back:
+revise `proposal.md` along that feedback and run `spec advance <id>` again.

@@ -56,6 +56,12 @@ node specs/tools/spec.mjs advance <id>
 ```
 
 - Exit 1: fix and re-run.
-- Exit 3: approval needed (policy exception or configured). Summarise the exception(s) and the
-  trade-off for the user, ask them to run `spec approve <id>`, and stop.
-- Exit 0: continue with `spec-plan`.
+- Exit 3: the design awaits approval (configured in `specs/config.json`, or forced by a policy
+  exception). Summarise the key decisions, and any exception with its trade-off, for the user. Ask
+  them to review `design.md` and to run `spec approve <id>`, or
+  `spec request-changes <id> "<feedback>"` if they want it changed, and stop. Do not `spec block` a
+  design to get it reviewed: the approval is the review.
+- Exit 0: no approval is configured; continue with `spec-plan`.
+
+When the ticket log shows `changes requested on design`, revise `design.md` along that feedback
+and run `spec advance <id>` again; it asks for approval again.

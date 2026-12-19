@@ -4,7 +4,7 @@ title: "Spec-Driven Development"
 description: "How a change goes from intent to verified result in the OMS: spec tickets with proposal, design, plan, implement and verify stages, gates run by specs/tools/spec.mjs, human approvals, autopilot, and where the developer cockpit fits."
 tags: [process, spec-driven, workflow, gates, agents]
 status: stable
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-19T13:30:00Z"
 sources:
   - resource: "repo:specs/README.md"
   - resource: "repo:specs/config.json"
@@ -22,24 +22,40 @@ is in `specs/README.md`; this page is the overview.
 | Stage | Document | What it fixes | Gate |
 |---|---|---|---|
 | Proposal | `proposal.md` | Why, what changes, scope, testable acceptance criteria (AC-n) | Human approval (default) |
-| Design | `design.md` | How: contracts, persistence, events, state machine, decisions, test per AC, a ruling on every architecture policy | Automatic, unless a policy exception needs approval |
+| Design | `design.md` | How: contracts, persistence, events, state machine, decisions, test per AC, a ruling on every architecture policy | Human approval (default) |
 | Plan | `tasks.md` | Ordered, test-first tasks, each tracing to ACs with its own verify command | Automatic |
 | Implement | code + ticked tasks | Red, green, tick only when the task's verify passes | Policy rules on the diff |
 | Verify | `verification.md` | Evidence per AC, policy compliance, an independent review, a verdict | Automatic |
 
-`node specs/tools/spec.mjs` runs the gates (`advance`, `verify`, `check`). The
+`node specs/tools/spec.mjs` runs the gates (`advance`, `verify`, `check`). A verification takes a
+while, and a running one can be followed with `spec status`: it shows the step, the command that is
+running, its elapsed and its usual time, and the review step the agent is on (SPEC-0154). The
+developer cockpit will show the same once DC-0012 ships. The
 [architecture policies](../architecture/index.md) P-01 to P-19 in
 `specs/policies/architecture-policies.md` are what designs and verifications are judged by; their
-machine-checkable part is `specs/policies/rules.json`. Only humans approve (`spec approve`).
+machine-checkable part is `specs/policies/rules.json`.
+
+The proposal and the design each stop for the requester once their gate passes (SPEC-0153). Only
+humans answer that stop: `spec approve` moves the ticket on, and `spec request-changes` sends the
+stage back to its author with feedback, without touching earlier approvals. A design that declares
+a policy exception needs approval whatever the configuration says.
 
 ## Working with agents
 
 - Claude Code skills drive each stage: `/spec-new`, `/spec-propose`, `/spec-design`, `/spec-plan`,
   `/spec-implement`, `/spec-verify`, `/spec-archive`, and `/spec-run` for autopilot.
 - Autopilot runs stage after stage and stops at human gates or when blocked; hooks stop it from
-  editing code before the plan passes, editing generated code or policies, or approving. The hooks
+  editing code before the plan passes, editing generated code or policies, approving, or requesting
+  changes. The hooks
   are registered in the repository's `.claude/settings.json`, so every Claude Code session in the
   repository runs them (SPEC-0081).
+- A ticket on autopilot has an owning session: the session that ran `/spec-run` for it. The hook
+  that keeps an agent going until the ticket is done, and the block on code before the plan passes,
+  act on that session and its subagents only, so several sessions can each drive a ticket in one
+  checkout (SPEC-0157). `/spec-run` in another session takes the ticket over. A ticket whose
+  autopilot was switched on from a terminal or the developer cockpit has no owning session and holds
+  every session that is not already held by a ticket of its own; `spec status` shows which case
+  applies.
 - The [knowledge server](../tools/knowledge-server.md) gives agents the specifications and
   capabilities to design against; designs cite the [capabilities](../capabilities/index.md) and
   update the knowledge base in the same ticket (policy P-19).

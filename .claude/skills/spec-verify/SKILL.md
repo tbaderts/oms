@@ -21,14 +21,21 @@ node specs/tools/spec.mjs verify <id>
 This runs the policy check and `verify` commands for every affected module plus its consumers
 (`impacts` in `specs/config.json`: a contracts module also verifies the modules that consume it).
 It can take several minutes, so use a long timeout or run it in the background.
-It writes `evidence/last-run.json` and one log per command.
+It writes `evidence/last-run.json` and one log per command. While it runs, `spec status <id>`
+shows the command it is on, its position, the elapsed and the usual time; that is how the user
+follows it, so you need not report progress yourself.
+
+After the run, announce each of the following steps when you start it, so that `spec status` shows
+where the verification is (the developer cockpit will too, with DC-0012): `spec step <id> trace`, `spec step <id>
+policy`, `spec step <id> review ["second round"]`, `spec step <id> write-up`. A new `spec verify`
+run starts again at step 1.
 
 On failure: read the log tail, `spec reopen <id> implement "<failure>"`, fix it test-first, and
 come back. After `autopilot.maxVerifyAttempts` failed rounds on the same problem, block the ticket.
 
 ## 2. Trace every acceptance criterion
 
-For each AC in `proposal.md`:
+`spec step <id> trace`. For each AC in `proposal.md`:
 
 - Find the test(s) that prove it (start from design → Test Strategy).
 - Confirm they **ran and passed in this verify run**: check the test reports or the verify logs in
@@ -40,14 +47,14 @@ For each AC in `proposal.md`:
 
 ## 3. Policy review against the actual diff
 
-`git diff $(git merge-base main HEAD)` plus untracked files. For each policy, answer its Check
+`spec step <id> policy`. `git diff $(git merge-base main HEAD)` plus untracked files. For each policy, answer its Check
 questions against the code as written, not the design. `spec verify` already covers the `auto`
 rules; the `review` ones are yours. `EXCEPTION` is only valid where design.md declared it and it
 was approved.
 
 ## 4. Independent review
 
-Launch the **spec-reviewer** agent (Agent tool, `subagent_type: "spec-reviewer"`) with a prompt like:
+`spec step <id> review` (with a note such as "second round" when you repeat it). Launch the **spec-reviewer** agent (Agent tool, `subagent_type: "spec-reviewer"`) with a prompt like:
 
 > Review spec ticket <id> in specs/changes/<dir>. Determine whether the implementation meets the
 > ticket Goal, every acceptance criterion in proposal.md and every policy in
@@ -59,6 +66,8 @@ It starts with fresh context and a skeptical brief. For each finding:
 - **minor**: fix it if cheap, otherwise add it under Follow-ups.
 
 ## 5. Write `verification.md`
+
+`spec step <id> write-up`.
 
 - **Acceptance Criteria Results**: one row per AC: evidence (test class#method + log file),
   result `PASS` / `FAIL` / `PARTIAL`.

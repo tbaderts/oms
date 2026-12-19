@@ -337,9 +337,11 @@ Strategy section mentioning every AC, a Policy Compliance table, and tasks in
 
 ### 6.3 Approvals
 
-Start with `approvals.proposal: true` only, as in OMS. Consider also turning on:
+Start with `approvals.proposal: true`. OMS also asks for design approval (SPEC-0153), after its
+requester had held every design for review by hand. Consider also turning on:
 
-- `design: true` for a team new to the process, or for domains where design mistakes are expensive;
+- `design: true` for a team new to the process, for domains where design mistakes are expensive, or
+  once you find yourself reviewing every design anyway;
 - `verify: true` if you want to sign off every result until you trust the reviewer.
 
 ---
@@ -413,7 +415,7 @@ Things the OMS version does not do yet, worth considering if you start from scra
 
 ## 10. Pitfalls
 
-- **Rubber-stamping the proposal.** It is the only mandatory human gate, and the whole chain rests
+- **Rubber-stamping the proposal.** It is the human gate that every setup has, and the whole chain rests
   on the ACs approved there. Read them.
 - **Letting the agent edit the Goal.** The Goal is the requester's words. If it is too thin, add a
   clarification to the log; do not rewrite the Goal.

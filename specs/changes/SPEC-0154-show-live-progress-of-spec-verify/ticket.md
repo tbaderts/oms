@@ -2,11 +2,11 @@
 id: SPEC-0154
 title: Show live progress of spec verify
 type: feature
-status: proposal
+status: done
 awaiting:
 autopilot: false
-modules: [spec-tooling]
-approvals: []
+modules: [spec-tooling, oms-knowledge-base]
+approvals: [proposal, design]
 owner: Toni Badertscher
 created: 2026-12-17
 blocked_from:
@@ -25,3 +25,19 @@ Verification often takes long and I do not see any status or feedback on where i
 ## Log
 
 - 2026-12-17 created
+- 2026-12-19 08:16 — autopilot on (session d3592ce4)
+- 2026-12-19 08:18 — set modules = spec-tooling, oms-knowledge-base
+- 2026-12-19 08:18 — proposal gate passed; awaiting human approval
+- 2026-12-19 08:24 — proposal approved by Toni Badertscher
+- 2026-12-19 08:24 — proposal → design
+- 2026-12-19 08:27 — design gate passed; awaiting human approval
+- 2026-12-19 12:51 — design approved by Toni Badertscher
+- 2026-12-19 12:51 — design → plan
+- 2026-12-19 12:52 — plan → implement
+- 2026-12-19 12:52 — autopilot off
+- 2026-12-19 13:06 — verify run: pass
+- 2026-12-19 13:06 — implement → verify
+- 2026-12-19 13:10 — reopened at implement: Independent review: spec step accepts inherited names such as constructor; spec step after an interrupted run is never shown; docs claim the cockpit shows progress and that only verify and step write the file
+- 2026-12-19 13:22 — verify run: pass
+- 2026-12-19 13:22 — implement → verify
+- 2026-12-19 13:24 — verify → done

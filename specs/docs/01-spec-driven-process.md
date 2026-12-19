@@ -86,7 +86,7 @@ stateDiagram-v2
     direction LR
     [*] --> proposal: spec new
     proposal --> design: gate ✓ + human approval
-    design --> plan: gate ✓ (approval if a policy exception)
+    design --> plan: gate ✓ + human approval
     plan --> implement: gate ✓
     implement --> verify: gate ✓ (all tasks ticked, policy check)
     verify --> done: gate ✓ (fresh evidence, all ACs PASS, GOAL MET)
@@ -241,7 +241,7 @@ flowchart TB
     subgraph Human["Human decides"]
         G1[Write the Goal]
         A1[Approve proposal<br/>= what is built]
-        A2[Approve design<br/>only if a policy exception]
+        A2[Approve design<br/>= how it is built]
         A3[Optional: sign off verify]
         U[Unblock]
         C[Review diff & commit]
@@ -255,8 +255,12 @@ flowchart TB
     G1 --> A1 --> D --> A2 --> P --> I --> V --> A3 --> C
 ```
 
-- **One mandatory human gate by default: the proposal.** That is where a human confirms *what* will
-  be built and how success is measured. After that, evidence replaces approvals.
+- **Two human gates by default: the proposal and the design** (the design since SPEC-0153). The
+  proposal is where a human confirms *what* will be built and how success is measured; the design,
+  *how*, before any code exists. After that, evidence replaces approvals.
+- **A stage can be sent back.** Instead of approving, the requester runs
+  `spec request-changes <id> "<feedback>"`: the ticket stays at its stage and the author revises
+  the document and submits it again.
 - **Policy exceptions always escalate.** A design that marks any policy `exception` needs approval,
   whatever `config.json` says.
 - **Approval is a human act.** `spec approve` records the git user. The PreToolUse hook blocks the
@@ -274,8 +278,11 @@ flowchart TB
 
 | Hook | Always | Only while a ticket is on autopilot |
 |---|---|---|
-| **PreToolUse** | blocks edits to generated code, stray contract folders, `ticket.md`, `evidence/`; blocks `spec approve` | blocks code edits before the plan gate passes; blocks edits to policies, templates, tools and config |
-| **Stop** | — | refuses to let the agent end its turn before the ticket is done, awaiting approval or blocked |
+| **PreToolUse** | blocks edits to generated code, stray contract folders, `ticket.md`, `evidence/`; blocks `spec approve`, `spec request-changes` and `spec withdraw` | for the owning session: blocks code edits before the plan gate passes; for every session: blocks edits to policies, templates, tools and config |
+| **Stop** | — | refuses to let the owning session end its turn before the ticket is done, awaiting approval or blocked |
+
+The owning session of an autopilot ticket is the Claude Code session that ran `/spec-run` for it
+(SPEC-0157); `specs/README.md` → "Which session a ticket holds" has the details.
 
 These are guardrails against drift, not a security boundary.
 
@@ -286,7 +293,7 @@ These are guardrails against drift, not a security boundary.
 1. **"Done" means something.** Done requires fresh machine evidence, a traced test per criterion,
    a skeptical review and a goal check. The ticket logs show the review catching real defects that
    green builds missed, in eight of ten tickets.
-2. **Human attention goes where it is worth most.** One approval on *what* to build, instead of
+2. **Human attention goes where it is worth most.** One approval on *what* to build and one on *how*, instead of
    rubber-stamping every intermediate document. Everything later is checked by evidence that a
    human can audit afterwards in `verification.md`.
 3. **Architecture rules are applied every time.** Every design rules on every policy, and every
@@ -326,8 +333,8 @@ this document, and they should be fixed here before the process is copied elsewh
 |---|---|---|---|
 | **The gate checks form, not truth** | The verify gate confirms that `verification.md` *says* PASS and cites evidence. It does not confirm that the cited test exists or ran. Only the fingerprint and pass/fail of the whole run are machine-checked. | Reviewer re-reads tests; skill tells the author to check JUnit XML | An agent determined to pass can write plausible rows. *Improvement:* have the gate parse `TEST-*.xml` and confirm every cited `Class#method` ran without failure. |
 | **The reviewer is the same kind of model** | Fresh context and an adversarial brief help, but blind spots in the model are shared between author and reviewer. | Fixed report format; author must rebut in writing | Use a different model for the reviewer, or a human verify sign-off for high-risk tickets (`approvals.verify: true`). |
-| **Everything depends on AC quality** | The chain is only as strong as the ACs, and the agent writes them. Weak ACs produce a green, meaningless verification. | Human proposal approval; GWT warning; Goal Assessment; reviewer's goal gap | The proposal review is the one human gate. It must be a real review, not a click. |
-| **Designs are not seen by a human** | With default config, a design goes from written to "plan" in minutes (SPEC-0003: design → plan → implement in 3 minutes). A human sees design decisions only at the end. | Policy exceptions force approval; reviewer checks the diff against the design | Turn on `approvals.design` for tickets touching money, quantities, schemas or public contracts. |
+| **Everything depends on AC quality** | The chain is only as strong as the ACs, and the agent writes them. Weak ACs produce a green, meaningless verification. | Human proposal approval; GWT warning; Goal Assessment; reviewer's goal gap | The proposal review is the gate the ACs pass through. It must be a real review, not a click. |
+| **Designs were not seen by a human** (closed by SPEC-0153) | Until December 2026 a design went from written to "plan" in minutes (SPEC-0003: design → plan → implement in 3 minutes), and a human saw design decisions only at the end. | `approvals.design` is on: the design stops for approval and can be sent back with `spec request-changes` | The approval applies to every ticket, whatever its type; a lighter rule for a `chore` is open. |
 | **Overhead for small changes** | SPEC-0003 produced ~560 lines of documents for a feature spread across six modules. That is justified there, but heavy for a one-line fix. | Ticket `type` exists (`chore`, `fix`) but gates do not differ by type | Add a lighter profile for `chore` (e.g. proposal + verify only). Without one, people route around the process. |
 | **Regex policy rules** | `rules.json` matches lines and paths. It gives false positives (strings in comments) and false negatives (an alias that avoids the pattern). | `review` questions for every policy; reviewer | Accept; keep `auto` rules for things regexes are good at. |
 | **Long verify runs** | `spec verify` rebuilds every affected module and its consumers (Testcontainers included). Any later edit, even a typo, makes the evidence stale. | Runs in the background | Cost in time; deliberately chosen over trusting stale evidence. |
