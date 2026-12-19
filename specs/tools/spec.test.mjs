@@ -1302,7 +1302,10 @@ function seedRun(repo, ranAt, commands, { archive = false } = {}) {
     fs.renameSync(dir, path.join(repo, 'specs', 'archive', path.basename(dir)));
   }
 }
-const withoutElapsed = v => ({ ...v, stepElapsedSeconds: null, command: v.command && { ...v.command, elapsedSeconds: null } });
+const withoutElapsed = v => ({
+  ...v, stepElapsedSeconds: null, command: v.command && { ...v.command, elapsedSeconds: null },
+  running: (v.running || []).map(c => ({ ...c, elapsedSeconds: null })),   // SPEC-0155: every running command
+});
 const progressPath = (repo, n = 1) => path.join(ticketDirOf(repo, n), 'evidence', 'progress.json');
 /** A verification.md that passes the verify gate for a fixture ticket with AC-1. */
 function writeVerification(repo, n = 1) {
@@ -1386,8 +1389,9 @@ test('a finished run reports its result and nothing running (SPEC-0154 AC-4)', (
     v.commands.forEach(c => assert.notEqual(c.exitCode, null, c.command));
     assert.deepEqual(verifyLines(repo), []);
     const run = JSON.parse(fs.readFileSync(path.join(ticketDirOf(repo, 1), 'evidence', 'last-run.json'), 'utf8'));
-    assert.deepEqual(Object.keys(run), ['ranAt', 'result', 'modules', 'fingerprint', 'policy', 'commands']);
-    run.commands.forEach(c => assert.deepEqual(Object.keys(c), ['module', 'command', 'exitCode', 'seconds', 'log']));
+    // SPEC-0155 replaced the one fingerprint with per-module records; nothing else of the format changed.
+    assert.deepEqual(Object.keys(run), ['ranAt', 'result', 'modules', 'policy', 'commands', 'moduleRuns']);
+    run.commands.forEach(c => assert.deepEqual(Object.keys(c), ['module', 'command', 'exitCode', 'seconds', 'log', 'ranAt']));
   }
 });
 
@@ -1541,3 +1545,322 @@ for (const name of ['developer-cockpit', 'knowledge-server']) {
     assert.equal(spawnSync('git', ['check-ignore', '-q', 'specs/changes/X-1-a/evidence/progress.json'], { cwd: repo }).status, 0, 'progress.json is ignored');
   });
 }
+
+// --- SPEC-0155: verify evidence per module ---------------------------------------------------------
+
+// A module's verify command: records `start|end <module> <ms>` in tmp/runs.log (run from the module's
+// folder), sleeps the given milliseconds or holds until tmp/release, and fails while tmp/fail-<module> exists.
+const MARK_MJS = `import fs from 'node:fs';
+const [mod, arg = '0'] = process.argv.slice(2);
+fs.mkdirSync('../tmp', { recursive: true });
+const mark = kind => fs.appendFileSync('../tmp/runs.log', kind + ' ' + mod + ' ' + Date.now() + '\\n');
+mark('start');
+const fail = fs.existsSync('../tmp/fail-' + mod);
+const done = () => { mark('end'); process.exit(fail ? 1 : 0); };
+if (arg === 'hold') {
+  const end = Date.now() + 60000;
+  const tick = () => (fs.existsSync('../tmp/release') || Date.now() > end ? done() : setTimeout(tick, 100));
+  tick();
+} else setTimeout(done, Number(arg));
+`;
+const markCmd = (m, arg = 0) => `node ../mark.mjs ${m} ${arg}`;
+/** A temp repository with one folder per module (each with x.txt) and ticket 1 for `ticket` (default: all of them).
+ *  modules: { a: { arg, impacts, lock, verify } }; extra: further config keys. */
+function modulesRepo(modules, { ticket = Object.keys(modules), extra = {} } = {}) {
+  const cfgModules = Object.fromEntries(Object.entries(modules).map(([m, o]) => [m, {
+    verify: o.verify || [markCmd(m, o.arg)], ...(o.impacts && { impacts: o.impacts }), ...(o.lock && { lock: o.lock }),
+  }]));
+  const repo = repoWith({ engine: NEW_ENGINE(), config: baseConfig({ modules: cfgModules, ...extra }) });
+  fs.writeFileSync(path.join(repo, 'mark.mjs'), MARK_MJS);
+  for (const m of Object.keys(modules)) {
+    fs.mkdirSync(path.join(repo, m));
+    fs.writeFileSync(path.join(repo, m, 'x.txt'), 'v1\n');
+  }
+  fs.writeFileSync(path.join(repo, '.gitignore'), 'tmp/\nspecs/*/*/evidence/*.log\nspecs/*/*/evidence/progress.json\n');
+  git(repo, 'add', '-A');
+  git(repo, 'commit', '-qm', 'fixture');
+  const created = spec(repo, ['new', 'T', '--modules', ticket.join(','), '--goal', 'g']);
+  assert.equal(created.code, 0, created.err);
+  return repo;
+}
+/** The markers of the runs since the last clearRuns: [{ kind, mod, at }]. */
+function runMarks(repo) {
+  const f = path.join(repo, 'tmp', 'runs.log');
+  if (!fs.existsSync(f)) return [];
+  return fs.readFileSync(f, 'utf8').split(/\r?\n/).filter(Boolean).map(l => { const [kind, mod, at] = l.split(' '); return { kind, mod, at: Number(at) }; });
+}
+const startedModules = repo => [...new Set(runMarks(repo).filter(r => r.kind === 'start').map(r => r.mod))].sort();
+const clearRuns = repo => fs.rmSync(path.join(repo, 'tmp', 'runs.log'), { force: true });
+const touch = (repo, m) => fs.appendFileSync(path.join(repo, m, 'x.txt'), 'changed\n');
+const verifyRun = (repo, ...flags) => spec(repo, ['verify', '1', ...flags]);
+const lastRun = repo => JSON.parse(fs.readFileSync(path.join(ticketDirOf(repo, 1), 'evidence', 'last-run.json'), 'utf8'));
+function setConfig(repo, change) {
+  const f = path.join(repo, 'specs', 'config.json');
+  const c = JSON.parse(fs.readFileSync(f, 'utf8'));
+  change(c);
+  fs.writeFileSync(f, JSON.stringify(c, null, 2));
+}
+/** The [start, end] of a module's (single) command in the marks. */
+function interval(repo, m) {
+  const marks = runMarks(repo);
+  return [marks.find(r => r.kind === 'start' && r.mod === m)?.at, marks.find(r => r.kind === 'end' && r.mod === m)?.at];
+}
+const overlap = ([s1, e1], [s2, e2]) => s1 < e2 && s2 < e1;
+// The engine as committed before SPEC-0155: it writes evidence with one fingerprint and no per-module records.
+const LEGACY_ENGINE = () => git(OMS, 'show', 'deb2027:specs/tools/spec.mjs');
+
+test('a first verify runs every module and records each (SPEC-0155)', () => {
+  const repo = modulesRepo({ a: {}, b: {} });
+  const r = verifyRun(repo);
+  assert.equal(r.code, 0, r.out + r.err);
+  assert.deepEqual(startedModules(repo), ['a', 'b']);
+  assert.equal(lastRun(repo).result, 'pass');
+});
+
+test('only the changed module runs again (SPEC-0155 AC-1)', () => {
+  const repo = modulesRepo({ a: {}, b: {} });
+  assert.equal(verifyRun(repo).code, 0);
+  const first = lastRun(repo);
+  clearRuns(repo);
+  touch(repo, 'b');
+  const r = verifyRun(repo);
+  assert.equal(r.code, 0, r.out + r.err);
+  assert.deepEqual(startedModules(repo), ['b'], 'a did not start');
+  assert.match(r.out, /\[a\] reused/);
+  const run = lastRun(repo);
+  assert.equal(run.result, 'pass');
+  assert.equal(run.moduleRuns.a.reused, true);
+  assert.equal(run.moduleRuns.a.ranAt, first.moduleRuns.a.ranAt, 'a keeps its earlier run time');
+  assert.equal(run.moduleRuns.b.reused, false);
+  assert.ok(Date.parse(run.moduleRuns.b.ranAt) > Date.parse(first.moduleRuns.b.ranAt));
+  const cmdA = run.commands.find(c => c.module === 'a');
+  assert.deepEqual([cmdA.reused, cmdA.ranAt, cmdA.exitCode], [true, first.moduleRuns.a.ranAt, 0]);
+  assert.ok(!run.commands.find(c => c.module === 'b').reused);
+  assert.equal(statusOf(repo, 1).evidence.fresh, true);
+});
+
+test('a changed module re-runs its consumers (SPEC-0155 AC-2)', () => {
+  const repo = modulesRepo({ a: { impacts: ['b'] }, b: {} }, { ticket: ['a'] });
+  assert.equal(verifyRun(repo).code, 0);
+  assert.deepEqual(startedModules(repo), ['a', 'b']);
+  clearRuns(repo);
+  touch(repo, 'a');
+  assert.equal(verifyRun(repo).code, 0);
+  assert.deepEqual(startedModules(repo), ['a', 'b'], 'a changed, so its consumer b runs too');
+  clearRuns(repo);
+  touch(repo, 'b');
+  assert.equal(verifyRun(repo).code, 0);
+  assert.deepEqual(startedModules(repo), ['b'], 'b changed alone');
+});
+
+test('changed commands or a failed result re-run a module (SPEC-0155 AC-3)', () => {
+  const repo = modulesRepo({ a: {}, b: {} });
+  fs.mkdirSync(path.join(repo, 'tmp'), { recursive: true });
+  fs.writeFileSync(path.join(repo, 'tmp', 'fail-b'), '');
+  const failed = verifyRun(repo);
+  assert.equal(failed.code, 1, 'b fails');
+  assert.equal(lastRun(repo).moduleRuns.b.result, 'fail');
+  fs.rmSync(path.join(repo, 'tmp', 'fail-b'));
+  clearRuns(repo);
+  const again = verifyRun(repo);
+  assert.equal(again.code, 0, again.out);
+  assert.deepEqual(startedModules(repo), ['b'], 'the failed module runs again, the passed one is reused');
+
+  clearRuns(repo);
+  setConfig(repo, c => { c.modules.a.verify = [markCmd('a'), markCmd('a', 1)]; });
+  const changed = verifyRun(repo);
+  assert.equal(changed.code, 0, changed.out);
+  assert.deepEqual(startedModules(repo), ['a'], 'a has new commands');
+  assert.deepEqual(lastRun(repo).moduleRuns.a.commands, [markCmd('a'), markCmd('a', 1)]);
+});
+
+test('--all runs every module (SPEC-0155 AC-4)', () => {
+  const repo = modulesRepo({ a: {}, b: {} });
+  assert.equal(verifyRun(repo).code, 0);
+  clearRuns(repo);
+  const r = verifyRun(repo, '--all');
+  assert.equal(r.code, 0, r.out);
+  assert.deepEqual(startedModules(repo), ['a', 'b']);
+  const run = lastRun(repo);
+  assert.ok(Object.values(run.moduleRuns).every(m => m.reused === false));
+  assert.ok(run.commands.every(c => !c.reused));
+  assert.doesNotMatch(r.out, /reused/);
+});
+
+test('stale modules are named (SPEC-0155 AC-5)', () => {
+  const repo = modulesRepo({ a: {}, b: {} });
+  assert.equal(verifyRun(repo).code, 0);
+  assert.deepEqual(statusOf(repo, 1).evidence.staleModules, []);
+  touch(repo, 'b');
+  const ev = statusOf(repo, 1).evidence;
+  assert.equal(ev.fresh, false);
+  assert.deepEqual(ev.staleModules, ['b']);
+  assert.deepEqual(ev.moduleRuns.map(m => m.module).sort(), ['a', 'b']);
+  assert.match(spec(repo, ['status', '1']).out, /stale: b\b/);
+  setStatus(repo, 1, 'verify');
+  writeVerification(repo);
+  const adv = spec(repo, ['advance', '1']);
+  assert.equal(adv.code, 1);
+  assert.match(adv.out, /evidence is stale for module\(s\) b:/);
+  assert.equal(verifyRun(repo).code, 0);
+  const after = statusOf(repo, 1).evidence;
+  assert.deepEqual([after.fresh, after.staleModules], [true, []]);
+});
+
+test('independent modules run at the same time, locked or related ones do not (SPEC-0155 AC-6)', { timeout: 120000 }, () => {
+  const repo = modulesRepo({ a: { arg: 2000 }, b: { arg: 2000 } });
+  const run = (...flags) => { clearRuns(repo); const r = verifyRun(repo, '--all', ...flags); assert.equal(r.code, 0, r.out + r.err); };
+
+  run();   // no verify.concurrency: the default is 2
+  assert.ok(overlap(interval(repo, 'a'), interval(repo, 'b')), `independent modules overlap: ${JSON.stringify(runMarks(repo))}`);
+
+  setConfig(repo, c => { c.modules.a.lock = 'x'; c.modules.b.lock = 'x'; });
+  run();
+  assert.ok(!overlap(interval(repo, 'a'), interval(repo, 'b')), 'modules sharing a lock do not overlap');
+
+  setConfig(repo, c => { delete c.modules.a.lock; delete c.modules.b.lock; c.modules.a.impacts = ['b']; });
+  run();
+  assert.ok(interval(repo, 'b')[0] >= interval(repo, 'a')[1], 'the consumer starts after the module it consumes ended');
+
+  setConfig(repo, c => { delete c.modules.a.impacts; c.verify = { concurrency: 1 }; });
+  run();
+  assert.ok(!overlap(interval(repo, 'a'), interval(repo, 'b')), 'a limit of 1 runs one module at a time');
+});
+
+test('status shows every running command (SPEC-0155 AC-7)', { timeout: 90000 }, async () => {
+  const repo = modulesRepo({ a: { arg: 'hold' }, b: { arg: 'hold' } });
+  const run = startVerify(repo);
+  try {
+    const v = await until(() => { const x = verifyOf(repo); return x?.running?.length === 2 && x; }, 'two running commands');
+    assert.equal(v.state, 'running');
+    assert.deepEqual(v.running.map(c => c.module).sort(), ['a', 'b']);
+    for (const c of v.running) {
+      assert.equal(c.total, 2);
+      assert.ok(Number.isInteger(c.elapsedSeconds), 'elapsed');
+      assert.match(c.log, /^evidence\/[ab]-1\.log$/);
+      assert.match(c.startedAt, ISO);
+    }
+    assert.ok(v.command && v.running.some(c => c.index === v.command.index), 'command is one of the running ones');
+    const [line] = verifyLines(repo);
+    assert.match(line, /commands \d and \d of 2: /);
+    assert.match(line, /\[a\] node \.\.\/mark\.mjs a hold, \d+s/);
+    assert.match(line, /\[b\] node \.\.\/mark\.mjs b hold, \d+s/);
+  } finally {
+    fs.mkdirSync(path.join(repo, 'tmp'), { recursive: true });
+    fs.writeFileSync(path.join(repo, 'tmp', 'release'), '');
+    assert.equal(await run.done, 0);
+  }
+  const v = verifyOf(repo);
+  assert.deepEqual([v.state, v.running, v.command], ['passed', [], null]);
+});
+
+test('evidence from before the change still counts (SPEC-0155 AC-8)', () => {
+  const repo = modulesRepo({ a: {}, b: {} });
+  const engine = path.join(repo, 'specs', 'tools', 'spec.mjs');
+  const current = fs.readFileSync(engine, 'utf8');
+  const legacy = LEGACY_ENGINE();
+  const freshUnder = source => { fs.writeFileSync(engine, source); return statusOf(repo, 1).evidence.fresh; };
+
+  fs.writeFileSync(engine, legacy);
+  assert.equal(verifyRun(repo).code, 0);
+  const old = lastRun(repo);
+  assert.ok(old.fingerprint && !old.moduleRuns, 'a legacy file');
+  assert.deepEqual([freshUnder(legacy), freshUnder(current)], [true, true]);
+  setStatus(repo, 1, 'verify');
+  writeVerification(repo);
+  const gate = spec(repo, ['gate', '1', 'verify']);
+  assert.equal(gate.code, 0, gate.out);
+
+  touch(repo, 'b');
+  assert.deepEqual([freshUnder(legacy), freshUnder(current)], [false, false]);
+  assert.deepEqual(statusOf(repo, 1).evidence.staleModules, ['a', 'b'], 'a legacy file cannot tell which module changed');
+  assert.match(spec(repo, ['gate', '1', 'verify']).out, /evidence is stale: code changed after the last `spec verify`/);
+
+  clearRuns(repo);
+  assert.equal(verifyRun(repo).code, 0);
+  assert.deepEqual(startedModules(repo), ['a', 'b'], 'the first run after a legacy file runs every module');
+  assert.ok(lastRun(repo).moduleRuns);
+});
+
+test('README, skill and knowledge base describe module reuse (SPEC-0155 AC-9)', () => {
+  const readme = fs.readFileSync(path.join(SPECS, 'README.md'), 'utf8');
+  assert.match(readme, /^## Re-running a verification$/m);
+  const rerun = readme.split(/^## Re-running a verification$/m)[1].split(/^## /m)[0];
+  for (const phrase of ['--all', 'reused', 'impacts', '"concurrency"', '"lock"', 'stale']) assert.ok(rerun.includes(phrase), `README: ${phrase}`);
+  assert.ok(readme.includes('node specs/tools/spec.mjs verify SPEC-0003 --all'), 'README: --all in the commands block');
+  const skill = fs.readFileSync(path.join(OMS, '.claude', 'skills', 'spec-verify', 'SKILL.md'), 'utf8');
+  assert.match(skill, /only the modules that changed/);
+  assert.ok(skill.includes('--all'), 'skill: --all');
+  const kb = fs.readFileSync(path.join(OMS, 'oms-knowledge-base', 'delivery', 'spec-driven-development.md'), 'utf8');
+  assert.match(kb, /re-runs only the modules that changed/);
+});
+
+for (const name of ['developer-cockpit', 'knowledge-server']) {
+  const repo = path.join(WORKSPACE, name);
+  test(`${name} has the per-module engine (SPEC-0155 AC-9)`, { skip: !fs.existsSync(path.join(repo, '.git')) && `${name} is not checked out next to oms` }, () => {
+    const check = omsSpec(['install', repo, '--check']);
+    assert.equal(check.code, 0, check.out + check.err);
+    assert.ok(fs.readFileSync(path.join(repo, 'specs/tools/spec.mjs'), 'utf8').includes('moduleRuns'));
+    assert.match(fs.readFileSync(path.join(repo, 'specs/README.md'), 'utf8'), /^## Re-running a verification$/m);
+  });
+}
+
+// --- SPEC-0155 review round 1 -------------------------------------------------------------------
+
+test('a consumer listed first still waits for the module it consumes (SPEC-0155 AC-6)', { timeout: 60000 }, () => {
+  const repo = modulesRepo({ b: { arg: 1500 }, a: { arg: 1500, impacts: ['b'] } }, { ticket: ['b', 'a'] });
+  const r = verifyRun(repo);
+  assert.equal(r.code, 0, r.out + r.err);
+  assert.ok(interval(repo, 'b')[0] >= interval(repo, 'a')[1], `b started after a ended: ${JSON.stringify(runMarks(repo))}`);
+});
+
+test('a module whose run throws fails, with its commands recorded (SPEC-0155 AC-3)', () => {
+  const repo = modulesRepo({ a: {}, b: { verify: [markCmd('b'), markCmd('b', 1)] } });
+  // The engine cannot open b's first log: the run of module b throws before any command starts.
+  fs.mkdirSync(path.join(ticketDirOf(repo, 1), 'evidence', 'b-1.log'), { recursive: true });
+  const r = verifyRun(repo);
+  assert.equal(r.code, 1, r.out + r.err);
+  assert.deepEqual(startedModules(repo), ['a']);
+  const run = lastRun(repo);
+  assert.equal(run.result, 'fail');
+  assert.equal(run.moduleRuns.b.result, 'fail');
+  assert.equal(run.moduleRuns.a.result, 'pass');
+  assert.deepEqual(run.commands.filter(c => c.module === 'b').map(c => [c.command, c.exitCode]), [[markCmd('b'), null], [markCmd('b', 1), null]]);
+  assert.equal(statusOf(repo, 1).evidence.result, 'fail');
+  assert.deepEqual(verifyOf(repo).running, []);
+
+  fs.rmSync(path.join(ticketDirOf(repo, 1), 'evidence', 'b-1.log'), { recursive: true });
+  clearRuns(repo);
+  assert.equal(verifyRun(repo).code, 0);
+  assert.deepEqual(startedModules(repo), ['b'], 'the failed module runs again, the passed one is reused');
+});
+
+test('a module is reused only with its command entries (SPEC-0155 AC-1)', () => {
+  const repo = modulesRepo({ a: {}, b: {} });
+  assert.equal(verifyRun(repo).code, 0);
+  const f = path.join(ticketDirOf(repo, 1), 'evidence', 'last-run.json');
+  const run = JSON.parse(fs.readFileSync(f, 'utf8'));
+  run.commands = run.commands.filter(c => c.module !== 'b');
+  fs.writeFileSync(f, JSON.stringify(run));
+  clearRuns(repo);
+  assert.equal(verifyRun(repo).code, 0);
+  assert.deepEqual(startedModules(repo), ['b']);
+  assert.equal(lastRun(repo).commands.filter(c => c.module === 'b').length, 1);
+});
+
+test('a module edited after its own commands ended is stale (SPEC-0155 AC-5)', { timeout: 90000 }, async () => {
+  const repo = modulesRepo({ a: {}, b: { arg: 'hold' } });
+  const run = startVerify(repo);
+  try {
+    // The engine records a's exit, then takes a's fingerprint; the margin lets it finish before the edit.
+    await until(() => verifyOf(repo)?.commands?.find(c => c.module === 'a')?.exitCode === 0
+      && runMarks(repo).some(m => m.kind === 'start' && m.mod === 'b'), 'a done while b runs');
+    await pause(1500);
+    touch(repo, 'a');
+  } finally {
+    fs.mkdirSync(path.join(repo, 'tmp'), { recursive: true });
+    fs.writeFileSync(path.join(repo, 'tmp', 'release'), '');
+    assert.equal(await run.done, 0);
+  }
+  assert.deepEqual(statusOf(repo, 1).evidence.staleModules, ['a'], 'the edit came after a was tested');
+});

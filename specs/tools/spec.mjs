@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const SPECS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -340,7 +340,14 @@ function verifyProgress(t) {
     index: c.index, module: c.module, command: c.command, log: c.log,
     expectedSeconds: c.expectedSeconds ?? null, exitCode: c.exitCode ?? null, seconds: c.seconds ?? null, startedAt: c.startedAt ?? null,
   }));
-  const cur = inRun ? commands.find(c => c.index === p.current) : null;
+  // Several commands can run at once (SPEC-0155); a progress file from before that knows only `current`.
+  const runningIdx = Array.isArray(p.running) ? p.running : p.current != null ? [p.current] : [];
+  const runningCmds = inRun ? runningIdx.map(i => commands.find(c => c.index === i)).filter(Boolean).sort((a, b) => a.index - b.index) : [];
+  const cur = runningCmds[0] ?? null;
+  const runningJson = c => ({
+    index: c.index, total: commands.length, module: c.module, command: c.command, startedAt: c.startedAt,
+    elapsedSeconds: state === 'running' ? since(c.startedAt) : null, expectedSeconds: c.expectedSeconds, log: c.log,
+  });
   const agent = !inRun && t.meta.status === 'verify' && isAgentStep(p.agentStep?.step) ? p.agentStep : null;
   const step = inRun ? (p.phase === 'commands' ? 'commands' : 'policy-check') : agent ? agent.step : null;
   const stepStartedAt = inRun ? p.startedAt ?? null : agent ? agent.startedAt ?? null : null;
@@ -354,10 +361,9 @@ function verifyProgress(t) {
     stepStartedAt,
     stepElapsedSeconds: step ? since(stepStartedAt) : null,
     note: agent ? asText(agent.note) : '',
-    command: cur ? {
-      index: cur.index, total: commands.length, module: cur.module, command: cur.command, startedAt: cur.startedAt,
-      elapsedSeconds: state === 'running' ? since(cur.startedAt) : null, expectedSeconds: cur.expectedSeconds, log: cur.log,
-    } : null,
+    command: cur ? runningJson(cur) : null,
+    running: runningCmds.map(runningJson),
+    reusedModules: Array.isArray(p.reusedModules) ? p.reusedModules.filter(m => typeof m === 'string') : [],
     commands: commands.map(({ startedAt, ...c }) => c),
   };
 }
@@ -366,14 +372,24 @@ function verifyLine(v) {
   if (!v) return '';
   const what = c => `command ${c.index} of ${c.total}: [${c.module}] ${c.command}`;
   const utc = iso => (iso ? `${iso.slice(11, 16)} UTC` : 'at an unknown time');
+  const running = v.running?.length ? v.running : v.command ? [v.command] : [];
+  // "commands 1 and 3 of 6", "commands 1, 2 and 3 of 6"
+  const several = cs => `commands ${cs.length > 2 ? `${cs.slice(0, -1).map(c => c.index).join(', ')} and ${cs.at(-1).index}` : cs.map(c => c.index).join(' and ')} of ${cs[0].total}: `;
+  const estimate = c => (c.expectedSeconds == null ? ', no earlier run to estimate from' : ` of about ${fmtDuration(c.expectedSeconds)}`);
   if (v.state === 'interrupted') {
-    return `interrupted at ${v.command ? `${what(v.command)}, started ${utc(v.command.startedAt)}` : `the policy check, started ${utc(v.startedAt)}`}; the run's process is gone`;
+    if (running.length > 1) {
+      return `interrupted at ${several(running)}${running.map(c => `[${c.module}] ${c.command}, started ${utc(c.startedAt)}`).join('; ')}; the run's process is gone`;
+    }
+    return `interrupted at ${running[0] ? `${what(running[0])}, started ${utc(running[0].startedAt)}` : `the policy check, started ${utc(v.startedAt)}`}; the run's process is gone`;
   }
   if (v.state === 'running') {
-    if (!v.command) return `running, step 1 of ${v.stepTotal} — policy check, ${fmtDuration(v.stepElapsedSeconds)}`;
-    const c = v.command;
-    const estimate = c.expectedSeconds == null ? ', no earlier run to estimate from' : ` of about ${fmtDuration(c.expectedSeconds)}`;
-    return `running, step 1 of ${v.stepTotal} — ${what(c)}, ${fmtDuration(c.elapsedSeconds)}${estimate} (${c.log})`;
+    if (!running.length) return `running, step 1 of ${v.stepTotal} — policy check, ${fmtDuration(v.stepElapsedSeconds)}`;
+    if (running.length > 1) {
+      return `running, step 1 of ${v.stepTotal} — ${several(running)}`
+        + running.map(c => `[${c.module}] ${c.command}, ${fmtDuration(c.elapsedSeconds)}${estimate(c)} (${c.log})`).join('; ');
+    }
+    const c = running[0];
+    return `running, step 1 of ${v.stepTotal} — ${what(c)}, ${fmtDuration(c.elapsedSeconds)}${estimate(c)} (${c.log})`;
   }
   if (!v.step) return '';
   return `step ${v.stepIndex} of ${v.stepTotal} — ${STEP_LABELS[v.step]}${v.note ? `: ${v.note}` : ''}, ${fmtDuration(v.stepElapsedSeconds)}`
@@ -440,6 +456,34 @@ function verifyModules(t) {
 }
 
 function unknownModules(mods) { return mods.filter(m => !CONFIG.modules[m]); }
+
+// Evidence per module (SPEC-0155): last-run.json keeps, for each module, the fingerprint of its own
+// files and the commands it ran, so a re-run can reuse the modules that did not change.
+const moduleCommands = m => CONFIG.modules[m]?.verify || [];
+const sameList = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => x === b[i]);
+/** The modules of this run whose `impacts` name m: they run, and end, before m. */
+const producersIn = (mods, m) => mods.filter(p => p !== m && (CONFIG.modules[p]?.impacts || []).includes(m));
+/** How many modules may run at once: `verify.concurrency`, 2 when unset, 1 when not a whole number ≥ 1. */
+function verifyConcurrency() {
+  const n = CONFIG.verify?.concurrency;
+  if (n === undefined) return 2;
+  return Number.isInteger(n) && n >= 1 ? n : 1;
+}
+/** A last-run.json with per-module records; one without them was written before SPEC-0155. */
+const perModuleEvidence = ev => Boolean(ev && ev.moduleRuns && typeof ev.moduleRuns === 'object' && !Array.isArray(ev.moduleRuns));
+/** Whether evidence still matches the code: per module, or as one fingerprint for a legacy file. */
+function evidenceFreshness(ev) {
+  const mods = Array.isArray(ev?.modules) ? ev.modules : [];
+  if (!perModuleEvidence(ev)) {
+    const fresh = ev?.fingerprint === fingerprint(mods);
+    return { fresh, staleModules: fresh ? [] : [...mods], legacy: true };
+  }
+  const staleModules = mods.filter(m => {
+    const r = ev.moduleRuns[m];
+    return !r || r.fingerprint !== fingerprint([m]) || !sameList(r.commands, moduleCommands(m));
+  });
+  return { fresh: staleModules.length === 0, staleModules, legacy: false };
+}
 
 /** A module's folders, repository-relative with `/`: its own name plus its `cwd` when configured
  *  (oms-ui → oms-ui, oms-ui/frontend; spec-tooling → spec-tooling, specs/tools). A folder outside the
@@ -602,8 +646,13 @@ const GATES = {
       if (ev.result !== 'pass') r.errors.push(`latest \`spec verify\` failed (${ev.ranAt})`);
       const missing = verifyModules(t).filter(m => !(ev.modules || []).includes(m));
       if (missing.length) r.errors.push(`evidence does not cover module(s) ${missing.join(', ')}: re-run \`spec verify\``);
-      else if (opts.freshness !== false && ev.fingerprint !== fingerprint(ev.modules)) {
-        r.errors.push('evidence is stale: code changed after the last `spec verify`; re-run it');
+      else if (opts.freshness !== false) {
+        const f = evidenceFreshness(ev);
+        if (!f.fresh) {
+          r.errors.push(f.legacy
+            ? 'evidence is stale: code changed after the last `spec verify`; re-run it'
+            : `evidence is stale for module(s) ${f.staleModules.join(', ')}: they changed after the last \`spec verify\`; re-run it`);
+        }
       }
     }
   },
@@ -820,6 +869,7 @@ function nextStep(t) {
 function statusJson(t) {
   const ev = readJsonSafe(path.join(t.dir, 'evidence', 'last-run.json'));
   const evModules = ev ? ev.modules || [] : [];
+  const freshness = ev && evidenceFreshness(ev);
   return {
     ...ticketJson(t),
     goal: stripComments(section(t.body, 'Goal')).trim(),
@@ -835,8 +885,14 @@ function statusJson(t) {
       result: ev.result,
       ranAt: ev.ranAt,
       modules: evModules,
-      fresh: ev.fingerprint === fingerprint(evModules),
+      fresh: freshness.fresh,
       coversModules: verifyModules(t).every(m => evModules.includes(m)),
+      staleModules: freshness.staleModules,
+      moduleRuns: perModuleEvidence(ev)
+        ? evModules.filter(m => ev.moduleRuns[m]).map(m => ({
+          module: m, result: ev.moduleRuns[m].result ?? null, ranAt: ev.moduleRuns[m].ranAt ?? null, reused: ev.moduleRuns[m].reused === true,
+        }))
+        : [],
     },
     next: nextStep(t),
   };
@@ -854,6 +910,12 @@ function cmdStatus(t, opts = {}) {
   console.log(`  modules:   ${m.modules.join(', ') || '(none)'}${verifyModules(t).length > m.modules.length ? `  → verified with ${verifyModules(t).join(', ')}` : ''}`);
   console.log(`  approvals: ${m.approvals.join(', ') || '(none)'}`);
   console.log(`  tasks:     ${progress(t)}`);
+  const ev = readJsonSafe(path.join(t.dir, 'evidence', 'last-run.json'));
+  if (ev) {
+    const f = evidenceFreshness(ev);
+    const when = typeof ev.ranAt === 'string' ? `${ev.ranAt.slice(0, 10)} ${ev.ranAt.slice(11, 16)} UTC` : 'at an unknown time';
+    console.log(`  evidence:  ${ev.result || '?'}, ${when}${f.fresh ? '' : `, stale: ${f.staleModules.join(', ')}`}`);
+  }
   const verifying = verifyLine(verifyProgress(t));
   if (verifying) console.log(`  verify:    ${verifying}`);
   if (GATES[m.status]) { console.log(''); printGate(t, m.status, runGate(t, m.status)); }
@@ -1049,14 +1111,38 @@ function cmdCheck(opts) {
   process.exit(pc.errors.length ? 1 : 0);
 }
 
-function cmdVerify(t, opts) {
+/** The modules whose commands run again (SPEC-0155): with `--all` every one; otherwise each module
+ *  without a passing record of its current files and commands, and every consumer of one that runs. */
+function modulesToRun(mods, prev, all) {
+  const rerun = new Set();
+  for (const m of mods) {
+    const r = prev?.moduleRuns?.[m];
+    // The earlier command entries are what a reused module copies, so they must match its record.
+    const entries = (Array.isArray(prev?.commands) ? prev.commands : []).filter(c => c && c.module === m).map(c => c.command);
+    if (all || !r || r.result !== 'pass' || !sameList(r.commands, moduleCommands(m)) || !sameList(entries, r.commands)
+      || r.fingerprint !== fingerprint([m])) rerun.add(m);
+  }
+  for (let grew = true; grew;) {   // to a fixpoint, so that chains of `impacts` propagate
+    grew = false;
+    for (const m of mods) {
+      if (!rerun.has(m) && producersIn(mods, m).some(p => rerun.has(p))) { rerun.add(m); grew = true; }
+    }
+  }
+  return rerun;
+}
+
+async function cmdVerify(t, opts) {
   const mods = verifyModules(t);
   if (!mods.length) fail(`${t.id} has no modules`);
   const evDir = path.join(t.dir, 'evidence');
   fs.mkdirSync(evDir, { recursive: true });
+  const prevRaw = readJsonSafe(path.join(evDir, 'last-run.json'));
+  const prev = perModuleEvidence(prevRaw) ? prevRaw : null;   // a legacy file: every module runs
+  const rerun = modulesToRun(mods, prev, opts.all === true);
+  const reused = mods.filter(m => !rerun.has(m));
   // The whole run is planned first, so that its progress can name every command (SPEC-0154).
   const plan = [];
-  for (const m of mods) {
+  for (const m of mods.filter(x => rerun.has(x))) {
     const mc = CONFIG.modules[m];
     const cwd = path.join(ROOT, mc.cwd || m);
     (mc.verify || []).forEach((cmd, i) => {
@@ -1067,6 +1153,7 @@ function cmdVerify(t, opts) {
   const expected = expectedDurations();
   const progress = {
     pid: process.pid, state: 'running', startedAt: new Date().toISOString(), endedAt: null, phase: 'policy-check', current: null,
+    running: [], reusedModules: reused,
     commands: plan.map((c, i) => ({
       index: i + 1, module: c.module, command: c.command, log: path.relative(t.dir, c.logFile).replace(/\\/g, '/'),
       expectedSeconds: expected(c.module, c.command), startedAt: null, exitCode: null, seconds: null,
@@ -1075,32 +1162,115 @@ function cmdVerify(t, opts) {
   writeProgress(t, progress);   // a new run also ends a verify step the agent announced earlier
   const policy = policyCheck({ base: opts.base || CONFIG.baseBranch });
   printPolicy(policy);
-  const commands = [];
-  plan.forEach(({ module: m, command: cmd, cwd, shellCmd, logFile }, i) => {
-    const step = progress.commands[i];
-    Object.assign(progress, { phase: 'commands', current: step.index });
-    step.startedAt = new Date().toISOString();
+  for (const m of reused) {
+    const r = prev.moduleRuns[m];
+    const when = typeof r.ranAt === 'string' ? `${r.ranAt.slice(0, 10)} ${r.ranAt.slice(11, 16)} UTC` : 'earlier';
+    console.log(`\n[${m}] reused: passed at ${when}, unchanged`);
+  }
+
+  // One command: its progress, its log, and its result line when it ends.
+  const moduleRanAt = new Map();
+  const ran = new Map(plan.map((c, i) => [i, null]));
+  const setRunning = () => {
+    progress.running.sort((a, b) => a - b);
+    progress.current = progress.running.length ? progress.running[0] : null;
     writeProgress(t, progress);
+  };
+  const runCommand = async i => {
+    const { module: m, command: cmd, cwd, shellCmd, logFile } = plan[i];
+    const step = progress.commands[i];
+    step.startedAt = new Date().toISOString();
+    progress.phase = 'commands';
+    progress.running.push(step.index);
+    setRunning();
     console.log(`\n[${m}] ${shellCmd}`);
     const fd = fs.openSync(logFile, 'w');
     fs.writeSync(fd, `$ ${shellCmd}\n# cwd: ${path.relative(ROOT, cwd).replace(/\\/g, '/')}\n# started: ${new Date().toISOString()}\n\n`);
     const start = Date.now();
-    const r = spawnSync(shellCmd, { cwd, shell: true, stdio: ['ignore', fd, fd] });
+    const exitCode = await new Promise(resolve => {
+      let child;
+      try { child = spawn(shellCmd, { cwd, shell: true, stdio: ['ignore', fd, fd] }); } catch { resolve(1); return; }
+      child.on('error', () => resolve(1));
+      child.on('close', code => resolve(code ?? 1));
+    });
     fs.closeSync(fd);
-    const exitCode = r.status ?? 1;
     const seconds = Math.round((Date.now() - start) / 1000);
     Object.assign(step, { exitCode, seconds });
-    commands.push({ module: m, command: cmd, exitCode, seconds, log: path.relative(t.dir, logFile).replace(/\\/g, '/') });
-    console.log(`  exit ${exitCode} after ${seconds}s, log: ${path.relative(ROOT, logFile).replace(/\\/g, '/')}`);
+    progress.running = progress.running.filter(x => x !== step.index);
+    setRunning();
+    ran.set(i, { module: m, command: cmd, exitCode, seconds, log: path.relative(t.dir, logFile).replace(/\\/g, '/'), ranAt: moduleRanAt.get(m) });
+    console.log(`[${m}] exit ${exitCode} after ${seconds}s, log: ${path.relative(ROOT, logFile).replace(/\\/g, '/')}`);
     if (exitCode !== 0) {
       const tail = fs.readFileSync(logFile, 'utf8').split(/\r?\n/).slice(-40).join('\n');
-      console.log(tail.replace(/^/gm, '  | '));
+      console.log(tail.replace(/^/gm, `  [${m}] | `));
     }
+  };
+  // A module's own commands run one after another; modules run side by side (SPEC-0155) within the
+  // limit, a consumer after the modules it consumes, and never two with the same `lock`.
+  const moduleFailed = new Set(), moduleFp = new Map();
+  const runModule = async m => {
+    moduleRanAt.set(m, new Date().toISOString());
+    try {
+      for (let i = 0; i < plan.length; i++) if (plan[i].module === m) await runCommand(i);
+    } catch (e) {
+      // The engine itself failed (a log it cannot write, …): the module fails, and its commands
+      // that did not end are recorded without an exit code.
+      moduleFailed.add(m);
+      console.log(`[${m}] error: ${e?.message || e}`);
+      progress.running = progress.running.filter(idx => plan[idx - 1]?.module !== m);
+      setRunning();
+    }
+    // Taken when the module's own commands end, so an edit while other modules still run is stale.
+    moduleFp.set(m, fingerprint([m]));
+  };
+  const limit = verifyConcurrency();
+  const lockOf = m => (typeof CONFIG.modules[m]?.lock === 'string' ? CONFIG.modules[m].lock : null);
+  const waiting = mods.filter(m => rerun.has(m));
+  const active = new Set(), finished = new Set();
+  const ready = m => producersIn(mods, m).every(p => !rerun.has(p) || finished.has(p))
+    && !(lockOf(m) && [...active].some(a => lockOf(a) === lockOf(m)));
+  await new Promise(resolveAll => {
+    const pump = () => {
+      if (!waiting.length && !active.size) { resolveAll(); return; }
+      while (waiting.length && active.size < limit) {
+        let i = waiting.findIndex(ready);
+        // Nothing running and nothing ready can only be a cycle in `impacts`: the first waiting module goes.
+        if (i < 0 && !active.size) i = 0;
+        if (i < 0) break;
+        const m = waiting.splice(i, 1)[0];
+        active.add(m);
+        runModule(m).catch(() => { moduleFailed.add(m); }).finally(() => { active.delete(m); finished.add(m); pump(); });
+      }
+    };
+    pump();
   });
-  const result = !policy.errors.length && commands.every(c => c.exitCode === 0) ? 'pass' : 'fail';
-  const evidence = { ranAt: new Date().toISOString(), result, modules: mods, fingerprint: fingerprint(mods), policy, commands };
+
+  // Every module's commands in plan order: this run's, or the reused earlier ones.
+  const commands = [];
+  const moduleRuns = {};
+  for (const m of mods) {
+    if (rerun.has(m)) {
+      const own = plan.map((c, i) => (c.module !== m ? null : ran.get(i) ?? {
+        module: m, command: c.command, exitCode: null, seconds: null,
+        log: path.relative(t.dir, c.logFile).replace(/\\/g, '/'), ranAt: moduleRanAt.get(m) ?? null,
+      })).filter(Boolean);
+      commands.push(...own);
+      moduleRuns[m] = {
+        fingerprint: moduleFp.get(m) ?? fingerprint([m]), commands: [...moduleCommands(m)],
+        result: !moduleFailed.has(m) && own.every(c => c.exitCode === 0) ? 'pass' : 'fail',
+        ranAt: moduleRanAt.get(m) ?? new Date().toISOString(), reused: false,
+      };
+    } else {
+      const r = prev.moduleRuns[m];
+      commands.push(...(Array.isArray(prev.commands) ? prev.commands : [])
+        .filter(c => c && c.module === m).map(c => ({ ...c, ranAt: c.ranAt ?? r.ranAt, reused: true })));
+      moduleRuns[m] = { ...r, reused: true };
+    }
+  }
+  const result = !policy.errors.length && Object.values(moduleRuns).every(r => r.result === 'pass') ? 'pass' : 'fail';
+  const evidence = { ranAt: new Date().toISOString(), result, modules: mods, policy, commands, moduleRuns };
   fs.writeFileSync(path.join(evDir, 'last-run.json'), JSON.stringify(evidence, null, 2) + '\n');
-  Object.assign(progress, { state: result === 'pass' ? 'passed' : 'failed', endedAt: new Date().toISOString(), current: null });
+  Object.assign(progress, { state: result === 'pass' ? 'passed' : 'failed', endedAt: new Date().toISOString(), current: null, running: [] });
   writeProgress(t, progress);
   const fresh = loadTicket(t.dir);
   logTo(fresh, `verify run: ${result}`);

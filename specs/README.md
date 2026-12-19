@@ -65,6 +65,7 @@ node specs/tools/spec.mjs request-changes SPEC-0003 "Split AC-2"         # human
 node specs/tools/spec.mjs withdraw SPEC-0028 "Superseded by SPEC-0039"   # humans only
 node specs/tools/spec.mjs check --all              # audit the whole repo against rules.json
 node specs/tools/spec.mjs step SPEC-0003 review "second round"   # agent: the verify step it is on
+node specs/tools/spec.mjs verify SPEC-0003 --all   # run every module again, reusing none
 ```
 
 `node specs/tools/spec.mjs help` lists every command.
@@ -153,13 +154,52 @@ writes `verification.md`. `spec status <id>` shows where it is (SPEC-0154):
 - A run whose process ended without finishing (killed, machine restarted) shows as `interrupted`.
 - `status --json` and `list --json` carry the same facts as `verify`: `state` (`running`,
   `interrupted`, `passed`, `failed`, `none`), the step with its index and start time, the running
-  `command` with `elapsedSeconds` and `expectedSeconds`, and every command of the run. That is where
+  `command` with `elapsedSeconds` and `expectedSeconds` (and `running`, every command running at
+  that moment, when modules run side by side), the modules whose earlier result the run reuses
+  (`reusedModules`), and every command of the run. That is where
   the developer cockpit can read it once DC-0012 ships; until then, follow it with `spec status`.
 - The facts live in the ticket's `evidence/progress.json`. It is local working state: ignored by
   git (a repository that installs the engine needs `specs/*/*/evidence/progress.json` in its
   `.gitignore`), written only by the spec CLI (`spec verify` and `spec step`, and `spec advance` and
   `spec reopen` when they end the agent's step), never part of the evidence fingerprint, and removed
   when the ticket is archived.
+
+## Re-running a verification
+
+`evidence/last-run.json` keeps a record per module (SPEC-0155): the fingerprint of the module's own
+files, the commands it ran, their exit codes and when they ran. A second `spec verify` after a fix
+therefore runs only the modules whose files changed, and their consumers. A module's files are its
+own folders (its name and its `cwd`), so a change elsewhere that its commands read, for example
+`specs/config.json` for spec-tooling's tests, does not re-run it; use `--all` then:
+
+- A module runs again when it has no passing record, when its files or its configured commands
+  changed, or when a module whose `impacts` name it runs again (a changed contracts module re-runs
+  its consumers).
+- Every other module keeps its earlier passing result. The run prints `[module] reused: passed at
+  …, unchanged`, and `last-run.json` marks its record and commands as `reused`, with their original
+  time.
+- `spec verify <id> --all` runs every module again and reuses nothing.
+- Evidence is fresh when every module's own record still matches. When one does not, `spec status`
+  shows `evidence:  pass, …, stale: <modules>`, `status --json` lists them in `evidence.staleModules`,
+  and the verify gate names them. Evidence written before SPEC-0155 (one fingerprint for the whole
+  run) is judged as before, and the next `spec verify` runs every module.
+- Modules run side by side, a module's own commands one after another. `specs/config.json` sets how
+  many at once, and which may never overlap:
+
+  ```json
+  "verify": { "concurrency": 2 },
+  "modules": { "oms-core": { "verify": ["./gradlew check"], "lock": "gradle" } }
+  ```
+
+  `"concurrency"` defaults to 2; 1 runs one module at a time. Modules with the same `"lock"` never
+  run at the same time; in oms every Gradle module (oms-ui included, whose last command is Gradle)
+  has `"lock": "gradle"`, since they share the `oms-contracts` included build. A module also waits
+  until the modules whose `impacts` name it have ended, whatever order the ticket lists them in.
+  The run prints each command's result as it ends, with its module in front, and `spec status`
+  lists every running command.
+- A module's fingerprint is taken when its own commands end, so a file edited while other modules
+  are still running makes it stale. If the engine itself fails in a module's run (a log it cannot
+  write), that module fails and its commands that did not end are recorded with no exit code.
 
 ## Withdrawing a ticket
 

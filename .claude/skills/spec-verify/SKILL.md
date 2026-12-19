@@ -31,7 +31,10 @@ policy`, `spec step <id> review ["second round"]`, `spec step <id> write-up`. A 
 run starts again at step 1.
 
 On failure: read the log tail, `spec reopen <id> implement "<failure>"`, fix it test-first, and
-come back. After `autopilot.maxVerifyAttempts` failed rounds on the same problem, block the ticket.
+come back. The next `spec verify` runs only the modules that changed since their last pass (and the
+modules that consume them); the others are reused and marked so in `last-run.json`. Use
+`spec verify <id> --all` when an earlier result is in doubt, for example after changing the
+environment the commands run in. After `autopilot.maxVerifyAttempts` failed rounds on the same problem, block the ticket.
 
 ## 2. Trace every acceptance criterion
 

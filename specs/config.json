@@ -24,6 +24,9 @@
     "branchPerTicket": false,
     "commitPerTask": false
   },
+  "verify": {
+    "concurrency": 2
+  },
   "modules": {
     "oms-contracts": {
       "verify": [
@@ -34,7 +37,8 @@
         "oms-streaming-service",
         "oms-exchange-simulator",
         "oms-price-service"
-      ]
+      ],
+      "lock": "gradle"
     },
     "oms-kafka-errors": {
       "verify": [
@@ -44,27 +48,32 @@
         "oms-core",
         "oms-streaming-service",
         "oms-exchange-simulator"
-      ]
+      ],
+      "lock": "gradle"
     },
     "oms-core": {
       "verify": [
         "./gradlew check"
-      ]
+      ],
+      "lock": "gradle"
     },
     "oms-streaming-service": {
       "verify": [
         "./gradlew check"
-      ]
+      ],
+      "lock": "gradle"
     },
     "oms-exchange-simulator": {
       "verify": [
         "./gradlew check"
-      ]
+      ],
+      "lock": "gradle"
     },
     "oms-price-service": {
       "verify": [
         "./gradlew check"
-      ]
+      ],
+      "lock": "gradle"
     },
     "oms-ui": {
       "cwd": "oms-ui/frontend",
@@ -72,7 +81,8 @@
         "npm test",
         "npm run lint",
         "..\\gradlew.bat -p .. check"
-      ]
+      ],
+      "lock": "gradle"
     },
     "oms-knowledge-base": {
       "verify": [

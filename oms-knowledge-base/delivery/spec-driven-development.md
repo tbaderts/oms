@@ -4,7 +4,7 @@ title: "Spec-Driven Development"
 description: "How a change goes from intent to verified result in the OMS: spec tickets with proposal, design, plan, implement and verify stages, gates run by specs/tools/spec.mjs, human approvals, autopilot, and where the developer cockpit fits."
 tags: [process, spec-driven, workflow, gates, agents]
 status: stable
-updated: "2026-12-19T13:30:00Z"
+updated: "2026-12-19T15:00:00Z"
 sources:
   - resource: "repo:specs/README.md"
   - resource: "repo:specs/config.json"
@@ -30,7 +30,9 @@ is in `specs/README.md`; this page is the overview.
 `node specs/tools/spec.mjs` runs the gates (`advance`, `verify`, `check`). A verification takes a
 while, and a running one can be followed with `spec status`: it shows the step, the command that is
 running, its elapsed and its usual time, and the review step the agent is on (SPEC-0154). The
-developer cockpit will show the same once DC-0012 ships. The
+developer cockpit will show the same once DC-0012 ships. Evidence is kept per module, so a second
+`spec verify` after a review fix re-runs only the modules that changed and their consumers, and
+runs independent modules side by side; the Gradle modules take turns (SPEC-0155). The
 [architecture policies](../architecture/index.md) P-01 to P-19 in
 `specs/policies/architecture-policies.md` are what designs and verifications are judged by; their
 machine-checkable part is `specs/policies/rules.json`.
