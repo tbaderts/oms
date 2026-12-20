@@ -201,6 +201,15 @@ own folders (its name and its `cwd`), so a change elsewhere that its commands re
   are still running makes it stale. If the engine itself fails in a module's run (a log it cannot
   write), that module fails and its commands that did not end are recorded with no exit code.
 
+## Archiving a ticket
+
+`spec archive <id>` moves a `done` ticket to `specs/archive`, where it stays as the decision record.
+It keeps the documents and `evidence/last-run.json`, logs `archived`, switches autopilot off and
+drops the run logs, `.autopilot.json` and `evidence/progress.json`. The folder is moved first: if
+the move fails (on Windows, for example, while another program such as the developer cockpit holds
+the folder open), the command says which folder and why, and changes nothing, so it can simply be
+repeated once the folder is free (SPEC-0162). A withdrawal moves the folder the same way.
+
 ## Withdrawing a ticket
 
 A ticket that will not be implemented (superseded by another, merged, or dropped) is closed with

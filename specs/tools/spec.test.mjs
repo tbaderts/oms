@@ -1864,3 +1864,222 @@ test('a module edited after its own commands ended is stale (SPEC-0155 AC-5)', {
   }
   assert.deepEqual(statusOf(repo, 1).evidence.staleModules, ['a'], 'the edit came after a was tested');
 });
+
+// --- SPEC-0162: file failures in archive and verify --------------------------------------------------
+
+/** Every file under a folder: { relative path: contents }. */
+function filesOf(dir) {
+  const out = {};
+  const walk = d => fs.readdirSync(d, { withFileTypes: true }).forEach(e => {
+    const p = path.join(d, e.name);
+    if (e.isDirectory()) walk(p); else out[path.relative(dir, p).replace(/\\/g, '/')] = fs.readFileSync(p);
+  });
+  walk(dir);
+  return out;
+}
+const archiveTarget = (repo, n = 1) => path.join(repo, 'specs', 'archive', path.basename(ticketDirOf(repo, n)));
+/** Makes the move to specs/archive fail: a non-empty folder with the ticket's name is already there. */
+function blockArchive(repo, n = 1) {
+  fs.mkdirSync(archiveTarget(repo, n), { recursive: true });
+  fs.writeFileSync(path.join(archiveTarget(repo, n), 'keep.txt'), 'obstacle\n');
+}
+const unblockArchive = (repo, n = 1) => fs.rmSync(archiveTarget(repo, n), { recursive: true, force: true });
+/** A ticket with a verify run (logs, progress.json, last-run.json) and autopilot on, at the given status. */
+function archivableRepo(status = 'done') {
+  const repo = verifyRepo([ZERO]);
+  assert.equal(spec(repo, ['verify', '1']).code, 0);
+  asSession(repo, 'sess-1', AUTOPILOT_ON(1));
+  setStatus(repo, 1, status);
+  const ev = fs.readdirSync(path.join(ticketDirOf(repo, 1), 'evidence'));
+  assert.ok(ev.some(f => f.endsWith('.log')) && ev.includes('progress.json') && ev.includes('last-run.json'), ev.join(','));
+  assert.ok(fs.existsSync(stateFile(repo, 1)));
+  return repo;
+}
+const archivedDir = (repo, n = 1) => {
+  const d = fs.readdirSync(path.join(repo, 'specs', 'archive')).find(x => x.startsWith(`SPEC-${String(n).padStart(4, '0')}`));
+  return d && path.join(repo, 'specs', 'archive', d);
+};
+const linesMatching = (text, re) => text.split(/\r?\n/).filter(l => re.test(l)).length;
+
+test('an archive that cannot move the folder changes nothing (SPEC-0162 AC-1)', () => {
+  const repo = archivableRepo();
+  const dir = ticketDirOf(repo, 1);
+  blockArchive(repo);
+  const before = filesOf(dir);
+  const r = spec(repo, ['archive', '1']);
+  assert.notEqual(r.code, 0);
+  assert.ok(r.err.includes(path.basename(dir)), r.err);
+  assert.match(r.err, /EPERM|ENOTEMPTY|EEXIST/);
+  assert.match(r.err, /nothing was changed/);
+  assert.doesNotMatch(r.err, /^\s+at /m, 'no stack trace');
+  assert.deepEqual(filesOf(dir), before);
+});
+
+test('a retried archive logs archived once (SPEC-0162 AC-2)', () => {
+  const repo = archivableRepo();
+  blockArchive(repo);
+  assert.notEqual(spec(repo, ['archive', '1']).code, 0);
+  assert.notEqual(spec(repo, ['archive', '1']).code, 0);
+  unblockArchive(repo);
+  const r = spec(repo, ['archive', '1']);
+  assert.equal(r.code, 0, r.err);
+  const text = fs.readFileSync(path.join(archivedDir(repo), 'ticket.md'), 'utf8');
+  assert.equal(linesMatching(text, /— archived$/), 1);
+});
+
+test('a successful archive keeps the evidence and drops logs and state (SPEC-0162 AC-3)', () => {
+  const repo = archivableRepo();
+  const name = path.basename(ticketDirOf(repo, 1));
+  const r = spec(repo, ['archive', '1']);
+  assert.equal(r.code, 0, r.err);
+  assert.ok(!fs.existsSync(path.join(repo, 'specs', 'changes', name)));
+  const dir = archivedDir(repo);
+  const text = fs.readFileSync(path.join(dir, 'ticket.md'), 'utf8');
+  assert.match(text, /^autopilot: false$/m);
+  assert.equal(linesMatching(text, /— archived$/), 1);
+  assert.ok(fs.existsSync(path.join(dir, 'evidence', 'last-run.json')));
+  const left = Object.keys(filesOf(dir));
+  assert.ok(!left.some(f => f.endsWith('.log') || f.endsWith('.autopilot.json') || f.endsWith('progress.json')), left.join(','));
+});
+
+test('archiving a ticket that is not done changes nothing (SPEC-0162 AC-4)', () => {
+  const repo = archivableRepo('verify');
+  const dir = ticketDirOf(repo, 1);
+  const before = filesOf(dir);
+  const r = spec(repo, ['archive', '1']);
+  assert.notEqual(r.code, 0);
+  assert.match(r.err, /only done tickets can be archived/);
+  assert.deepEqual(filesOf(dir), before);
+  assert.ok(!fs.existsSync(archiveTarget(repo)));
+});
+
+test('a successful withdraw is unchanged, a blocked one changes nothing (SPEC-0162 AC-7)', () => {
+  const repo = archivableRepo('design');
+  const dir = ticketDirOf(repo, 1);
+  blockArchive(repo);
+  const before = filesOf(dir);
+  const blocked = spec(repo, ['withdraw', '1', 'Dropped']);
+  assert.notEqual(blocked.code, 0);
+  assert.deepEqual(filesOf(dir), before, 'a withdraw that cannot move changes nothing');
+  unblockArchive(repo);
+  const r = spec(repo, ['withdraw', '1', 'Dropped']);
+  assert.equal(r.code, 0, r.err);
+  const text = fs.readFileSync(path.join(archivedDir(repo), 'ticket.md'), 'utf8');
+  assert.match(text, /^status: withdrawn$/m);
+  assert.equal(linesMatching(text, /— withdrawn: Dropped$/), 1);
+  assert.ok(!fs.existsSync(path.join(archivedDir(repo), '.autopilot.json')));
+});
+
+// Loaded into the engine with --import: refuses every move into specs/archive with EPERM, as Windows
+// does while another program holds the folder open.
+const RENAME_FAULT_MJS = `import fs from 'node:fs';
+const { renameSync } = fs;
+fs.renameSync = (from, to) => {
+  if (/[\\\\/]archive[\\\\/]/.test(String(to))) throw Object.assign(new Error('EPERM: operation not permitted, rename'), { code: 'EPERM' });
+  return renameSync(from, to);
+};
+`;
+function specRefusingMoves(repo, args) {
+  fs.writeFileSync(path.join(repo, 'rename-fault.mjs'), RENAME_FAULT_MJS);
+  const r = spawnSync(process.execPath, ['--import', './rename-fault.mjs', path.join('specs', 'tools', 'spec.mjs'), ...args], { cwd: repo, encoding: 'utf8' });
+  return { code: r.status, out: r.stdout, err: r.stderr };
+}
+
+test('a move refused with EPERM changes nothing, for archive and withdraw (SPEC-0162 AC-1, AC-7)', () => {
+  for (const [status, args, line] of [['done', ['archive', '1'], /— archived$/], ['design', ['withdraw', '1', 'Dropped'], /— withdrawn: Dropped$/]]) {
+    const repo = archivableRepo(status);
+    const dir = ticketDirOf(repo, 1);
+    const before = filesOf(dir);
+    const refused = specRefusingMoves(repo, args);
+    assert.notEqual(refused.code, 0, args[0]);
+    assert.match(refused.err, /EPERM; nothing was changed/, args[0]);
+    assert.doesNotMatch(refused.err, /^\s+at /m, `${args[0]}: no stack trace`);
+    assert.deepEqual(filesOf(dir), before, `${args[0]}: nothing changed`);
+    const r = spec(repo, args);
+    assert.equal(r.code, 0, `${args[0]} once the folder is free: ${r.err}`);
+    assert.equal(linesMatching(fs.readFileSync(path.join(archivedDir(repo), 'ticket.md'), 'utf8'), line), 1, args[0]);
+  }
+});
+
+// Loaded into the engine with --import: fails the header write of the log whose path contains
+// SPEC_FAULT_LOG, and records which .log descriptors were opened and how often each was closed.
+// Descriptor numbers are reused once closed, so each open of a log is its own entry.
+const FAULT_MJS = `import fs from 'node:fs';
+const opens = [], live = new Map();
+const { openSync, writeSync, closeSync } = fs;
+fs.openSync = (p, ...rest) => {
+  const fd = openSync(p, ...rest);
+  if (String(p).endsWith('.log')) {
+    const entry = { path: String(p), closes: 0 };
+    opens.push(entry);
+    live.set(fd, entry);
+  } else live.delete(fd);
+  return fd;
+};
+fs.writeSync = (fd, ...rest) => {
+  if (process.env.SPEC_FAULT_LOG && live.get(fd)?.path.includes(process.env.SPEC_FAULT_LOG)) {
+    throw Object.assign(new Error('EIO: i/o error, write'), { code: 'EIO' });
+  }
+  return writeSync(fd, ...rest);
+};
+fs.closeSync = fd => {
+  const entry = live.get(fd);
+  const r = closeSync(fd);
+  if (entry) { entry.closes++; live.delete(fd); }
+  return r;
+};
+process.on('exit', () => fs.writeFileSync(process.env.SPEC_FAULT_OUT, JSON.stringify(opens)));
+`;
+/** Runs `spec verify 1` with fault.mjs loaded; faultLog names the log to fail (or none). */
+function faultyVerify(repo, faultLog) {
+  fs.writeFileSync(path.join(repo, 'fault.mjs'), FAULT_MJS);
+  const out = path.join(repo, 'fault-out.json');
+  fs.rmSync(out, { force: true });
+  const r = spawnSync(process.execPath, ['--import', './fault.mjs', path.join('specs', 'tools', 'spec.mjs'), 'verify', '1'], {
+    cwd: repo, encoding: 'utf8', env: { ...process.env, SPEC_FAULT_OUT: out, SPEC_FAULT_LOG: faultLog || '' },
+  });
+  return { code: r.status, out: r.stdout, err: r.stderr, fds: JSON.parse(fs.readFileSync(out, 'utf8')) };
+}
+
+test('a verify log that cannot be written fails only its module (SPEC-0162 AC-5)', () => {
+  const repo = modulesRepo({ a: {}, b: {} });
+  const r = faultyVerify(repo, 'a-1.log');
+  assert.equal(r.code, 1, r.out + r.err);
+  assert.doesNotMatch(r.err, /^\s+at /m, 'no stack trace');
+  const run = lastRun(repo);
+  assert.equal(run.result, 'fail');
+  assert.equal(run.moduleRuns.a.result, 'fail');
+  assert.equal(run.commands.find(c => c.module === 'a').exitCode, null);
+  assert.equal(run.commands.find(c => c.module === 'b').exitCode, 0);
+  assert.equal(run.moduleRuns.b.result, 'pass');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(ticketDirOf(repo, 1), 'evidence', 'progress.json'), 'utf8')).state, 'failed');
+});
+
+test('every verify log the run opened is closed once (SPEC-0162 AC-6)', () => {
+  for (const faultLog of [null, 'a-1.log']) {
+    const repo = modulesRepo({ a: {}, b: {} });
+    const { fds: opens } = faultyVerify(repo, faultLog);
+    const label = faultLog || 'no fault';
+    assert.deepEqual(opens.map(o => path.basename(o.path)).sort(), ['a-1.log', 'b-1.log'], `opened (${label})`);
+    for (const o of opens) assert.equal(o.closes, 1, `${path.basename(o.path)} closed once (${label})`);
+  }
+});
+
+test('README describes archiving (SPEC-0162 AC-1)', () => {
+  const readme = fs.readFileSync(path.join(SPECS, 'README.md'), 'utf8');
+  assert.match(readme, /^## Archiving a ticket$/m);
+  const section = readme.split(/^## Archiving a ticket$/m)[1].split(/^## /m)[0];
+  assert.match(section, /changes nothing/);
+  assert.ok(readme.indexOf('## Archiving a ticket') < readme.indexOf('## Withdrawing a ticket'));
+});
+
+for (const name of ['developer-cockpit', 'knowledge-server']) {
+  const repo = path.join(WORKSPACE, name);
+  test(`${name} has the archive-safe engine (SPEC-0162 AC-8)`, { skip: !fs.existsSync(path.join(repo, '.git')) && `${name} is not checked out next to oms` }, () => {
+    const check = omsSpec(['install', repo, '--check']);
+    assert.equal(check.code, 0, check.out + check.err);
+    const src = fs.readFileSync(path.join(repo, 'specs/tools/spec.mjs'), 'utf8');
+    const move = src.slice(src.indexOf('function moveToArchive'));
+    assert.ok(move.slice(0, move.indexOf('\n}\n')).includes('nothing was changed'));
+  });
+}

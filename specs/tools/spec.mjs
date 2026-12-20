@@ -1185,15 +1185,20 @@ async function cmdVerify(t, opts) {
     setRunning();
     console.log(`\n[${m}] ${shellCmd}`);
     const fd = fs.openSync(logFile, 'w');
-    fs.writeSync(fd, `$ ${shellCmd}\n# cwd: ${path.relative(ROOT, cwd).replace(/\\/g, '/')}\n# started: ${new Date().toISOString()}\n\n`);
-    const start = Date.now();
-    const exitCode = await new Promise(resolve => {
-      let child;
-      try { child = spawn(shellCmd, { cwd, shell: true, stdio: ['ignore', fd, fd] }); } catch { resolve(1); return; }
-      child.on('error', () => resolve(1));
-      child.on('close', code => resolve(code ?? 1));
-    });
-    fs.closeSync(fd);
+    let start, exitCode;
+    // Closed however the command ends, also when its log cannot be written (SPEC-0162).
+    try {
+      fs.writeSync(fd, `$ ${shellCmd}\n# cwd: ${path.relative(ROOT, cwd).replace(/\\/g, '/')}\n# started: ${new Date().toISOString()}\n\n`);
+      start = Date.now();
+      exitCode = await new Promise(resolve => {
+        let child;
+        try { child = spawn(shellCmd, { cwd, shell: true, stdio: ['ignore', fd, fd] }); } catch { resolve(1); return; }
+        child.on('error', () => resolve(1));
+        child.on('close', code => resolve(code ?? 1));
+      });
+    } finally {
+      fs.closeSync(fd);
+    }
     const seconds = Math.round((Date.now() - start) / 1000);
     Object.assign(step, { exitCode, seconds });
     progress.running = progress.running.filter(x => x !== step.index);
@@ -1296,7 +1301,8 @@ function cmdWithdraw(t, reason) {
   if (!reason.trim()) fail(`usage: ${CLI} withdraw <id> "<reason>"`);
   if (t.archived) fail(`${t.id} is already archived`);
   if (t.meta.status === 'done') fail(`${t.id} is done; archive it with \`${CLI} archive ${t.id}\``);
-  // A previous withdraw that could not move the folder; moving it is a manual fix.
+  // A withdraw by an engine from before SPEC-0162 that could not move the folder; moving it is a
+  // manual fix. Since SPEC-0162 a failed move leaves the ticket as it was.
   if (t.meta.status === 'withdrawn') fail(`${t.id} is already withdrawn but still in specs/changes; move its folder to specs/archive`);
   // Checked before anything is written, so a failed move cannot leave a half-withdrawn ticket.
   const target = path.join(ARCHIVE, path.basename(t.dir));
@@ -1313,16 +1319,25 @@ function cmdWithdraw(t, reason) {
   console.log(`${t.id} withdrawn (was ${from}) and moved to ${relDir(target)}`);
 }
 
-/** Saves the ticket and moves it to specs/archive, without its run logs and autopilot state. */
+/**
+ * Moves the ticket to specs/archive, then saves it there without its run logs and autopilot state.
+ * The move comes first: if it fails (EPERM while another program holds the folder on Windows, a
+ * folder of that name already archived), nothing of the ticket was changed (SPEC-0162).
+ */
 function moveToArchive(t) {
-  const evDir = path.join(t.dir, 'evidence');
+  const target = path.join(ARCHIVE, path.basename(t.dir));
+  try {
+    fs.mkdirSync(ARCHIVE, { recursive: true });
+    fs.renameSync(t.dir, target);
+  } catch (e) {
+    fail(`could not move ${relDir(t.dir)} to ${relDir(ARCHIVE)}: ${e.code || e.message}; nothing was changed`);
+  }
+  Object.assign(t, { dir: target, file: path.join(target, 'ticket.md'), archived: true });
+  saveTicket(t);
+  const evDir = path.join(target, 'evidence');
   if (fs.existsSync(evDir)) fs.readdirSync(evDir).filter(f => f.endsWith('.log')).forEach(f => fs.rmSync(path.join(evDir, f)));
   fs.rmSync(autopilotFile(t), { force: true });
   fs.rmSync(progressFile(t), { force: true });
-  saveTicket(t);
-  fs.mkdirSync(ARCHIVE, { recursive: true });
-  const target = path.join(ARCHIVE, path.basename(t.dir));
-  fs.renameSync(t.dir, target);
   return target;
 }
 

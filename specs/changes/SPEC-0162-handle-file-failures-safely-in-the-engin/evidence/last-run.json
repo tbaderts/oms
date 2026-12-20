@@ -1,0 +1,33 @@
+{
+  "ranAt": "2026-12-20T07:06:56.054Z",
+  "result": "pass",
+  "modules": [
+    "spec-tooling"
+  ],
+  "policy": {
+    "errors": [],
+    "warnings": [],
+    "scope": "changes since main (merge-base 14b6592d)"
+  },
+  "commands": [
+    {
+      "module": "spec-tooling",
+      "command": "node --test",
+      "exitCode": 0,
+      "seconds": 224,
+      "log": "evidence/spec-tooling-1.log",
+      "ranAt": "2026-12-20T07:03:11.742Z"
+    }
+  ],
+  "moduleRuns": {
+    "spec-tooling": {
+      "fingerprint": "2a602004f2439b2c",
+      "commands": [
+        "node --test"
+      ],
+      "result": "pass",
+      "ranAt": "2026-12-20T07:03:11.742Z",
+      "reused": false
+    }
+  }
+}

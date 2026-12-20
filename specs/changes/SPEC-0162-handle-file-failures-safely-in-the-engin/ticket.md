@@ -2,11 +2,11 @@
 id: SPEC-0162
 title: Handle file failures safely in the engine
 type: fix
-status: design
+status: done
 awaiting:
 autopilot: false
 modules: [spec-tooling]
-approvals: [proposal]
+approvals: [proposal, design]
 owner: Toni Badertscher
 created: 2026-12-19
 blocked_from:
@@ -32,3 +32,15 @@ spec archive writes its 'archived' log line before it moves the folder, so a fai
 - 2026-12-19 17:23 — proposal gate passed; awaiting human approval
 - 2026-12-20 06:30 — proposal approved by Toni Badertscher
 - 2026-12-20 06:30 — proposal → design
+- 2026-12-20 06:33 — autopilot on (session d3592ce4)
+- 2026-12-20 06:35 — design gate passed; awaiting human approval
+- 2026-12-20 06:37 — design approved by Toni Badertscher
+- 2026-12-20 06:37 — design → plan
+- 2026-12-20 06:37 — plan → implement
+- 2026-12-20 06:48 — autopilot off
+- 2026-12-20 06:48 — Autopilot off at the requester's choice: the tooling block stops edits under specs/tools while the ticket is on autopilot. Stages and gates continue by hand.
+- 2026-12-20 06:58 — verify run: pass
+- 2026-12-20 06:58 — implement → verify
+- 2026-12-20 06:58 — verify run: pass
+- 2026-12-20 07:06 — verify run: pass
+- 2026-12-20 07:07 — verify → done
