@@ -42,3 +42,6 @@ I would like to run more in parallel; now I do many things sequentially to avoid
 - 2026-12-18 16:23 — implement → verify
 - 2026-12-18 16:30 — verify run: pass
 - 2026-12-18 16:30 — verify → done
+- 2026-12-19 16:52 — archived
+- 2026-12-19 16:59 — archived
+- 2026-12-20 06:31 — archived

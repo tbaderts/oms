@@ -1,0 +1,30 @@
+---
+id: SPEC-0163
+title: Let a module list extra verify inputs
+type: feature
+status: design
+awaiting:
+autopilot: false
+modules: [spec-tooling, oms-knowledge-base]
+approvals: [proposal]
+owner: Toni Badertscher
+created: 2026-12-19
+blocked_from:
+blocked_reason:
+---
+
+# SPEC-0163 — Let a module list extra verify inputs
+
+<!-- This file belongs to the requester and the spec CLI. Agents change state only through
+     `node specs/tools/spec.mjs …`; the hooks block direct edits. -->
+
+## Goal
+
+A module's fingerprint does not cover files outside its folders that its commands read, such as specs/config.json for spec-tooling, so a change there does not re-run the module and --all is the only answer. A per-module inputs list in config should close this gap.
+
+## Log
+
+- 2026-12-19 created
+- 2026-12-19 17:19 — proposal gate passed; awaiting human approval
+- 2026-12-20 06:30 — proposal approved by Toni Badertscher
+- 2026-12-20 06:30 — proposal → design
