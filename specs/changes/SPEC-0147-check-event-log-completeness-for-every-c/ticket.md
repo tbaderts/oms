@@ -2,11 +2,11 @@
 id: SPEC-0147
 title: Check event log completeness for every changed order
 type: feature
-status: proposal
+status: implement
 awaiting:
 autopilot: false
 modules: [oms-core, oms-knowledge-base]
-approvals: []
+approvals: [proposal, design]
 owner: Toni Badertscher
 created: 2026-12-17
 blocked_from:
@@ -25,3 +25,10 @@ The completeness check covers every changed order, not a sample of 60. A set-bas
 ## Log
 
 - 2026-12-17 created
+- 2026-12-19 14:11 — proposal gate passed; awaiting human approval
+- 2026-12-19 14:22 — proposal approved by Toni Badertscher
+- 2026-12-19 14:22 — proposal → design
+- 2026-12-19 15:08 — design gate passed; awaiting human approval
+- 2026-12-19 16:45 — design approved by Toni Badertscher
+- 2026-12-19 16:45 — design → plan
+- 2026-12-19 17:05 — plan → implement

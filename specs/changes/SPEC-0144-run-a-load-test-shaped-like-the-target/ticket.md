@@ -2,11 +2,11 @@
 id: SPEC-0144
 title: Run a load test shaped like the target
 type: spike
-status: proposal
+status: implement
 awaiting:
 autopilot: false
 modules: [mission-control, oms-core, oms-knowledge-base]
-approvals: []
+approvals: [proposal, design]
 owner: Toni Badertscher
 created: 2026-12-17
 blocked_from:
@@ -25,3 +25,10 @@ Measure the ceilings that are only reasoned today. Run the load suite with many 
 ## Log
 
 - 2026-12-17 created
+- 2026-12-19 14:11 — proposal gate passed; awaiting human approval
+- 2026-12-19 14:21 — proposal approved by Toni Badertscher
+- 2026-12-19 14:21 — proposal → design
+- 2026-12-19 15:35 — design gate passed; awaiting human approval
+- 2026-12-19 16:45 — design approved by Toni Badertscher
+- 2026-12-19 16:45 — design → plan
+- 2026-12-19 17:09 — plan → implement

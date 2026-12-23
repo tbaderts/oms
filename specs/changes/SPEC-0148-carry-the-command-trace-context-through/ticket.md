@@ -2,11 +2,11 @@
 id: SPEC-0148
 title: Carry the command trace context through the outbox
 type: feature
-status: proposal
+status: implement
 awaiting:
 autopilot: false
 modules: [oms-core, oms-knowledge-base]
-approvals: []
+approvals: [proposal, design]
 owner: Toni Badertscher
 created: 2026-12-17
 blocked_from:
@@ -25,3 +25,10 @@ A consumer's trace leads back to the command that caused the message. The outbox
 ## Log
 
 - 2026-12-17 created
+- 2026-12-19 14:11 — proposal gate passed; awaiting human approval
+- 2026-12-19 14:22 — proposal approved by Toni Badertscher
+- 2026-12-19 14:22 — proposal → design
+- 2026-12-19 15:11 — design gate passed; awaiting human approval
+- 2026-12-19 16:46 — design approved by Toni Badertscher
+- 2026-12-19 16:46 — design → plan
+- 2026-12-19 17:06 — plan → implement

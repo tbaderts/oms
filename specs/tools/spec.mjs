@@ -112,15 +112,22 @@ function matchAny(globs, file) {
   });
 }
 
-function parseArgs(argv) {
+/** Commands that end in free text, with the options each one reads itself. In these, a `--word`
+ *  that is not one of the command's options is part of the text (SPEC-0166). */
+const TEXT_COMMANDS = new Map([
+  ['request-changes', ['by']], ['reopen', []], ['block', []], ['withdraw', []],
+  ['set', []], ['note', []], ['step', []],
+]);
+
+/** `declared`: the only options to recognise; without it every `--word` is an option. */
+function parseArgs(argv, declared) {
   const args = [], opts = {};
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a.startsWith('--')) {
-      const key = a.slice(2);
-      if (i + 1 < argv.length && !argv[i + 1].startsWith('--')) opts[key] = argv[++i];
-      else opts[key] = true;
-    } else args.push(a);
+    if (!a.startsWith('--') || (declared && !declared.includes(a.slice(2)))) { args.push(a); continue; }
+    const key = a.slice(2);
+    if (i + 1 < argv.length && !argv[i + 1].startsWith('--')) opts[key] = argv[++i];
+    else opts[key] = true;
   }
   return { args, opts };
 }
@@ -1664,11 +1671,14 @@ const HELP = `${CONFIG.project ? `${CONFIG.project} ` : ''}spec workflow — ${C
                                        another git repository; its own config and policies are kept
   install <repo> --check               exit 1 when the repository's copy of the engine differs
 
+Free text (a reason, feedback, a note, a set value) is stored as written: a --word in it is text,
+except --by <name> of request-changes, which names the requester.
+
 Stages: ${STAGES.join(' → ')}   Exit codes: 0 ok, 1 gate/check failed, 3 awaiting approval`;
 
 async function main() {
   const [cmd, ...rest] = process.argv.slice(2);
-  const { args, opts } = parseArgs(rest);
+  const { args, opts } = parseArgs(rest, TEXT_COMMANDS.get(cmd));
   const ticket = (i = 0) => resolveTicket(args[i], { includeArchive: cmd === 'status' });
   switch (cmd) {
     case 'new': return cmdNew(args, opts);

@@ -2,11 +2,11 @@
 id: SPEC-0145
 title: Require command ids on the REST command API
 type: feature
-status: proposal
+status: implement
 awaiting:
 autopilot: false
-modules: [oms-contracts, oms-core, oms-ui, mission-control, oms-knowledge-base]
-approvals: []
+modules: [oms-contracts, oms-core, oms-knowledge-base]
+approvals: [proposal, design]
 owner: Toni Badertscher
 created: 2026-12-17
 blocked_from:
@@ -25,3 +25,16 @@ A REST client that retries after a timeout cannot apply a command twice. The com
 ## Log
 
 - 2026-12-17 created
+- 2026-12-19 14:11 — proposal gate passed; awaiting human approval
+- 2026-12-19 14:22 — proposal approved by Toni Badertscher
+- 2026-12-19 14:22 — proposal → design
+- 2026-12-19 15:17 — reopened at proposal: Design found that oms-ui and mission control send only creates over REST, which stay exempt: AC-9 (a retried cancel in oms-ui) cannot be tested and both modules need no change
+- 2026-12-19 15:17 — set modules = oms-contracts, oms-core, oms-knowledge-base
+- 2026-12-19 15:17 — proposal gate passed; awaiting human approval
+- 2026-12-19 15:17 — Proposal corrected once more before review: AC-6 and AC-7 no longer name the published message, which has no correlation id field
+- 2026-12-19 16:45 — proposal approved by Toni Badertscher
+- 2026-12-19 16:45 — proposal → design
+- 2026-12-19 17:02 — design gate passed; awaiting human approval (policy exceptions: P-04)
+- 2026-12-19 17:02 — design approved by Toni Badertscher
+- 2026-12-19 17:02 — design → plan
+- 2026-12-19 17:10 — plan → implement

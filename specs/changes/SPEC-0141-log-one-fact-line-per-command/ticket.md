@@ -2,11 +2,11 @@
 id: SPEC-0141
 title: Log one fact line per command
 type: refactor
-status: proposal
+status: implement
 awaiting:
 autopilot: false
 modules: [oms-core, oms-knowledge-base]
-approvals: []
+approvals: [proposal, design]
 owner: Toni Badertscher
 created: 2026-12-17
 blocked_from:
@@ -26,3 +26,11 @@ The command path logs one INFO line per applied command with its business fields
 
 - 2026-12-17 created
 - 2026-12-17 11:54 — From SPEC-0136 (design D8): since sessions have a lock limit, a lock timeout inside a pipeline task (LoadOrderTask, ValidateOrderTask) is logged at ERROR by TaskOrchestrator on every attempt, with a stack trace, while the Kafka retry listener logs the same retry at WARN until the 120th attempt. A concurrency failure in a task should not be an ERROR per attempt; decide the level here.
+- 2026-12-19 14:03 — Maintainer 2026-12-19: incoming requests should also be available as JSON lines that are easy to read and can be replayed by a tool (mission-control). Reconcile with moving the payloads to DEBUG.
+- 2026-12-19 14:11 — proposal gate passed; awaiting human approval
+- 2026-12-19 14:20 — proposal approved by Toni Badertscher
+- 2026-12-19 14:20 — proposal → design
+- 2026-12-19 14:53 — design gate passed; awaiting human approval
+- 2026-12-19 16:45 — design approved by Toni Badertscher
+- 2026-12-19 16:45 — design → plan
+- 2026-12-19 17:04 — plan → implement

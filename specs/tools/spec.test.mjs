@@ -2083,3 +2083,103 @@ for (const name of ['developer-cockpit', 'knowledge-server']) {
     assert.ok(move.slice(0, move.indexOf('\n}\n')).includes('nothing was changed'));
   });
 }
+
+// --- SPEC-0166: --words in free text ------------------------------------------------------------------
+
+function textRepo() {
+  const repo = repoWith({ engine: NEW_ENGINE(), config: baseConfig() });
+  const created = spec(repo, ['new', 'T', '--modules', 'app', '--goal', 'g']);
+  assert.equal(created.code, 0, created.err);
+  return repo;
+}
+const lastLog = repo => ticketText(repo).trimEnd().split(/\r?\n/).pop();
+const unquote = v => String(v ?? '').replace(/^(["'])(.*)\1$/, '$2');
+const ok = r => assert.equal(r.code, 0, r.out + r.err);
+
+test('a note keeps a --word and the words after it (SPEC-0166 AC-1)', () => {
+  const repo = textRepo();
+  ok(spec(repo, ['note', '1', 'use', '--no-wait', 'for', 'callers']));
+  assert.match(lastLog(repo), / — use --no-wait for callers$/);
+});
+
+test('a note may start or end with a --word (SPEC-0166 AC-2)', () => {
+  const repo = textRepo();
+  ok(spec(repo, ['note', '1', '--all is the only answer']));
+  assert.match(lastLog(repo), / — --all is the only answer$/);
+  ok(spec(repo, ['note', '1', 'run', 'it', 'with', '--all']));
+  assert.match(lastLog(repo), / — run it with --all$/);
+});
+
+test('a block reason keeps its --words (SPEC-0166 AC-3)', () => {
+  const repo = textRepo();
+  ok(spec(repo, ['block', '1', 'waiting', 'for', '--base', 'support']));
+  assert.equal(unquote(meta(repo).blocked_reason), 'waiting for --base support');
+  assert.match(lastLog(repo), /waiting for --base support$/);
+});
+
+test('request-changes keeps --words and reads --by (SPEC-0166 AC-4)', () => {
+  const repo = awaitingTicket('design');
+  ok(spec(repo, ['request-changes', '1', 'drop', 'the', '--force', 'flag', '--by', 'Ada']));
+  assert.equal(unquote(meta(repo).changes_requested), 'drop the --force flag');
+  assert.equal(unquote(meta(repo).changes_requested_by), 'Ada');
+  assert.match(lastLog(repo), /changes requested on design by Ada: drop the --force flag$/);
+});
+
+test('request-changes without --by keeps --words (SPEC-0166 AC-5)', () => {
+  const repo = awaitingTicket('design');
+  ok(spec(repo, ['request-changes', '1', 'drop', 'the', '--force', 'flag']));
+  assert.equal(unquote(meta(repo).changes_requested), 'drop the --force flag');
+  assert.equal(unquote(meta(repo).changes_requested_by), 'Spec Test');
+});
+
+test('reopen, withdraw and step keep --words (SPEC-0166 AC-6)', () => {
+  const text = ['see', '--all', 'in', 'the', 'notes'];
+  const reopened = textRepo();
+  setStatus(reopened, 1, 'plan');
+  ok(spec(reopened, ['reopen', '1', 'design', ...text]));
+  assert.match(lastLog(reopened), /reopened at design: see --all in the notes$/);
+
+  const withdrawn = textRepo();
+  ok(spec(withdrawn, ['withdraw', '1', ...text]));
+  const dir = fs.readdirSync(path.join(withdrawn, 'specs', 'archive')).find(d => d.startsWith('SPEC-0001'));
+  const archivedText = fs.readFileSync(path.join(withdrawn, 'specs', 'archive', dir, 'ticket.md'), 'utf8');
+  assert.match(archivedText, /withdrawn: see --all in the notes$/m);
+  assert.match(archivedText, /^withdrawn_reason: ["']?see --all in the notes["']?$/m);
+
+  const stepped = textRepo();
+  setStatus(stepped, 1, 'verify');
+  ok(spec(stepped, ['step', '1', 'trace', ...text]));
+  assert.equal(statusOf(stepped, 1).verify.note, 'see --all in the notes');
+});
+
+test('set title keeps --words (SPEC-0166 AC-7)', () => {
+  const repo = textRepo();
+  ok(spec(repo, ['set', '1', 'title', 'Use', '--all', 'for', 'a', 'full', 'run']));
+  assert.equal(unquote(meta(repo).title), 'Use --all for a full run');
+});
+
+test('a note without text still fails with its usage (SPEC-0166 AC-8)', () => {
+  const repo = textRepo();
+  const before = ticketText(repo);
+  const r = spec(repo, ['note', '1']);
+  assert.notEqual(r.code, 0);
+  assert.match(r.err, /usage: .*note <id>/);
+  assert.equal(ticketText(repo), before);
+});
+
+test('commands without free text read their options as before (SPEC-0166 AC-9)', () => {
+  const repo = textRepo();
+  ok(spec(repo, ['new', 'Second', '--modules', 'app', '--goal', 'g']));
+  ok(spec(repo, ['withdraw', '2', 'dropped']));
+  const listed = spec(repo, ['list', '--all', '--json']);
+  ok(listed);
+  assert.deepEqual(JSON.parse(listed.out).tickets.map(t => t.id).sort(), ['SPEC-0001', 'SPEC-0002']);
+  const status = spec(repo, ['status', '1', '--json']);
+  ok(status);
+  assert.equal(JSON.parse(status.out).id, 'SPEC-0001');
+  git(repo, 'add', '-A');
+  git(repo, 'commit', '-qm', 'base');
+  const check = spec(repo, ['check', '--base', 'HEAD']);
+  assert.equal(check.code, 0, check.out + check.err);
+  assert.match(check.out, /HEAD/);
+});

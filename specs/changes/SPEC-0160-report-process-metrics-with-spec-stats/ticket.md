@@ -2,11 +2,11 @@
 id: SPEC-0160
 title: Report process metrics with spec stats
 type: feature
-status: proposal
+status: implement
 awaiting:
 autopilot: false
-modules: [spec-tooling]
-approvals: []
+modules: [spec-tooling, oms-knowledge-base]
+approvals: [proposal, design]
 owner: Toni Badertscher
 created: 2026-12-17
 blocked_from:
@@ -25,3 +25,11 @@ Do we need evals for our skills? Start with measurement: a spec stats command th
 ## Log
 
 - 2026-12-17 created
+- 2026-12-19 14:11 — set modules = spec-tooling, oms-knowledge-base
+- 2026-12-19 14:11 — proposal gate passed; awaiting human approval
+- 2026-12-19 14:23 — proposal approved by Toni Badertscher
+- 2026-12-19 14:23 — proposal → design
+- 2026-12-19 14:46 — design gate passed; awaiting human approval
+- 2026-12-19 16:46 — design approved by Toni Badertscher
+- 2026-12-19 16:46 — design → plan
+- 2026-12-19 17:07 — plan → implement

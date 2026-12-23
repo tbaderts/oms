@@ -3,9 +3,6 @@ type: service
 title: OMS UI
 description: The oms-ui module. A thin Spring Boot shell serves the React admin SPA, a runtime config endpoint and a market-data proxy to the price service. The SPA has metamodel-driven order and execution blotters in history (REST) and live (RSocket) modes, order entry, order history, and outbox and dead-letter operator views.
 tags: [oms-ui, react, frontend, blotter, rsocket, ag-grid, order-entry, metamodel]
-verified:
-  - by: openwiki/0.5.1
-    at: 2026-12-01T19:08:32.613Z
 sources:
   - id: openwiki-source-27af4f4a9085b6eac555cc04
     resource: repo://oms-ui/build.gradle

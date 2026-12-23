@@ -2,11 +2,11 @@
 id: SPEC-0156
 title: Review the diff before the full verify run
 type: feature
-status: proposal
+status: implement
 awaiting:
 autopilot: false
-modules: [spec-tooling]
-approvals: []
+modules: [spec-tooling, oms-knowledge-base]
+approvals: [proposal, design]
 owner: Toni Badertscher
 created: 2026-12-17
 blocked_from:
@@ -25,3 +25,15 @@ We should have a better way of doing code review, either with skills or the Clau
 ## Log
 
 - 2026-12-17 created
+- 2026-12-19 14:11 — set modules = spec-tooling, oms-knowledge-base
+- 2026-12-19 14:11 — proposal gate passed; awaiting human approval
+- 2026-12-19 14:22 — proposal approved by Toni Badertscher
+- 2026-12-19 14:22 — proposal → design
+- 2026-12-19 14:57 — reopened at proposal: Design found a gap in scope: a plan's last task is 'Run spec verify' (spec-plan skill, tasks template), so the full run happens at the end of implement, before any review. The proposal now moves the full run to the verify stage and names the spec-plan skill and the tasks template in scope. No acceptance criterion changes.
+- 2026-12-19 14:57 — proposal gate passed; awaiting human approval
+- 2026-12-19 16:46 — proposal approved by Toni Badertscher
+- 2026-12-19 16:46 — proposal → design
+- 2026-12-19 17:02 — design gate passed; awaiting human approval
+- 2026-12-19 17:02 — design approved by Toni Badertscher
+- 2026-12-19 17:02 — design → plan
+- 2026-12-19 17:11 — plan → implement

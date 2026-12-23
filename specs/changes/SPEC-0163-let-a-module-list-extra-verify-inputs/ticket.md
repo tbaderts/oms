@@ -3,7 +3,7 @@ id: SPEC-0163
 title: Let a module list extra verify inputs
 type: feature
 status: design
-awaiting:
+awaiting: design
 autopilot: false
 modules: [spec-tooling, oms-knowledge-base]
 approvals: [proposal]
@@ -28,3 +28,4 @@ A module's fingerprint does not cover files outside its folders that its command
 - 2026-12-19 17:19 — proposal gate passed; awaiting human approval
 - 2026-12-20 06:30 — proposal approved by Toni Badertscher
 - 2026-12-20 06:30 — proposal → design
+- 2026-12-20 07:21 — design gate passed; awaiting human approval

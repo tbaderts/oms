@@ -31,9 +31,6 @@ sources:
   - id: openwiki-source-077eb427cd6798dceec4bf1a
     resource: repo://oms-core/src/main/java/org/example/oms/service/OrderSpecifications.java
 generated: { by: "claude-code", at: "2026-12-01T19:08:32.613Z" }
-verified:
-  - by: openwiki/0.5.1
-    at: 2026-12-01T19:08:32.613Z
 ---
 
 # Query API, Metamodel and Projections

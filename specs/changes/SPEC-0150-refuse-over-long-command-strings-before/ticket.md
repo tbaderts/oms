@@ -2,11 +2,11 @@
 id: SPEC-0150
 title: Refuse over-long command strings before the database
 type: fix
-status: proposal
+status: implement
 awaiting:
 autopilot: false
 modules: [oms-contracts, oms-core, oms-kafka-errors, oms-knowledge-base]
-approvals: []
+approvals: [proposal, design]
 owner: Toni Badertscher
 created: 2026-12-17
 blocked_from:
@@ -25,3 +25,14 @@ A command whose string values are longer than their columns must be refused at t
 ## Log
 
 - 2026-12-17 created
+- 2026-12-19 14:11 — proposal gate passed; awaiting human approval
+- 2026-12-19 14:22 — proposal approved by Toni Badertscher
+- 2026-12-19 14:22 — proposal → design
+- 2026-12-19 15:13 — reopened at proposal: Design found that AC-3 and AC-4 name a text field the fill and the cancel request do not have; the criteria are corrected to fields that exist
+- 2026-12-19 15:13 — proposal gate passed; awaiting human approval
+- 2026-12-19 16:46 — proposal approved by Toni Badertscher
+- 2026-12-19 16:46 — proposal → design
+- 2026-12-19 17:02 — design gate passed; awaiting human approval
+- 2026-12-19 17:02 — design approved by Toni Badertscher
+- 2026-12-19 17:02 — design → plan
+- 2026-12-19 17:10 — plan → implement

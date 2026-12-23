@@ -37,9 +37,6 @@ sources:
   - id: openwiki-source-9682bd94e822bb73ea6083d9
     resource: repo://oms-core/src/main/java/org/example/oms/service/tree/RippleToParentTask.java
 generated: { by: "claude-code", at: "2026-12-01T19:08:32.613Z" }
-verified:
-  - by: openwiki/0.5.1
-    at: 2026-12-01T19:08:32.613Z
 ---
 
 # Task Pipelines and State Machines

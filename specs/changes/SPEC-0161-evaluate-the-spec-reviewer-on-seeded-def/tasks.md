@@ -25,8 +25,38 @@
 
 ## Tasks
 
-<!-- FILL: the task list -->
+- [ ] **T-1** Write the scoring tests failing, on recorded reviewer outputs under `fixtures/reviewer-eval/`: `a blocking finding that names the seeded file is a catch`, `a NOT PROVEN mark on the seeded AC is a catch`, `unrelated findings are a miss`, `a minor finding or WEAK is not a catch`, `blocking and major findings on a control are false findings`, `scoring a run twice gives the same reports`, `the report states every case, the rates and what was evaluated` and `text and JSON carry the same numbers`. Then add `reviewer-eval.mjs` with the parser of a report (`VERDICT:`, `ACCEPTANCE CRITERIA`, `FINDINGS`), the rules of the design's Scoring section, and `score <run dir>` writing `report.json` and `report.txt` without a clock or a random value (AC-3, AC-4, AC-5, AC-6)
+  - files: specs/tools/reviewer-eval.mjs, specs/tools/reviewer-eval.test.mjs, specs/tools/fixtures/reviewer-eval
+  - verify: `cd specs/tools && node --test reviewer-eval.test.mjs` passes
+- [ ] **T-2** Write `a prepared case is its commit plus the seed`, `a case whose commit is missing is an error and the others run`, `the checkout is as before` and `an --out inside the checkout is refused` failing, in temporary git repositories with a fake reviewer set through `SPEC_EVAL_REVIEWER`. Then add the preparation of a case (the commit checks, `git worktree add --detach`, `git reset --soft <base>`, `git apply` of the seed, the check that `git diff <commit>` equals the seed), the removal of the worktree in every outcome (three attempts, `git worktree prune`, also on an interrupt), the run folder under the temp directory with `run.json`, and the refusal of an `--out` inside the checkout that git does not ignore (AC-2, AC-8, AC-9)
+  - files: specs/tools/reviewer-eval.mjs, specs/tools/reviewer-eval.test.mjs
+  - verify: `cd specs/tools && node --test reviewer-eval.test.mjs` passes
+- [ ] **T-3** Write `the agent file is passed unchanged`, `the reviewer runs with the read-only tools`, `a failing reviewer is an error`, `a reviewer over its time limit is an error` and `an unparseable report is an error` failing. Then add the `run` command: `agents.json` built from the checkout's `.claude/agents/spec-reviewer.md` (body byte for byte, the name `spec-reviewer-eval`), the argument list of the design's Running section in one function, the task prompt on standard input, the time limit with the process tree killed, the four error cases, `SPEC_EVAL_REVIEWER` replacing the command, the options `--case`, `--model`, `--timeout-min` and `--out`, the hashes and the reported model in `run.json`, `score` called at the end, and the exit codes 0, 1 and 2 (AC-7, AC-10)
+  - files: specs/tools/reviewer-eval.mjs, specs/tools/reviewer-eval.test.mjs
+  - verify: `cd specs/tools && node --test reviewer-eval.test.mjs` passes
+- [ ] **T-4** Write `the case set has two cases of each kind, four tickets and two controls` and `every seed applies at its commit` (skipped with a stated reason where a commit is absent) failing. Then add `list [--check]` and the ten cases of the design under `specs/evals/reviewer/cases/`, each with the full shas of `base` and `commit` and, for the eight seeded ones, its `.patch` and `expect`. Each seed is made in a scratch worktree at the case's commit and saved with `git diff`; no ticket named between `base` and `commit` other than the case's own. Add `specs/evals/**/*.patch text eol=lf` to `.gitattributes` (AC-1, AC-2)
+  - files: specs/tools/reviewer-eval.mjs, specs/tools/reviewer-eval.test.mjs, specs/evals/reviewer/cases, .gitattributes
+  - verify: `cd specs/tools && node --test reviewer-eval.test.mjs` passes with no skipped seed test in this checkout, and `node specs/tools/reviewer-eval.mjs list --check` exits 0
+- [ ] **T-5** Run one seeded case for real: `node specs/tools/reviewer-eval.mjs run --case changelog-0103`. If a command-line flag behaves differently from its help text, fix the invocation function and its test, and record what changed under Notes (AC-7, AC-10)
+  - files: specs/tools/reviewer-eval.mjs, specs/tools/reviewer-eval.test.mjs
+  - verify: the run exits 0, its `report.json` has the case with outcome `caught` or `missed` (not `error`), `git status --porcelain` and `git worktree list` are as before the run, and `cd specs/tools && node --test reviewer-eval.test.mjs` passes
+- [ ] **T-6** STOP for the maintainer's go-ahead, then run the full set once: `node specs/tools/reviewer-eval.mjs run`. It starts ten headless reviewer sessions, one after the other, on the maintainer's Claude login. Copy the run's `report.json` to `oms-knowledge-base/delivery/reviewer-eval-reports/<date>.json` (AC-6)
+  - files: oms-knowledge-base/delivery/reviewer-eval-reports
+  - verify: the run exits 0 with ten cases scored and no error, and the committed report equals the run's `report.json`
+- [ ] **T-7** Write `the knowledge base records the baseline` failing. Then write `oms-knowledge-base/delivery/reviewer-eval.md` (what the eval measures and what it does not: no builds, `verification.md` left in place so the catch rate is a lower bound, current policies on old code; how to run and read it; what a case is and how to add one; the baseline's catch rate, rates per kind and false findings; that a change of one case is not a trend), link it from `delivery/spec-driven-development.md` where the reviewer is described, list it in `delivery/index.md`, add the `log.md` entry, and name the eval and when to run it in `specs/README.md` (AC-11)
+  - files: oms-knowledge-base/delivery/reviewer-eval.md, oms-knowledge-base/delivery/spec-driven-development.md, oms-knowledge-base/delivery/index.md, oms-knowledge-base/log.md, specs/README.md, specs/tools/reviewer-eval.test.mjs
+  - verify: `cd specs/tools && node --test reviewer-eval.test.mjs` passes, and `node tools/okf-check/okf-check.mjs oms-knowledge-base` exits 0
+- [ ] **T-8** Run spec verify (AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-8, AC-9, AC-10, AC-11)
+  - files: none
+  - verify: `node specs/tools/spec.mjs verify SPEC-0161` exits 0
 
 ## Notes
 
-<!-- Optional: sequencing constraints, tasks added during implementation and why. -->
+- T-5 and T-6 are the only tasks that use a model. T-5 is one reviewer session of at most 20
+  minutes. T-6 is ten and needs the maintainer's go-ahead, because it draws on their subscription.
+- The case commits must be in the local history (`git cat-file -e <sha>^{commit}`). They are on
+  `main`; a shallow clone, as in CI, skips the seed test with a stated reason.
+- A case's `expect.keywords` are chosen when its seed is written and kept short. The design's
+  table names the seed of each case.
+- If SPEC-0156 lands first and changes the reviewer's report format, the fixtures of T-1 are
+  recorded in the new format.

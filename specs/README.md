@@ -70,6 +70,11 @@ node specs/tools/spec.mjs verify SPEC-0003 --all   # run every module again, reu
 
 `node specs/tools/spec.mjs help` lists every command.
 
+Free text (a note, a reason, feedback, a `set` value) is stored as written, quoted or not: a
+`--word` in it is text. In `note`, `block`, `request-changes`, `reopen`, `withdraw`, `step` and
+`set`, only the command's own option is read as an option, which is `--by <name>` of
+`request-changes` (SPEC-0166).
+
 `list`, `status` and `gate` also take `--json` (put it last) for tools that read the workflow. The
 text output and exit codes stay the same:
 

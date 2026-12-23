@@ -2,11 +2,11 @@
 id: SPEC-0149
 title: Hold a key's commands behind a dead letter
 type: feature
-status: proposal
+status: implement
 awaiting:
 autopilot: false
-modules: [oms-core, oms-streaming-service, oms-knowledge-base]
-approvals: []
+modules: [oms-contracts, oms-core, oms-streaming-service, oms-knowledge-base]
+approvals: [proposal, design]
 owner: Toni Badertscher
 created: 2026-12-17
 blocked_from:
@@ -25,3 +25,11 @@ A dead-lettered command no longer lets the later commands of the same order tree
 ## Log
 
 - 2026-12-17 created
+- 2026-12-19 14:10 — set modules = oms-contracts, oms-core, oms-streaming-service, oms-knowledge-base
+- 2026-12-19 14:11 — proposal gate passed; awaiting human approval
+- 2026-12-19 14:22 — proposal approved by Toni Badertscher
+- 2026-12-19 14:22 — proposal → design
+- 2026-12-19 15:26 — design gate passed; awaiting human approval
+- 2026-12-19 16:46 — design approved by Toni Badertscher
+- 2026-12-19 16:46 — design → plan
+- 2026-12-19 17:07 — plan → implement

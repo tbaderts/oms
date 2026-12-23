@@ -1,5 +1,12 @@
 # Knowledge Base Log
 
+## 2026-12-19
+
+The plan for running the spec workflow with less supervision is written down as
+[Software Factory](delivery/software-factory.md): the target picture, the rules that hold at every
+stage, the building blocks, six stages with exit conditions, and the decisions made and open. It
+is a plan; nothing from stage 1 on is built. Tickets that build a part of it cite the page.
+
 ## 2026-12-17
 
 The SLA timers measure what they say (SPEC-0139). `time_to_ack` runs to the create's commit and

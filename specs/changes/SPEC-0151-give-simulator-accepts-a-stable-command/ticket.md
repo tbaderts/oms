@@ -2,11 +2,11 @@
 id: SPEC-0151
 title: Give simulator accepts a stable command id
 type: fix
-status: proposal
+status: implement
 awaiting:
 autopilot: false
 modules: [oms-exchange-simulator, oms-knowledge-base]
-approvals: []
+approvals: [proposal, design]
 owner: Toni Badertscher
 created: 2026-12-17
 blocked_from:
@@ -25,3 +25,10 @@ oms-exchange-simulator sends OrderAcceptCmd with a commandId derived from the or
 ## Log
 
 - 2026-12-17 created
+- 2026-12-19 14:11 — proposal gate passed; awaiting human approval
+- 2026-12-19 14:22 — proposal approved by Toni Badertscher
+- 2026-12-19 14:22 — proposal → design
+- 2026-12-19 14:31 — design gate passed; awaiting human approval
+- 2026-12-19 14:35 — design approved by Toni Badertscher
+- 2026-12-19 14:35 — design → plan
+- 2026-12-19 14:48 — plan → implement

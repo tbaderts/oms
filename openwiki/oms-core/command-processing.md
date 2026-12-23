@@ -39,9 +39,6 @@ sources:
   - id: openwiki-source-cd045b30ac500b7fb07d95a9
     resource: repo://oms-core/src/main/java/org/example/oms/service/place/OrderPlaceCommandProcessor.java
 generated: { by: "claude-code", at: "2026-12-01T19:08:32.613Z" }
-verified:
-  - by: openwiki/0.5.1
-    at: 2026-12-01T19:08:32.613Z
 ---
 
 # Command Intake and Dispatch

@@ -1,8 +1,8 @@
 ---
 type: integration
 title: Kafka Error Policy and Dead Letters
-description: The single Kafka error policy shared by oms-core, the exchange simulator and the streaming service. Covers which failures are retried and for how long, how dead-letter topics are named, provisioned and measured, and how operators inspect them through oms-core's admin API.
-tags: [kafka, error-handling, dead-letter, retry, operations, spec-0077]
+description: The single Kafka error policy shared by oms-core, the exchange simulator and the streaming service through the oms-kafka-errors library. Covers which failures are retried and for how long, how dead-letter topics are named, provisioned and measured, how refused venue facts are kept, and how operators inspect and redrive dead letters through oms-core's admin API.
+tags: [kafka, error-handling, dead-letter, retry, operations, spec-0077, oms-kafka-errors]
 sources:
   - id: openwiki-source-2f9630bab913c33dd4bda7fb
     resource: repo://mission-control/src/server/config.ts
@@ -41,7 +41,7 @@ sources:
 generated: { by: "claude-code", at: "2026-12-01T19:08:32.613Z" }
 verified:
   - by: openwiki/0.5.1
-    at: 2026-12-01T19:08:32.613Z
+    at: 2026-12-20T07:15:04.563Z
 ---
 
 # Kafka Error Policy and Dead Letters
@@ -49,6 +49,8 @@ verified:
 Every Kafka consumer and producer in the OMS follows one error policy (SPEC-0077). A failure that
 could succeed later is retried with exponential back-off until a time window has passed. A failure
 that can never succeed goes to a dead-letter topic immediately. A record is never silently dropped.
+The policy classes live once, in the `oms-kafka-errors` library (SPEC-0107); each service adds only
+the wiring for its own Kafka client.
 
 ## Topics, producers and consumers
 
@@ -72,7 +74,8 @@ flowchart LR
 
   sim -- "Kafka commands / *Cmd (Avro, CommandHeader)" --> cmd
   cmd -- "CommandListener" --> core
-  core -. "retries exhausted / not retryable" .-> cmdDlt
+  core -. "retries exhausted / not retryable / refused venue fact" .-> cmdDlt
+  cmdDlt -. "operator redrive (RedriveController)" .-> cmd
   core -- "OutboxRelay: OrderMessage" --> ord
   core -- "OutboxRelay: Execution" --> exe
   core -- "OutboxRelay: OrderExecution" --> oex
@@ -112,27 +115,46 @@ flowchart LR
 ```
 
 The first diagram is the command loop: the venue answers on `commands` and only oms-core consumes
-it. The second shows who reads oms-core's output. `oms_order_executions` exists for booking, which
+it. The dashed edge back from `commands.oms-core.DLT` is the operator's redrive, the only way a dead
+letter returns to its source topic. The second shows who reads oms-core's output. `oms_order_executions` exists for booking, which
 is not built yet; mission-control reads it today. The producer-side DLT is written by oms-core itself
 when the outbox cannot publish a row (see below), so it sits next to the topic oms-core failed to
 write, not next to a consumer.
 
-## Policy classes per service
+## The shared library and each service's wiring
 
-Each service has its own copy of the policy classes in a `kafka/errors` package:
+The policy is five classes in `oms-kafka-errors`, package `org.example.kafka.errors`:
 
-| Service | Package |
+| Class | Role |
 |---|---|
-| oms-core | `org.example.oms.kafka.errors` |
-| oms-exchange-simulator | `org.example.simulator.kafka.errors` |
-| oms-streaming-service | `org.example.streaming.kafka.errors` (Reactor Kafka variant: `RecordErrorPolicy`) |
+| `ErrorClassifier` | Decides whether a failure can succeed on a retry |
+| `ErrorPolicyProperties` | The `kafka.error-policy.*` settings, the window back-off and the producer timeouts |
+| `DeadLetters` | Dead-letter topic names and headers |
+| `DeadLetterMetrics` | The two dead-letter counters |
+| `DeadLetterTopicProvisioner` | Creates the dead-letter topics at startup |
 
-The copies are meant to stay identical. `ErrorClassifierTest` pins the classification table, so a
-change to one copy must be made in all three.
+The library depends on `kafka-clients`, Micrometer and `spring-boot` only. It has no Spring Kafka at
+runtime, because oms-streaming-service uses Reactor Kafka. For that reason `ErrorClassifier` matches
+Spring Kafka's and Spring Security's exceptions by class name, and `DeadLetters.DltHeaders` spells
+out Spring Kafka's `kafka_dlt-*` header names instead of importing them. Tests pin both against the
+real Spring classes.
+
+Each service keeps a `kafka/errors` package of its own, which now holds wiring only:
+
+| Service | Package | What it wires |
+|---|---|---|
+| oms-core | `org.example.oms.kafka.errors` | `ErrorPolicyConfig` (the `DeadLetters` and `DeadLetterMetrics` beans) and `DeadLetterSender`, the outbox's port for sending a dead letter. The command error handler is in `KafkaConsumerConfig`, the provisioner bean in `KafkaTopicsConfig` |
+| oms-exchange-simulator | `org.example.simulator.kafka.errors` | `KafkaErrorHandlingConfig` (the order listener's `DefaultErrorHandler`, the provisioner, producer timeouts) and `DeadLetterProducer` |
+| oms-streaming-service | `org.example.streaming.kafka.errors` | `ErrorPolicyConfig`, the Reactor Kafka `RecordErrorPolicy` and `StreamingDeadLetterPublisher` |
+
+A service must not copy one of the five classes back. `NoServiceCopiesTest` in the library scans
+every sibling module's `src` tree and fails the library's `check` if it finds a file named after one
+of them. See [Build and Shared Contracts](../architecture/build-and-contracts.md).
 
 ## Configuration
 
-oms-core configures the policy under `kafka.error-policy` in `application.yml`:
+Every service configures the policy under `kafka.error-policy` in its `application.yml`, with the
+same keys and defaults. oms-core's values:
 
 | Property | Default | Meaning |
 |---|---|---|
@@ -146,6 +168,10 @@ oms-core configures the policy under `kafka.error-policy` in `application.yml`:
 time is `retry-for`. For producers, `producerTimeouts()` sets `delivery.timeout.ms` to the window. It
 shortens `request.timeout.ms` when the window is short, because Kafka requires
 `delivery.timeout.ms >= linger.ms + request.timeout.ms`. Retries are unlimited inside that window.
+
+The record validates its values at startup. `service-name` must be set, and `max-interval` must be
+at least `initial-interval`, at most `retry-for`, and shorter than Kafka's default
+`max.poll.interval.ms` (5 minutes), so a consumer sleeping between retries keeps its partitions.
 
 ## Classification: retry or dead-letter now
 
@@ -170,14 +196,16 @@ it.
 `KafkaConsumerConfig.commandErrorHandler` is a `DefaultErrorHandler` with a
 `DeadLetterPublishingRecoverer`. It picks a back-off per failure, in this order:
 
-1. **Concurrency failure** (`ConcurrencyFailureException` anywhere in the chain: a lost race for an
+1. **Refused venue fact** (`VenueFactRefusedException`, SPEC-0135). `FixedBackOff(0, 0)`: never
+   retried, dead-lettered at once. See [Refused venue facts are kept](#refused-venue-facts-are-kept).
+2. **Concurrency failure** (`ConcurrencyFailureException` anywhere in the chain: a lost race for an
    order's next version, a lock timeout or a deadlock). It retries with exponential back-off capped
    at `kafka.consumer.concurrency-max-interval-ms` (5 s), with **no limit on attempts**, and is never
    dead-lettered. The competing command eventually commits, so this cannot be a poison message. From
    attempt `concurrency-error-after-attempts` (120, about 10 minutes at 5 s) it logs at ERROR instead
    of WARN. See `CommandBackOffs`.
-2. **Not retryable.** `FixedBackOff(0, 0)`: dead-lettered at once.
-3. **Otherwise** the window back-off, then dead-lettered.
+3. **Not retryable.** `FixedBackOff(0, 0)`: dead-lettered at once.
+4. **Otherwise** the window back-off, then dead-lettered.
 
 Commands are consumed as raw bytes and decoded by `CommandDecoder`. The dead letter is therefore the
 record exactly as it arrived, schema id included. A dedicated `KafkaTemplate<String, byte[]>` writes
@@ -185,6 +213,23 @@ it, kept apart from the Avro template the outbox uses so the value is not re-enc
 container runs one consumer per partition of the command topic. Commands are keyed by root order id,
 so per-order ordering still holds. See [Command Intake and Dispatch](../oms-core/command-processing.md).
 
+### Refused venue facts are kept
+
+A business refusal is normally not a Kafka failure: the command is logged `REFUSED` and the record
+is acknowledged. That is right for a request, which its sender can make again. It is wrong for a
+command that reports something the venue has already done, such as a fill, an accept or a cancel.
+That fact happened whether or not the OMS can apply it, so acknowledging the record would lose it.
+
+Each command type therefore declares a `RefusalPolicy` in `CommandRegistrations`: `FINAL` for
+requests, `KEPT` for the six types the venue reports its facts with. When a `KEPT` command is
+refused, `CommandListener` throws `VenueFactRefusedException` after the dispatch has returned. The
+command's transaction is over by then and its `REFUSED` command-log row is written. The error
+handler sends the record to `commands.oms-core.DLT` without a retry, since the same rules would
+refuse it again, and logs one WARN line with the order id, command id and reason instead of the
+usual ERROR line. An operator redrives it once the cause is gone, or books it by hand.
+
+A repeat of something already applied (a known `commandId`, a stored `execId`) is acknowledged
+whatever the type's policy says. That is what keeps redelivery idempotent.
 ## Producer side: the outbox
 
 oms-core's outbox relay is a producer. When an outbox message cannot be published,
@@ -219,7 +264,9 @@ Each dead letter carries:
 - `dlt-service`: the service name.
 
 `DeadLetterTopicProvisioner` creates each service's DLTs at startup, so they exist and show up on the
-dead-letter screen before the first failure. A DLT gets its source topic's partition count, because
+dead-letter screen before the first failure. oms-core provisions one for each of its four topics, the
+simulator for `oms_orders` and `commands`, and the streaming service for `oms_orders` and
+`oms_executions`. A DLT gets its source topic's partition count, because
 the consumer recoverer writes to the same partition number. An existing DLT with fewer partitions is
 grown. If a source topic does not exist yet (on a fresh stack, oms-core creates its topics after its
 migrations), the provisioner waits briefly and then retries in the background. It never fails
@@ -237,7 +284,8 @@ See [Observability](../operations/observability.md).
 
 ## Operator API (read-only)
 
-`AdminController` implements the Admin tag of `oms-query-api.yml` under `/api/query` (SPEC-0075):
+`AdminController` implements the Admin tag of `oms-query-api.yml` under `/api/query` (SPEC-0075).
+Every path below needs the role `oms-ops` (SPEC-0098):
 
 | Endpoint | Returns |
 |---|---|
@@ -256,7 +304,15 @@ All errors come back as problem details. The UI's dead-letter monitor uses these
 
 ## Replaying a dead letter
 
-There is no replay endpoint. A dead letter keeps its original bytes and headers, so an operator can
-republish it to the source topic with Kafka tooling once the cause is fixed. Commands are
-idempotent by `commandId`, so a replayed duplicate is refused rather than applied twice (see
-[Command Intake and Dispatch](../oms-core/command-processing.md)).
+A dead-lettered **command** can be redriven through the API (SPEC-0099):
+`POST /api/command/admin/dead-letters/{topic}/records/{partition}/{offset}/redrive`.
+`CommandRedriveService` accepts only records of `commands.oms-core.DLT` whose
+`kafka_dlt-original-topic` header names the command topic. It writes the original key and value
+bytes back to `commands`, drops the `kafka_dlt-*`, `dlt-source` and `dlt-service` headers, and adds
+`oms-redrive-of: <dlt topic>/<partition>/<offset>`. Commands are idempotent by `commandId`, so a
+redriven duplicate is refused rather than applied twice.
+
+Dead letters of the other topics have no redrive endpoint. They keep their original bytes and
+headers, so an operator can republish one with Kafka tooling once the cause is fixed. The outbox has
+its own redrive for parked rows. See [Redrive](../operations/redrive-and-recovery.md) for both
+endpoints, their refusals and the audit line.

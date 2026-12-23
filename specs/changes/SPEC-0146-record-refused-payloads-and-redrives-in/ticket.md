@@ -2,11 +2,11 @@
 id: SPEC-0146
 title: Record refused payloads and redrives in command log
 type: feature
-status: proposal
+status: implement
 awaiting:
 autopilot: false
-modules: [oms-core, oms-knowledge-base]
-approvals: []
+modules: [oms-contracts, oms-core, oms-ui, oms-knowledge-base]
+approvals: [proposal, design]
 owner: Toni Badertscher
 created: 2026-12-17
 blocked_from:
@@ -25,3 +25,11 @@ The audit trail keeps what a refused command asked for. command_log gets a paylo
 ## Log
 
 - 2026-12-17 created
+- 2026-12-19 14:10 — set modules = oms-contracts, oms-core, oms-ui, oms-knowledge-base
+- 2026-12-19 14:11 — proposal gate passed; awaiting human approval
+- 2026-12-19 14:22 — proposal approved by Toni Badertscher
+- 2026-12-19 14:22 — proposal → design
+- 2026-12-19 15:22 — design gate passed; awaiting human approval
+- 2026-12-19 16:45 — design approved by Toni Badertscher
+- 2026-12-19 16:45 — design → plan
+- 2026-12-19 17:05 — plan → implement

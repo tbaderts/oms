@@ -2,11 +2,11 @@
 id: SPEC-0143
 title: Keep a running notional on the order
 type: fix
-status: proposal
+status: implement
 awaiting:
 autopilot: false
 modules: [oms-core, oms-knowledge-base]
-approvals: []
+approvals: [proposal, design]
 owner: Toni Badertscher
 created: 2026-12-17
 blocked_from:
@@ -25,3 +25,10 @@ The cost of a fill no longer grows with the number of fills before it. The order
 ## Log
 
 - 2026-12-17 created
+- 2026-12-19 14:11 — proposal gate passed; awaiting human approval
+- 2026-12-19 14:20 — proposal approved by Toni Badertscher
+- 2026-12-19 14:20 — proposal → design
+- 2026-12-19 14:42 — design gate passed; awaiting human approval
+- 2026-12-19 16:45 — design approved by Toni Badertscher
+- 2026-12-19 16:45 — design → plan
+- 2026-12-19 17:03 — plan → implement

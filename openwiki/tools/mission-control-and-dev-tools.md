@@ -3,9 +3,6 @@ type: tooling
 title: Mission Control and Developer Tools
 description: The developer tooling in the repository. Mission Control runs paced load against oms-core, measures latency end to end through Kafka, and offers an optional AI investigation of runs. Also covered are REST request templates, the RSocket client jar, the Stooq end-of-day converter, the knowledge-base checker and the retrieval golden queries.
 tags: [tooling, mission-control, load-testing, latency, rest-client, knowledge-base, developer-experience]
-verified:
-  - by: openwiki/0.5.1
-    at: 2026-12-01T19:08:32.613Z
 sources:
   - id: openwiki-source-f5a489e5822d87c0b8fc66ef
     resource: repo://.mcp.json

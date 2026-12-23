@@ -25,9 +25,6 @@ sources:
   - id: openwiki-source-61ab229ae332db0297618f02
     resource: repo://oms-core/src/main/resources/db/changelog/021-outbox-correlation-id.yaml
 generated: { by: "claude-code", at: "2026-12-01T19:08:32.613Z" }
-verified:
-  - by: openwiki/0.5.1
-    at: 2026-12-01T19:08:32.613Z
 ---
 
 # Transactional Outbox and Kafka Publishing

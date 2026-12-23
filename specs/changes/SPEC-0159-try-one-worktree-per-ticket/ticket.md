@@ -2,11 +2,11 @@
 id: SPEC-0159
 title: Try one worktree per ticket
 type: spike
-status: proposal
+status: implement
 awaiting:
 autopilot: false
-modules: [spec-tooling]
-approvals: []
+modules: [spec-tooling, oms-knowledge-base]
+approvals: [proposal, design]
 owner: Toni Badertscher
 created: 2026-12-17
 blocked_from:
@@ -25,3 +25,12 @@ I would like to be able to run more in parallel; now I do many things sequential
 ## Log
 
 - 2026-12-17 created
+- 2026-12-19 14:03 — Maintainer decision 2026-12-19: switch to a branch per ticket, landed through a GitHub pull request; a GitHub review by the maintainer counts as the review of the result. The pilot lands its tickets that way instead of a local fast-forward.
+- 2026-12-19 14:10 — set modules = spec-tooling, oms-knowledge-base
+- 2026-12-19 14:11 — proposal gate passed; awaiting human approval
+- 2026-12-19 14:23 — proposal approved by Toni Badertscher
+- 2026-12-19 14:23 — proposal → design
+- 2026-12-19 14:30 — design gate passed; awaiting human approval
+- 2026-12-19 14:35 — design approved by Toni Badertscher
+- 2026-12-19 14:35 — design → plan
+- 2026-12-19 14:48 — plan → implement

@@ -2,11 +2,11 @@
 id: SPEC-0142
 title: Batch outbox relay reads and index event versions
 type: fix
-status: proposal
+status: implement
 awaiting:
 autopilot: false
 modules: [oms-core, oms-knowledge-base]
-approvals: []
+approvals: [proposal, design]
 owner: Toni Badertscher
 created: 2026-12-17
 blocked_from:
@@ -25,3 +25,14 @@ A published message costs the same whatever the number of events of its order. o
 ## Log
 
 - 2026-12-17 created
+- 2026-12-19 14:11 — proposal gate passed; awaiting human approval
+- 2026-12-19 14:20 — proposal approved by Toni Badertscher
+- 2026-12-19 14:20 — proposal → design
+- 2026-12-19 14:33 — reopened at proposal: AC-9 cannot be met as worded: the load suite runs against the compose stack, where no backlog of 20,000 outbox rows can be built, because fills only exist once the relay has published the orders. The measurement needs a harness that pauses the relay; AC-9 is reworded to that.
+- 2026-12-19 14:33 — proposal gate passed; awaiting human approval
+- 2026-12-19 14:35 — proposal approved by Toni Badertscher
+- 2026-12-19 14:35 — proposal → design
+- 2026-12-19 14:37 — design gate passed; awaiting human approval
+- 2026-12-19 14:38 — design approved by Toni Badertscher
+- 2026-12-19 14:38 — design → plan
+- 2026-12-19 14:49 — plan → implement

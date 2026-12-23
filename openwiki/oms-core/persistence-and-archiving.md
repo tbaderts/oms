@@ -41,9 +41,6 @@ sources:
   - id: openwiki-source-80b381c4325f3e0bfdfa3866
     resource: repo://oms-core/src/main/resources/db/changelog/db.changelog-master.yaml
 generated: { by: "claude-code", at: "2026-12-01T19:08:32.613Z" }
-verified:
-  - by: openwiki/0.5.1
-    at: 2026-12-01T19:08:32.613Z
 ---
 
 # Persistence, Partitioning and Archiving
