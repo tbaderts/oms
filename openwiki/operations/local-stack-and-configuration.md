@@ -17,6 +17,9 @@ sources:
   - id: openwiki-source-97a9d6505ddd5bc5e5b5eeed
     resource: repo://oms-ui/Dockerfile
 generated: { by: "claude-code", at: "2026-12-01T19:08:32.613Z" }
+verified:
+  - by: openwiki/0.5.1
+    at: 2026-12-01T19:08:32.613Z
 ---
 
 # Local Stack and Configuration

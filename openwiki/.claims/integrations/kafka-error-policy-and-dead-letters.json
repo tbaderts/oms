@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:dde1a198eef6c5dc812a3acceb4e740d47984f1e7239883b075477c12b205430",
+  "pageVersion": "sha256:a5514c5644ae9e2575f77f040d498b0b24d96784fd350b7b293cb3f31ee8cef0",
   "claims": [
     {
       "id": "claim_95b42b34ca8d494db8df066b299a2862",
       "statement": "ErrorClassifier treats deserialization/serialization, record-too-large, invalid-topic, conversion and non-I/O Avro errors, common programming errors, and permission errors (including SQLState 42501) anywhere in the cause chain as not retryable; everything else, including IllegalStateException and I/O-caused serialization failures, is retryable.",
       "evidence": [
         {
-          "resource": "repo://oms-kafka-errors/src/main/java/org/example/kafka/errors/ErrorClassifier.java#L8-L105",
-          "version": "repo-lines-v1:sha256:3aec4d94894bf60321280c226d1018c7fdedc838a8271307b8f36bc93957fabd:eyJzZWxlY3RlZExpbmVDb3VudCI6OTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVkZjQwMzEzMTY3YzU0MjJkM2Q4ODkzODYwZjlhNzIxN2M5N2ZhMGQxNzkwOTEzZGNhMzZjNzRmYjU0YzM2MWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM3MTJkMjVkZjQxODEwYmQ2ZDE0MDgxODM1NzllOTkxZDMzMmJjN2Q4NzYwNTMwYjU2N2JiYjIxNTlhNDc0MWMifQ"
+          "resource": "repo://oms-core/src/main/java/org/example/oms/kafka/errors/ErrorClassifier.java#L8-L100",
+          "version": "repo-lines-v1:sha256:1fac08a2f867c9959cf043f21181b83accad0062c67888dd95a1aa761ed94322:eyJzZWxlY3RlZExpbmVDb3VudCI6OTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVkZjQwMzEzMTY3YzU0MjJkM2Q4ODkzODYwZjlhNzIxN2M5N2ZhMGQxNzkwOTEzZGNhMzZjNzRmYjU0YzM2MWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI0YTgxNTQ2NWEwNGM0YTQ2YzM3N2I5OTFiNTgwMmNiZDNjMTNhY2IwNWE3NmI5MjM2N2ZmODUzYTllNmQ1YmYifQ"
         }
       ]
     },
@@ -17,8 +17,8 @@
       "statement": "Dead-letter topics are named <source topic>.<service-name>.DLT and records carry Spring Kafka kafka_dlt-* headers plus dlt-source (consumer or producer) and dlt-service, with stack traces bounded to 8 KiB.",
       "evidence": [
         {
-          "resource": "repo://oms-kafka-errors/src/main/java/org/example/kafka/errors/DeadLetters.java#L11-L132",
-          "version": "repo-lines-v1:sha256:d629a3c59ebd52abbbb4d6f1108dc69c295c58daa52358993276ac4d52efb068:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIyLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJlYWYyMmNmMDczMjU5MmMyNDcxNDFjYmU2MWVmYTExMDEyNjEyZjVhMzEyMmI5YWY5YmJhZjUyZjU3MjRkMTk0IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0ODkzZjQwZTM3ODFlYjg5NmM4MmQwNDZhMDgwNjdhMTFlMzVjZGYyZjFkZmFmMjZmZWE5MGI4ZGI2Njc2NDEzIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIxM2YzZmQ0YTYyZDc3YzI3ZDA5ODQ0MGUyZDlhNThkYmRiYzc2ZWVjOGZmZDI4MDRhZDYxOGM0OGU2ZDgyMDljIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJjNDE1NjQ3YWUzYzAxMzIyY2I2MDBlYzYyOTczYzNkZjBmNDQxMzc2YWM2ZTRiZjZiNzAxOWJjZGU4ZjJiZGU3In0"
+          "resource": "repo://oms-core/src/main/java/org/example/oms/kafka/errors/DeadLetters.java#L12-L103",
+          "version": "repo-lines-v1:sha256:f2d14afcbf1f814f3ee6f98d55284ac86f0bc61988b98d7f0120eb85cc3b5c5f:eyJzZWxlY3RlZExpbmVDb3VudCI6OTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJjM2I1NzU2MzFlNjVhMGZmNmY4NTMxMGM2ZDkxZGQxOTk1ZTU1Y2QzNTVlYTY3NDk0NDYyOTkyMGIwNmM3YWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM0MTU2NDdhZTNjMDEzMjJjYjYwMGVjNjI5NzNjM2RmMGY0NDEzNzZhYzZlNGJmNmI3MDE5YmNkZThmMmJkZTcifQ"
         }
       ]
     },
@@ -27,26 +27,26 @@
       "statement": "The error policy defaults to a two-minute retry window with exponential back-off from 0.5 s, multiplier 2, capped at 30 s.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/resources/application.yml#L123-L132",
-          "version": "repo-lines-v1:sha256:6019bcdc2712d079399b1bcc82923adddcb6f3fa9209c99b6fdf6d38f787a41d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxYzJlZmExYzQ1MDA5Y2VjY2Q2NzNkMWNkNDlmYzQ2ZjQzMjg0MjE4ZTY1YjJhNGU2NjU4YTM5YmI1N2Y4M2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg2ODk0YmJjNDlkZWQ2ZTU5MjMyNWNjOWQ0OTlhNDRjNTUwOTBmYjUzZjZkY2NlNTM3MzE2NzdjYmI1YzM5ZTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjljMzQ3MzY5ZGVjZGJmZDgwYmVhZDhlMjU0ZmVhNjBkODc2YzA2OTA3MTQzMDlhNjhiNmVlZjA1YTc4YjBlMjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI3MmI3ODYxMjg0Y2VkYzllMGEwYjlkNjgwNjcxNWJhMjcwMDMyYWViZTQ0Yjc5YjMzMjQ3ZTdhMWI4YmRmMTkifQ"
+          "resource": "repo://oms-core/src/main/java/org/example/oms/kafka/errors/ErrorPolicyProperties.java#L58-L81",
+          "version": "repo-lines-v1:sha256:9b60f329f302724de882452352990512b6e95fb0d8cfa5dbf08fe8b6b6217a67:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwOGVhMTg2NzQwZTFmNmRkNjgxNTlkNzkzOTVhMTIxYzFkN2ZlNGYzNTRlYzkwMjcyZDc5NWZlMDEyZWMyZTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY0NWJiMTRlNDQyMjkwMGY4ZTRlNjJhNjIwNzM0MmVkNjVmMjViZjU1NDJiZmUzNDJjM2Y1OTM5YmExZGZkODciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJhNDdjYzI2NTc1YTdlYWUwOGQzMjY4MjRiMzA0M2M1ODBmM2NkZWZjNTM3YmYzZTk5Njk4N2ZmYmFmMDRhNDUifQ"
         },
         {
-          "resource": "repo://oms-kafka-errors/src/main/java/org/example/kafka/errors/ErrorPolicyProperties.java#L24-L63",
-          "version": "repo-lines-v1:sha256:6db02ccb20ec08e448454e5de106b89a99128a01b8210f97fb613cd8fe6a7e73:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0MmNjOGZhMGE5ZDI2ZDU4MTgzMGE1NmI5NTUxZTI5YmVhYjhkZTU2YTEyZTkwMjgwZjM0MjUwZDFhMDYwYWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM5YzNiNjlkMmQ0ZWIwMjgzMTY0MjAwZDZkNDgwZDZjYWFmMDc1NGE5MjVkZmNhNGE0OGJiZjMyNDdiY2IyZTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ5M2UyZWIyOWFhZDAyZjc2ZWYyMjNjOTVmNWE4OGY2NDVjYWMxNjZjYTQ0NDgxODExODNlMDk3MTJhYzdkMzMifQ"
+          "resource": "repo://oms-core/src/main/resources/application.yml#L90-L101",
+          "version": "repo-lines-v1:sha256:294fe5ddefa35e0727a5d3466d8bcbe78a2a5dd2edb89847666572ce2ef44dc3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4NDFkMTkwZDY2YWU2ZDExNWY4MjEyZjQ0YzI5NmVkYTZjYTUzZjgwM2M2MzgwMzRmOTVjNGU3OGVlZjAyOTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5NDk4ZDQ5ZWEzMjViNDM2NzYzNTg1ZTRhZmQ0MDk0MDAwMDdmYmZjOTI2MDVhMzQxNzcxOTk3N2U2MzJhZTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJiMjZkZTljODg3ZGUyYWE2NzU4NWQxZTViYjVmYjg0OTUxOTMyODY2ODM4ODIzMTY2ZDMwM2MzYTBmZWMzNGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlhN2ZjMzRhOGNjYWUxNDllNjRmODVlMDFlODRmMDQzNTY5NjdkNTk1MzJkMzI2MTc5M2Y4NTJlYWUxZGIyOTUifQ"
         }
       ]
     },
     {
       "id": "claim_212ae332d03b4ca6b9168de03f298bcc",
-      "statement": "The oms-core command error handler dead-letters a refused venue fact at once without a retry, retries concurrency failures with capped exponential back-off and no attempt limit and never dead-letters them, dead-letters non-retryable failures immediately, and applies the window back-off to the rest before routing to the command DLT.",
+      "statement": "The oms-core command error handler retries concurrency failures with capped exponential back-off and no attempt limit and never dead-letters them, dead-letters non-retryable failures immediately, and applies the window back-off to the rest before routing to the command DLT.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/config/CommandBackOffs.java#L7-L66",
-          "version": "repo-lines-v1:sha256:0e588e5ee68542a3a0e72e6b4eea762ba97fcd11b83d30c9d2ff9d803931d449:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ5Njk0OTgxOGQwYWIzZDI5YTFlYTM2MTNmOWNiZDMwODZlNDM5YzE2Yzk0MTU5MjU0Y2E5YzY3MmUzZTZhZjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://oms-core/src/main/java/org/example/oms/config/CommandBackOffs.java#L7-L45",
+          "version": "repo-lines-v1:sha256:58d81b52d5fb39dfd032c2f65dee4b66f57eaf7c31d4eef325a59099e757fab2:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ5Njk0OTgxOGQwYWIzZDI5YTFlYTM2MTNmOWNiZDMwODZlNDM5YzE2Yzk0MTU5MjU0Y2E5YzY3MmUzZTZhZjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
         },
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/config/KafkaConsumerConfig.java#L95-L181",
-          "version": "repo-lines-v1:sha256:60cb0e31426ee8f5b901f71b6b83df5e31e4b26216fa0ddb6e00d883ccd17756:eyJzZWxlY3RlZExpbmVDb3VudCI6ODcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5Y2JiYzY1NDY5ZGIxY2EyODQyZWZkOTdkZjdlZTJjZTZjYzE1NzE0ODJkMDFhMThiNzkwYTEwYzdjNTEwZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+          "resource": "repo://oms-core/src/main/java/org/example/oms/config/KafkaConsumerConfig.java#L95-L163",
+          "version": "repo-lines-v1:sha256:c24c063e94118fa3c879525a3caa9dff19decbd1b45a2753c549b7a93ea85e0f:eyJzZWxlY3RlZExpbmVDb3VudCI6NjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5Y2JiYzY1NDY5ZGIxY2EyODQyZWZkOTdkZjdlZTJjZTZjYzE1NzE0ODJkMDFhMThiNzkwYTEwYzdjNTEwZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
         }
       ]
     },
@@ -76,7 +76,7 @@
       "evidence": [
         {
           "resource": "repo://oms-streaming-service/src/main/java/org/example/streaming/kafka/errors/RecordErrorPolicy.java#L1-L43",
-          "version": "repo-lines-v1:sha256:3d915da1103d765f678adb94829e475ce64b0a2c66011f60c7b5bec2b77d89b3:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyOGI3ODJlZDM2MzNiZGVkYThkZjE5ZjI5YWQyNmUzNDU5ZmZhZmVhMjljMTRmNzYyNzk1MDlkZTdmYTY1ZDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "version": "repo-lines-v1:sha256:b377c946240f21397ba0db22f609ed96affa987ecbfb7d12c94d571731f94eff:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyOGI3ODJlZDM2MzNiZGVkYThkZjE5ZjI5YWQyNmUzNDU5ZmZhZmVhMjljMTRmNzYyNzk1MDlkZTdmYTY1ZDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -85,8 +85,8 @@
       "statement": "DeadLetterTopicProvisioner creates each DLT with its source topic's partition count at startup, grows smaller ones, and retries in the background without failing startup when a source topic does not exist yet.",
       "evidence": [
         {
-          "resource": "repo://oms-kafka-errors/src/main/java/org/example/kafka/errors/DeadLetterTopicProvisioner.java#L22-L45",
-          "version": "repo-lines-v1:sha256:c025beef9622b3023d47b48310898f712feefa06f68437c042b48221ed383b84:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNjMDgyYWRiMGI5YjUwNzQxOTJhMTlmNTZiZmE1YzU4NTdlNDZhYzBjOTgwZDBlNjFiZjA5Mjc5MjIwNWYxYWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ1ZmIwZTdkODFhNWU2YTBjOWM0OTk0ZmUyZWIzZDQ0ZDllZTk1MGFhMzE5Njc2NDQ5ZWZmOGY5YzRlY2Y3YjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJmZDgzOGI4ZjU1MzRkM2ZiNjdiMmQ3OTU1OTI3ZTdkYmYwMjZiNGZhODJkZWIxMDA5NmZjMDVlZjMyM2JlOWUifQ"
+          "resource": "repo://oms-core/src/main/java/org/example/oms/kafka/errors/DeadLetterTopicProvisioner.java#L1-L40",
+          "version": "repo-lines-v1:sha256:89ce5f8848e6c4638b5952594c2bbefe11773cb44439f81783598c3f8f122068:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5ZDMxOTNiOTAxNzUxYmJiNjZlOGMzOGMxNWU3NmYwZjIzYzdiYWNkOWU5YjNmYTYzYjhjOTllYTFhMDEwMWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlYjcwMjU3NTkzZGEwNmY2ODJhM2RkZGE1NGE5ZDI2MGQ0ZmM1MTRmNjQ1MjM3ZjVjYTc0YjA4ZjhkYTYxYTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRkYTEyMTcyM2YwNTA4OThmYjQ1MmZjNTYyMTQxMjkxMDE0NGU1Njg4OGM4YjhlNjc2MTFiMjhmMTBhOTBhYzMifQ"
         }
       ]
     },
@@ -95,26 +95,22 @@
       "statement": "Dead letters are counted by the kafka.dead.letters counter tagged with service, topic, side and root-cause exception, and failed dead letters by kafka.dead.letters.failed.",
       "evidence": [
         {
-          "resource": "repo://oms-kafka-errors/src/main/java/org/example/kafka/errors/DeadLetterMetrics.java#L11-L43",
-          "version": "repo-lines-v1:sha256:2c4c04e89621330b5c500057c886e0ecc31250fa49c50b156e6a9c68ff13295e:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI2YjJkNzRhZDc3MDYzYzQ3ZTY4MDUxYzViYzg2ZjdjNGU3MWUyZWNlZjI3M2MwZjE0YjVjODk3YWIxMzNkNWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJkZGRkOWEyNzkxOTg4NDMxMTVmZmQ3OTIzZmM5NTdkZmI0NTRmOGY1ODZiMmJkMGFmMTRmM2IzOGNmNzllNWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://oms-core/src/main/java/org/example/oms/kafka/errors/DeadLetterMetrics.java#L1-L43",
+          "version": "repo-lines-v1:sha256:5ee670ed004645dab28db978b9736f62f2d23689cc141b1fbbf2a43cdae67773:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ4MTEwMjlmNjU0NzAwOTY5ZjQxZmQxZWMxM2YxMjkwMTU0OTc4N2NlZjRiYTJjZmVlMGQ4NzMwZjkxOTk3Y2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
     {
       "id": "claim_6c1614eb2cbe4c2fabc5d8d39a0ee16d",
-      "statement": "AdminController exposes read-only outbox summary/messages and dead-letter topic/record endpoints under /api/query/admin, rejecting topic names not ending in .DLT; it is not active in the read-only query profile and its paths need the role oms-ops.",
+      "statement": "AdminController exposes read-only outbox summary/messages and dead-letter topic/record endpoints under /api/query/admin, rejecting topic names not ending in .DLT; it is not active in the read-only query profile.",
       "evidence": [
         {
-          "resource": "repo://oms-contracts/src/main/openapi/oms-query-api.yml#L476-L640",
-          "version": "repo-lines-v1:sha256:d03f9b467b0542db8bf045a863a378c81e54fe7acd0091ae4b23fd6fe3d4aa35:eyJzZWxlY3RlZExpbmVDb3VudCI6MTY1LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIyNjkyZWYzNDM2MWJlMzc3MGRmNGNjZTM5MGE3ZGExN2ZlODliNjRkYTg2Y2Q2ODcyMmJhNjlhM2ZmOWQ1NTEzIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJhZGVkYjFmYzk1ODE1Mjc5ZjE2ZjI1ZDVjYTI0ZGEzNzkyNTM4ZjZkMWZmODM4YTI3ZjhhZTE1MzIxOThhNjFiIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIzMTJkYTUxYzBkZWNiYzFhOWQ2ZTM2YWY0NjFhOGM3ZDFmMTc2ZDhiYTMzMDQ3YTcwODkyNWJhNjhmYzZhOTY0IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI1N2M3NTU5ZDg1ODI2NjIzODlmNTM5ZTllMTFiYTZhZjUyMTVhN2U2ODE0ZmYxZDk4ZDkyNmEwMzY3ZDgxZTQ5In0"
+          "resource": "repo://oms-contracts/src/main/openapi/oms-query-api.yml#L369-L520",
+          "version": "repo-lines-v1:sha256:e8096cae7472eef1ed8200922faa6d150c23d2e3dbb70713545ac307d63d4c56:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUyLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIyNjkyZWYzNDM2MWJlMzc3MGRmNGNjZTM5MGE3ZGExN2ZlODliNjRkYTg2Y2Q2ODcyMmJhNjlhM2ZmOWQ1NTEzIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJkMGNhOThiZjFiODUwOTE2NzFkM2UzYmJkNjRlYmMyNWFmY2EwNWYzYTZmNjFiNTA5NmIzY2JjZDNlOTc1ZGM2IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI5MTM1YTdiNzExM2M2MTVlMjY2YTMzMmNjZTNhODNiYjY0NmU2NGRiMmQ4MzhhMzg0N2U3MzQwNmJhMTVkNmNhIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI2MWIxM2Q1NDMwNzljNDA3ZTY3NDU5ODZlYWM3OGZhZjdiYmU1MGEyMTNhYThlNWI4OTI1YzE3ZmFiNzRlM2JlIn0"
         },
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/api/AdminController.java#L24-L82",
-          "version": "repo-lines-v1:sha256:fcae78727a3baf07bb90a1c7ea05eb9e7c15bc2df3e8625026def5e551500fd3:eyJzZWxlY3RlZExpbmVDb3VudCI6NTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEyMWMzMTQ0MGZjYTI0YjE1ODI5NWYyYzNlOTZiMDQ3YTkyNjc4MDk3Y2RkYTVjOTc4NDdmNzNhMzUyNWFkYzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
-        },
-        {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/config/SecurityConfig.java#L60-L95",
-          "version": "repo-lines-v1:sha256:facf9a5457cf36ceb208188601c8eb21f67155d545c6b0b4957e6424e8beaea2:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5Y2JiYzY1NDY5ZGIxY2EyODQyZWZkOTdkZjdlZTJjZTZjYzE1NzE0ODJkMDFhMThiNzkwYTEwYzdjNTEwZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBjYzYxMDkwOWZjM2ZmNzQ2N2YxY2E4OTU2YWFjZWIyMGNiZDM2Yzc3YzJhNzlmOWI3YzdlMTFmNGEwY2FjNjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNhODZjODFhNDM3N2EwNjA5ZjgxYzYyNjdjOTAxNGMxMjU0M2QzZWEyNTcyODE3MmNhNzJkNzI1NzZmZjc1YWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkxZTE3YWMwZGY4YjNiMjE2ZGY3YjhkMTg4ZTg3NDFlMmQwZDk5NTM0NDJmNjZlMzYwN2JmYjQ1MzFlMDY1ODcifQ"
+          "resource": "repo://oms-core/src/main/java/org/example/oms/api/AdminController.java#L25-L82",
+          "version": "repo-lines-v1:sha256:34906725bd29392812c195e849184d9a4e2877073ccf7779463fde9539c4cf07:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4NTg1Y2FjMmE2NjNhMTM2ZDY2ZWM0NjYzOThiN2MzYWM4MjM4MWE3YTU4OWQ1ODkzNzM5MDU5NzBlOWNkZTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI5ZTA5YmMwMGJkNTcwOTgwMGM1MmNhNmU1YTBlYTQ4MDAzMzQ0MmM2OTc5N2YyZDA1MmU4MDZlMDMyODRmYmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -123,8 +119,8 @@
       "statement": "DeadLetterReader reads DLTs with a short-lived consumer without a consumer group, committing no offsets, decoding values as Avro then text then hex, with bounded Kafka calls.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/admin/DeadLetterReader.java#L48-L70",
-          "version": "repo-lines-v1:sha256:86f29f9b7a15e77824ffacbc99e088f5647c1b6567979651016ff4cdd7258410:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhMmFiZDBiODdlMWNhZmIwODJjNjZlODU1ZmFkOGQxNDA0MTI2ZDUxOTgzMTcyYThlMTQ1NDAxNzRjYTQ3NzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYyZjJiMDIxZjE4YmNjYmFhOGMxMDhmMzQyYTFjMjRmMzAxNjY1M2Y1OTMzZTcyYmJkYzkwMzE2MzcwYjZlZGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM3M2VmYWZhZTE1OTNhNjAxNTVkZTVjODc2ZWUyZGY0YzNmMjNjNTE5Mzk4NGNhYmI1ZWJlOTdlNTZkNjI1YTkifQ"
+          "resource": "repo://oms-core/src/main/java/org/example/oms/admin/DeadLetterReader.java#L1-L60",
+          "version": "repo-lines-v1:sha256:46fd29613bc5ef20aea7270d58b6cb304c8ed5dac15689ecb7e14d21bc9f0904:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4ZjNmMDhhZTBmNjE3ZDZhYzhmNTE2NzE2NDBiYWZmMmJmMWE5MzcwNjE3YjJhNWVhYmVlNjMyOWNkZjMyYTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3MmE0MjkzODJiMmUxNDcxOGUwZTM3YjA1NzBhOGExNzAyOTkxZmNkODQ5OGNkODQwNjBhOGJmNGYwNTAxN2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFmZmU2NmYxYWJhZTIwMmI3NzlmMjBiYjlkMWE4MTJiOWNhMTA4YWI5NTUyYmIwYjk5ZDIwYWIxOGFkOGFiNmIifQ"
         }
       ]
     },
@@ -143,12 +139,12 @@
       "statement": "The streaming service consumes oms_orders and oms_executions; oms_order_executions is intended for booking and is read by mission-control.",
       "evidence": [
         {
-          "resource": "repo://mission-control/src/server/config.ts#L17-L18",
+          "resource": "repo://mission-control/src/server/config.ts#L14-L15",
           "version": "repo-lines-v1:sha256:2dac02b9c23318ba87e992effbdd361c0c8bcc2153bc84ef43743afb09a1754b:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjEwYzM0NzYyNDFhZWIwNmMwZDU1OGRiMDBkMDYxNDQwNWU5ZWJlYWNkMzhjZDAxZjU3YzAwNjIzYjdjNmI4OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGU1YjBkYjg0MjgzM2JmZGQwN2ZjODJlZDA5YTQ0MDA4N2FiNDc2NzExZDBkZGYyMzQ3NWViYzlmNzM0OGY0OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTQzNzE1NDA1MjRmOWMyYWNmNjY4YWNjMmI1NDY4ZDg2OGQxYjk4ZDBkZGRkN2Y2Y2NmYjQ4NGVjMGYzMDE4ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjcyMmYxNjU1NWJkMWFhOGE0NjdhYmNiNTdmOTJmOTY3ZmNjZTFkYTNhZGYxNDlkZTcyNGIxOThlNTBiYzQ0MyJ9"
         },
         {
-          "resource": "repo://oms-streaming-service/src/main/resources/application.yml#L38-L44",
-          "version": "repo-lines-v1:sha256:58b443f43861cfa3d35d1545798179e0723d24e2e029a12856aa9b58580ff89a:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDVjMGZlNDVlZjQzNTA1NGYxYTNmZmRlMjQxMzE4ZTlkZjU4MjQzMzI4OTIwY2M5N2ZiODExM2IwMGMyNjExMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWRjOGNkNGE5YTJhYTRlNDZkMWIxMjBiNTNiZmVmNTkwNTcwOWY3YzgyNGUyYTI5NjgzNTI5NjZjZDFlZjM1YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjA1ZThkN2FjYWVkNTcyNDM1NjFjYTMwMDI4NzIyODcwMGE4YjU0ZjkwZmM1ZGQ1ODdkMjQ3YjQxNDEzMTUxMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODM1ZGZiODE0ZTUxY2QyOTI2YWVhOTQ5Yjc1MDVhMjRlOWFjMDQ1NWVmMzYxZTJjOWFjMDdlZThiYjIyMGJlZSJ9"
+          "resource": "repo://oms-streaming-service/src/main/resources/application.yml#L26-L32",
+          "version": "repo-lines-v1:sha256:016b543e9324698a42c0a8b80a344f8aee72b37f8ccf78e0625f55c9bd4a8cbe:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTliMGJjODhlZWUzN2FhYWJhNWQ5NTQwOWM5NmY5NTUzMGUyYWY0ODQ2MTNmNjBmYzQ2OTY2NzJhOTA5NTg0YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzk2NWQwNDNlZDJhMGEzYmMxNjVlNWI0ZmI4YmEzYzAxNmM4NjgyMjlhZTNmOTBmY2M0ZGU5NGVkMjY3OWI1NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzA0Y2U1OGU4MThjM2M4MDkyOGU4N2E3Mjc4MzY1ZDYyNDJhYTQ5M2Y1M2Y3NWJmN2JmZDgwNTczODYyOTcxYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzI1MzRhYjgxMjc1Yjc3NmM3MDg1YjJlZDM5NmY1NjNmOTBkMmVjZTQ0ZWJhMDA1ZWQ4OGZhMTIyMjgxNzFmZSJ9"
         }
       ]
     },
@@ -157,88 +153,18 @@
       "statement": "The exchange simulator consumes the oms_orders topic with a Kafka listener and publishes its answers to the commands topic.",
       "evidence": [
         {
-          "resource": "repo://oms-exchange-simulator/src/main/java/org/example/simulator/kafka/OrderMessageListener.java#L25-L35",
-          "version": "repo-lines-v1:sha256:fcd2a5bdd9fcabe9dfa7140a96b55646e568bd3d454d32a74c9b5b1a4ef74fd3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIxZjg1OWFlMGEwNTUzMWU4YWQ1MTk4NzlhYWE5M2QzNmE2NDcwOGM1YjU1NjM4MTU0NGY1Y2FjOGIyNGY5ZDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdmMzc2MmFmN2IyMTdiOTNlMzM3Y2MzMzUwYjNjOTQ5ODM0NjkxZDIwN2YyNTEzODE2MDFmZTQ3YmNjNGYyMmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI5NmU1ZGEyYzU3YmY2N2UzNTk0NmE2ODQ5MTk2ZDgyNWJmN2Y3YmJiZDE2YjRhMmYyNjY4ZWNjM2Y3YzAyMWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhkYmVhOWRiM2FkMDdjZDM1ZGIxMmEyZDEwYjRjMDA0ZmQ2NjYzYWYwNThmY2U4MThjMWY4MDFhZTk1NzlkZDQifQ"
+          "resource": "repo://oms-exchange-simulator/src/main/java/org/example/simulator/kafka/OrderMessageListener.java#L28-L35",
+          "version": "repo-lines-v1:sha256:708b079818d3d657ea74bf5c3914eee890fc876a063956b34f0a24951f0f4ed5:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGY0NDZjNzJhYWFkMGRlYTBmZmUxZDUwNWYyOGIyYjA2OTQ5ODFkYTJjZDAzZTdmOTI5MGJmNGY5MzIwNWE1YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2YzNzYyYWY3YjIxN2I5M2UzMzdjYzMzNTBiM2M5NDk4MzQ2OTFkMjA3ZjI1MTM4MTYwMWZlNDdiY2M0ZjIyYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTBkNTU0Y2Y1YWZlNjNjYzRkZDgzMDU0YTEyMmZjZGZmOGVjZjU0MzcyNDBiZmI2YjYzZjYzZDgyYjc2YmZlMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGRiZWE5ZGIzYWQwN2NkMzVkYjEyYTJkMTBiNGMwMDRmZDY2NjNhZjA1OGZjZTgxOGMxZjgwMWFlOTU3OWRkNCJ9"
         },
         {
-          "resource": "repo://oms-exchange-simulator/src/main/resources/application.yml#L54-L56",
-          "version": "repo-lines-v1:sha256:1650271c80f1161906d990b3fd33799b26450ee00b1bb4178874177f098e4fba:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDNmNWI3ZGJlNzY2MzA4MmIwNTY4NTdhZWY0MjllMDIxNzFlOTk1YTBlNGNkYmU4ZTk2OTZjZGMwY2MwNzcyOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmE1MzM5MzlmNDY0MDc0ZDUxNWFkYjIyZjUwYjc4ZWM0NDJhM2ExMzQ4YmQ0OTJkZTdiY2VjMDc0NDJiNzJhNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTQyOWNlODU2NzEwZmNkMDExNDY3NGE1NDdmZTljYWZkMjRiMmZlODVlODIyOWExYTk3NDBlMTFkOWUzYTI4MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzQ0MTljMmQ4ZDU4M2YyODJlNzY2MjNkZGQ4ZDUzYjNhN2U4NWExODViNzNkYTc3YjhkYTdmYzc4ZjA2MTAzYiJ9"
-        }
-      ]
-    },
-    {
-      "id": "claim_d80b13be9e24431b862b16753fdecc0d",
-      "statement": "The five policy classes live only in the oms-kafka-errors library, which has no Spring Kafka at runtime: ErrorClassifier matches Spring Kafka and Spring Security exceptions by class name and DeadLetters spells out the kafka_dlt-* header names itself.",
-      "evidence": [
-        {
-          "resource": "repo://oms-kafka-errors/build.gradle#L1-L51",
-          "version": "repo-lines-v1:sha256:63b868794b29db6670ef71b71b76750a1e8c63a940d1ee494104dc70d16ea58c:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg3MzI3NzVlZWU3NzAwMThkYjdkNzlkMDM1YTAxNjMwMTVhMDE2ZGUxN2ViYmY4ODg0OTAyZWM2ZDFkOWZjZjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ2M2U2ODNmMGU3NjkyYWRiYmIyYjgwNjRjZGZkZWIyYjMyYzY2MDczNmFjZDRmMDNhYmRmOGFiMDM4NTY3OTgifQ"
-        },
-        {
-          "resource": "repo://oms-kafka-errors/src/main/java/org/example/kafka/errors/DeadLetters.java#L22-L38",
-          "version": "repo-lines-v1:sha256:713d4e2665d378ceac56a5a883e90d56197b4577c652f92a33272e75fd997fef:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5Y2JiYzY1NDY5ZGIxY2EyODQyZWZkOTdkZjdlZTJjZTZjYzE1NzE0ODJkMDFhMThiNzkwYTEwYzdjNTEwZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA5MjNjMzllZTEzMDU3MDdhNGE3YWU5NGU1Yjg3ZDYxZDE1ZTA5YWI4MmQxNzQyMTFmYzcyMGQ0OTNhMGEzOTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg0ZGM5MzgwNWFjMTYzNTMzMDI0MjViYmQ0OWVlNjI2N2EyNTMxNzYyOWM0YTVkZTZhZjBiZmQyNDBiZDk1M2YifQ"
-        },
-        {
-          "resource": "repo://oms-kafka-errors/src/main/java/org/example/kafka/errors/ErrorClassifier.java#L28-L38",
-          "version": "repo-lines-v1:sha256:1d265dc8a259d871754256b9c7f46defab4df5643e1282bf30c5ed7f613a6a85:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3ZmM1ODY0ZTczNDBmZTAwY2Y0ODdlMDAyNjYxZDI0NjcxMGQ0OTBhMzFlNTFlZDQ0YWY2MjBjZDRhYmIxZWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI5ZGNiZjk2YWJhYTljNGUwM2MwOGQyNmIyYzdmMWI4MDNjMDgyODEyNDUyODk5YzE4ODViYTBlZmIxNmZhOWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE0MGYzODQ1ZTA3MGRkZGU2NzY2MTI3MjRmZTUxM2UwYWVlMTY1Y2JlZjdlNmE4MDA1NzVkZjdhNjQ2YWM3NGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ4ODQ5OGM0MGI4NjYwMjdhMWMxMjdhMDQ5NDk4MWEyNzgzMjNlYjFmN2UyZTVmOWYyNTQzODVkNmM5N2YxYmMifQ"
-        }
-      ]
-    },
-    {
-      "id": "claim_f1fb9a6c3539496193ca40ee4c6f9fd7",
-      "statement": "A command type declares a RefusalPolicy: a refused command with policy KEPT, which reports a fact of the venue, is thrown as VenueFactRefusedException after its transaction and REFUSED command-log row, and is written to the command dead-letter topic for an operator instead of being acknowledged.",
-      "evidence": [
-        {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/config/VenueFactRefusedException.java#L5-L18",
-          "version": "repo-lines-v1:sha256:3b47501a66f81761940448223b23e98a1fb81d6d5f92b1e71cad09cb08cf1419:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5Zjg3YjI0MDEwMjViNzlmYzdmNzU5MzYxY2E3ZDRlNjZhMmZiYmM2MzAxYWRhZDc4OTIwOGEzNWI3ZjhhMGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImExZjhiNzY5OThiYWZlYWJkYmU3OTU4YzBjODQyNDkyMjQzNWQ4MTcwYzBiNDZkM2RkZmQ4OTliMTk1NDJiM2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJkM2ZiMTIyNDA0N2I0MzdlNTY0NmE2NWZiMjY1OWRlYjFiMWUxNzYyMjM2N2FkNzBiNjc0NmUzOTY3MzAzMGMifQ"
-        },
-        {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/command/RefusalPolicy.java#L3-L24",
-          "version": "repo-lines-v1:sha256:abec794b16e591a27e60b2edc37f566ed1696d603da6d51720dfe36e0f7db987:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoyLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM5YTAxOWMyYWMxY2NlNDdlMzIxOWI2YzMxNzhjMmE2Y2I1YmRlNDRlNzI4M2NhYTQwYzhhNWUzMjRjODk5YTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
-        }
-      ]
-    },
-    {
-      "id": "claim_dd7d2f2a608f4fb2a056d8d1102df90c",
-      "statement": "CommandRedriveService redrives only records of the command dead-letter topic whose kafka_dlt-original-topic header names the command topic, writing the original key and value back with the dead-letter headers removed and an oms-redrive-of header added.",
-      "evidence": [
-        {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/admin/CommandRedriveService.java#L113-L160",
-          "version": "repo-lines-v1:sha256:06c59ad19b1b0ecc86dc2ae55c76bf8dcf52c1e6c8105a752dd9f116df151f05:eyJzZWxlY3RlZExpbmVDb3VudCI6NDgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhhZjkxOWJiZTE2MjZjYWMyYjkxZmJlZTQ1Njc2Mzk2OTFjZWY3ODUyNTM5ZTVhZGVlYTA5ZmIwYTk1ZTkxNjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUzOWU2OGYyNjQyMzE1ZmJjNjQ2MGEzMGYyZDY5OTUwM2IxYTM1YzMzOTJlMmE2N2E0OTc4MjAzZjVhNDY3OTQifQ"
-        }
-      ]
-    },
-    {
-      "id": "claim_c7626bb446114c22948e053575394dfb",
-      "statement": "ErrorPolicyProperties refuses to start with a missing service-name or a max-interval that is below initial-interval, above retry-for, or not shorter than the five-minute max.poll.interval.ms.",
-      "evidence": [
-        {
-          "resource": "repo://oms-kafka-errors/src/main/java/org/example/kafka/errors/ErrorPolicyProperties.java#L32-L55",
-          "version": "repo-lines-v1:sha256:38a2c8eb4aa259c75df6e24b9e2151e0256e22dcdd2b08b3e86fd7ca457d7d9f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkNGU2MTMxYjc2ODMyMTVjYmIzOTlmYTJmMjk4YjM5YzlhZmRjMWM2MGRjYjA2NjZmMzQ1ZWIxNmRkMDAxNTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ0MDFjNWRhNWZmMDNmNjM5ZmU5MWJkZmE4Y2E2Yjg5YmU4NjVmZGY1YzU0ODQxYjlmOTUwMDA3ZTQ0Y2NjZjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE5ZDA5ZWQxN2Y0Nzk4ODE3OTEwZTQyMTYxYjgzOTFhY2FiYmQ2ZmY2OGE1Y2ZlYWM1YzlmOTg2ZDE2YjU1NzQifQ"
-        }
-      ]
-    },
-    {
-      "id": "claim_486f909bd28e4dfcb3d4fdd0c47a8925",
-      "statement": "oms-core provisions dead-letter topics for its command, order, execution and order-execution topics, the simulator for its order and command topics, and the streaming service for its orders and executions topics.",
-      "evidence": [
-        {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/config/KafkaTopicsConfig.java#L41-L58",
-          "version": "repo-lines-v1:sha256:497e00db071dfdaa1fa6a65a4ce0a76866eb833702b3b5ae14501802bad46d2a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM1ZTU5MDY5YzNmMzg3NzE5ZWZlZDI1NmM2YzRiZjIxOWNjYzRmNmU0YjQxYWJmZDQ0NzYxZDQ1NDkyMTRkMDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJjNDczN2Y5YmM0NTBmZGIxN2I5M2FmZGM3ZjVkNDQ1NzE4MDA3NzNhMDllMDU3ZDU2OTY5YWRlMTg4MzM5MGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
-        },
-        {
-          "resource": "repo://oms-exchange-simulator/src/main/java/org/example/simulator/kafka/errors/KafkaErrorHandlingConfig.java#L56-L69",
-          "version": "repo-lines-v1:sha256:bf703dacc8e5a70d467cfcc6cd491069d228e5a34993756a25f12114eb5b1cdb:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI5MzFiYTM4MDRkZTEyNTkxZGMzMGFlMmVmNWViMTNmNDhiNmNmMTgyYjgxMWIyNmNlYzY5OGM0YjNiYWM5NjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMwNjVlMWE0ZTZlN2YyMWJiNGZiNjQ4YjQyMmUxODU5YzNkZWE5Y2U3NmZkMzI1NWVjMzlmN2NhNDE0ZGUxNjAifQ"
-        },
-        {
-          "resource": "repo://oms-streaming-service/src/main/java/org/example/streaming/kafka/errors/ErrorPolicyConfig.java#L38-L53",
-          "version": "repo-lines-v1:sha256:d5b95d8377c0a9abab29543132072f0a4566b180b93f37cf7deadf8d9c707e5f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhZTA4MTE2NzcwZDgyMzZmNGJkMDNhNTdlMDkyN2M0N2RlN2ZlODRmZWZiZDcwNWY1MzIwN2M1MTg2YzhhYTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc5YTM3NWQzOGY1MWYxMDMyNmE5NjRhMmU3Y2VhOTM4NDA2YTI2ZTUxNTZkYjliODQ2MzhiMTZmMmIyOTgyMjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI5NThhNjJhNzMyMGRlM2Q2NWE3YTZlY2MzZDVhMDQ2OWRkNjMwNTk0YTg1Nzk1ZDBiOTBmOTVhOTc4ZTVmMTkifQ"
+          "resource": "repo://oms-exchange-simulator/src/main/resources/application.yml#L51-L57",
+          "version": "repo-lines-v1:sha256:bfc86738f3e4ecc6e8bfc3a20ffba86f876434242a415f67f7994985eadd1ea1:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmQ0YWQ2YTAwMWM5YzllZDRiOTM1YjBhYjgyYjk2NDcwODJiNTA3MmRiZWQxNjFmODkyOTIzY2EzNjIwZGI5ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTViZjVkYjYyNTA4ZGI2MTEwYWE5YTkyMGQxODdiOWRjNGVjNjJmNTFmOTI3YTkxZDU0NjdhZDljMmJkM2ZkOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDg1Nzg1MzQyNTg0NjUwYjRkMmJlODVhMzQ1OTFhMjAzMDdkNmFlN2E3NThjYjg4YWM0YTRmODY1OGU5NWI3MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTFmNjY3ODczNGIyNjk0NzU5YTlhMTQxMWM3ODgwNGQzMTdhYmY1YTg4MjA3YzgwMmFkNjM0MTNjNmVmYWVmYiJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.5.1",
-    "at": "2026-12-20T07:15:04.563Z"
+    "at": "2026-12-01T19:08:32.613Z"
   }
 }

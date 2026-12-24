@@ -31,6 +31,9 @@ sources:
   - id: openwiki-source-049040575333feb05410510e
     resource: repo://oms-core/src/test/java/org/example/oms/integration/GrafanaDashboardsTest.java
 generated: { by: "claude-code", at: "2026-12-01T19:08:32.613Z" }
+verified:
+  - by: openwiki/0.5.1
+    at: 2026-12-01T19:08:32.613Z
 ---
 
 # Observability

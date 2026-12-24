@@ -3,6 +3,9 @@ type: service
 title: Price Service
 description: oms-price-service is the only holder of the market-data provider key and the only caller of Alpha Vantage. It serves instrument search from a local list and quotes within a request budget with caching, and falls back to an end-of-day close store when no live price is available. It backs the exchange simulator and the UI's order entry.
 tags: [price-service, market-data, alpha-vantage, quotes, end-of-day, rate-limit]
+verified:
+  - by: openwiki/0.5.1
+    at: 2026-12-01T19:08:32.613Z
 sources:
   - id: openwiki-source-1d6a612d3cb9e543972db53a
     resource: repo://oms-contracts/src/main/openapi/oms-marketdata-api.yml

@@ -17,6 +17,9 @@ sources:
   - id: openwiki-source-12eccab9eb2d86aae390f578
     resource: repo://settings.gradle
 generated: { by: "claude-code", at: "2026-12-01T19:08:32.613Z" }
+verified:
+  - by: openwiki/0.5.1
+    at: 2026-12-01T19:08:32.613Z
 ---
 
 # OMS Quickstart

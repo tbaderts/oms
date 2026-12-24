@@ -19,6 +19,9 @@ sources:
   - id: openwiki-source-2d80bf6ec21955352d958b4f
     resource: repo://specs/config.json
 generated: { by: "claude-code", at: "2026-12-01T19:08:32.613Z" }
+verified:
+  - by: openwiki/0.5.1
+    at: 2026-12-01T19:08:32.613Z
 ---
 
 # Testing Strategy

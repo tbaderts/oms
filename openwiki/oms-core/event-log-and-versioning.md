@@ -25,6 +25,9 @@ sources:
   - id: openwiki-source-ba01482498ed55ed947ba968
     resource: repo://oms-core/src/main/resources/db/changelog/024-pending-replace.yaml
 generated: { by: "claude-code", at: "2026-12-01T19:08:32.613Z" }
+verified:
+  - by: openwiki/0.5.1
+    at: 2026-12-01T19:08:32.613Z
 ---
 
 # Event Log, Versioning and Replay

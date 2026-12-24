@@ -3,6 +3,9 @@ type: service
 title: Streaming Service
 description: oms-streaming-service pushes live order and execution blotters to the UI over RSocket on a WebSocket. Each subscription gets a fresh snapshot from oms-core's query API, followed by filtered events from Kafka and deduplicated against the snapshot's versions. The service keeps no order state and applies per-subscriber back-pressure limits.
 tags: [streaming-service, rsocket, websocket, kafka, reactor, blotter, real-time]
+verified:
+  - by: openwiki/0.5.1
+    at: 2026-12-01T19:08:32.613Z
 sources:
   - id: openwiki-source-0e822ffdfa4520c52a5dfab4
     resource: repo://oms-streaming-service/src/main/java/org/example/streaming/client/OmsQueryClient.java

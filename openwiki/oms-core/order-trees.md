@@ -3,6 +3,9 @@ type: concept
 title: "Order Trees: Client and Market Orders"
 description: How oms-core models desk-worked orders as a client order (leg CLI) with market orders (leg MKT) placed from it; placement, the root-first lock, the upward ripple of fills, rejects, cancels and busts, and the downward fan-out of cancel and replace (SPEC-0022, SPEC-0023, SPEC-0030).
 tags: [oms-core, order-trees, client-order, market-order, placement, cancel, replace, concurrency]
+verified:
+  - by: openwiki/0.5.1
+    at: 2026-12-01T19:08:32.613Z
 sources:
   - id: openwiki-source-b09af75ded008fb5dc8dc754
     resource: repo://oms-core/src/main/java/org/example/oms/service/lifecycle/tasks/ValidateLifecycleActionTask.java

@@ -1,8 +1,8 @@
 ---
 type: architecture
 title: System Overview
-description: Runtime topology of the OMS. Covers oms-core, the streaming service, exchange simulator, price service, UI and the Keycloak identity provider, the infrastructure they share, and how an authenticated order flows between them over REST, Kafka and RSocket.
-tags: [architecture, topology, kafka, rsocket, docker-compose, order-flow, authentication]
+description: Runtime topology of the OMS. Covers oms-core, the streaming service, exchange simulator, price service and UI, the infrastructure they share, and how an order flows between them over REST, Kafka and RSocket.
+tags: [architecture, topology, kafka, rsocket, docker-compose, order-flow]
 sources:
   - id: openwiki-source-b79fbbd921df689b4bbdc82f
     resource: repo://docker-compose.yml
@@ -31,7 +31,7 @@ sources:
 generated: { by: "claude-code", at: "2026-12-01T19:08:32.613Z" }
 verified:
   - by: openwiki/0.5.1
-    at: 2026-12-20T07:15:04.563Z
+    at: 2026-12-01T19:08:32.613Z
 ---
 
 # System Overview
@@ -50,19 +50,12 @@ what happens inside them. The component view of oms-core is in
 
 | Service | Port(s) | Role |
 |---|---|---|
-| **oms-core** | 8090 | Command API, query API, pre-trade checks, event log, outbox relay to Kafka, end-of-day jobs, archiving, operator redrive |
+| **oms-core** | 8090 | Command API, query API, event log, outbox relay to Kafka, end-of-day jobs, archiving |
 | **oms-query** | 8093 | The same oms-core image in profile `query`: the read-only query API on the archive replica (SPEC-0021) |
-| **oms-streaming-service** | 8092 HTTP, 7000 RSocket/WebSocket | Live blotter streams: a snapshot from oms-core's query API, then Kafka updates, filtered to the subscriber's accounts |
+| **oms-streaming-service** | 8092 HTTP, 7000 RSocket/WebSocket | Live blotter streams: a snapshot from oms-core's query API, then Kafka updates |
 | **oms-exchange-simulator** | 8094 | Simulated venue: consumes market orders, answers with accept/fill/reject/cancel/replace commands |
-| **oms-price-service** | 8098 | Only caller of the market data provider (Alpha Vantage); quotes, instruments, end-of-day closes. oms-core, the simulator and oms-ui call it |
+| **oms-price-service** | 8098 | Only caller of the market data provider (Alpha Vantage); quotes, instruments, end-of-day closes |
 | **oms-ui** | 8080 | Serves the React admin SPA, its runtime config, and a market-data proxy to the price service |
-| **keycloak** | 8180 | Development identity provider (ADR-007): issues the bearer tokens that oms-core, oms-query and the streaming service validate |
-
-oms-core, oms-query and the streaming service are OAuth2 resource servers (SPEC-0097, SPEC-0105).
-All three share one pair of settings in compose: the issuer `http://localhost:8180/realms/oms`, which
-every token names, and the JWK set URI `http://keycloak:8180/...`, which the containers use to fetch
-the signing keys in-network. See
-[Authentication, Roles and Account Entitlements](../security/authentication-and-authorization.md).
 
 Infrastructure from the root `docker-compose.yml` on network `app-net`:
 
@@ -70,8 +63,7 @@ Infrastructure from the root `docker-compose.yml` on network `app-net`:
 - **Databases**: PostgreSQL primary on 5432 and the `postgres-replica` archive replica on 5433, with
   pgAdmin alongside. `oms-query` reads the replica.
 - **Observability**: the LGTM stack. Alloy takes OTLP on 4317/4318, and Grafana runs on 3000 with
-  Loki, Mimir and Tempo behind it. Grafana's alert notifications go to the `alert-sink` container by
-  default. A Grafana MCP server listens on 127.0.0.1:8096.
+  Loki, Mimir and Tempo behind it. A Grafana MCP server listens on 127.0.0.1:8096.
 
 See [Local Stack and Configuration](../operations/local-stack-and-configuration.md) and
 [Observability](../operations/observability.md).
@@ -82,18 +74,14 @@ See [Local Stack and Configuration](../operations/local-stack-and-configuration.
 sequenceDiagram
   autonumber
   participant UI as oms-ui SPA
-  participant KC as Keycloak
   participant Core as oms-core
-  participant Px as oms-price-service
   participant DB as PostgreSQL primary
   participant K as Kafka
   participant Sim as oms-exchange-simulator
   participant Str as oms-streaming-service
 
-  UI->>KC: OIDC sign-in, access token (JWT)
-  UI->>Core: REST POST /api/command/execute (OrderCreateCmd, Bearer token)
-  Core->>Px: REST last price (MARKET orders, before the transaction)
-  Core->>DB: JDBC, one tx: checks, orders, order_events, outbox, command_log
+  UI->>Core: REST POST /api/command/execute (OrderCreateCmd)
+  Core->>DB: JDBC, one tx: orders, order_events, outbox, command_log
   Core-->>UI: 201 CommandResult (id, eventVersion)
   Core->>K: OutboxRelay: oms_orders / OrderMessage (Avro)
   K->>Sim: oms_orders / OrderMessage (leg MKT, state UNACK)
@@ -108,15 +96,10 @@ sequenceDiagram
 The REST call returns as soon as the create commits. Everything after that is asynchronous and goes
 through Kafka, so the venue's answers reach oms-core on the same path as any other command.
 
-1. **Create.** The SPA (or any client) posts an `OrderCreateCmd` with a bearer token to oms-core's
-   command API. oms-core validates the token, checks that the caller's roles allow that command
-   type, and `CommandDispatcher` runs the create pipeline in one transaction. The pipeline applies
-   the pre-trade checks (order rules, instrument and account reference data, account limits), then
-   writes the order row, appends an `order_events` entry, stages outbox rows and writes the
-   command-log row. A MARKET order's reference price is fetched from the price service before the
-   transaction begins, so no database connection is held while it answers. See
-   [Command Intake and Dispatch](../oms-core/command-processing.md) and
-   [Pre-Trade Checks](../oms-core/pre-trade-checks.md).
+1. **Create.** The SPA (or any client) posts an `OrderCreateCmd` to oms-core's command API.
+   `CommandDispatcher` runs the create pipeline in one transaction. That transaction writes the order
+   row, appends an `order_events` entry, stages outbox rows and writes the command-log row. See
+   [Command Intake and Dispatch](../oms-core/command-processing.md).
 2. **Publish.** `OutboxRelay` drains the outbox to Kafka. Order state goes to `oms_orders` as
    `OrderMessage`, venue fills go to `oms_executions`, and fills joined with their order go to
    `oms_order_executions`. See [Transactional Outbox](../oms-core/outbox-and-kafka-publishing.md).
@@ -154,18 +137,8 @@ to the client order in the same transaction. See [Order Trees](../oms-core/order
 - **Contracts in one place.** OpenAPI specs and Avro schemas live in `oms-contracts`. See
   [Build and Shared Contracts](build-and-contracts.md).
 - **One Kafka error policy.** Every consumer and producer retries with the same back-off and
-  dead-letters to `<topic>.<service>.DLT`. The policy classes live once, in the `oms-kafka-errors`
-  library. See
+  dead-letters to `<topic>.<service>.DLT`. See
   [Kafka Error Policy and Dead Letters](../integrations/kafka-error-policy-and-dead-letters.md).
-- **Authenticated by default.** Every `/api/**` call to oms-core needs a valid JWT. Operator
-  endpoints and most actuator endpoints need the role `oms-ops`, each command type has its own
-  required roles, and queries and streams return only the accounts the caller is entitled to. See
-  [Authentication, Roles and Account Entitlements](../security/authentication-and-authorization.md).
-- **Fail-closed pre-trade checks.** A new order is refused when its instrument or account is
-  unknown, a limit would be exceeded, or a MARKET order cannot be valued because the price service
-  does not answer. See [Pre-Trade Checks](../oms-core/pre-trade-checks.md).
-- **Operator recovery.** Parked outbox rows and dead-lettered commands can be sent again through the
-  redrive endpoints. See [Redrive](../operations/redrive-and-recovery.md).
 - **Kafka is optional for oms-core.** With `KAFKA_ENABLED=false` (the host-native default), it still
   records events and stages outbox rows, but no relay or listener runs.
 

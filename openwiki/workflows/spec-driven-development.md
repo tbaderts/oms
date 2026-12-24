@@ -23,6 +23,9 @@ sources:
   - id: openwiki-source-f4789cae8e61ac7f6a84f98f
     resource: repo://specs/tools/spec.mjs
 generated: { by: "claude-code", at: "2026-12-01T19:08:32.613Z" }
+verified:
+  - by: openwiki/0.5.1
+    at: 2026-12-01T19:08:32.613Z
 ---
 
 # Spec-Driven Development Workflow
