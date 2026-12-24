@@ -4,7 +4,7 @@ title: "Observability"
 description: "The Grafana LGTM stack of the OMS: services push traces, logs and metrics over OTLP to Grafana Alloy, which feeds Tempo, Loki and Mimir; Grafana shows the provisioned OMS dashboards, links traces to logs and metrics, and alerts through the provisioned OMS alert rules."
 tags: [infrastructure, observability, telemetry, grafana, opentelemetry, logs, traces, metrics, alerting]
 status: draft
-updated: "2026-12-17T22:00:00Z"
+updated: "2026-12-24T14:00:00Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
   - resource: "repo:docker-compose.yml"
@@ -64,8 +64,24 @@ SPEC-0100). How a service produces its telemetry:
 
 ## Logs
 
-Loki (3100). Each line carries the trace and span ids and the MDC (`commandId`, `correlationId`),
-so Grafana jumps from a log line to its trace. Query by `service_name`.
+Loki (3100). Each line carries the trace and span ids and the MDC, so Grafana jumps from a log line
+to its trace. Query by `service_name`.
+
+oms-core logs one line at INFO or above per command (SPEC-0141, formats in
+[Logging and Tracing](../architecture/patterns/logging-and-tracing.md#one-line-per-command-spec-0141)),
+and every line logged while a command is processed carries `commandType`, `orderId`, `commandId` and
+`correlationId`. They are structured metadata in Loki, so they are filtered after the stream selector:
+
+| To find | Query |
+|---|---|
+| what happened to an order | `{service_name="oms-core"} \| orderId="<id>"` |
+| one command, every attempt | `{service_name="oms-core"} \| commandId="<id>"` |
+| a business flow | `{service_name="oms-core"} \| correlationId="<id>"` |
+| refused fills | `{service_name="oms-core"} \| commandType="ExecutionCreateCmd" \|= " refused: "` |
+| the commands as JSON | `{service_name="oms-core"} \| scope_name="oms.command.payload"` |
+
+The last one needs the payload logger, which `OMS_COMMAND_PAYLOAD_LOG=DEBUG` switches on. Compose sets
+it; elsewhere it is off, because the payloads are client data.
 
 ## Traces
 
@@ -262,12 +278,24 @@ its signal.
 | `oms-pretrade-config-refusals` | `oms_pretrade_limit_refusals{limit=~"no_limits\|no_reference_price"}` grew in the last 15 min, per `limit` | none | warning | Unknown venues and pre-trade data refusals (15 min) |
 | `oms-kafka-consumer-lag` | **provisional**: an OMS consumer group has more than 1000 unread records on a topic, `kafka_consumergroup_lag` summed per `consumergroup` and `topic` (SPEC-0133) | 5 min | warning | `oms-infrastructure`: Consumer-group lag by group and topic |
 | `oms-database-down` | the latest `pg_up` of the primary or the replica (within the last minute) is 0, per `service_name` (SPEC-0133) | 1 min | critical | `oms-infrastructure`: Database up |
+| `oms-commands-failed` | **provisional**: `oms_commands_consumed{outcome="failed"}` grew by more than 10 in the last 5 min, per `type` (SPEC-0140) | none | warning | Commands consumed / s |
+| `oms-commands-refused` | **provisional**: `oms_commands_consumed{outcome="refused"}` grew by more than 20 in the last 10 min, per `type` (SPEC-0140) | none | warning | Commands consumed / s |
+| `oms-command-log-write-failures` | `oms_command_log_write_failures` grew in the last 5 min (SPEC-0140) | none | critical | Command log write failures |
+| `oms-outbox-backlog-size` | **provisional**: `max(oms_outbox_pending) > 1000` rows (SPEC-0140) | 5 min | warning | Outbox backlog |
+| `oms-end-of-day-failures` | `oms_end_of_day_failures` grew in the last 15 min, per `step` and `venue` (SPEC-0140) | none | critical | End of day (last 24 h) |
+| `oms-database-pool-timeouts` | `hikaricp_connections_timeout` of oms-core grew in the last 5 min, per `pool` (SPEC-0140) | none | critical | `oms-pipeline`: Connection pool |
+| `oms-venue-fact-refused` | `kafka_dead_letters{exception="VenueFactRefusedException"}` of oms-core grew in the last 5 min, per `topic` (SPEC-0140) | none | critical | `oms-pipeline`: Dead letters / s |
 
 Every rule except `oms-core-metrics-absent` treats "no data" as Normal: a counter that has never
 counted, or no order in the SLA window, is not an alert, and oms-core being gone is
 `oms-core-metrics-absent`'s job. That rule turns absence into 0, so it never sees "no data". `oms-database-down`
 needs the exporter to report `pg_up = 0`; with Alloy itself down there is no data and no alert, and
 the cockpit shows every exporter-fed tile DOWN.
+
+The rules that say a counter "grew" compare it with its value one window earlier. Two limits follow.
+A restart sets the counter back to zero, so an event within one window after it can be missed. And
+after a gap in the telemetry longer than the window, or for a new instance, the counter's whole
+value counts as new, so old events can alert again.
 
 How the rules are checked: `AlertRulesProvisioningTest` (every queried metric is registered, every
 rule reads Mimir and is routed to `oms-webhook`), `AlertRuleEvaluationTest` (each rule, converted to
@@ -423,9 +451,120 @@ query service and archive replication: the primary keeps the slot's WAL until
 Check `docker compose ps`, the database's logs (`docker logs postgres-replica`) and its disk; start
 it again. The replication slot lag on OMS Infrastructure shows how much WAL is waiting.
 
+### oms-commands-failed
+
+More than 10 attempts to process one command type failed within 5 minutes; the threshold is
+**provisional**. Only commands from Kafka are counted, and the counter counts attempts: a retried
+record counts once per attempt. One command that fails for good is retried about ten times and then
+dead-lettered, which stays below the threshold (`oms-dead-letters` covers it). So either many
+commands fail, or one keeps meeting a concurrency failure, which is retried without end.
+1. List the failures with their reasons. Do not search by order: a create that failed has no order id.
+
+   ```sql
+   select received_at, type, order_id, command_id, reason
+   from command_log
+   where outcome = 'FAILED' and received_at > now() - interval '15 minutes'
+   order by received_at desc;
+   ```
+
+2. A reason with "lock timeout", or "Connection is not available" in the log (which leaves no
+   command-log row), leads to
+   [Database waits](#database-waits-lock-statement-and-pool-timeouts).
+3. The type `undecodable` is a record that could not be read as a command. It has no command-log
+   row: look at it on the dead-letter topic.
+4. Redrive the dead-lettered records once the cause is gone.
+
+The alert resolves when the failures leave the 5-minute window, although the cause may remain.
+
+### oms-commands-refused
+
+More than 20 commands of one type from Kafka were refused within 10 minutes; the threshold is
+**provisional**, and refusals over REST are not counted. A refusal is a rule working, and a few are
+normal: redelivered or repeated commands are refused too. Many mean that a producer sends commands
+the orders' state does not allow, or sends them twice. A load run refuses many on purpose.
+1. Read the reasons with the query of `oms-commands-failed`, with outcome `REFUSED`.
+2. Correct the producer. A refused fact of the venue is also a dead letter: see
+   `oms-venue-fact-refused`.
+
+The alert resolves when the refusals leave the 10-minute window, although the cause may remain.
+
+### oms-command-log-write-failures
+
+The audit row of a refused or failed command could not be written, so `command_log` has a gap. The
+command itself was answered as usual. oms-core's ERROR line `Could not log <outcome> <type> for
+order <orderId> (commandId <id>)` names the command and says why the write failed. It does **not**
+say why the command was refused or failed: the command's outcome line, just after it and with the
+same `commandId`, does. Neither names the sender. Keep both lines with the audit record. Then check the database (`oms-database-down`,
+`oms-database-pool-timeouts`). The alert resolves 5 minutes after the last failure, although the
+gap and its cause may remain.
+
+### oms-outbox-backlog-size
+
+More than 1000 rows have been waiting in the outbox for 5 minutes; the threshold is **provisional**.
+The blotter, the venue and every other consumer see the events late. Check, in order: a parked row
+(`oms-outbox-stuck`), the age of the oldest row (`oms-outbox-backlog-age`), the relay's leader
+(`oms-leadership`), the broker, and the publish time and outbox dwell on the dashboards. If the age
+stays low while the count is high, the relay is working and commands arrive faster than it
+publishes: the backlog drains once the load falls.
+
+### oms-end-of-day-failures
+
+The end-of-day step in the alert could not process orders of the venue. `expire`: due orders are
+still open, and the expiry poll retries them on its next run. `close`: finished orders are not yet
+`CLOSED`, and wait for the next end of day. The log names each order: `OrderExpireCmd` or
+`OrderCloseCmd`, followed by `failed` (ERROR, with the exception) or `lost to a concurrent command`
+(WARN). To list what is left:
+
+```sql
+-- step expire: open orders whose time has passed
+select order_id, state, time_in_force, expire_time
+from orders
+where state in ('LIVE', 'UNACK') and expire_time <= now()
+order by expire_time;
+
+-- step close: set the cutoff to the time in the log line "End of day of <venue> at <cutoff>: …"
+with cutoff as (select timestamptz '2026-12-24 21:00:00+00' as at)
+select o.order_id, o.state
+from orders o, cutoff
+where (o.state in ('FILLED', 'CXL', 'REJ', 'EXP')
+       and not exists (select 1 from order_events e
+                       where e.order_id = o.order_id and e.time_stamp >= cutoff.at))
+   or (o.state = 'EXP' and o.expire_time <= cutoff.at);
+```
+
+Both queries cover every venue, while the alert names one. The first query leaves out orders without an `expire_time`, whose expiry follows from their time in
+force. Fix the cause before the next run; "lock timeout" leads to
+[Database waits](#database-waits-lock-statement-and-pool-timeouts). The alert resolves 15 minutes
+after the last failure, although the orders may still be unprocessed.
+
+### oms-database-pool-timeouts
+
+A caller gave up waiting for a database connection: the pool is exhausted, commands fail and REST
+answers `500`. A held lock or a slow statement is the usual cause. Follow "Pool timeouts" in
+[Database waits](#database-waits-lock-statement-and-pool-timeouts). The alert resolves 5 minutes
+after the last timeout, although the cause may remain. The linked panel shows the pool's
+connections, not the timeouts.
+
+### oms-venue-fact-refused
+
+The venue reported a fill, accept or other fact that the order's state does not allow, so it was
+kept on the dead-letter topic of the topic in the alert. The OMS and the venue disagree about an
+order until someone acts. `oms-dead-letters` fires for the same record; this alert names the cause.
+1. List **all** refused facts: the `command_log` rows with outcome `REFUSED`, with the query of
+   `oms-commands-failed`, its interval widened to the time the alert began. Only the venue's
+   commands (accepts, rejects, fills and the like) that are not repeats are refused facts. The alert carries the topic, not the order, and further facts raise no
+   new notification while it fires. The oms-ui **Dead letters** view has the records themselves,
+   but only the latest 50, and shows the cause `VenueFactRefusedException` in a record's detail.
+2. Decide for each one, as described under "A refused fact of the venue" in
+   [oms-dead-letters](#oms-dead-letters): remove the cause and redrive it, or book it outside the
+   OMS and tell the venue's operator.
+
+The alert resolves 5 minutes after the last refused fact, whether or not anyone acted.
+
 ### Database waits: lock, statement and pool timeouts
 
-No alert rule covers these yet; this is what an operator sees and does. The limits themselves are
+`oms-database-pool-timeouts` alerts on pool timeouts, and `oms-commands-failed` on attempts that keep
+failing, lock timeouts included (SPEC-0140); this is what an operator sees and does. The limits themselves are
 in [Transaction Handling](../architecture/patterns/transaction-handling.md#bounded-waits)
 (SPEC-0136). oms-core logs them once at start-up: "Database waits are bounded: lock … ms,
 statement … ms, idle in transaction … ms, connection … ms".
@@ -437,10 +576,9 @@ one order mean something holds its row.
 - What shows it:
   - `command_log` rows with outcome `FAILED` and a reason containing "lock timeout", one per
     attempt;
-  - `oms_commands_consumed_total{outcome="failed"}` rising while `applied` stalls for that type;
-  - WARN lines of the Kafka retry listener, ERROR from the 120th attempt, and one ERROR line
-    "Task LoadOrderTask failed" or "Task ValidateOrderTask failed" per attempt of a lifecycle
-    command or create (Loki: `{service_name="oms-core"} |= "lock timeout"`);
+  - `oms_commands_consumed{outcome="failed"}` rising while `applied` stalls for that type;
+  - one WARN line `<type> lost to a concurrent command: orderId=… cause=…` per attempt (Loki:
+    `{service_name="oms-core"} |= "lock timeout"`), and over Kafka an ERROR from the 120th attempt;
   - over REST the caller gets `409` with `retryable: true`.
 - Find the holder on the primary, oldest open transaction first:
 
@@ -467,7 +605,7 @@ retried for the window and then dead-lettered (redrive them when the pool is bac
 `command_log` row for such an attempt.
 
 - `hikaricp_connections_active` at the pool size (32) with `hikaricp_connections_pending` above
-  0 means the pool is exhausted; `hikaricp_connections_timeout_total` counts the callers that gave up.
+  0 means the pool is exhausted; `hikaricp_connections_timeout` counts the callers that gave up.
 - The usual cause is statements that are slow or wait: look at lock timeouts above and at the
   database panels on OMS Infrastructure. More instances or a larger pool only help when the
   database has room.

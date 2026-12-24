@@ -4,7 +4,7 @@ title: "Order SLA Monitoring"
 description: "Timestamping order checkpoints and exposing latency metrics for service-level monitoring."
 tags: [sla, latency, metrics]
 status: draft
-updated: "2026-12-17T22:00:00Z"
+updated: "2026-12-24T12:00:00Z"
 maturity: "implemented"
 commands: []
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-02T16:40:00Z" }
@@ -87,7 +87,8 @@ Grafana alerts on these signals through rules provisioned from
 `oms_order_time_to_ack` is above **1 s** or p99 `oms_order_oms_processing_time` is above
 **250 ms**. Since processing time runs to publication, an outbox that falls behind raises it too. These limits are **provisional** defaults until NFR-006 has agreed targets; change them
 in the rules file. The outbox signals alert too: `oms-outbox-stuck` (any parked row for 1 min) and
-`oms-outbox-backlog-age` (oldest pending row older than 60 s for 2 min), both `critical`.
+`oms-outbox-backlog-age` (oldest pending row older than 60 s for 2 min), both `critical`, and
+`oms-outbox-backlog-size` (more than 1,000 pending rows for 5 min, provisional), a `warning`.
 
 ## Use cases
 

@@ -424,6 +424,223 @@ groups:
           runbook_url: https://github.com/tbaderts/oms/blob/main/oms-knowledge-base/infrastructure/observability.md#oms-database-down
           __dashboardUid__: oms-infrastructure
           __panelId__: "9"
+      - uid: oms-commands-failed
+        title: OMS commands failing
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 1200, to: 0 }
+            datasourceUid: oms-mimir
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: 'sum by (type) (clamp_min(oms_commands_consumed{service_name="oms-core", outcome="failed"} - (oms_commands_consumed{service_name="oms-core", outcome="failed"} offset 5m or oms_commands_consumed{service_name="oms-core", outcome="failed"} * 0), 0))'
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [10] }
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $values.A }} failed {{ $labels.type }} attempt(s) in the last 5 min"
+          description: "More than 10 attempts to process a command of this type failed within 5 min (oms_commands_consumed, SPEC-0140, provisional threshold). A single retry stays below that: many commands fail, or one keeps meeting a concurrency failure. Read the FAILED rows of command_log for the reason; type undecodable has none, see the dead letters."
+          runbook_url: https://github.com/tbaderts/oms/blob/main/oms-knowledge-base/infrastructure/observability.md#oms-commands-failed
+          __dashboardUid__: oms-overview
+          __panelId__: "5"
+      - uid: oms-commands-refused
+        title: OMS commands refused
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 1200, to: 0 }
+            datasourceUid: oms-mimir
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: 'sum by (type) (clamp_min(oms_commands_consumed{service_name="oms-core", outcome="refused"} - (oms_commands_consumed{service_name="oms-core", outcome="refused"} offset 10m or oms_commands_consumed{service_name="oms-core", outcome="refused"} * 0), 0))'
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [20] }
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $values.A }} {{ $labels.type }} command(s) refused in the last 10 min"
+          description: "More than 20 commands of this type were refused within 10 min (oms_commands_consumed, SPEC-0140, provisional threshold). Usually a producer sends commands the order state does not allow, or repeats them. Read the REFUSED rows of the command log for the reason."
+          runbook_url: https://github.com/tbaderts/oms/blob/main/oms-knowledge-base/infrastructure/observability.md#oms-commands-refused
+          __dashboardUid__: oms-overview
+          __panelId__: "5"
+      - uid: oms-command-log-write-failures
+        title: OMS command log not written
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 1200, to: 0 }
+            datasourceUid: oms-mimir
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: 'sum(clamp_min(oms_command_log_write_failures{service_name="oms-core"} - (oms_command_log_write_failures{service_name="oms-core"} offset 5m or oms_command_log_write_failures{service_name="oms-core"} * 0), 0))'
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $values.A }} command-log row(s) could not be written in the last 5 min"
+          description: "A refused or failed command has no row in command_log: the audit trail has a gap (oms_command_log_write_failures, SPEC-0140). The ERROR line of CommandLogWriter names the command, not the reason. Check the database first."
+          runbook_url: https://github.com/tbaderts/oms/blob/main/oms-knowledge-base/infrastructure/observability.md#oms-command-log-write-failures
+          __dashboardUid__: oms-overview
+          __panelId__: "14"
+      - uid: oms-outbox-backlog-size
+        title: OMS outbox backlog size
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 1200, to: 0 }
+            datasourceUid: oms-mimir
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: 'max(oms_outbox_pending{service_name="oms-core"})'
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [1000] }
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $values.A }} outbox rows are waiting to be published"
+          description: "For 5 min, more than 1000 outbox rows have been pending (oms_outbox_pending, SPEC-0140, provisional threshold): the relay publishes more slowly than commands arrive, or not at all. Events reach the blotter and the venue late."
+          runbook_url: https://github.com/tbaderts/oms/blob/main/oms-knowledge-base/infrastructure/observability.md#oms-outbox-backlog-size
+          __dashboardUid__: oms-overview
+          __panelId__: "111"
+      - uid: oms-end-of-day-failures
+        title: OMS end-of-day failures
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 1200, to: 0 }
+            datasourceUid: oms-mimir
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: 'sum by (step, venue) (clamp_min(oms_end_of_day_failures{service_name="oms-core"} - (oms_end_of_day_failures{service_name="oms-core"} offset 15m or oms_end_of_day_failures{service_name="oms-core"} * 0), 0))'
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $values.A }} end-of-day {{ $labels.step }} failure(s) for venue {{ $labels.venue }} in the last 15 min"
+          description: "The end-of-day step could not process orders of the venue (oms_end_of_day_failures, SPEC-0140). They stay unexpired (step expire) or unclosed (step close) until the next run. The outcome line of each OrderExpireCmd or OrderCloseCmd in oms-core's log names the order (ERROR, or WARN when a concurrent command won)."
+          runbook_url: https://github.com/tbaderts/oms/blob/main/oms-knowledge-base/infrastructure/observability.md#oms-end-of-day-failures
+          __dashboardUid__: oms-overview
+          __panelId__: "10"
+      - uid: oms-database-pool-timeouts
+        title: OMS database pool timeouts
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 1200, to: 0 }
+            datasourceUid: oms-mimir
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: 'sum by (pool) (clamp_min(hikaricp_connections_timeout{service_name="oms-core"} - (hikaricp_connections_timeout{service_name="oms-core"} offset 5m or hikaricp_connections_timeout{service_name="oms-core"} * 0), 0))'
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $values.A }} request(s) got no connection from {{ $labels.pool }} in the last 5 min"
+          description: "A caller gave up waiting for a database connection (hikaricp_connections_timeout, SPEC-0136, SPEC-0140): the pool is exhausted. A held lock or a slow statement is the usual cause."
+          runbook_url: https://github.com/tbaderts/oms/blob/main/oms-knowledge-base/infrastructure/observability.md#oms-database-pool-timeouts
+          __dashboardUid__: oms-pipeline
+          __panelId__: "24"
+      - uid: oms-venue-fact-refused
+        title: OMS venue fact refused
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 1200, to: 0 }
+            datasourceUid: oms-mimir
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: 'sum by (topic) (clamp_min(kafka_dead_letters{service_name="oms-core", exception="VenueFactRefusedException"} - (kafka_dead_letters{service_name="oms-core", exception="VenueFactRefusedException"} offset 5m or kafka_dead_letters{service_name="oms-core", exception="VenueFactRefusedException"} * 0), 0))'
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $values.A }} fact(s) of the venue refused on {{ $labels.topic }} in the last 5 min"
+          description: "The venue reported a fill, accept or other fact that the state of the order does not allow, so it was kept on the dead-letter topic (SPEC-0135): the OMS and the venue disagree about an order. An operator applies or books it. Further facts raise no new notification while this fires; list them all."
+          runbook_url: https://github.com/tbaderts/oms/blob/main/oms-knowledge-base/infrastructure/observability.md#oms-venue-fact-refused
+          __dashboardUid__: oms-pipeline
+          __panelId__: "21"
 
 # Rules removed from the groups above, by uid, so Grafana deletes them (see the header).
 deleteRules: []

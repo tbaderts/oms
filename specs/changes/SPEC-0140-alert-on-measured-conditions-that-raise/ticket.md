@@ -2,7 +2,7 @@
 id: SPEC-0140
 title: Alert on measured conditions that raise none
 type: feature
-status: implement
+status: done
 awaiting:
 autopilot: false
 modules: [oms-core, oms-knowledge-base]
@@ -38,3 +38,6 @@ Each condition that oms-core measures and an operator must act on raises an aler
 - 2026-12-19 17:02 — design approved by Toni Badertscher
 - 2026-12-19 17:02 — design → plan
 - 2026-12-19 17:09 — plan → implement
+- 2026-12-24 13:48 — verify run: pass
+- 2026-12-24 13:49 — implement → verify
+- 2026-12-24 13:49 — verify → done

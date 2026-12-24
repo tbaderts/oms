@@ -5,7 +5,7 @@ title: "Observable command processing"
 description: "Command processing exposes metrics and traces, and logs are structured."
 tags: [non-functional, observability]
 status: draft
-updated: "2026-12-06T16:00:00Z"
+updated: "2026-12-24T12:00:00Z"
 id: "NFR-007"
 priority: "should"
 implementation: "partial"
@@ -133,8 +133,10 @@ store the trace context.
 Grafana alert rules, a webhook contact point and the notification policy are provisioned read-only
 from `oms-core/grafana/provisioning/alerting/`: stuck outbox, outbox backlog age, dead letters and
 dead-letter publish failures (all three Kafka services), replica lag, leadership, oms-core metrics
-absent, SLA latency (provisional limits), trading-calendar coverage, unknown venues and pre-trade
-refusals for missing reference data. Notifications go to `OMS_ALERT_WEBHOOK_URL` (compose default:
+absent, SLA latency (provisional limits), trading-calendar coverage, unknown venues, pre-trade
+refusals for missing reference data, consumer lag, database down (SPEC-0133), and failed and refused
+commands, command-log write failures, outbox backlog size, end-of-day failures, connection-pool
+timeouts and refused venue facts (SPEC-0140). Notifications go to `OMS_ALERT_WEBHOOK_URL` (compose default:
 the local `alert-sink`). Rules, thresholds and runbooks:
 [Observability](../../infrastructure/observability.md#alerts).
 

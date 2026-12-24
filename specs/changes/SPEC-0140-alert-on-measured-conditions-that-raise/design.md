@@ -58,6 +58,8 @@ repeated inside one expression.
 | `oms-database-pool-timeouts` | `sum by (pool) (SEL - (SEL offset 5m or SEL * 0))` with `SEL = hikaricp_connections_timeout{service_name="oms-core"}` | `> 0` | 0s | critical | `oms-pipeline` 24 |
 | `oms-venue-fact-refused` | `sum by (topic) (SEL - (SEL offset 5m or SEL * 0))` with `SEL = kafka_dead_letters{service_name="oms-core", exception="VenueFactRefusedException"}` | `> 0` | 0s | critical | `oms-pipeline` 21 |
 
+- **The table shows the first form of the count expressions.** The final ones clamp each series'
+  rise at 0, see D7.
 - **Rise, not rate.** The thresholds of the proposal are counts in a window, so each rule reads
   the rise of the counter over its window. A restart resets the counter; the difference is then
   negative and the rule stays quiet for one window.
@@ -128,6 +130,10 @@ None — no application code changes.
   exist.
 - **D6 — No new meter and no application change.** If a rule cannot be written on today's meters,
   that is a finding for the ticket, not something to patch here. All seven can.
+- **D7 — The rise is clamped at 0 per series** (added after the independent review):
+  `sum(clamp_min(X - (X offset W or X * 0), 0))`. Without it, one instance whose counter restarts
+  gives a negative rise that cancels a failure on the other instance in the sum. The three existing
+  rules of this form are not changed here.
 - No new dependency and no build change.
 
 ## Risks & Mitigations

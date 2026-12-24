@@ -41,14 +41,18 @@ class AlertRulesProvisioningTest extends AbstractFillFlowIntegrationTest {
     static final Path CONTACT_POINTS = ALERTING.resolve("oms-contact-points.yml");
     static final Path POLICIES = ALERTING.resolve("oms-policies.yml");
     private static final Path DASHBOARDS = Path.of("grafana", "dashboards");
+    private static final Path OBSERVABILITY = Path.of("..", "oms-knowledge-base", "infrastructure", "observability.md");
     private static final Path UNKNOWN_METRIC_FIXTURE = Path.of("src", "test", "resources", "alerting", "unknown-metric-rules.yml");
 
-    /** The eight rules of AC-1, the three for the SPEC-0103/0104 signals and the two of SPEC-0133. */
+    /** The eight rules of AC-1, the three for the SPEC-0103/0104 signals, the two of SPEC-0133 and the seven of SPEC-0140. */
     static final Set<String> RULE_UIDS = Set.of(
             "oms-outbox-stuck", "oms-outbox-backlog-age", "oms-dead-letters", "oms-dead-letter-failures",
             "oms-replication-lag", "oms-leadership", "oms-core-metrics-absent", "oms-sla-latency",
             "oms-calendar-coverage", "oms-unknown-venue", "oms-pretrade-config-refusals",
-            "oms-kafka-consumer-lag", "oms-database-down"); // SPEC-0133
+            "oms-kafka-consumer-lag", "oms-database-down", // SPEC-0133
+            "oms-commands-failed", "oms-commands-refused", "oms-command-log-write-failures", // SPEC-0140
+            "oms-outbox-backlog-size", "oms-end-of-day-failures", "oms-database-pool-timeouts",
+            "oms-venue-fact-refused");
 
     /**
      * Uids of rules removed from the file. Grafana keeps a provisioned rule that merely disappears from
@@ -173,6 +177,24 @@ class AlertRulesProvisioningTest extends AbstractFillFlowIntegrationTest {
                 assertTrue(found, uid + " links panel " + panelId + " of " + annotations.get("__dashboardUid__"));
             }
         }
+    }
+
+    /** SPEC-0140 AC-9: the runbook link of every rule leads to a section that exists. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void everyRunbookUrlPointsToAHeadingOfObservability() throws IOException {
+        Set<String> headings = new HashSet<>(Files.readAllLines(OBSERVABILITY));
+        Set<String> missing = new TreeSet<>();
+        for (Map<String, Object> group : (List<Map<String, Object>>) load(RULES).get("groups")) {
+            for (Map<String, Object> rule : (List<Map<String, Object>>) group.get("rules")) {
+                String url = (String) ((Map<String, Object>) rule.get("annotations")).get("runbook_url");
+                String anchor = url.substring(url.indexOf('#') + 1);
+                if (!headings.contains("### " + anchor)) {
+                    missing.add(anchor);
+                }
+            }
+        }
+        assertEquals(Set.of(), missing, "runbook anchors without a heading in " + OBSERVABILITY);
     }
 
     /** The metric names the Mimir queries of a rules file use that {@code known} does not contain. */

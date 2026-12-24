@@ -422,3 +422,233 @@ tests:
         alertname: oms_database_down
         exp_alerts:
           - exp_labels: { severity: critical, service_name: postgres-replica }
+
+  # --- oms-kafka-consumer-lag for the command consumer (SPEC-0140) ---
+  - name: the command consumer's lag fires
+    interval: 15s
+    input_series:
+      - series: 'kafka_consumergroup_lag{service_name="kafka", consumergroup="orders-group", topic="commands", partition="0"}'
+        values: '1001x40'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: oms_kafka_consumer_lag
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: oms_kafka_consumer_lag
+        exp_alerts:
+          - exp_labels: { severity: warning, consumergroup: orders-group, topic: commands }
+
+  # --- oms-commands-failed: more than 10 failed attempts of one type in 5 min, warning (SPEC-0140) ---
+  - name: 11 failed attempts of one type in 5 min fire
+    interval: 15s
+    input_series:
+      - series: 'oms_commands_consumed{service_name="oms-core", type="OrderCreateCmd", outcome="failed"}'
+        values: '0x20 11x40'
+      - series: 'oms_commands_consumed{service_name="oms-core", type="OrderAcceptCmd", outcome="failed"}'
+        values: '0x20 10x40'
+    alert_rule_test:
+      - eval_time: 7m
+        alertname: oms_commands_failed
+        exp_alerts:
+          - exp_labels: { severity: warning, type: OrderCreateCmd }
+  - name: 10 failed attempts stay quiet
+    interval: 15s
+    input_series:
+      - series: 'oms_commands_consumed{service_name="oms-core", type="OrderCreateCmd", outcome="failed"}'
+        values: '0x20 10x40'
+    alert_rule_test:
+      - eval_time: 7m
+        alertname: oms_commands_failed
+        exp_alerts: []
+
+  # --- oms-commands-refused: more than 20 refusals of one type in 10 min, warning (SPEC-0140) ---
+  - name: 21 refusals of one type in 10 min fire
+    interval: 15s
+    input_series:
+      - series: 'oms_commands_consumed{service_name="oms-core", type="OrderCreateCmd", outcome="refused"}'
+        values: '0x40 21x40'
+      - series: 'oms_commands_consumed{service_name="oms-core", type="OrderAcceptCmd", outcome="refused"}'
+        values: '0x40 20x40'
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: oms_commands_refused
+        exp_alerts:
+          - exp_labels: { severity: warning, type: OrderCreateCmd }
+  - name: 20 refusals stay quiet
+    interval: 15s
+    input_series:
+      - series: 'oms_commands_consumed{service_name="oms-core", type="OrderCreateCmd", outcome="refused"}'
+        values: '0x40 20x40'
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: oms_commands_refused
+        exp_alerts: []
+  - name: applied commands stay quiet
+    interval: 15s
+    input_series:
+      - series: 'oms_commands_consumed{service_name="oms-core", type="OrderCreateCmd", outcome="applied"}'
+        values: '0x40 500x40'
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: oms_commands_refused
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: oms_commands_failed
+        exp_alerts: []
+
+  # --- oms-command-log-write-failures: any in 5 min, critical (SPEC-0140) ---
+  - name: one command-log write failure fires and resolves after 5 min
+    interval: 15s
+    input_series:
+      - series: 'oms_command_log_write_failures{service_name="oms-core"}'
+        values: '0x20 1x40'
+    alert_rule_test:
+      - eval_time: 7m
+        alertname: oms_command_log_write_failures
+        exp_alerts:
+          - exp_labels: { severity: critical }
+      - eval_time: 11m30s
+        alertname: oms_command_log_write_failures
+        exp_alerts: []
+  - name: a flat counter stays quiet
+    interval: 15s
+    input_series:
+      - series: 'oms_command_log_write_failures{service_name="oms-core"}'
+        values: '3x40'
+    alert_rule_test:
+      - eval_time: 7m
+        alertname: oms_command_log_write_failures
+        exp_alerts: []
+
+  # --- oms-outbox-backlog-size: more than 1,000 pending rows for 5 min, warning (SPEC-0140) ---
+  - name: 1,001 pending rows for 5 min fire
+    interval: 15s
+    input_series:
+      - series: 'oms_outbox_pending{service_name="oms-core"}'
+        values: '1001x40'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: oms_outbox_backlog_size
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: oms_outbox_backlog_size
+        exp_alerts:
+          - exp_labels: { severity: warning }
+  - name: 1,001 for 2 min stay quiet
+    interval: 15s
+    input_series:
+      - series: 'oms_outbox_pending{service_name="oms-core"}'
+        values: '0x20 1001x8 0x40'
+    alert_rule_test:
+      - eval_time: 7m
+        alertname: oms_outbox_backlog_size
+        exp_alerts: []
+      - eval_time: 11m
+        alertname: oms_outbox_backlog_size
+        exp_alerts: []
+  - name: 1,000 for 5 min stay quiet
+    interval: 15s
+    input_series:
+      - series: 'oms_outbox_pending{service_name="oms-core"}'
+        values: '1000x40'
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: oms_outbox_backlog_size
+        exp_alerts: []
+
+  # --- oms-end-of-day-failures: any in 15 min, by step and venue, critical (SPEC-0140) ---
+  - name: an end-of-day failure fires with step and venue
+    interval: 15s
+    input_series:
+      - series: 'oms_end_of_day_failures{service_name="oms-core", step="close", venue="XNAS"}'
+        values: '0x60 1x40'
+      - series: 'oms_end_of_day_failures{service_name="oms-core", step="close", venue="XNYS"}'
+        values: '2x100'
+    alert_rule_test:
+      - eval_time: 17m
+        alertname: oms_end_of_day_failures
+        exp_alerts:
+          - exp_labels: { severity: critical, step: close, venue: XNAS }
+
+  # --- oms-database-pool-timeouts: any in 5 min, critical (SPEC-0140) ---
+  - name: a pool timeout fires
+    interval: 15s
+    input_series:
+      - series: 'hikaricp_connections_timeout{service_name="oms-core", pool="HikariPool-1"}'
+        values: '0x20 1x40'
+    alert_rule_test:
+      - eval_time: 7m
+        alertname: oms_database_pool_timeouts
+        exp_alerts:
+          - exp_labels: { severity: critical, pool: HikariPool-1 }
+  - name: an absent pool counter stays quiet
+    interval: 15s
+    input_series:
+      - series: 'hikaricp_connections_timeout{service_name="oms-core", pool="HikariPool-1"}'
+        values: '0x20 _x40'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: oms_database_pool_timeouts
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: oms_database_pool_timeouts
+        exp_alerts: []
+
+  # --- oms-venue-fact-refused: any dead letter of a refused venue fact in 5 min, critical (SPEC-0140) ---
+  - name: a refused venue fact fires with its topic
+    interval: 15s
+    input_series:
+      - series: 'kafka_dead_letters{service_name="oms-core", topic="commands", side="consumer", exception="VenueFactRefusedException"}'
+        values: '_x20 1x40'
+    alert_rule_test:
+      - eval_time: 7m
+        alertname: oms_venue_fact_refused
+        exp_alerts:
+          - exp_labels: { severity: critical, topic: commands }
+  - name: a dead letter with another exception stays quiet
+    interval: 15s
+    input_series:
+      - series: 'kafka_dead_letters{service_name="oms-core", topic="commands", side="consumer", exception="IllegalStateException"}'
+        values: '_x20 1x40'
+    alert_rule_test:
+      - eval_time: 7m
+        alertname: oms_venue_fact_refused
+        exp_alerts: []
+      - eval_time: 7m
+        alertname: oms_dead_letters
+        exp_alerts:
+          - exp_labels: { severity: warning, service_name: oms-core, topic: commands }
+
+  # --- the count rules with two instances (SPEC-0140) ---
+  - name: an instance that restarts does not hide a failure on the other
+    interval: 15s
+    input_series:
+      - series: 'oms_command_log_write_failures{service_name="oms-core", instance="a"}'
+        values: '3x20 0x40'
+      - series: 'oms_command_log_write_failures{service_name="oms-core", instance="b"}'
+        values: '0x20 1x40'
+      - series: 'oms_commands_consumed{service_name="oms-core", type="OrderCreateCmd", outcome="failed", instance="a"}'
+        values: '50x20 0x40'
+      - series: 'oms_commands_consumed{service_name="oms-core", type="OrderCreateCmd", outcome="failed", instance="b"}'
+        values: '0x20 11x40'
+    alert_rule_test:
+      - eval_time: 7m
+        alertname: oms_command_log_write_failures
+        exp_alerts:
+          - exp_labels: { severity: critical }
+      - eval_time: 7m
+        alertname: oms_commands_failed
+        exp_alerts:
+          - exp_labels: { severity: warning, type: OrderCreateCmd }
+  - name: failed attempts on two instances add up per type
+    interval: 15s
+    input_series:
+      - series: 'oms_commands_consumed{service_name="oms-core", type="OrderCreateCmd", outcome="failed", instance="a"}'
+        values: '0x20 6x40'
+      - series: 'oms_commands_consumed{service_name="oms-core", type="OrderCreateCmd", outcome="failed", instance="b"}'
+        values: '0x20 5x40'
+    alert_rule_test:
+      - eval_time: 7m
+        alertname: oms_commands_failed
+        exp_alerts:
+          - exp_labels: { severity: warning, type: OrderCreateCmd }

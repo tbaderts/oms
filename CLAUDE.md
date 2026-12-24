@@ -395,7 +395,9 @@ LGTM observability stack from the root `docker-compose.yml` (SPEC-0031, SPEC-003
 - Alerts (SPEC-0100): rules, the `oms-webhook` contact point and the notification policy are
   provisioned read-only from `oms-core/grafana/provisioning/alerting/` into the OMS folder.
   - Rules cover stuck outbox, backlog age, dead letters, replica lag, leadership, oms-core absent,
-    SLA latency (provisional limits), calendar coverage, unknown venues and pre-trade data refusals.
+    SLA latency (provisional limits), calendar coverage, unknown venues, pre-trade data refusals,
+    consumer lag, database down, failed and refused commands, command-log write failures, outbox
+    backlog size, end-of-day failures, pool timeouts and refused venue facts.
   - Notifications go to `OMS_ALERT_WEBHOOK_URL` on `grafana`, by default the `alert-sink` container
     (`docker logs alert-sink`). Thresholds and runbooks: `oms-knowledge-base/infrastructure/observability.md`.
   - A rule removed from `oms-rules.yml` must be listed under `deleteRules`.
