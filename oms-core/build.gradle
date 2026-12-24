@@ -205,6 +205,9 @@ tasks.named('test') {
 	systemProperty 'junit.jupiter.extensions.autodetection.enabled', 'true'
 	systemProperty 'oms.test.tier', 'unit'
 	dashboardInputs(it)
+	// RelayThroughputRecordTest compares the default batch size with the recorded measurements (SPEC-0142).
+	inputs.files(fileTree('../oms-knowledge-base/architecture/assessments/relay-throughput-2026-12-reports'))
+		.withPropertyName('relayThroughputReports').withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 def integrationTest = tasks.register('integrationTest', Test) {

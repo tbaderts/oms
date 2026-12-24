@@ -1,0 +1,16 @@
+{
+  "rows" : 20900,
+  "orders" : 1900,
+  "fillsPerOrder" : 3,
+  "batchSize" : 250,
+  "secondsPerDrain" : [ 10.342155086, 7.53135012, 7.81101936, 7.452225716, 8.485126279 ],
+  "messagesPerSecondPerDrain" : [ 2021, 2775, 2676, 2805, 2463 ],
+  "messagesPerSecond" : 2676,
+  "timedOutDrains" : 0,
+  "code" : "after SPEC-0142",
+  "loadAverageBefore" : 3.443359375,
+  "commit" : "5174520972a0d5e8de3db4a68fb507b2b6a6e7f2",
+  "treeClean" : false,
+  "host" : "Linux 7.0.0-44-generic, 4 processors, docker 28.1.1",
+  "measuredAt" : "2026-12-24T16:20:55.413407420Z"
+}

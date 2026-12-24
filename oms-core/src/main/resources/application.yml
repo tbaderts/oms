@@ -140,7 +140,7 @@ kafka:
     # The relay is what makes the outbox a delivery guarantee. Poll interval is the added latency
     # between a command committing and its event reaching Kafka.
     poll-interval-ms: ${OUTBOX_POLL_INTERVAL_MS:200}
-    batch-size: ${OUTBOX_BATCH_SIZE:100}
+    batch-size: ${OUTBOX_BATCH_SIZE:500}
     # A backstop (SPEC-0077): a failing message is dead-lettered after this many attempts even within
     # kafka.error-policy.retry-for. Broker outages cost no attempt.
     max-attempts: ${OUTBOX_MAX_ATTEMPTS:50}

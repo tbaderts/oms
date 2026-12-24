@@ -188,7 +188,7 @@ public abstract class AbstractKafkaPostgresIntegrationTest {
     private static final ThreadLocal<String[]> ISOLATED = new ThreadLocal<>();
 
     /** Run this class's context in database {@code oms_<name>} and on its own command topic (SPEC-0048). */
-    static void isolate(String name, String commandTopic) {
+    protected static void isolate(String name, String commandTopic) {
         ISOLATED.set(new String[] {name, commandTopic});
     }
 

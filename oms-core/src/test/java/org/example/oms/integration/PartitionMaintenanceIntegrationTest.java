@@ -79,6 +79,15 @@ class PartitionMaintenanceIntegrationTest extends AbstractKafkaPostgresIntegrati
         assertTrue(exists("order_events_p203007"));
     }
 
+    /** SPEC-0142 AC-3: an index of the parent comes with every partition created later. */
+    @Test
+    void aNewPartitionCarriesTheOrderIdVersionIndex() {
+        at("2030-05-15T12:00:00Z", 2, 90).ensureAhead();
+
+        assertEquals(1, jdbc.queryForObject("select count(*) from pg_indexes where tablename = 'order_events_p203007' "
+                + "and indexdef like '%(order_id, version)'", Integer.class));
+    }
+
     @Test
     void eventAtAMonthBoundaryLandsInTheNewMonth() {
         at("2030-05-15T12:00:00Z", 2, 90).ensureAhead();

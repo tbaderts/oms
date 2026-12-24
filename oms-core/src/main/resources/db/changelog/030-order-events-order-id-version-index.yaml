@@ -1,0 +1,41 @@
+databaseChangeLog:
+  # ---------------------------------------------------------------------------
+  # SPEC-0142: order_events is read by (order_id, version): the outbox relay
+  # reads the snapshot of each pointer row, and replay reads an order's events in
+  # version order. The index on order_id alone made both read, and for replay
+  # sort, every event of the order. The new index starts with order_id, so it
+  # serves whatever the old one served.
+  #
+  # Created on the partitioned parent, so every partition has it, those created
+  # later by partition maintenance too. Not unique: a unique index on a
+  # partitioned table must contain time_stamp; order_event_keys enforces the
+  # uniqueness (017). The build blocks writes to order_events while it runs.
+  #
+  # No context: the replica is migrated with this changelog too (SPEC-0052).
+  # ---------------------------------------------------------------------------
+  - changeSet:
+      id: 030-tag-before-order-events-order-id-version-index
+      author: oms
+      changes:
+        - tagDatabase:
+            tag: before-030-order-events-order-id-version-index
+  - changeSet:
+      id: 030-order-events-order-id-version-index
+      author: oms
+      changes:
+        - sql:
+            sql: CREATE INDEX idx_order_events_order_id_version ON order_events (order_id, version)
+      rollback:
+        - sql:
+            sql: DROP INDEX idx_order_events_order_id_version
+  # A changeset, and so a transaction, of its own: dropping needs a stronger lock than creating, and
+  # asking for it while holding the other could deadlock with a command that is appending events.
+  - changeSet:
+      id: 030-drop-order-events-order-id-index
+      author: oms
+      changes:
+        - sql:
+            sql: DROP INDEX idx_order_events_order_id
+      rollback:
+        - sql:
+            sql: CREATE INDEX idx_order_events_order_id ON order_events (order_id)

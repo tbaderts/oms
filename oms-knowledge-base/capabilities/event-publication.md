@@ -4,7 +4,7 @@ title: "Event Publication"
 description: "Getting order and execution changes onto Kafka reliably through the transactional outbox."
 tags: [kafka, outbox, events]
 status: draft
-updated: "2026-12-06T10:00:00Z"
+updated: "2026-12-24T16:00:00Z"
 maturity: "implemented"
 commands: []
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
@@ -41,7 +41,7 @@ has none (`OrderEventAppender.partitionKey`), so one order tree stays on one par
 
 ### The relay (SPEC-0026)
 
-Every 200 ms the relay claims up to 100 rows in id order and groups them by **aggregate**: one
+Every 200 ms the relay claims up to 500 rows (`OUTBOX_BATCH_SIZE`) in id order and groups them by **aggregate**: one
 topic and key, and so one partition.
 
 - **Order within an aggregate.** Its rows are sent one after another, each only after the broker
@@ -76,9 +76,11 @@ topic and key, and so one partition.
     failed (`first_failed_at`).
   - **Failures that cannot succeed are dead-lettered at once.** Examples: a null pointer, a
     serialization error, authorization.
-  - **A row without a payload, or a pointer whose event or execution cannot be read**, fails with an
+  - **A row without a payload, or a pointer whose event or execution does not exist**, fails with an
     `IllegalStateException` (its `lastError` names the order and the version). That is retryable, so it is
     retried for the window and then dead-lettered.
+  - **A pointer whose execution holds a value this build does not know**, for instance a newer build's
+    status, cannot be mapped. That is not retryable, so it is dead-lettered at once.
   - **Dead-lettered rows are parked.** The row is written to `<topic>.oms-core.DLT` and parked
     (`parked_at`, `dead_letter_topic`). It is never retried, and the later rows of its aggregate
     stay behind it, never published out of order, until an operator redrives it (below).

@@ -2,7 +2,7 @@
 id: SPEC-0142
 title: Batch outbox relay reads and index event versions
 type: fix
-status: implement
+status: done
 awaiting:
 autopilot: false
 modules: [oms-core, oms-knowledge-base]
@@ -36,3 +36,6 @@ A published message costs the same whatever the number of events of its order. o
 - 2026-12-19 14:38 — design approved by Toni Badertscher
 - 2026-12-19 14:38 — design → plan
 - 2026-12-19 14:49 — plan → implement
+- 2026-12-24 17:06 — verify run: pass
+- 2026-12-24 17:06 — implement → verify
+- 2026-12-24 17:06 — verify → done

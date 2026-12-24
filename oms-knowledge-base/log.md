@@ -1,5 +1,33 @@
 # Knowledge Base Log
 
+## 2026-12-24
+
+The outbox relay publishes a backlog at least twice as fast at the same batch size, measured on a
+developer's machine (SPEC-0142). It reads a batch's snapshots and executions in one query each and deletes the published
+rows in one statement, an index on `(order_id, version)` finds an event without reading the order's
+other events, and the default batch size is 500 instead of 100. This closes finding R-19 of the
+[architecture review](architecture/assessments/architecture-review-2026-12-16.md); see
+[Relay Throughput](architecture/assessments/relay-throughput-2026-12.md).
+
+oms-core logs one line per command (SPEC-0141): what was applied with its business facts, why a
+command was refused, or the fault with its stack trace, once. The step lines moved to DEBUG, every
+line of a dispatch carries the command's type and the ids of the order and the command, over REST,
+Kafka and the schedulers alike, and the payloads left the INFO log for a logger of their own that is
+off by default. This closes findings R-13 and R-23 of the
+[architecture review](architecture/assessments/architecture-review-2026-12-16.md); see
+[Logging and Tracing](architecture/patterns/logging-and-tracing.md#one-line-per-command-spec-0141).
+Searches for the old lines (`New command: …`, `Processed … from Kafka`, `Received command: …`,
+`Recorded …`, `Published …`, `Pipeline execution completed …`, `Task … failed`) find nothing in the
+new logs at INFO.
+
+Seven conditions that oms-core measured without telling anyone now raise an alert (SPEC-0140):
+failed and refused commands by type, command-log rows that could not be written, the size of the
+outbox backlog, end-of-day failures, connection-pool timeouts and refused facts of the venue. Each
+has a [runbook](infrastructure/observability.md#runbooks); the thresholds on counts are
+provisional. Consumer lag already had its rule (SPEC-0133). This closes finding R-15 of the
+[architecture review](architecture/assessments/architecture-review-2026-12-16.md), except for the
+event-log gauges, whose alert comes with the completeness check (SPEC-0147).
+
 ## 2026-12-19
 
 The plan for running the spec workflow with less supervision is written down as

@@ -25,6 +25,16 @@ public interface ExecutionRepository
     Optional<Execution> findByOrderIdAndExecId(String orderId, String execId);
 
     /**
+     * The executions these keys name, for a batch of pointer outbox rows (SPEC-0142): element i of
+     * both arrays forms one key. A key without an execution has none in the result.
+     */
+    @Query(nativeQuery = true, value = """
+            SELECT x.* FROM executions x
+            JOIN unnest(cast(:orderIds AS text[]), cast(:execIds AS text[])) AS k(order_id, execid)
+              ON x.order_id = k.order_id AND x.execid = k.execid""")
+    List<Execution> findByOrderIdsAndExecIds(@Param("orderIds") String[] orderIds, @Param("execIds") String[] execIds);
+
+    /**
      * Sum of lastQty × lastPx over the order's applied fills, zero when it has none: the numerator
      * of the order's average price (SPEC-0041). A busted or corrected fill no longer counts (SPEC-0044).
      */

@@ -136,7 +136,7 @@ public class OutboxRelay implements SmartLifecycle {
             TransactionOperations transactions,
             ErrorPolicyProperties errorPolicy,
             OutboxDeadLetterPublisher deadLetterPublisher,
-            @Value("${kafka.outbox.batch-size:100}") int batchSize,
+            @Value("${kafka.outbox.batch-size:500}") int batchSize,
             @Value("${kafka.outbox.max-attempts:50}") int maxAttempts,
             @Value("${kafka.outbox.drain-timeout-ms:30000}") long drainTimeoutMs,
             Clock clock,
@@ -463,11 +463,15 @@ public class OutboxRelay implements SmartLifecycle {
             Map<OutboxMessage, Instant> acknowledged,
             Outcomes outcomes,
             Map<OutboxMessage, OutboxPayloads.Resolution> records) {
+        // One statement for the batch, over rows this transaction holds locked (SPEC-0142). It
+        // commits or rolls back with the failures recorded below.
+        if (!acknowledged.isEmpty()) {
+            outboxRepository.deleteAllByIdInBatch(acknowledged.keySet().stream().map(OutboxMessage::getId).toList());
+        }
         int unfinished = 0;
         for (List<OutboxMessage> rows : aggregates) {
             for (OutboxMessage row : rows) {
                 if (acknowledged.containsKey(row)) {
-                    outboxRepository.delete(row);
                     continue;
                 }
                 Throwable failure = outcomes.failed.get(row);

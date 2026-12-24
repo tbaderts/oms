@@ -147,6 +147,7 @@ variable. These are the ones worth knowing:
 | `ORDER_EXECUTION_TOPIC` | `oms_order_executions` | Fills with their order, for booking |
 | `COMMAND_TOPIC` | `commands` | Inbound commands; failures go to `commands.oms-core.DLT` |
 | `OUTBOX_POLL_INTERVAL_MS` | `200` | Relay poll interval, the publish latency it adds |
+| `OUTBOX_BATCH_SIZE` | `500` | Rows the relay claims, publishes and deletes in one transaction; the fastest size measured (SPEC-0142) |
 | `OMS_PRICE_SERVICE_URL` | `http://localhost:8098` | oms-price-service |
 | `OMS_PRICE_SERVICE_CIRCUIT_FAILURES` | `5` | Consecutive price service failures that open its circuit; `0` switches it off |
 | `OMS_PRICE_SERVICE_CIRCUIT_OPEN_FOR` | `30s` | How long MARKET orders are refused without asking, before a trial call |

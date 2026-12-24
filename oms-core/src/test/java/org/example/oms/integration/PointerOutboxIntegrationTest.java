@@ -228,30 +228,54 @@ class PointerOutboxIntegrationTest extends AbstractFillFlowIntegrationTest {
         Order order = orderRepository.findByOrderId(orderId).orElseThrow();
         String key = OrderEventAppender.partitionKey(order);
         long missing = 9_001;
+        String other = createLiveOrder();
+        awaitUntil(() -> rowsOf(other).isEmpty(), "the other order published");
+        Order otherOrder = orderRepository.findByOrderId(other).orElseThrow();
 
         try (Consumer<Object, Object> orders = subscribed(ORDERS)) {
-            OutboxMessage broken = outboxRepository.save(OutboxMessage.builder()
-                    .aggregateType(OutboxMessage.AggregateType.ORDER)
-                    .aggregateId(key)
-                    .orderId(orderId)
-                    .topic(ORDERS)
-                    .aggregateVersion(missing)
-                    .createdAt(Instant.now())
-                    .attempts(0)
-                    .build());
-            plantedKeys.add(key);
-            outboxRepository.save(legacy(OutboxMessage.AggregateType.ORDER, key, ORDERS, missing + 1)
-                    .orderPayload(order).build());
-            OutboxMessage brokenExecution = outboxRepository.save(OutboxMessage.builder()
-                    .aggregateType(OutboxMessage.AggregateType.EXECUTION)
-                    .aggregateId(key)
-                    .orderId(orderId)
-                    .execId("NO-SUCH-EXEC")
-                    .topic(EXECUTIONS)
-                    .aggregateVersion(missing)
-                    .createdAt(Instant.now())
-                    .attempts(0)
-                    .build());
+            relay.stop(); // so that one drain claims all the rows below
+            OutboxMessage broken;
+            OutboxMessage brokenExecution;
+            OutboxMessage sound;
+            try {
+                broken = outboxRepository.save(OutboxMessage.builder()
+                        .aggregateType(OutboxMessage.AggregateType.ORDER)
+                        .aggregateId(key)
+                        .orderId(orderId)
+                        .topic(ORDERS)
+                        .aggregateVersion(missing)
+                        .createdAt(Instant.now())
+                        .attempts(0)
+                        .build());
+                plantedKeys.add(key);
+                outboxRepository.save(legacy(OutboxMessage.AggregateType.ORDER, key, ORDERS, missing + 1)
+                        .orderPayload(order).build());
+                brokenExecution = outboxRepository.save(OutboxMessage.builder()
+                        .aggregateType(OutboxMessage.AggregateType.EXECUTION)
+                        .aggregateId(key)
+                        .orderId(orderId)
+                        .execId("NO-SUCH-EXEC")
+                        .topic(EXECUTIONS)
+                        .aggregateVersion(missing)
+                        .createdAt(Instant.now())
+                        .attempts(0)
+                        .build());
+                // SPEC-0142 AC-8: another order's pointer, read by the same query as the broken one.
+                sound = outboxRepository.save(OutboxMessage.builder()
+                        .aggregateType(OutboxMessage.AggregateType.ORDER)
+                        .aggregateId(OrderEventAppender.partitionKey(otherOrder))
+                        .orderId(other)
+                        .topic(ORDERS)
+                        .aggregateVersion(otherOrder.getTxNr())
+                        .createdAt(Instant.now())
+                        .attempts(0)
+                        .build());
+            } finally {
+                relay.start();
+            }
+
+            awaitUntil(() -> outboxRepository.findById(sound.getId()).isEmpty(), "the sound pointer of the batch was published");
+            assertTrue(!outboxRepository.findById(broken.getId()).orElseThrow().isParked(), "in the batch in which the broken one failed");
 
             // SPEC-0077: retried for the error policy's window, then dead-lettered and parked.
             awaitUntil(() -> outboxRepository.findById(broken.getId()).orElseThrow().isParked(),

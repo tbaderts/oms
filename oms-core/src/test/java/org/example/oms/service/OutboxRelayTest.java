@@ -91,6 +91,29 @@ class OutboxRelayTest {
         relay = new OutboxRelay(outboxRepository, publisher, PASS_THROUGH, meterRegistry, leadership, TransactionOperations.withoutTransaction(), POLICY, deadLetterPublisher, 100, MAX_ATTEMPTS, 5_000, clock, slaRecorder);
     }
 
+    /** The ids of each delete statement, in order; {@link #onDelete} runs during each. */
+    private final List<List<Long>> deletes = java.util.Collections.synchronizedList(new ArrayList<>());
+    private Runnable onDelete = () -> {};
+
+    @BeforeEach
+    void recordDeletes() {
+        lenient().doAnswer(inv -> {
+            List<Long> ids = new ArrayList<>();
+            inv.<Iterable<Long>>getArgument(0).forEach(ids::add);
+            deletes.add(ids);
+            onDelete.run();
+            return null;
+        }).when(outboxRepository).deleteAllByIdInBatch(any());
+    }
+
+    private void assertDeleted(OutboxMessage row) {
+        assertEquals(1, deletes.stream().flatMap(List::stream).filter(row.getId()::equals).count(), "deletes of row " + row.getId());
+    }
+
+    private void assertKept(OutboxMessage row) {
+        assertTrue(deletes.stream().noneMatch(ids -> ids.contains(row.getId())), "row " + row.getId() + " is kept");
+    }
+
     @AfterEach
     void tearDown() {
         relay.shutdown();
@@ -106,8 +129,8 @@ class OutboxRelayTest {
         relay.drainBatch();
 
         assertEquals(List.of(1L, 2L), publisher.sentIds().stream().sorted().toList());
-        verify(outboxRepository).delete(first);
-        verify(outboxRepository).delete(second);
+        assertDeleted(first);
+        assertDeleted(second);
     }
 
     /**
@@ -122,7 +145,7 @@ class OutboxRelayTest {
 
         relay.drainBatch();
 
-        verify(outboxRepository, never()).delete(message);
+        assertKept(message);
         assertEquals(1, message.getAttempts());
         assertEquals("broker down", message.getLastError());
     }
@@ -157,12 +180,12 @@ class OutboxRelayTest {
         claim(late, prompt);
         CompletableFuture<SendResult<String, Object>> lateAck = new CompletableFuture<>();
         publisher.answer = m -> m == late ? lateAck : acked(m);
-        org.mockito.Mockito.doAnswer(inv -> lateAck.complete(null)).when(outboxRepository).delete(prompt);
+        onDelete = () -> lateAck.complete(null);
 
         relay.drainBatch();
 
-        verify(outboxRepository).delete(prompt);
-        verify(outboxRepository, never()).delete(late);
+        assertDeleted(prompt);
+        assertKept(late);
         assertEquals(1, dwell("oms_orders").count(), "only the deleted row is recorded");
     }
 
@@ -281,6 +304,54 @@ class OutboxRelayTest {
         assertTrue(publisher.sentIds().isEmpty());
     }
 
+    /** SPEC-0142 AC-6: one delete with exactly the acknowledged rows; the failed row stays, charged one attempt. */
+    @Test
+    void acknowledgedRowsAreDeletedTogetherAndAFailedRowKeepsItsRow() {
+        OutboxMessage a = message(1L, "A");
+        OutboxMessage b = message(2L, "B");
+        OutboxMessage c = message(3L, "C");
+        claim(a, b, c);
+        publisher.answer = m -> m == b ? failed("poison") : acked(m);
+
+        relay.drainBatch();
+
+        assertEquals(1, deletes.size(), "one delete: " + deletes);
+        assertEquals(List.of(1L, 3L), deletes.getFirst().stream().sorted().toList());
+        assertEquals(1, b.getAttempts());
+        assertEquals("poison", b.getLastError());
+    }
+
+    /** SPEC-0142: a batch without an acknowledged row deletes nothing. */
+    @Test
+    void nothingAcknowledgedDeletesNothing() {
+        claim(message(1L, "A"));
+        publisher.answer = m -> failed("poison");
+
+        relay.drainBatch();
+
+        assertEquals(List.of(), deletes);
+    }
+
+    /** SPEC-0142 AC-7: in a batch of several keys, version 5 of a key is sent only after version 4's ack. */
+    @Test
+    void aKeysVersionsAreSentInOrderInAMixedBatch() throws Exception {
+        OutboxMessage version4 = message(2L, "A");
+        OutboxMessage version5 = message(4L, "A");
+        claim(message(1L, "B"), version4, message(3L, "C"), version5, message(5L, "B"));
+        CompletableFuture<SendResult<String, Object>> ack = new CompletableFuture<>();
+        publisher.answer = m -> m == version4 ? ack : acked(m);
+
+        Thread drain = Thread.ofPlatform().start(relay::drainBatch);
+        await(() -> publisher.sentIds().containsAll(List.of(1L, 2L, 3L, 5L)), "the other keys and version 4 sent");
+        assertFalse(publisher.sentIds().contains(4L), "version 5 waits for version 4's acknowledgement");
+        ack.complete(null);
+        drain.join(5_000);
+
+        assertEquals(4L, publisher.sentIds().getLast());
+        assertDeleted(version4);
+        assertDeleted(version5);
+    }
+
     // AC-1
     @Test
     void failureHoldsOnlyItsAggregate() {
@@ -294,10 +365,10 @@ class OutboxRelayTest {
         relay.drainBatch();
 
         assertEquals(List.of(1L, 2L, 4L), publisher.sentIds().stream().sorted().toList(), "A2 is never sent");
-        verify(outboxRepository).delete(b1);
-        verify(outboxRepository).delete(b2);
-        verify(outboxRepository, never()).delete(a1);
-        verify(outboxRepository, never()).delete(a2);
+        assertDeleted(b1);
+        assertDeleted(b2);
+        assertKept(a1);
+        assertKept(a2);
         assertEquals(1, a1.getAttempts());
         assertEquals("poison", a1.getLastError());
         assertEquals(0, a2.getAttempts(), "A2 was not attempted");
@@ -323,8 +394,8 @@ class OutboxRelayTest {
         drain.join(5_000);
 
         assertEquals(List.of(1L, 2L), publisher.sentIds());
-        verify(outboxRepository).delete(a1);
-        verify(outboxRepository).delete(a2);
+        assertDeleted(a1);
+        assertDeleted(a2);
     }
 
     // AC-2: a failure raised while sending (mapping, serialization) stops the aggregate.
@@ -343,7 +414,7 @@ class OutboxRelayTest {
         relay.drainBatch();
 
         assertEquals(List.of(1L), publisher.sentIds());
-        verify(outboxRepository, never()).delete(a2);
+        assertKept(a2);
         assertEquals(1, a1.getAttempts());
         assertEquals("no payload", a1.getLastError());
     }
@@ -359,8 +430,8 @@ class OutboxRelayTest {
         relay.drainBatch();
 
         assertEquals(List.of(1L), publisher.sentIds());
-        verify(outboxRepository, never()).delete(a1);
-        verify(outboxRepository, never()).delete(a2);
+        assertKept(a1);
+        assertKept(a2);
         assertEquals(1, a1.getAttempts());
     }
 
@@ -379,9 +450,9 @@ class OutboxRelayTest {
         relay.drainBatch();
 
         assertEquals(List.of(1L, 2L), publisher.sentIds().stream().sorted().toList(), "A2 waits behind A1");
-        verify(outboxRepository).delete(b1);
-        verify(outboxRepository, never()).delete(a1);
-        verify(outboxRepository, never()).delete(a2);
+        assertDeleted(b1);
+        assertKept(a1);
+        assertKept(a2);
         assertEquals(0, a1.getAttempts(), "an unanswered send is not a failure");
         assertEquals(0, a2.getAttempts());
     }
@@ -403,7 +474,7 @@ class OutboxRelayTest {
         Thread.sleep(300);
 
         assertEquals(List.of(1L), publisher.sentIds(), "A2 is not sent after the drain stopped waiting");
-        verify(outboxRepository, never()).delete(a1);
+        assertKept(a1);
         assertEquals(0, a1.getAttempts());
     }
 
@@ -419,8 +490,8 @@ class OutboxRelayTest {
         relay.drainBatch();
 
         assertEquals(List.of(1L, 2L), publisher.sentIds().stream().sorted().toList());
-        verify(outboxRepository).delete(executions1);
-        verify(outboxRepository, never()).delete(orders2);
+        assertDeleted(executions1);
+        assertKept(orders2);
     }
 
     // Second review: a broker that cannot be reached (here: no topic metadata within max.block.ms)
@@ -436,7 +507,7 @@ class OutboxRelayTest {
         relay.drainBatch();
 
         assertEquals(List.of(1L), publisher.sentIds(), "A2 waits behind A1");
-        verify(outboxRepository, never()).delete(a1);
+        assertKept(a1);
         assertEquals(0, a1.getAttempts(), "an unreachable broker costs no attempt");
         assertTrue(a1.getLastError().contains("not present in metadata"), a1.getLastError());
     }
@@ -477,7 +548,7 @@ class OutboxRelayTest {
         stillInFlight.complete(null);
         relay.drainBatch();
         assertEquals(2, a1Sends.get(), "after the first send settled, A1 is resent, in order");
-        verify(outboxRepository).delete(a1);
+        assertDeleted(a1);
         assertEquals(0, a1.getAttempts());
     }
 
@@ -506,8 +577,8 @@ class OutboxRelayTest {
         verify(deadLetterPublisher, times(1)).deadLetter(org.mockito.ArgumentMatchers.eq(a1), any(), any());
         assertTrue(a1.isParked());
         assertEquals(a1.getTopic() + ".oms-core.DLT", a1.getDeadLetterTopic());
-        verify(outboxRepository, never()).delete(a1);
-        verify(outboxRepository, never()).delete(a2);
+        assertKept(a1);
+        assertKept(a2);
         assertEquals(List.of(1L), publisher.sentIds(), "the row behind it is not sent in this drain");
     }
 
@@ -605,7 +676,7 @@ class OutboxRelayTest {
         assertEquals(20, publisher.sentIds().size());
         assertTrue(took.compareTo(Duration.ofSeconds(2)) < 0, "sequential would take 4 s, took " + took);
         assertTrue(publisher.maxInFlight.get() > 1, "in flight together: " + publisher.maxInFlight.get());
-        rows.forEach(row -> verify(outboxRepository).delete(row));
+        rows.forEach(row -> assertDeleted(row));
     }
 
     // AC-5
