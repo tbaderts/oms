@@ -2,11 +2,11 @@
 id: SPEC-0163
 title: Let a module list extra verify inputs
 type: feature
-status: design
-awaiting: design
+status: done
+awaiting:
 autopilot: false
 modules: [spec-tooling, oms-knowledge-base]
-approvals: [proposal]
+approvals: [proposal, design]
 owner: Toni Badertscher
 created: 2026-12-19
 blocked_from:
@@ -29,3 +29,10 @@ A module's fingerprint does not cover files outside its folders that its command
 - 2026-12-20 06:30 — proposal approved by Toni Badertscher
 - 2026-12-20 06:30 — proposal → design
 - 2026-12-20 07:21 — design gate passed; awaiting human approval
+- 2026-12-24 11:38 — design approved by Toni Badertscher
+- 2026-12-24 11:38 — design → plan
+- 2026-12-24 11:45 — plan → implement
+- 2026-12-24 11:55 — verify run: fail
+- 2026-12-24 11:58 — verify run: pass
+- 2026-12-24 11:58 — implement → verify
+- 2026-12-24 12:00 — verify → done

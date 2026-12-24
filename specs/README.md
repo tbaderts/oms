@@ -174,8 +174,23 @@ writes `verification.md`. `spec status <id>` shows where it is (SPEC-0154):
 `evidence/last-run.json` keeps a record per module (SPEC-0155): the fingerprint of the module's own
 files, the commands it ran, their exit codes and when they ran. A second `spec verify` after a fix
 therefore runs only the modules whose files changed, and their consumers. A module's files are its
-own folders (its name and its `cwd`), so a change elsewhere that its commands read, for example
-`specs/config.json` for spec-tooling's tests, does not re-run it; use `--all` then:
+own folders (its name and its `cwd`) and its **inputs**: the files and folders elsewhere in the
+repository that its commands read, listed in `specs/config.json` (SPEC-0163):
+
+```json
+"spec-tooling": { "cwd": "specs/tools", "verify": ["node --test"], "inputs": ["specs/config.json", "specs/templates"] }
+```
+
+- An input is a path relative to the repository root, taken literally (no patterns). Files git
+  ignores and ticket folders never count, and a path that does not exist counts once it appears.
+  `spec verify` refuses an entry that is outside the repository or not a path. Symbolic links are
+  not followed: name the folder they point to.
+- What is not declared does not re-run a module; use `--all` then. That holds for the environment,
+  for sibling checkouts, and in oms for the documents and source comments all over the repository
+  that docs-check and check-kb-refs scan for oms-knowledge-base: declaring them would make that
+  module stale with every change.
+
+Which modules run:
 
 - A module runs again when it has no passing record, when its files or its configured commands
   changed, or when a module whose `impacts` name it runs again (a changed contracts module re-runs
@@ -337,7 +352,8 @@ ticket. `spec check --all` audits the whole repository. In oms it currently repo
 - **New policy:** add a `### P-NN — Title` section to `architecture-policies.md`, plus a rule in
   `rules.json` if it can be automated. New tickets get the row automatically.
 - **New module:** add it to `config.json` → `modules` with its `verify` commands (and `cwd` if the
-  build does not run from the module root).
+  build does not run from the module root, and `inputs` if its commands read files outside its
+  folders; see [Re-running a verification](#re-running-a-verification)).
 - **New hook rule:** add `{ "pattern", "unless"?, "early"?, "message" }` to `config.json` →
   `hooks.deny`. `pattern` and `unless` are regular expressions on the repository-relative path;
   `early` rules apply only while an autopilot ticket is before its plan gate, only to paths inside

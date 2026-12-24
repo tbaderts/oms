@@ -91,6 +91,17 @@
         "node ../tools/okf-check/check-kb-refs.mjs ..",
         "node ../tools/docs-check/docs-check.mjs --root ..",
         "npm --prefix ../tools/docs-check test"
+      ],
+      "inputs": [
+        "tools/okf-check",
+        "tools/docs-check",
+        "specs/config.json",
+        "specs/templates",
+        ".github/workflows",
+        "oms-contracts/src/main/avro",
+        "oms-contracts/src/main/openapi",
+        "oms-core/src/main",
+        "openwiki"
       ]
     },
     "mission-control": {
@@ -104,6 +115,25 @@
       "cwd": "specs/tools",
       "verify": [
         "node --test"
+      ],
+      "inputs": [
+        "specs/config.json",
+        "specs/README.md",
+        "specs/project.md",
+        "specs/docs",
+        "specs/templates",
+        "specs/policies",
+        ".claude/skills",
+        ".claude/agents/spec-reviewer.md",
+        ".github/workflows",
+        ".gitignore",
+        "tools/okf-check/package.json",
+        "oms-knowledge-base/architecture/technical-debt/technical-debt-register.md",
+        "oms-knowledge-base/delivery/ci-cd.md",
+        "oms-knowledge-base/delivery/spec-driven-development.md",
+        "oms-ui/frontend/package.json",
+        "oms-ui/frontend/eslint.config.mjs",
+        "oms-ui/frontend/src"
       ]
     }
   },

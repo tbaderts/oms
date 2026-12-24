@@ -2,7 +2,7 @@
 id: SPEC-0166
 title: Keep double-dash words in free-text notes
 type: fix
-status: verify
+status: done
 awaiting:
 autopilot: false
 modules: [spec-tooling]
@@ -35,3 +35,5 @@ request-changes, block and note drop a --word from unquoted free text; the text 
 - 2026-12-20 07:20 — verify run: pass
 - 2026-12-20 07:20 — implement → verify
 - 2026-12-20 07:20 — verify run: pass
+- 2026-12-24 11:45 — verify run: pass
+- 2026-12-24 11:48 — verify → done

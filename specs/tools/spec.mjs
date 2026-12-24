@@ -61,6 +61,8 @@ function read(file) { return fs.existsSync(file) ? fs.readFileSync(file, 'utf8')
 function today() { return new Date().toISOString().slice(0, 10); }
 function now() { return new Date().toISOString().slice(0, 16).replace('T', ' '); }
 function nonEmptyLines(s) { return s ? s.split(/\r?\n/).filter(Boolean) : []; }
+/** The names in `git … -z` output, which git neither quotes nor escapes. */
+function nulSeparated(s) { return s ? s.split('\0').filter(Boolean) : []; }
 function unique(xs) { return [...new Set(xs)]; }
 function sha(...parts) { const h = crypto.createHash('sha256'); parts.forEach(p => h.update(p)); return h.digest('hex').slice(0, 16); }
 function clean(cell) { return (cell || '').replace(/[*`_]/g, '').trim(); }
@@ -499,7 +501,37 @@ function moduleFolders(m) {
   return unique([m, CONFIG.modules[m]?.cwd ?? m].map(d => path.relative(ROOT, path.resolve(ROOT, d)).replace(/\\/g, '/')));
 }
 
-/** Content hash of every tracked or untracked (non-ignored) file in the given modules.
+/** Why an entry of a module's `inputs` is not usable, or null. */
+function inputError(entry) {
+  if (typeof entry !== 'string' || !entry.trim()) return 'is not a path';
+  if (path.isAbsolute(entry)) return 'is not relative to the repository';
+  const rel = path.relative(ROOT, path.resolve(ROOT, entry));
+  return rel === '..' || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel) ? 'is outside the repository' : null;
+}
+
+/** The files and folders outside its own folders that a module's commands read (SPEC-0163),
+ *  repository-relative with `/`. Unusable entries are left out; `spec verify` reports them. */
+function moduleInputs(m) {
+  const inputs = CONFIG.modules[m]?.inputs;
+  return (Array.isArray(inputs) ? inputs : []).filter(e => !inputError(e))
+    .map(e => path.relative(ROOT, path.resolve(ROOT, e)).replace(/\\/g, '/') || '.');
+}
+
+/** Fails on the first unusable `inputs` setting of the given modules. */
+function checkInputs(mods) {
+  for (const m of mods) {
+    const inputs = CONFIG.modules[m]?.inputs;
+    if (inputs === undefined) continue;
+    const where = `(specs/config.json → modules.${m}.inputs)`;
+    if (!Array.isArray(inputs)) fail(`module ${m}: inputs ${JSON.stringify(inputs)} is not a list of paths ${where}`);
+    for (const e of inputs) {
+      const why = inputError(e);
+      if (why) fail(`module ${m}: input ${JSON.stringify(e)} ${why} ${where}`);
+    }
+  }
+}
+
+/** Content hash of every tracked or untracked (non-ignored) file in the given modules and their inputs.
  *  Independent of commits and line endings, so evidence stays valid across `git commit`. */
 function fingerprint(mods) {
   // Each module's folder: its `cwd` when configured, else its name (SPEC-0086 review). A folder
@@ -518,9 +550,14 @@ function fingerprint(mods) {
       const rel = path.relative(ROOT, dir).replace(/\\/g, '/');
       const inside = !rel.startsWith('..') && !path.isAbsolute(rel);
       const listed = inside
-        ? git(['ls-files', '-co', '--exclude-standard', '--', rel || '.', ...notTickets], { allowFail: true })
-        : spawnSync('git', ['-C', dir, 'ls-files', '-co', '--exclude-standard', '--', '.', ...notTickets], { encoding: 'utf8', maxBuffer: 512 * 1024 * 1024 }).stdout;
-      for (const f of nonEmptyLines(listed || '')) files.set(inside ? f : `${rel}/${f}`, path.join(inside ? ROOT : dir, f));
+        ? git(['ls-files', '-z', '-co', '--exclude-standard', '--', rel || '.', ...notTickets], { allowFail: true })
+        : spawnSync('git', ['-C', dir, 'ls-files', '-z', '-co', '--exclude-standard', '--', '.', ...notTickets], { encoding: 'utf8', maxBuffer: 512 * 1024 * 1024 }).stdout;
+      for (const f of nulSeparated(listed)) files.set(inside ? f : `${rel}/${f}`, path.join(inside ? ROOT : dir, f));
+    }
+    const inputs = moduleInputs(m);
+    if (inputs.length) {
+      const listed = git(['ls-files', '-z', '-co', '--exclude-standard', '--', ...inputs.map(p => `:(literal)${p}`), ...notTickets], { allowFail: true });
+      for (const f of nulSeparated(listed)) files.set(f, path.join(ROOT, f));
     }
     h.update(`module ${m}\0`);
     for (const [shown, p] of [...files].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
@@ -1141,6 +1178,7 @@ function modulesToRun(mods, prev, all) {
 async function cmdVerify(t, opts) {
   const mods = verifyModules(t);
   if (!mods.length) fail(`${t.id} has no modules`);
+  checkInputs(mods);
   const evDir = path.join(t.dir, 'evidence');
   fs.mkdirSync(evDir, { recursive: true });
   const prevRaw = readJsonSafe(path.join(evDir, 'last-run.json'));

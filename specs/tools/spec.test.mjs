@@ -2183,3 +2183,165 @@ test('commands without free text read their options as before (SPEC-0166 AC-9)',
   assert.equal(check.code, 0, check.out + check.err);
   assert.match(check.out, /HEAD/);
 });
+
+// --- SPEC-0163: extra verify inputs -------------------------------------------------------------------
+
+/** modulesRepo with modules a and b, where a lists `inputs`; shared/x.txt is committed. Ticket 1 has both. */
+function inputsRepo(inputs) {
+  const repo = modulesRepo({ a: {}, b: {} });
+  fs.mkdirSync(path.join(repo, 'shared'));
+  fs.writeFileSync(path.join(repo, 'shared', 'x.txt'), 'one\ntwo\n');
+  fs.appendFileSync(path.join(repo, '.gitignore'), '*.ignored\n');
+  setConfig(repo, c => { c.modules.a.inputs = inputs; });
+  git(repo, 'add', '-A');
+  git(repo, 'commit', '-qm', 'inputs');
+  return repo;
+}
+/** Runs verify, which must pass, and returns the modules whose commands started. */
+function rerunOf(repo) {
+  clearRuns(repo);
+  const r = verifyRun(repo);
+  assert.equal(r.code, 0, r.out + r.err);
+  return startedModules(repo);
+}
+const editShared = repo => fs.appendFileSync(path.join(repo, 'shared', 'x.txt'), 'changed\n');
+
+test('an input change re-runs its module (SPEC-0163 AC-1)', () => {
+  const repo = inputsRepo(['shared/x.txt']);
+  assert.deepEqual(rerunOf(repo), ['a', 'b']);
+  editShared(repo);
+  assert.ok(rerunOf(repo).includes('a'));
+  assert.equal(lastRun(repo).moduleRuns.a.reused, false);
+});
+
+test('an input change leaves other modules reused (SPEC-0163 AC-2)', () => {
+  const repo = inputsRepo(['shared/x.txt']);
+  rerunOf(repo);
+  editShared(repo);
+  assert.deepEqual(rerunOf(repo), ['a']);
+  assert.equal(lastRun(repo).moduleRuns.b.reused, true);
+});
+
+test('an input change makes the evidence stale (SPEC-0163 AC-3)', () => {
+  const repo = inputsRepo(['shared/x.txt']);
+  rerunOf(repo);
+  setStatus(repo, 1, 'verify');
+  writeVerification(repo);
+  const before = spec(repo, ['gate', '1', 'verify']);
+  assert.equal(before.code, 0, before.out);
+  editShared(repo);
+  const gate = spec(repo, ['gate', '1', 'verify']);
+  assert.equal(gate.code, 1, gate.out);
+  assert.match(gate.out, /evidence is stale for module\(s\) a:/);
+  assert.deepEqual(statusOf(repo, 1).evidence.staleModules, ['a']);
+});
+
+test('a folder input counts changes, additions and deletions, not ignored files (SPEC-0163 AC-4)', () => {
+  const repo = inputsRepo(['shared']);
+  const file = name => path.join(repo, 'shared', name);
+  rerunOf(repo);
+  editShared(repo);
+  assert.deepEqual(rerunOf(repo), ['a'], 'a changed file');
+  fs.writeFileSync(file('new.txt'), 'new\n');
+  assert.deepEqual(rerunOf(repo), ['a'], 'an added, uncommitted file');
+  fs.rmSync(file('x.txt'));
+  assert.deepEqual(rerunOf(repo), ['a'], 'a deleted file');
+  fs.writeFileSync(file('é.txt'), 'new\n');
+  assert.deepEqual(rerunOf(repo), ['a'], 'a file whose name git would quote');
+  fs.writeFileSync(file('build.ignored'), 'output\n');
+  assert.deepEqual(rerunOf(repo), [], 'an ignored file');
+});
+
+test('unchanged inputs are reused across commits and line endings (SPEC-0163 AC-5)', () => {
+  const repo = inputsRepo(['shared/x.txt']);
+  editShared(repo);
+  rerunOf(repo);
+  git(repo, 'add', '-A');
+  git(repo, 'commit', '-qm', 'same content');
+  assert.deepEqual(rerunOf(repo), [], 'after a commit');
+  const f = path.join(repo, 'shared', 'x.txt');
+  fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/\n/g, '\r\n'));
+  assert.deepEqual(rerunOf(repo), [], 'with CRLF line endings');
+});
+
+test('evidence from before inputs is still valid without inputs (SPEC-0163 AC-6)', () => {
+  const repo = modulesRepo({ a: {}, b: {} });
+  const engine = path.join(repo, 'specs', 'tools', 'spec.mjs');
+  // The engine as committed before SPEC-0163: per-module evidence, no inputs.
+  const before = git(OMS, 'show', '5174520:specs/tools/spec.mjs');
+  assert.ok(!before.includes('moduleInputs'));
+  fs.writeFileSync(engine, before);
+  assert.deepEqual(rerunOf(repo), ['a', 'b']);
+  fs.writeFileSync(engine, NEW_ENGINE());
+  assert.deepEqual(rerunOf(repo), []);
+});
+
+test('a missing input is no error and counts once it appears (SPEC-0163 AC-7)', () => {
+  const repo = inputsRepo(['shared/later.txt']);
+  assert.deepEqual(rerunOf(repo), ['a', 'b']);
+  assert.deepEqual(rerunOf(repo), []);
+  fs.writeFileSync(path.join(repo, 'shared', 'later.txt'), 'here\n');
+  assert.deepEqual(rerunOf(repo), ['a']);
+});
+
+test('an unusable input fails before any command (SPEC-0163 AC-8)', () => {
+  const repo = inputsRepo([]);
+  const absolute = path.join(repo, 'shared');
+  for (const [inputs, named] of [[['shared', '../elsewhere'], '"../elsewhere"'], [[42], '42'], [[''], '""'], [[absolute], JSON.stringify(absolute)], ['shared', '"shared"']]) {
+    setConfig(repo, c => { c.modules.a.inputs = inputs; });
+    const r = verifyRun(repo);
+    assert.notEqual(r.code, 0, named);
+    assert.ok(r.err.includes('module a:') && r.err.includes(named), r.err);
+    assert.deepEqual(startedModules(repo), [], named);
+    assert.equal(spec(repo, ['status', '1']).code, 0, 'status still works');
+  }
+});
+
+test('ticket folders stay outside an input (SPEC-0163 AC-9)', () => {
+  const repo = inputsRepo(['specs', 'specs/changes', 'specs/archive']);
+  rerunOf(repo);
+  fs.appendFileSync(path.join(ticketDirOf(repo, 1), 'proposal.md'), 'edited\n');
+  fs.writeFileSync(path.join(ticketDirOf(repo, 1), 'evidence', 'extra.txt'), 'evidence\n');
+  fs.mkdirSync(path.join(repo, 'specs', 'archive', 'SPEC-0009-old'), { recursive: true });
+  fs.writeFileSync(path.join(repo, 'specs', 'archive', 'SPEC-0009-old', 'notes.md'), 'archived\n');
+  assert.equal(statusOf(repo, 1).evidence.fresh, true);
+  assert.deepEqual(rerunOf(repo), []);
+  fs.writeFileSync(path.join(repo, 'specs', 'extra.md'), 'outside the ticket folders\n');
+  assert.deepEqual(rerunOf(repo), ['a'], 'the input itself is counted');
+});
+
+test('this repository declares the inputs of spec-tooling and oms-knowledge-base (SPEC-0163 AC-10)', () => {
+  const { modules } = JSON.parse(NEW_CONFIG());
+  // What the commands read outside the module's folders: change these lists with the tests that read the files.
+  assert.deepEqual([...modules['spec-tooling'].inputs].sort(), [
+    '.claude/agents/spec-reviewer.md', '.claude/skills', '.github/workflows', '.gitignore',
+    'oms-knowledge-base/architecture/technical-debt/technical-debt-register.md', 'oms-knowledge-base/delivery/ci-cd.md',
+    'oms-knowledge-base/delivery/spec-driven-development.md',
+    'oms-ui/frontend/eslint.config.mjs', 'oms-ui/frontend/package.json', 'oms-ui/frontend/src',
+    'specs/README.md', 'specs/config.json', 'specs/docs', 'specs/policies', 'specs/project.md', 'specs/templates',
+    'tools/okf-check/package.json',
+  ]);
+  assert.deepEqual([...modules['oms-knowledge-base'].inputs].sort(), [
+    '.github/workflows', 'oms-contracts/src/main/avro', 'oms-contracts/src/main/openapi', 'oms-core/src/main', 'openwiki',
+    'specs/config.json', 'specs/templates', 'tools/docs-check', 'tools/okf-check',
+  ]);
+  for (const [m, { inputs = [] }] of Object.entries(modules)) {
+    for (const p of inputs) assert.ok(fs.existsSync(path.join(OMS, p)), `${m}: ${p} does not exist`);
+  }
+});
+
+test('README describes verify inputs (SPEC-0163 AC-1, AC-10)', () => {
+  const readme = fs.readFileSync(path.join(SPECS, 'README.md'), 'utf8');
+  const rerun = readme.split(/^## Re-running a verification$/m)[1].split(/^## /m)[0];
+  for (const phrase of ['"inputs"', 'outside the repository', '--all']) assert.ok(rerun.includes(phrase), `README: ${phrase}`);
+  assert.match(readme.split(/^## Extending$/m)[1].split(/^## /m)[0], /`inputs`/);
+});
+
+for (const name of ['developer-cockpit', 'knowledge-server']) {
+  const repo = path.join(WORKSPACE, name);
+  test(`${name} has the inputs-aware engine (SPEC-0163 AC-11)`, { skip: !fs.existsSync(path.join(repo, '.git')) && `${name} is not checked out next to oms` }, () => {
+    const check = omsSpec(['install', repo, '--check']);
+    assert.equal(check.code, 0, check.out + check.err);
+    assert.ok(fs.readFileSync(path.join(repo, 'specs/tools/spec.mjs'), 'utf8').includes('moduleInputs'));
+  });
+}

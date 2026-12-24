@@ -36,6 +36,9 @@ What the spec-tooling tests read outside `specs/tools`:
 - `.claude/skills/` and `.claude/agents/spec-reviewer.md`;
 - `oms-knowledge-base/delivery/spec-driven-development.md`;
 - `oms-ui/frontend/package.json` and `eslint.config.mjs` (the SPEC-0126 lint test);
+- `.github/workflows/`, `oms-knowledge-base/delivery/ci-cd.md` and
+  `oms-knowledge-base/architecture/technical-debt/technical-debt-register.md`
+  (`ci-workflow.test.mjs`, SPEC-0096 and SPEC-0115);
 - the sibling checkouts (outside the repository).
 
 The closest example is `cwd`: a per-module path in `specs/config.json` that `moduleFolders`
@@ -54,12 +57,16 @@ naming a file or a folder. Entries are taken literally (no patterns, see D1).
   "inputs": ["specs/config.json", "specs/README.md", "specs/project.md", "specs/docs",
              "specs/templates", "specs/policies", ".claude/skills", ".claude/agents/spec-reviewer.md",
              "oms-knowledge-base/delivery/spec-driven-development.md",
-             "oms-ui/frontend/package.json", "oms-ui/frontend/eslint.config.mjs"]
+             "oms-ui/frontend/package.json", "oms-ui/frontend/eslint.config.mjs",
+             ".github/workflows", "oms-knowledge-base/delivery/ci-cd.md",
+             "oms-knowledge-base/architecture/technical-debt/technical-debt-register.md"]
 },
 "oms-knowledge-base": { "verify": [ … unchanged … ], "inputs": ["tools/okf-check", "tools/docs-check"] }
 ```
 
-**Engine.**
+The lists above are the first version. D5 has the final ones, extended after the review.
+
+**Engine.** (The final code lists files with `-z`, see D7.)
 
 ```js
 /** A module's declared inputs (SPEC-0163): valid entries, relative to the repository, '/'-separated. */
@@ -175,11 +182,24 @@ fingerprints per module and now sees the inputs through them.
 - **D5 — Which inputs this repository declares.** These are the files the commands read, from the
   reading of `spec.test.mjs` and the two checkers above.
   - The spec-tooling list does not name the siblings (outside the repository) or `oms-ui/frontend`
-    as a whole: only `package.json` and `eslint.config.mjs` are read.
+    as a whole: only `package.json`, `eslint.config.mjs` and `src` (which its lint test lints) are
+    read.
   - For oms-knowledge-base, the checker folders are declared. Not declared: the documents across
     the repository that `docs-check --root ..` reads. That would be most of the repository, and
     the knowledge-base module would then go stale with every code change. `--all` stays the answer
     there, and the README says so.
+  - Changed during planning: `.github/workflows` and two knowledge base pages are declared
+    too, because `ci-workflow.test.mjs` checks those files. The first reading covered only `spec.test.mjs`.
+  - Changed after the independent review, which found reads that the lists above missed:
+    - spec-tooling also gets `oms-ui/frontend/src`, `.gitignore` and `tools/okf-check/package.json`;
+    - oms-knowledge-base also gets `specs/config.json`, `specs/templates`, `.github/workflows`, the
+      Avro and OpenAPI contracts, `oms-core/src/main` and `openwiki`, which the checkers' own tests
+      read. Its commands take seconds, so the extra re-runs are cheap;
+    - what stays undeclared is the scan of documents and source comments across the repository by
+      docs-check and check-kb-refs;
+    - AC-10's test pins both lists in full.
+- **D7 — Files are listed with `ls-files -z`** (added after the review), for folders and inputs:
+  without it git quotes a non-ASCII name and the file is skipped. Hashes of ASCII names are the same.
 - **D6 — `moduleFolders` stays as it is.** The early hook block uses it, and inputs must not widen
   that block (proposal, out of scope). The new `moduleInputs` is used only by the fingerprint and
   the validation.
@@ -213,7 +233,7 @@ A shared file `shared/x.txt` outside the module folders serves as the input.
 | AC-3 | CLI | `an input change makes the evidence stale (SPEC-0163 AC-3)` | Ticket at `verify` with passing evidence. After the edit, `gate 1 verify` exits 1 with `evidence is stale for module(s) a`, and `status 1 --json` lists `staleModules: ['a']` |
 | AC-4 | CLI | `a folder input counts changes, additions and deletions, not ignored files (SPEC-0163 AC-4)` | `a` has `inputs: ['shared']`. Each of these re-runs `a`, with a passing run between them: editing a committed file, adding an untracked file, deleting a committed file. Adding a file matched by `.gitignore` leaves `a` reused |
 | AC-5 | CLI | `unchanged inputs are reused across commits and line endings (SPEC-0163 AC-5)` | After a passing run, `git add -A && git commit` with the input unchanged, then rewriting the input with CRLF line endings: both following runs reuse `a` |
-| AC-6 | CLI | `evidence from before inputs is still valid without inputs (SPEC-0163 AC-6)` | Evidence written by the engine as committed before this change (`git show HEAD:specs/tools/spec.mjs`, as in the SPEC-0155 legacy test) for modules without inputs. The new engine reuses both |
+| AC-6 | CLI | `evidence from before inputs is still valid without inputs (SPEC-0163 AC-6)` | Evidence written by the engine as committed before this change (`git show 5174520:specs/tools/spec.mjs`, a pinned commit as in the SPEC-0155 legacy test) for modules without inputs. The new engine reuses both |
 | AC-7 | CLI | `a missing input is no error and counts once it appears (SPEC-0163 AC-7)` | `inputs: ['shared/later.txt']`, which does not exist: verify exits 0. After creating the file, the next run starts `a` |
 | AC-8 | CLI | `an input outside the repository or not a string fails before any command (SPEC-0163 AC-8)` | For `['../elsewhere']`, `[42]` and `'shared'` (not a list): exit ≠ 0; stderr names module `a` and the entry; `tmp/runs.log` has no start marker |
 | AC-9 | CLI | `ticket folders stay outside an input (SPEC-0163 AC-9)` | `inputs: ['specs']`. After a passing run, editing the ticket's `proposal.md` and a run's evidence leaves `a` reused and not stale. A new file under `specs/` outside the ticket folders re-runs `a`, which shows the input itself is counted |
