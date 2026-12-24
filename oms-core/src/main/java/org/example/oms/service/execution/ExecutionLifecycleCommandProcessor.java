@@ -80,7 +80,7 @@ public class ExecutionLifecycleCommandProcessor {
             }
             default -> throw new IllegalArgumentException("Not an execution lifecycle command: " + command.getClass().getName());
         }
-        log.info("Processing {} of execution {} on order {}, receivedTime={}", action, execId, orderId, receivedTime);
+        log.debug("Processing {} of execution {} on order {}, receivedTime={}", action, execId, orderId, receivedTime);
 
         if (orderId == null || orderId.isBlank()) {
             return refused(orderId, execId, action, "orderId is required to name the execution");
@@ -113,7 +113,7 @@ public class ExecutionLifecycleCommandProcessor {
             // A refusal is rolled back and answered; a fault is thrown on (SPEC-0134).
             PipelineResults.rollBackAndRethrowFault(result);
             String reason = PipelineResults.refusalReason(result, context, action + " failed");
-            log.warn("{} of execution {} refused for order {}: {}", action, execId, orderId, reason);
+            log.debug("{} of execution {} refused for order {}: {}", action, execId, orderId, reason);
             return ProcessorResult.builder()
                     .success(false)
                     .duplicate(PipelineResults.isDuplicate(result, context))
@@ -131,6 +131,7 @@ public class ExecutionLifecycleCommandProcessor {
                 .resultId(resultExecId)
                 .action(action)
                 .eventVersion(context.getOrDefault("eventVersion", null))
+                .order(context.getOrder())
                 .build();
     }
 
@@ -148,7 +149,7 @@ public class ExecutionLifecycleCommandProcessor {
 
     private static ProcessorResult refused(
             String orderId, String execId, ExecutionLifecycleAction action, String reason) {
-        log.warn("{} of execution {} refused for order {}: {}", action, execId, orderId, reason);
+        log.debug("{} of execution {} refused for order {}: {}", action, execId, orderId, reason);
         return ProcessorResult.builder()
                 .success(false)
                 .orderId(orderId)

@@ -39,7 +39,7 @@ public class PersistOrderTask implements ConditionalTask<OrderTaskContext> {
         // makes the resulting violation surface here rather than at commit time, where it would
         // escape the processor entirely and be reported to the client as a 500.
         if (orderRepository.existsBySessionIdAndClOrdId(order.getSessionId(), order.getClOrdId())) {
-            log.warn("Idempotence check failed: {}", duplicate(order));
+            log.debug("Idempotence check failed: {}", duplicate(order));
             return refuseDuplicate(context, order);
         }
 
@@ -53,14 +53,14 @@ public class PersistOrderTask implements ConditionalTask<OrderTaskContext> {
             if (!ConstraintViolations.names(e, SESSION_CL_ORD_ID_CONSTRAINT)) {
                 throw e;
             }
-            log.warn("Idempotence constraint violation: {}", duplicate(order));
+            log.debug("Idempotence constraint violation: {}", duplicate(order));
             return refuseDuplicate(context, order);
         }
 
         // Update context with persisted order (now has database ID)
         context.setOrder(savedOrder);
 
-        log.info(
+        log.debug(
                 "Order persisted with ID: {}, orderId: {}, symbol: {}",
                 savedOrder.getId(),
                 savedOrder.getOrderId(),

@@ -71,7 +71,7 @@ public class OrderCreateCommandProcessor {
     @Transactional
     @Observed(name = "oms.order-create-processor.process")
     public ProcessorResult process(OrderCreateCmd command, Instant receivedTime) {
-        log.info("Processing OrderCreateCmd: {}", command.getOrder().getClOrdId());
+        log.debug("Processing OrderCreateCmd: {}", command.getOrder().getClOrdId());
 
         OrderTaskContext context = createContext(command);
         context.setReceivedTime(receivedTime);
@@ -85,7 +85,7 @@ public class OrderCreateCommandProcessor {
         // exception) is thrown on from here, for the caller to answer 500 or retry (SPEC-0134).
         if (!result.isSuccess()) {
             PipelineResults.rollBackAndRethrowFault(result);
-            log.warn(
+            log.debug(
                     "OrderCreationPipeline refused clOrdId={}, rolled back: {}",
                     command.getOrder().getClOrdId(),
                     PipelineResults.refusalReason(result, context, null));
@@ -116,7 +116,7 @@ public class OrderCreateCommandProcessor {
     }
 
     private void logPipelineResult(PipelineResult result) {
-        log.info(
+        log.debug(
                 "Pipeline execution completed - Success: {}, Duration: {}ms, Tasks: {}, "
                         + "Succeeded: {}, Failed: {}, Skipped: {}",
                 result.isSuccess(),

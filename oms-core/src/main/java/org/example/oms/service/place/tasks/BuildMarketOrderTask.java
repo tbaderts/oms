@@ -74,7 +74,7 @@ public class BuildMarketOrderTask implements Task<OrderTaskContext> {
         if (expireTime == null || !expireTime.isAfter(receivedAt)) {
             String message = "expireTime of client order " + client.getOrderId() + " is "
                     + (clientExpireTime != null ? clientExpireTime : "missing") + ": the market order would expire at once";
-            log.warn("Placement refused: {}", message);
+            log.debug("Placement refused: {}", message);
             context.markValidationFailed(message);
             return TaskResult.failed(getName(), message);
         }

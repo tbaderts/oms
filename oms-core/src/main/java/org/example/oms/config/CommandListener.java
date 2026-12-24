@@ -12,14 +12,12 @@ import org.example.oms.service.command.CommandDispatch;
 import org.example.oms.service.command.CommandDispatcher;
 import org.example.oms.service.command.CommandOrigin;
 import org.example.oms.service.command.CommandRegistry;
-import org.slf4j.MDC;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
 import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * Consumes commands from Kafka.
@@ -34,7 +32,7 @@ import lombok.extern.slf4j.Slf4j;
  * error handler, which retries and then routes to the dead-letter topic.
  *
  * <p>Rejections that are not faults — a duplicate order, an invalid state transition — are reported
- * by the processors as unsuccessful results, not exceptions, and are logged and acknowledged here.
+ * by the processors as unsuccessful results, not exceptions, and are acknowledged here; the dispatcher logs them.
  * Retrying those would never succeed.
  *
  * <p>One kind of refusal is not acknowledged (SPEC-0135): a command that reports a fact of the venue
@@ -46,7 +44,6 @@ import lombok.extern.slf4j.Slf4j;
  * @see KafkaConsumerConfig#commandErrorHandler
  */
 @Component
-@Slf4j
 @RequiredArgsConstructor
 @ConditionalOnProperty(
         prefix = "kafka",
@@ -67,8 +64,6 @@ public class CommandListener {
     static final String OUTCOME_FAILED = "failed";
     /** The type tag of a record that could not be decoded, so has no type. */
     static final String UNDECODABLE = "undecodable";
-    static final String MDC_COMMAND_ID = "commandId";
-    static final String MDC_CORRELATION_ID = "correlationId";
 
     @KafkaListener(
             topics = "${kafka.command-topic}",
@@ -90,38 +85,32 @@ public class CommandListener {
     }
 
     /**
-     * Processes one decoded command record with its ids in the MDC, and counts the outcome:
+     * Processes one decoded command record and counts the outcome:
      * applied, refused (an unsuccessful result, duplicates included; acknowledged, or for a kept
      * refusal thrown as {@link VenueFactRefusedException}) or failed (any other exception, retried
-     * or dead-lettered; counted per attempt). The dispatcher logs each attempt in
-     * the command log, with the header's producer as principal (SPEC-0046).
+     * or dead-lettered; counted per attempt). The dispatcher logs each attempt, in
+     * the command log with the header's producer as principal (SPEC-0046) and in one line with the
+     * command's ids (SPEC-0141); nothing is logged here.
      */
     void handle(SpecificRecord command, Instant receivedTime) {
         String type = command.getClass().getSimpleName();
         CommandHeader header = headerOf(command);
-        if (header != null) {
-            MDC.put(MDC_COMMAND_ID, header.getCommandId());
-            MDC.put(MDC_CORRELATION_ID, header.getCorrelationId());
-        }
         try {
-            log.info("New command: {}", command);
             Command cmd = toCommand(command);
             CommandDispatch outcome = commandDispatcher.dispatch(
                     cmd, CommandOrigin.kafka(header != null ? header.getProducer() : null, receivedTime));
             if (outcome instanceof CommandDispatch.Applied) {
-                log.info("Processed {} from Kafka: orderId={}", type, outcome.orderId());
                 count(type, OUTCOME_APPLIED);
             } else if (outcome instanceof CommandDispatch.Refused refused
                     && !refused.isRepeat()
                     && commandRegistry.keepsRefusal(cmd)) {
                 // A fact of the venue the rules refuse: kept for an operator, not acknowledged
-                // (SPEC-0135). The error handler writes the one WARN line, where it routes the record.
+                // (SPEC-0135). The dispatcher logged the refusal; the error handler logs where the record went.
                 count(type, OUTCOME_REFUSED);
                 throw new VenueFactRefusedException(type, refused.orderId(), refused.commandId(), refused.reason());
             } else {
                 // Refusals include redelivered duplicates; acknowledging them is what keeps the
                 // command idempotent rather than endlessly retried.
-                log.warn("{} refused: orderId={}, {}", type, outcome.orderId(), outcome.message());
                 count(type, OUTCOME_REFUSED);
             }
         } catch (VenueFactRefusedException e) {
@@ -130,9 +119,6 @@ public class CommandListener {
         } catch (RuntimeException e) {
             count(type, OUTCOME_FAILED);
             throw e;
-        } finally {
-            MDC.remove(MDC_COMMAND_ID);
-            MDC.remove(MDC_CORRELATION_ID);
         }
     }
 

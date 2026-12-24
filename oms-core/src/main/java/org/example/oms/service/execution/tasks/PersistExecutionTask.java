@@ -56,7 +56,7 @@ public class PersistExecutionTask implements ConditionalTask<OrderTaskContext> {
         // Persist execution to database
         Execution savedExecution = executionRepository.save(execution);
 
-        log.info(
+        log.debug(
                 "Execution persisted successfully - execId={}, orderId={}, lastQty={}, lastPx={}",
                 savedExecution.getExecId(),
                 savedExecution.getOrderId(),

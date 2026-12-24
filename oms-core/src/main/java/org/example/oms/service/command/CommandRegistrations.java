@@ -218,7 +218,7 @@ public class CommandRegistrations {
         if (result.isSuccess()) {
             return new CommandDispatch.Applied(
                     result.getOrderId(), result.getResultId(), result.getEventVersion(),
-                    "Order created successfully: " + result.getOrderId(), true);
+                    "Order created successfully: " + result.getOrderId(), true, CommandFacts.of(command, result));
         }
         // A refused create never got an order: the id assigned in the pipeline was rolled back.
         return refused(command, null, result.getErrorMessage(), result.isDuplicate(),
@@ -231,7 +231,7 @@ public class CommandRegistrations {
         if (result.isSuccess()) {
             return new CommandDispatch.Applied(
                     result.getOrderId(), result.getResultId(), result.getEventVersion(),
-                    "Execution processed successfully", true);
+                    "Execution processed successfully", true, CommandFacts.of(fill, result));
         }
         // The processor falls back to "Execution processing failed" when no task gave a reason.
         String reason = result.getErrorMessage() != null ? result.getErrorMessage() : "Execution processing failed";
@@ -252,7 +252,7 @@ public class CommandRegistrations {
             return new CommandDispatch.Applied(
                     result.getOrderId(), result.getResultId(), result.getEventVersion(),
                     "Market order " + result.getResultId() + " placed for client order " + result.getOrderId(),
-                    true);
+                    true, CommandFacts.of(command, result));
         }
         return new CommandDispatch.Refused(
                 result.getOrderId(), result.getErrorMessage(), result.isDuplicate(),
@@ -267,7 +267,7 @@ public class CommandRegistrations {
             return new CommandDispatch.Applied(
                     result.getOrderId(), result.getResultId(), result.getEventVersion(),
                     result.getAction() + " applied to order " + result.getOrderId() + ", execution " + result.getResultId(),
-                    false);
+                    false, CommandFacts.of(command, result));
         }
         return refused(command, result.getOrderId(), result.getErrorMessage(), result.isDuplicate(), result.getErrorMessage());
     }
@@ -281,7 +281,7 @@ public class CommandRegistrations {
                     accept
                             ? "Order accepted successfully: " + result.getOrderId()
                             : result.getAction() + " applied to order " + result.getOrderId(),
-                    false);
+                    false, CommandFacts.of(command, result));
         }
         return refused(command, result.getOrderId(), result.getErrorMessage(), result.isDuplicate(),
                 accept ? "Order acceptance failed: " + result.getErrorMessage() : result.getErrorMessage());

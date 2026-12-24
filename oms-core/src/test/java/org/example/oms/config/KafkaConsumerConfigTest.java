@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import org.example.oms.service.command.ConcurrencyFailures;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -38,7 +39,7 @@ class KafkaConsumerConfigTest {
         assertSame(BackOffExecution.STOP, noRetry.start().nextBackOff(), "no attempt after the first");
         assertNull(CommandBackOffs.keptRefusal(
                 new ListenerExecutionFailedException("listener failed", new IllegalStateException("database down"))));
-        assertFalse(CommandBackOffs.isConcurrencyFailure(wrapped));
+        assertFalse(ConcurrencyFailures.isConcurrencyFailure(wrapped));
     }
 
     @Test
@@ -46,8 +47,8 @@ class KafkaConsumerConfigTest {
         Exception wrapped = new ListenerExecutionFailedException(
                 "listener failed", new OptimisticLockingFailureException("order changed"));
 
-        assertTrue(CommandBackOffs.isConcurrencyFailure(wrapped));
-        assertTrue(CommandBackOffs.isConcurrencyFailure(new CannotAcquireLockException("deadlock detected")));
+        assertTrue(ConcurrencyFailures.isConcurrencyFailure(wrapped));
+        assertTrue(ConcurrencyFailures.isConcurrencyFailure(new CannotAcquireLockException("deadlock detected")));
         assertSame(concurrency, CommandBackOffs.backOffFor(wrapped, concurrency, noRetry));
 
         BackOffExecution execution = concurrency.start();
@@ -62,7 +63,7 @@ class KafkaConsumerConfigTest {
     void otherFailuresKeepTheBudget() {
         Exception other = new ListenerExecutionFailedException("listener failed", new IllegalStateException("database down"));
 
-        assertFalse(CommandBackOffs.isConcurrencyFailure(other));
+        assertFalse(ConcurrencyFailures.isConcurrencyFailure(other));
         assertNull(CommandBackOffs.backOffFor(other, concurrency, noRetry), "null: the handler's bounded default applies");
     }
 }

@@ -150,6 +150,7 @@ variable. These are the ones worth knowing:
 | `OMS_PRICE_SERVICE_URL` | `http://localhost:8098` | oms-price-service |
 | `OMS_PRICE_SERVICE_CIRCUIT_FAILURES` | `5` | Consecutive price service failures that open its circuit; `0` switches it off |
 | `OMS_PRICE_SERVICE_CIRCUIT_OPEN_FOR` | `30s` | How long MARKET orders are refused without asking, before a trial call |
+| `OMS_COMMAND_PAYLOAD_LOG` | `INFO` | `DEBUG` logs every dispatched command as one line of JSON (logger `oms.command.payload`); client data (compose: `DEBUG`) |
 | `OTLP_EXPORT_ENABLED` | `false` | Traces, metrics and logs over OTLP (compose: `true`) |
 | `OTLP_ENDPOINT` | `http://localhost:4318` | OTLP/HTTP base URL of the Alloy agent |
 | `TRACING_SAMPLING_PROBABILITY` | `0.1` | Share of traces sampled |

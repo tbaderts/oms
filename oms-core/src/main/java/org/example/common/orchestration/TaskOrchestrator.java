@@ -28,12 +28,12 @@ import lombok.Getter;
  *
  * <p>A task fails in one of two ways, and the orchestrator returns a failed result for both: it
  * refuses, by returning {@code TaskResult.failed(name, message)}, or it throws. An exception a task
- * throws is logged here, once, at ERROR with its stack trace and the context's ids, and returned in
- * the result; tasks do not catch, log and wrap it themselves. What a failed result means to the
- * caller (answer a refusal, throw a fault on) is the caller's decision.
+ * throws is returned in the result; tasks do not catch, log and wrap it themselves. What a failed
+ * result means to the caller (answer a refusal, throw a fault on) is the caller's decision, and so is
+ * the line at INFO or above that says it: the orchestrator logs its steps at DEBUG only (SPEC-0141).
  *
  * <p>A failure that is not a task's (the orchestrator's own bookkeeping, an observation handler) is
- * no task result: it is logged and thrown, so no caller can take it for a refusal.
+ * no task result: it is thrown, so no caller can take it for a refusal.
  *
  * @see <a href="file:///oms-knowledge-base/domain/concepts/execution-reporting.md">Execution Reporting - Task Pipeline Pattern</a>
  */
@@ -143,7 +143,7 @@ public class TaskOrchestrator {
      */
     public <T extends TaskContext> PipelineResult execute(TaskPipeline<T> pipeline, T context) {
         pipeline.validate();
-        logger.info("Starting pipeline execution: {}", pipeline.getName());
+        logger.debug("Starting pipeline execution: {}", pipeline.getName());
         Instant startTime = Instant.now();
 
         Observation observation = Observation.createNotStarted(PIPELINE_OBSERVATION, observationRegistry)
@@ -169,14 +169,14 @@ public class TaskOrchestrator {
                         failure = failureOf(result);
                     }
                     if (pipeline.isStopOnFailure()) {
-                        logger.warn("Pipeline stopped due to task failure: {}", task.getName());
+                        logger.debug("Pipeline stopped due to task failure: {}", task.getName());
                         break;
                     }
                 }
             }
         } catch (RuntimeException e) {
             // Not a task's failure: there is no failed task result to carry it, so it is thrown.
-            logger.error("Pipeline {} failed outside its tasks {}", pipeline.getName(), idsOf(context), e);
+            logger.debug("Pipeline {} failed outside its tasks {}: {}", pipeline.getName(), idsOf(context), e.toString());
             overallSuccess = false;
             failure = e;
             throw e;
@@ -194,7 +194,7 @@ public class TaskOrchestrator {
         PipelineResult pipelineResult =
                 new PipelineResult(pipeline.getName(), results, overallSuccess, executionTime);
 
-        logger.info("Pipeline execution completed: {}", pipelineResult);
+        logger.debug("Pipeline execution completed: {}", pipelineResult);
         return pipelineResult;
     }
 
@@ -248,7 +248,7 @@ public class TaskOrchestrator {
                 ConditionalTask<T> conditionalTask = (ConditionalTask<T>) task;
                 if (!conditionalTask.shouldExecute(context)) {
                     String skipReason = conditionalTask.getSkipReason(context);
-                    logger.info("Task {} skipped: {}", taskName, skipReason);
+                    logger.debug("Task {} skipped: {}", taskName, skipReason);
                     return TaskResult.skipped(taskName, skipReason);
                 }
             }
@@ -258,8 +258,8 @@ public class TaskOrchestrator {
             return result != null ? result : TaskResult.success(taskName);
 
         } catch (Exception e) {
-            // The one ERROR line of a task's exception: the ids say which order and command.
-            logger.error("Task {} failed {}", taskName, idsOf(context), e);
+            // Which task it was. The command's one line, with the stack trace, is its caller's (SPEC-0141).
+            logger.debug("Task {} failed {}: {}", taskName, idsOf(context), e.toString());
             return TaskResult.failed(taskName, e);
         }
     }

@@ -44,7 +44,7 @@ public class RecordExecutionLifecycleTask implements Task<OrderTaskContext> {
         context.setExecution(recorded.record());
         context.setEvent(action.getEvent());
 
-        log.info("Recorded {} v{} for order {}, execution {}", action.getEvent(), recorded.version(),
+        log.debug("Recorded {} v{} for order {}, execution {}", action.getEvent(), recorded.version(),
                 order.getOrderId(), target.getExecId());
         return TaskResult.success(getName(), String.format("%s v%d recorded for order %s, execution %s",
                 action.getEvent(), recorded.version(), order.getOrderId(), target.getExecId()));

@@ -8,6 +8,7 @@ import java.util.TreeMap;
 import java.util.stream.Collectors;
 
 import org.example.common.state.StateTransitionException;
+import org.slf4j.event.Level;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.http.HttpHeaders;
@@ -20,6 +21,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
@@ -31,9 +33,19 @@ import lombok.extern.slf4j.Slf4j;
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
+    /** Whether the exception came out of a command's dispatch, which has logged it (SPEC-0141). */
+    private static boolean dispatchLogged(WebRequest request) {
+        return request.getAttribute(CommandController.COMMAND_LOGGED, RequestAttributes.SCOPE_REQUEST) != null;
+    }
+
+    /** The level given, or DEBUG when the command's one line is written already. */
+    private static Level levelOf(Level level, WebRequest request) {
+        return dispatchLogged(request) ? Level.DEBUG : level;
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
-    public ProblemDetail handleIllegalArgument(IllegalArgumentException ex) {
-        log.warn("Bad request: {}", ex.getMessage());
+    public ProblemDetail handleIllegalArgument(IllegalArgumentException ex, WebRequest request) {
+        log.atLevel(levelOf(Level.WARN, request)).log("Bad request: {}", ex.getMessage());
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(
                 HttpStatus.BAD_REQUEST, ex.getMessage());
         problem.setType(URI.create("urn:oms:error:bad-request"));
@@ -198,8 +210,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     @ExceptionHandler(StateTransitionException.class)
-    public ProblemDetail handleStateTransition(StateTransitionException ex) {
-        log.warn("Invalid state transition: {}", ex.getMessage());
+    public ProblemDetail handleStateTransition(StateTransitionException ex, WebRequest request) {
+        log.atLevel(levelOf(Level.WARN, request)).log("Invalid state transition: {}", ex.getMessage());
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(
                 HttpStatus.CONFLICT, ex.getMessage());
         problem.setType(URI.create("urn:oms:error:invalid-state-transition"));
@@ -214,8 +226,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
      * constraint caught it.
      */
     @ExceptionHandler(org.example.oms.service.DuplicateCommandException.class)
-    public ProblemDetail handleDuplicateCommand(org.example.oms.service.DuplicateCommandException ex) {
-        log.warn("Duplicate command: {}", ex.getMessage());
+    public ProblemDetail handleDuplicateCommand(org.example.oms.service.DuplicateCommandException ex, WebRequest request) {
+        log.atLevel(levelOf(Level.WARN, request)).log("Duplicate command: {}", ex.getMessage());
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(
                 HttpStatus.CONFLICT,
                 "Command " + ex.getCommandId() + " was already applied to order " + ex.getOrderId());
@@ -233,8 +245,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
      * 500 "An unexpected error occurred", which told the caller nothing actionable.
      */
     @ExceptionHandler(DataIntegrityViolationException.class)
-    public ProblemDetail handleDataIntegrityViolation(DataIntegrityViolationException ex) {
-        log.warn("Constraint violation: {}", ex.getMostSpecificCause().getMessage());
+    public ProblemDetail handleDataIntegrityViolation(DataIntegrityViolationException ex, WebRequest request) {
+        log.atLevel(levelOf(Level.WARN, request)).log("Constraint violation: {}", ex.getMostSpecificCause().getMessage());
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(
                 HttpStatus.CONFLICT,
                 "The request conflicts with existing data. This is usually a duplicate command "
@@ -251,8 +263,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
      * to retry — say so, rather than reporting an internal error.
      */
     @ExceptionHandler(ConcurrencyFailureException.class)
-    public ProblemDetail handleOptimisticLocking(ConcurrencyFailureException ex) {
-        log.warn("Concurrent modification: {}", ex.getMessage());
+    public ProblemDetail handleOptimisticLocking(ConcurrencyFailureException ex, WebRequest request) {
+        log.atLevel(levelOf(Level.WARN, request)).log("Concurrent modification: {}", ex.getMessage());
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(
                 HttpStatus.CONFLICT,
                 "The order was modified concurrently. Retry the command.");
@@ -264,8 +276,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     @ExceptionHandler(Exception.class)
-    public ProblemDetail handleGeneric(Exception ex) {
-        log.error("Unexpected error", ex);
+    public ProblemDetail handleGeneric(Exception ex, WebRequest request) {
+        if (dispatchLogged(request)) {
+            log.debug("Unexpected error: {}", ex.toString());
+        } else {
+            log.error("Unexpected error", ex);
+        }
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(
                 HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred");
         problem.setType(URI.create("urn:oms:error:internal"));

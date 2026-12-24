@@ -111,7 +111,7 @@ public class ValidateExecutionLifecycleTask implements Task<OrderTaskContext> {
 
     private TaskResult refuse(OrderTaskContext context, String reason) {
         context.markValidationFailed(reason);
-        log.warn("Execution lifecycle command refused: {}", reason);
+        log.debug("Execution lifecycle command refused: {}", reason);
         return TaskResult.failed(getName(), reason);
     }
 

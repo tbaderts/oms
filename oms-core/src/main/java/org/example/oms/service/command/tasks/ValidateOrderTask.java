@@ -52,13 +52,13 @@ public class ValidateOrderTask implements Task<OrderTaskContext> {
         for (OrderRule rule : orderRules.rules()) {
             Optional<String> refusal = rule.evaluate(input);
             if (refusal.isPresent()) {
-                log.info("Order refused by rule {}: clOrdId={}, {}", rule.id(), order.getClOrdId(), refusal.get());
+                log.debug("Order refused by rule {}: clOrdId={}, {}", rule.id(), order.getClOrdId(), refusal.get());
                 context.markValidationFailed(refusal.get());
                 return TaskResult.failed(getName(), refusal.get());
             }
         }
 
-        log.info(
+        log.debug(
                 "Order validation passed for symbol: {}, side: {}, qty: {}",
                 order.getSymbol(),
                 order.getSide(),

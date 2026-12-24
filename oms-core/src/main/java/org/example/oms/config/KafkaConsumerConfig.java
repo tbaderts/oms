@@ -10,6 +10,7 @@ import org.example.kafka.errors.DeadLetterMetrics;
 import org.example.kafka.errors.DeadLetters;
 import org.example.kafka.errors.ErrorClassifier;
 import org.example.kafka.errors.ErrorPolicyProperties;
+import org.example.oms.service.command.ConcurrencyFailures;
 import org.apache.kafka.common.serialization.ByteArraySerializer;
 import org.apache.kafka.common.serialization.StringSerializer;
 import org.springframework.beans.factory.annotation.Value;
@@ -119,7 +120,8 @@ public class KafkaConsumerConfig {
                             String destination = deadLetters.topicFor(record.topic());
                             VenueFactRefusedException kept = CommandBackOffs.keptRefusal(exception);
                             if (kept != null) {
-                                // Not a fault: the one line of a refused fact of the venue (SPEC-0135).
+                                // Not a fault: where a refused fact of the venue went (SPEC-0135). The refusal
+                                // itself is the dispatcher's line.
                                 // The listener's MDC is gone here, so the ids are in the line.
                                 log.warn(
                                         "{} refused, kept for an operator on {}: orderId={}, commandId={}, reason={} (from {}-{} offset {})",
@@ -164,7 +166,7 @@ public class KafkaConsumerConfig {
             return ErrorClassifier.isRetryable(failure) ? errorPolicy.windowBackOff() : noRetry;
         });
         errorHandler.setRetryListeners((record, failure, attempt) -> {
-            if (!CommandBackOffs.isConcurrencyFailure(failure)) {
+            if (!ConcurrencyFailures.isConcurrencyFailure(failure)) {
                 return;
             }
             if (attempt >= concurrencyErrorAfterAttempts) {
@@ -172,7 +174,8 @@ public class KafkaConsumerConfig {
                         "Command {}-{} offset {} still conflicts after {} attempts; retrying: {}",
                         record.topic(), record.partition(), record.offset(), attempt, failure.getMessage());
             } else {
-                log.warn(
+                // The dispatcher logged the attempt at WARN, with the command's ids (SPEC-0141).
+                log.debug(
                         "Command {}-{} offset {} conflicted with a concurrent command (attempt {}); retrying",
                         record.topic(), record.partition(), record.offset(), attempt);
             }

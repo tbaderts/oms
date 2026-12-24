@@ -145,7 +145,7 @@ public class RippleToParentTask implements ConditionalTask<OrderTaskContext> {
         // (SPEC-0023): a fill that finishes a market order counts as its answer.
         resolver.resolve(saved, context.getCommand(), cause).ifPresent(resolved -> context.put(TreeLock.ROOT, resolved));
 
-        log.info("Rippled {} of market order {} v{} to client order {} as {} v{}: placeQty {}, cumQty {}, state {}",
+        log.debug("Rippled {} of market order {} v{} to client order {} as {} v{}: placeQty {}, cumQty {}, state {}",
                 childEvent, child.getOrderId(), childVersion, parent.getOrderId(), parentEvent, version,
                 placeQty, cumQty, saved.getState());
         return TaskResult.success(getName(), parentEvent + " recorded on client order " + parent.getOrderId());

@@ -4,7 +4,7 @@ title: "Kafka Messaging"
 description: "How services consume and produce Kafka messages in the OMS: Avro records from oms-contracts, one error policy for every client (retry what may succeed for a configurable window, dead-letter what cannot), consumers that decode and dispatch in one transaction, and producers that only publish through the transactional outbox."
 tags: [pattern, kafka, avro, consumer, producer, outbox, dead-letter, retry]
 status: draft
-updated: "2026-12-17T16:00:00Z"
+updated: "2026-12-24T14:00:00Z"
 sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/config/CommandListener.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/config/KafkaConsumerConfig.java"
@@ -120,8 +120,8 @@ their unit tests.
    goes to `commands.oms-core.DLT` exactly as it arrived, without retries. Every consumer reads
    bytes and decodes in code for this reason: a deserializer that throws inside the client never
    reaches the error policy.
-2. **Put the ids in the log context.** `commandId` and `correlationId` go into the MDC for every
-   line logged while the command is processed ([Logging and Tracing](logging-and-tracing.md)).
+2. **The ids are in the log context.** The dispatcher puts the command's type and ids into the MDC
+   for every line logged while the command is processed, and logs its one outcome line ([Logging and Tracing](logging-and-tracing.md)).
 3. **Dispatch in one transaction.** The command goes to `CommandDispatcher.dispatch`, which runs
    the processor its type's registry entry names in one database transaction: the change, the
    outgoing messages staged in the outbox and an `APPLIED` command-log row commit together. A

@@ -143,10 +143,10 @@ class ProcessorFaultTest {
         assertEquals("Duplicate command C-1 for order " + ORDER_ID, result.getErrorMessage());
     }
 
-    // AC-9: one failure, one ERROR line, from the orchestrator, with the stack trace.
+    // AC-9, since SPEC-0141: the one ERROR line of a fault is the dispatcher's, so nothing below it logs one.
     @ParameterizedTest
     @MethodSource("processors")
-    void oneErrorEventPerFault(Supplier<Scenario> processor) throws Exception {
+    void aFaultIsThrownOnWithoutAnErrorEvent(Supplier<Scenario> processor) throws Exception {
         Scenario scenario = processor.get();
         QueryTimeoutException timeout = new QueryTimeoutException("statement cancelled");
         scenario.taskFailsWith(timeout);
@@ -154,11 +154,7 @@ class ProcessorFaultTest {
         List<ILoggingEvent> errors = errorsLoggedBy(
                 () -> assertThrows(PipelineFaultException.class, () -> scenario.process().get()));
 
-        assertEquals(1, errors.size(), () -> "one ERROR event: " + errors);
-        ILoggingEvent error = errors.getFirst();
-        assertEquals(TaskOrchestrator.class.getName(), error.getLoggerName());
-        assertEquals(QueryTimeoutException.class.getName(), error.getThrowableProxy().getClassName(),
-                "the stack trace is attached");
+        assertTrue(errors.isEmpty(), () -> "the dispatcher logs the fault, once: " + errors);
     }
 
     // AC-9: a refusal is not an error.

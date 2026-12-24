@@ -91,10 +91,10 @@ class CommandListenerKafkaIntegrationTest extends AbstractKafkaPostgresIntegrati
 
         assertTrue(
             waitForCondition(
-                () -> output.getOut().lines().anyMatch(line -> line.contains("Processed OrderAcceptCmd")
+                () -> output.getOut().lines().anyMatch(line -> line.contains("OrderAcceptCmd applied")
                     && line.contains(commandId) && line.contains(correlationId)),
                 10_000),
-            "Expected the processed line to name commandId and correlationId");
+            "Expected the dispatcher's outcome line to name commandId and correlationId");
     }
 
     /** SPEC-0089 AC-5: a GTD create without expireTime over Kafka is consumed, logged and not persisted. */

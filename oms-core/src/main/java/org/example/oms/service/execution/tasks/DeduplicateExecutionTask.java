@@ -47,7 +47,7 @@ public class DeduplicateExecutionTask implements Task<OrderTaskContext> {
             String message = String.format(
                     "Execution already applied: orderId=%s, execId=%s", execution.getOrderId(), execution.getExecId());
             context.markAlreadyApplied(message);
-            log.info("Fill refused as a repeat: {}", message);
+            log.debug("Fill refused as a repeat: {}", message);
             return TaskResult.failed(getName(), message);
         }
 

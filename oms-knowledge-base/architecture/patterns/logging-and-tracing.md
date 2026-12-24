@@ -1,15 +1,19 @@
 ---
 type: Pattern
 title: "Logging and Tracing"
-description: "How a service logs, traces and correlates work in the OMS: the correlation block on every log line, commandId and correlationId in the MDC, OTLP export of traces, logs and metrics to Alloy, and how a trace crosses Kafka and the outbox."
+description: "How a service logs, traces and correlates work in the OMS: one outcome line per command, the correlation block on every log line, the command's ids in the MDC, the payload logger, OTLP export of traces, logs and metrics to Alloy, and how a trace crosses Kafka and the outbox."
 tags: [pattern, logging, tracing, opentelemetry, correlation, observability]
 status: draft
-updated: "2026-12-17T08:00:00Z"
+updated: "2026-12-24T14:00:00Z"
 sources:
   - resource: "repo:oms-core/src/main/resources/application.yml"
   - resource: "repo:oms-core/src/main/resources/logback-spring.xml"
   - resource: "repo:oms-core/src/main/java/org/example/oms/config/OpenTelemetryLogging.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/config/CommandListener.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/service/command/CommandDispatcher.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/service/command/CommandMdc.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/service/command/CommandFacts.java"
+  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/CommandLogLinesIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/CommandPayloadLogIntegrationTest.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/config/KafkaConsumerConfig.java"
   - resource: "repo:oms-core/src/test/java/org/example/oms/config/LoggingConfigTest.java"
   - resource: "repo:oms-core/src/test/java/org/example/oms/config/TelemetryConfigurationTest.java"
@@ -32,9 +36,58 @@ The log pattern starts with a correlation block (`logging.pattern.correlation`):
 ```
 
 - `traceId` and `spanId` come from Micrometer Tracing (the current span).
-- `commandId` and `correlationId` come from the MDC. `CommandListener` puts them there for the
-  duration of one Kafka command and removes them afterwards; they are empty on other lines.
+- `commandId` and `correlationId` come from the MDC (next section); they are empty on lines logged
+  outside a command.
 - Put an id into the MDC only for the scope of the work it belongs to, in a `try`/`finally`.
+
+## One line per command (SPEC-0141)
+
+`CommandDispatcher.dispatch` logs **one line at INFO or above for each command**, over REST, Kafka
+and from the schedulers alike, once the command's transaction has ended:
+
+| Outcome | Level | Line |
+|---|---|---|
+| applied, committed | INFO | `<Type> applied: orderId=… version=… <facts>` |
+| refused, or a type nobody handles | WARN | `<Type> refused: orderId=… reason=…` |
+| a repeat of something applied (its `commandId`, or its fill) | INFO | `<Type> repeated: orderId=… commandId=… reason=…` |
+| lost to a concurrent command (lock timeout, deadlock, lost version race); one per attempt | WARN, no stack trace | `<Type> lost to a concurrent command: orderId=… cause=<class>: <message>` |
+| any other exception; one per attempt | ERROR, with the stack trace | `<Type> failed: orderId=… cause=…` |
+
+An id that is missing prints as `-`. A create that is not applied has no order, unless the client
+chose the id; its line adds `clOrdId=…` after the `orderId`. The facts come
+from `CommandFacts`:
+
+| Command | Facts |
+|---|---|
+| `OrderCreateCmd` | `account symbol side orderQty ordType price state` |
+| `ExecutionCreateCmd` | `execId lastQty lastPx cumQty leavesQty state` |
+| `OrderReplaceRequestCmd`, `OrderReplaceCmd` | `state orderQty price`, and `pendingOrderQty pendingPrice` when set |
+| `OrderPlaceCmd` | `state placeQty marketOrderId` |
+| `ExecutionBustCmd`, `ExecutionWhackCmd`, `ExecutionCorrectCmd` | `execId action cumQty leavesQty state` |
+| every other command | `state` |
+
+**The ids are in the MDC of every line logged during a dispatch**, at any level: `commandType`,
+`orderId`, and `commandId` and `correlationId` when the command has them. The dispatcher opens the
+scope (`CommandMdc`) and closes it; a create that brings no
+`orderId` gets it when `AssignOrderIdTask` assigns it.
+Nothing else sets these keys.
+
+**The steps are at DEBUG**: the processors, the orchestrator, the tasks, `OrderEventAppender`'s
+`Recorded …`, `MessagePublisher`'s `Published …`, the per-order lines of the expiry and end-of-day
+jobs, and the Kafka retry listener's line per attempt. Switch one package on to see them, for example
+`logging.level.org.example.oms.service.execution=DEBUG`.
+
+**What else is logged at INFO or above**:
+- what the error policy did with a Kafka record: kept for an operator, dead-lettered, still in
+  conflict after 120 attempts;
+- the state of the system: the relay's publish failures, a command-log row that could not be written,
+  the price service's circuit, an order whose venue has no calendar, the summaries of the jobs.
+
+**The payload logger.** `oms.command.payload` writes every dispatched command at DEBUG as one line of
+bare JSON, in the form the command API accepts. It is off by default, because a payload is client
+data. `OMS_COMMAND_PAYLOAD_LOG=DEBUG` switches it on; compose does. To replay a line, post it to
+`/api/command/execute`. A create without an `orderId` gets a new one, so the later commands of that
+order do not fit the replayed order.
 
 ## Telemetry export
 
@@ -78,11 +131,9 @@ http post /api/command/execute        (or: commands process — the Kafka consum
 - **Task spans carry** `oms.task` and `outcome` (`success`, `failure`, `skipped`, `warning`).
 - **A failed task marks its span and the pipeline span as ERROR**, with an `exception` event. A
   failure without an exception is recorded as `TaskOrchestrator.TaskFailureException`.
-- **A task's exception is logged once at ERROR**, by `TaskOrchestrator`, with the task's name, the
-  context's ids (`oms.order_id`, `oms.correlation_id`) and the stack trace (SPEC-0134). Tasks and
-  processors add no ERROR line of their own for it. A refusal is logged at WARN by the processor
-  and writes no ERROR line, with one exception: a duplicate caught by the unique constraint, which
-  reaches the orchestrator as an exception.
+- **A task's exception is logged once at ERROR**, by the dispatcher, with the stack trace and the
+  name of the task ([above](#one-line-per-command-spec-0141)). Tasks, processors and the orchestrator
+  add no line at INFO or above for it.
 - **The relay's send is `outbox publish <topic>`**, with the template's `<topic> send` producer
   span inside it. It carries `oms.order_id`, `oms.correlation_id` (from the outbox row's
   `correlation_id`) and `oms.aggregate_id`.
@@ -97,8 +148,9 @@ http post /api/command/execute        (or: commands process — the Kafka consum
 
 ## Do and don't
 
-- Do log at INFO what a support engineer needs to follow one order (command received, applied or
-  refused, published), with the order id in the message.
-- Don't log whole payloads or secrets; the command is already in `order_events` and `command_log`.
+- Do log at DEBUG in a task or processor. The dispatcher logs the outcome; what a support engineer
+  should see of a new command type goes into `CommandFacts`.
+- Don't log an exception and rethrow it: whoever ends the work logs it, once.
+- Don't log whole payloads or secrets; the payload logger does the first when it is switched on.
 - Don't create a logger configuration per service: copy `logback-spring.xml` and
   `OpenTelemetryLogging` ([Service Template](service-template.md)).

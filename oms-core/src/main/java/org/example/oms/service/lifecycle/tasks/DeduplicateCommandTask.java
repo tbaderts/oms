@@ -45,7 +45,7 @@ public class DeduplicateCommandTask implements Task<OrderTaskContext> {
         if (orderEventRepository.existsByOrderIdAndCommandId(orderId, commandId)) {
             String message = "Duplicate command " + commandId + " for order " + orderId;
             context.markDuplicate(message);
-            log.warn("Command refused as a duplicate: {}", message);
+            log.debug("Command refused as a duplicate: {}", message);
             return TaskResult.failed(getName(), message);
         }
 

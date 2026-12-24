@@ -2,6 +2,8 @@ package org.example.oms.service.command;
 
 import org.example.common.model.cmd.Command;
 import org.example.oms.service.commandlog.CommandLogWriter;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.core.NestedExceptionUtils;
 import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.support.PersistenceExceptionTranslator;
@@ -12,6 +14,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import jakarta.persistence.EntityManager;
 import lombok.extern.slf4j.Slf4j;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * The one place a command is routed to its processor, and its outcome logged (SPEC-0046). Every
@@ -49,6 +53,9 @@ public class CommandDispatcher {
     /** The translation Spring applies to repository calls; stateless. */
     private static final PersistenceExceptionTranslator JPA_EXCEPTIONS = new HibernateJpaDialect();
 
+    /** Every dispatched command as JSON, at DEBUG: a logger of its own, switched on by itself (SPEC-0141). */
+    private static final Logger payload = LoggerFactory.getLogger("oms.command.payload");
+
     private final CommandRegistry commandRegistry;
     private final CommandLogWriter commandLog;
     private final EntityManager entityManager;
@@ -56,21 +63,114 @@ public class CommandDispatcher {
     private final TransactionTemplate transaction;
     /** Work done before the transaction begins, such as fetching a reference price (SPEC-0138). */
     private final BeforeTransaction beforeTransaction;
+    /** The mapper that reads the command API's request bodies, so a payload line can be posted again. */
+    private final JsonMapper jsonMapper;
 
     public CommandDispatcher(
             CommandRegistry commandRegistry,
             CommandLogWriter commandLog,
             EntityManager entityManager,
             PlatformTransactionManager transactionManager,
-            BeforeTransaction beforeTransaction) {
+            BeforeTransaction beforeTransaction,
+            JsonMapper jsonMapper) {
         this.commandRegistry = commandRegistry;
         this.commandLog = commandLog;
         this.entityManager = entityManager;
         this.transaction = new TransactionTemplate(transactionManager);
         this.beforeTransaction = beforeTransaction;
+        this.jsonMapper = jsonMapper;
     }
 
+    /**
+     * Applies the command and logs its one line at INFO or above (SPEC-0141): what became of it, once
+     * its transaction has ended. Every line logged meanwhile carries the command's ids in the MDC.
+     */
     public CommandDispatch dispatch(Command command, CommandOrigin origin) {
+        try (CommandMdc.Scope ids = CommandMdc.open(CommandLogWriter.typeOf(command),
+                command.getCommandId(), command.getCorrelationId(), namedOrderId(command))) {
+            logPayload(command);
+            try {
+                CommandDispatch outcome = prepareAndRun(command, origin);
+                logOutcome(command, outcome);
+                return outcome;
+            } catch (RuntimeException e) {
+                logFailure(command, e);
+                throw e;
+            }
+        }
+    }
+
+    /** The command as the JSON the command API accepts, for replaying it; off by default. */
+    private void logPayload(Command command) {
+        if (payload.isDebugEnabled()) {
+            try {
+                payload.debug(jsonMapper.writeValueAsString(command));
+            } catch (JacksonException e) {
+                // A diagnostic must not fail the command it describes.
+                payload.warn("Could not write the payload: {}", e.getMessage());
+            }
+        }
+    }
+
+    private void logOutcome(Command command, CommandDispatch outcome) {
+        String type = CommandLogWriter.typeOf(command);
+        if (outcome.orderId() != null) {
+            CommandMdc.orderId(outcome.orderId());
+        }
+        switch (outcome) {
+            case CommandDispatch.Applied applied -> log.info("{} applied: orderId={} version={} {}",
+                    type, applied.orderId(), orDash(applied.eventVersion()), oneLine(applied.facts()));
+            case CommandDispatch.Refused refused when refused.isRepeat() -> log.info("{} repeated: orderId={} commandId={} reason={}",
+                    type, orderOf(command, refused.orderId()), orDash(refused.commandId()), oneLine(refused.reason()));
+            case CommandDispatch.Refused refused -> log.warn("{} refused: orderId={} reason={}",
+                    type, orderOf(command, refused.orderId()), oneLine(refused.reason()));
+            case CommandDispatch.Unsupported unsupported -> log.warn("{} refused: orderId={} reason={}",
+                    type, orderOf(command, unsupported.orderId()), oneLine(unsupported.message()));
+        }
+    }
+
+    /**
+     * A concurrency failure is no fault: the caller retries it, so it is a WARN without a stack trace.
+     * Any other exception is an ERROR with it. The entry points do not log either again.
+     */
+    private void logFailure(Command command, RuntimeException e) {
+        String type = CommandLogWriter.typeOf(command);
+        String orderId = orderOf(command, null);
+        if (ConcurrencyFailures.isConcurrencyFailure(e)) {
+            Throwable cause = NestedExceptionUtils.getMostSpecificCause(e);
+            log.warn("{} lost to a concurrent command: orderId={} cause={}: {}",
+                    type, orderId, cause.getClass().getSimpleName(), oneLine(cause.getMessage()));
+        } else {
+            log.error("{} failed: orderId={} cause={}", type, orderId, oneLine(reasonOf(e)), e);
+        }
+    }
+
+    /**
+     * The order in the line of a command that was not applied. A create without an id is known to its
+     * sender only by its clOrdId, so its line names that too.
+     */
+    private String orderOf(Command command, String orderId) {
+        String order = orDash(orderId != null ? orderId : namedOrderId(command));
+        String clOrdId = CommandFacts.clOrdId(command);
+        return clOrdId != null ? order + " clOrdId=" + oneLine(clOrdId) : order;
+    }
+
+    /** The order a command names, for the log: also the id a create brings along, which is no order's yet. */
+    private String namedOrderId(Command command) {
+        String chosen = CommandFacts.chosenOrderId(command);
+        return chosen != null ? chosen : orderIdOf(command);
+    }
+
+    private static String orDash(Object value) {
+        return value != null ? oneLine(value.toString()) : "-";
+    }
+
+    /** A database error spans lines, and a reason can quote what a client sent: the outcome is one line. */
+    private static String oneLine(String text) {
+        return text != null ? CommandMdc.oneLine(text) : "-";
+    }
+
+    private CommandDispatch prepareAndRun(Command command, CommandOrigin origin) {
         // Where the command came from, for the event it produces (SPEC-0049).
         CommandOrigin outer = CommandContext.bind(origin);
         // Outside calls first, so no connection is held while they wait (SPEC-0138).
@@ -184,7 +284,6 @@ public class CommandDispatcher {
 
     private CommandDispatch unsupported(Command command) {
         String type = CommandLogWriter.typeOf(command);
-        log.warn("Unsupported command type: {}", type);
         return new CommandDispatch.Unsupported(orderIdOf(command), type, "Command type not yet implemented: " + type);
     }
 

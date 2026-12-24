@@ -1,0 +1,139 @@
+{
+  "ranAt": "2026-12-24T14:58:59.948Z",
+  "result": "pass",
+  "modules": [
+    "oms-core",
+    "oms-knowledge-base"
+  ],
+  "policy": {
+    "errors": [],
+    "warnings": [
+      "[R10 P-17] docker-compose.yml: build or dependency change: record the decision in design.md (Alternatives & Decisions)",
+      "[R11 P-19] openwiki/.claims/architecture/build-and-contracts.json: OpenWiki pages are generated; update the source docs instead",
+      "[R11 P-19] openwiki/.claims/architecture/system-overview.json: OpenWiki pages are generated; update the source docs instead",
+      "[R11 P-19] openwiki/.claims/integrations/kafka-error-policy-and-dead-letters.json: OpenWiki pages are generated; update the source docs instead",
+      "[R11 P-19] openwiki/.claims/oms-core/command-processing.json: OpenWiki pages are generated; update the source docs instead",
+      "[R11 P-19] openwiki/.claims/oms-core/components.json: OpenWiki pages are generated; update the source docs instead",
+      "[R11 P-19] openwiki/.claims/oms-core/event-log-and-versioning.json: OpenWiki pages are generated; update the source docs instead",
+      "[R11 P-19] openwiki/.claims/oms-core/order-and-execution-flows.json: OpenWiki pages are generated; update the source docs instead",
+      "[R11 P-19] openwiki/.claims/oms-core/order-trees.json: OpenWiki pages are generated; update the source docs instead",
+      "[R11 P-19] openwiki/.claims/oms-core/outbox-and-kafka-publishing.json: OpenWiki pages are generated; update the source docs instead",
+      "[R11 P-19] openwiki/.claims/oms-core/persistence-and-archiving.json: OpenWiki pages are generated; update the source docs instead",
+      "[R11 P-19] openwiki/.claims/oms-core/query-api-and-projections.json: OpenWiki pages are generated; update the source docs instead",
+      "[R11 P-19] openwiki/.claims/oms-core/task-pipelines-and-state-machines.json: OpenWiki pages are generated; update the source docs instead",
+      "[R11 P-19] openwiki/.claims/operations/local-stack-and-configuration.json: OpenWiki pages are generated; update the source docs instead",
+      "[R11 P-19] openwiki/.claims/operations/observability.json: OpenWiki pages are generated; update the source docs instead",
+      "[R11 P-19] openwiki/.claims/quickstart.json: OpenWiki pages are generated; update the source docs instead",
+      "[R11 P-19] openwiki/.claims/services/exchange-simulator.json: OpenWiki pages are generated; update the source docs instead",
+      "[R11 P-19] openwiki/.claims/services/oms-ui.json: OpenWiki pages are generated; update the source docs instead",
+      "[R11 P-19] openwiki/.claims/services/price-service.json: OpenWiki pages are generated; update the source docs instead",
+      "[R11 P-19] openwiki/.claims/services/streaming-service.json: OpenWiki pages are generated; update the source docs instead",
+      "[R11 P-19] openwiki/.claims/testing/testing-strategy.json: OpenWiki pages are generated; update the source docs instead",
+      "[R11 P-19] openwiki/.claims/tools/mission-control-and-dev-tools.json: OpenWiki pages are generated; update the source docs instead",
+      "[R11 P-19] openwiki/.claims/workflows/spec-driven-development.json: OpenWiki pages are generated; update the source docs instead",
+      "[R11 P-19] openwiki/.last-update.json: OpenWiki pages are generated; update the source docs instead",
+      "[R11 P-19] openwiki/.page-manifest.json: OpenWiki pages are generated; update the source docs instead",
+      "[R11 P-19] openwiki/architecture/build-and-contracts.md: OpenWiki pages are generated; update the source docs instead",
+      "[R11 P-19] openwiki/architecture/system-overview.md: OpenWiki pages are generated; update the source docs instead",
+      "[R11 P-19] openwiki/integrations/kafka-error-policy-and-dead-letters.md: OpenWiki pages are generated; update the source docs instead",
+      "[R11 P-19] openwiki/oms-core/command-processing.md: OpenWiki pages are generated; update the source docs instead",
+      "[R11 P-19] openwiki/oms-core/event-log-and-versioning.md: OpenWiki pages are generated; update the source docs instead",
+      "[R11 P-19] openwiki/oms-core/order-and-execution-flows.md: OpenWiki pages are generated; update the source docs instead",
+      "[R11 P-19] openwiki/oms-core/order-trees.md: OpenWiki pages are generated; update the source docs instead",
+      "[R11 P-19] openwiki/oms-core/outbox-and-kafka-publishing.md: OpenWiki pages are generated; update the source docs instead",
+      "[R11 P-19] openwiki/oms-core/persistence-and-archiving.md: OpenWiki pages are generated; update the source docs instead",
+      "[R11 P-19] openwiki/oms-core/query-api-and-projections.md: OpenWiki pages are generated; update the source docs instead",
+      "[R11 P-19] openwiki/oms-core/task-pipelines-and-state-machines.md: OpenWiki pages are generated; update the source docs instead",
+      "[R11 P-19] openwiki/operations/local-stack-and-configuration.md: OpenWiki pages are generated; update the source docs instead",
+      "[R11 P-19] openwiki/operations/observability.md: OpenWiki pages are generated; update the source docs instead",
+      "[R11 P-19] openwiki/quickstart.md: OpenWiki pages are generated; update the source docs instead",
+      "[R11 P-19] openwiki/services/exchange-simulator.md: OpenWiki pages are generated; update the source docs instead",
+      "[R11 P-19] openwiki/services/oms-ui.md: OpenWiki pages are generated; update the source docs instead",
+      "[R11 P-19] openwiki/services/price-service.md: OpenWiki pages are generated; update the source docs instead",
+      "[R11 P-19] openwiki/services/streaming-service.md: OpenWiki pages are generated; update the source docs instead",
+      "[R11 P-19] openwiki/testing/testing-strategy.md: OpenWiki pages are generated; update the source docs instead",
+      "[R11 P-19] openwiki/tools/mission-control-and-dev-tools.md: OpenWiki pages are generated; update the source docs instead",
+      "[R11 P-19] openwiki/workflows/spec-driven-development.md: OpenWiki pages are generated; update the source docs instead"
+    ],
+    "scope": "changes since main (merge-base 51745209)"
+  },
+  "commands": [
+    {
+      "module": "oms-core",
+      "command": "./gradlew check",
+      "exitCode": 0,
+      "seconds": 1076,
+      "log": "evidence/oms-core-1.log",
+      "ranAt": "2026-12-24T14:41:04.010Z"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "node ../tools/okf-check/okf-check.mjs .",
+      "exitCode": 0,
+      "seconds": 2,
+      "log": "evidence/oms-knowledge-base-1.log",
+      "ranAt": "2026-12-24T14:20:17.101Z",
+      "reused": true
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "npm --prefix ../tools/okf-check test",
+      "exitCode": 0,
+      "seconds": 12,
+      "log": "evidence/oms-knowledge-base-2.log",
+      "ranAt": "2026-12-24T14:20:17.101Z",
+      "reused": true
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "node ../tools/okf-check/check-kb-refs.mjs ..",
+      "exitCode": 0,
+      "seconds": 5,
+      "log": "evidence/oms-knowledge-base-3.log",
+      "ranAt": "2026-12-24T14:20:17.101Z",
+      "reused": true
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "node ../tools/docs-check/docs-check.mjs --root ..",
+      "exitCode": 0,
+      "seconds": 5,
+      "log": "evidence/oms-knowledge-base-4.log",
+      "ranAt": "2026-12-24T14:20:17.101Z",
+      "reused": true
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "npm --prefix ../tools/docs-check test",
+      "exitCode": 0,
+      "seconds": 14,
+      "log": "evidence/oms-knowledge-base-5.log",
+      "ranAt": "2026-12-24T14:20:17.101Z",
+      "reused": true
+    }
+  ],
+  "moduleRuns": {
+    "oms-core": {
+      "fingerprint": "1f881e6dcb5cea52",
+      "commands": [
+        "./gradlew check"
+      ],
+      "result": "pass",
+      "ranAt": "2026-12-24T14:41:04.010Z",
+      "reused": false
+    },
+    "oms-knowledge-base": {
+      "fingerprint": "b6112bd3dbe2bc32",
+      "commands": [
+        "node ../tools/okf-check/okf-check.mjs .",
+        "npm --prefix ../tools/okf-check test",
+        "node ../tools/okf-check/check-kb-refs.mjs ..",
+        "node ../tools/docs-check/docs-check.mjs --root ..",
+        "npm --prefix ../tools/docs-check test"
+      ],
+      "result": "pass",
+      "ranAt": "2026-12-24T14:20:17.101Z",
+      "reused": true
+    }
+  }
+}

@@ -128,7 +128,7 @@ public class MessagePublisher implements DeadLetterSender, CommandRedriveSender 
                     observation.stop();
                     if (failure == null) {
                         RecordMetadata metadata = result.getRecordMetadata();
-                        log.info(
+                        log.debug(
                                 "Published {} {} to {}-{} at offset {}",
                                 message.getAggregateType(),
                                 message.getAggregateId(),

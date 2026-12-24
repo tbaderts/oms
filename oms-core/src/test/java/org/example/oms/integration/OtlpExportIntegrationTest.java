@@ -104,12 +104,12 @@ class OtlpExportIntegrationTest {
 
         otlp.await("/v1/logs",
                 r -> r.containsTraceId(traceId)
-                        && r.contains("Processed OrderAcceptCmd from Kafka")
-                        && r.contains("org.example.oms.config.CommandListener")
+                        && r.contains("OrderAcceptCmd applied: orderId=" + orderId)
+                        && r.contains("org.example.oms.service.command.CommandDispatcher")
                         && r.contains("INFO")
                         && r.contains("commandId")
                         && r.contains(commandId),
-                TIMEOUT, "the listener's log record with trace " + traceId + " and commandId " + commandId);
+                TIMEOUT, "the command's outcome line with trace " + traceId + " and commandId " + commandId);
     }
 
     /** Creates an order through the REST command API, through the HTTP observation filter. */

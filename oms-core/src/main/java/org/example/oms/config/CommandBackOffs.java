@@ -1,6 +1,6 @@
 package org.example.oms.config;
 
-import org.springframework.dao.ConcurrencyFailureException;
+import org.example.oms.service.command.ConcurrencyFailures;
 import org.springframework.util.backoff.BackOff;
 import org.springframework.util.backoff.ExponentialBackOff;
 
@@ -19,19 +19,6 @@ final class CommandBackOffs {
 
     private CommandBackOffs() {}
 
-    /** Whether the failure, wherever the container wrapped it, is a concurrency failure. */
-    static boolean isConcurrencyFailure(Throwable failure) {
-        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
-            if (cause instanceof ConcurrencyFailureException) {
-                return true;
-            }
-            if (cause.getCause() == cause) {
-                return false;
-            }
-        }
-        return false;
-    }
-
     /** Exponential back-off capped at {@code maxIntervalMs}, with no limit on attempts. */
     static BackOff concurrencyBackOff(long initialIntervalMs, long maxIntervalMs) {
         ExponentialBackOff backOff = new ExponentialBackOff(Math.min(initialIntervalMs, maxIntervalMs), 2.0);
@@ -48,7 +35,7 @@ final class CommandBackOffs {
         if (keptRefusal(failure) != null) {
             return noRetry;
         }
-        return isConcurrencyFailure(failure) ? concurrency : null;
+        return ConcurrencyFailures.isConcurrencyFailure(failure) ? concurrency : null;
     }
 
     /** The kept refusal in the failure, wherever the container wrapped it; null when there is none. */

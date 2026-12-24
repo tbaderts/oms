@@ -347,7 +347,7 @@ public class OrderEventAppender {
             stageExecutionPointer(order, record.getExecId(), version, command);
         }
 
-        log.info(
+        log.debug(
                 "Recorded {} v{} - orderId={}, execId={}, status {} -> {}{}",
                 event,
                 version,

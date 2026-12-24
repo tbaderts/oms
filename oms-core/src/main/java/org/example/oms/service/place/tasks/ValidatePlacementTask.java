@@ -84,7 +84,7 @@ public class ValidatePlacementTask implements Task<OrderTaskContext> {
     }
 
     private TaskResult refuse(OrderTaskContext context, String message) {
-        log.warn("Placement refused: {}", message);
+        log.debug("Placement refused: {}", message);
         context.markValidationFailed(message);
         return TaskResult.failed(getName(), message);
     }

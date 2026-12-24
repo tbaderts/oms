@@ -44,7 +44,7 @@ public class ProcessorResult {
     /** The lifecycle action applied ({@code LifecycleAction} or {@code ExecutionLifecycleAction}); null otherwise. */
     Enum<?> action;
 
-    /** The order after the command, for create and fill; null otherwise. */
+    /** The order after the command, as saved (place: the client order), when applied; null otherwise. */
     Order order;
 
     /** The execution recorded, for a fill; null otherwise. */

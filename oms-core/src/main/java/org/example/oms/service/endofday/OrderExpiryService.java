@@ -153,16 +153,16 @@ public class OrderExpiryService {
                     expired.add(orderId);
                     meterRegistry.counter("oms.end-of-day.orders", "step", STEP, "venue", tag).increment();
                 } else {
-                    log.warn("Expiry of order {} refused: {}", orderId, result.message());
+                    log.debug("Expiry of order {} refused: {}", orderId, result.message());
                 }
             } catch (ConcurrencyFailureException e) {
                 failed++;
                 meterRegistry.counter("oms.end-of-day.failures", "step", STEP, "venue", tag).increment();
-                log.warn("Expiry of order {} lost to a concurrent command; retried on the next run", orderId);
+                log.debug("Expiry of order {} lost to a concurrent command; retried on the next run", orderId);
             } catch (RuntimeException e) {
                 failed++;
                 meterRegistry.counter("oms.end-of-day.failures", "step", STEP, "venue", tag).increment();
-                log.error("Expiry of order {} failed; retried on the next run", orderId, e);
+                log.debug("Expiry of order {} failed; retried on the next run: {}", orderId, e.toString());
             }
         }
         if (!due.isEmpty()) {

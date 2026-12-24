@@ -15,9 +15,15 @@ public sealed interface CommandDispatch {
      * @param resultId what the command API reports as the id: the order, or the execId of a fill
      * @param eventVersion the version of the event it appended
      * @param created whether it created a resource (an order or an execution): 201 on REST
+     * @param facts what it did, as the {@code key=value} pairs of its log line (SPEC-0141)
      */
-    record Applied(String orderId, String resultId, Long eventVersion, String message, boolean created)
-            implements CommandDispatch {}
+    record Applied(String orderId, String resultId, Long eventVersion, String message, boolean created, String facts)
+            implements CommandDispatch {
+
+        public Applied(String orderId, String resultId, Long eventVersion, String message, boolean created) {
+            this(orderId, resultId, eventVersion, message, created, "");
+        }
+    }
 
     /**
      * The command was refused and changed nothing.

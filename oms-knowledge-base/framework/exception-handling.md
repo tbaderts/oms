@@ -6,7 +6,7 @@ description: "Error handling strategy: RFC 7807 problem responses, exception map
 tags: [error-handling, rfc7807, resilience]
 status: draft
 version: "1.0"
-updated: "2026-12-17T12:00:00Z"
+updated: "2026-12-24T14:30:00Z"
 ---
 # Error Handling Specification
 
@@ -966,7 +966,7 @@ public class OrderCreateCommandProcessor {
 | Case | Outcome |
 |---|---|
 | Processor returns an unsuccessful result: a refusal (duplicate, invalid transition, failed validation) | Logged and acknowledged; counted `refused`, command log `REFUSED`. Retrying would never succeed |
-| The refused command reports a fact of the venue (`ExecutionCreateCmd`, `OrderAcceptCmd`, `OrderRejectCmd`, `OrderCancelCmd`, `OrderCancelRejectCmd`, `OrderReplaceCmd`) and is not a repeat of something applied (SPEC-0135) | Counted `refused` and logged `REFUSED` as above, then the listener throws `VenueFactRefusedException`: not retried, sent to `commands.oms-core.DLT` with the reason, one WARN line and no ERROR. An operator redrives or books it ([Kafka Messaging](../architecture/patterns/kafka-messaging.md#consuming-oms-core-commands), rule 4) |
+| The refused command reports a fact of the venue (`ExecutionCreateCmd`, `OrderAcceptCmd`, `OrderRejectCmd`, `OrderCancelCmd`, `OrderCancelRejectCmd`, `OrderReplaceCmd`) and is not a repeat of something applied (SPEC-0135) | Counted `refused` and logged `REFUSED` as above, then the listener throws `VenueFactRefusedException`: not retried, sent to `commands.oms-core.DLT` with the reason. Two WARN lines, the refusal and where the record went, and no ERROR. An operator redrives or books it ([Kafka Messaging](../architecture/patterns/kafka-messaging.md#consuming-oms-core-commands), rule 4) |
 | A pipeline task fails with an exception: a fault (SPEC-0134) | The processor rolls back and throws `PipelineFaultException` with the task's exception as its cause. Classified by that cause: a programming error (`NullPointerException`, `IllegalArgumentException`, …) is dead-lettered at once, anything else is retried first. Counted `failed`, command log `FAILED`, per attempt. A concurrency failure is thrown as itself and retried without a time limit |
 | The command meets a lock timeout (SPEC-0136): another session holds the order's row or the account's limit row | `CannotAcquireLockException`, a concurrency failure: retried without a time limit with the concurrency back-off, never dead-lettered; counted `failed`, command log `FAILED`, per attempt |
 | A statement is cancelled at the statement limit, or the pool gives no connection within the connection timeout (SPEC-0136) | Retried with exponential back-off for the window, then sent to `commands.oms-core.DLT`; counted `failed` per attempt. Without a connection there is no command-log row |
@@ -984,7 +984,7 @@ public void consume(ConsumerRecord<String, byte[]> record) {
         count(UNDECODABLE, OUTCOME_FAILED);
         throw e;                       // not retryable: straight to the DLT
     }
-    handle(command, receivedTime);     // MDC commandId/correlationId, dispatch, count the outcome
+    handle(command, receivedTime);     // dispatch (which logs the outcome), count it
 }
 ```
 

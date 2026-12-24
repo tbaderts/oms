@@ -2,6 +2,7 @@ package org.example.oms.service.place;
 
 import java.time.Instant;
 
+import org.example.common.model.Order;
 import org.example.common.model.cmd.OrderPlaceCmd;
 import org.example.common.orchestration.TaskOrchestrator.PipelineResult;
 import org.example.common.orchestration.TaskOrchestrator;
@@ -61,7 +62,7 @@ public class OrderPlaceCommandProcessor {
     @Transactional
     @Observed(name = "oms.order-place-processor.process")
     public ProcessorResult process(OrderPlaceCmd command, Instant receivedTime) {
-        log.info("Processing OrderPlaceCmd: {} of client order {}", command.getOrderQty(), command.getOrderId());
+        log.debug("Processing OrderPlaceCmd: {} of client order {}", command.getOrderQty(), command.getOrderId());
 
         OrderTaskContext context = new OrderTaskContext();
         context.setCommand(command);
@@ -72,7 +73,7 @@ public class OrderPlaceCommandProcessor {
             // A refusal is rolled back and answered; a fault is thrown on (SPEC-0134).
             PipelineResults.rollBackAndRethrowFault(result);
             String reason = PipelineResults.refusalReason(result, context, "Placement failed");
-            log.warn("OrderPlaceCmd refused for client order {}: {}", command.getOrderId(), reason);
+            log.debug("OrderPlaceCmd refused for client order {}: {}", command.getOrderId(), reason);
             return ProcessorResult.builder()
                     .success(false)
                     .duplicate(PipelineResults.isDuplicate(result, context))
@@ -83,12 +84,13 @@ public class OrderPlaceCommandProcessor {
         }
 
         String marketOrderId = context.getOrder().getOrderId();
-        log.info("Placed market order {} for {} of client order {}", marketOrderId, command.getOrderQty(), command.getOrderId());
+        log.debug("Placed market order {} for {} of client order {}", marketOrderId, command.getOrderQty(), command.getOrderId());
         return ProcessorResult.builder()
                 .success(true)
                 .orderId(command.getOrderId())
                 .resultId(marketOrderId)
                 .eventVersion(context.<Long>get(RecordPlacementTask.CLIENT_EVENT_VERSION).orElse(null))
+                .order(context.<Order>get(PlaceOrderTask.CLIENT).orElse(null))
                 .build();
     }
 

@@ -175,7 +175,7 @@ public class ValidateLifecycleActionTask implements Task<OrderTaskContext> {
                             "%s not allowed for order %s in state %s/%s",
                             action, order.getOrderId(), state, order.getCancelState());
             context.markValidationFailed(message);
-            log.warn("Lifecycle action refused: {}", message);
+            log.debug("Lifecycle action refused: {}", message);
             return TaskResult.failed(getName(), message);
         }
 
@@ -184,7 +184,7 @@ public class ValidateLifecycleActionTask implements Task<OrderTaskContext> {
 
     private TaskResult refuse(OrderTaskContext context, String message) {
         context.markValidationFailed(message);
-        log.warn("Lifecycle action refused: {}", message);
+        log.debug("Lifecycle action refused: {}", message);
         return TaskResult.failed(getName(), message);
     }
 

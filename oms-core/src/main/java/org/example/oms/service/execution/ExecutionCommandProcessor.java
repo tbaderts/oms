@@ -80,7 +80,7 @@ public class ExecutionCommandProcessor {
     @Observed(name = "oms.execution-processor.process")
     public ProcessorResult process(Execution execution, Command command) {
         java.util.Objects.requireNonNull(command, "A fill is always applied with the command that reported it");
-        log.info(
+        log.debug(
                 "Processing execution report: orderId={}, execId={}, lastQty={}, lastPx={}",
                 execution.getOrderId(),
                 execution.getExecId(),
@@ -110,7 +110,7 @@ public class ExecutionCommandProcessor {
             // failed with any other exception is a fault, thrown on so the fill is retried or
             // dead-lettered rather than acknowledged as refused (SPEC-0134).
             PipelineResults.rollBackAndRethrowFault(result);
-            log.warn(
+            log.debug(
                     "ExecutionProcessingPipeline refused orderId={}, execId={}, rolled back: {}",
                     execution.getOrderId(),
                     execution.getExecId(),
@@ -159,7 +159,7 @@ public class ExecutionCommandProcessor {
     }
 
     private void logPipelineResult(PipelineResult result) {
-        log.info(
+        log.debug(
                 "Pipeline execution completed - Success: {}, Duration: {}ms, Tasks: {}, "
                         + "Succeeded: {}, Failed: {}, Skipped: {}",
                 result.isSuccess(),

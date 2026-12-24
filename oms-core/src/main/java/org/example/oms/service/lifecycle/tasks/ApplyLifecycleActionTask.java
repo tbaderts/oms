@@ -83,7 +83,7 @@ public class ApplyLifecycleActionTask implements Task<OrderTaskContext> {
         context.setTargetState(updated.getState());
         context.setEvent(action.getEvent());
 
-        log.info(
+        log.debug(
                 "Applied {} to order {}: state {} -> {}, cancelState {} -> {}, rejectReason={}, notice={}",
                 action,
                 order.getOrderId(),

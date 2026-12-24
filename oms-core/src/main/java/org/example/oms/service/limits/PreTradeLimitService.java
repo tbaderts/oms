@@ -125,12 +125,12 @@ public class PreTradeLimitService {
     }
 
     /**
-     * Records a refusal by a limit rule: counts it by limit type and logs it at INFO with the values that
-     * decided it. Returns the refusal message.
+     * Records a refusal by a limit rule: counts it by limit type and logs the values that decided it at
+     * DEBUG; the dispatcher logs the refusal (SPEC-0141). Returns the refusal message.
      */
     public String refused(String ruleId, String limitType, Order order, Object limitValue, Object attempted, String message) {
         metrics.refused(limitType);
-        log.info("Pre-trade limit refusal: account={}, clOrdId={}, rule={}, limit={}, attempted={}",
+        log.debug("Pre-trade limit refusal: account={}, clOrdId={}, rule={}, limit={}, attempted={}",
                 order.getAccount(), order.getClOrdId(), ruleId, plain(limitValue), plain(attempted));
         return message;
     }

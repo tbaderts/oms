@@ -279,7 +279,7 @@ function Check-ServiceTelemetry {
     # Logs: oms-core's record of the simulator's ack, with its trace id
     $script:SmokeTraceId = ''
     $coreLog = Wait-Until {
-        $streams = Invoke-Loki "{service_name=`"oms-core`"} |= `"Processed OrderAcceptCmd`" |= `"$orderId`" | trace_id != `"`""
+        $streams = Invoke-Loki "{service_name=`"oms-core`"} |= `"OrderAcceptCmd applied`" |= `"$orderId`" | trace_id != `"`""
         $ids = @($streams | ForEach-Object { $_.stream.trace_id } | Where-Object { $_ })
         if ($ids.Count -gt 0) { $script:SmokeTraceId = $ids[0]; $true } else { $false }
     } 90 "loki has oms-core's log of the ack for $orderId, with a trace_id"

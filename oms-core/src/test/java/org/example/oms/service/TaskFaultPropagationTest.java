@@ -37,8 +37,8 @@ import ch.qos.logback.core.read.ListAppender;
 
 /**
  * SPEC-0134 AC-9: a task does not catch, log and wrap what its dependencies throw. The exception
- * leaves the task as itself, and the task writes no ERROR line: the orchestrator logs the failure
- * once, and the processor throws it on as a fault.
+ * leaves the task as itself, and the task writes no ERROR line: the processor throws it on as a
+ * fault, and the dispatcher logs it once (SPEC-0141).
  */
 class TaskFaultPropagationTest {
 

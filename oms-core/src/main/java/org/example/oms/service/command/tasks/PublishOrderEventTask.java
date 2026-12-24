@@ -37,7 +37,7 @@ public class PublishOrderEventTask implements ConditionalTask<OrderTaskContext> 
 
         context.put("eventVersion", version);
 
-        log.info("Recorded {} v{} for order {}", event, version, order.getOrderId());
+        log.debug("Recorded {} v{} for order {}", event, version, order.getOrderId());
 
         return TaskResult.success(
                 getName(), "Event recorded for order: " + order.getOrderId());

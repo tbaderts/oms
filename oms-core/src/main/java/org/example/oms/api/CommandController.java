@@ -19,6 +19,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.context.request.RequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -26,7 +28,6 @@ import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.parameters.RequestBody;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * The command API. Commands are dispatched (and logged) by {@link CommandDispatcher}; this only maps
@@ -45,12 +46,14 @@ import lombok.extern.slf4j.Slf4j;
  *       modification, 400 for a bad argument, 500 otherwise).
  * </ul>
  */
-@Slf4j
 @RequiredArgsConstructor
 @RestController
 @Profile("!query") // the read-only query service has no command or operations endpoints (SPEC-0021)
 @RequestMapping("/api/command")
 public class CommandController implements ExecuteApi {
+
+    /** Request attribute: the dispatcher has logged what became of the request's command (SPEC-0141). */
+    static final String COMMAND_LOGGED = "oms.command.logged";
 
     private final CommandDispatcher commandDispatcher;
     private final CommandRegistry commandRegistry;
@@ -88,37 +91,53 @@ public class CommandController implements ExecuteApi {
         Instant receivedTime = Instant.now();
         // Authorization by command type (SPEC-0098): a refused command is never dispatched or logged.
         commandAuthorizer.authorize(command, SecurityContextHolder.getContext().getAuthentication());
-        log.info("Received command: {}", command);
 
-        return switch (commandDispatcher.dispatch(command, CommandOrigin.rest(RestPrincipal.current(), receivedTime))) {
+        return switch (dispatch(command, CommandOrigin.rest(RestPrincipal.current(), receivedTime))) {
             case CommandDispatch.Applied applied -> ResponseEntity
                     .status(applied.created() ? HttpStatus.CREATED : HttpStatus.OK)
                     // The version the command produced, for read-your-writes (SPEC-0050).
                     .body(result(applied.resultId(), CommandStatus.OK, applied.message()).eventVersion(applied.eventVersion()));
-            case CommandDispatch.Refused refused when refused.duplicate() ->
-                    throw new DuplicateCommandException(refused.orderId(), refused.commandId());
+            case CommandDispatch.Refused refused when refused.duplicate() -> {
+                markLogged();
+                throw new DuplicateCommandException(refused.orderId(), refused.commandId());
+            }
             // A placement's refusal is a problem detail (SPEC-0022, design D14): 404 when the client
             // order does not exist, 400 with the reason otherwise.
             case CommandDispatch.Refused refused when refused.notFound() -> {
-                log.warn("Command refused: {}", refused.reason());
                 throw new CommandRefusedException(
                         HttpStatus.NOT_FOUND, URI.create("urn:oms:error:not-found"), refused.reason());
             }
             // A placement's or an execution lifecycle command's refusal is a problem detail too
             // (SPEC-0022 D14, SPEC-0030 D9): its type's registry entry names the problem type (SPEC-0106).
             case CommandDispatch.Refused refused when commandRegistry.refusalProblemType(command).isPresent() -> {
-                log.warn("Command refused: {}", refused.reason());
                 throw new CommandRefusedException(
                         HttpStatus.BAD_REQUEST, commandRegistry.refusalProblemType(command).get(), refused.reason());
             }
             case CommandDispatch.Refused refused -> {
-                log.warn("Command refused: {}", refused.reason());
                 yield ResponseEntity.status(HttpStatus.BAD_REQUEST)
                         .body(result(refused.orderId(), CommandStatus.FAILED, refused.message()));
             }
             case CommandDispatch.Unsupported unsupported -> ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED)
                     .body(result(null, CommandStatus.FAILED, "Command type not yet implemented"));
         };
+    }
+
+    /** Dispatches the command. An exception that leaves the dispatcher has been logged there (SPEC-0141). */
+    private CommandDispatch dispatch(Command command, CommandOrigin origin) {
+        try {
+            return commandDispatcher.dispatch(command, origin);
+        } catch (RuntimeException e) {
+            markLogged();
+            throw e;
+        }
+    }
+
+    /** Tells {@link GlobalExceptionHandler} that this request's outcome has its line already. */
+    private static void markLogged() {
+        RequestAttributes request = RequestContextHolder.getRequestAttributes();
+        if (request != null) {
+            request.setAttribute(COMMAND_LOGGED, true, RequestAttributes.SCOPE_REQUEST);
+        }
     }
 
     private static CommandResult result(String id, CommandStatus status, String message) {

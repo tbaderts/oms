@@ -106,7 +106,7 @@ class CommandListenerTest {
                 commandDecoder,
                 new CommandDispatcher(
                         registry(),
-                        commandLogWriter, mock(EntityManager.class), NoTransactions.manager(), org.example.oms.service.command.BeforeTransaction.NONE),
+                        commandLogWriter, mock(EntityManager.class), NoTransactions.manager(), org.example.oms.service.command.BeforeTransaction.NONE, tools.jackson.databind.json.JsonMapper.builder().build()),
                 meterRegistry);
     }
 
@@ -358,7 +358,7 @@ class CommandListenerTest {
         }
         assertEquals(1.0, consumed(type, "refused"));
         assertEquals(0.0, consumed(type, "failed"));
-        assertNull(MDC.get(CommandListener.MDC_COMMAND_ID), "the MDC is cleared either way");
+        assertNull(MDC.get("commandId"), "the MDC is cleared either way");
     }
 
     /**
@@ -441,7 +441,7 @@ class CommandListenerTest {
                 orderLifecycleCommandProcessor, executionLifecycleCommandProcessor, orderMapper));
         CommandListener listener = new CommandListener(
                 registry, commandHeaderMapper, commandDecoder,
-                new CommandDispatcher(registry, commandLogWriter, mock(EntityManager.class), NoTransactions.manager(), org.example.oms.service.command.BeforeTransaction.NONE), meterRegistry);
+                new CommandDispatcher(registry, commandLogWriter, mock(EntityManager.class), NoTransactions.manager(), org.example.oms.service.command.BeforeTransaction.NONE, tools.jackson.databind.json.JsonMapper.builder().build()), meterRegistry);
         org.example.common.model.msg.Execution avroExecution =
                 org.example.common.model.msg.Execution.newBuilder().setExecId("EX-9").setOrderId("ORD-9").build();
         org.example.common.model.cmd.Execution mappedExecution =
@@ -491,7 +491,7 @@ class CommandListenerTest {
     void mdcCarriesCommandAndCorrelationId() {
         ListAppender<ILoggingEvent> logs = new ListAppender<>();
         logs.start();
-        Logger logger = (Logger) LoggerFactory.getLogger(CommandListener.class);
+        Logger logger = (Logger) LoggerFactory.getLogger("org.example.oms");
         logger.addAppender(logs);
         try {
             when(orderLifecycleCommandProcessor.process(any(), any())).thenAnswer(invocation -> {
@@ -506,7 +506,7 @@ class CommandListenerTest {
             logger.detachAppender(logs);
         }
 
-        assertTrue(logs.list.size() >= 2, "the listener logged the command and its outcome");
+        assertEquals(1, logs.list.size(), "one line per command, the dispatcher's (SPEC-0141): " + logs.list);
         for (ILoggingEvent event : logs.list) {
             assertEquals("c-mdc", event.getMDCPropertyMap().get("commandId"), event.getFormattedMessage());
             assertEquals("ROOT-1", event.getMDCPropertyMap().get("correlationId"), event.getFormattedMessage());

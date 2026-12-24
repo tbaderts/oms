@@ -7,6 +7,7 @@ import org.example.common.util.OrderIds;
 import org.example.common.orchestration.ConditionalTask;
 import org.example.common.orchestration.TaskResult;
 import org.example.oms.model.OrderTaskContext;
+import org.example.oms.service.command.CommandMdc;
 import org.springframework.stereotype.Component;
 
 import lombok.extern.slf4j.Slf4j;
@@ -30,8 +31,9 @@ public class AssignOrderIdTask implements ConditionalTask<OrderTaskContext> {
         Order updatedOrder = order.toBuilder().orderId(orderId).build();
         context.setOrder(updatedOrder);
         context.setGeneratedOrderId(orderId);
+        CommandMdc.orderId(orderId);
 
-        log.info("Assigned order ID: {}", orderId);
+        log.debug("Assigned order ID: {}", orderId);
 
         // Store in context for other tasks
         context.put("orderId", orderId);

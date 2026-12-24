@@ -41,7 +41,7 @@ public class CheckExpectedVersionTask implements Task<OrderTaskContext> {
                 ? String.format("Expected version %d but the order is new (version 0)", expected)
                 : String.format("Expected version %d but order %s is at version %d", expected,
                         order != null ? order.getOrderId() : "(unknown)", actual);
-        log.warn("Command refused on version: {}", message);
+        log.debug("Command refused on version: {}", message);
         return TaskResult.failed(getName(), message);
     }
 }

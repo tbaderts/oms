@@ -48,7 +48,7 @@ public class PublishExecutionEventTask implements ConditionalTask<OrderTaskConte
 
         context.put("eventVersion", version);
 
-        log.info(
+        log.debug(
                 "Recorded {} v{} - orderId={}, execId={}, lastQty={}, lastPx={}, "
                         + "cumQty={}, leavesQty={}, state={}",
                 event,

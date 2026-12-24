@@ -87,7 +87,7 @@ public class ApplyExecutionLifecycleTask implements Task<OrderTaskContext> {
                 .build());
         context.setOrder(saved);
 
-        log.info("Took execution {} off order {}{}: cumQty {} -> {}, leavesQty {}, avgPx {}, state {} -> {}",
+        log.debug("Took execution {} off order {}{}: cumQty {} -> {}, leavesQty {}, avgPx {}, state {} -> {}",
                 target.getExecId(), order.getOrderId(),
                 correction != null ? " for " + correction.execId() : "",
                 order.getCumQty(), cumQty, leavesQty, avgPx, state, newState);

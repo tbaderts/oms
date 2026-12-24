@@ -86,7 +86,7 @@ public class CalculateOrderQuantitiesTask implements Task<OrderTaskContext> {
         BigDecimal newAvgPx = notional.divide(newCumQty, PRICE_SCALE, RoundingMode.HALF_EVEN);
         context.setCalculatedAvgPx(newAvgPx);
 
-        log.info(
+        log.debug(
                 "Quantity calculations completed - orderId={}, previousCumQty={}, lastQty={}, "
                         + "newCumQty={}, newLeavesQty={}, avgPx={}",
                 order.getOrderId(),

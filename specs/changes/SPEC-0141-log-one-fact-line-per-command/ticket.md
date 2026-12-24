@@ -2,7 +2,7 @@
 id: SPEC-0141
 title: Log one fact line per command
 type: refactor
-status: implement
+status: done
 awaiting:
 autopilot: false
 modules: [oms-core, oms-knowledge-base]
@@ -34,3 +34,7 @@ The command path logs one INFO line per applied command with its business fields
 - 2026-12-19 16:45 — design approved by Toni Badertscher
 - 2026-12-19 16:45 — design → plan
 - 2026-12-19 17:04 — plan → implement
+- 2026-12-24 14:39 — verify run: fail
+- 2026-12-24 14:58 — verify run: pass
+- 2026-12-24 14:59 — implement → verify
+- 2026-12-24 14:59 — verify → done

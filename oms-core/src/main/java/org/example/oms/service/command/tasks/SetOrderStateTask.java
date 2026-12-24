@@ -109,7 +109,7 @@ public class SetOrderStateTask implements Task<OrderTaskContext> {
         context.setOrder(updatedOrder);
         context.setTargetState(target);
 
-        log.info("Set order state to {} for order: {} at {}", target, order.getClOrdId(), now);
+        log.debug("Set order state to {} for order: {} at {}", target, order.getClOrdId(), now);
 
         return TaskResult.success(getName(), "Order state set to " + target);
     }

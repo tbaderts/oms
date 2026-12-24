@@ -40,6 +40,7 @@ import org.example.oms.service.execution.ExecutionLifecycleCommandProcessor;
 import org.example.oms.service.lifecycle.LifecycleAction;
 import org.example.oms.service.lifecycle.OrderLifecycleCommandProcessor;
 import org.example.oms.service.place.OrderPlaceCommandProcessor;
+import org.example.oms.support.CommandPathLog;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -56,6 +57,9 @@ import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.TransactionSystemException;
 import org.springframework.transaction.support.SimpleTransactionStatus;
 
+import ch.qos.logback.classic.Level;
+import tools.jackson.databind.json.JsonMapper;
+
 /**
  * SPEC-0046: one place routes every command and logs what became of it. Applied commands are
  * logged in the command's transaction, refused and failed ones on their own, after that transaction
@@ -69,6 +73,7 @@ import org.springframework.transaction.support.SimpleTransactionStatus;
 class CommandDispatcherTest {
 
     private static final Instant RECEIVED = Instant.parse("2026-11-07T10:00:00Z");
+    private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final CommandOrigin REST = CommandOrigin.rest(null, RECEIVED);
 
     @Mock private OrderCreateCommandProcessor create;
@@ -94,7 +99,7 @@ class CommandDispatcherTest {
         });
         dispatcher = new CommandDispatcher(new CommandRegistry(CommandRegistrations.types(
                 create, execution, place, lifecycle, executionLifecycle, orderMapper)), log, entityManager, transactionManager,
-                BeforeTransaction.NONE);
+                BeforeTransaction.NONE, JSON);
     }
 
     /**
@@ -110,7 +115,7 @@ class CommandDispatcherTest {
         var conflict = new OptimisticLockingFailureException("order changed");
         when(lifecycle.process(command, RECEIVED)).thenThrow(conflict);
         var prepared = new CommandDispatcher(new CommandRegistry(CommandRegistrations.types(
-                create, execution, place, lifecycle, executionLifecycle, orderMapper)), log, entityManager, transactionManager, prepare);
+                create, execution, place, lifecycle, executionLifecycle, orderMapper)), log, entityManager, transactionManager, prepare, JSON);
 
         assertThrows(OptimisticLockingFailureException.class, () -> prepared.dispatch(command, REST));
 
@@ -220,7 +225,7 @@ class CommandDispatcherTest {
     void refusalAfterAGlobalRollbackOnlyRollsBackQuietly() {
         var manager = new ParticipantMarkedTransactionManager();
         var quiet = new CommandDispatcher(new CommandRegistry(CommandRegistrations.types(
-                create, execution, place, lifecycle, executionLifecycle, orderMapper)), log, entityManager, manager, BeforeTransaction.NONE);
+                create, execution, place, lifecycle, executionLifecycle, orderMapper)), log, entityManager, manager, BeforeTransaction.NONE, JSON);
         var command = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd");
         when(lifecycle.process(command, RECEIVED)).thenAnswer(invocation -> {
             manager.markedByParticipant = true;
@@ -500,7 +505,7 @@ class CommandDispatcherTest {
     void unregisteredType_isUnsupportedAndLoggedRefused() {
         List<CommandType<?, ?>> withoutClose = CommandRegistrations.types(create, execution, place, lifecycle, executionLifecycle, orderMapper)
                 .stream().filter(type -> type.model() != OrderCloseCmd.class).toList();
-        var partial = new CommandDispatcher(new CommandRegistry(withoutClose), log, entityManager, transactionManager, BeforeTransaction.NONE);
+        var partial = new CommandDispatcher(new CommandRegistry(withoutClose), log, entityManager, transactionManager, BeforeTransaction.NONE, JSON);
         var command = new OrderCloseCmd("ORD-1", "OrderCloseCmd");
 
         var unsupported = assertInstanceOf(CommandDispatch.Unsupported.class, partial.dispatch(command, REST));
@@ -510,5 +515,166 @@ class CommandDispatcherTest {
         assertEquals(null, unsupported.orderId());
         verify(log).refused(command, REST, null, "Command type not yet implemented: OrderCloseCmd");
         verifyNoInteractions(create, execution, place, lifecycle, executionLifecycle);
+    }
+
+    // ---- SPEC-0141: one line at INFO or above per command ------------------------------------------
+
+    private static final String CAUSE = "canceling statement due to lock timeout";
+
+    @Test
+    void anAppliedCommandLogsOneInfoLineAfterTheCommit() {
+        var command = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd").commandId("C-1").correlationId("R-1");
+        when(lifecycle.process(command, RECEIVED)).thenReturn(applied("ORD-1", 3L));
+
+        CommandPathLog.Line line = onlyLine(() -> dispatcher.dispatch(command, REST));
+
+        assertEquals(Level.INFO, line.level());
+        assertEquals("OrderCancelRequestCmd applied: orderId=ORD-1 version=3 state=LIVE", line.message());
+        assertEquals(java.util.Map.of("commandType", "OrderCancelRequestCmd", "commandId", "C-1",
+                "correlationId", "R-1", "orderId", "ORD-1"), line.mdc());
+    }
+
+    /** The change may not be stored, so it is not reported as applied. */
+    @Test
+    void aFailedCommitIsLoggedAsAFailureNotAsApplied() {
+        var command = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd");
+        when(lifecycle.process(command, RECEIVED)).thenReturn(applied("ORD-1", 3L));
+        doThrow(new TransactionSystemException("Could not commit JPA transaction")).when(transactionManager).commit(any());
+
+        CommandPathLog.Line line = onlyLine(() -> assertThrows(TransactionSystemException.class, () -> dispatcher.dispatch(command, REST)));
+
+        assertEquals(Level.ERROR, line.level());
+        assertEquals("OrderCancelRequestCmd failed: orderId=ORD-1 cause=Could not commit JPA transaction", line.message());
+    }
+
+    /** AC-3. The reason can quote what a client sent; it stays on one line. */
+    @Test
+    void aRefusalLogsOneWarnWithItsReason() {
+        var command = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd");
+        when(lifecycle.process(command, RECEIVED)).thenReturn(ProcessorResult.builder()
+                .success(false).orderId("ORD-1").action(LifecycleAction.CANCEL_REQUEST).errorMessage("not allowed:\n  in state CXL").build());
+
+        CommandPathLog.Line line = onlyLine(() -> dispatcher.dispatch(command, REST));
+
+        assertEquals(Level.WARN, line.level());
+        assertEquals("OrderCancelRequestCmd refused: orderId=ORD-1 reason=not allowed: in state CXL", line.message());
+        assertEquals(null, line.throwable());
+    }
+
+    @Test
+    void aCreateThatIsNotAppliedIsNamedByItsClOrdId() {
+        var order = new org.example.common.model.cmd.Order().clOrdId("CL-1");
+        var command = new OrderCreateCmd().type("OrderCreateCmd").order(order);
+        when(create.process(command, RECEIVED)).thenReturn(ProcessorResult.builder().success(false).errorMessage("no price").build());
+        assertEquals("OrderCreateCmd refused: orderId=- clOrdId=CL-1 reason=no price", onlyLine(() -> dispatcher.dispatch(command, REST)).message());
+
+        order.orderId("ORD-9"); // the client may choose the id
+        CommandPathLog.Line named = onlyLine(() -> dispatcher.dispatch(command, REST));
+        assertEquals("OrderCreateCmd refused: orderId=ORD-9 clOrdId=CL-1 reason=no price", named.message());
+        assertEquals("ORD-9", named.mdc().get("orderId"));
+
+        when(create.process(command, RECEIVED)).thenThrow(new IllegalStateException("a bug"));
+        assertEquals("OrderCreateCmd failed: orderId=ORD-9 clOrdId=CL-1 cause=a bug",
+                onlyLine(() -> assertThrows(IllegalStateException.class, () -> dispatcher.dispatch(command, REST))).message());
+    }
+
+    @Test
+    void aRefusedCreateHasNoOrderId() {
+        var command = new OrderCreateCmd().type("OrderCreateCmd");
+        when(create.process(command, RECEIVED)).thenReturn(ProcessorResult.builder().success(false).errorMessage("no account").build());
+
+        assertEquals("OrderCreateCmd refused: orderId=- reason=no account", onlyLine(() -> dispatcher.dispatch(command, REST)).message());
+    }
+
+    /** AC-4. */
+    @Test
+    void aRepeatLogsOneInfoLine() {
+        var command = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd").commandId("C-1");
+        when(lifecycle.process(command, RECEIVED)).thenReturn(ProcessorResult.builder()
+                .success(false).duplicate(true).orderId("ORD-1").action(LifecycleAction.CANCEL_REQUEST)
+                .errorMessage("Duplicate command C-1 for order ORD-1").build());
+
+        CommandPathLog.Line line = onlyLine(() -> dispatcher.dispatch(command, REST));
+
+        assertEquals(Level.INFO, line.level());
+        assertEquals("OrderCancelRequestCmd repeated: orderId=ORD-1 commandId=C-1 reason=Duplicate command C-1 for order ORD-1", line.message());
+    }
+
+    @Test
+    void anUnsupportedTypeLogsOneWarn() {
+        List<CommandType<?, ?>> withoutClose = CommandRegistrations.types(create, execution, place, lifecycle, executionLifecycle, orderMapper)
+                .stream().filter(type -> type.model() != OrderCloseCmd.class).toList();
+        var partial = new CommandDispatcher(new CommandRegistry(withoutClose), log, entityManager, transactionManager, BeforeTransaction.NONE, JSON);
+
+        CommandPathLog.Line line = onlyLine(() -> partial.dispatch(new OrderCloseCmd("ORD-1", "OrderCloseCmd"), REST));
+
+        assertEquals(Level.WARN, line.level());
+        assertEquals("OrderCloseCmd refused: orderId=- reason=Command type not yet implemented: OrderCloseCmd", line.message());
+    }
+
+    /** AC-5. */
+    @Test
+    void aFaultLogsOneErrorWithItsStackTrace() {
+        var command = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd");
+        var fault = new org.example.oms.service.PipelineFaultException(
+                "OrderCancelPipeline", "PublishOrderEventTask", new QueryTimeoutException("statement timeout"));
+        when(lifecycle.process(command, RECEIVED)).thenThrow(fault);
+
+        CommandPathLog.Line line = onlyLine(() -> assertThrows(RuntimeException.class, () -> dispatcher.dispatch(command, REST)));
+
+        assertEquals(Level.ERROR, line.level());
+        assertEquals("OrderCancelRequestCmd failed: orderId=ORD-1 cause=PublishOrderEventTask of OrderCancelPipeline failed: statement timeout",
+                line.message());
+        assertEquals(fault.getClass().getName(), line.throwable());
+    }
+
+    /** AC-6. */
+    @Test
+    void aConcurrencyFailureLogsOneWarnWithoutStackTrace() {
+        var command = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd");
+        when(lifecycle.process(command, RECEIVED)).thenThrow(new org.springframework.dao.CannotAcquireLockException(
+                "could not execute statement", new java.sql.SQLException(CAUSE)));
+
+        CommandPathLog.Line line = onlyLine(() -> assertThrows(RuntimeException.class, () -> dispatcher.dispatch(command, REST)));
+
+        assertEquals(Level.WARN, line.level());
+        assertEquals("OrderCancelRequestCmd lost to a concurrent command: orderId=ORD-1 cause=SQLException: " + CAUSE, line.message());
+        assertEquals(null, line.throwable());
+    }
+
+    /** AC-8. */
+    @Test
+    void theNextCommandOnTheThreadStartsWithoutTheFirstOnesIds() {
+        var first = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd").commandId("C-1").correlationId("R-1");
+        var second = new OrderCreateCmd().type("OrderCreateCmd");
+        when(lifecycle.process(first, RECEIVED)).thenThrow(new IllegalStateException("database down"));
+        List<java.util.Map<String, String>> duringSecond = new ArrayList<>();
+        when(create.process(second, RECEIVED)).thenAnswer(invocation -> {
+            duringSecond.add(org.slf4j.MDC.getCopyOfContextMap());
+            return applied("ORD-2", 1L);
+        });
+
+        assertThrows(IllegalStateException.class, () -> dispatcher.dispatch(first, REST));
+        for (String key : List.of("commandType", "commandId", "correlationId", "orderId")) {
+            assertEquals(null, org.slf4j.MDC.get(key), key + " is gone after the first command");
+        }
+        dispatcher.dispatch(second, REST);
+
+        assertEquals(List.of(java.util.Map.of("commandType", "OrderCreateCmd")), duringSecond);
+    }
+
+    private static ProcessorResult applied(String orderId, long version) {
+        return ProcessorResult.builder().success(true).orderId(orderId).resultId(orderId).action(LifecycleAction.CANCEL_REQUEST)
+                .eventVersion(version).order(Order.builder().orderId(orderId).state(org.example.common.model.State.LIVE).build()).build();
+    }
+
+    /** The one line the command path logs at INFO or above while the action runs. */
+    private static CommandPathLog.Line onlyLine(Runnable action) {
+        try (CommandPathLog captured = new CommandPathLog().start()) {
+            action.run();
+            List<CommandPathLog.Line> lines = captured.infoAndAbove();
+            assertEquals(1, lines.size(), () -> "one line per command: " + lines);
+            return lines.getFirst();
+        }
     }
 }

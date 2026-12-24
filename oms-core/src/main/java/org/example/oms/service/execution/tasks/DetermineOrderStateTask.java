@@ -69,7 +69,7 @@ public class DetermineOrderStateTask implements Task<OrderTaskContext> {
 
         context.setNewOrderState(newState);
 
-        log.info(
+        log.debug(
                 "Order state determined - orderId={}, currentState={}, newState={}, leavesQty={}",
                 order.getOrderId(),
                 currentState,

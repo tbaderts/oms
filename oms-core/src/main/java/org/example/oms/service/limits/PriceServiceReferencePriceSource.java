@@ -38,7 +38,7 @@ public class PriceServiceReferencePriceSource implements ReferencePriceSource {
                     .body(Quote.class);
         } catch (HttpClientErrorException e) {
             if (e.getStatusCode().isSameCodeAs(HttpStatus.NOT_FOUND)) {
-                log.info("Price service has no quote for {}", symbol);
+                log.debug("Price service has no quote for {}", symbol);
                 return ReferencePrice.noQuote();
             }
             return unavailable(symbol, started, e);

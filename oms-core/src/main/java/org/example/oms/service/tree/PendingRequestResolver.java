@@ -107,7 +107,7 @@ public class PendingRequestResolver {
         }
         Order saved = orders.saveAndFlush(outcome);
         long version = appender.appendFollowUpEvent(saved, event, command, cause);
-        log.info("Resolved the pending {} of client order {} as {} v{}, on {} v{}",
+        log.debug("Resolved the pending {} of client order {} as {} v{}, on {} v{}",
                 pending, client.getOrderId(), event, version, cause.orderId(), cause.version());
         return Optional.of(saved);
     }

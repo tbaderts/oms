@@ -57,7 +57,7 @@ public class UpdateOrderTask implements ConditionalTask<OrderTaskContext> {
 
         updatedOrder = orderRepository.save(updatedOrder);
 
-        log.info(
+        log.debug(
                 "Order updated successfully - orderId={}, cumQty: {} -> {}, leavesQty: {} -> {}, "
                         + "state: {} -> {}",
                 updatedOrder.getOrderId(),

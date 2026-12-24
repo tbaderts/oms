@@ -300,14 +300,17 @@ springdoc:
     use-root-path: true
 
 logging:
-  # The command ids join the trace ids in the correlation block (SPEC-0025): every line logged while
-  # a Kafka command is processed names its commandId and correlationId, set in the MDC by
-  # CommandListener; empty on other lines.
+  # The command ids join the trace ids in the correlation block (SPEC-0025): every line logged while a
+  # command is dispatched names its commandId and correlationId, set in the MDC by CommandDispatcher
+  # (SPEC-0141); empty on other lines.
   pattern:
     correlation: "[${spring.application.name:},%X{traceId:-},%X{spanId:-},%X{commandId:-},%X{correlationId:-}] "
   level:
     org.hibernate.SQL: INFO
     org.springframework.transaction: INFO
+    # Every dispatched command as JSON, one line each, ready to post to the command API again
+    # (SPEC-0141). It holds client data, so it is off (INFO) unless switched on (DEBUG).
+    oms.command.payload: ${OMS_COMMAND_PAYLOAD_LOG:INFO}
 
 server:
   port: ${SERVER_PORT:8090}

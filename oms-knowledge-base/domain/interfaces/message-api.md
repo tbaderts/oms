@@ -5,7 +5,7 @@ title: "Message API"
 description: "The asynchronous interface of the OMS: the Kafka topics it consumes and publishes, and the catalogue of Avro schemas on them, with keys, ordering, registration and evolution rules."
 tags: [kafka, topics, events, avro, schemas, contracts]
 status: draft
-updated: "2026-12-17T10:00:00Z"
+updated: "2026-12-24T14:00:00Z"
 covers: ["kafka:oms_orders", "kafka:oms_executions", "kafka:oms_order_executions", "kafka:commands", "avro:CommandHeader", "avro:CommandResult", "avro:CommandStatus", "avro:OrderCreateCmd", "avro:OrderAcceptCmd", "avro:OrderRejectCmd", "avro:OrderCancelCmd", "avro:OrderCancelRequestCmd", "avro:OrderCancelRejectCmd", "avro:OrderExpireCmd", "avro:OrderCloseCmd", "avro:OrderPlaceCmd", "avro:OrderReplaceRequestCmd", "avro:OrderReplaceCmd", "avro:ExecutionCreateCmd", "avro:ExecutionBustCmd", "avro:ExecutionWhackCmd", "avro:ExecutionCorrectCmd", "avro:QuoteCreateCmd", "avro:QuoteRequestCreateCmd", "avro:Order", "avro:OrderMessage", "avro:OrderNotice", "avro:NoticeSeverity", "avro:Execution", "avro:OrderExecution", "avro:Quote", "avro:QuoteRequest", "avro:State", "avro:CancelState", "avro:Side", "avro:OrdType", "avro:TimeInForce", "avro:PriceType", "avro:ExecInst", "avro:HandlInst", "avro:PositionEffect", "avro:SecurityIDSource"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T10:00:00Z" }
 sources:
@@ -88,8 +88,8 @@ setup ([Avro Messages](#subjects-and-registration)).
 - **Conflicts are retried, not dead-lettered.** A command that fails with a concurrency failure
   (a lost race for the order's version, a lock timeout, a deadlock) is retried with back-off capped
   at `kafka.consumer.concurrency-max-interval-ms` (5 s) for as long as it takes. It never uses the
-  retry budget that sends other failures to `<topic>.<service>.DLT`. It is logged at WARN on each retry, and
-  at ERROR from `kafka.consumer.concurrency-error-after-attempts` (120, about 10 minutes).
+  retry budget that sends other failures to `<topic>.<service>.DLT`. Each attempt is one WARN line of the dispatcher, and the retry
+  listener logs an ERROR from `kafka.consumer.concurrency-error-after-attempts` (120, about 10 minutes).
 
 ## Avro messages
 

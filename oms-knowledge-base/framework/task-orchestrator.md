@@ -5,7 +5,7 @@ title: "Task Orchestration Framework Specification"
 description: "Spring-based framework for composing business logic from ordered, reusable task components."
 tags: [task-orchestration, framework, spring]
 status: draft
-updated: "2026-12-17T10:00:00Z"
+updated: "2026-12-24T14:00:00Z"
 ---
 # Task Orchestration Framework Specification
 
@@ -568,9 +568,9 @@ public TaskResult execute(OrderTaskContext context) throws TaskExecutionExceptio
 ```
 
 - **A task does not catch what it cannot handle.** No `catch (Exception e)` that logs and wraps:
-  the orchestrator catches the exception, logs it once at ERROR with the task's name, the
-  context's ids (`oms.order_id`, `oms.correlation_id`) and the stack trace, and records it on the
-  task's span.
+  the orchestrator catches the exception, returns it in the result and records it on the task's span
+  (at DEBUG it also logs the task's name and the context's ids). `CommandDispatcher` logs it, once
+  (SPEC-0141).
 - **Catch only to turn a known failure into a refusal.** `PersistOrderTask` catches the
   `DataIntegrityViolationException` of the unique `(session_id, cl_ord_id)` and refuses the order
   as a duplicate. It checks the constraint's name with `ConstraintViolations.names`, and lets any
@@ -591,7 +591,7 @@ if (!result.isSuccess()) {
     // Marks the transaction rollback-only, then throws a concurrency failure as itself or a
     // fault as PipelineFaultException. Returns only for a refusal.
     PipelineResults.rollBackAndRethrowFault(result);
-    log.warn("{} refused orderId={}, rolled back: {}", result.getPipelineName(), orderId,
+    log.debug("{} refused orderId={}, rolled back: {}", result.getPipelineName(), orderId,
             PipelineResults.refusalReason(result, context, "Processing failed"));
 }
 return toResult(result, context);
@@ -603,14 +603,11 @@ return toResult(result, context);
 - **A concurrency failure is thrown as itself**, not wrapped: any Spring
   `ConcurrencyFailureException` in the cause chain, so REST answers 409 and Kafka retries without
   a time limit.
-- **A fault is logged once at ERROR inside the pipeline**, by the orchestrator. The processor logs
-  refusals at WARN and adds no ERROR line of its own. The entry point reports the failed command
-  as it does any other failure: over REST `GlobalExceptionHandler` logs "Unexpected error" with
-  the stack trace a second time; over Kafka the listener only counts it, and the container's error
-  handler logs the retry and the dead letter.
-- **One refusal still writes an ERROR line**: a duplicate that the unique constraint caught
-  arrives as an exception, and the orchestrator cannot know the processor will treat it as a
-  refusal.
+- **Neither a fault nor a refusal is logged at INFO or above inside the pipeline.**
+  `CommandDispatcher` logs the command's one outcome line when the transaction has ended: a refusal
+  at WARN, a fault at ERROR with the stack trace, a concurrency failure at WARN without it. The entry
+  points add none ([Logging and Tracing](../architecture/patterns/logging-and-tracing.md#one-line-per-command-spec-0141)).
+  Over Kafka the container's error handler still logs the dead letter.
 - **A failure that is not a task's is thrown by the orchestrator itself** (its own bookkeeping, an
   observation handler): there is no failed task result to carry it, so it never reaches the
   processor as a result.

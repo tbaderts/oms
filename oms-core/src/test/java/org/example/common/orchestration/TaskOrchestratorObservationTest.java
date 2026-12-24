@@ -120,26 +120,33 @@ class TaskOrchestratorObservationTest {
                 () -> new TaskOrchestrator(registry).execute(pipeline, new KeyedContext())));
     }
 
-    /** SPEC-0134: the one ERROR line of a task's exception names the task and the context's ids. */
+    /**
+     * SPEC-0141: a task's exception is a DEBUG line naming the task and the context's ids; the one line at
+     * ERROR, with the stack trace, is the dispatcher's.
+     */
     @Test
-    void taskFailureIsLoggedOnceWithTheContextIds() {
+    void taskFailureIsADebugLineWithTheContextIds() {
         ListAppender<ILoggingEvent> logs = new ListAppender<>();
         Logger logger = (Logger) LoggerFactory.getLogger(TaskOrchestrator.class);
+        Level level = logger.getLevel();
+        logger.setLevel(Level.DEBUG);
         logs.start();
         logger.addAppender(logs);
         try {
             orchestrator.execute(pipeline("P", new Throwing("A")), new KeyedContext());
         } finally {
             logger.detachAppender(logs);
+            logger.setLevel(level);
         }
 
-        List<ILoggingEvent> errors = logs.list.stream().filter(event -> event.getLevel() == Level.ERROR).toList();
-        assertEquals(1, errors.size(), () -> errors.toString());
-        String line = errors.getFirst().getFormattedMessage();
-        assertTrue(line.contains("Task A failed"), line);
+        assertTrue(logs.list.stream().allMatch(event -> event.getLevel() == Level.DEBUG), () -> logs.list.toString());
+        assertTrue(logs.list.stream().allMatch(event -> event.getThrowableProxy() == null), "no stack trace here");
+        List<String> failed = logs.list.stream().map(ILoggingEvent::getFormattedMessage)
+                .filter(message -> message.startsWith("Task A failed")).toList();
+        assertEquals(1, failed.size(), () -> logs.list.toString());
+        String line = failed.getFirst();
         assertTrue(line.contains("oms.order_id=ORD-1"), line);
         assertTrue(line.contains("oms.correlation_id=CORR-1"), line);
-        assertNotNull(errors.getFirst().getThrowableProxy(), "the exception is attached");
     }
 
     @Test

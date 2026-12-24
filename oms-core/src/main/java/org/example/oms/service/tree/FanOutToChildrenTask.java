@@ -90,7 +90,7 @@ public class FanOutToChildrenTask implements ConditionalTask<OrderTaskContext> {
                     context.getCommand(), cause);
         }
 
-        log.info("Fanned out the {} of client order {} v{} to {} market orders",
+        log.debug("Fanned out the {} of client order {} v{} to {} market orders",
                 replace ? "replace" : "cancel", client.getOrderId(), clientVersion, children.size());
         return TaskResult.success(getName(), (replace ? "replace" : "cancel") + " asked of " + children.size()
                 + " market orders");

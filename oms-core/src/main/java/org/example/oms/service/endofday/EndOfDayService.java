@@ -115,16 +115,16 @@ public class EndOfDayService {
                     closed++;
                     meterRegistry.counter("oms.end-of-day.orders", "step", STEP, "venue", mic).increment();
                 } else {
-                    log.warn("End-of-day close of order {} refused: {}", orderId, result.message());
+                    log.debug("End-of-day close of order {} refused: {}", orderId, result.message());
                 }
             } catch (ConcurrencyFailureException e) {
                 failed++;
                 meterRegistry.counter("oms.end-of-day.failures", "step", STEP, "venue", mic).increment();
-                log.warn("End-of-day close of order {} lost to a concurrent command; next end of day", orderId);
+                log.debug("End-of-day close of order {} lost to a concurrent command; next end of day", orderId);
             } catch (RuntimeException e) {
                 failed++;
                 meterRegistry.counter("oms.end-of-day.failures", "step", STEP, "venue", mic).increment();
-                log.error("End-of-day close of order {} failed; next end of day", orderId, e);
+                log.debug("End-of-day close of order {} failed; next end of day: {}", orderId, e.toString());
             }
         }
         int expired = expiry.expired().size();
