@@ -23,6 +23,7 @@ for shared environments is [Cozystack](cozystack.md).
 ```bash
 docker compose up -d                          # everything
 docker compose up -d --build oms-core         # rebuild and restart one service
+docker compose --profile two-instances up -d   # with a second oms-core on port 8095
 docker compose up -d --remove-orphans         # after a service was removed (drops old containers, e.g. qdrant)
 ```
 
@@ -31,6 +32,7 @@ docker compose up -d --remove-orphans         # after a service was removed (dro
 | Group | Service | Port(s) | Notes |
 |---|---|---|---|
 | OMS | `oms-core` | 8090 | [oms-core](../architecture/context/oms-core.md). Configures `XSIM`, the exchange simulator's venue, as a 24-hour, every-day test venue (`SPRING_APPLICATION_JSON`, SPEC-0104), so its DAY orders expire at the next 17:00 New York and its end of day runs every day; other venues follow the shipped calendar (XNAS by default; `XNYS` logs an unknown-venue WARN and uses XNAS), see [Order Expiry and Close](../capabilities/order-expiry-and-close.md) |
+| | `oms-core-2` | 8095 | Only with the profile `two-instances` (SPEC-0144): a second `oms-core` with the same configuration, started once the first is healthy. The two share the partitions of the command topic, and one of them leads the relay and the schedulers |
 | | `oms-query` | 8093 | The read-only query service (SPEC-0021): the `oms-core` image in profile `query` against `postgres-replica`. Serves `/api/query/**` without the admin views, no commands; health `DOWN` above the replication lag limit; details at `/actuator/health/replica` ([State Store](../architecture/concepts/state-store.md#read-only-query-service)) |
 | | `streaming-service` | 8092 HTTP, 7000 RSocket | [Streaming Service](../architecture/context/streaming-service.md) |
 | | `exchange-simulator` | 8094 | [Exchange Simulator](../architecture/context/exchange-simulator.md) |
@@ -125,6 +127,16 @@ oms-core answers `401` and logs a WARN.
 `/actuator/info` need no token. Every other actuator endpoint (`prometheus`, `metrics`,
 `projections`, the `/actuator` index) answers `401` without a token and `403` without `oms-ops`.
 
+## Two instances and JVM options
+
+**Memory.** Each `oms-core` may use 2 GB of heap. Two instances do not run in a Docker VM of 4 GB: on
+2026-12-25, with only the services a load run needs, its memory and swap were full and a single create took
+more than 10 s. Give Docker about 8 GB.
+
+**JVM options.** `OMS_CORE_JAVA_TOOL_OPTIONS` is passed to both instances as `JAVA_TOOL_OPTIONS` and is empty by
+default. It is meant for a profiling run, for example a flight recording (see
+[Mission Control](../tools/mission-control.md#7-stepped-runs-and-the-write-cost-profile)).
+
 ## Host-native runs
 
 Services can also run with `./gradlew bootRun` on the host, against the infrastructure containers.
@@ -160,4 +172,6 @@ only with a profile, such as Control Center and pgAdmin, show as DOWN while they
 
 `powershell -File oms-core/scripts/auth-smoke-test.ps1` checks authentication across the stack (SPEC-0097, SPEC-0105): an order created with a dev-tools token arrives in a new streaming subscription's snapshot, which oms-streaming-service read from oms-core with the subscriber's token (the dev-tools token, sent as RSocket bearer metadata); the same subscription without a token is refused.
 
-The scripts get their tokens from `oms-core/scripts/OmsAuth.psm1` (`Get-OmsAuthHeader`).
+`node oms-core/scripts/two-instance-smoke-test.mjs` checks the profile `two-instances` (SPEC-0144): both instances healthy, exactly one relay leader, a create accepted by each, command partitions on both, and both orders `FILLED` (exit 0 when every check passes).
+
+The PowerShell scripts get their tokens from `oms-core/scripts/OmsAuth.psm1` (`Get-OmsAuthHeader`).

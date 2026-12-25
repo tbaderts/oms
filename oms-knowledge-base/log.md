@@ -1,5 +1,13 @@
 # Knowledge Base Log
 
+## 2026-12-25
+
+Mission Control can spread a run over several oms-core instances and accounts and stores what the stack did
+during the run, and the compose stack has an optional second oms-core on port 8095 (SPEC-0144). The load test
+these were built for is **not done yet**: the development laptop has too little memory for two instances. R-21
+and R-22 of the [architecture review](architecture/assessments/architecture-review-2026-12-16.md) stay open. See
+[Mission Control](tools/mission-control.md#7-stepped-runs-and-the-write-cost-profile).
+
 ## 2026-12-24
 
 An order keeps a running notional (SPEC-0143): a fill, bust or correction adds or takes off its own

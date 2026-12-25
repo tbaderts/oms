@@ -96,3 +96,17 @@
 - **Tried out**: the profile script on a flight recording of `FillNotionalIntegrationTest`, the database script on a
   throwaway Postgres 18.6 with that test's statement log and data. The logging was reset and the schema dropped.
   The figures of these trials are not part of the assessment.
+
+### T-8 tried and stopped (2026-12-25)
+
+The maintainer agreed to the fresh stack, and to skip the measurement if this laptop cannot carry it.
+
+- The stack was built from commit a9b3bab, with new database volumes and only the services the run needs.
+  oms-query, the UI, the streaming service and Grafana were left out.
+- oms-core took 185 s to start, so its health check failed before that and `oms-core-2` did not start with it.
+  `oms-core/Dockerfile` now has a start period of 240 s. This fix has not been tried on a running stack.
+- With both instances up and no load, the Docker VM (3.7 GB, 4 CPUs) had 64 MB available, 0 MB of 1 GB swap free
+  and a load of 30 to 60. The smoke test passed its health and leader checks; both creates timed out after 10 s.
+- **No load step was run, and there are no figures.** Any figure would have measured swapping.
+- To continue on another machine: about 8 GB for Docker, then T-8 as written, with the Node smoke test.
+- T-12 is written except for closing R-21 and R-22 and for the assessment, so it stays open.

@@ -44,7 +44,8 @@ npm run build && npm start      # UI and API on http://127.0.0.1:8099
 To start a run:
 1. Open the UI.
 2. Set the rate (≤ 200 orders/s), the duration (≤ 600 s) and the order template.
-3. Press **Start run**.
+3. Optionally list several oms-core targets and accounts; orders go to them in turn (SPEC-0144).
+4. Press **Start run**.
 
 The run is checked before any order is sent: the target host must be allowlisted, and oms-core,
 Kafka and the Schema Registry must answer. Finished runs are kept in `data/` and listed under
@@ -78,6 +79,8 @@ export ANTHROPIC_API_KEY=…            # or MC_AI_PROVIDER=openai + OPENAI_API_
 | `MC_MIMIR_URL` | `http://localhost:9009/prometheus` |
 | `MC_LOKI_URL` | `http://localhost:3100` |
 | `MC_DATA_DIR` | `./data` |
+| `MC_FIGURES_SETTLE_MS` | `45000` (wait before the stack figures are read from Mimir) |
+| `MC_DB_NAME` / `MC_COMMAND_GROUP` | `postgres` / `orders-group` (the database and consumer group of the stack figures) |
 | `MC_AI_PROVIDER` | `anthropic` (`openai`, `local`, `none`) |
 | `MC_AI_MODEL` | provider default |
 | `MC_AI_BASE_URL` | OpenAI-compatible endpoint for `local` |
@@ -97,6 +100,9 @@ npm run e2e -- --rate 20 --duration 60 --out run.json # against the live stack, 
 
 `e2e` exits 0 only if every order was filled, every figure has one sample per order, nothing failed
 or stayed open, and the generator kept the rate.
+
+The stepped load run and the write-cost scripts (SPEC-0144): `node scripts/target-run.mjs --help`,
+`node scripts/write-cost-profile.mjs --help`, `node scripts/write-cost-db.mjs --help`.
 
 ## Reading the numbers
 

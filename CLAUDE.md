@@ -233,6 +233,9 @@ docker compose up -d
 
 # Rebuild and restart a single service
 docker compose up -d --build oms-core
+
+# With a second oms-core on port 8095 (needs about 8 GB for Docker)
+docker compose --profile two-instances up -d
 ```
 
 ### Code Generation

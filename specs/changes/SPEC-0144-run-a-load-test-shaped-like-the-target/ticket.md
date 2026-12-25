@@ -2,15 +2,15 @@
 id: SPEC-0144
 title: Run a load test shaped like the target
 type: spike
-status: implement
+status: blocked
 awaiting:
 autopilot: false
 modules: [mission-control, oms-core, oms-knowledge-base]
 approvals: [proposal, design]
 owner: Toni Badertscher
 created: 2026-12-17
-blocked_from:
-blocked_reason:
+blocked_from: implement
+blocked_reason: Load test (T-8 to T-13) needs a machine with about 8 GB for Docker; the maintainer chose to skip it on this laptop and run it later on another setup
 ---
 
 # SPEC-0144 — Run a load test shaped like the target
@@ -32,3 +32,4 @@ Measure the ceilings that are only reasoned today. Run the load suite with many 
 - 2026-12-19 16:45 — design approved by Toni Badertscher
 - 2026-12-19 16:45 — design → plan
 - 2026-12-19 17:09 — plan → implement
+- 2026-12-25 08:40 — blocked: Load test (T-8 to T-13) needs a machine with about 8 GB for Docker; the maintainer chose to skip it on this laptop and run it later on another setup

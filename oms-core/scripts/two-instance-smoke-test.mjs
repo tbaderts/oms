@@ -81,6 +81,11 @@ for (const base of INSTANCES) {
     until(120, async () => ((await call(`${base}/actuator/health`)).body?.status === 'UP' ? {} : undefined)));
 }
 
+if (failed) {
+  console.log('an instance is down: the other checks were not run');
+  process.exit(1);
+}
+
 await check('exactly one instance is the outbox relay leader', () =>
   until(60, async () => {
     const roles = await Promise.all(INSTANCES.map(async (b) => (await call(`${b}/actuator/health/leadership`)).body?.components?.instanceRoles?.details));

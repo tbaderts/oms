@@ -6,13 +6,15 @@ description: "Local load-test tool that creates orders over REST at a set rate, 
 tags: [mission-control, load-test, latency, testing, ai]
 status: stable
 version: "1.0"
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-25T12:00:00Z"
 component: "mission-control"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T10:00:00Z" }
 sources:
   - resource: "repo:mission-control/src/server/index.ts"
   - resource: "repo:mission-control/src/server/oms/ClientCredentialsTokens.ts"
   - resource: "repo:mission-control/src/server/run/RunEngine.ts"
+  - resource: "repo:mission-control/src/server/run/StackFigures.ts"
+  - resource: "repo:mission-control/scripts/target-run.mjs"
   - resource: "repo:mission-control/test/server/api.test.ts"
 ---
 # Mission Control
@@ -65,17 +67,23 @@ sequenceDiagram
 
 | Phase | Meaning |
 |---|---|
-| `PREFLIGHT` | The target host must be in `MC_ALLOWED_HOSTS` (default `localhost`, `127.0.0.1`), and oms-core health, Kafka and the Schema Registry must answer. A failure refuses the run before any order is sent |
+| `PREFLIGHT` | The host of every target must be in `MC_ALLOWED_HOSTS` (default `localhost`, `127.0.0.1`), and the health of every target, Kafka and the Schema Registry must answer. A failure refuses the run before any order is sent |
 | `RUNNING` | The consumer group has joined; orders are being sent |
 | `DRAINING` | Everything is sent; waits until every created order is terminal (FILLED, CXL, REJ, CLOSED, EXP) or the completion timeout (default 30 s) passes |
 | `COMPLETED` / `STOPPED` | Saved to `data/<runId>/` (`run.json`, `samples.ndjson`) |
 
-Only one run is active at a time.
+Only one run is active at a time. A finished run is saved at once and stays the active one for up to
+45 s more, until its stack figures are read (§4).
 
 **Rate and duration.** At most 200 orders/s and 600 s.
 
 **Order template.** The symbol, side, type, quantity, price and time in force of every order in
 the run.
+
+**Targets and accounts (SPEC-0144).** Both are optional lists. Orders go to the `targets` (at most 4
+oms-core instances) in turn, instead of to the one URL. The `accounts` are used in turn, instead of the
+template's account, and each account reaches every target. The report counts the orders per target and per
+account.
 
 ## 3. Load Generation
 
@@ -126,6 +134,12 @@ its first occurrence:
 - `omsAck` = `ackTime − orderReceivedTime`
 - `omsToMarket` = `marketSendTime − orderReceivedTime`
 - `marketRoundTrip` = `marketAckTime − marketSendTime`
+
+**Stack figures (SPEC-0144).** After a run, Mission Control reads from Mimir what the stack did while the
+orders were being sent: executions applied, outbox publishes and dwell by topic, database commits, the
+account limit lock and the largest lag of the command topic. It waits for three metric export intervals
+first (`MC_FIGURES_SETTLE_MS`). **A figure without data shows "no data"; it is not 0.** A run that sends for less
+than 30 s has no figures, because the metrics are exported every 15 s.
 
 **Percentiles** are exact (nearest-rank over all samples).
 
@@ -180,7 +194,24 @@ and repeats the call once. `OMS_TOKEN_URI`, `OMS_DEV_TOOLS_CLIENT_ID` and
 executions per order with gaps of 50–500 ms. *Time to filled* therefore includes those gaps. For
 latency figures comparable with earlier runs, start the stack with `SIMULATOR_FILL_MODEL=fixed`.
 
-## 7. Limitations
+## 7. Stepped Runs and the Write-Cost Profile
+
+These scripts of SPEC-0144 (in `mission-control/scripts/`) are ready; the measurement itself is still open.
+
+| Script | What it does |
+|---|---|
+| `target-run.mjs presets/target-shape.json` | One run per rate (50, 100, 150, 200 orders/s) over two instances and 50 accounts, with one table row per step. Stops after the first step that is not sustained |
+| `write-cost-profile.mjs` | What serializing the order costs a fill, from a flight recording of oms-core |
+| `write-cost-db.mjs` | What the update of every column, the indexes of `order_events` and sending statements one by one cost a fill. It captures a real fill and compares under `pgbench`, on copies in a schema that it drops |
+
+**A step is sustained** when the generator kept the rate, every order was created and filled, and at least 95 %
+of the expected executions were applied per second.
+
+The preset needs the compose profile `two-instances` and `SIMULATOR_FILL_MODEL=fixed SIMULATOR_FILL_SLICES=5`
+([Local Docker Stack](../infrastructure/local-docker-stack.md#two-instances-and-jvm-options)). `--help` prints each
+script's usage, including the JVM options for the recording.
+
+## 8. Limitations
 
 - **Create-only scenarios.** Cancels and replaces are not generated; the tool only observes what
   the simulator does (accept, fill, reject, IOC cancel).
@@ -190,7 +221,7 @@ latency figures comparable with earlier runs, start the stack with `SIMULATOR_FI
   should run on the same host so both clocks agree. Only the checkpoint deltas are pure OMS time.
 - **Mission Control's own metrics are not exported to Grafana.**
 
-## 8. Related Documents
+## 9. Related Documents
 
 - [Exchange Simulator](../architecture/context/exchange-simulator.md): the venue in every run; §8 is the JUnit load suite.
 - [Order SLA Monitoring](../capabilities/order-sla-monitoring.md): the OMS-side checkpoints.
