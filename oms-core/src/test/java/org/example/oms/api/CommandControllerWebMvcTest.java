@@ -98,7 +98,7 @@ class CommandControllerWebMvcTest {
                 CommandController commandController = new CommandController(
                                 new CommandDispatcher(registry, commandLogWriter, mock(EntityManager.class), NoTransactions.manager(),
                                         org.example.oms.service.command.BeforeTransaction.NONE, tools.jackson.databind.json.JsonMapper.builder().build()), registry,
-                                new org.example.oms.security.CommandAuthorizer(registry));
+                                new org.example.oms.security.CommandAuthorizer(registry), commandLogWriter);
                 return MockMvcBuilders.standaloneSetup(commandController)
                                 .setControllerAdvice(new GlobalExceptionHandler())
                                 .build();
@@ -418,7 +418,7 @@ class CommandControllerWebMvcTest {
 
     /**
      * SPEC-0106 AC-6, changed by SPEC-0098: a type without a registry entry is refused for every role
-     * (deny by default), 403 before dispatch, and is processed and logged nowhere.
+     * (deny by default), 403 before dispatch, and is processed nowhere; the command log has it (SPEC-0146).
      */
     @Test
     void unregisteredType_returns403() throws Exception {
@@ -435,10 +435,11 @@ class CommandControllerWebMvcTest {
                 .andExpect(jsonPath("$.detail").value("Command type OrderCloseCmd is not accepted over the command API"));
 
         verify(orderLifecycleCommandProcessor, never()).process(any(), any());
-        org.mockito.Mockito.verifyNoInteractions(commandLogWriter);
+        verify(commandLogWriter).forbidden(any(), any(), org.mockito.ArgumentMatchers.isNull(), any()); // only a registered type names its order
+        org.mockito.Mockito.verifyNoMoreInteractions(commandLogWriter);
     }
 
-    /** SPEC-0098 AC-1, AC-4: a command the caller's roles do not allow is a 403 problem and never dispatched. */
+    /** SPEC-0098 AC-1, AC-4: a command the caller's roles do not allow is a 403 problem and never dispatched; SPEC-0146: it is logged. */
     @Test
     void forbiddenCommandIs403ProblemAndNeverDispatched() throws Exception {
         caller(org.example.oms.security.OmsRole.CLIENT);
@@ -455,7 +456,9 @@ class CommandControllerWebMvcTest {
                 .andExpect(jsonPath("$.detail").value("Command type OrderAcceptCmd requires one of the roles [oms-venue]"));
 
         verify(orderLifecycleCommandProcessor, never()).process(any(), any());
-        org.mockito.Mockito.verifyNoInteractions(commandLogWriter);
+        verify(commandLogWriter).forbidden(any(), any(), org.mockito.ArgumentMatchers.eq("ORD-403"),
+                org.mockito.ArgumentMatchers.eq("Command type OrderAcceptCmd requires one of the roles [oms-venue]"));
+        org.mockito.Mockito.verifyNoMoreInteractions(commandLogWriter);
 
         // Without any authentication (a test or path that bypassed the filter chain): refused too.
         org.springframework.security.core.context.SecurityContextHolder.clearContext();

@@ -5,7 +5,7 @@ title: "User Interface Specification: OMS Admin Tool"
 description: "React and AG Grid admin tool for viewing and managing orders, executions, quotes and quote requests."
 tags: [ui, react, ag-grid]
 status: draft
-updated: "2026-12-15T16:00:00Z"
+updated: "2026-12-25T13:00:00Z"
 ---
 # User Interface Specification: OMS Admin Tool
 
@@ -454,15 +454,19 @@ The History tab shows how the order reached its state, as one timeline, oldest f
 **Sources.** It combines two existing query endpoints of oms-core (SPEC-0049):
 - `GET /api/query/orders/{orderId}/events`: the event log, one entry per change in ascending
   `version`;
-- `GET /api/query/orders/{orderId}/commands`: the command log, refused and failed commands included.
+- `GET /api/query/orders/{orderId}/commands`: the command log, refused, forbidden and failed
+  commands and operator redrives included.
 
 **How they are combined** (`buildTimeline` in `services/orderHistory.ts`):
 - Each event is one entry. It shows the version, event, resulting state, time, source and principal.
 - An applied command joins the event it appended, by `eventVersion` (or by `commandId` when the
   version is missing). It is shown on that event as its type and outcome, not as an entry of its
   own.
-- A command that changed nothing (refused or failed) is an entry of its own, in time order by
-  `receivedAt`. It shows its type, outcome and reason, set apart in the warning or danger tone.
+- A command that changed nothing (refused, forbidden or failed) is an entry of its own, in time order by
+  `receivedAt`. It shows its type, outcome and reason, set apart in the warning tone (refused,
+  forbidden) or the danger tone (failed). An outcome the UI does not know is shown as text.
+- An operator's redrive of the order's outbox message is an entry of its own too: source `REDRIVE`,
+  with the operator (SPEC-0146). Payloads are not shown.
 
 **The JSON content of an event:**
 - `changes` (jsonb) as a field list, *old → new*. Values are formatted as in the detail panel

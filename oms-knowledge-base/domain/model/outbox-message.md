@@ -5,7 +5,7 @@ title: "Outbox Message"
 description: "A message staged in the outbox table in the same transaction as a state change, later published to Kafka by the outbox relay."
 tags: [outbox, kafka, entity]
 status: draft
-updated: "2026-12-25T10:00:00Z"
+updated: "2026-12-25T13:00:00Z"
 entity: "OutboxMessage"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -75,7 +75,7 @@ detail in the Outbox tab). One conditional update, only if the row is parked, se
 and clears `parkedAt`, `firstFailedAt`, `nextAttemptAt` and `deadLetterTopic`; `lastError` is kept
 until the message is published. The row is then pending again, and the relay publishes it and the
 messages held behind it, or parks it again if the cause persists. The previous dead-letter topic and
-park time are kept only in the `[redrive]` audit log line. A message is never deleted by an
+park time are kept only in the `[redrive]` audit log line and the redrive's [command log](command-log.md#redrive-rows) row. A message is never deleted by an
 operator action.
 
 ## Related

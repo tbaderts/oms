@@ -5,7 +5,7 @@ title: "OMS Target Architecture"
 description: "Event sourcing and CQRS in the OMS as it will be once the planned changes (SPEC-0021 to SPEC-0030 and the November review) are in: principles, storage, command processing, publication, reads, scaling. A plan, not a description of today."
 tags: [architecture, target, event-sourcing, cqrs, roadmap]
 status: draft
-updated: "2026-12-17T10:30:00Z"
+updated: "2026-12-25T13:30:00Z"
 ---
 # OMS Target Architecture
 
@@ -60,7 +60,7 @@ from the log, any projection can be rebuilt from it, and any topic can be refill
 
 | # | Principle | How the target meets it | Where to look |
 |---|---|---|---|
-| 1 | Capture every business event (command) in a table | Applied commands are stored verbatim on their event (`order_events.transaction`). Every command, applied, refused or failed, has a `command_log` row with its outcome. | section 4, section 5 |
+| 1 | Capture every business event (command) in a table | Applied commands are stored verbatim on their event (`order_events.transaction`). Every command, applied, refused, forbidden or failed, has a `command_log` row with its outcome, and with its payload when it was not applied. | section 4, section 5 |
 | 2 | Maintain aggregate state | `orders` and `executions` are the current state and the source of truth. `orders.tx_nr` is the version of the latest event; `executions.order_version` is the version that applied the fill. | section 4 |
 | 3 | Validate state transitions | Three small state machines, consulted by every pipeline: order `State`, `CancelState`, `ExecutionStatus`. Illegal transitions are refusals, never exceptions. | section 5.3 |
 | 4 | Emit an event for every aggregate state change | One appender, called by every path, writes the event and the outbox rows in the command's transaction. The event carries the type, the command, a field-level `changes` diff and the full snapshot. | section 5, section 6 |
@@ -123,7 +123,7 @@ history of both is in `order_events`.
 | `orders` | current state of every order, any leg | `order_id` unique; `tx_nr` is the version of the latest event; `root_order_id`, `parent_order_id`, `leg` link a tree |
 | `executions` | current state of every execution | `(order_id, execid)` unique; `order_version` = the version that applied it; `status` APPLIED / BUSTED / CORRECTED; `exec_ref_id`, `busted_at_version`; `root_order_id` for the Kafka key |
 | `order_events` | append-only stream per order | `(order_id, version)` unique and contiguous from 1; `event`; `exec_id` when the event is about one execution; `command_id` unique per order; `correlation_id`, `causation_id`, `principal`, `source`; `transaction` (the command as received); `changes` (fields that differ from the previous snapshot); `resulting_state`; `order_snapshot`; `schema_version` (current 2; upcast on read, SPEC-0111); partitioned by month |
-| `command_log` | every ask and its outcome | `command_id`, `type`, `order_id`, `received_at`, `source`, `principal`, `outcome` APPLIED / REFUSED / FAILED, `reason`, `event_version`; written in its own transaction so it survives a rollback |
+| `command_log` | every ask and its outcome | `command_id`, `type`, `order_id`, `received_at`, `source`, `principal`, `outcome` APPLIED / REFUSED / FORBIDDEN / FAILED, `reason`, `event_version`, `payload`; written in its own transaction so it survives a rollback |
 | `outbox` | messages staged for Kafka | `topic`, `aggregate_id` (the Kafka key, root order id), `aggregate_type`; ORDER and EXECUTION rows are **pointers** `(order_id, aggregate_version)` to the event; PROJECTION rows carry an Avro payload and the writer schema id; deleted on broker ack |
 | `order_execution_projection` | tier-1 read model: one row per fill with the order as of that fill | `(order_id, execid, order_version)` unique; the row and the published `OrderExecution` record are built from the same object |
 

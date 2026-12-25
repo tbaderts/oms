@@ -2,6 +2,7 @@ package org.example.oms.integration;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -68,6 +69,7 @@ class CommandAuthorizationIntegrationTest extends AbstractFillFlowIntegrationTes
 
 
     @Autowired JdbcTemplate jdbc;
+    @Autowired io.micrometer.core.instrument.MeterRegistry meterRegistry;
     @Autowired CommandDispatcher commandDispatcher;
     @Autowired OrderExpiryService orderExpiryService;
     @Autowired OrderEventRepository orderEventRepository;
@@ -115,7 +117,8 @@ class CommandAuthorizationIntegrationTest extends AbstractFillFlowIntegrationTes
                         + (List.of("ExecutionBustCmd", "ExecutionWhackCmd", "ExecutionCorrectCmd", "OrderExpireCmd", "OrderCloseCmd")
                                 .contains(type) ? "oms-ops" : "oms-venue") + "]",
                 JsonPath.read(answer.getContentAsString(), "$.detail"));
-        assertEquals(before, records(orderId), "nothing applied or logged for " + type);
+        assertEquals(before, records(orderId), "nothing applied for " + type);
+        assertEquals(1, commandLogRows(orderId, "FORBIDDEN"), "the refusal is recorded (SPEC-0146)");
     }
 
     /** AC-2 */
@@ -180,12 +183,11 @@ class CommandAuthorizationIntegrationTest extends AbstractFillFlowIntegrationTes
         assertEquals("oms-core:expiry", expired.getPrincipal());
     }
 
-    /** AC-8: a refused command writes exactly one WARN line on the request path and no command_log row. */
+    /** AC-8, changed by SPEC-0146: a refused command writes exactly one WARN line on the request path, and one row. */
     @Test
-    void refusalWritesNoCommandLogRow() throws Exception {
+    void refusalWritesOneWarnLine() throws Exception {
         String client = ISSUER.bearer("client-1", OmsRole.CLIENT);
         String orderId = create(client);
-        int logged = commandLogRows(orderId);
 
         ListAppender<ILoggingEvent> logs = new ListAppender<>();
         logs.start();
@@ -211,8 +213,56 @@ class CommandAuthorizationIntegrationTest extends AbstractFillFlowIntegrationTes
         assertEquals(403, execute("{\"type\":\"OrderCancelRequestCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"orderId\":\"" + orderId + "\"}",
                 ISSUER.bearer("nobody")).getStatus());
 
-        assertEquals(logged, commandLogRows(orderId));
-        assertEquals(1, logged, "only the create is logged");
+        assertEquals(2, commandLogRows(orderId, "FORBIDDEN"), "one row per refused command");
+        assertEquals(1, commandLogRows(orderId, "APPLIED"), "the create");
+    }
+
+    /** SPEC-0146 AC-5: who tried what is recorded, with what was sent. */
+    @Test
+    void aForbiddenCommandLeavesOneRow() throws Exception {
+        String orderId = create(ISSUER.bearer("client-1", OmsRole.CLIENT));
+        int events = count("select count(*) from order_events where order_id = ?", orderId);
+        String commandId = "FB-" + UUID.randomUUID();
+
+        MockHttpServletResponse answer = execute("{\"type\":\"OrderRejectCmd\",\"commandId\":\"" + commandId
+                + "\",\"orderId\":\"" + orderId + "\",\"text\":\"forged\"}", ISSUER.bearer("client-2", OmsRole.CLIENT));
+
+        assertEquals(403, answer.getStatus(), answer.getContentAsString());
+        assertEquals("urn:oms:error:forbidden", JsonPath.read(answer.getContentAsString(), "$.type"));
+        List<Map<String, Object>> rows = jdbc.queryForList(
+                "select type, order_id, source, principal, outcome, reason, event_version, payload ->> 'type' as sent_type, "
+                        + "payload ->> 'orderId' as sent_order, payload ->> 'text' as sent_text "
+                        + "from command_log where command_id = ?", commandId);
+        assertEquals(1, rows.size());
+        Map<String, Object> row = rows.getFirst();
+        assertEquals("OrderRejectCmd", row.get("type"));
+        assertEquals(orderId, row.get("order_id"));
+        assertEquals("REST", row.get("source"));
+        assertEquals("client-2", row.get("principal"));
+        assertEquals("FORBIDDEN", row.get("outcome"));
+        assertTrue(((String) row.get("reason")).contains("oms-venue"), "names the role: " + row.get("reason"));
+        assertNull(row.get("event_version"));
+        assertEquals("OrderRejectCmd", row.get("sent_type"));
+        assertEquals(orderId, row.get("sent_order"));
+        assertEquals("forged", row.get("sent_text"));
+        assertEquals(events, count("select count(*) from order_events where order_id = ?", orderId), "no event");
+    }
+
+    /** SPEC-0146: a refused caller cannot keep itself out of the log with an id the columns cannot hold. */
+    @Test
+    void aForbiddenCommandWithAnUnstorableIdStillLeavesARow() throws Exception {
+        String mark = "X" + UUID.randomUUID();
+        double failures = meterRegistry.counter("oms.command_log.write_failures").count();
+
+        for (String orderId : List.of(mark + "x".repeat(300), mark + "\\u0000\\nforged")) {
+            assertEquals(403, execute("{\"type\":\"OrderAcceptCmd\",\"commandId\":\"" + mark + "\\u0000\",\"orderId\":\"" + orderId + "\"}",
+                    ISSUER.bearer("nobody")).getStatus());
+        }
+
+        List<String> stored = jdbc.queryForList(
+                "select order_id from command_log where command_id = ? and outcome = 'FORBIDDEN' order by id", String.class, mark + "_");
+        assertEquals(List.of((mark + "x".repeat(300)).substring(0, 255), mark + "__forged"), stored);
+        assertEquals(failures, meterRegistry.counter("oms.command_log.write_failures").count());
     }
 
     // --- helpers -------------------------------------------------------------------------------
@@ -261,15 +311,15 @@ class CommandAuthorizationIntegrationTest extends AbstractFillFlowIntegrationTes
                 "state", order.get("state"),
                 "txNr", txNr,
                 "order_events", count("select count(*) from order_events where order_id = ?", orderId),
-                "command_log", commandLogRows(orderId),
+                "command_log", commandLogRows(orderId, "APPLIED"),
                 "executions", count("select count(*) from executions where order_id = ?", orderId),
                 // Rows are deleted once published, so count those staged beyond the version seen.
                 "outbox", jdbc.queryForObject("select count(*) from outbox where order_id = ? and aggregate_version > ?",
                         Integer.class, orderId, txNr));
     }
 
-    private int commandLogRows(String orderId) {
-        return count("select count(*) from command_log where order_id = ?", orderId);
+    private int commandLogRows(String orderId, String outcome) {
+        return jdbc.queryForObject("select count(*) from command_log where order_id = ? and outcome = ?", Integer.class, orderId, outcome);
     }
 
     private int count(String sql, String orderId) {

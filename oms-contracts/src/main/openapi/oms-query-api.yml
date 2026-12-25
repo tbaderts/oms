@@ -250,7 +250,8 @@ paths:
       operationId: getOrderCommands
       summary: Command log of one order
       description: |
-        Every command received for the order and what became of it (applied, refused or failed),
+        Every command received for the order and what became of it (applied, refused, forbidden or
+        failed), and every operator redrive of one of its outbox messages,
         oldest first: by `receivedAt`, then in the order they were logged. A command that failed and
         was retried appears once per attempt. Returns an empty array when nothing was logged for the
         order id. A reader not entitled to all accounts gets 404 for an order it is not entitled to
@@ -1053,12 +1054,17 @@ components:
           $ref: '#/components/schemas/PageMetadata'
     CommandSource:
       type: string
-      description: Where a command entered the OMS.
-      enum: [REST, KAFKA, SCHEDULER]
+      description: >-
+        Where a command entered the OMS. REDRIVE marks an operator's redrive call (SPEC-0146):
+        the row records the call, not a command.
+      enum: [REST, KAFKA, SCHEDULER, REDRIVE]
     CommandOutcome:
       type: string
-      description: What became of a command.
-      enum: [APPLIED, REFUSED, FAILED]
+      description: >-
+        What became of a command. FORBIDDEN: refused because the caller lacks the role its type
+        needs. For a REDRIVE row: APPLIED when the redrive was carried out, REFUSED when there
+        was nothing to redrive, FAILED when it could not be done.
+      enum: [APPLIED, REFUSED, FAILED, FORBIDDEN]
     CommandLogEntryDto:
       type: object
       description: One command the OMS received and its outcome.
@@ -1094,6 +1100,14 @@ components:
           type: integer
           format: int64
           description: The version of the event it appended, when it was applied.
+        payload:
+          type: object
+          description: >-
+            What was sent, for a command that was not applied: the command as accepted by the
+            command API (a `Command` from oms-cmd-api.yml). For a REDRIVE row: what was redriven
+            and how the call ended. Absent for an applied command, whose command is the
+            `transaction` of its event, for rows written before SPEC-0146, and when it could not be stored (over
+            32,768 characters, or with a NUL character), which `reason` then says.
     OrderEventType:
       type: string
       description: The kind of change an event-log entry records.

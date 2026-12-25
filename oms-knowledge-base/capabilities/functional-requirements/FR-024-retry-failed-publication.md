@@ -5,7 +5,7 @@ title: "Retry failed publication"
 description: "A message that fails to publish stays in the outbox and holds back only its own aggregate; a retryable failure is retried with back-off for a configurable window, then the message is dead-lettered and parked, holding its aggregate until an operator acts."
 tags: [functional, event-publication]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-25T13:30:00Z"
 id: "FR-024"
 priority: "must"
 implementation: "implemented"
@@ -51,7 +51,7 @@ An operator with the role `oms-ops` releases a parked message by **redriving** i
 `POST /api/command/admin/outbox/messages/{id}/redrive`, or **Redrive** in its detail in the Outbox
 tab). Its retry state is reset and the relay publishes it, then the messages held behind it, in
 order; if the cause persists it is dead-lettered and parked again. Every redrive is audited (a
-`[redrive]` log line with the principal, and `oms_admin_redrive_total`). Discarding a message is
+`REDRIVE` row in the command log, a `[redrive]` log line with the principal, and `oms_admin_redrive_total`). Discarding a message is
 not supported. The procedure is in [Event Publication](../event-publication.md).
 
 Capability: [event-publication](../event-publication.md).

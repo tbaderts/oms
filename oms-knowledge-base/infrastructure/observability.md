@@ -4,7 +4,7 @@ title: "Observability"
 description: "The Grafana LGTM stack of the OMS: services push traces, logs and metrics over OTLP to Grafana Alloy, which feeds Tempo, Loki and Mimir; Grafana shows the provisioned OMS dashboards, links traces to logs and metrics, and alerts through the provisioned OMS alert rules."
 tags: [infrastructure, observability, telemetry, grafana, opentelemetry, logs, traces, metrics, alerting]
 status: draft
-updated: "2026-12-24T14:00:00Z"
+updated: "2026-12-25T13:30:00Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
   - resource: "repo:docker-compose.yml"
@@ -143,7 +143,10 @@ Operator redrives (SPEC-0099):
 - each call also writes one `[redrive]` log line (INFO when redriven, WARN otherwise) with
   `kind`, `target` (`outbox/<id>` or `<dlt topic>/<partition>/<offset>`), `outcome` and
   `principal`, also as the attributes `redrive.kind`, `redrive.target`, `redrive.outcome` and
-  `principal`. Find who redrove what in Loki with `{service_name="oms-core"} |= "[redrive]"`.
+  `principal`. Find who redrove what in Loki with `{service_name="oms-core"} |= "[redrive]"`;
+- the lasting record is the `REDRIVE` row each call leaves in the
+  [command log](../domain/model/command-log.md#redrive-rows) (SPEC-0146): the log line is the quick
+  way to it and goes when Loki's retention ends.
 
 Timer values are in **milliseconds**, the OTLP registry's base unit, and so are their `le`
 bounds. No metric carries an order, correlation or other id as a label.
@@ -308,7 +311,8 @@ across a restart, refuses UI edits), and `lgtm-smoke-test.ps1` on the running st
 Redrive, used by the outbox and dead-letter runbooks, is an operator action that needs a token with
 the role `oms-ops` (SPEC-0098): the oms-ui **Outbox** and **Dead letters** views have a Redrive
 button, and the API is described in [Command API, Redrive](../domain/interfaces/command-api.md)
-(SPEC-0099).
+(SPEC-0099). Who redrove what, and how it ended, stays in the command log:
+`select logged_at, principal, outcome, reason from command_log where source = 'REDRIVE' order by id desc`.
 
 ### oms-outbox-stuck
 
@@ -352,11 +356,11 @@ The OMS and the venue disagree about that order.
    redrive sends the original bytes, so the same version is refused again. Have the sender send
    it again without the version, or book it.
 4. Act within the dead-letter topic's retention (the broker default, seven days). After that the
-   `REFUSED` command-log row remains, with the reason but without the payload.
+   `REFUSED` command-log row remains, with the reason and the command as JSON (SPEC-0146).
 
 The alert is per service and topic, not per record: while it fires, further refused facts raise no
 new notification, and it resolves five minutes after the last one whether or not anyone acted. The
-Dead letters view and `command_log` rows with outcome `REFUSED` are the list to work from.
+Dead letters view and `command_log` rows with outcome `REFUSED` and source `KAFKA` are the list to work from.
 A second accept from oms-exchange-simulator after it replayed an order event is such a dead letter
 too (its accepts carry a fresh `commandId`, SPEC-0151); the order is LIVE already and nothing
 needs booking.
@@ -463,7 +467,7 @@ commands fail, or one keeps meeting a concurrency failure, which is retried with
    ```sql
    select received_at, type, order_id, command_id, reason
    from command_log
-   where outcome = 'FAILED' and received_at > now() - interval '15 minutes'
+   where outcome = 'FAILED' and source = 'KAFKA' and received_at > now() - interval '15 minutes'
    order by received_at desc;
    ```
 
@@ -490,7 +494,7 @@ The alert resolves when the refusals leave the 10-minute window, although the ca
 
 ### oms-command-log-write-failures
 
-The audit row of a refused or failed command could not be written, so `command_log` has a gap. The
+The audit row of a refused, forbidden or failed command, or of a redrive, could not be written, so `command_log` has a gap. The
 command itself was answered as usual. oms-core's ERROR line `Could not log <outcome> <type> for
 order <orderId> (commandId <id>)` names the command and says why the write failed. It does **not**
 say why the command was refused or failed: the command's outcome line, just after it and with the
@@ -550,7 +554,7 @@ connections, not the timeouts.
 The venue reported a fill, accept or other fact that the order's state does not allow, so it was
 kept on the dead-letter topic of the topic in the alert. The OMS and the venue disagree about an
 order until someone acts. `oms-dead-letters` fires for the same record; this alert names the cause.
-1. List **all** refused facts: the `command_log` rows with outcome `REFUSED`, with the query of
+1. List **all** refused facts: the `command_log` rows with outcome `REFUSED` and source `KAFKA`, with the query of
    `oms-commands-failed`, its interval widened to the time the alert began. Only the venue's
    commands (accepts, rejects, fills and the like) that are not repeats are refused facts. The alert carries the topic, not the order, and further facts raise no
    new notification while it fires. The oms-ui **Dead letters** view has the records themselves,

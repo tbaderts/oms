@@ -3,10 +3,13 @@ package org.example.oms.mapper;
 import java.util.List;
 
 import org.example.common.model.query.OrderEventDto;
+import org.example.oms.model.CommandSource;
 import org.example.oms.model.OrderEvent;
 import org.mapstruct.InjectionStrategy;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
+import org.mapstruct.MappingConstants;
+import org.mapstruct.ValueMapping;
 
 /**
  * Maps event-log entries to the generated query DTO (SPEC-0035). The snapshot is decoded through
@@ -23,10 +26,14 @@ import org.mapstruct.Mapping;
 public interface OrderEventDtoMapper {
 
     @Mapping(target = "transaction", source = "transaction", qualifiedByName = "toTransaction")
-    @Mapping(target = "changes", source = "changes", qualifiedByName = "toChanges")
+    @Mapping(target = "changes", source = "changes", qualifiedByName = "toJsonObject")
     // The whole row, not just its snapshot: decoding needs its schema version and version (SPEC-0111).
     @Mapping(target = "orderSnapshot", source = "orderEvent", qualifiedByName = "toSnapshotDto")
     OrderEventDto toOrderEventDto(OrderEvent orderEvent);
 
     List<OrderEventDto> toOrderEventDtos(List<OrderEvent> events);
+
+    /** A redrive is a call, not a command, so no event has it as its source (SPEC-0146). */
+    @ValueMapping(source = "REDRIVE", target = MappingConstants.THROW_EXCEPTION)
+    OrderEventDto.SourceEnum toSource(CommandSource source);
 }

@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.example.oms.OmsApplication;
@@ -12,8 +13,13 @@ import org.junit.jupiter.api.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+
+import liquibase.Scope;
+import liquibase.command.CommandScope;
+import liquibase.resource.ClassLoaderResourceAccessor;
 
 @SpringBootTest(classes = OmsApplication.class)
 @Tag("integration")
@@ -184,6 +190,49 @@ class LiquibaseMigrationIntegrationTest {
                         + " and indexname = 'idx_command_log_order_id_received_at'",
                 String.class);
         assertTrue(index.contains("(order_id, received_at)"), () -> "index definition: " + index);
+    }
+
+    /**
+     * SPEC-0146 AC-11: changelog 032 on a command log with rows, in a database of its own: they keep
+     * their values and get an empty payload, and the rollback takes only the column away.
+     */
+    @Test
+    void commandLogRowsKeepTheirValuesAndGetAnEmptyPayload() throws Exception {
+        MigrationDatabase db = MigrationDatabase.fresh("command_log_payload");
+        liquibase("updateToTag", db, "before-032-command-log-payload");
+        JdbcTemplate upgraded = new JdbcTemplate(new DriverManagerDataSource(db.getJdbcUrl(), db.getUsername(), db.getPassword()));
+        upgraded.update("insert into command_log (id, command_id, type, order_id, received_at, source, principal, outcome, "
+                + "reason, event_version, logged_at) values "
+                + "(1, 'C-1', 'OrderAcceptCmd', 'O-1', now(), 'KAFKA', 'sim-1', 'APPLIED', null, 2, now()), "
+                + "(2, 'C-2', 'OrderCancelRequestCmd', 'O-1', now(), 'REST', 'trader-1', 'REFUSED', 'not allowed', null, now())");
+        List<Map<String, Object>> before = upgraded.queryForList("select * from command_log order by id");
+
+        liquibase("update", db, null);
+
+        List<Map<String, Object>> after = upgraded.queryForList("select * from command_log order by id");
+        assertEquals(2, after.size());
+        for (Map<String, Object> row : after) {
+            assertTrue(row.containsKey("payload"), "the column exists");
+            assertNull(row.remove("payload"));
+        }
+        assertEquals(before, after);
+
+        liquibase("rollback", db, "before-032-command-log-payload");
+        assertEquals(before, upgraded.queryForList("select * from command_log order by id"));
+    }
+
+    private static void liquibase(String command, MigrationDatabase db, String tag) throws Exception {
+        Scope.child(Map.of(Scope.Attr.resourceAccessor.name(), new ClassLoaderResourceAccessor()), () -> {
+            CommandScope scope = new CommandScope(command)
+                    .addArgumentValue("changelogFile", "db/changelog/db.changelog-master.yaml")
+                    .addArgumentValue("url", db.getJdbcUrl())
+                    .addArgumentValue("username", db.getUsername())
+                    .addArgumentValue("password", db.getPassword());
+            if (tag != null) {
+                scope.addArgumentValue("tag", tag);
+            }
+            scope.execute();
+        });
     }
 
     /**

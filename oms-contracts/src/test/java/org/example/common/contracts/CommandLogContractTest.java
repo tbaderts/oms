@@ -13,8 +13,8 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import org.junit.jupiter.api.Test;
 
 /**
- * SPEC-0046 AC-10: the query contract declares a command-log entry with exactly the contracted
- * properties, and its source and outcome enums.
+ * SPEC-0046 AC-10, extended by SPEC-0146 AC-10: the query contract declares a command-log entry with
+ * exactly the contracted properties, and its source and outcome enums.
  *
  * <p>Loads the generated classes by name, so a missing schema fails here with a message instead of
  * a compile error.
@@ -24,7 +24,7 @@ class CommandLogContractTest {
     private static final String QUERY_MODEL = "org.example.common.model.query.";
 
     @Test
-    void commandLogEntryDtoHasContractedProperties() throws ClassNotFoundException {
+    void theCommandLogDtoCarriesThePayloadAndTheNewValues() throws ClassNotFoundException {
         Class<?> dto = Class.forName(QUERY_MODEL + "CommandLogEntryDto");
         Set<String> properties = new TreeSet<>();
         Stream.concat(Arrays.stream(dto.getDeclaredFields()), Arrays.stream(dto.getDeclaredMethods()))
@@ -35,14 +35,10 @@ class CommandLogContractTest {
         assertEquals(
                 new TreeSet<>(List.of(
                         "commandId", "type", "orderId", "receivedAt", "source", "principal", "outcome", "reason",
-                        "eventVersion")),
+                        "eventVersion", "payload")),
                 properties);
-    }
-
-    @Test
-    void sourceAndOutcomeEnums() throws ClassNotFoundException {
-        assertEquals(List.of("REST", "KAFKA", "SCHEDULER"), names(QUERY_MODEL + "CommandSource"));
-        assertEquals(List.of("APPLIED", "REFUSED", "FAILED"), names(QUERY_MODEL + "CommandOutcome"));
+        assertEquals(List.of("REST", "KAFKA", "SCHEDULER", "REDRIVE"), names(QUERY_MODEL + "CommandSource"));
+        assertEquals(List.of("APPLIED", "REFUSED", "FAILED", "FORBIDDEN"), names(QUERY_MODEL + "CommandOutcome"));
     }
 
     private static List<String> names(String type) throws ClassNotFoundException {

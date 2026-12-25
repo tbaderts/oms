@@ -76,11 +76,11 @@
       "lock": "gradle"
     },
     "oms-ui": {
-      "cwd": "oms-ui/frontend",
+      "cwd": "oms-ui",
       "verify": [
-        "npm test",
-        "npm run lint",
-        "..\\gradlew.bat -p .. check"
+        "npm --prefix frontend test",
+        "npm --prefix frontend run lint",
+        "./gradlew check"
       ],
       "lock": "gradle"
     },

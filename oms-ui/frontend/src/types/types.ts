@@ -110,7 +110,7 @@ export interface CommandLogEntry {
   receivedAt: string;
   source?: string | null;
   principal?: string | null;
-  /** APPLIED, REFUSED or FAILED. */
+  /** APPLIED, REFUSED, FAILED or FORBIDDEN (the sender lacks the role). */
   outcome: string;
   reason?: string | null;
   /** The version of the event it appended, when applied. */

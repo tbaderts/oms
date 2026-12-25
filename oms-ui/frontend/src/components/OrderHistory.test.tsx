@@ -101,6 +101,30 @@ describe('OrderHistory (SPEC-0074)', () => {
     expect(r.getByText('trader-3')).toBeInTheDocument();
   });
 
+  it('shows a forbidden command and a redrive row with their labels (SPEC-0146 AC-12)', async () => {
+    mockGetOrderCommands.mockResolvedValue([
+      ...commands,
+      { commandId: 'C-F', type: 'OrderAcceptCmd', receivedAt: '2026-11-25T09:06:00Z', outcome: 'FORBIDDEN', reason: 'Command type OrderAcceptCmd requires one of the roles [oms-venue]', source: 'REST', principal: 'trader-4' },
+      { type: 'OutboxRedrive', receivedAt: '2026-11-25T09:07:00Z', outcome: 'APPLIED', reason: 'REDRIVEN outbox/42', source: 'REDRIVE', principal: 'ops-1' },
+      { commandId: 'C-N', type: 'OrderCancelRequestCmd', receivedAt: '2026-11-25T09:08:00Z', outcome: 'SOMETHING_NEW', source: 'REST' },
+    ]);
+    render(<OrderHistory orderId="ORD-1" />);
+    await waitFor(() => expect(entries()).toHaveLength(6));
+
+    const [forbidden, redrive, unknown] = entries().slice(3);
+    expect(forbidden.classList.contains('history-entry--forbidden')).toBe(true);
+    const label = within(forbidden).getByText('FORBIDDEN');
+    expect(label.classList.contains('history-outcome--forbidden')).toBe(true);
+    expect(within(forbidden).getByText(/requires one of the roles/)).toBeInTheDocument();
+    expect(within(forbidden).getByTitle('Source').textContent).toBe('REST');
+
+    expect(within(redrive).getByTitle('Redriven by an operator').textContent).toBe('REDRIVE');
+    expect(within(redrive).getByText('ops-1')).toBeInTheDocument();
+    expect(within(redrive).getByText('REDRIVEN outbox/42')).toBeInTheDocument();
+
+    expect(within(unknown).getByText('SOMETHING_NEW')).toBeInTheDocument();
+  });
+
   it('lists changed fields with old and new values, formatted as in the detail panel (AC-4)', async () => {
     render(<OrderHistory orderId="ORD-1" />);
     await waitFor(() => expect(entries().length).toBeGreaterThan(0));

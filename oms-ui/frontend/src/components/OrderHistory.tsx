@@ -25,11 +25,13 @@ const ENTRY_CLASS: Readonly<Record<string, string>> = {
   APPLIED: 'history-entry history-entry--applied',
   REFUSED: 'history-entry history-entry--refused',
   FAILED: 'history-entry history-entry--failed',
+  FORBIDDEN: 'history-entry history-entry--forbidden',
 };
 const OUTCOME_CLASS: Readonly<Record<string, string>> = {
   APPLIED: 'history-outcome history-outcome--applied',
   REFUSED: 'history-outcome history-outcome--refused',
   FAILED: 'history-outcome history-outcome--failed',
+  FORBIDDEN: 'history-outcome history-outcome--forbidden',
 };
 const entryClass = (outcome: string) => ENTRY_CLASS[outcome] ?? 'history-entry';
 const outcomeClass = (outcome: string) => OUTCOME_CLASS[outcome] ?? 'history-outcome';
@@ -40,7 +42,9 @@ const when = (iso: string | null | undefined) =>
 /** Who and where: the source and the principal, when known. */
 const Origin: React.FC<{ source?: string | null; principal?: string | null }> = ({ source, principal }) => (
   <>
-    {source && <span className="history-source" title="Source">{source}</span>}
+    {source && (
+      <span className="history-source" title={source === 'REDRIVE' ? 'Redriven by an operator' : 'Source'}>{source}</span>
+    )}
     {principal && <span className="history-principal" title="Principal">{principal}</span>}
   </>
 );
@@ -95,7 +99,7 @@ const EventEntry: React.FC<{ event: OrderEventEntry; command?: CommandLogEntry }
   </li>
 );
 
-/** A command that changed nothing: refused, failed, or applied without an event on record. */
+/** A command that changed nothing (refused, forbidden, failed, or applied without an event on record), or a redrive call. */
 const CommandEntry: React.FC<{ command: CommandLogEntry }> = ({ command }) => (
   <li className={entryClass(command.outcome)}>
     <div className="history-entry-head">

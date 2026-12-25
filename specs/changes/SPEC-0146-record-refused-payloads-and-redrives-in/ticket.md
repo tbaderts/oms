@@ -2,7 +2,7 @@
 id: SPEC-0146
 title: Record refused payloads and redrives in command log
 type: feature
-status: implement
+status: done
 awaiting:
 autopilot: false
 modules: [oms-contracts, oms-core, oms-ui, oms-knowledge-base]
@@ -33,3 +33,7 @@ The audit trail keeps what a refused command asked for. command_log gets a paylo
 - 2026-12-19 16:45 — design approved by Toni Badertscher
 - 2026-12-19 16:45 — design → plan
 - 2026-12-19 17:05 — plan → implement
+- 2026-12-25 13:21 — verify run: fail
+- 2026-12-25 13:49 — verify run: pass
+- 2026-12-25 13:49 — implement → verify
+- 2026-12-25 13:49 — verify → done

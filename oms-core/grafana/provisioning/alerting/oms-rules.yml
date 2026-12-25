@@ -513,7 +513,7 @@ groups:
           severity: critical
         annotations:
           summary: "{{ $values.A }} command-log row(s) could not be written in the last 5 min"
-          description: "A refused or failed command has no row in command_log: the audit trail has a gap (oms_command_log_write_failures, SPEC-0140). The ERROR line of CommandLogWriter names the command, not the reason. Check the database first."
+          description: "A refused, forbidden or failed command, or a redrive, has no row in command_log: the audit trail has a gap (oms_command_log_write_failures, SPEC-0140). The ERROR line of CommandLogWriter names the command, not the reason. Check the database first."
           runbook_url: https://github.com/tbaderts/oms/blob/main/oms-knowledge-base/infrastructure/observability.md#oms-command-log-write-failures
           __dashboardUid__: oms-overview
           __panelId__: "14"

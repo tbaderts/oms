@@ -3,6 +3,8 @@ package org.example.oms.model;
 import java.time.Instant;
 
 import org.hibernate.Hibernate;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -21,7 +23,8 @@ import lombok.experimental.SuperBuilder;
  * One command the OMS received and what became of it (SPEC-0046).
  *
  * <p>{@code order_events} records what a command changed; this records the ask, including the
- * commands that were refused or failed and so changed nothing. One row per attempt.
+ * commands that were refused or failed and so changed nothing. One row per attempt. An operator's
+ * redrive call is a row too, with source {@link CommandSource#REDRIVE} (SPEC-0146).
  */
 @Entity
 @Table(name = "command_log")
@@ -64,6 +67,15 @@ public class CommandLogEntry {
 
     @Column(name = "event_version")
     private Long eventVersion;
+
+    /**
+     * What was sent, as JSON, for a command that was not applied; for a redrive, what was redriven and
+     * how it ended (SPEC-0146). Null for an applied command (its event has it), for rows from before
+     * SPEC-0146, and when it could not be stored, which the reason then says.
+     */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
+    private String payload;
 
     @Column(name = "logged_at", nullable = false)
     private Instant loggedAt;

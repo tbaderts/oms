@@ -5,7 +5,7 @@ title: "Command API"
 description: "POST /api/command/execute: the single HTTP entry point for commands, with its accepted command types and responses."
 tags: [api, commands, rest]
 status: draft
-updated: "2026-12-25T10:00:00Z"
+updated: "2026-12-25T13:30:00Z"
 covers: ["openapi:/execute", "openapi:/admin/outbox/messages/{id}/redrive", "openapi:/admin/dead-letters/{topic}/records/{partition}/{offset}/redrive", "http:/api/command"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -149,8 +149,9 @@ env `OMS_SECURITY_ROLES_CLAIM`, a dotted path). The role of each type is declare
 - **Deny by default.** A type whose registry entry declares no role, or that has no entry, is refused
   for every caller. So is a token with a valid signature but no OMS role.
 - **Refusal.** `403` with an RFC 7807 problem of type `urn:oms:error:forbidden` (title `Forbidden`,
-  the detail names the type and the roles it needs). Nothing is dispatched: no `command_log` row, no
-  event, no outbox message. One WARN line records the attempt: `Command refused for missing role:
+  the detail names the type and the roles it needs). Nothing is dispatched: no event, no
+  outbox message. A `FORBIDDEN` row in the [command log](../model/command-log.md) keeps who sent what
+  (SPEC-0146), and one WARN line records the attempt: `Command refused for missing role:
   principal=… type=… orderId=… roles=… required=…`, with `orderId` in the MDC.
 - **Order of answers:** `401` (no or invalid token) → `400` (the body breaks the contract) → `403`
   (role) → dispatch. The role check runs before any order is looked up, so a `403` says nothing
@@ -167,7 +168,7 @@ env `OMS_SECURITY_ROLES_CLAIM`, a dotted path). The role of each type is declare
 
 Since API 3.10.0 (SPEC-0099), tag `Redrive`: generated `RedriveApi`, implemented by
 `RedriveController` under `/api/command`. Two mutating operator actions, one target per call. They
-are not command types: they do not go through `/execute`, the registry or the command log.
+are not command types: they do not go through `/execute` or the registry.
 
 - `POST /api/command/admin/outbox/messages/{id}/redrive`: un-parks a stuck outbox message so the
   relay publishes it, then the messages held behind it
@@ -193,7 +194,8 @@ are not command types: they do not go through `/execute`, the registry or the co
 - **Role.** Both need `oms-ops` (`SecurityConfig.ADMIN_PATHS` covers `/api/command/admin/**`).
 - **Nothing on a refusal.** Every 4xx and 503 (but a lost acknowledgement) has written nothing.
 - **Audited.** Every call that reaches the operation writes one `[redrive]` log line (principal,
-  kind `OUTBOX` / `COMMAND`, target, outcome) and counts `oms_admin_redrive_total{kind,outcome}`.
+  kind `OUTBOX` / `COMMAND`, target, outcome), counts `oms_admin_redrive_total{kind,outcome}` and leaves a
+  `REDRIVE` row in the [command log](../model/command-log.md#redrive-rows) (SPEC-0146).
 - **Not on the query service.** The `query` profile has no `RedriveController`: both answer `404`.
 - **The direct write** of a redriven command is the one sanctioned Kafka write outside the outbox
   relay (an approved P-06 exception): [Kafka Messaging](../../architecture/patterns/kafka-messaging.md).

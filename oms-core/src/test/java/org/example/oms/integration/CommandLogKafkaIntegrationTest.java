@@ -3,6 +3,7 @@ package org.example.oms.integration;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -46,6 +47,7 @@ class CommandLogKafkaIntegrationTest extends AbstractFillFlowIntegrationTest {
     @Autowired CommandLogRepository commandLogRepository;
     @Autowired OrderEventRepository orderEventRepository;
     @Autowired MeterRegistry meterRegistry;
+    @Autowired tools.jackson.databind.ObjectMapper objectMapper;
 
     /** AC-3: an accept from Kafka is logged with the header's commandId and producer. */
     @Test
@@ -88,6 +90,26 @@ class CommandLogKafkaIntegrationTest extends AbstractFillFlowIntegrationTest {
         assertEquals("OrderCancelRequestCmd", refused.getFirst().getType());
         assertNull(refused.getFirst().getEventVersion());
         assertEquals(0, deadLetterCount(orderId, Duration.ofSeconds(2)), "acknowledged, not dead-lettered");
+    }
+
+    /** SPEC-0146 AC-2: the payload is the command in the command API's form, with the header's ids. */
+    @Test
+    void aRefusedKafkaCommandKeepsItsPayload() throws Exception {
+        String orderId = createLiveOrder();
+        String refusedId = "CR-PAY-" + UUID.randomUUID();
+        send(orderId, new OrderCancelRequestCmd(TestCommands.header(), orderId));
+        send(orderId, new OrderCancelRequestCmd(TestCommands.header(refusedId), orderId));
+        awaitUntil(() -> !entries(orderId, refusedId).isEmpty(), "the refused request logged");
+
+        CommandLogEntry refused = entries(orderId, refusedId).getFirst();
+        assertEquals(CommandSource.KAFKA, refused.getSource());
+        assertEquals(CommandOutcome.REFUSED, refused.getOutcome());
+        assertNotNull(refused.getPayload(), "the command is kept");
+        var command = (org.example.common.model.cmd.OrderCancelRequestCmd)
+                objectMapper.readValue(refused.getPayload(), org.example.common.model.cmd.Command.class);
+        assertEquals("OrderCancelRequestCmd", command.getType());
+        assertEquals(refusedId, command.getCommandId());
+        assertEquals(orderId, command.getOrderId());
     }
 
     /** AC-4: a fill for an order that does not exist fails, is dead-lettered and logged failed. */

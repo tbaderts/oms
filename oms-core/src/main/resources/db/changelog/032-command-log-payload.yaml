@@ -1,0 +1,27 @@
+databaseChangeLog:
+  # ---------------------------------------------------------------------------
+  # SPEC-0146: what was sent, for a command that was not applied, and what was
+  # redriven, for an operator's redrive. Empty for an applied command, whose
+  # command is in order_events.transaction, and for rows from before this change.
+  #
+  # No context: command_log is published to the replica, which is migrated with
+  # this changelog too.
+  # ---------------------------------------------------------------------------
+  - changeSet:
+      id: 032-tag-before-command-log-payload
+      author: oms
+      changes:
+        - tagDatabase:
+            tag: before-032-command-log-payload
+  - changeSet:
+      id: 032-command-log-payload
+      author: oms
+      changes:
+        - addColumn:
+            tableName: command_log
+            columns:
+              - column: { name: payload, type: jsonb }
+      rollback:
+        - dropColumn:
+            tableName: command_log
+            columnName: payload

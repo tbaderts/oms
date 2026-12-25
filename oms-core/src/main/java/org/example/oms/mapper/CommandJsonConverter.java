@@ -27,14 +27,17 @@ public class CommandJsonConverter {
         return command == null ? null : objectMapper.convertValue(command, Map.class);
     }
 
-    /** An event's stored {@code changes} JSON as an object, so the API returns it as JSON, not text (SPEC-0049). */
-    @Named("toChanges")
-    public Object toChanges(String changes) {
+    /**
+     * Stored JSON as an object, so the API returns it as JSON, not text: an event's {@code changes}
+     * (SPEC-0049), a command-log row's {@code payload} (SPEC-0146).
+     */
+    @Named("toJsonObject")
+    public Object toJsonObject(String json) {
         // Decimals as BigDecimal: quantities and prices keep every stored digit, as orderSnapshot does.
-        return changes == null
+        return json == null
                 ? null
                 : objectMapper.readerFor(Map.class)
                         .with(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
-                        .readValue(changes);
+                        .readValue(json);
     }
 }

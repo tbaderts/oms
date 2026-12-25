@@ -194,7 +194,39 @@ class CommandLogOneConnectionIntegrationTest extends AbstractFillFlowIntegration
         assertThat(probes.get(failedFill)).isEqualTo(new Probe(CommandOutcome.FAILED.name(), false, "locked"));
     }
 
+    /**
+     * SPEC-0146: an operator redrives when things are wrong, so the redrive's row must not need a second
+     * connection either, whether the message was released or not found.
+     */
+    @Test
+    void anOutboxRedriveIsLoggedOnOneConnection() throws Exception {
+        double failuresBefore = writeFailures();
+        String orderId = "O-ONE-" + UUID.randomUUID();
+        Long id = jdbc.queryForObject("insert into outbox (id, aggregate_type, aggregate_id, order_id, topic, aggregate_version, "
+                + "created_at, attempts, parked_at, dead_letter_topic) values (nextval('outbox_seq'), 'ORDER', ?, ?, 'orders', 2, "
+                + "now(), 1, now(), 'orders.oms-core.DLT') returning id", Long.class, orderId, orderId);
+        long start = System.nanoTime();
+        try {
+            assertThat(redrive(id)).isEqualTo(202);
+            assertThat(redrive(987_654_321_000L)).isEqualTo(404);
+        } finally {
+            jdbc.update("delete from outbox where id = ?", id);
+        }
+
+        assertThat(Duration.ofNanos(System.nanoTime() - start)).as("no wait for a second connection").isLessThan(CONNECTION_TIMEOUT);
+        assertThat(jdbc.queryForList("select outcome from command_log where source = 'REDRIVE' and order_id = ?", String.class, orderId))
+                .containsExactly("APPLIED");
+        assertThat(jdbc.queryForObject("select count(*) from command_log where reason = 'NOT_FOUND outbox/987654321000'", Integer.class))
+                .isEqualTo(1);
+        assertThat(writeFailures()).as("the rows were written").isEqualTo(failuresBefore);
+    }
+
     // -- helpers --
+
+    private int redrive(long id) throws Exception {
+        return mockMvc().perform(
+                post("/api/command/admin/outbox/messages/{id}/redrive", id)).andReturn().getResponse().getStatus();
+    }
 
     private void probe(CommandOutcome outcome, org.example.common.model.cmd.Command command, String orderId) {
         if (orderId == null || !watched.containsKey(orderId)) {

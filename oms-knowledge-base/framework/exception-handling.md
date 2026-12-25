@@ -6,7 +6,7 @@ description: "Error handling strategy: RFC 7807 problem responses, exception map
 tags: [error-handling, rfc7807, resilience]
 status: draft
 version: "1.0"
-updated: "2026-12-25T10:00:00Z"
+updated: "2026-12-25T13:00:00Z"
 ---
 # Error Handling Specification
 
@@ -35,8 +35,8 @@ updated: "2026-12-25T10:00:00Z"
 > `403` with a problem of type `urn:oms:error:forbidden`, title `Forbidden`, from
 > `GlobalExceptionHandler#handleForbidden` (Spring Security's `AccessDeniedException`). Three cases:
 > a command type the caller's roles do not allow (`CommandForbiddenException`, detail "Command type
-> OrderAcceptCmd requires one of the roles [oms-venue]", nothing dispatched or logged in
-> `command_log`); an Admin operation; or a non-health actuator endpoint without `oms-ops` (the filter
+> OrderAcceptCmd requires one of the roles [oms-venue]", nothing dispatched, a `FORBIDDEN` row in
+> `command_log` since SPEC-0146); an Admin operation; or a non-health actuator endpoint without `oms-ops` (the filter
 > chain's `ForbiddenAccessHandler` forwards to the same handler, detail "Access Denied"). Each
 > refusal writes one WARN line naming the principal, the type or path and the roles held; the
 > handler itself logs nothing.

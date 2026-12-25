@@ -77,7 +77,7 @@ class CommandRedriveServiceTest {
                 .isInstanceOf(NotRedrivableException.class);
         verifyNoInteractions(reader, sender);
         verify(audit).record(eq(Kind.COMMAND), eq("orders.oms-core.DLT/0/1"), eq(Outcome.NOT_REDRIVABLE), eq("ops-1"),
-                anyString());
+                anyString(), any());
     }
 
     @Test
@@ -112,7 +112,7 @@ class CommandRedriveServiceTest {
         assertThatThrownBy(() -> service.redrive(DLT, 1, 17L, "ops-1"))
                 .isInstanceOf(DeadLetterUnavailableException.class);
         verifyNoInteractions(sender);
-        verify(audit).record(eq(Kind.COMMAND), anyString(), eq(Outcome.UNAVAILABLE), eq("ops-1"), anyString());
+        verify(audit).record(eq(Kind.COMMAND), anyString(), eq(Outcome.UNAVAILABLE), eq("ops-1"), anyString(), any());
 
         assertThatThrownBy(() -> service(false).redrive(DLT, 1, 17L, "ops-1"))
                 .isInstanceOf(DeadLetterUnavailableException.class);
@@ -140,9 +140,9 @@ class CommandRedriveServiceTest {
         assertThatThrownBy(() -> service.redrive(DLT, 0, 1L, "ops-1")).isInstanceOf(AdminNotFoundException.class);
         assertThatThrownBy(() -> service.redrive(DLT, 0, 2L, "ops-1")).isInstanceOf(IllegalStateException.class);
 
-        verify(audit, times(1)).record(eq(Kind.COMMAND), eq(DLT + "/0/1"), eq(Outcome.NOT_FOUND), eq("ops-1"), anyString());
-        verify(audit, times(1)).record(eq(Kind.COMMAND), eq(DLT + "/0/2"), eq(Outcome.ERROR), eq("ops-1"), anyString());
-        verify(audit, times(2)).record(any(), anyString(), any(), anyString(), anyString());
+        verify(audit, times(1)).record(eq(Kind.COMMAND), eq(DLT + "/0/1"), eq(Outcome.NOT_FOUND), eq("ops-1"), anyString(), any());
+        verify(audit, times(1)).record(eq(Kind.COMMAND), eq(DLT + "/0/2"), eq(Outcome.ERROR), eq("ops-1"), anyString(), any());
+        verify(audit, times(2)).record(any(), anyString(), any(), anyString(), anyString(), any());
     }
 
     @Test
@@ -177,7 +177,7 @@ class CommandRedriveServiceTest {
         assertThat(result.getPartition()).isEqualTo(3);
         assertThat(result.getOffset()).isEqualTo(99L);
         assertThat(result.getKey()).isEqualTo("ORD-1");
-        verify(audit).record(eq(Kind.COMMAND), eq(DLT + "/1/17"), eq(Outcome.REDRIVEN), eq("ops-1"), anyString());
-        verify(audit, never()).record(any(), anyString(), eq(Outcome.ERROR), anyString(), anyString());
+        verify(audit).record(eq(Kind.COMMAND), eq(DLT + "/1/17"), eq(Outcome.REDRIVEN), eq("ops-1"), anyString(), any());
+        verify(audit, never()).record(any(), anyString(), eq(Outcome.ERROR), anyString(), anyString(), any());
     }
 }

@@ -7,5 +7,7 @@ public enum CommandOutcome {
     /** It was refused (invalid, not allowed in the order's state, or a duplicate) and changed nothing. */
     REFUSED,
     /** It failed with an error and changed nothing; on Kafka it may be retried. */
-    FAILED
+    FAILED,
+    /** The caller lacks the role its type needs, so it was never dispatched; REST only (SPEC-0146). */
+    FORBIDDEN
 }

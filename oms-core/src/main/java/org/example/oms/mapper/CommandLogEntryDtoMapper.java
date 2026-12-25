@@ -15,11 +15,12 @@ import org.mapstruct.Mapping;
  */
 @Mapper(
         componentModel = "spring",
-        uses = QueryOrderDtoMapper.class,
+        uses = {QueryOrderDtoMapper.class, CommandJsonConverter.class},
         injectionStrategy = InjectionStrategy.CONSTRUCTOR)
 public interface CommandLogEntryDtoMapper {
 
     @Mapping(target = "receivedAt", source = "receivedAt", qualifiedByName = "toOffsetDateTime")
+    @Mapping(target = "payload", source = "payload", qualifiedByName = "toJsonObject")
     CommandLogEntryDto toDto(CommandLogEntry entry);
 
     List<CommandLogEntryDto> toDtos(List<CommandLogEntry> entries);

@@ -61,3 +61,5 @@ databaseChangeLog:
       file: db/changelog/030-order-events-order-id-version-index.yaml
   - include:
       file: db/changelog/031-order-notional.yaml
+  - include:
+      file: db/changelog/032-command-log-payload.yaml

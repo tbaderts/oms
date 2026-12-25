@@ -61,7 +61,7 @@ paths:
         '403':
           description: >-
             The caller's roles do not allow this command type (SPEC-0098), as an RFC 7807 problem
-            detail of type urn:oms:error:forbidden. Nothing was applied or logged. Roles per type:
+            detail of type urn:oms:error:forbidden. Nothing was applied; the command log records the attempt. Roles per type:
             oms-client (OrderCreateCmd, OrderCancelRequestCmd, OrderReplaceRequestCmd), oms-trader
             (OrderPlaceCmd), oms-venue (OrderAcceptCmd, OrderRejectCmd, ExecutionCreateCmd,
             OrderCancelCmd, OrderCancelRejectCmd, OrderReplaceCmd), oms-ops (ExecutionBustCmd,

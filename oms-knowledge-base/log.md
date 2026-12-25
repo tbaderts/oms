@@ -2,6 +2,13 @@
 
 ## 2026-12-25
 
+The command log keeps what was sent for every command that was not applied, has a `FORBIDDEN` row for a
+command whose sender lacks the role, and a `REDRIVE` row for every operator redrive (SPEC-0146,
+changelog 032). The query API returns the payload with the order's commands, and the order history in oms-ui
+labels the new rows. This closes findings R-9 and R-11 of the
+[architecture review](architecture/assessments/architecture-review-2026-12-16.md); see
+[Command Log](domain/model/command-log.md). Retention of rows without an order is open as TD-24.
+
 **BREAKING for REST clients of the command API:** every command except `OrderCreateCmd` must carry a
 `commandId`; without one the answer is 400 (SPEC-0145). A fill the order already has is answered
 `409 duplicate-command` like a repeated `commandId`, instead of 400. The event and outbox rows of a

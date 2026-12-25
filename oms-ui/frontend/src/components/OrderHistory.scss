@@ -88,7 +88,8 @@
     background: var(--oms-surface);
 
     // a command that changed nothing: set apart from the applied changes
-    &.history-entry--refused {
+    &.history-entry--refused,
+    &.history-entry--forbidden {
       border-left-color: var(--oms-warning);
       background: var(--oms-warning-bg);
     }
@@ -157,7 +158,8 @@
       color: var(--oms-success);
     }
 
-    &.history-outcome--refused {
+    &.history-outcome--refused,
+    &.history-outcome--forbidden {
       color: var(--oms-warning);
     }
 

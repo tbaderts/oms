@@ -5,7 +5,7 @@ title: "State Store"
 description: "How oms-core stores order state: the orders and executions tables, the append-only order_events log with snapshots, the command log, the transactional outbox and the projections, all written in one transaction."
 tags: [state-store, event-sourcing, persistence, outbox, cqrs]
 status: draft
-updated: "2026-12-24T18:30:00Z"
+updated: "2026-12-25T13:30:00Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/OrderEventAppender.java"
@@ -38,7 +38,7 @@ can never disagree:
 | Current state | `orders` | The order as it is now, versioned with `txNr`, the version of its latest event: its optimistic lock, and the transaction sequence published as `eventId` / `orderVersion` (SPEC-0088). Its `notices` column (`jsonb`, changelog 026, SPEC-0094) holds what the OMS recorded about the order | [Order](../../domain/model/order.md) |
 | Fills | `executions` | One row per fill, unique on `(orderId, execId)`, with the order's `avgPx` and version as of that fill | [Execution](../../domain/model/execution.md) |
 | Event log | `order_events` | One row per change: per-order `version`, the command, resulting state, a full order snapshot, metadata and a field diff | [Order Event](../../domain/model/order-event.md) |
-| Command log | `command_log` | Every command received and its outcome (applied, refused, failed) | [Command Log](../../domain/model/command-log.md) |
+| Command log | `command_log` | Every command received and its outcome (applied, refused, forbidden, failed), with the payload of those not applied; every operator redrive | [Command Log](../../domain/model/command-log.md) |
 | Outbox | `outbox` | What must be published to Kafka, drained after commit | [Outbox Message](../../domain/model/outbox-message.md) |
 | Projections | e.g. `order_execution_projection` | Read models computed from the change, rebuildable from the log | [Projections](projections.md) |
 

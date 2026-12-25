@@ -217,7 +217,7 @@ message's detail, **Redrive**). No SQL is needed.
 - **Several parked rows in one aggregate** (changelog 020's backfill can leave them): redrive the
   earliest first. Redriving a later one is allowed but releases nothing until the earlier ones are
   redriven too; order is never broken.
-- **Audit.** Every redrive is one `[redrive]` log line with the principal, and
+- **Audit.** Every redrive is one row in the command log (SPEC-0146), one `[redrive]` log line with the principal, and
   `oms_admin_redrive_total{kind="OUTBOX",outcome}` (see `infrastructure/observability.md`).
 
 **Duplicate dead letters.** A dead-letter send waits at most 10 s on the drain thread. If it times

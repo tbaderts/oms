@@ -8,9 +8,8 @@ import org.example.oms.repository.OutboxRepository;
 import org.example.oms.service.OutboxNudge;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Redrives one parked outbox message (SPEC-0099): resets its retry state so that {@code OutboxRelay}
@@ -26,73 +25,72 @@ public class OutboxRedriveService {
     private final OutboxRepository outboxRepository;
     private final OutboxNudge outboxNudge;
     private final RedriveAudit audit;
+    private final TransactionTemplate transaction;
 
-    public OutboxRedriveService(OutboxRepository outboxRepository, OutboxNudge outboxNudge, RedriveAudit audit) {
+    public OutboxRedriveService(
+            OutboxRepository outboxRepository, OutboxNudge outboxNudge, RedriveAudit audit,
+            PlatformTransactionManager transactionManager) {
         this.outboxRepository = outboxRepository;
         this.outboxNudge = outboxNudge;
         this.audit = audit;
+        this.transaction = new TransactionTemplate(transactionManager);
     }
 
     /**
-     * Un-parks message {@code id}.
+     * Un-parks message {@code id}. The call is audited once its transaction has ended, so the audit
+     * never reports a redrive that did not happen, and its command-log row needs no second connection.
      *
      * @throws AdminNotFoundException no such message (it may have been published)
      * @throws OutboxNotParkedException the message exists but is not parked
      */
-    @Transactional
     public OutboxRedriveResult redrive(long id, String principal) {
+        Attempt attempt = new Attempt();
         Outcome outcome = Outcome.ERROR;
-        String detail = "";
         try {
-            OutboxMessage before = outboxRepository.findById(id).orElse(null);
-            if (before == null) {
-                outcome = Outcome.NOT_FOUND;
-                throw notFound(id);
-            }
-            detail = "orderId=" + before.getOrderId() + " topic=" + before.getTopic()
-                    + " deadLetterTopic=" + before.getDeadLetterTopic() + " parkedAt=" + before.getParkedAt();
-            if (outboxRepository.unpark(id) == 0) {
-                if (!outboxRepository.existsById(id)) {
-                    outcome = Outcome.NOT_FOUND;
-                    throw notFound(id);
-                }
-                outcome = Outcome.NOT_PARKED;
-                throw new OutboxNotParkedException("Outbox message " + id + " is not parked (pending or held)");
-            }
-            long heldBehind = outboxRepository.countByTopicAndAggregateIdAndIdGreaterThanAndParkedAtIsNull(
-                    before.getTopic(), before.getAggregateId(), id);
-            outboxNudge.afterCommit();
+            OutboxRedriveResult result = transaction.execute(status -> unpark(id, attempt));
             outcome = Outcome.REDRIVEN;
-            return OutboxRedriveResult.builder()
-                    .outboxId(id)
-                    .topic(before.getTopic())
-                    .key(before.getAggregateId())
-                    .aggregateVersion(before.getAggregateVersion())
-                    .heldBehind((int) heldBehind)
-                    .build();
+            return result;
+        } catch (AdminNotFoundException e) {
+            outcome = Outcome.NOT_FOUND;
+            throw e;
+        } catch (OutboxNotParkedException e) {
+            outcome = Outcome.NOT_PARKED;
+            throw e;
         } finally {
-            audit(id, outcome, principal, detail);
+            String detail = attempt.unparked && outcome == Outcome.ERROR ? attempt.detail + " (not committed)" : attempt.detail;
+            audit.record(Kind.OUTBOX, "outbox/" + id, outcome, principal, detail, attempt.orderId);
         }
     }
 
-    /**
-     * A successful reset is audited once its transaction has committed (an ERROR if the commit
-     * fails), so the audit line never reports a redrive that did not happen. Refusals change nothing
-     * and are audited at once.
-     */
-    private void audit(long id, Outcome outcome, String principal, String detail) {
-        String target = "outbox/" + id;
-        if (outcome != Outcome.REDRIVEN || !TransactionSynchronizationManager.isSynchronizationActive()) {
-            audit.record(Kind.OUTBOX, target, outcome, principal, detail);
-            return;
-        }
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCompletion(int status) {
-                audit.record(Kind.OUTBOX, target, status == STATUS_COMMITTED ? Outcome.REDRIVEN : Outcome.ERROR,
-                        principal, status == STATUS_COMMITTED ? detail : detail + " (not committed)");
+    /** What the transaction learned about the message, for the audit after it. */
+    private static final class Attempt {
+        private String detail = "";
+        private String orderId;
+        private boolean unparked;
+    }
+
+    private OutboxRedriveResult unpark(long id, Attempt attempt) {
+        OutboxMessage before = outboxRepository.findById(id).orElseThrow(() -> notFound(id));
+        attempt.orderId = before.getOrderId();
+        attempt.detail = "orderId=" + before.getOrderId() + " topic=" + before.getTopic()
+                + " deadLetterTopic=" + before.getDeadLetterTopic() + " parkedAt=" + before.getParkedAt();
+        if (outboxRepository.unpark(id) == 0) {
+            if (!outboxRepository.existsById(id)) {
+                throw notFound(id);
             }
-        });
+            throw new OutboxNotParkedException("Outbox message " + id + " is not parked (pending or held)");
+        }
+        attempt.unparked = true;
+        long heldBehind = outboxRepository.countByTopicAndAggregateIdAndIdGreaterThanAndParkedAtIsNull(
+                before.getTopic(), before.getAggregateId(), id);
+        outboxNudge.afterCommit();
+        return OutboxRedriveResult.builder()
+                .outboxId(id)
+                .topic(before.getTopic())
+                .key(before.getAggregateId())
+                .aggregateVersion(before.getAggregateVersion())
+                .heldBehind((int) heldBehind)
+                .build();
     }
 
     private static AdminNotFoundException notFound(long id) {

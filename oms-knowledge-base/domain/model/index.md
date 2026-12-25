@@ -6,7 +6,7 @@ Part of [Domain](../index.md). Back to the [knowledge base index](../../index.md
 
 ## Documents
 
-- [Command Log](command-log.md) — Every command the OMS receives, from REST, Kafka or its own scheduler, and what became of it: applied, refused or failed.
+- [Command Log](command-log.md) — Every command the OMS receives, from REST, Kafka or its own scheduler, and what became of it: applied, refused, forbidden or failed; and every operator redrive.
 - [Domain Model Organization and OMS Core Libraries](domain-model.md) — Core domain entities and libraries that asset-class models extend, with field-level definitions and FIX mappings.
 - [Execution](execution.md) — A fill reported by a venue against an order, persisted in the executions table, identified by (orderId, execId) and carrying the order's average price as of that fill.
 - [Glossary](glossary.md) — Definitions of the OMS domain and technical terms used across the knowledge base.

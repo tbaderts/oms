@@ -4,7 +4,7 @@ title: "Technical Debt Register"
 description: "Known shortcuts, gaps and open review findings of the OMS, each with its impact, where it is, and the planned fix or ticket; kept current by the tickets that add or remove debt."
 tags: [technical-debt, architecture, review, backlog]
 status: draft
-updated: "2026-12-17T13:00:00Z"
+updated: "2026-12-25T13:00:00Z"
 sources:
   - resource: "repo:docker-compose.yml"
   - resource: "repo:oms-core/src/main/java/org/example/oms/projection/ProjectionRebuilder.java"
@@ -37,6 +37,7 @@ Severity: **H** risks wrong behaviour or data, **M** costs effort or performance
 | TD-21 | L | The event appender is written for orders only. Quote and QuoteRequest exist as Avro schemas with no entity or processor | `OrderEventAppender` | The second aggregate type would copy the appender, the replay service and the reconciler | Make the appender generic over the aggregate and its event table when the second type is built ([ADR-008](../decisions/ADR-008-no-event-sourcing-framework.md)) |
 | TD-22 | L | Timers are a one-minute expiry poll and cron triggers on the scheduler leader. There is no durable deadline per order | `EndOfDayScheduler`, `OrderExpiryService` | Enough for expiry and end of day; a quote that expires in seconds would wait for a scan | A `deadlines` table keyed by aggregate and due time, read by the scheduler leader, when quotes are built |
 | TD-23 | M | Nothing republishes messages from the event log. A consumer that lost records can be refilled only while Kafka still retains them | `OrderEventAppender`, `OutboxRelay` | A booking resend or a reconciliation break needs manual work | Re-stage the `OrderExecution` records of one order or one trade date into the outbox; planned with the booking adapter ([Target Architecture](../concepts/target-architecture.md), section 6.3) |
+| TD-24 | L | Command-log rows without an order id are never deleted: a refused or forbidden create, a dead-letter redrive, a redrive of an unknown outbox row (SPEC-0146). The retention job deletes by order | `RetentionJob`, `command_log` | The table grows slowly, by operator actions and refused callers, not by order flow; no endpoint shows these rows | An age limit for rows with `order_id is null` in the retention job, and an admin view of them |
 | TD-16 | L | Watch item (SPEC-0105): a restricted reader's order search filters `account IN (…)` under the default `id DESC` sort with a limit. `orders` has `idx_orders_account_state` (SPEC-0103), but no `(account, id)` index serving that sort | `AccountEntitlementSpecifications`, `orders` | A reader entitled to a small share of a large book may page slowly | If restricted searches get slow, add an `(account, id)` index in a new changelog, on the primary and the archive replica |
 
 ## Findings of the November review

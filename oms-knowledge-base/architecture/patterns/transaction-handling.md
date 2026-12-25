@@ -4,7 +4,7 @@ title: "Transaction Handling"
 description: "One command, one database transaction: how oms-core bounds transactions, locks an order, appends events and stages outbox messages together, what happens on refusal, failure and concurrent change, and the limits on every wait for the database."
 tags: [pattern, transactions, concurrency, locking, outbox, timeouts]
 status: draft
-updated: "2026-12-25T10:00:00Z"
+updated: "2026-12-25T13:30:00Z"
 sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/command/CommandDispatcher.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/command/CommandRegistrations.java"
@@ -75,7 +75,8 @@ connection the pool has back. Over REST the request's open-in-view EntityManager
 connection, and the row's transaction runs on it, because no transaction is active any more. Two
 exceptions keep their earlier behaviour: an applied command whose commit fails leaves no row (it may
 have committed), and a caller that dispatched inside a transaction of its own would still see the
-row written on a second connection; no caller does.
+row written on a second connection; no caller does. The row of an operator's
+outbox redrive follows the same rule: it is written after the redrive's transaction (SPEC-0146).
 
 ## Concurrency
 

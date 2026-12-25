@@ -31,6 +31,7 @@ import org.example.common.model.msg.ExecutionCreateCmd;
 import org.example.kafka.errors.DeadLetters;
 import org.example.oms.model.CommandLogEntry;
 import org.example.oms.model.CommandOutcome;
+import org.example.oms.model.CommandSource;
 import org.example.oms.repository.CommandLogRepository;
 import org.example.oms.repository.OrderEventRepository;
 import org.example.oms.security.OmsRole;
@@ -108,6 +109,27 @@ class CommandRedriveIntegrationTest extends AbstractFillFlowIntegrationTest {
         assertThat(executionCount(orderId)).isEqualTo(1);
     }
 
+    /** SPEC-0146 AC-6, AC-7: the call itself is in the command log, whether it was carried out or refused. */
+    @Test
+    void aDeadLetterRedriveIsInTheCommandLog() throws Exception {
+        String orderId = createLiveOrder();
+        RecordMetadata deadLetter = writeDeadLetter(orderId, serialize(fill(orderId + "-E1", orderId, "10")), true);
+
+        assertThat(redrive(deadLetter.partition(), deadLetter.offset()).getStatus()).isEqualTo(200);
+        assertThat(redrive(0, 888_888_888L).getStatus()).isEqualTo(404);
+
+        CommandLogEntry carriedOut = redriveOf(dlt + "/" + deadLetter.partition() + "/" + deadLetter.offset());
+        assertThat(carriedOut.getType()).isEqualTo("CommandRedrive");
+        assertThat(carriedOut.getPrincipal()).isEqualTo("ops-1");
+        assertThat(carriedOut.getOutcome()).isEqualTo(CommandOutcome.APPLIED);
+        assertThat(carriedOut.getReason()).startsWith("REDRIVEN ").contains("written to " + commandTopic + "/");
+        assertThat(carriedOut.getOrderId()).as("the record is not decoded").isNull();
+        CommandLogEntry refused = redriveOf(dlt + "/0/888888888");
+        assertThat(refused.getOutcome()).isEqualTo(CommandOutcome.REFUSED);
+        assertThat(refused.getReason()).startsWith("NOT_FOUND ");
+        awaitUntil(() -> executionCount(orderId) == 1, "the redriven fill applied");
+    }
+
     /** AC-5 */
     @Test
     void secondRedriveIsRefusedAsDuplicate() throws Exception {
@@ -179,6 +201,16 @@ class CommandRedriveIntegrationTest extends AbstractFillFlowIntegrationTest {
 
     private MockHttpServletResponse redrive(int partition, long offset) throws Exception {
         return operator.perform(post(REDRIVE, dlt, partition, offset).header("Authorization", OPS)).andReturn().getResponse();
+    }
+
+    /** The one REDRIVE row about this target. */
+    private CommandLogEntry redriveOf(String target) {
+        List<CommandLogEntry> rows = commandLogRepository.findAll().stream()
+                .filter(entry -> entry.getSource() == CommandSource.REDRIVE
+                        && target.equals(JsonPath.<String>read(entry.getPayload(), "$.target")))
+                .toList();
+        assertThat(rows).as("one row for " + target).hasSize(1);
+        return rows.getFirst();
     }
 
     private int events(String orderId) {

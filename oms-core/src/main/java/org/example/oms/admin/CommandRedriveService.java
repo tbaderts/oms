@@ -25,10 +25,10 @@ import org.springframework.stereotype.Service;
  * Redrives one record of the command consumer's dead-letter topic back to the command topic
  * (SPEC-0099), with its original key, value and non-DLT headers plus {@value #REDRIVE_HEADER}.
  * oms-core then consumes it like any command; a repeated redrive is refused there as a duplicate
- * (FR-010), so no redrive history is kept.
+ * (FR-010). The call is in the command log (SPEC-0146).
  *
  * <p>The write is synchronous and direct, through {@link CommandRedriveSender}: the approved P-06
- * exception. It writes nothing to the database, and the answer carries where the record landed.
+ * exception. It stages nothing in the database, and the answer carries where the record landed.
  * Every refusal happens before the write: a call answered 4xx or 503 has written nothing (except a
  * send whose acknowledgement was lost, which the 503 says may have happened and is safe to retry).
  */
@@ -106,7 +106,8 @@ public class CommandRedriveService {
             detail = e.toString();
             throw e;
         } finally {
-            audit.record(Kind.COMMAND, target, outcome, principal, detail);
+            // No order id: the record is handled as bytes, and decoding it could fail the redrive.
+            audit.record(Kind.COMMAND, target, outcome, principal, detail, null);
         }
     }
 

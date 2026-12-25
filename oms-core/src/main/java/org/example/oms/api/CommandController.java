@@ -13,6 +13,7 @@ import org.example.oms.service.command.CommandDispatcher;
 import org.example.oms.service.command.CommandOrigin;
 import org.example.oms.security.CommandAuthorizer;
 import org.example.oms.service.command.CommandRegistry;
+import org.example.oms.service.commandlog.CommandLogWriter;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -37,7 +38,7 @@ import lombok.RequiredArgsConstructor;
  *
  * <ul>
  *   <li>a type the caller's roles do not allow: 403 {@code urn:oms:error:forbidden}, before dispatch,
- *       so nothing is applied or logged ({@link CommandAuthorizer}, SPEC-0098). An invalid body is a
+ *       so nothing is applied; the command log has a FORBIDDEN row ({@link CommandAuthorizer}, SPEC-0098, SPEC-0146). An invalid body is a
  *       400 first, from validation; so is a command other than a create without a commandId (SPEC-0145);
  *   <li>applied: 201 when it created an order or an execution, 200 otherwise;
  *   <li>refused: 400 (a problem detail when the type's registry entry names a problem type), 404
@@ -60,6 +61,7 @@ public class CommandController implements ExecuteApi {
     private final CommandDispatcher commandDispatcher;
     private final CommandRegistry commandRegistry;
     private final CommandAuthorizer commandAuthorizer;
+    private final CommandLogWriter commandLog;
 
     /** Runs with bean validation on the request body, so a missing commandId is one more field error. */
     @InitBinder
@@ -99,10 +101,16 @@ public class CommandController implements ExecuteApi {
         // The SLA clock starts here, at the earliest point in the request we control. Taking it
         // inside a processor would silently exclude whatever the dispatch below costs.
         Instant receivedTime = Instant.now();
-        // Authorization by command type (SPEC-0098): a refused command is never dispatched or logged.
-        commandAuthorizer.authorize(command, SecurityContextHolder.getContext().getAuthentication());
+        CommandOrigin origin = CommandOrigin.rest(RestPrincipal.current(), receivedTime);
+        // Authorization by command type (SPEC-0098): a refused command is logged (SPEC-0146), never dispatched.
+        try {
+            commandAuthorizer.authorize(command, SecurityContextHolder.getContext().getAuthentication());
+        } catch (CommandForbiddenException e) {
+            commandLog.forbidden(command, origin, commandRegistry.orderIdOf(command), e.getMessage());
+            throw e;
+        }
 
-        return switch (dispatch(command, CommandOrigin.rest(RestPrincipal.current(), receivedTime))) {
+        return switch (dispatch(command, origin)) {
             case CommandDispatch.Applied applied -> ResponseEntity
                     .status(applied.created() ? HttpStatus.CREATED : HttpStatus.OK)
                     // The version the command produced, for read-your-writes (SPEC-0050).
