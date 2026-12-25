@@ -1,0 +1,26 @@
+databaseChangeLog:
+  # ---------------------------------------------------------------------------
+  # SPEC-0148: the W3C traceparent of the command that staged the row, so that
+  # the relay publishes it in the command's trace. Null when the command ran in
+  # no trace, and on rows staged before this change: those publish in a new one.
+  #
+  # No context: the replica is migrated with this changelog too (SPEC-0052).
+  # ---------------------------------------------------------------------------
+  - changeSet:
+      id: 034-tag-before-outbox-trace-parent
+      author: oms
+      changes:
+        - tagDatabase:
+            tag: before-034-outbox-trace-parent
+  - changeSet:
+      id: 034-outbox-trace-parent
+      author: oms
+      changes:
+        - addColumn:
+            tableName: outbox
+            columns:
+              - column: { name: trace_parent, type: VARCHAR(64) }
+      rollback:
+        - dropColumn:
+            tableName: outbox
+            columnName: trace_parent

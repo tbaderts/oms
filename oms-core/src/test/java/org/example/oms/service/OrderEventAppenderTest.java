@@ -58,7 +58,8 @@ class OrderEventAppenderTest {
                 new org.example.oms.mapper.ExecutionMessageMapper(),
                 mock(OutboxNudge.class),
                 null,
-                new OrderSnapshotCodec());
+                new OrderSnapshotCodec(),
+                new OutboxTraceContext(io.micrometer.tracing.Tracer.NOOP));
     }
 
     // AC-2

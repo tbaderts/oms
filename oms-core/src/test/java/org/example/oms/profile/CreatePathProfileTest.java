@@ -1,5 +1,6 @@
 package org.example.oms.profile;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -89,6 +90,29 @@ class CreatePathProfileTest {
         assertEquals(2 * MS, self.get(ENTRY), "10 − (7 + 1)");
         assertEquals(4 * MS, self.get(ENTRY + " > a"));
         assertEquals(1 * MS, self.get(ENTRY + " > c"), "clipped to the parent");
+    }
+
+    /** SPEC-0148: the publish is in the create's trace, after the response or while it is being written. */
+    @Test
+    void leavesOutWhatIsPublishedForTheCreate() {
+        SpanTree.Span entry = SpanTree.of(List.of(
+                span("e", null, ENTRY, 0, 10),
+                span("p", "e", "pipeline OrderCreationPipeline", 1, 9),
+                span("t", "p", "task PublishOrderEventTask", 1, 9),
+                span("o", "t", "outbox publish orders", 8, 14),
+                span("k", "o", "orders send", 9, 13),
+                span("c", "k", "commands process", 20, 30))).createEntry().orElseThrow();
+
+        String pipeline = ENTRY + " > pipeline OrderCreationPipeline";
+        String task = pipeline + " > task PublishOrderEventTask";
+        assertThat(CreatePathProfile.selfTimes(entry)).containsOnlyKeys(ENTRY, pipeline, task).containsEntry(task, 8 * MS);
+
+        List<SpanTree> traces = new ArrayList<>();
+        for (int i = 0; i < CreatePathProfile.MIN_TRACES; i++) {
+            traces.add(SpanTree.of(List.of(span("e", null, ENTRY, 0, 10),
+                    span("p", "e", "pipeline OrderCreationPipeline", 1, 9), span("o", "p", "outbox publish orders", 8, 14))));
+        }
+        assertThat(CreatePathProfile.of(traces).paths()).extracting(CreatePathProfile.PathStats::path).containsExactly(ENTRY, pipeline);
     }
 
     @Test

@@ -5,7 +5,7 @@ title: "Order Event"
 description: "Append-only log entry recording each order state change with a per-order version, the command, the resulting state and a snapshot of the order."
 tags: [event-sourcing, audit, entity]
 status: draft
-updated: "2026-12-25T18:00:00Z"
+updated: "2026-12-25T15:04:00Z"
 entity: "OrderEvent"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:

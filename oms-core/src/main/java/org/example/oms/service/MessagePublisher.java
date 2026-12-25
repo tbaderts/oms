@@ -20,6 +20,8 @@ import org.springframework.stereotype.Component;
 
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationRegistry;
+import io.micrometer.tracing.CurrentTraceContext;
+import io.micrometer.tracing.Tracer;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -41,6 +43,7 @@ public class MessagePublisher implements DeadLetterSender, CommandRedriveSender 
     private final AvroPayloadCodec payloadCodec;
     private final OutboxRecordMapper records;
     private final ObservationRegistry observationRegistry;
+    private final OutboxTraceContext traces;
 
     /** Observation, timer and span-name prefix of one outbox row's send (SPEC-0082). */
     public static final String PUBLISH_OBSERVATION = "oms.outbox.publish";
@@ -54,7 +57,8 @@ public class MessagePublisher implements DeadLetterSender, CommandRedriveSender 
             OrderExecutionMessageMapper orderExecutionMessageMapper,
             AvroPayloadCodec payloadCodec) {
         this(kafkaTemplate, deadLetterTemplate, orderMessageMapper, executionMessageMapper,
-                orderExecutionMessageMapper, payloadCodec, ObservationRegistry.NOOP);
+                orderExecutionMessageMapper, payloadCodec, ObservationRegistry.NOOP,
+                new OutboxTraceContext(Tracer.NOOP));
     }
 
     @Autowired
@@ -65,7 +69,9 @@ public class MessagePublisher implements DeadLetterSender, CommandRedriveSender 
             ExecutionMessageMapper executionMessageMapper,
             OrderExecutionMessageMapper orderExecutionMessageMapper,
             AvroPayloadCodec payloadCodec,
-            ObservationRegistry observationRegistry) {
+            ObservationRegistry observationRegistry,
+            OutboxTraceContext traces) {
+        this.traces = traces;
         this.observationRegistry = observationRegistry;
         this.kafkaTemplate = kafkaTemplate;
         this.deadLetterTemplate = deadLetterTemplate;
@@ -100,7 +106,9 @@ public class MessagePublisher implements DeadLetterSender, CommandRedriveSender 
      * <p>Each send is an {@value #PUBLISH_OBSERVATION} observation (SPEC-0082): a span named {@code
      * outbox publish <topic>} with the template's producer span inside it, carrying the row's order,
      * correlation and aggregate ids, and a timer tagged with the topic and aggregate type. It ends
-     * when the broker answers; a rejected send is recorded as its error.
+     * when the broker answers; a rejected send is recorded as its error. The span is a child of the
+     * command's span that staged the row, so every send of a row, a retry or a redrive too, is in the
+     * command's trace (SPEC-0148).
      */
     public CompletableFuture<SendResult<String, Object>> publishAsync(OutboxMessage message, Object record) {
         Observation observation = Observation.createNotStarted(PUBLISH_OBSERVATION, observationRegistry)
@@ -110,7 +118,10 @@ public class MessagePublisher implements DeadLetterSender, CommandRedriveSender 
         putIfPresent(observation, "oms.order_id", message.getOrderId());
         putIfPresent(observation, "oms.correlation_id", message.getCorrelationId());
         putIfPresent(observation, "oms.aggregate_id", message.getAggregateId());
-        observation.start();
+        // Only while it starts, which is when the span takes its parent.
+        try (CurrentTraceContext.Scope command = traces.open(message)) {
+            observation.start();
+        }
 
         CompletableFuture<SendResult<String, Object>> sent;
         try (Observation.Scope scope = observation.openScope()) {

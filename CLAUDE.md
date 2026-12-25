@@ -387,7 +387,8 @@ LGTM observability stack from the root `docker-compose.yml` (SPEC-0031, SPEC-003
   - Processing metrics: `oms_pipeline_*{oms_pipeline,outcome}`, `oms_task_*{oms_task,outcome,error}`
     and `oms_outbox_publish_*{topic}`, in milliseconds.
   - Traces: below each command's entry span there are processor, `pipeline <name>` and
-    `task <name>` spans. Find a flow with `{ span.oms.correlation_id = "<id>" }`.
+    `task <name>` spans, then the relay's `outbox publish <topic>` span and the consumers, all in one
+    trace (SPEC-0148). Find a flow with `{ span.oms.correlation_id = "<id>" }`.
 - Grafana MCP server: compose service `grafana-mcp` on `http://localhost:8096/mcp`, registered in
   `.mcp.json` as `grafana`. It can search and query Grafana and draft dashboards. Keep a drafted
   dashboard by exporting its JSON into `oms-core/grafana/dashboards/`.

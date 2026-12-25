@@ -4,7 +4,7 @@ title: "Reconcile orders with their event log"
 description: "A scheduled job checks that every order that got an event is at its latest version with no gap in its log, compares a sample of orders with their latest snapshot, and reports any order whose state the log does not explain."
 tags: [functional]
 status: draft
-updated: "2026-12-25T18:00:00Z"
+updated: "2026-12-25T15:04:00Z"
 id: "FR-052"
 priority: "should"
 implementation: "implemented"

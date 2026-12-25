@@ -503,14 +503,14 @@ function Check-PipelineTelemetry {
     } 90 'tempo has a pipeline span below an oms-core Kafka consumer span'
     Add-Result 'S82-AC-6' 'TraceQL: kafka consumer span >> pipeline span' $kafkaOk "traces=$script:count"
 
-    # AC-5: the correlation id finds the command trace and the outbox publish trace
+    # AC-5: the correlation id finds the command, with the relay's publish span below it (one trace, SPEC-0148)
     $corrOk = Wait-Until {
-        $script:count = @(Invoke-TempoSearch "{ span.oms.correlation_id = `"$correlationId`" }").Count
-        $script:count -ge 2
-    } 90 "tempo finds >= 2 traces for $correlationId"
-    Add-Result 'S82-AC-5' "TraceQL: span.oms.correlation_id finds command and publish traces" $corrOk "traces=$script:count"
+        $script:count = @(Invoke-TempoSearch "{ span.oms.correlation_id = `"$correlationId`" && span.oms.pipeline != nil } >> { name =~ `"outbox publish .*`" }").Count
+        $script:count -gt 0
+    } 90 "tempo has the outbox publish span below the command of $correlationId"
+    Add-Result 'S82-AC-5' 'TraceQL: span.oms.correlation_id finds the command and its publish in one trace' $corrOk "traces=$script:count"
 
-    # AC-5: one of them is the relay's publish trace, with the Kafka producer span inside it
+    # AC-5: the publish span has the Kafka producer span inside it
     $publishOk = Wait-Until {
         $script:count = @(Invoke-TempoSearch "{ span.oms.correlation_id = `"$correlationId`" } > { kind = producer }").Count
         $script:count -gt 0

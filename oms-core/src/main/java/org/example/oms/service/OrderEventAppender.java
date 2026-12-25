@@ -60,6 +60,7 @@ public class OrderEventAppender {
     private final OutboxNudge outboxNudge;
     private final WriterSchemaIds writerSchemaIds;
     private final OrderSnapshotCodec snapshotCodec;
+    private final OutboxTraceContext traces;
 
     public OrderEventAppender(
             OrderEventRepository orderEventRepository,
@@ -72,7 +73,9 @@ public class OrderEventAppender {
             ExecutionMessageMapper executionMessageMapper,
             OutboxNudge outboxNudge,
             WriterSchemaIds writerSchemaIds,
-            OrderSnapshotCodec snapshotCodec) {
+            OrderSnapshotCodec snapshotCodec,
+            OutboxTraceContext traces) {
+        this.traces = traces;
         this.snapshotCodec = snapshotCodec;
         this.orderEventRepository = orderEventRepository;
         this.outboxRepository = outboxRepository;
@@ -97,6 +100,7 @@ public class OrderEventAppender {
                         .aggregateType(OutboxMessage.AggregateType.PROJECTION)
                         .aggregateId(message.key())
                         .orderId(message.orderId())
+                        .traceParent(traces.current())
                         .topic(message.topic())
                         .aggregateVersion(message.version())
                         .payloadType(message.payload().getSchema().getFullName())
@@ -208,6 +212,7 @@ public class OrderEventAppender {
                         .orderId(order.getOrderId())
                         // For the relay's publish span (SPEC-0082).
                         .correlationId(correlationIdOf(command, order))
+                        .traceParent(traces.current())
                         .topic(orderTopic)
                         .aggregateVersion(version)
                         .createdAt(Instant.now())
@@ -259,6 +264,7 @@ public class OrderEventAppender {
                         .orderId(order.getOrderId())
                         .execId(execId)
                         .correlationId(correlationIdOf(command, order))
+                        .traceParent(traces.current())
                         .topic(executionTopic)
                         .aggregateVersion(version)
                         .createdAt(Instant.now())

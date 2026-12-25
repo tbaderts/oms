@@ -4,7 +4,7 @@ title: "Logging and Tracing"
 description: "How a service logs, traces and correlates work in the OMS: one outcome line per command, the correlation block on every log line, the command's ids in the MDC, the payload logger, OTLP export of traces, logs and metrics to Alloy, and how a trace crosses Kafka and the outbox."
 tags: [pattern, logging, tracing, opentelemetry, correlation, observability]
 status: draft
-updated: "2026-12-25T10:30:00Z"
+updated: "2026-12-25T15:04:00Z"
 sources:
   - resource: "repo:oms-core/src/main/resources/application.yml"
   - resource: "repo:oms-core/src/main/resources/logback-spring.xml"
@@ -107,11 +107,18 @@ order do not fit the replayed order.
 - **Kafka.** Templates and listener containers have observation enabled
   (`setObservationEnabled(true)`, or `observation-enabled: true` in the simulator), so the
   consumer's span continues the producer's trace.
-- **The outbox breaks the trace on purpose.** A command's trace ends at commit; the relay publishes
-  later, on its own thread, in a new trace. To follow one business flow across it, use the ids that
-  travel with the data: `commandId`, `correlationId` and `causationId` (stored on every event,
-  SPEC-0049) rather than the trace id. In Tempo the publish span carries `oms.correlation_id`
-  (SPEC-0082, below).
+- **The outbox carries the trace (SPEC-0148).** An outbox row stores the W3C `traceparent` of the span that
+  staged it (`trace_parent`), and the relay starts its publish span as a child of that span
+  (`OutboxTraceContext`). So one flow is one trace: the command, the publish, the consumers that continue the
+  record's `traceparent`, and the commands the venue sends back.
+  - **Sampling is decided once**, where the flow starts. A sampled command has its publish spans exported; an
+    unsampled one has none, and its records say so to the consumers.
+  - **Every send of a row is in the same trace**, also a retry, and a redrive days later. In Tempo such a trace is
+    as long as the wait; the gap before the publish span is the time in the outbox.
+  - **A row without a stored context** (staged before changelog 034, or by a command that ran in no trace) is
+    published in a new trace of its own.
+  - **The ids stay** what joins flows in the data: `commandId`, `correlationId` and `causationId` are stored on
+    every event (SPEC-0049), a trace id is not. Traces also expire long before events do.
 
 ## Spans inside oms-core (SPEC-0082)
 
@@ -123,7 +130,11 @@ http post /api/command/execute        (or: commands process — the Kafka consum
    └─ pipeline OrderCreationPipeline    (TaskOrchestrator: oms.pipeline)
       ├─ task ValidateOrderTask         (oms.task, one per task reached)
       ├─ task AssignOrderIdTask
-      └─ …
+      ├─ …
+      └─ task PublishOrderEventTask
+         └─ outbox publish <topic>      (the relay, after commit: SPEC-0148)
+            └─ <topic> send
+               └─ …                     (the streaming service, and the venue with what it answers)
 ```
 
 - **The pipeline span carries the business ids** as attributes: `oms.order_id`,
@@ -138,7 +149,8 @@ http post /api/command/execute        (or: commands process — the Kafka consum
   span inside it. It carries `oms.order_id`, `oms.correlation_id` (from the outbox row's
   `correlation_id`) and `oms.aggregate_id`.
 - **Following one flow across the outbox.** In Tempo, search
-  `{ span.oms.correlation_id = "<id>" }`: it returns the command trace and the publish trace.
+  `{ span.oms.correlation_id = "<id>" }`: it returns the trace that holds the command and its publishes.
+  Commands of one flow that arrive separately, such as a client's later cancel, have traces of their own.
   A command sent without a correlation id is published under its root order id (SPEC-0145), but its own
   spans and log lines carry none: find its command trace with `{ span.oms.order_id = "<id>" }`.
 - **Ids go on spans, never on metric tags.** In Micrometer terms, business ids are

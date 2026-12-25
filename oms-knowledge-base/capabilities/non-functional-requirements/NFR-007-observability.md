@@ -5,7 +5,7 @@ title: "Observable command processing"
 description: "Command processing exposes metrics and traces, and logs are structured."
 tags: [non-functional, observability]
 status: draft
-updated: "2026-12-24T12:00:00Z"
+updated: "2026-12-25T15:04:00Z"
 id: "NFR-007"
 priority: "should"
 implementation: "partial"
@@ -79,18 +79,14 @@ oms-core, oms-streaming-service and oms-exchange-simulator use Spring Boot's
 
 Records carry a W3C `traceparent` header. The simulator's engine thread runs each task in the
 context it was submitted from, so its acks and fills continue the trace of the order message they
-answer. Publishing an order therefore gives a single trace:
-1. oms-core's relay publishes it;
+answer. An order therefore gives a single trace:
+1. oms-core applies the command that creates it, and its relay publishes it;
 2. the simulator receives and answers it;
-3. oms-core applies the answers;
-4. the streaming service receives that publication too.
+3. oms-core applies the answers and publishes the updates;
+4. the streaming service receives every publication.
 
-The updates that step 3 produces go through the outbox again, and each starts a trace of its own,
-which the simulator and the streaming service continue.
-
-**The outbox starts a new trace.** The request or command that created an order is a separate trace
-from the order's publication. The relay sends from a scheduled thread, and the outbox row does not
-store the trace context.
+**The outbox keeps the trace (SPEC-0148).** The relay sends from a scheduled thread, in the trace whose context
+the outbox row stores. Sampling is decided once, by the first span of the flow.
 
 ## Processing inside oms-core (SPEC-0082)
 
@@ -103,8 +99,8 @@ store the trace context.
   `oms.command_type`.
 - **Errors.** A failed task is an ERROR span with an `exception` event, and so is its pipeline.
 - **The outbox publish span.** `outbox publish <topic>` wraps the Kafka producer span and carries
-  the row's ids, including its new `correlation_id` column. Searching Tempo by
-  `span.oms.correlation_id` finds both halves of a flow.
+  the row's ids, including its `correlation_id` column. Searching Tempo by
+  `span.oms.correlation_id` finds the trace that holds the command and its publishes.
 - **Timers.** `oms.pipeline`, `oms.task` and `oms.outbox.publish`, plus the processor timers,
   have histogram buckets. They are tagged by pipeline, task, topic, outcome and error, never by
   an id.

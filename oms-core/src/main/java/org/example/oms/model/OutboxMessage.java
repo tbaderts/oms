@@ -89,6 +89,14 @@ public class OutboxMessage {
     @Column(name = "correlation_id")
     private String correlationId;
 
+    /**
+     * The W3C {@code traceparent} of the command's span that staged the row (SPEC-0148): the relay publishes
+     * the row in that trace, with its sampling decision. Null when the command ran in no trace and on rows
+     * staged before SPEC-0148, which are published in a trace of their own.
+     */
+    @Column(name = "trace_parent", length = 64)
+    private String traceParent;
+
     @Column(nullable = false)
     private String topic;
 

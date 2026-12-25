@@ -19,7 +19,8 @@ import java.util.function.ToDoubleFunction;
  * <p>Self time (design D4) is a span's duration minus the union of its direct children's intervals,
  * each child clipped to the span first; the clipped interval is what the child passes down. So when
  * siblings do not overlap, a create's self times add up to its entry span's duration exactly.
- * Unattributed time is the entry span's own self time. Percentiles are nearest rank (D5).
+ * What the relay publishes for a create, and what consumers do with it, is below the create's spans since
+ * SPEC-0148 but not part of the request: it is left out. Unattributed time is the entry span's own self time. Percentiles are nearest rank (D5).
  *
  * @param traceCount creates profiled
  * @param skipped traces given that were not a create (no create entry span)
@@ -217,7 +218,7 @@ public record CreatePathProfile(
     private static void selfTimes(SpanTree.Span span, String path, long start, long end, Map<String, Long> out) {
         long cover = 0;
         long coveredTo = start;
-        List<SpanTree.Span> children = new ArrayList<>(span.children());
+        List<SpanTree.Span> children = new ArrayList<>(ofTheRequest(span));
         children.sort(Comparator.comparingLong(SpanTree.Span::startNanos));
         for (SpanTree.Span child : children) {
             long childStart = Math.max(start, Math.min(end, child.startNanos()));
@@ -234,7 +235,11 @@ public record CreatePathProfile(
 
     private static void durationsByPath(SpanTree.Span span, String path, Map<String, Long> out) {
         out.merge(path, span.durationNanos(), Long::sum);
-        span.children().forEach(child -> durationsByPath(child, path + SEPARATOR + label(child), out));
+        ofTheRequest(span).forEach(child -> durationsByPath(child, path + SEPARATOR + label(child), out));
+    }
+
+    private static List<SpanTree.Span> ofTheRequest(SpanTree.Span span) {
+        return span.children().stream().filter(child -> !child.name().startsWith("outbox publish ")).toList();
     }
 
     /** A span's name, with its service in brackets when that is not oms-core. */

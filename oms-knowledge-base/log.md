@@ -2,6 +2,12 @@
 
 ## 2026-12-25
 
+A command and what is published for it are one trace (SPEC-0148): the outbox row stores the command's
+`traceparent` (changelog 034), and the relay's publish span continues it, with its sampling decision. The consumers
+continue that trace as before. This closes finding R-12 of the
+[architecture review](architecture/assessments/architecture-review-2026-12-16.md); see
+[Logging and Tracing](architecture/patterns/logging-and-tracing.md#crossing-service-boundaries).
+
 The reconciler checks the versions of every order that got an event since its last run, not only of 60 sampled
 ones, and the alert `oms-event-log-inconsistent` fires on any finding (SPEC-0147, changelog 033). The sample stays
 for what versions do not show. This closes finding R-10 of the

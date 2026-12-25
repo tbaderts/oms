@@ -5,7 +5,7 @@ title: "Outbox Message"
 description: "A message staged in the outbox table in the same transaction as a state change, later published to Kafka by the outbox relay."
 tags: [outbox, kafka, entity]
 status: draft
-updated: "2026-12-25T13:00:00Z"
+updated: "2026-12-25T15:04:00Z"
 entity: "OutboxMessage"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -33,6 +33,7 @@ change and the message exist, or neither does.
 | `aggregateVersion` | The event-log version that produced the message (`eventId` / `orderVersion` on the wire); equal to the order's `txNr` at staging (SPEC-0027) |
 | `orderId`, `execId` | The order the message is about and, for `EXECUTION`, the execution (SPEC-0047). `ORDER` and `EXECUTION` rows are **pointers**: the relay reads the record back at publish time, the order from `order_events` by `(order_id, version)` and the execution from `executions` by `(order_id, execid)`. Null on rows staged before SPEC-0047 |
 | `correlationId` | The correlation id of the command that staged an `ORDER` or `EXECUTION` row (changelog 021, SPEC-0082). The relay's `outbox publish <topic>` span carries it as `oms.correlation_id`, so one business flow can be found across the outbox in Tempo. Not part of any payload. The root order id when the command had none (SPEC-0145). Null on `PROJECTION` rows, and on rows staged before SPEC-0082 |
+| `traceParent` (`trace_parent`) | The W3C `traceparent` of the span that staged the row (changelog 034, SPEC-0148). The relay publishes the row in that trace, with its sampling decision ([Logging and Tracing](../../architecture/patterns/logging-and-tracing.md#crossing-service-boundaries)). Null when the command ran in no trace, and on rows staged before SPEC-0148. A value that cannot be read is ignored |
 | `topic` | Target topic (`oms_orders`, `oms_executions` or `oms_order_executions`) |
 | `orderPayload`, `executionPayload` | Only on rows staged before SPEC-0047 (`EXECUTION` and `ORDER_EXECUTION` rows carry both), which still publish from them. Rows staged since are pointers and leave both empty, so a fill serializes the order once, in `order_events` |
 | `payloadType`, `payload` | For `PROJECTION` rows: the Avro record's schema full name and its binary encoding |

@@ -4,7 +4,7 @@ title: "Observability"
 description: "The Grafana LGTM stack of the OMS: services push traces, logs and metrics over OTLP to Grafana Alloy, which feeds Tempo, Loki and Mimir; Grafana shows the provisioned OMS dashboards, links traces to logs and metrics, and alerts through the provisioned OMS alert rules."
 tags: [infrastructure, observability, telemetry, grafana, opentelemetry, logs, traces, metrics, alerting]
 status: draft
-updated: "2026-12-25T18:00:00Z"
+updated: "2026-12-25T15:04:00Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
   - resource: "repo:docker-compose.yml"
@@ -86,8 +86,12 @@ it; elsewhere it is off, because the payloads are client data.
 ## Traces
 
 Tempo (3200, API only; OTLP arrives from Alloy inside the network). Sampling is 1.0 in compose and
-0.1 by default elsewhere (`TRACING_SAMPLING_PROBABILITY`). HTTP and Kafka hops continue a trace; the
-transactional outbox starts a new one, so a business flow is followed by `correlationId`.
+0.1 by default elsewhere (`TRACING_SAMPLING_PROBABILITY`). HTTP and Kafka hops continue a trace, and so does
+the transactional outbox (SPEC-0148): the trace id of a command finds what it published and what the
+consumers did with it. The sampling decision of the flow's first span holds for all of it, so a caller that
+sends a sampled `traceparent` with every request has all its commands and their publishes exported.
+A row staged before changelog 034 is published in a trace of its own; those, and commands of one flow that arrived
+separately, are found by `oms.correlation_id`.
 
 Inside oms-core, every command's entry span (HTTP server or Kafka consumer) holds:
 - a processor span;
@@ -671,7 +675,7 @@ an `options` parameter.
 `powershell -File oms-core/scripts/lgtm-smoke-test.ps1` sends traffic and checks that traces, logs and
 metrics arrive (exit 0 when every check passes). Since SPEC-0082 it also checks:
 - that pipeline spans sit below the HTTP and Kafka entry spans;
-- that a correlation id finds the command and publish traces;
+- that a correlation id finds the command and its publishes;
 - the pipeline and task series in Mimir, and the `oms-pipeline` dashboard;
 - since SPEC-0100 (`S100-AC-n`): the provisioned alert rules match `oms-rules.yml`, every rule's
   query runs and every rule is Normal (waiting up to 6 minutes), then one undecodable record on

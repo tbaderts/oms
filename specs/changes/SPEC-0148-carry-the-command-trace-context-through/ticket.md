@@ -2,7 +2,7 @@
 id: SPEC-0148
 title: Carry the command trace context through the outbox
 type: feature
-status: implement
+status: done
 awaiting:
 autopilot: false
 modules: [oms-core, oms-knowledge-base]
@@ -32,3 +32,6 @@ A consumer's trace leads back to the command that caused the message. The outbox
 - 2026-12-19 16:46 — design approved by Toni Badertscher
 - 2026-12-19 16:46 — design → plan
 - 2026-12-19 17:06 — plan → implement
+- 2026-12-25 15:26 — verify run: pass
+- 2026-12-25 15:26 — implement → verify
+- 2026-12-25 15:26 — verify → done

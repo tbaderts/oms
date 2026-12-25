@@ -65,3 +65,5 @@ databaseChangeLog:
       file: db/changelog/032-command-log-payload.yaml
   - include:
       file: db/changelog/033-order-event-keys-recorded-at.yaml
+  - include:
+      file: db/changelog/034-outbox-trace-parent.yaml

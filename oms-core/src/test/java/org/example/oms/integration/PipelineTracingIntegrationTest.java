@@ -3,7 +3,6 @@ package org.example.oms.integration;
 import static org.example.oms.integration.CapturingSpanExporter.attribute;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
@@ -276,8 +275,7 @@ class PipelineTracingIntegrationTest extends AbstractFillFlowIntegrationTest {
                 s -> s.getName().equals("pipeline OrderCreationPipeline")
                         && correlationId.equals(attribute(s, "oms.correlation_id")),
                 TIMEOUT, "the command's pipeline span for " + correlationId);
-        assertNotEquals(pipeline.getTraceId(), publish.getTraceId(),
-                "the outbox starts a new trace; the correlation id is what joins them");
+        assertEquals(pipeline.getTraceId(), publish.getTraceId(), "the publish is in the command's trace (SPEC-0148)");
     }
 
     /** The processor's @Observed span on the pipeline's parent chain. */
