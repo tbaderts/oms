@@ -488,8 +488,8 @@ test('other rules are unchanged and the block ends at the plan gate (SPEC-0112 A
 
 test("oms-ui's verify runs its tests, lint and the gradle check (SPEC-0126 AC-1)", () => {
   const ui = JSON.parse(NEW_CONFIG()).modules['oms-ui'];
-  assert.equal(ui.cwd, 'oms-ui/frontend');
-  assert.deepEqual(ui.verify, ['npm test', 'npm run lint', '..\\gradlew.bat -p .. check']);
+  assert.equal(ui.cwd, 'oms-ui');
+  assert.deepEqual(ui.verify, ['npm --prefix frontend test', 'npm --prefix frontend run lint', './gradlew check']);
 });
 
 test('a failing verify command fails verify and is recorded (SPEC-0126 AC-3)', () => {
