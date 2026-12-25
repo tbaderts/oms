@@ -8,9 +8,12 @@ export const LIMITED_RATE_RATIO = 0.95;
 export const LIMITED_P99_LATENESS_MS = 50;
 
 export interface GeneratorEvents {
-  onSend(seq: number, clOrdId: string, scheduledAt: number, sentAt: number): void;
-  onAck(clOrdId: string, orderId: string, at: number): void;
-  onError(clOrdId: string, error: { status: number | null; message: string; body?: string }): void;
+  /** `target` is the index into the clients. */
+  onSend(seq: number, clOrdId: string, scheduledAt: number, sentAt: number, target: number, account: string): void;
+  onAck(clOrdId: string, orderId: string, at: number, target: number): void;
+  onError(clOrdId: string, error: { status: number | null; message: string; body?: string }, target: number): void;
+  /** Once, when the last order was sent or the run stopped; responses may still be open. */
+  onSendingEnded?(at: number): void;
 }
 
 export interface GeneratorOptions {
@@ -19,7 +22,10 @@ export interface GeneratorOptions {
   rate: number;
   durationSec: number;
   template: OrderTemplate;
-  client: Pick<OmsClient, 'create'>;
+  /** One per target. */
+  clients: Pick<OmsClient, 'create'>[];
+  /** Replaces the template's account, in turn. */
+  accounts: string[];
   clock: Clock;
   events: GeneratorEvents;
   /** Tests drive `tick()` themselves instead of the 5 ms interval. */
@@ -39,6 +45,10 @@ export interface GeneratorResult {
  * Open-loop order generator (design D7). Order i is due at start + i × 1000/rate. A 5 ms tick sends
  * every due order without awaiting the response, so a slow oms-core never delays a later send;
  * the lateness of every send is kept, and a run that cannot keep the schedule is flagged.
+ *
+ * Orders go to the targets in turn, and the account moves on once every target had an order
+ * (SPEC-0144 D2). Taking both from `seq` alone would tie each account to one target whenever the
+ * number of accounts is a multiple of the number of targets.
  */
 export class LoadGenerator {
   private readonly total: number;
@@ -46,6 +56,7 @@ export class LoadGenerator {
   private startAt = 0;
   private next = 0;
   private stopped = false;
+  private ended = false;
   private timer: NodeJS.Timeout | null = null;
   private readonly inFlight = new Set<Promise<void>>();
   private readonly lateness: number[] = [];
@@ -109,12 +120,14 @@ export class LoadGenerator {
     const sentAt = this.o.clock.now();
     this.lateness.push(sentAt - scheduledAt);
     this.lastSentAt = sentAt;
-    this.o.events.onSend(seq, clOrdId, scheduledAt, sentAt);
-    const p = this.o.client
-      .create({ type: 'OrderCreateCmd', version: '1.0.0', order: { ...this.o.template, sessionId: this.o.sessionId, clOrdId } })
+    const target = seq % this.o.clients.length;
+    const account = this.o.accounts[Math.floor(seq / this.o.clients.length) % this.o.accounts.length];
+    this.o.events.onSend(seq, clOrdId, scheduledAt, sentAt, target, account);
+    const p = this.o.clients[target]
+      .create({ type: 'OrderCreateCmd', version: '1.0.0', order: { ...this.o.template, account, sessionId: this.o.sessionId, clOrdId } })
       .then((r) => {
-        if (r.ok) this.o.events.onAck(clOrdId, r.orderId, this.o.clock.now());
-        else this.o.events.onError(clOrdId, { status: r.status, message: r.message, body: r.body });
+        if (r.ok) this.o.events.onAck(clOrdId, r.orderId, this.o.clock.now(), target);
+        else this.o.events.onError(clOrdId, { status: r.status, message: r.message, body: r.body }, target);
       })
       .finally(() => this.inFlight.delete(p));
     this.inFlight.add(p);
@@ -123,6 +136,8 @@ export class LoadGenerator {
   private finishSending(): void {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
+    if (!this.ended) this.o.events.onSendingEnded?.(this.o.clock.now());
+    this.ended = true;
     this.doneResolve?.();
     this.doneResolve = null;
   }

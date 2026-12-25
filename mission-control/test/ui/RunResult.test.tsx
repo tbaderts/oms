@@ -39,4 +39,60 @@ describe('RunResult view (AC-4, AC-5)', () => {
     expect(screen.getByRole('alert')).toBeTruthy();
     expect(within(screen.getByTestId('incomplete')).getByText('None.')).toBeTruthy();
   });
+
+  it('shows no data for a missing figure (SPEC-0144 AC-3)', () => {
+    render(
+      <RunResult
+        run={detail({
+          sendEndedAt: 61_000,
+          stack: {
+            relayPublishRate: 0,
+            relayPublishRateByTopic: { oms_orders: 0 },
+            dbCommitRate: null,
+            accountLockMs: { p50: 1.5, p99: null },
+            outboxDwellMs: null,
+            executionsAppliedRate: 99.96,
+            commandLagMax: 12,
+          },
+        })}
+      />,
+    );
+    const cell = (k: string) => screen.getByTestId(`stack-${k}`).textContent;
+    expect(cell('dbCommitRate')).toBe('no data');
+    expect(cell('outboxDwell')).toBe('no data');
+    expect(cell('relayPublishRate')).toBe('0/s');
+    expect(cell('accountLock')).toBe('p50 1.5 ms · p99 no data');
+    expect(cell('executionsAppliedRate')).toBe('100/s');
+    expect(cell('commandLagMax')).toBe('12');
+    expect(screen.queryByTestId('stack-window-note')).toBeNull();
+  });
+
+  it('says that a short send window has no stack figures', () => {
+    const none = { relayPublishRate: null, relayPublishRateByTopic: null, dbCommitRate: null, accountLockMs: { p50: null, p99: null }, outboxDwellMs: null, executionsAppliedRate: null, commandLagMax: null };
+    render(<RunResult run={detail({ sendEndedAt: 11_000, stack: none })} />);
+    expect(screen.getByTestId('stack-window-note').textContent).toContain('30 s');
+  });
+
+  it('shows the spread over targets and accounts', () => {
+    render(
+      <RunResult
+        run={detail({
+          targets: [
+            { baseUrl: 'http://localhost:8090', sent: 10, created: 10, errors: 0 },
+            { baseUrl: 'http://localhost:8095', sent: 10, created: 8, errors: 2 },
+          ],
+          accounts: [{ account: 'A1', sent: 7 }, { account: 'A2', sent: 6 }, { account: 'A3', sent: 7 }],
+        })}
+      />,
+    );
+    const spread = screen.getByTestId('spread').textContent;
+    expect(spread).toContain('http://localhost:8095: sent 10, created 8, errors 2');
+    expect(spread).toContain('3 accounts, 6 to 7 orders each');
+  });
+
+  it('shows neither section for a run stored before SPEC-0144', () => {
+    render(<RunResult run={detail()} />);
+    expect(screen.queryByTestId('stack-figures')).toBeNull();
+    expect(screen.queryByTestId('spread')).toBeNull();
+  });
 });

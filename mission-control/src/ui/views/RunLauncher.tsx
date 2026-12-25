@@ -4,6 +4,8 @@ import { ApiError } from '../api';
 
 interface Form {
   omsBaseUrl: string;
+  targets: string;
+  accounts: string;
   rate: number;
   durationSec: number;
   label: string;
@@ -16,8 +18,10 @@ interface Form {
   completionTimeoutSec: number;
 }
 
-const INITIAL: Form = {
+export const INITIAL: Form = {
   omsBaseUrl: 'http://localhost:8090',
+  targets: '',
+  accounts: '',
   rate: 20,
   durationSec: 60,
   label: '',
@@ -30,9 +34,17 @@ const INITIAL: Form = {
   completionTimeoutSec: 30,
 };
 
+/** Comma or line separated; undefined when empty, so the single URL and account apply. */
+function listOf(text: string): string[] | undefined {
+  const items = text.split(/[\n,]/).map((s) => s.trim()).filter(Boolean);
+  return items.length ? items : undefined;
+}
+
 export function toRunConfig(f: Form): RunConfigInput {
   return {
     omsBaseUrl: f.omsBaseUrl,
+    targets: listOf(f.targets),
+    accounts: listOf(f.accounts),
     rate: Number(f.rate),
     durationSec: Number(f.durationSec),
     completionTimeoutSec: Number(f.completionTimeoutSec),
@@ -53,7 +65,7 @@ export function RunLauncher({ onStart }: { onStart: (config: RunConfigInput) => 
   const [f, setF] = useState<Form>(INITIAL);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const set = <K extends keyof Form>(k: K) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value as Form[K] });
+  const set = <K extends keyof Form>(k: K) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value as Form[K] });
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -79,6 +91,14 @@ export function RunLauncher({ onStart }: { onStart: (config: RunConfigInput) => 
       <label className="flex flex-col gap-1 text-xs">
         Label
         <input className={field} value={f.label} onChange={set('label')} placeholder="optional" />
+      </label>
+      <label className="flex flex-col gap-1 text-xs sm:col-span-2">
+        Targets (replace the URL, used in turn)
+        <textarea className={field} rows={2} value={f.targets} onChange={set('targets')} placeholder="optional: http://localhost:8090, http://localhost:8095" />
+      </label>
+      <label className="flex flex-col gap-1 text-xs">
+        Accounts (used in turn)
+        <textarea className={field} rows={2} value={f.accounts} onChange={set('accounts')} placeholder="optional" />
       </label>
       <label className="flex flex-col gap-1 text-xs">
         Rate (orders/s, ≤ {MAX_RATE})

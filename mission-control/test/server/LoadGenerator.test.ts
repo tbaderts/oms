@@ -6,11 +6,11 @@ import { FakeClock } from '../support/FakeClock';
 import { json, stubHttp, type StubServer } from '../support/stubHttp';
 
 function recorder() {
-  const sends: { seq: number; clOrdId: string; scheduledAt: number; sentAt: number }[] = [];
+  const sends: { seq: number; clOrdId: string; scheduledAt: number; sentAt: number; target: number; account: string }[] = [];
   const acks: { clOrdId: string; orderId: string }[] = [];
   const errors: { clOrdId: string; status: number | null }[] = [];
   const events: GeneratorEvents = {
-    onSend: (seq, clOrdId, scheduledAt, sentAt) => sends.push({ seq, clOrdId, scheduledAt, sentAt }),
+    onSend: (seq, clOrdId, scheduledAt, sentAt, target, account) => sends.push({ seq, clOrdId, scheduledAt, sentAt, target, account }),
     onAck: (clOrdId, orderId) => acks.push({ clOrdId, orderId }),
     onError: (clOrdId, e) => errors.push({ clOrdId, status: e.status }),
   };
@@ -36,7 +36,8 @@ describe('LoadGenerator (AC-1)', () => {
       rate: 50,
       durationSec: 2,
       template,
-      client: new OmsClient(stub.url, { timeoutMs: 5000 }),
+      clients: [new OmsClient(stub.url, { timeoutMs: 5000 })],
+      accounts: [template.account],
       clock: systemClock,
       events: rec.events,
     });
@@ -66,7 +67,7 @@ describe('LoadGenerator (AC-1)', () => {
 
     // On schedule: one tick every 100 ms delivers each order exactly on time.
     const onTime = new FakeClock(0);
-    const g1 = new LoadGenerator({ runId: 'a', sessionId: 'mc-a', rate: 10, durationSec: 1, template, client, clock: onTime, events: recorder().events, manualTicks: true });
+    const g1 = new LoadGenerator({ runId: 'a', sessionId: 'mc-a', rate: 10, durationSec: 1, template, clients: [client], accounts: [template.account], clock: onTime, events: recorder().events, manualTicks: true });
     g1.begin();
     for (let i = 0; i < 10; i++) {
       g1.tick();
@@ -77,7 +78,7 @@ describe('LoadGenerator (AC-1)', () => {
 
     // Stalled: the generator only gets to run after 1 s, then sends everything late.
     const stalled = new FakeClock(0);
-    const g2 = new LoadGenerator({ runId: 'b', sessionId: 'mc-b', rate: 10, durationSec: 1, template, client, clock: stalled, events: recorder().events, manualTicks: true });
+    const g2 = new LoadGenerator({ runId: 'b', sessionId: 'mc-b', rate: 10, durationSec: 1, template, clients: [client], accounts: [template.account], clock: stalled, events: recorder().events, manualTicks: true });
     g2.begin();
     stalled.advance(1000);
     g2.tick();
@@ -104,7 +105,8 @@ describe('LoadGenerator (AC-1)', () => {
       rate: 20,
       durationSec: 1,
       template: orderTemplate.parse({}),
-      client: new OmsClient(stub.url, { timeoutMs: 300 }),
+      clients: [new OmsClient(stub.url, { timeoutMs: 300 })],
+      accounts: ['mc-account'],
       clock: systemClock,
       events: rec.events,
     });
@@ -112,4 +114,40 @@ describe('LoadGenerator (AC-1)', () => {
     expect(rec.errors.map((e) => e.status)).toEqual([400, 503, null]);
     expect(rec.acks).toHaveLength(17);
   }, 10_000);
+
+  /** Sends `total` orders at once through stand-in clients and returns what each client was sent. */
+  async function spread(total: number, targets: number, accounts: string[]) {
+    const sent: { target: number; account: string }[] = [];
+    const clients = Array.from({ length: targets }, (_, target) => ({
+      create: async (cmd: { order: Record<string, unknown> }) => {
+        sent.push({ target, account: String(cmd.order.account) });
+        return { ok: true as const, orderId: `O${sent.length}` };
+      },
+    }));
+    const clock = new FakeClock(0);
+    const rec = recorder();
+    const gen = new LoadGenerator({ runId: 's', sessionId: 'mc-s', rate: 100, durationSec: total / 100, template: orderTemplate.parse({}), clients, accounts, clock, events: rec.events, manualTicks: true });
+    gen.begin();
+    clock.advance(total * 10);
+    gen.tick();
+    await gen.settled();
+    return { sent, sends: rec.sends };
+  }
+
+  it('spreads 1,000 orders over 50 accounts (SPEC-0144 AC-1)', async () => {
+    const accounts = Array.from({ length: 50 }, (_, i) => `A${i}`);
+    const { sent, sends } = await spread(1000, 1, accounts);
+    for (const a of accounts) expect(sent.filter((s) => s.account === a), a).toHaveLength(20);
+    expect(sends.map((s) => s.account)).toEqual(sent.map((s) => s.account));
+
+    // With two targets every account still gets 20 orders, 10 through each target.
+    const two = await spread(1000, 2, accounts);
+    for (const a of accounts) for (const t of [0, 1]) expect(two.sent.filter((s) => s.account === a && s.target === t), `${a} on ${t}`).toHaveLength(10);
+  });
+
+  it('sends to two targets in turn (SPEC-0144 AC-2)', async () => {
+    const { sent, sends } = await spread(100, 2, ['A']);
+    expect(sent.map((s) => s.target)).toEqual(Array.from({ length: 100 }, (_, i) => i % 2));
+    expect(sends.map((s) => s.target)).toEqual(sent.map((s) => s.target));
+  });
 });

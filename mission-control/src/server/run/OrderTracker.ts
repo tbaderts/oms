@@ -37,9 +37,9 @@ export class OrderTracker {
     private readonly stats: RunStats,
   ) {}
 
-  register(seq: number, clOrdId: string, scheduledAt: number): void {
+  register(seq: number, clOrdId: string, scheduledAt: number, via: Pick<OrderSample, 'account' | 'target'> = {}): void {
     this.byClOrdId.set(clOrdId, {
-      sample: { seq, clOrdId, scheduledAt, timeline: [], figures: {}, deltas: {} },
+      sample: { seq, clOrdId, ...via, scheduledAt, timeline: [], figures: {}, deltas: {} },
       seenOrderEvents: new Set(),
       seenExecutions: new Set(),
       completed: false,

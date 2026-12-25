@@ -15,7 +15,7 @@ x-auth-resource-server-env: &auth-resource-server-env
 
 services:
 
-  oms-core:
+  oms-core: &oms-core
     image: 'oms-core:latest'
     container_name: oms-core
     build:
@@ -30,6 +30,8 @@ services:
       - oms-core/.env
     environment:
       <<: [*otlp-env, *auth-resource-server-env]
+      # Extra JVM options, empty by default. The write-cost profile sets a flight recording (SPEC-0144).
+      JAVA_TOOL_OPTIONS: ${OMS_CORE_JAVA_TOOL_OPTIONS:-}
       # Overrides for in-network container hostnames (oms-core/.env targets host-native `bootRun` execution)
       DB_URL: jdbc:postgresql://postgres:5432/postgres
       # The archive replica (SPEC-0052). REPLICA_PRIMARY_CONNINFO is how the replica's subscription
@@ -58,6 +60,20 @@ services:
       - "8090:8090"
     networks:
       - app-net
+
+  # A second oms-core on port 8095 (SPEC-0144), only with: docker compose --profile two-instances up -d
+  # Both share the command topic's partitions and compete for the relay and scheduler leadership. It
+  # starts once the first is healthy, so the first has migrated the databases. Check:
+  # node oms-core/scripts/two-instance-smoke-test.mjs
+  oms-core-2:
+    <<: *oms-core
+    container_name: oms-core-2
+    profiles: ["two-instances"]
+    depends_on:
+      oms-core:
+        condition: service_healthy
+    ports:
+      - "8095:8090"
 
   # The read-only query service (SPEC-0021): the oms-core image in profile "query" against the archive
   # replica. Serves /api/query/** (not the admin views), no commands; health DOWN above the replication

@@ -47,7 +47,8 @@ class SchemaRegistrationConfigTest {
                 enabled.put(name, String.valueOf(variables.get("KAFKA_AUTO_REGISTER_SCHEMAS")));
             }
         });
-        assertEquals(Map.of("oms-core", "true", "exchange-simulator", "true"), enabled);
+        // oms-core-2 is the optional second instance of oms-core (SPEC-0144).
+        assertEquals(Map.of("oms-core", "true", "oms-core-2", "true", "exchange-simulator", "true"), enabled);
     }
 
     private static StandardEnvironment environment(Map<String, Object> variables) throws IOException {

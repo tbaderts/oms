@@ -1,4 +1,4 @@
-import type { RunConfig } from '../../shared/types.js';
+import { targetsOf, type RunConfig } from '../../shared/types.js';
 
 export interface Refusal {
   check: 'allowlist' | 'oms-core' | 'kafka' | 'schema-registry' | string;
@@ -16,16 +16,21 @@ export interface PreflightChecks {
 }
 
 /**
- * Checks run before any order is sent (AC-6): the target host must be allowlisted, then oms-core,
+ * Checks run before any order is sent (AC-6): every target's host must be allowlisted, then every target,
  * Kafka and the Schema Registry must answer. The first failure, in that order, refuses the run.
  */
 export async function preflight(config: RunConfig, checks: PreflightChecks): Promise<Refusal | null> {
-  const host = new URL(config.omsBaseUrl).hostname;
-  if (!checks.allowedHosts.includes(host)) {
-    return { check: 'allowlist', detail: `host ${host} is not in MC_ALLOWED_HOSTS (${checks.allowedHosts.join(', ')})` };
+  const targets = targetsOf(config);
+  for (const target of targets) {
+    const host = new URL(target).hostname;
+    if (!checks.allowedHosts.includes(host)) {
+      return { check: 'allowlist', detail: `host ${host} of ${target} is not in MC_ALLOWED_HOSTS (${checks.allowedHosts.join(', ')})` };
+    }
   }
-  const [oms, kafka, registry] = await Promise.all([checks.omsHealth(config.omsBaseUrl), checks.kafka(), checks.registry()]);
-  if (oms < 200 || oms >= 300) return { check: 'oms-core', detail: oms === 0 ? `${config.omsBaseUrl} is unreachable` : `${config.omsBaseUrl}/actuator/health answered ${oms}` };
+  const [health, kafka, registry] = await Promise.all([Promise.all(targets.map((t) => checks.omsHealth(t))), checks.kafka(), checks.registry()]);
+  for (const [i, status] of health.entries()) {
+    if (status < 200 || status >= 300) return { check: 'oms-core', detail: status === 0 ? `${targets[i]} is unreachable` : `${targets[i]}/actuator/health answered ${status}` };
+  }
   if (kafka) return { check: 'kafka', detail: kafka };
   if (registry) return { check: 'schema-registry', detail: registry };
   return null;

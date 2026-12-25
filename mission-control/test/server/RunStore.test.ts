@@ -2,7 +2,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { RunStore, type StoredRun } from '../../src/server/run/RunStore';
-import { runConfig, type RunSummary } from '../../src/shared/types';
+import { accountsOf, runConfig, targetsOf, type RunSummary } from '../../src/shared/types';
 import { statsOf } from '../../src/server/run/RunStats';
 
 function finishedRun(runId: string): StoredRun {
@@ -74,5 +74,17 @@ describe('RunStore (AC-7)', () => {
     expect(await store.get('broken')).toBeNull();
     expect(await store.get('../etc')).toBeNull();
     expect(await store.get('missing')).toBeNull();
+  });
+
+  it('reads a run stored before SPEC-0144', async () => {
+    const run = finishedRun('old');
+    const store = new RunStore(dir);
+    await store.save(run);
+    const read = (await store.get('old'))!;
+    expect(read.config.targets).toBeUndefined();
+    expect(read.summary.stack).toBeUndefined();
+    // Without the lists, the run went to its one base URL with its template's account.
+    expect(targetsOf(read.config)).toEqual(['http://localhost:8090']);
+    expect(accountsOf(read.config)).toEqual(['mc-account']);
   });
 });

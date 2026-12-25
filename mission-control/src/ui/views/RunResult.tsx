@@ -1,6 +1,7 @@
 import { FIGURES, FIGURE_LABELS } from '../../shared/types';
 import type { RunDetail } from '../api';
 import { Histogram, StateBars, ThroughputChart } from '../components/charts';
+import { SpreadSection, StackFiguresSection } from '../components/StackFigures';
 import { FigureTable } from '../components/FigureTable';
 import { GeneratorLimitedBanner } from './LiveRun';
 
@@ -22,6 +23,8 @@ export function RunResult({ run }: { run: RunDetail }) {
       <section className="rounded-lg border border-slate-800 bg-slate-900 p-3">
         <FigureTable summary={s} />
       </section>
+      <StackFiguresSection summary={s} />
+      <SpreadSection summary={s} />
       <div className="grid gap-4 lg:grid-cols-2">
         <ThroughputChart series={run.series} />
         <StateBars counts={s.stateCounts} />

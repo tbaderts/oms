@@ -14,6 +14,7 @@ import { OmsClient } from './oms/OmsClient.js';
 import { checkRegistry, preflight } from './run/Preflight.js';
 import { RunEngine } from './run/RunEngine.js';
 import { RunStore } from './run/RunStore.js';
+import { stackFigures } from './run/StackFigures.js';
 
 const config = loadConfig();
 const log = createLogger({ service: 'mission-control' });
@@ -27,6 +28,8 @@ const engine = new RunEngine({
   log,
   eventSource: () => new KafkaEventSource({ brokers: config.kafkaBrokers, registryUrl: config.registryUrl, topics: config.topics, log }),
   client: (baseUrl, timeoutMs) => new OmsClient(baseUrl, { timeoutMs, tokens }),
+  figures: (window) => stackFigures(config.mimirUrl, window, config.figures),
+  figuresSettleMs: config.figures.settleMs,
   preflight: (runConfig) =>
     preflight(runConfig, {
       allowedHosts: config.allowedHosts,

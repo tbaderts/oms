@@ -42,6 +42,10 @@ export type OrderTemplate = z.infer<typeof orderTemplate>;
 
 export const runConfig = z.object({
   omsBaseUrl: z.url().default('http://localhost:8090'),
+  /** oms-core instances sent to in turn; without it the run goes to omsBaseUrl (SPEC-0144). */
+  targets: z.array(z.url()).min(1).max(4).optional(),
+  /** Accounts used in turn; without it every order carries template.account (SPEC-0144). */
+  accounts: z.array(z.string().min(1)).min(1).max(500).optional(),
   rate: z.number().min(1).max(MAX_RATE),
   durationSec: z.number().int().min(1).max(MAX_DURATION_SEC),
   template: orderTemplate.default(orderTemplate.parse({})),
@@ -51,6 +55,9 @@ export const runConfig = z.object({
 });
 export type RunConfig = z.infer<typeof runConfig>;
 export type RunConfigInput = z.input<typeof runConfig>;
+
+export const targetsOf = (c: RunConfig): string[] => c.targets ?? [c.omsBaseUrl];
+export const accountsOf = (c: RunConfig): string[] => c.accounts ?? [c.template.account];
 
 export type RunStatus = 'PREFLIGHT' | 'RUNNING' | 'DRAINING' | 'COMPLETED' | 'STOPPED' | 'REFUSED';
 
@@ -73,6 +80,9 @@ export interface OrderSample {
   figures: Partial<Record<Figure, number>>;
   deltas: Partial<Record<Delta, number>>;
   finalState?: string;
+  account?: string;
+  /** Index into the run's targets. */
+  target?: number;
   rejectReason?: string;
 }
 
@@ -92,6 +102,26 @@ export interface SeriesPoint {
   submitted: number;
   completed: number;
   p: Partial<Record<Figure, { p50: number; p95: number; p99: number }>>;
+}
+
+/** The metric export interval of oms-core and of Alloy's scrapes. */
+export const EXPORT_INTERVAL_SEC = 15;
+
+/**
+ * What the stack did during the send window, read from Mimir (SPEC-0144). null is a missing figure:
+ * no series, no value or a failed query. It is never 0. Rates are per second.
+ */
+export interface StackFigures {
+  relayPublishRate: number | null;
+  relayPublishRateByTopic: Record<string, number> | null;
+  dbCommitRate: number | null;
+  /** Wait for the account's limit row plus its re-read. */
+  accountLockMs: { p50: number | null; p99: number | null };
+  /** By topic. */
+  outboxDwellMs: Record<string, { p50: number | null; p99: number | null }> | null;
+  executionsAppliedRate: number | null;
+  /** Records of the command topic, largest value of the window. */
+  commandLagMax: number | null;
 }
 
 export interface RunSummary {
@@ -115,6 +145,16 @@ export interface RunSummary {
   figures: Record<Figure, FigureStats>;
   deltas: Record<Delta, FigureStats>;
   refusal?: { check: string; detail: string };
+  // The fields below are absent in runs stored before SPEC-0144.
+  /** When the last order was sent. */
+  sendEndedAt?: number;
+  /** Distinct executions seen on Kafka. */
+  executions?: number;
+  /** Executions seen until sendEndedAt, per second of sending. */
+  achievedExecutionRate?: number | null;
+  accounts?: { account: string; sent: number }[];
+  targets?: { baseUrl: string; sent: number; created: number; errors: number }[];
+  stack?: StackFigures;
 }
 
 export interface Snapshot {

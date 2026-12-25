@@ -79,7 +79,7 @@ export function createApp(d: ApiDeps): Hono {
   app.get('/mc/runs', async (c) => {
     const stored = await d.store.list();
     const live = d.engine.snapshot();
-    return c.json(live ? [{ runId: live.summary.runId, readable: true, summary: live.summary }, ...stored] : stored);
+    return c.json(live ? [{ runId: live.summary.runId, readable: true, summary: live.summary }, ...stored.filter((r) => r.runId !== live.summary.runId)] : stored);
   });
 
   app.get('/mc/runs/:id', async (c) => {

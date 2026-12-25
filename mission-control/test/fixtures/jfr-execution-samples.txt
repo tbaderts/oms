@@ -1,0 +1,697 @@
+jdk.ExecutionSample {
+  startTime = 19:26:31.592 (2026-12-24)
+  sampledThread = "main" (javaThreadId = 3)
+  state = "STATE_RUNNABLE"
+  stackTrace = [
+    tools.jackson.databind.ser.BeanPropertyWriter.get(Object) line: 790
+    tools.jackson.databind.ser.BeanPropertyWriter.serializeAsProperty(Object, JsonGenerator, SerializationContext) line: 604
+    tools.jackson.databind.ser.bean.BeanSerializerBase._serializePropertiesNoView(Object, JsonGenerator, SerializationContext, BeanPropertyWriter[]) line: 747
+    tools.jackson.databind.ser.BeanSerializer.serialize(Object, JsonGenerator, SerializationContext) line: 171
+    tools.jackson.databind.ser.SerializationContextExt._serialize(JsonGenerator, Object, ValueSerializer) line: 456
+    tools.jackson.databind.ser.SerializationContextExt.valueToTree(Object) line: 194
+    tools.jackson.databind.ObjectMapper.valueToTree(Object) line: 1387
+    org.example.oms.service.command.LoadedOrders.toJson(Order) line: 51
+    org.example.oms.service.command.LoadedOrders.remember(Order) line: 33
+    org.example.oms.service.tree.TreeLock.lock(String) line: 53
+    org.example.oms.service.execution.ExecutionCommandProcessor.lockOrder(String) line: 132
+    org.example.oms.service.execution.ExecutionCommandProcessor.process(Execution, Command) line: 90
+    jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Object, Object[]) line: 104
+    java.lang.reflect.Method.invoke(Object, Object[]) line: 565
+    org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(Object, Method, Object[]) line: 359
+    org.springframework.aop.framework.ReflectiveMethodInvocation.invokeJoinpoint() line: 190
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 158
+    org.springframework.aop.aspectj.MethodInvocationProceedingJoinPoint.proceed() line: 82
+    io.micrometer.observation.aop.ObservedAspect.observe(ProceedingJoinPoint, Method, Observed) line: 159
+    io.micrometer.observation.aop.ObservedAspect.ajc$inlineAccessMethod$io_micrometer_observation_aop_ObservedAspect$io_micrometer_observation_aop_ObservedAspect$observe(ObservedAspect, ProceedingJoinPoint, Method, Observed) line: 1
+    io.micrometer.observation.aop.ObservedAspect.observeMethod(ProceedingJoinPoint) line: 147
+    jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Object, Object[]) line: 104
+    java.lang.reflect.Method.invoke(Object, Object[]) line: 565
+    org.springframework.aop.aspectj.AbstractAspectJAdvice.invokeAdviceMethodWithGivenArgs(Object[]) line: 648
+    org.springframework.aop.aspectj.AbstractAspectJAdvice.invokeAdviceMethod(JoinPoint, JoinPointMatch, Object, Throwable) line: 630
+    org.springframework.aop.aspectj.AspectJAroundAdvice.invoke(MethodInvocation) line: 70
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
+    org.springframework.transaction.interceptor.TransactionInterceptor$1.proceedWithInvocation() line: 133
+    org.springframework.transaction.interceptor.TransactionAspectSupport.invokeWithinTransaction(Method, Class, TransactionAspectSupport$InvocationCallback) line: 371
+    org.springframework.transaction.interceptor.TransactionInterceptor.invoke(MethodInvocation) line: 130
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
+    org.springframework.aop.interceptor.ExposeInvocationInterceptor.invoke(MethodInvocation) line: 96
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
+    org.springframework.aop.framework.CglibAopProxy$DynamicAdvisedInterceptor.intercept(Object, Method, Object[], MethodProxy) line: 719
+    org.example.oms.service.execution.ExecutionCommandProcessor$$SpringCGLIB$$0.process(Execution, Command)
+    org.example.oms.service.command.CommandRegistrations.filled(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd) line: 230
+    org.example.oms.service.command.CommandRegistrations.lambda$types$6(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd, CommandOrigin) line: 99
+    org.example.oms.service.command.CommandType.handle(Command, CommandOrigin) line: 95
+    org.example.oms.service.command.CommandDispatcher.lambda$route$0(Command, CommandOrigin, CommandType) line: 281
+    java.util.Optional.map(Function) line: 260
+    org.example.oms.service.command.CommandDispatcher.route(Command, CommandOrigin) line: 281
+    org.example.oms.service.command.CommandDispatcher.lambda$runInTransaction$0(Command, CommandOrigin, CommandDispatcher$Attempt[], TransactionStatus) line: 207
+    org.springframework.transaction.support.TransactionOperations.lambda$executeWithoutResult$0(Consumer, TransactionStatus) line: 68
+    org.springframework.transaction.support.TransactionTemplate.execute(TransactionCallback) line: 137
+    org.springframework.transaction.support.TransactionOperations.executeWithoutResult(Consumer) line: 67
+    org.example.oms.service.command.CommandDispatcher.runInTransaction(Command, CommandOrigin) line: 205
+    org.example.oms.service.command.CommandDispatcher.prepareAndRun(Command, CommandOrigin) line: 178
+    org.example.oms.service.command.CommandDispatcher.dispatch(Command, CommandOrigin) line: 93
+    ...
+  ]
+}
+
+jdk.ExecutionSample {
+  startTime = 19:25:53.406 (2026-12-24)
+  sampledThread = "main" (javaThreadId = 3)
+  state = "STATE_RUNNABLE"
+  stackTrace = [
+    tools.jackson.databind.ser.BeanPropertyWriter.get(Object) line: 790
+    tools.jackson.databind.ser.BeanPropertyWriter.serializeAsProperty(Object, JsonGenerator, SerializationContext) line: 604
+    tools.jackson.databind.ser.bean.BeanSerializerBase._serializePropertiesNoView(Object, JsonGenerator, SerializationContext, BeanPropertyWriter[]) line: 747
+    tools.jackson.databind.ser.BeanSerializer.serialize(Object, JsonGenerator, SerializationContext) line: 171
+    tools.jackson.databind.ser.SerializationContextExt._serialize(JsonGenerator, Object, ValueSerializer) line: 456
+    tools.jackson.databind.ser.SerializationContextExt.valueToTree(Object) line: 194
+    tools.jackson.databind.ObjectMapper.valueToTree(Object) line: 1387
+    org.example.oms.service.command.LoadedOrders.toJson(Order) line: 51
+    org.example.oms.service.command.LoadedOrders.remember(Order) line: 33
+    org.example.oms.service.tree.TreeLock.lock(String) line: 53
+    org.example.oms.service.execution.ExecutionCommandProcessor.lockOrder(String) line: 132
+    org.example.oms.service.execution.ExecutionCommandProcessor.process(Execution, Command) line: 90
+    jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Object, Object[]) line: 104
+    java.lang.reflect.Method.invoke(Object, Object[]) line: 565
+    org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(Object, Method, Object[]) line: 359
+    org.springframework.aop.framework.ReflectiveMethodInvocation.invokeJoinpoint() line: 190
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 158
+    org.springframework.aop.aspectj.MethodInvocationProceedingJoinPoint.proceed() line: 82
+    io.micrometer.observation.aop.ObservedAspect.observe(ProceedingJoinPoint, Method, Observed) line: 159
+    io.micrometer.observation.aop.ObservedAspect.ajc$inlineAccessMethod$io_micrometer_observation_aop_ObservedAspect$io_micrometer_observation_aop_ObservedAspect$observe(ObservedAspect, ProceedingJoinPoint, Method, Observed) line: 1
+    io.micrometer.observation.aop.ObservedAspect.observeMethod(ProceedingJoinPoint) line: 147
+    jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Object, Object[]) line: 104
+    java.lang.reflect.Method.invoke(Object, Object[]) line: 565
+    org.springframework.aop.aspectj.AbstractAspectJAdvice.invokeAdviceMethodWithGivenArgs(Object[]) line: 648
+    org.springframework.aop.aspectj.AbstractAspectJAdvice.invokeAdviceMethod(JoinPoint, JoinPointMatch, Object, Throwable) line: 630
+    org.springframework.aop.aspectj.AspectJAroundAdvice.invoke(MethodInvocation) line: 70
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
+    org.springframework.transaction.interceptor.TransactionInterceptor$1.proceedWithInvocation() line: 133
+    org.springframework.transaction.interceptor.TransactionAspectSupport.invokeWithinTransaction(Method, Class, TransactionAspectSupport$InvocationCallback) line: 371
+    org.springframework.transaction.interceptor.TransactionInterceptor.invoke(MethodInvocation) line: 130
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
+    org.springframework.aop.interceptor.ExposeInvocationInterceptor.invoke(MethodInvocation) line: 96
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
+    org.springframework.aop.framework.CglibAopProxy$DynamicAdvisedInterceptor.intercept(Object, Method, Object[], MethodProxy) line: 719
+    org.example.oms.service.execution.ExecutionCommandProcessor$$SpringCGLIB$$0.process(Execution, Command)
+    org.example.oms.service.command.CommandRegistrations.filled(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd) line: 230
+    org.example.oms.service.command.CommandRegistrations.lambda$types$6(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd, CommandOrigin) line: 99
+    org.example.oms.service.command.CommandType.handle(Command, CommandOrigin) line: 95
+    org.example.oms.service.command.CommandDispatcher.lambda$route$0(Command, CommandOrigin, CommandType) line: 281
+    java.util.Optional.map(Function) line: 260
+    org.example.oms.service.command.CommandDispatcher.route(Command, CommandOrigin) line: 281
+    org.example.oms.service.command.CommandDispatcher.lambda$runInTransaction$0(Command, CommandOrigin, CommandDispatcher$Attempt[], TransactionStatus) line: 207
+    org.springframework.transaction.support.TransactionOperations.lambda$executeWithoutResult$0(Consumer, TransactionStatus) line: 68
+    org.springframework.transaction.support.TransactionTemplate.execute(TransactionCallback) line: 137
+    org.springframework.transaction.support.TransactionOperations.executeWithoutResult(Consumer) line: 67
+    org.example.oms.service.command.CommandDispatcher.runInTransaction(Command, CommandOrigin) line: 205
+    org.example.oms.service.command.CommandDispatcher.prepareAndRun(Command, CommandOrigin) line: 178
+    org.example.oms.service.command.CommandDispatcher.dispatch(Command, CommandOrigin) line: 93
+    ...
+  ]
+}
+
+jdk.ExecutionSample {
+  startTime = 19:25:45.542 (2026-12-24)
+  sampledThread = "main" (javaThreadId = 3)
+  state = "STATE_RUNNABLE"
+  stackTrace = [
+    tools.jackson.databind.SerializationContext._assignGenerator(JsonGenerator) line: 1444
+    tools.jackson.databind.ser.SerializationContextExt.valueToTree(Object) line: 183
+    tools.jackson.databind.ObjectMapper.valueToTree(Object) line: 1387
+    org.example.oms.service.command.LoadedOrders.toJson(Order) line: 51
+    org.example.oms.service.OrderEventAppender.appendOrderEvent(Order, Event, Command, String, Cause, boolean) line: 155
+    org.example.oms.service.OrderEventAppender.appendExecutionEvent(Order, Execution, Event, Command) line: 242
+    org.example.oms.service.execution.tasks.PublishExecutionEventTask.execute(OrderTaskContext) line: 46
+    org.example.oms.service.execution.tasks.PublishExecutionEventTask.execute(TaskContext) line: 31
+    org.example.common.orchestration.TaskOrchestrator.executeTask(Task, TaskContext) line: 257
+    org.example.common.orchestration.TaskOrchestrator.executeTask(String, Task, TaskContext) line: 213
+    org.example.common.orchestration.TaskOrchestrator.execute(TaskPipeline, TaskContext) line: 160
+    org.example.oms.service.execution.ExecutionCommandProcessor.process(Execution, Command) line: 100
+    jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Object, Object[]) line: 104
+    java.lang.reflect.Method.invoke(Object, Object[]) line: 565
+    org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(Object, Method, Object[]) line: 359
+    org.springframework.aop.framework.ReflectiveMethodInvocation.invokeJoinpoint() line: 190
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 158
+    org.springframework.aop.aspectj.MethodInvocationProceedingJoinPoint.proceed() line: 82
+    io.micrometer.observation.aop.ObservedAspect.observe(ProceedingJoinPoint, Method, Observed) line: 159
+    io.micrometer.observation.aop.ObservedAspect.ajc$inlineAccessMethod$io_micrometer_observation_aop_ObservedAspect$io_micrometer_observation_aop_ObservedAspect$observe(ObservedAspect, ProceedingJoinPoint, Method, Observed) line: 1
+    io.micrometer.observation.aop.ObservedAspect.observeMethod(ProceedingJoinPoint) line: 147
+    jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Object, Object[]) line: 104
+    java.lang.reflect.Method.invoke(Object, Object[]) line: 565
+    org.springframework.aop.aspectj.AbstractAspectJAdvice.invokeAdviceMethodWithGivenArgs(Object[]) line: 648
+    org.springframework.aop.aspectj.AbstractAspectJAdvice.invokeAdviceMethod(JoinPoint, JoinPointMatch, Object, Throwable) line: 630
+    org.springframework.aop.aspectj.AspectJAroundAdvice.invoke(MethodInvocation) line: 70
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
+    org.springframework.transaction.interceptor.TransactionInterceptor$1.proceedWithInvocation() line: 133
+    org.springframework.transaction.interceptor.TransactionAspectSupport.invokeWithinTransaction(Method, Class, TransactionAspectSupport$InvocationCallback) line: 371
+    org.springframework.transaction.interceptor.TransactionInterceptor.invoke(MethodInvocation) line: 130
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
+    org.springframework.aop.interceptor.ExposeInvocationInterceptor.invoke(MethodInvocation) line: 96
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
+    org.springframework.aop.framework.CglibAopProxy$DynamicAdvisedInterceptor.intercept(Object, Method, Object[], MethodProxy) line: 719
+    org.example.oms.service.execution.ExecutionCommandProcessor$$SpringCGLIB$$0.process(Execution, Command)
+    org.example.oms.service.command.CommandRegistrations.filled(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd) line: 230
+    org.example.oms.service.command.CommandRegistrations.lambda$types$6(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd, CommandOrigin) line: 99
+    org.example.oms.service.command.CommandType.handle(Command, CommandOrigin) line: 95
+    org.example.oms.service.command.CommandDispatcher.lambda$route$0(Command, CommandOrigin, CommandType) line: 281
+    java.util.Optional.map(Function) line: 260
+    org.example.oms.service.command.CommandDispatcher.route(Command, CommandOrigin) line: 281
+    org.example.oms.service.command.CommandDispatcher.lambda$runInTransaction$0(Command, CommandOrigin, CommandDispatcher$Attempt[], TransactionStatus) line: 207
+    org.springframework.transaction.support.TransactionOperations.lambda$executeWithoutResult$0(Consumer, TransactionStatus) line: 68
+    org.springframework.transaction.support.TransactionTemplate.execute(TransactionCallback) line: 137
+    org.springframework.transaction.support.TransactionOperations.executeWithoutResult(Consumer) line: 67
+    org.example.oms.service.command.CommandDispatcher.runInTransaction(Command, CommandOrigin) line: 205
+    org.example.oms.service.command.CommandDispatcher.prepareAndRun(Command, CommandOrigin) line: 178
+    org.example.oms.service.command.CommandDispatcher.dispatch(Command, CommandOrigin) line: 93
+    ...
+  ]
+}
+
+jdk.ExecutionSample {
+  startTime = 19:26:19.496 (2026-12-24)
+  sampledThread = "main" (javaThreadId = 3)
+  state = "STATE_RUNNABLE"
+  stackTrace = [
+    tools.jackson.databind.node.TreeBuildingGenerator.streamWriteCapabilities()
+    tools.jackson.databind.SerializationContext._assignGenerator(JsonGenerator) line: 1444
+    tools.jackson.databind.ser.SerializationContextExt.valueToTree(Object) line: 183
+    tools.jackson.databind.ObjectMapper.valueToTree(Object) line: 1387
+    org.example.oms.service.command.LoadedOrders.toJson(Order) line: 51
+    org.example.oms.service.OrderEventAppender.appendOrderEvent(Order, Event, Command, String, Cause, boolean) line: 155
+    org.example.oms.service.OrderEventAppender.appendOrderEvent(Order, Event, Command, Cause) line: 130
+    org.example.oms.service.tree.RippleToParentTask.execute(OrderTaskContext) line: 139
+    org.example.oms.service.tree.RippleToParentTask.execute(TaskContext) line: 41
+    org.example.common.orchestration.TaskOrchestrator.executeTask(Task, TaskContext) line: 257
+    org.example.common.orchestration.TaskOrchestrator.executeTask(String, Task, TaskContext) line: 213
+    org.example.common.orchestration.TaskOrchestrator.execute(TaskPipeline, TaskContext) line: 160
+    org.example.oms.service.execution.ExecutionCommandProcessor.process(Execution, Command) line: 100
+    jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Object, Object[]) line: 104
+    java.lang.reflect.Method.invoke(Object, Object[]) line: 565
+    org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(Object, Method, Object[]) line: 359
+    org.springframework.aop.framework.ReflectiveMethodInvocation.invokeJoinpoint() line: 190
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 158
+    org.springframework.aop.aspectj.MethodInvocationProceedingJoinPoint.proceed() line: 82
+    io.micrometer.observation.aop.ObservedAspect.observe(ProceedingJoinPoint, Method, Observed) line: 159
+    io.micrometer.observation.aop.ObservedAspect.ajc$inlineAccessMethod$io_micrometer_observation_aop_ObservedAspect$io_micrometer_observation_aop_ObservedAspect$observe(ObservedAspect, ProceedingJoinPoint, Method, Observed) line: 1
+    io.micrometer.observation.aop.ObservedAspect.observeMethod(ProceedingJoinPoint) line: 147
+    jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Object, Object[]) line: 104
+    java.lang.reflect.Method.invoke(Object, Object[]) line: 565
+    org.springframework.aop.aspectj.AbstractAspectJAdvice.invokeAdviceMethodWithGivenArgs(Object[]) line: 648
+    org.springframework.aop.aspectj.AbstractAspectJAdvice.invokeAdviceMethod(JoinPoint, JoinPointMatch, Object, Throwable) line: 630
+    org.springframework.aop.aspectj.AspectJAroundAdvice.invoke(MethodInvocation) line: 70
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
+    org.springframework.transaction.interceptor.TransactionInterceptor$1.proceedWithInvocation() line: 133
+    org.springframework.transaction.interceptor.TransactionAspectSupport.invokeWithinTransaction(Method, Class, TransactionAspectSupport$InvocationCallback) line: 371
+    org.springframework.transaction.interceptor.TransactionInterceptor.invoke(MethodInvocation) line: 130
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
+    org.springframework.aop.interceptor.ExposeInvocationInterceptor.invoke(MethodInvocation) line: 96
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
+    org.springframework.aop.framework.CglibAopProxy$DynamicAdvisedInterceptor.intercept(Object, Method, Object[], MethodProxy) line: 719
+    org.example.oms.service.execution.ExecutionCommandProcessor$$SpringCGLIB$$0.process(Execution, Command)
+    org.example.oms.service.command.CommandRegistrations.filled(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd) line: 230
+    org.example.oms.service.command.CommandRegistrations.lambda$types$6(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd, CommandOrigin) line: 99
+    org.example.oms.service.command.CommandType.handle(Command, CommandOrigin) line: 95
+    org.example.oms.service.command.CommandDispatcher.lambda$route$0(Command, CommandOrigin, CommandType) line: 281
+    java.util.Optional.map(Function) line: 260
+    org.example.oms.service.command.CommandDispatcher.route(Command, CommandOrigin) line: 281
+    org.example.oms.service.command.CommandDispatcher.lambda$runInTransaction$0(Command, CommandOrigin, CommandDispatcher$Attempt[], TransactionStatus) line: 207
+    org.springframework.transaction.support.TransactionOperations.lambda$executeWithoutResult$0(Consumer, TransactionStatus) line: 68
+    org.springframework.transaction.support.TransactionTemplate.execute(TransactionCallback) line: 137
+    org.springframework.transaction.support.TransactionOperations.executeWithoutResult(Consumer) line: 67
+    org.example.oms.service.command.CommandDispatcher.runInTransaction(Command, CommandOrigin) line: 205
+    org.example.oms.service.command.CommandDispatcher.prepareAndRun(Command, CommandOrigin) line: 178
+    org.example.oms.service.command.CommandDispatcher.dispatch(Command, CommandOrigin) line: 93
+    ...
+  ]
+}
+
+jdk.ExecutionSample {
+  startTime = 19:25:42.243 (2026-12-24)
+  sampledThread = "main" (javaThreadId = 3)
+  state = "STATE_RUNNABLE"
+  stackTrace = [
+    tools.jackson.databind.ser.bean.BeanSerializerBase._serializePropertiesNoView(Object, JsonGenerator, SerializationContext, BeanPropertyWriter[]) line: 748
+    tools.jackson.databind.ser.BeanSerializer.serialize(Object, JsonGenerator, SerializationContext) line: 171
+    tools.jackson.databind.ser.SerializationContextExt._serialize(JsonGenerator, Object, ValueSerializer) line: 456
+    tools.jackson.databind.ser.SerializationContextExt.valueToTree(Object) line: 194
+    tools.jackson.databind.ObjectMapper.valueToTree(Object) line: 1387
+    org.example.oms.service.command.LoadedOrders.toJson(Order) line: 51
+    org.example.oms.service.OrderEventAppender.appendOrderEvent(Order, Event, Command, String, Cause, boolean) line: 155
+    org.example.oms.service.OrderEventAppender.appendExecutionEvent(Order, Execution, Event, Command) line: 242
+    org.example.oms.service.execution.tasks.PublishExecutionEventTask.execute(OrderTaskContext) line: 46
+    org.example.oms.service.execution.tasks.PublishExecutionEventTask.execute(TaskContext) line: 31
+    org.example.common.orchestration.TaskOrchestrator.executeTask(Task, TaskContext) line: 257
+    org.example.common.orchestration.TaskOrchestrator.executeTask(String, Task, TaskContext) line: 213
+    org.example.common.orchestration.TaskOrchestrator.execute(TaskPipeline, TaskContext) line: 160
+    org.example.oms.service.execution.ExecutionCommandProcessor.process(Execution, Command) line: 100
+    jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Object, Object[]) line: 104
+    java.lang.reflect.Method.invoke(Object, Object[]) line: 565
+    org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(Object, Method, Object[]) line: 359
+    org.springframework.aop.framework.ReflectiveMethodInvocation.invokeJoinpoint() line: 190
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 158
+    org.springframework.aop.aspectj.MethodInvocationProceedingJoinPoint.proceed() line: 82
+    io.micrometer.observation.aop.ObservedAspect.observe(ProceedingJoinPoint, Method, Observed) line: 159
+    io.micrometer.observation.aop.ObservedAspect.ajc$inlineAccessMethod$io_micrometer_observation_aop_ObservedAspect$io_micrometer_observation_aop_ObservedAspect$observe(ObservedAspect, ProceedingJoinPoint, Method, Observed) line: 1
+    io.micrometer.observation.aop.ObservedAspect.observeMethod(ProceedingJoinPoint) line: 147
+    jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Object, Object[]) line: 104
+    java.lang.reflect.Method.invoke(Object, Object[]) line: 565
+    org.springframework.aop.aspectj.AbstractAspectJAdvice.invokeAdviceMethodWithGivenArgs(Object[]) line: 648
+    org.springframework.aop.aspectj.AbstractAspectJAdvice.invokeAdviceMethod(JoinPoint, JoinPointMatch, Object, Throwable) line: 630
+    org.springframework.aop.aspectj.AspectJAroundAdvice.invoke(MethodInvocation) line: 70
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
+    org.springframework.transaction.interceptor.TransactionInterceptor$1.proceedWithInvocation() line: 133
+    org.springframework.transaction.interceptor.TransactionAspectSupport.invokeWithinTransaction(Method, Class, TransactionAspectSupport$InvocationCallback) line: 371
+    org.springframework.transaction.interceptor.TransactionInterceptor.invoke(MethodInvocation) line: 130
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
+    org.springframework.aop.interceptor.ExposeInvocationInterceptor.invoke(MethodInvocation) line: 96
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
+    org.springframework.aop.framework.CglibAopProxy$DynamicAdvisedInterceptor.intercept(Object, Method, Object[], MethodProxy) line: 719
+    org.example.oms.service.execution.ExecutionCommandProcessor$$SpringCGLIB$$0.process(Execution, Command)
+    org.example.oms.service.command.CommandRegistrations.filled(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd) line: 230
+    org.example.oms.service.command.CommandRegistrations.lambda$types$6(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd, CommandOrigin) line: 99
+    org.example.oms.service.command.CommandType.handle(Command, CommandOrigin) line: 95
+    org.example.oms.service.command.CommandDispatcher.lambda$route$0(Command, CommandOrigin, CommandType) line: 281
+    java.util.Optional.map(Function) line: 260
+    org.example.oms.service.command.CommandDispatcher.route(Command, CommandOrigin) line: 281
+    org.example.oms.service.command.CommandDispatcher.lambda$runInTransaction$0(Command, CommandOrigin, CommandDispatcher$Attempt[], TransactionStatus) line: 207
+    org.springframework.transaction.support.TransactionOperations.lambda$executeWithoutResult$0(Consumer, TransactionStatus) line: 68
+    org.springframework.transaction.support.TransactionTemplate.execute(TransactionCallback) line: 137
+    org.springframework.transaction.support.TransactionOperations.executeWithoutResult(Consumer) line: 67
+    org.example.oms.service.command.CommandDispatcher.runInTransaction(Command, CommandOrigin) line: 205
+    org.example.oms.service.command.CommandDispatcher.prepareAndRun(Command, CommandOrigin) line: 178
+    org.example.oms.service.command.CommandDispatcher.dispatch(Command, CommandOrigin) line: 93
+    ...
+  ]
+}
+
+jdk.ExecutionSample {
+  startTime = 19:26:25.710 (2026-12-24)
+  sampledThread = "main" (javaThreadId = 3)
+  state = "STATE_RUNNABLE"
+  stackTrace = [
+    java.util.concurrent.ConcurrentLinkedDeque.unlinkLast(ConcurrentLinkedDeque$Node, ConcurrentLinkedDeque$Node) line: 534
+    java.util.concurrent.ConcurrentLinkedDeque.unlink(ConcurrentLinkedDeque$Node) line: 391
+    java.util.concurrent.ConcurrentLinkedDeque.pollFirst() line: 921
+    tools.jackson.core.util.RecyclerPool$ConcurrentDequePoolBase.acquirePooled() line: 275
+    tools.jackson.core.util.RecyclerPool.acquireAndLinkPooled() line: 73
+    tools.jackson.core.TokenStreamFactory._getBufferRecycler() line: 1182
+    tools.jackson.databind.ObjectMapper.writeValueAsString(Object) line: 1841
+    org.example.oms.service.eventlog.OrderSnapshotCodec.encode(Order) line: 106
+    org.example.oms.service.OrderEventAppender.appendOrderEvent(Order, Event, Command, String, Cause, boolean) line: 170
+    org.example.oms.service.OrderEventAppender.appendOrderEvent(Order, Event, Command, Cause) line: 130
+    org.example.oms.service.tree.RippleToParentTask.execute(OrderTaskContext) line: 139
+    org.example.oms.service.tree.RippleToParentTask.execute(TaskContext) line: 41
+    org.example.common.orchestration.TaskOrchestrator.executeTask(Task, TaskContext) line: 257
+    org.example.common.orchestration.TaskOrchestrator.executeTask(String, Task, TaskContext) line: 213
+    org.example.common.orchestration.TaskOrchestrator.execute(TaskPipeline, TaskContext) line: 160
+    org.example.oms.service.execution.ExecutionCommandProcessor.process(Execution, Command) line: 100
+    jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Object, Object[]) line: 104
+    java.lang.reflect.Method.invoke(Object, Object[]) line: 565
+    org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(Object, Method, Object[]) line: 359
+    org.springframework.aop.framework.ReflectiveMethodInvocation.invokeJoinpoint() line: 190
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 158
+    org.springframework.aop.aspectj.MethodInvocationProceedingJoinPoint.proceed() line: 82
+    io.micrometer.observation.aop.ObservedAspect.observe(ProceedingJoinPoint, Method, Observed) line: 159
+    io.micrometer.observation.aop.ObservedAspect.ajc$inlineAccessMethod$io_micrometer_observation_aop_ObservedAspect$io_micrometer_observation_aop_ObservedAspect$observe(ObservedAspect, ProceedingJoinPoint, Method, Observed) line: 1
+    io.micrometer.observation.aop.ObservedAspect.observeMethod(ProceedingJoinPoint) line: 147
+    jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Object, Object[]) line: 104
+    java.lang.reflect.Method.invoke(Object, Object[]) line: 565
+    org.springframework.aop.aspectj.AbstractAspectJAdvice.invokeAdviceMethodWithGivenArgs(Object[]) line: 648
+    org.springframework.aop.aspectj.AbstractAspectJAdvice.invokeAdviceMethod(JoinPoint, JoinPointMatch, Object, Throwable) line: 630
+    org.springframework.aop.aspectj.AspectJAroundAdvice.invoke(MethodInvocation) line: 70
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
+    org.springframework.transaction.interceptor.TransactionInterceptor$1.proceedWithInvocation() line: 133
+    org.springframework.transaction.interceptor.TransactionAspectSupport.invokeWithinTransaction(Method, Class, TransactionAspectSupport$InvocationCallback) line: 371
+    org.springframework.transaction.interceptor.TransactionInterceptor.invoke(MethodInvocation) line: 130
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
+    org.springframework.aop.interceptor.ExposeInvocationInterceptor.invoke(MethodInvocation) line: 96
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
+    org.springframework.aop.framework.CglibAopProxy$DynamicAdvisedInterceptor.intercept(Object, Method, Object[], MethodProxy) line: 719
+    org.example.oms.service.execution.ExecutionCommandProcessor$$SpringCGLIB$$0.process(Execution, Command)
+    org.example.oms.service.command.CommandRegistrations.filled(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd) line: 230
+    org.example.oms.service.command.CommandRegistrations.lambda$types$6(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd, CommandOrigin) line: 99
+    org.example.oms.service.command.CommandType.handle(Command, CommandOrigin) line: 95
+    org.example.oms.service.command.CommandDispatcher.lambda$route$0(Command, CommandOrigin, CommandType) line: 281
+    java.util.Optional.map(Function) line: 260
+    org.example.oms.service.command.CommandDispatcher.route(Command, CommandOrigin) line: 281
+    org.example.oms.service.command.CommandDispatcher.lambda$runInTransaction$0(Command, CommandOrigin, CommandDispatcher$Attempt[], TransactionStatus) line: 207
+    org.springframework.transaction.support.TransactionOperations.lambda$executeWithoutResult$0(Consumer, TransactionStatus) line: 68
+    org.springframework.transaction.support.TransactionTemplate.execute(TransactionCallback) line: 137
+    org.springframework.transaction.support.TransactionOperations.executeWithoutResult(Consumer) line: 67
+    org.example.oms.service.command.CommandDispatcher.runInTransaction(Command, CommandOrigin) line: 205
+    org.example.oms.service.command.CommandDispatcher.prepareAndRun(Command, CommandOrigin) line: 178
+    org.example.oms.service.command.CommandDispatcher.dispatch(Command, CommandOrigin) line: 93
+    ...
+  ]
+}
+
+jdk.ExecutionSample {
+  startTime = 19:25:41.704 (2026-12-24)
+  sampledThread = "main" (javaThreadId = 3)
+  state = "STATE_RUNNABLE"
+  stackTrace = [
+    org.example.oms.service.execution.ExecutionCommandProcessor.process(Execution, Command) line: 92
+    jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Object, Object[]) line: 104
+    java.lang.reflect.Method.invoke(Object, Object[]) line: 565
+    org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(Object, Method, Object[]) line: 359
+    org.springframework.aop.framework.ReflectiveMethodInvocation.invokeJoinpoint() line: 190
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 158
+    org.springframework.aop.aspectj.MethodInvocationProceedingJoinPoint.proceed() line: 82
+    io.micrometer.observation.aop.ObservedAspect.observe(ProceedingJoinPoint, Method, Observed) line: 159
+    io.micrometer.observation.aop.ObservedAspect.ajc$inlineAccessMethod$io_micrometer_observation_aop_ObservedAspect$io_micrometer_observation_aop_ObservedAspect$observe(ObservedAspect, ProceedingJoinPoint, Method, Observed) line: 1
+    io.micrometer.observation.aop.ObservedAspect.observeMethod(ProceedingJoinPoint) line: 147
+    jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Object, Object[]) line: 104
+    java.lang.reflect.Method.invoke(Object, Object[]) line: 565
+    org.springframework.aop.aspectj.AbstractAspectJAdvice.invokeAdviceMethodWithGivenArgs(Object[]) line: 648
+    org.springframework.aop.aspectj.AbstractAspectJAdvice.invokeAdviceMethod(JoinPoint, JoinPointMatch, Object, Throwable) line: 630
+    org.springframework.aop.aspectj.AspectJAroundAdvice.invoke(MethodInvocation) line: 70
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
+    org.springframework.transaction.interceptor.TransactionInterceptor$1.proceedWithInvocation() line: 133
+    org.springframework.transaction.interceptor.TransactionAspectSupport.invokeWithinTransaction(Method, Class, TransactionAspectSupport$InvocationCallback) line: 371
+    org.springframework.transaction.interceptor.TransactionInterceptor.invoke(MethodInvocation) line: 130
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
+    org.springframework.aop.interceptor.ExposeInvocationInterceptor.invoke(MethodInvocation) line: 96
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
+    org.springframework.aop.framework.CglibAopProxy$DynamicAdvisedInterceptor.intercept(Object, Method, Object[], MethodProxy) line: 719
+    org.example.oms.service.execution.ExecutionCommandProcessor$$SpringCGLIB$$0.process(Execution, Command)
+    org.example.oms.service.command.CommandRegistrations.filled(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd) line: 230
+    org.example.oms.service.command.CommandRegistrations.lambda$types$6(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd, CommandOrigin) line: 99
+    org.example.oms.service.command.CommandType.handle(Command, CommandOrigin) line: 95
+    org.example.oms.service.command.CommandDispatcher.lambda$route$0(Command, CommandOrigin, CommandType) line: 281
+    java.util.Optional.map(Function) line: 260
+    org.example.oms.service.command.CommandDispatcher.route(Command, CommandOrigin) line: 281
+    org.example.oms.service.command.CommandDispatcher.lambda$runInTransaction$0(Command, CommandOrigin, CommandDispatcher$Attempt[], TransactionStatus) line: 207
+    org.springframework.transaction.support.TransactionOperations.lambda$executeWithoutResult$0(Consumer, TransactionStatus) line: 68
+    org.springframework.transaction.support.TransactionTemplate.execute(TransactionCallback) line: 137
+    org.springframework.transaction.support.TransactionOperations.executeWithoutResult(Consumer) line: 67
+    org.example.oms.service.command.CommandDispatcher.runInTransaction(Command, CommandOrigin) line: 205
+    org.example.oms.service.command.CommandDispatcher.prepareAndRun(Command, CommandOrigin) line: 178
+    org.example.oms.service.command.CommandDispatcher.dispatch(Command, CommandOrigin) line: 93
+    ...
+  ]
+}
+
+jdk.ExecutionSample {
+  startTime = 19:25:46.081 (2026-12-24)
+  sampledThread = "main" (javaThreadId = 3)
+  state = "STATE_RUNNABLE"
+  stackTrace = [
+    org.example.oms.service.execution.ExecutionCommandProcessor.process(Execution, Command) line: 100
+    jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Object, Object[]) line: 104
+    java.lang.reflect.Method.invoke(Object, Object[]) line: 565
+    org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(Object, Method, Object[]) line: 359
+    org.springframework.aop.framework.ReflectiveMethodInvocation.invokeJoinpoint() line: 190
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 158
+    org.springframework.aop.aspectj.MethodInvocationProceedingJoinPoint.proceed() line: 82
+    io.micrometer.observation.aop.ObservedAspect.observe(ProceedingJoinPoint, Method, Observed) line: 159
+    io.micrometer.observation.aop.ObservedAspect.ajc$inlineAccessMethod$io_micrometer_observation_aop_ObservedAspect$io_micrometer_observation_aop_ObservedAspect$observe(ObservedAspect, ProceedingJoinPoint, Method, Observed) line: 1
+    io.micrometer.observation.aop.ObservedAspect.observeMethod(ProceedingJoinPoint) line: 147
+    jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Object, Object[]) line: 104
+    java.lang.reflect.Method.invoke(Object, Object[]) line: 565
+    org.springframework.aop.aspectj.AbstractAspectJAdvice.invokeAdviceMethodWithGivenArgs(Object[]) line: 648
+    org.springframework.aop.aspectj.AbstractAspectJAdvice.invokeAdviceMethod(JoinPoint, JoinPointMatch, Object, Throwable) line: 630
+    org.springframework.aop.aspectj.AspectJAroundAdvice.invoke(MethodInvocation) line: 70
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
+    org.springframework.transaction.interceptor.TransactionInterceptor$1.proceedWithInvocation() line: 133
+    org.springframework.transaction.interceptor.TransactionAspectSupport.invokeWithinTransaction(Method, Class, TransactionAspectSupport$InvocationCallback) line: 371
+    org.springframework.transaction.interceptor.TransactionInterceptor.invoke(MethodInvocation) line: 130
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
+    org.springframework.aop.interceptor.ExposeInvocationInterceptor.invoke(MethodInvocation) line: 96
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
+    org.springframework.aop.framework.CglibAopProxy$DynamicAdvisedInterceptor.intercept(Object, Method, Object[], MethodProxy) line: 719
+    org.example.oms.service.execution.ExecutionCommandProcessor$$SpringCGLIB$$0.process(Execution, Command)
+    org.example.oms.service.command.CommandRegistrations.filled(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd) line: 230
+    org.example.oms.service.command.CommandRegistrations.lambda$types$6(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd, CommandOrigin) line: 99
+    org.example.oms.service.command.CommandType.handle(Command, CommandOrigin) line: 95
+    org.example.oms.service.command.CommandDispatcher.lambda$route$0(Command, CommandOrigin, CommandType) line: 281
+    java.util.Optional.map(Function) line: 260
+    org.example.oms.service.command.CommandDispatcher.route(Command, CommandOrigin) line: 281
+    org.example.oms.service.command.CommandDispatcher.lambda$runInTransaction$0(Command, CommandOrigin, CommandDispatcher$Attempt[], TransactionStatus) line: 207
+    org.springframework.transaction.support.TransactionOperations.lambda$executeWithoutResult$0(Consumer, TransactionStatus) line: 68
+    org.springframework.transaction.support.TransactionTemplate.execute(TransactionCallback) line: 137
+    org.springframework.transaction.support.TransactionOperations.executeWithoutResult(Consumer) line: 67
+    org.example.oms.service.command.CommandDispatcher.runInTransaction(Command, CommandOrigin) line: 205
+    org.example.oms.service.command.CommandDispatcher.prepareAndRun(Command, CommandOrigin) line: 178
+    org.example.oms.service.command.CommandDispatcher.dispatch(Command, CommandOrigin) line: 93
+    ...
+  ]
+}
+
+jdk.ExecutionSample {
+  startTime = 19:26:23.566 (2026-12-24)
+  sampledThread = "main" (javaThreadId = 3)
+  state = "STATE_RUNNABLE"
+  stackTrace = [
+    org.example.oms.service.execution.ExecutionCommandProcessor.process(Execution, Command) line: 100
+    jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Object, Object[]) line: 104
+    java.lang.reflect.Method.invoke(Object, Object[]) line: 565
+    org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(Object, Method, Object[]) line: 359
+    org.springframework.aop.framework.ReflectiveMethodInvocation.invokeJoinpoint() line: 190
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 158
+    org.springframework.aop.aspectj.MethodInvocationProceedingJoinPoint.proceed() line: 82
+    io.micrometer.observation.aop.ObservedAspect.observe(ProceedingJoinPoint, Method, Observed) line: 159
+    io.micrometer.observation.aop.ObservedAspect.ajc$inlineAccessMethod$io_micrometer_observation_aop_ObservedAspect$io_micrometer_observation_aop_ObservedAspect$observe(ObservedAspect, ProceedingJoinPoint, Method, Observed) line: 1
+    io.micrometer.observation.aop.ObservedAspect.observeMethod(ProceedingJoinPoint) line: 147
+    jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Object, Object[]) line: 104
+    java.lang.reflect.Method.invoke(Object, Object[]) line: 565
+    org.springframework.aop.aspectj.AbstractAspectJAdvice.invokeAdviceMethodWithGivenArgs(Object[]) line: 648
+    org.springframework.aop.aspectj.AbstractAspectJAdvice.invokeAdviceMethod(JoinPoint, JoinPointMatch, Object, Throwable) line: 630
+    org.springframework.aop.aspectj.AspectJAroundAdvice.invoke(MethodInvocation) line: 70
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
+    org.springframework.transaction.interceptor.TransactionInterceptor$1.proceedWithInvocation() line: 133
+    org.springframework.transaction.interceptor.TransactionAspectSupport.invokeWithinTransaction(Method, Class, TransactionAspectSupport$InvocationCallback) line: 371
+    org.springframework.transaction.interceptor.TransactionInterceptor.invoke(MethodInvocation) line: 130
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
+    org.springframework.aop.interceptor.ExposeInvocationInterceptor.invoke(MethodInvocation) line: 96
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
+    org.springframework.aop.framework.CglibAopProxy$DynamicAdvisedInterceptor.intercept(Object, Method, Object[], MethodProxy) line: 719
+    org.example.oms.service.execution.ExecutionCommandProcessor$$SpringCGLIB$$0.process(Execution, Command)
+    org.example.oms.service.command.CommandRegistrations.filled(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd) line: 230
+    org.example.oms.service.command.CommandRegistrations.lambda$types$6(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd, CommandOrigin) line: 99
+    org.example.oms.service.command.CommandType.handle(Command, CommandOrigin) line: 95
+    org.example.oms.service.command.CommandDispatcher.lambda$route$0(Command, CommandOrigin, CommandType) line: 281
+    java.util.Optional.map(Function) line: 260
+    org.example.oms.service.command.CommandDispatcher.route(Command, CommandOrigin) line: 281
+    org.example.oms.service.command.CommandDispatcher.lambda$runInTransaction$0(Command, CommandOrigin, CommandDispatcher$Attempt[], TransactionStatus) line: 207
+    org.springframework.transaction.support.TransactionOperations.lambda$executeWithoutResult$0(Consumer, TransactionStatus) line: 68
+    org.springframework.transaction.support.TransactionTemplate.execute(TransactionCallback) line: 137
+    org.springframework.transaction.support.TransactionOperations.executeWithoutResult(Consumer) line: 67
+    org.example.oms.service.command.CommandDispatcher.runInTransaction(Command, CommandOrigin) line: 205
+    org.example.oms.service.command.CommandDispatcher.prepareAndRun(Command, CommandOrigin) line: 178
+    org.example.oms.service.command.CommandDispatcher.dispatch(Command, CommandOrigin) line: 93
+    ...
+  ]
+}
+
+jdk.ExecutionSample {
+  startTime = 19:25:52.755 (2026-12-24)
+  sampledThread = "main" (javaThreadId = 3)
+  state = "STATE_RUNNABLE"
+  stackTrace = [
+    org.example.common.orchestration.TaskOrchestrator.execute(TaskPipeline, TaskContext) line: 163
+    org.example.oms.service.execution.ExecutionCommandProcessor.process(Execution, Command) line: 100
+    jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Object, Object[]) line: 104
+    java.lang.reflect.Method.invoke(Object, Object[]) line: 565
+    org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(Object, Method, Object[]) line: 359
+    org.springframework.aop.framework.ReflectiveMethodInvocation.invokeJoinpoint() line: 190
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 158
+    org.springframework.aop.aspectj.MethodInvocationProceedingJoinPoint.proceed() line: 82
+    io.micrometer.observation.aop.ObservedAspect.observe(ProceedingJoinPoint, Method, Observed) line: 159
+    io.micrometer.observation.aop.ObservedAspect.ajc$inlineAccessMethod$io_micrometer_observation_aop_ObservedAspect$io_micrometer_observation_aop_ObservedAspect$observe(ObservedAspect, ProceedingJoinPoint, Method, Observed) line: 1
+    io.micrometer.observation.aop.ObservedAspect.observeMethod(ProceedingJoinPoint) line: 147
+    jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Object, Object[]) line: 104
+    java.lang.reflect.Method.invoke(Object, Object[]) line: 565
+    org.springframework.aop.aspectj.AbstractAspectJAdvice.invokeAdviceMethodWithGivenArgs(Object[]) line: 648
+    org.springframework.aop.aspectj.AbstractAspectJAdvice.invokeAdviceMethod(JoinPoint, JoinPointMatch, Object, Throwable) line: 630
+    org.springframework.aop.aspectj.AspectJAroundAdvice.invoke(MethodInvocation) line: 70
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
+    org.springframework.transaction.interceptor.TransactionInterceptor$1.proceedWithInvocation() line: 133
+    org.springframework.transaction.interceptor.TransactionAspectSupport.invokeWithinTransaction(Method, Class, TransactionAspectSupport$InvocationCallback) line: 371
+    org.springframework.transaction.interceptor.TransactionInterceptor.invoke(MethodInvocation) line: 130
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
+    org.springframework.aop.interceptor.ExposeInvocationInterceptor.invoke(MethodInvocation) line: 96
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
+    org.springframework.aop.framework.CglibAopProxy$DynamicAdvisedInterceptor.intercept(Object, Method, Object[], MethodProxy) line: 719
+    org.example.oms.service.execution.ExecutionCommandProcessor$$SpringCGLIB$$0.process(Execution, Command)
+    org.example.oms.service.command.CommandRegistrations.filled(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd) line: 230
+    org.example.oms.service.command.CommandRegistrations.lambda$types$6(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd, CommandOrigin) line: 99
+    org.example.oms.service.command.CommandType.handle(Command, CommandOrigin) line: 95
+    org.example.oms.service.command.CommandDispatcher.lambda$route$0(Command, CommandOrigin, CommandType) line: 281
+    java.util.Optional.map(Function) line: 260
+    org.example.oms.service.command.CommandDispatcher.route(Command, CommandOrigin) line: 281
+    org.example.oms.service.command.CommandDispatcher.lambda$runInTransaction$0(Command, CommandOrigin, CommandDispatcher$Attempt[], TransactionStatus) line: 207
+    org.springframework.transaction.support.TransactionOperations.lambda$executeWithoutResult$0(Consumer, TransactionStatus) line: 68
+    org.springframework.transaction.support.TransactionTemplate.execute(TransactionCallback) line: 137
+    org.springframework.transaction.support.TransactionOperations.executeWithoutResult(Consumer) line: 67
+    org.example.oms.service.command.CommandDispatcher.runInTransaction(Command, CommandOrigin) line: 205
+    org.example.oms.service.command.CommandDispatcher.prepareAndRun(Command, CommandOrigin) line: 178
+    org.example.oms.service.command.CommandDispatcher.dispatch(Command, CommandOrigin) line: 93
+    ...
+  ]
+}
+
+jdk.ExecutionSample {
+  startTime = 19:25:37.312 (2026-12-24)
+  sampledThread = "main" (javaThreadId = 3)
+  state = "STATE_RUNNABLE"
+  stackTrace = [
+    tools.jackson.databind.node.ObjectNode.put(String, String) line: 1002
+    tools.jackson.databind.node.TreeBuildingGenerator$ObjectContext.writeString(String) line: 799
+    tools.jackson.databind.node.TreeBuildingGenerator.writeString(String) line: 287
+    tools.jackson.databind.ser.jdk.StringSerializer.serialize(Object, JsonGenerator, SerializationContext) line: 35
+    tools.jackson.databind.ser.BeanPropertyWriter.serializeAsProperty(Object, JsonGenerator, SerializationContext) line: 648
+    tools.jackson.databind.ser.bean.BeanSerializerBase._serializePropertiesNoView(Object, JsonGenerator, SerializationContext, BeanPropertyWriter[]) line: 745
+    tools.jackson.databind.ser.BeanSerializer.serialize(Object, JsonGenerator, SerializationContext) line: 171
+    tools.jackson.databind.ser.SerializationContextExt._serialize(JsonGenerator, Object, ValueSerializer) line: 456
+    tools.jackson.databind.ser.SerializationContextExt.valueToTree(Object) line: 194
+    tools.jackson.databind.ObjectMapper.valueToTree(Object) line: 1387
+    org.example.oms.service.command.LoadedOrders.toJson(Order) line: 51
+    org.example.oms.service.command.LoadedOrders.remember(Order) line: 33
+    org.example.oms.service.tree.TreeLock.lock(String) line: 53
+    org.example.oms.service.lifecycle.tasks.LoadOrderTask.execute(OrderTaskContext) line: 38
+    org.example.oms.service.lifecycle.tasks.LoadOrderTask.execute(TaskContext) line: 17
+    org.example.common.orchestration.TaskOrchestrator.executeTask(Task, TaskContext) line: 257
+    org.example.common.orchestration.TaskOrchestrator.executeTask(String, Task, TaskContext) line: 213
+    org.example.common.orchestration.TaskOrchestrator.execute(TaskPipeline, TaskContext) line: 160
+    org.example.oms.service.lifecycle.OrderLifecycleCommandProcessor.process(Command, Instant) line: 150
+    jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Object, Object[]) line: 104
+    java.lang.reflect.Method.invoke(Object, Object[]) line: 565
+    org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(Object, Method, Object[]) line: 359
+    org.springframework.aop.framework.ReflectiveMethodInvocation.invokeJoinpoint() line: 190
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 158
+    org.springframework.aop.aspectj.MethodInvocationProceedingJoinPoint.proceed() line: 82
+    io.micrometer.observation.aop.ObservedAspect.observe(ProceedingJoinPoint, Method, Observed) line: 159
+    io.micrometer.observation.aop.ObservedAspect.ajc$inlineAccessMethod$io_micrometer_observation_aop_ObservedAspect$io_micrometer_observation_aop_ObservedAspect$observe(ObservedAspect, ProceedingJoinPoint, Method, Observed) line: 1
+    io.micrometer.observation.aop.ObservedAspect.observeMethod(ProceedingJoinPoint) line: 147
+    jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Object, Object[]) line: 104
+    java.lang.reflect.Method.invoke(Object, Object[]) line: 565
+    org.springframework.aop.aspectj.AbstractAspectJAdvice.invokeAdviceMethodWithGivenArgs(Object[]) line: 648
+    org.springframework.aop.aspectj.AbstractAspectJAdvice.invokeAdviceMethod(JoinPoint, JoinPointMatch, Object, Throwable) line: 630
+    org.springframework.aop.aspectj.AspectJAroundAdvice.invoke(MethodInvocation) line: 70
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
+    org.springframework.transaction.interceptor.TransactionInterceptor$1.proceedWithInvocation() line: 133
+    org.springframework.transaction.interceptor.TransactionAspectSupport.invokeWithinTransaction(Method, Class, TransactionAspectSupport$InvocationCallback) line: 371
+    org.springframework.transaction.interceptor.TransactionInterceptor.invoke(MethodInvocation) line: 130
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
+    org.springframework.aop.interceptor.ExposeInvocationInterceptor.invoke(MethodInvocation) line: 96
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
+    org.springframework.aop.framework.CglibAopProxy$DynamicAdvisedInterceptor.intercept(Object, Method, Object[], MethodProxy) line: 719
+    org.example.oms.service.lifecycle.OrderLifecycleCommandProcessor$$SpringCGLIB$$0.process(Command, Instant)
+    org.example.oms.service.command.CommandRegistrations.lifecycle(OrderLifecycleCommandProcessor, Command, CommandOrigin) line: 276
+    org.example.oms.service.command.CommandRegistrations.lambda$types$4(OrderLifecycleCommandProcessor, OrderAcceptCmd, CommandOrigin) line: 92
+    org.example.oms.service.command.CommandType.handle(Command, CommandOrigin) line: 95
+    org.example.oms.service.command.CommandDispatcher.lambda$route$0(Command, CommandOrigin, CommandType) line: 281
+    java.util.Optional.map(Function) line: 260
+    org.example.oms.service.command.CommandDispatcher.route(Command, CommandOrigin) line: 281
+    org.example.oms.service.command.CommandDispatcher.lambda$runInTransaction$0(Command, CommandOrigin, CommandDispatcher$Attempt[], TransactionStatus) line: 207
+    org.springframework.transaction.support.TransactionOperations.lambda$executeWithoutResult$0(Consumer, TransactionStatus) line: 68
+    org.springframework.transaction.support.TransactionTemplate.execute(TransactionCallback) line: 137
+    org.springframework.transaction.support.TransactionOperations.executeWithoutResult(Consumer) line: 67
+    org.example.oms.service.command.CommandDispatcher.runInTransaction(Command, CommandOrigin) line: 205
+    org.example.oms.service.command.CommandDispatcher.prepareAndRun(Command, CommandOrigin) line: 178
+    org.example.oms.service.command.CommandDispatcher.dispatch(Command, CommandOrigin) line: 93
+    ...
+  ]
+}
+
+jdk.ExecutionSample {
+  startTime = 19:25:35.216 (2026-12-24)
+  sampledThread = "main" (javaThreadId = 3)
+  state = "STATE_RUNNABLE"
+  stackTrace = [
+    java.util.BitSet.length() line: 861
+    java.util.BitSet.previousSetBit(int) line: 801
+    java.util.jar.JarFile.getVersionedEntry(String, JarEntry) line: 591
+    java.util.jar.JarFile.getEntry(String) line: 499
+    java.util.jar.JarFile.getJarEntry(String) line: 460
+    jdk.internal.loader.URLClassPath$JarLoader.getResource(String) line: 764
+    jdk.internal.loader.URLClassPath.getResource(String) line: 332
+    jdk.internal.loader.BuiltinClassLoader.findClassOnClassPathOrNull(String) line: 688
+    jdk.internal.loader.BuiltinClassLoader.loadClassOrNull(String, boolean) line: 620
+    jdk.internal.loader.BuiltinClassLoader.loadClass(String, boolean) line: 578
+    java.lang.ClassLoader.loadClass(String) line: 490
+    tools.jackson.databind.node.TreeBuildingGenerator.<init>(ObjectWriteContext, JsonNodeFactory, boolean) line: 84
+    tools.jackson.databind.node.TreeBuildingGenerator.forSerialization(SerializationContext, JsonNodeFactory) line: 96
+    tools.jackson.databind.ser.SerializationContextExt.valueToTree(Object) line: 181
+    tools.jackson.databind.ObjectMapper.valueToTree(Object) line: 1387
+    org.example.oms.service.command.LoadedOrders.toJson(Order) line: 51
+    org.example.oms.service.OrderEventAppender.appendOrderEvent(Order, Event, Command, String, Cause, boolean) line: 155
+    org.example.oms.service.OrderEventAppender.appendOrderEvent(Order, Event, Command) line: 120
+    org.example.oms.service.command.tasks.PublishOrderEventTask.execute(OrderTaskContext) line: 36
+    org.example.oms.service.command.tasks.PublishOrderEventTask.execute(TaskContext) line: 21
+    org.example.common.orchestration.TaskOrchestrator.executeTask(Task, TaskContext) line: 257
+    org.example.common.orchestration.TaskOrchestrator.executeTask(String, Task, TaskContext) line: 213
+    org.example.common.orchestration.TaskOrchestrator.execute(TaskPipeline, TaskContext) line: 160
+    org.example.oms.service.command.OrderCreateCommandProcessor.process(OrderCreateCmd, Instant) line: 78
+    jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Object, Object[]) line: 104
+    java.lang.reflect.Method.invoke(Object, Object[]) line: 565
+    org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(Object, Method, Object[]) line: 359
+    org.springframework.aop.framework.ReflectiveMethodInvocation.invokeJoinpoint() line: 190
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 158
+    org.springframework.aop.aspectj.MethodInvocationProceedingJoinPoint.proceed() line: 82
+    io.micrometer.observation.aop.ObservedAspect.observe(ProceedingJoinPoint, Method, Observed) line: 159
+    io.micrometer.observation.aop.ObservedAspect.ajc$inlineAccessMethod$io_micrometer_observation_aop_ObservedAspect$io_micrometer_observation_aop_ObservedAspect$observe(ObservedAspect, ProceedingJoinPoint, Method, Observed) line: 1
+    io.micrometer.observation.aop.ObservedAspect.observeMethod(ProceedingJoinPoint) line: 147
+    jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Object, Object[]) line: 104
+    java.lang.reflect.Method.invoke(Object, Object[]) line: 565
+    org.springframework.aop.aspectj.AbstractAspectJAdvice.invokeAdviceMethodWithGivenArgs(Object[]) line: 648
+    org.springframework.aop.aspectj.AbstractAspectJAdvice.invokeAdviceMethod(JoinPoint, JoinPointMatch, Object, Throwable) line: 630
+    org.springframework.aop.aspectj.AspectJAroundAdvice.invoke(MethodInvocation) line: 70
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
+    org.springframework.transaction.interceptor.TransactionInterceptor$1.proceedWithInvocation() line: 133
+    org.springframework.transaction.interceptor.TransactionAspectSupport.invokeWithinTransaction(Method, Class, TransactionAspectSupport$InvocationCallback) line: 371
+    org.springframework.transaction.interceptor.TransactionInterceptor.invoke(MethodInvocation) line: 130
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
+    org.springframework.aop.interceptor.ExposeInvocationInterceptor.invoke(MethodInvocation) line: 96
+    org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
+    org.springframework.aop.framework.CglibAopProxy$DynamicAdvisedInterceptor.intercept(Object, Method, Object[], MethodProxy) line: 719
+    org.example.oms.service.command.OrderCreateCommandProcessor$$SpringCGLIB$$0.process(OrderCreateCmd, Instant)
+    org.example.oms.service.command.CommandRegistrations.created(OrderCreateCommandProcessor, OrderCreateCmd, CommandOrigin) line: 217
+    org.example.oms.service.command.CommandRegistrations.lambda$types$2(OrderCreateCommandProcessor, OrderCreateCmd, CommandOrigin) line: 85
+    org.example.oms.service.command.CommandType.handle(Command, CommandOrigin) line: 95
+    org.example.oms.service.command.CommandDispatcher.lambda$route$0(Command, CommandOrigin, CommandType) line: 281
+    java.util.Optional.map(Function) line: 260
+    org.example.oms.service.command.CommandDispatcher.route(Command, CommandOrigin) line: 281
+    org.example.oms.service.command.CommandDispatcher.lambda$runInTransaction$0(Command, CommandOrigin, CommandDispatcher$Attempt[], TransactionStatus) line: 207
+    org.springframework.transaction.support.TransactionOperations.lambda$executeWithoutResult$0(Consumer, TransactionStatus) line: 68
+    org.springframework.transaction.support.TransactionTemplate.execute(TransactionCallback) line: 137
+    org.springframework.transaction.support.TransactionOperations.executeWithoutResult(Consumer) line: 67
+    org.example.oms.service.command.CommandDispatcher.runInTransaction(Command, CommandOrigin) line: 205
+    org.example.oms.service.command.CommandDispatcher.prepareAndRun(Command, CommandOrigin) line: 178
+    org.example.oms.service.command.CommandDispatcher.dispatch(Command, CommandOrigin) line: 93
+    ...
+  ]
+}
+
+jdk.ExecutionSample {
+  startTime = 19:24:41.239 (2026-12-24)
+  sampledThread = "JFR Periodic Tasks" (javaThreadId = 27)
+  state = "STATE_RUNNABLE"
+  stackTrace = [
+    java.util.Objects.checkIndex(int, int) line: 365
+    java.util.ArrayList.get(int) line: 428
+    jdk.jfr.internal.PlatformRecorder.isToDisk() line: 517
+    jdk.jfr.internal.PlatformRecorder.periodicTask() line: 498
+    jdk.jfr.internal.PlatformRecorder.lambda$startDiskMonitor$0() line: 428
+    java.lang.Thread.run() line: 1474
+  ]
+}
+
+jdk.ExecutionSample {
+  startTime = 19:23:31.171 (2026-12-24)
+  sampledThread = "main" (javaThreadId = 3)
+  state = "STATE_RUNNABLE"
+  stackTrace = [
+    java.io.BufferedInputStream.read() line: 307
+    worker.org.gradle.internal.stream.EncodedStream$EncodedInput.read() line: 47
+    java.io.InputStream.read(byte[], int, int) line: 298
+    java.io.DataInputStream.readFully(byte[], int, int) line: 213
+    java.io.DataInputStream.readUTF(DataInput) line: 597
+    java.io.DataInputStream.readUTF() line: 555
+    worker.org.gradle.process.internal.worker.GradleWorkerMain.run() line: 48
+    worker.org.gradle.process.internal.worker.GradleWorkerMain.main(String[]) line: 74
+  ]
+}
+

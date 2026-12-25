@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { DELTAS, runConfig, type RunConfig, type RunConfigInput, type RunStatus, type RunSummary, type Snapshot } from '../../shared/types.js';
+import { accountsOf, DELTAS, runConfig, targetsOf, type RunConfig, type RunConfigInput, type RunStatus, type RunSummary, type Snapshot, type StackFigures } from '../../shared/types.js';
 import type { Clock } from '../clock.js';
 import type { EventSource } from '../kafka/EventConsumer.js';
 import { silentLogger, type Logger } from '../log.js';
@@ -9,6 +9,7 @@ import { OrderTracker } from './OrderTracker.js';
 import type { Refusal } from './Preflight.js';
 import { RunStats } from './RunStats.js';
 import type { RunStore, StoredRun } from './RunStore.js';
+import type { FigureWindow } from './StackFigures.js';
 
 export class RunRefusedError extends Error {
   constructor(readonly refusal: Refusal) {
@@ -26,10 +27,15 @@ export interface EngineDeps {
   clock: Clock;
   store: RunStore;
   eventSource: () => EventSource;
+  /** Called once per target. */
   client: (baseUrl: string, timeoutMs: number) => Pick<OmsClient, 'create' | 'close'>;
   preflight: (config: RunConfig) => Promise<Refusal | null>;
   log?: Logger;
   drainPollMs?: number;
+  /** Reads the stack figures of a finished run's send window; without it a run has none (SPEC-0144). */
+  figures?: (window: FigureWindow) => Promise<StackFigures>;
+  /** How long after the last send the figures are read, so that the last metrics are exported. */
+  figuresSettleMs?: number;
 }
 
 interface ActiveRun {
@@ -42,10 +48,14 @@ interface ActiveRun {
   tracker: OrderTracker;
   generator: LoadGenerator;
   source: EventSource;
-  client: Pick<OmsClient, 'create' | 'close'>;
+  clients: Pick<OmsClient, 'create' | 'close'>[];
   stopRequested: boolean;
   createErrors: RunSummary['createErrors'];
-  created: number;
+  sentByAccount: Map<string, number>;
+  targets: NonNullable<RunSummary['targets']>;
+  sendEndedAt?: number;
+  executionsAtSendEnd: number;
+  stack?: StackFigures;
   done: Promise<void>;
 }
 
@@ -57,7 +67,8 @@ export function newRunId(now: number): string {
 
 /**
  * One run at a time: PREFLIGHT → RUNNING → DRAINING → COMPLETED, or STOPPED on request, or
- * REFUSED before anything is sent (design: Run lifecycle).
+ * REFUSED before anything is sent (design: Run lifecycle). A finished run is saved at once and stays
+ * the active one until its stack figures are read and saved too (SPEC-0144 D3).
  */
 export class RunEngine {
   private active: ActiveRun | null = null;
@@ -92,7 +103,9 @@ export class RunEngine {
         throw new RunRefusedError({ check: 'kafka', detail: (e as Error).message });
       }
 
-      const client = this.d.client(config.omsBaseUrl, config.requestTimeoutMs);
+      const targets = targetsOf(config);
+      const accounts = accountsOf(config);
+      const clients = targets.map((t) => this.d.client(t, config.requestTimeoutMs));
       const run: ActiveRun = {
         runId,
         config,
@@ -101,10 +114,12 @@ export class RunEngine {
         stats,
         tracker,
         source,
-        client,
+        clients,
         stopRequested: false,
         createErrors: [],
-        created: 0,
+        sentByAccount: new Map(accounts.map((a) => [a, 0])),
+        targets: targets.map((baseUrl) => ({ baseUrl, sent: 0, created: 0, errors: 0 })),
+        executionsAtSendEnd: 0,
         done: Promise.resolve(),
         generator: undefined as unknown as LoadGenerator,
       };
@@ -114,27 +129,35 @@ export class RunEngine {
         rate: config.rate,
         durationSec: config.durationSec,
         template: config.template,
-        client,
+        clients,
+        accounts,
         clock: this.d.clock,
         events: {
-          onSend: (seq, clOrdId, scheduledAt, sentAt) => {
-            tracker.register(seq, clOrdId, scheduledAt);
+          onSend: (seq, clOrdId, scheduledAt, sentAt, target, account) => {
+            tracker.register(seq, clOrdId, scheduledAt, { account, target });
             tracker.markSent(clOrdId, sentAt);
             stats.recordSubmitted(sentAt);
+            run.sentByAccount.set(account, (run.sentByAccount.get(account) ?? 0) + 1);
+            run.targets[target].sent++;
           },
-          onAck: (clOrdId, orderId, at) => {
-            run.created++;
+          onAck: (clOrdId, orderId, at, target) => {
+            run.targets[target].created++;
             tracker.markAck(clOrdId, orderId, at);
           },
-          onError: (clOrdId, error) => {
+          onError: (clOrdId, error, target) => {
+            run.targets[target].errors++;
             run.createErrors.push({ clOrdId, ...error });
             tracker.markError(clOrdId, error);
-            log.warn('create failed', { clOrdId, status: error.status, error: error.message });
+            log.warn('create failed', { clOrdId, status: error.status, error: error.message, target: targets[target] });
+          },
+          onSendingEnded: (at) => {
+            run.sendEndedAt = at;
+            run.executionsAtSendEnd = tracker.executionCount();
           },
         },
       });
       this.active = run;
-      log.info('run started', { rate: config.rate, durationSec: config.durationSec, omsBaseUrl: config.omsBaseUrl });
+      log.info('run started', { rate: config.rate, durationSec: config.durationSec, targets, accounts: accounts.length });
       run.done = this.drive(run, log);
       return { runId };
     } catch (e) {
@@ -197,12 +220,26 @@ export class RunEngine {
       };
       await this.d.store.save(stored);
       log.info('run finished', { status: run.status, sent: stored.summary.sent, created: stored.summary.created, incomplete: stored.summary.incomplete.length });
+      await this.addFigures(run, stored, log);
     } catch (e) {
       log.error('run failed', { err: e });
     } finally {
       await run.source.stop().catch((e) => log.warn('consumer stop failed', { err: e }));
-      await run.client.close().catch(() => {});
+      await Promise.all(run.clients.map((c) => c.close().catch(() => {})));
       this.active = null;
+    }
+  }
+
+  /** Waits for the last metric export, reads the stack figures and saves the run again with them. */
+  private async addFigures(run: ActiveRun, stored: StoredRun, log: Logger): Promise<void> {
+    if (!this.d.figures || run.sendEndedAt === undefined) return;
+    try {
+      const wait = run.sendEndedAt + (this.d.figuresSettleMs ?? 0) - this.d.clock.now();
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+      run.stack = await this.d.figures({ start: run.startedAt, end: run.sendEndedAt });
+      await this.d.store.save({ ...stored, summary: { ...stored.summary, stack: run.stack } });
+    } catch (e) {
+      log.warn('stack figures not stored', { err: e });
     }
   }
 
@@ -222,7 +259,7 @@ export class RunEngine {
       generatorLimited: g.generatorLimited,
       scheduled: g.scheduled,
       sent: g.sent,
-      created: run.created,
+      created: run.targets.reduce((n, t) => n + t.created, 0),
       createErrors: [...run.createErrors].sort((a, b) => seqOf(a.clOrdId) - seqOf(b.clOrdId)),
       rejected: run.tracker.rejected(),
       // While the run is live every open order is simply in flight; only a finished run has incomplete orders.
@@ -231,6 +268,15 @@ export class RunEngine {
       decodeErrors: run.source.decodeErrors,
       figures: run.stats.figureStats(),
       deltas: Object.fromEntries(DELTAS.map((d) => [d, deltas[d]])) as RunSummary['deltas'],
+      sendEndedAt: run.sendEndedAt,
+      executions: run.tracker.executionCount(),
+      achievedExecutionRate:
+        run.sendEndedAt !== undefined && run.sendEndedAt > run.startedAt
+          ? Math.round((run.executionsAtSendEnd / (run.sendEndedAt - run.startedAt)) * 1000 * 1000) / 1000
+          : null,
+      accounts: [...run.sentByAccount].map(([account, sent]) => ({ account, sent })),
+      targets: run.targets.map((t) => ({ ...t })),
+      stack: run.stack,
     };
   }
 }

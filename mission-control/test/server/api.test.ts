@@ -88,6 +88,18 @@ describe('API (AC-4, AC-6)', () => {
     expect(creates).toHaveLength(0);
   });
 
+  it('a target off the allowlist sends nothing (SPEC-0144 AC-2)', async () => {
+    const source = new InMemoryEventSource();
+    const oms = await healthyOms(source);
+    const registry = await stub((_r, res) => json(res, 200, []));
+    const { app: a } = app({ source, registryUrl: registry.url });
+    const res = await a.request('/mc/runs', post({ targets: [oms.url, 'http://oms.example:8090'], rate: 10, durationSec: 1 }));
+    expect(res.status).toBe(422);
+    expect(await res.json()).toMatchObject({ check: 'allowlist', detail: expect.stringContaining('oms.example') });
+    expect(oms.requests).toHaveLength(0);
+    expect(source.started).toEqual([]);
+  });
+
   it('refuses cross-origin and non-JSON POSTs so a web page cannot start a run (P-16)', async () => {
     const source = new InMemoryEventSource();
     const oms = await healthyOms(source);
