@@ -4,7 +4,7 @@ title: "Kafka Messaging"
 description: "How services consume and produce Kafka messages in the OMS: Avro records from oms-contracts, one error policy for every client (retry what may succeed for a configurable window, dead-letter what cannot), consumers that decode and dispatch in one transaction, and producers that only publish through the transactional outbox."
 tags: [pattern, kafka, avro, consumer, producer, outbox, dead-letter, retry]
 status: draft
-updated: "2026-12-24T14:00:00Z"
+updated: "2026-12-25T10:00:00Z"
 sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/config/CommandListener.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/config/KafkaConsumerConfig.java"
@@ -176,8 +176,10 @@ their unit tests.
      ([Transaction Handling](transaction-handling.md#bounded-waits)).
    - **A cancelled statement and an empty connection pool are not concurrency failures.** They
      are retried for the window and then dead-lettered, like any other retryable failure.
-6. **Be idempotent.** Delivery is at least once. oms-core de-duplicates lifecycle commands on
-   `(orderId, commandId)` and fills on `(orderId, execId)`; a consumer of the event topics
+6. **Be idempotent.** Delivery is at least once. oms-core de-duplicates commands on
+   `(orderId, commandId)`, and fills on `(orderId, execId)` too. The same holds over REST, where every
+   command but a create must carry a `commandId` and a repeat is answered 409
+   ([Command API](../../domain/interfaces/command-api.md), SPEC-0145). A consumer of the event topics
    de-duplicates on the record's natural key (for fills `(orderId, execId, orderVersion)`).
    - **A venue adapter sends stable ids.** A resent answer must carry the `commandId` of the first
      send, and a resent fill its `execId`. Resent under a new id, an accept or a cancel is refused

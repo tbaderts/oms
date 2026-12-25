@@ -95,8 +95,7 @@ class OrderEventAppenderTest {
     @Test
     void commandIdConstraintBecomesDuplicateCommand() {
         when(orderEventRepository.saveAndFlush(any())).thenThrow(violation("uq_order_events_order_id_command_id"));
-        var command = new org.example.common.model.cmd.OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd")
-                .commandId("C-9");
+        var command = new org.example.common.model.cmd.OrderCancelRequestCmd().type("OrderCancelRequestCmd").commandId("C-9").orderId("ORD-1");
 
         DuplicateCommandException duplicate = assertThrows(
                 DuplicateCommandException.class, () -> appender.appendOrderEvent(order(2L), Event.CXL_REQUEST, command));

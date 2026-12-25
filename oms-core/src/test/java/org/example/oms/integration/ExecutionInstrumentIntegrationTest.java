@@ -163,7 +163,7 @@ class ExecutionInstrumentIntegrationTest extends AbstractFillFlowIntegrationTest
         return mockMvc()
                 .perform(post("/api/command/execute")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"ExecutionCreateCmd\",\"version\":\"1.0.0\",\"execution\":{"
+                        .content("{\"type\":\"ExecutionCreateCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"execution\":{"
                                 + instrumentJson
                                 + "\"execId\":\"" + execId + "\",\"orderId\":\"" + orderId + "\","
                                 + "\"lastQty\":10,\"lastPx\":420,\"execType\":\"F\",\"lastMkt\":\"XSIM\"}}"))

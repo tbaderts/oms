@@ -6,11 +6,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.util.List;
 
+import org.example.oms.service.DuplicateCommandException;
 import org.example.oms.support.CommandPathLog;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.ProblemDetail;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.context.request.ServletWebRequest;
 
 import ch.qos.logback.classic.Level;
 import jakarta.servlet.http.HttpServletRequest;
@@ -45,6 +49,27 @@ class GlobalExceptionHandlerTest {
     @Test
     void anErrorTheDispatcherLoggedIsNotLoggedAgain() throws Exception {
         assertThat(linesOf("/dispatched")).isEmpty();
+    }
+
+    /** SPEC-0145 AC-5: the detail says which fill was applied before; everything else is as for a repeated commandId. */
+    @Test
+    void aRepeatedFillIsADuplicateCommandProblem() {
+        GlobalExceptionHandler handler = new GlobalExceptionHandler();
+        ServletWebRequest request = new ServletWebRequest(new MockHttpServletRequest());
+
+        ProblemDetail fill = handler.handleDuplicateCommand(
+                new DuplicateCommandException("ORD-1", null, "Execution E-1 was already applied to order ORD-1"), request);
+        assertThat(fill.getStatus()).isEqualTo(409);
+        assertThat(fill.getType()).hasToString("urn:oms:error:duplicate-command");
+        assertThat(fill.getTitle()).isEqualTo("Duplicate Command");
+        assertThat(fill.getDetail()).isEqualTo("Execution E-1 was already applied to order ORD-1");
+        assertThat(fill.getProperties()).containsEntry("orderId", "ORD-1").doesNotContainKey("commandId");
+
+        ProblemDetail command = handler.handleDuplicateCommand(new DuplicateCommandException("ORD-1", "C-1"), request);
+        assertThat(command.getStatus()).isEqualTo(409);
+        assertThat(command.getType()).isEqualTo(fill.getType());
+        assertThat(command.getDetail()).isEqualTo("Command C-1 was already applied to order ORD-1");
+        assertThat(command.getProperties()).containsEntry("orderId", "ORD-1").containsEntry("commandId", "C-1");
     }
 
     /** The lines at INFO or above while the request, answered 500, is handled. */

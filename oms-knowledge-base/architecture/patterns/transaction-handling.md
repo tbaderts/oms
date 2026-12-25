@@ -4,7 +4,7 @@ title: "Transaction Handling"
 description: "One command, one database transaction: how oms-core bounds transactions, locks an order, appends events and stages outbox messages together, what happens on refusal, failure and concurrent change, and the limits on every wait for the database."
 tags: [pattern, transactions, concurrency, locking, outbox, timeouts]
 status: draft
-updated: "2026-12-17T16:00:00Z"
+updated: "2026-12-25T10:00:00Z"
 sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/command/CommandDispatcher.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/command/CommandRegistrations.java"
@@ -58,6 +58,13 @@ written by the outbox relay after commit
 | Refused (business rule, duplicate, version mismatch: a task returned a failed result) | Marked rollback-only: nothing changes | `REFUSED` row, written by `CommandLogWriter` in a transaction of its own **after** the command's has rolled back, so it survives the rollback |
 | Failed (an exception, including one a pipeline task threw) | Rolled back | `FAILED` row per attempt, also in a transaction of its own after the rollback; Kafka retries the command or dead-letters it, REST answers with an error (`500` for a task's exception, `409` for a concurrency failure, which includes a [lock timeout](#bounded-waits)) |
 | No connection from the pool | Never begins | None: there is no connection to write one with. Kafka retries the command or dead-letters it, REST answers `500` |
+
+**A repeat is a refusal, on both paths.** A command is applied at most once per order because its
+`commandId` is stored with its event under a unique key, in the command's own transaction. A Kafka
+command always has an id; a REST command must have one, except a create, which
+`(session_id, cl_ord_id)` identifies (SPEC-0145). A fill is also recognised by
+`(order_id, exec_id)`. Kafka acknowledges a repeat, REST answers `409 duplicate-command`. A client
+that got no answer can therefore send the same command again.
 
 **One connection per command (SPEC-0137).** The dispatcher only decides the outcome inside the
 transaction; a `REFUSED` or `FAILED` row is written after the transaction has ended, so the order

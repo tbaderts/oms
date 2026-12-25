@@ -208,6 +208,9 @@ tasks.named('test') {
 	// RelayThroughputRecordTest compares the default batch size with the recorded measurements (SPEC-0142).
 	inputs.files(fileTree('../oms-knowledge-base/architecture/assessments/relay-throughput-2026-12-reports'))
 		.withPropertyName('relayThroughputReports').withPathSensitivity(PathSensitivity.RELATIVE)
+	// RequestTemplatesTest reads the request templates (SPEC-0145).
+	inputs.files(fileTree('../tools/api-templates') { include '*.http' }, 'rest.http')
+		.withPropertyName('requestTemplates').withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 def integrationTest = tasks.register('integrationTest', Test) {

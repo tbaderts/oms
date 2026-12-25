@@ -6,7 +6,7 @@ description: "Order states and transitions across the full lifecycle, combining 
 tags: [order-lifecycle, state-machine, fix]
 status: draft
 version: "1.0"
-updated: "2026-12-05T16:00:00Z"
+updated: "2026-12-25T10:30:00Z"
 ---
 # Order Lifecycle Management Specification
 
@@ -353,7 +353,7 @@ is refused and writes nothing (idempotency). After a cancel reject, the client m
 
 Preconditions alone do not cover a Kafka replay: after a cancel reject the order is LIVE again,
 so a replayed cancel request would pass its precondition. Each lifecycle command therefore
-accepts an optional `commandId`. A command whose id already appears in the order's event log is
+carries a `commandId`, which the REST API requires (SPEC-0145). A command whose id already appears in the order's event log is
 refused as `Duplicate command <id>` (`DeduplicateCommandTask`). The exchange simulator derives its
 ids from the OMS event it answers, so its answers are replay-safe.
 

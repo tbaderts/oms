@@ -76,7 +76,7 @@ class ReferencePricePrefetchTest {
         prefetch.prepare(create(OrdType.MARKET, null)).close();
         prefetch.prepare(create(null, "AAPL")).close();
         prefetch.prepare(new OrderCreateCmd()).close();
-        prefetch.prepare(new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd")).close();
+        prefetch.prepare(new OrderCancelRequestCmd().type("OrderCancelRequestCmd").commandId("CMD-1").orderId("ORD-1")).close();
 
         verifyNoInteractions(prices);
         assertTrue(PrefetchedReferencePrice.of("AAPL").isEmpty());

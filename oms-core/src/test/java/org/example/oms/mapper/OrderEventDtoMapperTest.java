@@ -44,7 +44,7 @@ class OrderEventDtoMapperTest {
     @Test
     void mapsEveryField() {
         Instant recorded = Instant.parse("2026-10-31T09:30:00Z");
-        OrderAcceptCmd command = new OrderAcceptCmd("ORD-1", "OrderAcceptCmd");
+        OrderAcceptCmd command = new OrderAcceptCmd().type("OrderAcceptCmd").commandId("CMD-1").orderId("ORD-1");
         OrderEvent event = OrderEvent.builder()
                 .id(99L)
                 .orderId("ORD-1")

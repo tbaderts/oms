@@ -390,7 +390,7 @@ class EventSourcingIntegrationTest extends AbstractKafkaOffIntegrationTest {
 
     private void accept() {
         var result =
-                orderLifecycleCommandProcessor.process(new OrderAcceptCmd(ORDER_ID, "OrderAcceptCmd"), java.time.Instant.now());
+                orderLifecycleCommandProcessor.process(new OrderAcceptCmd().type("OrderAcceptCmd").commandId(java.util.UUID.randomUUID().toString()).orderId(ORDER_ID), java.time.Instant.now());
         assertTrue(result.isSuccess(), () -> "accept failed: " + result.getErrorMessage());
     }
 

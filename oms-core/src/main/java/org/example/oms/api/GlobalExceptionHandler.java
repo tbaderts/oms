@@ -221,20 +221,24 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     /**
-     * A command whose commandId the order already applied (SPEC-0046): it changed nothing, and
-     * retrying it never will. One answer on every path, whether the dedup lookup or the unique
-     * constraint caught it.
+     * A command the order already applied, by its commandId (SPEC-0046) or, for a fill, by its execId
+     * (SPEC-0145): it changed nothing, and retrying it never will. One answer on every path,
+     * whether the dedup lookup or the unique constraint caught it.
      */
     @ExceptionHandler(org.example.oms.service.DuplicateCommandException.class)
     public ProblemDetail handleDuplicateCommand(org.example.oms.service.DuplicateCommandException ex, WebRequest request) {
         log.atLevel(levelOf(Level.WARN, request)).log("Duplicate command: {}", ex.getMessage());
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(
                 HttpStatus.CONFLICT,
-                "Command " + ex.getCommandId() + " was already applied to order " + ex.getOrderId());
+                ex.getDetail() != null
+                        ? ex.getDetail()
+                        : "Command " + ex.getCommandId() + " was already applied to order " + ex.getOrderId());
         problem.setType(URI.create("urn:oms:error:duplicate-command"));
         problem.setTitle("Duplicate Command");
         problem.setProperty("orderId", ex.getOrderId());
-        problem.setProperty("commandId", ex.getCommandId());
+        if (ex.getCommandId() != null) {
+            problem.setProperty("commandId", ex.getCommandId());
+        }
         problem.setProperty("timestamp", Instant.now());
         return problem;
     }

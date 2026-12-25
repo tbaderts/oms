@@ -2,7 +2,7 @@
 id: SPEC-0145
 title: Require command ids on the REST command API
 type: feature
-status: implement
+status: done
 awaiting:
 autopilot: false
 modules: [oms-contracts, oms-core, oms-knowledge-base]
@@ -38,3 +38,10 @@ A REST client that retries after a timeout cannot apply a command twice. The com
 - 2026-12-19 17:02 — design approved by Toni Badertscher
 - 2026-12-19 17:02 — design → plan
 - 2026-12-19 17:10 — plan → implement
+- 2026-12-25 11:51 — verify run: fail
+- 2026-12-25 11:51 — implement → verify
+- 2026-12-25 11:51 — reopened at implement: T-8 was ticked by mistake: the full verify failed on one oms-streaming-service test (OtlpExportIntegrationTest timeout)
+- 2026-12-25 12:05 — verify run: fail
+- 2026-12-25 12:23 — verify run: pass
+- 2026-12-25 12:23 — implement → verify
+- 2026-12-25 12:23 — verify → done

@@ -92,7 +92,7 @@ class OrderExpiryCloseIntegrationTest extends AbstractFillFlowIntegrationTest {
 
     private int lifecycle(String type, String orderId, String commandId, String text) throws Exception {
         String body = "{\"type\":\"" + type + "\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId + "\""
-                + (commandId != null ? ",\"commandId\":\"" + commandId + "-" + orderId + "\"" : "")
+                + ",\"commandId\":\"" + (commandId != null ? commandId + "-" + orderId : java.util.UUID.randomUUID().toString()) + "\""
                 + (text != null ? ",\"text\":\"" + text + "\"" : "")
                 + "}";
         return mockMvc().perform(post("/api/command/execute").contentType(MediaType.APPLICATION_JSON).content(body))

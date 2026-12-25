@@ -109,7 +109,7 @@ class PreTradeLimitIntegrationTest extends AbstractKafkaPostgresIntegrationTest 
                 "Account " + account + ": open exposure 100000 USD plus this order's 60000 USD exceeds the maximum "
                         + "open exposure limit of 150000 USD");
 
-        command("{\"type\":\"OrderCancelCmd\",\"version\":\"1.0.0\",\"orderId\":\"" + first + "\"}");
+        command("{\"type\":\"OrderCancelCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"orderId\":\"" + first + "\"}");
         assertEquals("CXL", state(first));
 
         assertAccepted(create().qty("600").price("100"));
@@ -314,12 +314,12 @@ class PreTradeLimitIntegrationTest extends AbstractKafkaPostgresIntegrationTest 
     }
 
     private void accept(String orderId) throws Exception {
-        command("{\"type\":\"OrderAcceptCmd\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId + "\"}");
+        command("{\"type\":\"OrderAcceptCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId + "\"}");
         assertEquals("LIVE", state(orderId));
     }
 
     private void fill(String orderId, String qty) throws Exception {
-        command("{\"type\":\"ExecutionCreateCmd\",\"version\":\"1.0.0\",\"execution\":{\"symbol\":\"AAPL\","
+        command("{\"type\":\"ExecutionCreateCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"execution\":{\"symbol\":\"AAPL\","
                 + "\"execId\":\"EX-" + UUID.randomUUID() + "\",\"orderId\":\"" + orderId + "\","
                 + "\"lastQty\":" + qty + ",\"lastPx\":100,\"execType\":\"F\",\"lastMkt\":\"XSIM\"}}");
     }

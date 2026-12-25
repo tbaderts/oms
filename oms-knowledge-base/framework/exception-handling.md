@@ -6,7 +6,7 @@ description: "Error handling strategy: RFC 7807 problem responses, exception map
 tags: [error-handling, rfc7807, resilience]
 status: draft
 version: "1.0"
-updated: "2026-12-24T14:30:00Z"
+updated: "2026-12-25T10:00:00Z"
 ---
 # Error Handling Specification
 
@@ -221,14 +221,17 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return problem;
     }
 
-    // As built (SPEC-0046): a command whose commandId the order already applied, on any path
+    // As built (SPEC-0046): a command whose commandId the order already applied, or a fill whose
+    // execId it has (SPEC-0145: the detail then says so), on any path
     // (lifecycle, accept, fill), whether the dedup lookup or the unique (order_id, command_id)
     // caught it. Kafka acknowledges the same refusal instead of answering.
     @ExceptionHandler(DuplicateCommandException.class)
     public ProblemDetail handleDuplicateCommand(DuplicateCommandException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(
             HttpStatus.CONFLICT,
-            "Command " + ex.getCommandId() + " was already applied to order " + ex.getOrderId()
+            ex.getDetail() != null
+                ? ex.getDetail()
+                : "Command " + ex.getCommandId() + " was already applied to order " + ex.getOrderId()
         );
         problem.setType(URI.create("urn:oms:error:duplicate-command"));
         problem.setTitle("Duplicate Command");

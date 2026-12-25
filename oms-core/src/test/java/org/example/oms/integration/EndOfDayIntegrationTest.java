@@ -297,10 +297,10 @@ class EndOfDayIntegrationTest extends AbstractFillFlowIntegrationTest {
         assertEquals(State.EXP, state(expired));
         String cancelled = live(laterGtd());
         assertTrue(orderLifecycleCommandProcessor.process(
-                new org.example.common.model.cmd.OrderCancelCmd(cancelled, "OrderCancelCmd"), Instant.now()).isSuccess());
+                new org.example.common.model.cmd.OrderCancelCmd().type("OrderCancelCmd").commandId(java.util.UUID.randomUUID().toString()).orderId(cancelled), Instant.now()).isSuccess());
         String rejected = laterGtd();
         assertTrue(orderLifecycleCommandProcessor.process(
-                new org.example.common.model.cmd.OrderRejectCmd(rejected, "OrderRejectCmd"), Instant.now()).isSuccess());
+                new org.example.common.model.cmd.OrderRejectCmd().type("OrderRejectCmd").commandId(java.util.UUID.randomUUID().toString()).orderId(rejected), Instant.now()).isSuccess());
 
         Thread.sleep(20);
         Instant cutoff = Instant.now();

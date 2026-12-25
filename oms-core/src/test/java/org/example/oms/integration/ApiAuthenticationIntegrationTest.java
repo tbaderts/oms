@@ -104,10 +104,10 @@ class ApiAuthenticationIntegrationTest extends AbstractKafkaPostgresIntegrationT
         String body = mockMvc.perform(create(clOrdId, "C-" + UUID.randomUUID()).header("Authorization", bearer))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         String orderId = JsonPath.read(body, "$.id");
-        mockMvc.perform(execute("{\"type\":\"OrderAcceptCmd\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId + "\"}")
+        mockMvc.perform(execute("{\"type\":\"OrderAcceptCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId + "\"}")
                         .header("Authorization", bearer))
                 .andExpect(status().isOk());
-        mockMvc.perform(execute("{\"type\":\"OrderCancelRequestCmd\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId + "\"}")
+        mockMvc.perform(execute("{\"type\":\"OrderCancelRequestCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId + "\"}")
                         .header("Authorization", bearer))
                 .andExpect(status().isOk());
 

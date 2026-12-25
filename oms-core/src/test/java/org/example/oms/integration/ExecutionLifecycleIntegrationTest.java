@@ -102,7 +102,7 @@ class ExecutionLifecycleIntegrationTest extends AbstractKafkaOffIntegrationTest 
         int status = MockMvcBuilders.webAppContextSetup(webApplicationContext).build()
                 .perform(post("/api/command/execute")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"ExecutionCreateCmd\",\"version\":\"1.0.0\",\"execution\":{\"symbol\":\"AAPL\","
+                        .content("{\"type\":\"ExecutionCreateCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"execution\":{\"symbol\":\"AAPL\","
                                 + "\"execId\":\"" + execId + "\",\"orderId\":\"" + orderId + "\","
                                 + "\"lastQty\":10,\"lastPx\":170,\"execType\":\"F\"}}"))
                 .andReturn().getResponse().getStatus();
@@ -416,7 +416,7 @@ class ExecutionLifecycleIntegrationTest extends AbstractKafkaOffIntegrationTest 
         String orderId = created.getOrderId();
         assertEquals(orderId, created.getResultId(), "a create reports the new order");
         var accepted = orderLifecycleCommandProcessor.process(
-                new OrderAcceptCmd(orderId, "OrderAcceptCmd"), Instant.now());
+                new OrderAcceptCmd().type("OrderAcceptCmd").commandId(java.util.UUID.randomUUID().toString()).orderId(orderId), Instant.now());
         assertTrue(accepted.isSuccess(), accepted.getErrorMessage());
         assertEquals(orderId, accepted.getResultId(), "an order lifecycle command reports the order");
         return orderId;

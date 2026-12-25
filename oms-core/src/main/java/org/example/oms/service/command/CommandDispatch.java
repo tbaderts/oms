@@ -34,7 +34,7 @@ public sealed interface CommandDispatch {
      * @param notFound refused because the order it addresses does not exist: 404 on REST. Only the
      *     placement says so (SPEC-0022); other commands answer an unknown order with 400.
      * @param alreadyApplied refused because the fill it reports is already stored under its
-     *     {@code (orderId, execId)} (SPEC-0135). REST answers it like any refusal (400).
+     *     {@code (orderId, execId)} (SPEC-0135). REST answers it as a duplicate (409, SPEC-0145).
      */
     record Refused(
             String orderId, String reason, boolean duplicate, String commandId, String message, boolean notFound,

@@ -5,7 +5,7 @@ title: "Order Event"
 description: "Append-only log entry recording each order state change with a per-order version, the command, the resulting state and a snapshot of the order."
 tags: [event-sourcing, audit, entity]
 status: draft
-updated: "2026-12-24T16:00:00Z"
+updated: "2026-12-25T10:00:00Z"
 entity: "OrderEvent"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -31,10 +31,10 @@ itself. The log is the audit trail and the source for replay.
 | `rootOrderId`, `causedByOrderId`, `causedByVersion` | The order's tree, and the event in the tree that caused this one: a market order's answer on its client order (SPEC-0022), or a client order's request on its market orders (SPEC-0023); below |
 | `execId` (`exec_id`) | The execution the event is about, when it is about one: a fill, bust, correction or whack (SPEC-0044). Indexed with `order_id` (`idx_order_events_order_id_exec_id`). Older fills were backfilled from the stored command, or by position for fills recorded without one. The query API filters on it: `GET /api/query/orders/{orderId}/events?execId=…` |
 | `transaction` | The command that caused it, as received over REST or Kafka (fills included). Null only for events recorded by internal callers that have no command |
-| `commandId` (`command_id`) | The command's `commandId`, when it has one (the four lifecycle commands). Unique per order (`uq_order_events_order_id_command_id`); it is what [de-duplication](../../capabilities/functional-requirements/FR-010-deduplicate-lifecycle-commands.md) looks up. Null otherwise; rows written before the column existed were backfilled from `transaction` |
+| `commandId` (`command_id`) | The command's `commandId`, when it has one: over REST every command but a create must (SPEC-0145), and over Kafka the header carries it. Unique per order (`uq_order_events_order_id_command_id`); it is what [de-duplication](../../capabilities/functional-requirements/FR-010-deduplicate-lifecycle-commands.md) looks up. Null otherwise; rows written before the column existed were backfilled from `transaction` |
 | `resultingState`, `orderSnapshot` | The state and the full order after the change |
 | `timeStamp` | When it was recorded |
-| `correlationId`, `causationId` (`correlation_id`, `causation_id`) | The causing command's ids, from the Kafka header or the REST body (SPEC-0049). `correlation_id` is indexed (`idx_order_events_correlation_id`), so every event of one business flow can be found |
+| `correlationId`, `causationId` (`correlation_id`, `causation_id`) | The causing command's ids, from the Kafka header or the REST body (SPEC-0049). A command sent without a correlation id is recorded under the order's root order id, so new events always have one (SPEC-0145); events recorded before that may have none. `correlation_id` is indexed (`idx_order_events_correlation_id`), so every event of one business flow can be found |
 | `principal`, `source` | Who sent the causing command and where it entered: `KAFKA` with the header's `producer`, `SCHEDULER` with the job (`oms-core:expiry`, `oms-core:end-of-day`), `REST` with the authenticated caller the bearer token names (`preferred_username`, else `sub`; SPEC-0097). REST events recorded before SPEC-0097 have no principal (SPEC-0049) |
 | `changes` | What the event changed, as jsonb `{"<field>": {"from": old, "to": new}}`: the difference between the order as the command loaded it and as it saved it (SPEC-0049). Only changed fields are listed; numbers compare by value. A first event lists every field set at creation with `from` null. A partial fill, for example, lists `cumQty`, `leavesQty` and `txNr`, not `state`, which stays `LIVE` |
 

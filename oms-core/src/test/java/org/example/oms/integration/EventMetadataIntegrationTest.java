@@ -95,7 +95,7 @@ class EventMetadataIntegrationTest extends AbstractFillFlowIntegrationTest {
         int status = secured.perform(post("/api/command/execute")
                         .header("Authorization", org.example.oms.testsupport.TestJwtIssuer.shared().bearer("it-metadata-user", org.example.oms.security.OmsRole.VENUE))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"ExecutionCreateCmd\",\"version\":\"1.0.0\",\"correlationId\":\"" + correlation + "\","
+                        .content("{\"type\":\"ExecutionCreateCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"correlationId\":\"" + correlation + "\","
                                 + "\"execution\":{\"symbol\":\"AAPL\",\"execId\":\"" + orderId + "-R1\",\"orderId\":\"" + orderId + "\","
                                 + "\"lastQty\":10,\"lastPx\":170,\"execType\":\"F\",\"lastMkt\":\"XSIM\"}}"))
                 .andReturn().getResponse().getStatus();
@@ -176,7 +176,7 @@ class EventMetadataIntegrationTest extends AbstractFillFlowIntegrationTest {
         String correlation = "CORR-API-" + UUID.randomUUID();
         assertEquals(201, mockMvc().perform(post("/api/command/execute")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"ExecutionCreateCmd\",\"version\":\"1.0.0\",\"correlationId\":\"" + correlation + "\","
+                        .content("{\"type\":\"ExecutionCreateCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"correlationId\":\"" + correlation + "\","
                                 + "\"causationId\":\"CAUSE-API\",\"execution\":{\"symbol\":\"AAPL\",\"execId\":\"" + orderId + "-A1\",\"orderId\":\"" + orderId + "\","
                                 + "\"lastQty\":40,\"lastPx\":170,\"execType\":\"F\",\"lastMkt\":\"XSIM\"}}"))
                 .andReturn().getResponse().getStatus());

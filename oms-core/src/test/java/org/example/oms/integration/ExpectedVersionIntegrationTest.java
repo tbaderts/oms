@@ -61,7 +61,7 @@ class ExpectedVersionIntegrationTest extends AbstractFillFlowIntegrationTest {
         assertEquals(n + 1, version(orderId));
 
         MockHttpServletResponse cancel = execute(
-                "{\"type\":\"OrderCancelRequestCmd\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId + "\",\"expectedVersion\":" + (n + 1) + "}");
+                "{\"type\":\"OrderCancelRequestCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId + "\",\"expectedVersion\":" + (n + 1) + "}");
         assertEquals(200, cancel.getStatus(), cancel.getContentAsString());
         assertEquals(n + 2, body(cancel).get("eventVersion").asLong());
         assertEquals(n + 2, orderEventRepository.findByOrderIdOrderByVersionAsc(orderId).getLast().getVersion(),
@@ -92,7 +92,7 @@ class ExpectedVersionIntegrationTest extends AbstractFillFlowIntegrationTest {
 
         // A lifecycle command is refused the same way.
         MockHttpServletResponse cancel = execute(
-                "{\"type\":\"OrderCancelRequestCmd\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId + "\",\"expectedVersion\":" + (n - 1) + "}");
+                "{\"type\":\"OrderCancelRequestCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId + "\",\"expectedVersion\":" + (n - 1) + "}");
         assertEquals(400, cancel.getStatus(), cancel.getContentAsString());
         assertNamesBoth(body(cancel).get("message").asString(), n - 1, n);
         assertEquals(n, version(orderId), "the cancel request changed nothing");
@@ -195,7 +195,7 @@ class ExpectedVersionIntegrationTest extends AbstractFillFlowIntegrationTest {
     }
 
     private static String fillJson(String orderId, String execId, String qty, long expectedVersion) {
-        return "{\"type\":\"ExecutionCreateCmd\",\"version\":\"1.0.0\",\"expectedVersion\":" + expectedVersion + ","
+        return "{\"type\":\"ExecutionCreateCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"expectedVersion\":" + expectedVersion + ","
                 + "\"execution\":{\"symbol\":\"AAPL\",\"execId\":\"" + execId + "\",\"orderId\":\"" + orderId + "\","
                 + "\"lastQty\":" + qty + ",\"lastPx\":170,\"execType\":\"F\",\"lastMkt\":\"XSIM\"}}";
     }

@@ -68,7 +68,7 @@ class CommandModelValidationTest {
 
     @Test
     void orderAcceptCmd_requiresNonBlankOrderId() {
-        OrderAcceptCmd command = new OrderAcceptCmd("", "OrderAcceptCmd");
+        OrderAcceptCmd command = new OrderAcceptCmd().type("OrderAcceptCmd").commandId("CMD-1").orderId("");
         Set<ConstraintViolation<OrderAcceptCmd>> violations = validator.validate(command);
 
         assertFalse(violations.isEmpty());

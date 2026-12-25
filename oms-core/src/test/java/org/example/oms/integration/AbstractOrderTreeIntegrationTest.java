@@ -215,15 +215,16 @@ abstract class AbstractOrderTreeIntegrationTest extends AbstractFillFlowIntegrat
                 .andReturn().getResponse();
     }
 
+    /** A bust or whack; without a {@code commandId} it gets a fresh one, which the API requires (SPEC-0145). */
     static String bustJson(String type, String orderId, String execId, String commandId) {
         return "{\"type\":\"" + type + "\",\"version\":\"1.0.0\""
-                + (commandId != null ? ",\"commandId\":\"" + commandId + "\"" : "")
+                + ",\"commandId\":\"" + (commandId != null ? commandId : UUID.randomUUID().toString()) + "\""
                 + (orderId != null ? ",\"orderId\":\"" + orderId + "\"" : "")
                 + ",\"executionId\":\"" + execId + "\"}";
     }
 
     static String correctJson(String orderId, String execRefId, String execId, String lastQty, String lastPx) {
-        return "{\"type\":\"ExecutionCorrectCmd\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId
+        return "{\"type\":\"ExecutionCorrectCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId
                 + "\",\"execRefId\":\"" + execRefId + "\",\"execId\":\"" + execId
                 + "\",\"lastQty\":" + lastQty + ",\"lastPx\":" + lastPx + "}";
     }

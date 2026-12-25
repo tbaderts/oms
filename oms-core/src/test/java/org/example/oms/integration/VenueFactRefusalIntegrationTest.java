@@ -243,8 +243,8 @@ class VenueFactRefusalIntegrationTest extends AbstractFillFlowIntegrationTest {
     }
 
     /**
-     * AC-5: over REST the caller has the answer and keeps the fact; nothing is dead-lettered. The
-     * answer is the 400 it was, and a fill whose execId is stored always says so.
+     * AC-5: over REST the caller has the answer and keeps the fact; nothing is dead-lettered. A
+     * refused fill is a 400; one whose execId is stored is a 409 duplicate that says so (SPEC-0145).
      */
     @Test
     void restRefusalIsAnsweredAndNotDeadLettered() throws Exception {
@@ -261,9 +261,9 @@ class VenueFactRefusalIntegrationTest extends AbstractFillFlowIntegrationTest {
         assertThat(postFillAnswer(filled + "-E1", filled, "100").getStatus()).isEqualTo(201);
         MockHttpServletResponse repeat = postFillAnswer(filled + "-E1", filled, "100");
 
-        assertThat(repeat.getStatus()).isEqualTo(400);
-        assertThat((String) JsonPath.read(repeat.getContentAsString(), "$.status")).isEqualTo("FAILED");
-        assertThat((String) JsonPath.read(repeat.getContentAsString(), "$.message")).contains("Execution already applied");
+        assertThat(repeat.getStatus()).isEqualTo(409);
+        assertThat((String) JsonPath.read(repeat.getContentAsString(), "$.type")).isEqualTo("urn:oms:error:duplicate-command");
+        assertThat((String) JsonPath.read(repeat.getContentAsString(), "$.detail")).contains("Execution already applied");
         assertThat(executionCount(filled)).isEqualTo(1);
 
         assertThat(deadLetters(expired, 0, TestWindows.QUIET)).as("REST refusals are not dead-lettered").isEmpty();
@@ -328,7 +328,7 @@ class VenueFactRefusalIntegrationTest extends AbstractFillFlowIntegrationTest {
         return mockMvc()
                 .perform(post("/api/command/execute")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"ExecutionCreateCmd\",\"version\":\"1.0.0\",\"execution\":{"
+                        .content("{\"type\":\"ExecutionCreateCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"execution\":{"
                                 + "\"symbol\":\"AAPL\",\"execId\":\"" + execId + "\",\"orderId\":\"" + orderId + "\","
                                 + "\"lastQty\":" + lastQty + ",\"lastPx\":170,\"execType\":\"F\",\"lastMkt\":\"XSIM\"}}"))
                 .andReturn()

@@ -5,6 +5,7 @@ import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 import org.apache.kafka.clients.producer.KafkaProducer;
@@ -70,20 +71,27 @@ class OtlpExportIntegrationTest {
         order.setState(State.LIVE);
         order.setEventId(1L);
 
-        var record = new ProducerRecord<String, Object>("orders-otlp-it", orderId, order);
-        record.headers().add("traceparent", ("00-" + traceId + "-b7ad6b7169203331-01").getBytes(StandardCharsets.UTF_8));
-        send(record);
-
-        otlp.await("/v1/traces",
-                r -> r.contains("oms-streaming-service") && r.containsTraceId(traceId),
-                TIMEOUT, "the streaming service's consumer span in the producer's trace " + traceId);
+        // The receiver starts at the latest offset (SPEC-0092), so a record sent before it has joined is
+        // never read: send again until one arrives.
+        try (var sender = Executors.newSingleThreadScheduledExecutor()) {
+            var sending = sender.scheduleWithFixedDelay(() -> send(order, traceId), 0, 1, TimeUnit.SECONDS);
+            try {
+                otlp.await("/v1/traces",
+                        r -> r.contains("oms-streaming-service") && r.containsTraceId(traceId),
+                        TIMEOUT, "the streaming service's consumer span in the producer's trace " + traceId);
+            } finally {
+                sending.cancel(false);
+            }
+        }
         otlp.await("/v1/metrics",
                 r -> r.contains("oms-streaming-service") && r.contains("service.namespace") && r.contains("deployment.environment"),
                 TIMEOUT, "the streaming service's metrics with its resource attributes");
         otlp.await("/v1/logs", r -> r.contains("oms-streaming-service"), TIMEOUT, "the streaming service's log records");
     }
 
-    private void send(ProducerRecord<String, Object> record) throws Exception {
+    private void send(OrderMessage order, String traceId) {
+        var record = new ProducerRecord<String, Object>("orders-otlp-it", order.getOrderId().toString(), order);
+        record.headers().add("traceparent", ("00-" + traceId + "-b7ad6b7169203331-01").getBytes(StandardCharsets.UTF_8));
         Map<String, Object> producer = new HashMap<>();
         producer.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, brokers);
         producer.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
@@ -91,6 +99,9 @@ class OtlpExportIntegrationTest {
         producer.put("schema.registry.url", REGISTRY);
         try (var kafka = new KafkaProducer<String, Object>(producer)) {
             kafka.send(record).get(10, TimeUnit.SECONDS);
+        } catch (Exception e) {
+            // Thrown on, it would end the schedule: the next send tries again, and the await reports a timeout.
+            System.err.println("Order update not sent: " + e);
         }
     }
 }

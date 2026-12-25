@@ -259,7 +259,7 @@ class OrderEventQueryIntegrationTest extends AbstractKafkaOffIntegrationTest {
                 new OrderCreateCmd().type("OrderCreateCmd").order(order), Instant.now());
         assertTrue(created.isSuccess(), created.getErrorMessage());
         var accepted = orderLifecycleCommandProcessor.process(
-                new OrderAcceptCmd(created.getOrderId(), "OrderAcceptCmd"), Instant.now());
+                new OrderAcceptCmd().type("OrderAcceptCmd").commandId(java.util.UUID.randomUUID().toString()).orderId(created.getOrderId()), Instant.now());
         assertTrue(accepted.isSuccess(), accepted.getErrorMessage());
         return created.getOrderId();
     }

@@ -106,7 +106,7 @@ public class OrderEvent {
     @Column(name = "schema_version")
     private Integer schemaVersion;
 
-    /** The causing command's correlationId, when it had one (SPEC-0049). */
+    /** The causing command's correlationId, or the root order id when it sent none (SPEC-0049, SPEC-0145). */
     @Column(name = "correlation_id")
     private String correlationId;
 

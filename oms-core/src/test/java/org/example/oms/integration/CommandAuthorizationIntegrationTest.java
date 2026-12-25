@@ -83,19 +83,19 @@ class CommandAuthorizationIntegrationTest extends AbstractFillFlowIntegrationTes
     /** The eleven venue and ops commands, each with a body that passes validation, for this order. */
     static Stream<Arguments> venueAndOpsCommands() {
         return Stream.of(
-                "{\"type\":\"OrderAcceptCmd\",\"orderId\":\"%s\"}",
-                "{\"type\":\"OrderRejectCmd\",\"orderId\":\"%s\",\"text\":\"forged\"}",
-                "{\"type\":\"ExecutionCreateCmd\",\"execution\":{\"symbol\":\"AAPL\",\"execId\":\"%1$s-F1\",\"orderId\":\"%1$s\","
+                "{\"type\":\"OrderAcceptCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"orderId\":\"%s\"}",
+                "{\"type\":\"OrderRejectCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"orderId\":\"%s\",\"text\":\"forged\"}",
+                "{\"type\":\"ExecutionCreateCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"execution\":{\"symbol\":\"AAPL\",\"execId\":\"%1$s-F1\",\"orderId\":\"%1$s\","
                         + "\"lastQty\":10,\"lastPx\":170,\"execType\":\"F\",\"lastMkt\":\"XSIM\"}}",
-                "{\"type\":\"OrderCancelCmd\",\"orderId\":\"%s\"}",
-                "{\"type\":\"OrderCancelRejectCmd\",\"orderId\":\"%s\"}",
-                "{\"type\":\"OrderReplaceCmd\",\"orderId\":\"%s\"}",
-                "{\"type\":\"ExecutionBustCmd\",\"orderId\":\"%1$s\",\"executionId\":\"%1$s-F1\"}",
-                "{\"type\":\"ExecutionWhackCmd\",\"orderId\":\"%1$s\",\"executionId\":\"%1$s-F1\"}",
-                "{\"type\":\"ExecutionCorrectCmd\",\"orderId\":\"%1$s\",\"execRefId\":\"%1$s-F1\",\"execId\":\"%1$s-F2\","
+                "{\"type\":\"OrderCancelCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"orderId\":\"%s\"}",
+                "{\"type\":\"OrderCancelRejectCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"orderId\":\"%s\"}",
+                "{\"type\":\"OrderReplaceCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"orderId\":\"%s\"}",
+                "{\"type\":\"ExecutionBustCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"orderId\":\"%1$s\",\"executionId\":\"%1$s-F1\"}",
+                "{\"type\":\"ExecutionWhackCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"orderId\":\"%1$s\",\"executionId\":\"%1$s-F1\"}",
+                "{\"type\":\"ExecutionCorrectCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"orderId\":\"%1$s\",\"execRefId\":\"%1$s-F1\",\"execId\":\"%1$s-F2\","
                         + "\"lastQty\":5,\"lastPx\":171}",
-                "{\"type\":\"OrderExpireCmd\",\"orderId\":\"%s\"}",
-                "{\"type\":\"OrderCloseCmd\",\"orderId\":\"%s\"}")
+                "{\"type\":\"OrderExpireCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"orderId\":\"%s\"}",
+                "{\"type\":\"OrderCloseCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"orderId\":\"%s\"}")
                 .map(body -> Arguments.of(body.substring(9, body.indexOf('"', 9)), body));
     }
 
@@ -125,11 +125,11 @@ class CommandAuthorizationIntegrationTest extends AbstractFillFlowIntegrationTes
         String toCancel = acceptedOverKafka(create(client));
         String toReplace = acceptedOverKafka(create(client));
 
-        MockHttpServletResponse cancel = execute("{\"type\":\"OrderCancelRequestCmd\",\"orderId\":\"" + toCancel + "\"}", client);
+        MockHttpServletResponse cancel = execute("{\"type\":\"OrderCancelRequestCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"orderId\":\"" + toCancel + "\"}", client);
         assertApplied(cancel, 200, toCancel);
 
         MockHttpServletResponse replace = execute(
-                "{\"type\":\"OrderReplaceRequestCmd\",\"orderId\":\"" + toReplace + "\",\"orderQty\":20}", client);
+                "{\"type\":\"OrderReplaceRequestCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"orderId\":\"" + toReplace + "\",\"orderQty\":20}", client);
         assertApplied(replace, 200, toReplace);
     }
 
@@ -139,8 +139,8 @@ class CommandAuthorizationIntegrationTest extends AbstractFillFlowIntegrationTes
         String orderId = create(ISSUER.bearer("client-1", OmsRole.CLIENT));
         String venue = ISSUER.bearer("venue-1", OmsRole.VENUE);
 
-        assertApplied(execute("{\"type\":\"OrderAcceptCmd\",\"orderId\":\"" + orderId + "\"}", venue), 200, orderId);
-        MockHttpServletResponse fill = execute("{\"type\":\"ExecutionCreateCmd\",\"execution\":{\"symbol\":\"AAPL\",\"execId\":\""
+        assertApplied(execute("{\"type\":\"OrderAcceptCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"orderId\":\"" + orderId + "\"}", venue), 200, orderId);
+        MockHttpServletResponse fill = execute("{\"type\":\"ExecutionCreateCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"execution\":{\"symbol\":\"AAPL\",\"execId\":\""
                 + orderId + "-V1\",\"orderId\":\"" + orderId + "\",\"lastQty\":10,\"lastPx\":170,\"execType\":\"F\",\"lastMkt\":\"XSIM\"}}",
                 venue);
         assertEquals(201, fill.getStatus(), fill.getContentAsString());
@@ -193,7 +193,7 @@ class CommandAuthorizationIntegrationTest extends AbstractFillFlowIntegrationTes
         root.addAppender(logs);
         MockHttpServletResponse refused;
         try {
-            refused = execute("{\"type\":\"OrderAcceptCmd\",\"orderId\":\"" + orderId + "\"}", client);
+            refused = execute("{\"type\":\"OrderAcceptCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"orderId\":\"" + orderId + "\"}", client);
         } finally {
             root.detachAppender(logs);
         }
@@ -208,7 +208,7 @@ class CommandAuthorizationIntegrationTest extends AbstractFillFlowIntegrationTes
                 && line.contains("orderId=" + orderId), line);
 
         // A token with a valid signature but no OMS role at all.
-        assertEquals(403, execute("{\"type\":\"OrderCancelRequestCmd\",\"orderId\":\"" + orderId + "\"}",
+        assertEquals(403, execute("{\"type\":\"OrderCancelRequestCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"orderId\":\"" + orderId + "\"}",
                 ISSUER.bearer("nobody")).getStatus());
 
         assertEquals(logged, commandLogRows(orderId));

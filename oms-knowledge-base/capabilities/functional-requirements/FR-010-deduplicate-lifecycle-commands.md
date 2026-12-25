@@ -5,7 +5,7 @@ title: "Ignore redelivered commands"
 description: "A command whose commandId the order has already applied is refused without writing anything, on every path, with one typed answer."
 tags: [functional, order-cancellation]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-25T10:00:00Z"
 id: "FR-010"
 priority: "must"
 implementation: "implemented"
@@ -28,7 +28,9 @@ when that lookup finds the id (`existsByOrderIdAndCommandId`), without reading t
 A `commandId` names one command: any lifecycle command (reject, cancel, cancel request, cancel
 reject) that reuses an id the order has already applied is refused, whatever its type. This catches
 replays that state preconditions alone would accept (e.g. a cancel request after a cancel reject).
-Commands without a commandId rely on their state preconditions and leave `command_id` null.
+Over REST a command other than a create is refused with 400 when it has no commandId (SPEC-0145), so
+this holds for every client. A create, or a command that reaches the pipeline without an id, leaves
+`command_id` null.
 
 **Every path since SPEC-0046.**
 - **Accept.** The acknowledgement is a lifecycle action (`ACCEPT`) and runs the same task.

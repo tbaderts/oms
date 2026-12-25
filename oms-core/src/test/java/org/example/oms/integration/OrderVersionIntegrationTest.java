@@ -82,7 +82,7 @@ class OrderVersionIntegrationTest extends AbstractFillFlowIntegrationTest {
 
         mockMvc().perform(post("/api/command/execute")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"OrderCancelRequestCmd\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId + "\"}"))
+                        .content("{\"type\":\"OrderCancelRequestCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId + "\"}"))
                 .andExpect(status().isOk());
         assertVersion(orderId, 5, "cancel requested over REST");
 
@@ -208,7 +208,7 @@ class OrderVersionIntegrationTest extends AbstractFillFlowIntegrationTest {
         try {
             var response = mockMvc().perform(post("/api/command/execute")
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content("{\"type\":\"ExecutionCreateCmd\",\"version\":\"1.0.0\",\"execution\":{\"symbol\":\"AAPL\","
+                            .content("{\"type\":\"ExecutionCreateCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"execution\":{\"symbol\":\"AAPL\","
                                     + "\"execId\":\"" + orderId + "-RACE\",\"orderId\":\"" + orderId + "\","
                                     + "\"lastQty\":10,\"lastPx\":170,\"execType\":\"F\",\"lastMkt\":\"XSIM\"}}"))
                     .andReturn().getResponse();

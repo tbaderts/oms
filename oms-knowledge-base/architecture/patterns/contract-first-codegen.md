@@ -5,7 +5,7 @@ title: "Contract-first Code Generation"
 description: "How an API or message change flows from the OpenAPI and Avro sources in oms-contracts to generated models and interfaces, and the rules that keep every consumer compatible."
 tags: [pattern, openapi, avro, contracts, code-generation]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-25T10:30:00Z"
 sources:
   - resource: "repo:oms-contracts/build.gradle"
   - resource: "repo:oms-core/build.gradle"
@@ -46,6 +46,11 @@ Both generators use the OpenAPI `spring` generator with `interfaceOnly`, `skipDe
 `modelNameSuffix: ""`. Models carry `@SuperBuilder` and `@Jacksonized` (Lombok), so they build
 fluently and deserialize with Jackson 3. Generated code is never edited (P-03); change the
 specification or the generator options instead.
+
+**Build a model with its builder or setters, not with the required-args constructor.** For a model that
+extends another, such as every command, that constructor takes the required fields the model inherits
+and drops them, all but `type`: `new OrderAcceptCmd("ORD-1", "OrderAcceptCmd", "C-1")` has no
+`commandId` (SPEC-0145).
 
 ## Making a change
 

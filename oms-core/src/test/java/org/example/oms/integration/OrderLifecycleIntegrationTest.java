@@ -107,7 +107,7 @@ class OrderLifecycleIntegrationTest extends AbstractKafkaOffIntegrationTest {
         assertEquals(State.UNACK, beforeAccept.get().getState());
 
         var acceptResult =
-                orderLifecycleCommandProcessor.process(new OrderAcceptCmd("ORD-LIFE-1", "OrderAcceptCmd"), java.time.Instant.now());
+                orderLifecycleCommandProcessor.process(new OrderAcceptCmd().type("OrderAcceptCmd").commandId(java.util.UUID.randomUUID().toString()).orderId("ORD-LIFE-1"), java.time.Instant.now());
         assertTrue(acceptResult.isSuccess());
 
         Execution liveExecution = Execution.builder()
@@ -248,11 +248,11 @@ class OrderLifecycleIntegrationTest extends AbstractKafkaOffIntegrationTest {
     void cancelRejectsKeepNoticeHistory() throws Exception {
         accept();
         MockMvc mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext).build();
-        String cancelRequest = "{\"type\":\"OrderCancelRequestCmd\",\"version\":\"1.0.0\",\"orderId\":\"" + ORDER_ID + "\"}";
-        String cancelReject = "{\"type\":\"OrderCancelRejectCmd\",\"version\":\"1.0.0\",\"orderId\":\"" + ORDER_ID
-                + "\",\"text\":\"%s\"}";
-
         for (String text : List.of("Too late to cancel", "Still too late")) {
+            // Each attempt is a command of its own, so it carries its own commandId.
+            String cancelRequest = "{\"type\":\"OrderCancelRequestCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"orderId\":\"" + ORDER_ID + "\"}";
+            String cancelReject = "{\"type\":\"OrderCancelRejectCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"orderId\":\"" + ORDER_ID
+                    + "\",\"text\":\"%s\"}";
             mockMvc.perform(post("/api/command/execute").contentType(MediaType.APPLICATION_JSON).content(cancelRequest))
                     .andExpect(status().isOk());
             mockMvc.perform(post("/api/command/execute").contentType(MediaType.APPLICATION_JSON)
@@ -269,7 +269,7 @@ class OrderLifecycleIntegrationTest extends AbstractKafkaOffIntegrationTest {
     }
 
     private void accept() {
-        var result = orderLifecycleCommandProcessor.process(new OrderAcceptCmd(ORDER_ID, "OrderAcceptCmd"), Instant.now());
+        var result = orderLifecycleCommandProcessor.process(new OrderAcceptCmd().type("OrderAcceptCmd").commandId(java.util.UUID.randomUUID().toString()).orderId(ORDER_ID), Instant.now());
         assertTrue(result.isSuccess());
     }
 

@@ -176,7 +176,7 @@ class CommandLogIntegrationTest extends AbstractKafkaOffIntegrationTest {
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         String orderId = JsonPath.read(body, "$.id");
-        execute("{\"type\":\"OrderAcceptCmd\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId + "\"}")
+        execute("{\"type\":\"OrderAcceptCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId + "\"}")
                 .andExpect(status().isOk());
         return orderId;
     }

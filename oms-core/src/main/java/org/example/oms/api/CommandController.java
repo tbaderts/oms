@@ -17,6 +17,8 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.bind.WebDataBinder;
+import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.context.request.RequestAttributes;
@@ -36,11 +38,11 @@ import lombok.RequiredArgsConstructor;
  * <ul>
  *   <li>a type the caller's roles do not allow: 403 {@code urn:oms:error:forbidden}, before dispatch,
  *       so nothing is applied or logged ({@link CommandAuthorizer}, SPEC-0098). An invalid body is a
- *       400 first, from validation;
+ *       400 first, from validation; so is a command other than a create without a commandId (SPEC-0145);
  *   <li>applied: 201 when it created an order or an execution, 200 otherwise;
  *   <li>refused: 400 (a problem detail when the type's registry entry names a problem type), 404
  *       for a placement on an unknown order, or 409 {@code urn:oms:error:duplicate-command} when the order already applied
- *       the command's commandId;
+ *       the command's commandId or the fill it reports (SPEC-0145);
  *   <li>unsupported type: 501 (defensive: a type without a registry entry is already refused with 403);
  *   <li>an exception: whatever {@link GlobalExceptionHandler} makes of it (409 for a concurrent
  *       modification, 400 for a bad argument, 500 otherwise).
@@ -58,6 +60,14 @@ public class CommandController implements ExecuteApi {
     private final CommandDispatcher commandDispatcher;
     private final CommandRegistry commandRegistry;
     private final CommandAuthorizer commandAuthorizer;
+
+    /** Runs with bean validation on the request body, so a missing commandId is one more field error. */
+    @InitBinder
+    void commandRules(WebDataBinder binder) {
+        if (binder.getTarget() instanceof Command) {
+            binder.addValidators(new CommandIdRequiredValidator());
+        }
+    }
 
     @Override
     @Operation(
@@ -78,12 +88,12 @@ public class CommandController implements ExecuteApi {
                                                         name = "OrderAcceptCmd",
                                                         summary = "Order accept command",
                                                         value =
-                                                                "{\"type\":\"OrderAcceptCmd\",\"version\":\"1.0\",\"orderId\":\"12345\"}"),
+                                                                "{\"type\":\"OrderAcceptCmd\",\"version\":\"1.0\",\"commandId\":\"accept-12345-1\",\"orderId\":\"12345\"}"),
                                                 @ExampleObject(
                                                         name = "OrderCancelRequestCmd",
                                                         summary = "Request cancellation of the open quantity",
                                                         value =
-                                                                "{\"type\":\"OrderCancelRequestCmd\",\"version\":\"1.0.0\",\"orderId\":\"12345\"}")
+                                                                "{\"type\":\"OrderCancelRequestCmd\",\"version\":\"1.0.0\",\"commandId\":\"cancel-12345-1\",\"orderId\":\"12345\"}")
                                             })))
     public ResponseEntity<CommandResult> executeCommand(@Valid Command command) {
         // The SLA clock starts here, at the earliest point in the request we control. Taking it
@@ -97,9 +107,11 @@ public class CommandController implements ExecuteApi {
                     .status(applied.created() ? HttpStatus.CREATED : HttpStatus.OK)
                     // The version the command produced, for read-your-writes (SPEC-0050).
                     .body(result(applied.resultId(), CommandStatus.OK, applied.message()).eventVersion(applied.eventVersion()));
-            case CommandDispatch.Refused refused when refused.duplicate() -> {
+            // The order already applied it: by its commandId, or the fill by its execId (SPEC-0145).
+            case CommandDispatch.Refused refused when refused.isRepeat() -> {
                 markLogged();
-                throw new DuplicateCommandException(refused.orderId(), refused.commandId());
+                throw new DuplicateCommandException(
+                        refused.orderId(), refused.commandId(), refused.alreadyApplied() ? refused.reason() : null);
             }
             // A placement's refusal is a problem detail (SPEC-0022, design D14): 404 when the client
             // order does not exist, 400 with the reason otherwise.

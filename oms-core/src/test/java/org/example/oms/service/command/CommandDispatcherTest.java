@@ -110,7 +110,7 @@ class CommandDispatcherTest {
     void preparesBeforeTheTransactionAndClosesAfter() {
         BeforeTransaction prepare = mock(BeforeTransaction.class);
         BeforeTransaction.Scope scope = mock(BeforeTransaction.Scope.class);
-        var command = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd");
+        var command = new OrderCancelRequestCmd().type("OrderCancelRequestCmd").commandId("CMD-1").orderId("ORD-1");
         when(prepare.prepare(command)).thenReturn(scope);
         var conflict = new OptimisticLockingFailureException("order changed");
         when(lifecycle.process(command, RECEIVED)).thenThrow(conflict);
@@ -136,7 +136,7 @@ class CommandDispatcherTest {
     /** SPEC-0137 AC-3: the REFUSED row is written once the command's transaction has rolled back. */
     @Test
     void refusedRowIsWrittenAfterTheTransactionEnded() {
-        var command = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd");
+        var command = new OrderCancelRequestCmd().type("OrderCancelRequestCmd").commandId("CMD-1").orderId("ORD-1");
         when(lifecycle.process(command, RECEIVED)).thenReturn(ProcessorResult.builder()
                 .success(false).orderId("ORD-1").action(LifecycleAction.CANCEL_REQUEST)
                 .errorMessage("CANCEL_REQUEST not allowed").build());
@@ -153,7 +153,7 @@ class CommandDispatcherTest {
     /** SPEC-0137 AC-3: the FAILED row too, and the processor's exception is rethrown as it was. */
     @Test
     void failedRowIsWrittenAfterTheTransactionEnded() {
-        var command = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd");
+        var command = new OrderCancelRequestCmd().type("OrderCancelRequestCmd").commandId("CMD-1").orderId("ORD-1");
         var conflict = new OptimisticLockingFailureException("order changed");
         when(lifecycle.process(command, RECEIVED)).thenThrow(conflict);
 
@@ -168,7 +168,7 @@ class CommandDispatcherTest {
     /** SPEC-0137 AC-6: an applied command's row is written and flushed inside its transaction, which commits. */
     @Test
     void appliedRowIsWrittenInsideTheTransaction() {
-        var command = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd");
+        var command = new OrderCancelRequestCmd().type("OrderCancelRequestCmd").commandId("CMD-1").orderId("ORD-1");
         when(lifecycle.process(command, RECEIVED)).thenReturn(ProcessorResult.builder()
                 .success(true).orderId("ORD-1").resultId("ORD-1").action(LifecycleAction.CANCEL_REQUEST).eventVersion(3L).build());
 
@@ -186,7 +186,7 @@ class CommandDispatcherTest {
      */
     @Test
     void noRowWhenTheTransactionCannotBegin() {
-        var command = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd");
+        var command = new OrderCancelRequestCmd().type("OrderCancelRequestCmd").commandId("CMD-1").orderId("ORD-1");
         var noConnection = new CannotCreateTransactionException("Could not open JPA EntityManager for transaction");
         when(transactionManager.getTransaction(any())).thenThrow(noConnection);
 
@@ -201,7 +201,7 @@ class CommandDispatcherTest {
      */
     @Test
     void commitFailureOfAnAppliedCommandLeavesNoRow() {
-        var command = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd");
+        var command = new OrderCancelRequestCmd().type("OrderCancelRequestCmd").commandId("CMD-1").orderId("ORD-1");
         when(lifecycle.process(command, RECEIVED)).thenReturn(ProcessorResult.builder()
                 .success(true).orderId("ORD-1").resultId("ORD-1").action(LifecycleAction.CANCEL_REQUEST).eventVersion(3L).build());
         var commitFailed = new TransactionSystemException("Could not commit JPA transaction");
@@ -226,7 +226,7 @@ class CommandDispatcherTest {
         var manager = new ParticipantMarkedTransactionManager();
         var quiet = new CommandDispatcher(new CommandRegistry(CommandRegistrations.types(
                 create, execution, place, lifecycle, executionLifecycle, orderMapper)), log, entityManager, manager, BeforeTransaction.NONE, JSON);
-        var command = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd");
+        var command = new OrderCancelRequestCmd().type("OrderCancelRequestCmd").commandId("CMD-1").orderId("ORD-1");
         when(lifecycle.process(command, RECEIVED)).thenAnswer(invocation -> {
             manager.markedByParticipant = true;
             return ProcessorResult.builder().success(false).orderId("ORD-1").action(LifecycleAction.CANCEL_REQUEST)
@@ -245,7 +245,7 @@ class CommandDispatcherTest {
      */
     @Test
     void rollbackFailureAfterARefusalStillLogsTheRefusal() {
-        var command = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd");
+        var command = new OrderCancelRequestCmd().type("OrderCancelRequestCmd").commandId("CMD-1").orderId("ORD-1");
         when(lifecycle.process(command, RECEIVED)).thenReturn(ProcessorResult.builder()
                 .success(false).orderId("ORD-1").action(LifecycleAction.CANCEL_REQUEST)
                 .errorMessage("CANCEL_REQUEST not allowed").build());
@@ -299,7 +299,7 @@ class CommandDispatcherTest {
      */
     @Test
     void rollbackFailureStillLogsTheFailure() {
-        var command = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd");
+        var command = new OrderCancelRequestCmd().type("OrderCancelRequestCmd").commandId("CMD-1").orderId("ORD-1");
         var boom = new IllegalStateException("database down");
         when(lifecycle.process(command, RECEIVED)).thenThrow(boom);
         var rollbackFailed = new TransactionSystemException("Could not roll back JPA transaction");
@@ -313,7 +313,7 @@ class CommandDispatcherTest {
 
     @Test
     void appliedLifecycleCommandIsLoggedWithItsEventVersion() {
-        var command = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd").commandId("C-1");
+        var command = new OrderCancelRequestCmd().type("OrderCancelRequestCmd").commandId("C-1").orderId("ORD-1");
         when(lifecycle.process(command, RECEIVED)).thenReturn(ProcessorResult.builder()
                 .success(true).orderId("ORD-1").resultId("ORD-1").action(LifecycleAction.CANCEL_REQUEST).eventVersion(3L).build());
 
@@ -328,7 +328,7 @@ class CommandDispatcherTest {
 
     @Test
     void acceptKeepsItsMessages() {
-        var command = new OrderAcceptCmd("ORD-2", "OrderAcceptCmd");
+        var command = new OrderAcceptCmd().type("OrderAcceptCmd").commandId("CMD-1").orderId("ORD-2");
         when(lifecycle.process(command, RECEIVED)).thenReturn(ProcessorResult.builder()
                 .success(true).orderId("ORD-2").resultId("ORD-2").action(LifecycleAction.ACCEPT).eventVersion(2L).build());
 
@@ -339,7 +339,7 @@ class CommandDispatcherTest {
 
     @Test
     void refusedCommandIsLoggedAsRefusedWithItsReason() {
-        var command = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd");
+        var command = new OrderCancelRequestCmd().type("OrderCancelRequestCmd").commandId("CMD-1").orderId("ORD-1");
         when(lifecycle.process(command, RECEIVED)).thenReturn(ProcessorResult.builder()
                 .success(false).orderId("ORD-1").action(LifecycleAction.CANCEL_REQUEST)
                 .errorMessage("CANCEL_REQUEST not allowed").build());
@@ -354,7 +354,7 @@ class CommandDispatcherTest {
 
     @Test
     void duplicateIsARefusalMarkedDuplicate() {
-        var command = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd").commandId("C-1");
+        var command = new OrderCancelRequestCmd().type("OrderCancelRequestCmd").commandId("C-1").orderId("ORD-1");
         when(lifecycle.process(command, RECEIVED)).thenReturn(ProcessorResult.builder()
                 .success(false).duplicate(true).orderId("ORD-1").action(LifecycleAction.CANCEL_REQUEST)
                 .errorMessage("Duplicate command C-1 for order ORD-1").build());
@@ -386,7 +386,7 @@ class CommandDispatcherTest {
     /** SPEC-0134: the FAILED reason of a pipeline fault names the task and the cause, once. */
     @Test
     void pipelineFaultIsLoggedAsFailedWithItsCauseOnce() {
-        var command = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd");
+        var command = new OrderCancelRequestCmd().type("OrderCancelRequestCmd").commandId("CMD-1").orderId("ORD-1");
         var fault = new org.example.oms.service.PipelineFaultException(
                 "OrderCancelPipeline", "PublishOrderEventTask", new QueryTimeoutException("statement timeout"));
         when(lifecycle.process(command, RECEIVED)).thenThrow(fault);
@@ -403,7 +403,7 @@ class CommandDispatcherTest {
      */
     @Test
     void lockTimeoutAtTheFlushIsAConcurrencyFailure() {
-        var command = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd");
+        var command = new OrderCancelRequestCmd().type("OrderCancelRequestCmd").commandId("CMD-1").orderId("ORD-1");
         when(lifecycle.process(command, RECEIVED)).thenReturn(ProcessorResult.builder()
                 .success(true).orderId("ORD-1").resultId("ORD-1").action(LifecycleAction.CANCEL_REQUEST).eventVersion(3L).build());
         var lockTimeout = new jakarta.persistence.PessimisticLockException("could not execute batch",
@@ -422,7 +422,7 @@ class CommandDispatcherTest {
     /** As above for a lost race that only shows at the flush: the row was changed by another transaction. */
     @Test
     void optimisticConflictAtTheFlushIsAConcurrencyFailure() {
-        var command = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd");
+        var command = new OrderCancelRequestCmd().type("OrderCancelRequestCmd").commandId("CMD-1").orderId("ORD-1");
         when(lifecycle.process(command, RECEIVED)).thenReturn(ProcessorResult.builder()
                 .success(true).orderId("ORD-1").resultId("ORD-1").action(LifecycleAction.CANCEL_REQUEST).eventVersion(3L).build());
         org.mockito.Mockito.doThrow(new jakarta.persistence.OptimisticLockException("row was updated by another transaction",
@@ -436,7 +436,7 @@ class CommandDispatcherTest {
     /** Only a concurrency failure is translated: any other failure of the flush is rethrown as it is. */
     @Test
     void otherFailureOfTheFlushKeepsItsType() {
-        var command = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd");
+        var command = new OrderCancelRequestCmd().type("OrderCancelRequestCmd").commandId("CMD-1").orderId("ORD-1");
         when(lifecycle.process(command, RECEIVED)).thenReturn(ProcessorResult.builder()
                 .success(true).orderId("ORD-1").resultId("ORD-1").action(LifecycleAction.CANCEL_REQUEST).eventVersion(3L).build());
         var broken = new jakarta.persistence.PersistenceException("could not write");
@@ -449,7 +449,7 @@ class CommandDispatcherTest {
 
     @Test
     void concurrencyConflictIsLoggedAsFailedAndRethrown() {
-        var command = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd");
+        var command = new OrderCancelRequestCmd().type("OrderCancelRequestCmd").commandId("CMD-1").orderId("ORD-1");
         when(lifecycle.process(command, RECEIVED)).thenThrow(new OptimisticLockingFailureException("order changed"));
 
         assertThrows(OptimisticLockingFailureException.class, () -> dispatcher.dispatch(command, REST));
@@ -506,7 +506,7 @@ class CommandDispatcherTest {
         List<CommandType<?, ?>> withoutClose = CommandRegistrations.types(create, execution, place, lifecycle, executionLifecycle, orderMapper)
                 .stream().filter(type -> type.model() != OrderCloseCmd.class).toList();
         var partial = new CommandDispatcher(new CommandRegistry(withoutClose), log, entityManager, transactionManager, BeforeTransaction.NONE, JSON);
-        var command = new OrderCloseCmd("ORD-1", "OrderCloseCmd");
+        var command = new OrderCloseCmd().type("OrderCloseCmd").commandId("CMD-1").orderId("ORD-1");
 
         var unsupported = assertInstanceOf(CommandDispatch.Unsupported.class, partial.dispatch(command, REST));
 
@@ -523,7 +523,7 @@ class CommandDispatcherTest {
 
     @Test
     void anAppliedCommandLogsOneInfoLineAfterTheCommit() {
-        var command = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd").commandId("C-1").correlationId("R-1");
+        var command = new OrderCancelRequestCmd().type("OrderCancelRequestCmd").commandId("C-1").orderId("ORD-1").correlationId("R-1");
         when(lifecycle.process(command, RECEIVED)).thenReturn(applied("ORD-1", 3L));
 
         CommandPathLog.Line line = onlyLine(() -> dispatcher.dispatch(command, REST));
@@ -537,7 +537,7 @@ class CommandDispatcherTest {
     /** The change may not be stored, so it is not reported as applied. */
     @Test
     void aFailedCommitIsLoggedAsAFailureNotAsApplied() {
-        var command = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd");
+        var command = new OrderCancelRequestCmd().type("OrderCancelRequestCmd").commandId("CMD-1").orderId("ORD-1");
         when(lifecycle.process(command, RECEIVED)).thenReturn(applied("ORD-1", 3L));
         doThrow(new TransactionSystemException("Could not commit JPA transaction")).when(transactionManager).commit(any());
 
@@ -550,7 +550,7 @@ class CommandDispatcherTest {
     /** AC-3. The reason can quote what a client sent; it stays on one line. */
     @Test
     void aRefusalLogsOneWarnWithItsReason() {
-        var command = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd");
+        var command = new OrderCancelRequestCmd().type("OrderCancelRequestCmd").commandId("CMD-1").orderId("ORD-1");
         when(lifecycle.process(command, RECEIVED)).thenReturn(ProcessorResult.builder()
                 .success(false).orderId("ORD-1").action(LifecycleAction.CANCEL_REQUEST).errorMessage("not allowed:\n  in state CXL").build());
 
@@ -589,7 +589,7 @@ class CommandDispatcherTest {
     /** AC-4. */
     @Test
     void aRepeatLogsOneInfoLine() {
-        var command = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd").commandId("C-1");
+        var command = new OrderCancelRequestCmd().type("OrderCancelRequestCmd").commandId("C-1").orderId("ORD-1");
         when(lifecycle.process(command, RECEIVED)).thenReturn(ProcessorResult.builder()
                 .success(false).duplicate(true).orderId("ORD-1").action(LifecycleAction.CANCEL_REQUEST)
                 .errorMessage("Duplicate command C-1 for order ORD-1").build());
@@ -606,7 +606,7 @@ class CommandDispatcherTest {
                 .stream().filter(type -> type.model() != OrderCloseCmd.class).toList();
         var partial = new CommandDispatcher(new CommandRegistry(withoutClose), log, entityManager, transactionManager, BeforeTransaction.NONE, JSON);
 
-        CommandPathLog.Line line = onlyLine(() -> partial.dispatch(new OrderCloseCmd("ORD-1", "OrderCloseCmd"), REST));
+        CommandPathLog.Line line = onlyLine(() -> partial.dispatch(new OrderCloseCmd().type("OrderCloseCmd").commandId("CMD-1").orderId("ORD-1"), REST));
 
         assertEquals(Level.WARN, line.level());
         assertEquals("OrderCloseCmd refused: orderId=- reason=Command type not yet implemented: OrderCloseCmd", line.message());
@@ -615,7 +615,7 @@ class CommandDispatcherTest {
     /** AC-5. */
     @Test
     void aFaultLogsOneErrorWithItsStackTrace() {
-        var command = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd");
+        var command = new OrderCancelRequestCmd().type("OrderCancelRequestCmd").commandId("CMD-1").orderId("ORD-1");
         var fault = new org.example.oms.service.PipelineFaultException(
                 "OrderCancelPipeline", "PublishOrderEventTask", new QueryTimeoutException("statement timeout"));
         when(lifecycle.process(command, RECEIVED)).thenThrow(fault);
@@ -631,7 +631,7 @@ class CommandDispatcherTest {
     /** AC-6. */
     @Test
     void aConcurrencyFailureLogsOneWarnWithoutStackTrace() {
-        var command = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd");
+        var command = new OrderCancelRequestCmd().type("OrderCancelRequestCmd").commandId("CMD-1").orderId("ORD-1");
         when(lifecycle.process(command, RECEIVED)).thenThrow(new org.springframework.dao.CannotAcquireLockException(
                 "could not execute statement", new java.sql.SQLException(CAUSE)));
 
@@ -645,7 +645,7 @@ class CommandDispatcherTest {
     /** AC-8. */
     @Test
     void theNextCommandOnTheThreadStartsWithoutTheFirstOnesIds() {
-        var first = new OrderCancelRequestCmd("ORD-1", "OrderCancelRequestCmd").commandId("C-1").correlationId("R-1");
+        var first = new OrderCancelRequestCmd().type("OrderCancelRequestCmd").commandId("C-1").orderId("ORD-1").correlationId("R-1");
         var second = new OrderCreateCmd().type("OrderCreateCmd");
         when(lifecycle.process(first, RECEIVED)).thenThrow(new IllegalStateException("database down"));
         List<java.util.Map<String, String>> duringSecond = new ArrayList<>();

@@ -106,7 +106,7 @@ class DuplicateCommandIntegrationTest extends AbstractKafkaOffIntegrationTest {
                 + "\",\"commandId\":\"" + commandId + "\"}";
         execute(cancelRequest).andExpect(status().isOk());
         // LIVE/REJ again, so the state allows another cancel request; only the commandId gives it away.
-        execute("{\"type\":\"OrderCancelRejectCmd\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId + "\"}")
+        execute("{\"type\":\"OrderCancelRejectCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId + "\"}")
                 .andExpect(status().isOk());
         org.mockito.Mockito.doReturn(false)
                 .when(orderEventRepository).existsByOrderIdAndCommandId(orderId, commandId);

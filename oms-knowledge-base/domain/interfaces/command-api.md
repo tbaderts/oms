@@ -5,12 +5,14 @@ title: "Command API"
 description: "POST /api/command/execute: the single HTTP entry point for commands, with its accepted command types and responses."
 tags: [api, commands, rest]
 status: draft
-updated: "2026-12-17T13:00:00Z"
+updated: "2026-12-25T10:00:00Z"
 covers: ["openapi:/execute", "openapi:/admin/outbox/messages/{id}/redrive", "openapi:/admin/dead-letters/{topic}/records/{partition}/{offset}/redrive", "http:/api/command"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
   - resource: "repo:oms-contracts/src/main/openapi/oms-cmd-api.yml"
   - resource: "repo:oms-core/src/main/java/org/example/oms/api/CommandController.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/api/CommandIdRequiredValidator.java"
+  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/CommandIdRequiredIntegrationTest.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/config/SecurityConfig.java"
   - resource: "repo:oms-core/src/test/java/org/example/oms/integration/ApiAuthenticationIntegrationTest.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/lifecycle/OrderLifecycleCommandProcessor.java"
@@ -44,11 +46,28 @@ browser (CORS allows it) under its configured `sessionId`.
 | OrderExpireCmd, OrderCloseCmd (API 3.2.0, SPEC-0029) | [Order Expiry and Close](../../capabilities/order-expiry-and-close.md) | 200 |
 | OrderRejectCmd | [Order Rejection](../../capabilities/order-rejection.md) | 200 |
 
-Every command has the base fields of `Command` (API 3.1.0, SPEC-0025): `type`, `version`, and the
-optional `commandId` (at most 64 characters, unique per order; a lifecycle command whose id the
-order already applied is refused as a duplicate), `correlationId` (the root order), `causationId`
-(the event that caused it, `orderId:eventId`) and `sentAt` (date-time). They are the fields of the
-Kafka `CommandHeader`, and the event log stores them with the command whichever way it arrived.
+Every command has the base fields of `Command` (API 3.1.0, SPEC-0025): `type`, `version`,
+`commandId` (at most 64 characters, unique per order), and the optional `correlationId`,
+`causationId` (the event that caused it, `orderId:eventId`) and `sentAt` (date-time). They are the
+fields of the Kafka `CommandHeader`, and the event log stores them with the command whichever way it
+arrived.
+
+**Command id (BREAKING since SPEC-0145).** Every command except `OrderCreateCmd` must carry a
+`commandId`. Without one, or with a blank one, the answer is the 400 of a failed validation
+(`urn:oms:error:validation-failed`, `errors.commandId`), and nothing is dispatched or logged. The API
+version did not change with it: every caller is in this repository.
+- **A create needs none.** `(sessionId, clOrdId)` identifies it: a resent create is refused as a
+  duplicate order.
+- **Use a new id per command and the same id per retry.** A command the order already applied is
+  answered `409` with type `urn:oms:error:duplicate-command`, and changes nothing. So a client that
+  got no answer sends the same body again: a success or this 409 both mean the command is applied.
+- **A repeated fill gets the same 409.** A fill whose `(orderId, execId)` is stored is a duplicate
+  whatever its `commandId`; the problem's `detail` says so. It was a 400 before SPEC-0145.
+- **The other 409s are different.** `urn:oms:error:concurrent-modification` means nothing was
+  applied and the command can be sent again (below).
+
+**Correlation id.** A command sent without a `correlationId` is recorded under the order's root
+order id, on its event and its outbox rows (SPEC-0145). A value the caller sends is kept as it is.
 
 **Expected version (API 3.4.0, SPEC-0050).** A command may carry `expectedVersion` (int64, ≥ 0): the
 order version the sender acted on, as search showed it in `eventVersion` (0 for a create).

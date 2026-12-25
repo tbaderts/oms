@@ -169,7 +169,7 @@ public class OrderEventAppender {
                         .resultingState(order.getState())
                         .orderSnapshot(snapshotCodec.encode(order))
                         .schemaVersion(OrderEventSchemaVersion.CURRENT)
-                        .correlationId(command != null ? command.getCorrelationId() : null)
+                        .correlationId(correlationIdOf(command, order))
                         .causationId(command != null ? command.getCausationId() : null)
                         .principal(origin != null ? origin.principal() : null)
                         .source(origin != null ? origin.source() : null)
@@ -207,7 +207,7 @@ public class OrderEventAppender {
                         .aggregateId(partitionKey(order))
                         .orderId(order.getOrderId())
                         // For the relay's publish span (SPEC-0082).
-                        .correlationId(command != null ? command.getCorrelationId() : null)
+                        .correlationId(correlationIdOf(command, order))
                         .topic(orderTopic)
                         .aggregateVersion(version)
                         .createdAt(Instant.now())
@@ -258,7 +258,7 @@ public class OrderEventAppender {
                         .aggregateId(partitionKey(order))
                         .orderId(order.getOrderId())
                         .execId(execId)
-                        .correlationId(command != null ? command.getCorrelationId() : null)
+                        .correlationId(correlationIdOf(command, order))
                         .topic(executionTopic)
                         .aggregateVersion(version)
                         .createdAt(Instant.now())
@@ -387,6 +387,15 @@ public class OrderEventAppender {
      */
     public static String partitionKey(Order order) {
         return OrderMessageMapper.rootOrderIdOf(order);
+    }
+
+    /**
+     * The correlation id the caller sent, or the order's root order id when it sent none (SPEC-0145),
+     * so the events of one order tree can always be found together.
+     */
+    private static String correlationIdOf(Command command, Order order) {
+        String sent = command != null ? command.getCorrelationId() : null;
+        return sent != null && !sent.isBlank() ? sent : partitionKey(order);
     }
 
     /**

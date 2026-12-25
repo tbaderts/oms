@@ -152,7 +152,7 @@ class LockTimeoutIntegrationTest extends AbstractFillFlowIntegrationTest {
     void restAnswers409RetryableWhileTheLockIsHeld() throws Exception {
         String orderId = createLiveOrder();
         int events = events(orderId);
-        String cancel = "{\"type\":\"OrderCancelRequestCmd\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId + "\"}";
+        String cancel = "{\"type\":\"OrderCancelRequestCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId + "\"}";
 
         try (Connection holder = lockRow("select order_id from orders where order_id = ? for update", orderId)) {
             assertRetryable(execute(fillJson(orderId + "-R1", orderId)), "fill");
@@ -363,7 +363,7 @@ class LockTimeoutIntegrationTest extends AbstractFillFlowIntegrationTest {
     }
 
     private static String fillJson(String execId, String orderId) {
-        return "{\"type\":\"ExecutionCreateCmd\",\"version\":\"1.0.0\",\"execution\":{"
+        return "{\"type\":\"ExecutionCreateCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"execution\":{"
                 + "\"symbol\":\"AAPL\",\"execId\":\"" + execId + "\",\"orderId\":\"" + orderId + "\","
                 + "\"lastQty\":10,\"lastPx\":170,\"execType\":\"F\",\"lastMkt\":\"XSIM\"}}";
     }

@@ -220,14 +220,14 @@ class ProcessorFaultTest {
 
     private static Scenario place() {
         var built = MockedProcessors.build(OrderPlaceCommandProcessor.class, new TaskOrchestrator());
-        OrderPlaceCmd command = new OrderPlaceCmd(ORDER_ID, new BigDecimal("10"), "OrderPlaceCmd");
+        OrderPlaceCmd command = new OrderPlaceCmd().type("OrderPlaceCmd").commandId("CMD-1").orderId(ORDER_ID).orderQty(new BigDecimal("10"));
         return new Scenario(built, built.dependency(PublishOrderEventTask.class),
                 () -> built.processor().process(command, Instant.now()));
     }
 
     private static Scenario lifecycle() {
         var built = MockedProcessors.build(OrderLifecycleCommandProcessor.class, new TaskOrchestrator());
-        OrderCancelCmd command = new OrderCancelCmd(ORDER_ID, "OrderCancelCmd");
+        OrderCancelCmd command = new OrderCancelCmd().type("OrderCancelCmd").commandId("CMD-1").orderId(ORDER_ID);
         return new Scenario(built, built.dependency(PublishOrderEventTask.class),
                 () -> built.processor().process(command, Instant.now()));
     }
@@ -245,7 +245,7 @@ class ProcessorFaultTest {
     private static Scenario executionLifecycle() {
         var built = MockedProcessors.build(ExecutionLifecycleCommandProcessor.class, new TaskOrchestrator());
         lockedOrder(built);
-        ExecutionBustCmd command = new ExecutionBustCmd(ORDER_ID, "E-1", "ExecutionBustCmd");
+        ExecutionBustCmd command = new ExecutionBustCmd().type("ExecutionBustCmd").commandId("CMD-1").orderId(ORDER_ID).executionId("E-1");
         return new Scenario(built, built.dependency(RecordExecutionLifecycleTask.class),
                 () -> built.processor().process(command, Instant.now()));
     }

@@ -143,7 +143,7 @@ class CommandControllerWebMvcTest {
 
         mockMvc.perform(post("/api/command/execute")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"OrderAcceptCmd\",\"orderId\":\"ORD-101\"}"))
+                        .content("{\"type\":\"OrderAcceptCmd\",\"commandId\":\"C-1\",\"orderId\":\"ORD-101\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value("ORD-101"))
                 .andExpect(jsonPath("$.status").value(CommandStatus.OK.name()));
@@ -162,7 +162,7 @@ class CommandControllerWebMvcTest {
 
         mockMvc.perform(post("/api/command/execute")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"OrderCancelRequestCmd\",\"orderId\":\"ORD-200\"}"))
+                        .content("{\"type\":\"OrderCancelRequestCmd\",\"commandId\":\"C-1\",\"orderId\":\"ORD-200\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value("ORD-200"))
                 .andExpect(jsonPath("$.status").value(CommandStatus.OK.name()));
@@ -183,7 +183,7 @@ class CommandControllerWebMvcTest {
 
         mockMvc.perform(post("/api/command/execute")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"" + type + "\",\"orderId\":\"ORD-201\"}"))
+                        .content("{\"type\":\"" + type + "\",\"commandId\":\"C-1\",\"orderId\":\"ORD-201\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.id").value("ORD-201"))
                 .andExpect(jsonPath("$.status").value(CommandStatus.FAILED.name()))
@@ -229,8 +229,8 @@ class CommandControllerWebMvcTest {
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
         "{\"type\":\"OrderCreateCmd\",\"version\":\"3.0.0\",\"order\":{\"sessionId\":\"S1\",\"clOrdId\":\"C1\",\"symbol\":\"AAPL\",\"account\":\"A1\",\"ordType\":\"LIMIT\",\"orderQty\":1,\"price\":170.123456789,\"side\":\"BUY\"}} | order.price",
-        "{\"type\":\"ExecutionCreateCmd\",\"version\":\"3.0.0\",\"execution\":{\"execId\":\"E1\",\"orderId\":\"O1\",\"lastQty\":1,\"lastPx\":170.123456789}} | execution.lastPx",
-        "{\"type\":\"ExecutionCreateCmd\",\"version\":\"3.0.0\",\"execution\":{\"execId\":\"E1\",\"orderId\":\"O1\",\"lastQty\":12345678901,\"lastPx\":170}} | execution.lastQty"
+        "{\"type\":\"ExecutionCreateCmd\",\"commandId\":\"C-1\",\"version\":\"3.0.0\",\"execution\":{\"execId\":\"E1\",\"orderId\":\"O1\",\"lastQty\":1,\"lastPx\":170.123456789}} | execution.lastPx",
+        "{\"type\":\"ExecutionCreateCmd\",\"commandId\":\"C-1\",\"version\":\"3.0.0\",\"execution\":{\"execId\":\"E1\",\"orderId\":\"O1\",\"lastQty\":12345678901,\"lastPx\":170}} | execution.lastQty"
     })
     void overPrecisePrice_isRejected(String body, String field) throws Exception {
         mockMvc.perform(post("/api/command/execute").contentType(MediaType.APPLICATION_JSON).content(body))
@@ -263,6 +263,60 @@ class CommandControllerWebMvcTest {
                 .andExpect(jsonPath("$.orderId").value("ORD-204"));
     }
 
+    /** One body per command type but the create, each valid except that {@code %s} takes the place of its commandId. */
+    static java.util.stream.Stream<String> commandsButTheCreate() {
+        String order = "\"orderId\":\"ORD-1\"";
+        String execution = order + ",\"executionId\":\"E1\"";
+        return java.util.Map.ofEntries(
+                        java.util.Map.entry("OrderAcceptCmd", order),
+                        java.util.Map.entry("ExecutionCreateCmd", "\"execution\":{\"execId\":\"E1\",\"orderId\":\"ORD-1\",\"lastQty\":1,\"lastPx\":1}"),
+                        java.util.Map.entry("OrderRejectCmd", order),
+                        java.util.Map.entry("OrderCancelCmd", order),
+                        java.util.Map.entry("OrderCancelRequestCmd", order),
+                        java.util.Map.entry("OrderCancelRejectCmd", order),
+                        java.util.Map.entry("OrderExpireCmd", order),
+                        java.util.Map.entry("OrderCloseCmd", order),
+                        java.util.Map.entry("OrderPlaceCmd", order + ",\"orderQty\":10"),
+                        java.util.Map.entry("OrderReplaceRequestCmd", order + ",\"orderQty\":10"),
+                        java.util.Map.entry("OrderReplaceCmd", order),
+                        java.util.Map.entry("ExecutionBustCmd", execution),
+                        java.util.Map.entry("ExecutionWhackCmd", execution),
+                        java.util.Map.entry("ExecutionCorrectCmd", order + ",\"execRefId\":\"E1\",\"execId\":\"E1-C\",\"lastQty\":1,\"lastPx\":1"))
+                .entrySet().stream()
+                .map(type -> "{\"type\":\"" + type.getKey() + "\",%s" + type.getValue() + "}");
+    }
+
+    /** SPEC-0145 AC-1: a command without a commandId is refused by its field name, before any dispatch. */
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.MethodSource("commandsButTheCreate")
+    void aCommandWithoutCommandIdIsRefused(String body) throws Exception {
+        for (String commandId : java.util.List.of("", "\"commandId\":null,", "\"commandId\":\"\",", "\"commandId\":\"  \",")) {
+            mockMvc.perform(post("/api/command/execute").contentType(MediaType.APPLICATION_JSON).content(body.formatted(commandId)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.type").value("urn:oms:error:validation-failed"))
+                    .andExpect(jsonPath("$.errorCode").value("OMS-VAL-002"))
+                    .andExpect(jsonPath("$.errors.length()").value(1))
+                    .andExpect(jsonPath("$.errors.commandId").isNotEmpty());
+        }
+
+        org.mockito.Mockito.verifyNoInteractions(orderCreateCommandProcessor, executionCommandProcessor, orderPlaceCommandProcessor,
+                orderLifecycleCommandProcessor, executionLifecycleCommandProcessor, commandLogWriter);
+    }
+
+    /** SPEC-0145 AC-2: a create is recognised by its session and client order id, so it needs no commandId. */
+    @Test
+    void aCreateWithoutCommandIdIsDispatched() throws Exception {
+        when(orderCreateCommandProcessor.process(any(), any()))
+                .thenReturn(ProcessorResult.builder().success(true).orderId("ORD-1").resultId("ORD-1").build());
+
+        mockMvc.perform(post("/api/command/execute")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"OrderCreateCmd\",\"version\":\"1.0.0\",\"order\":{\"sessionId\":\"S1\",\"clOrdId\":\"C1\",\"symbol\":\"AAPL\",\"account\":\"A1\",\"ordType\":\"LIMIT\",\"orderQty\":1,\"price\":1,\"side\":\"BUY\"}}"))
+                .andExpect(status().isCreated());
+
+        verify(orderCreateCommandProcessor).process(any(), any());
+    }
+
     @Test
     void lifecycleCommand_concurrentUpdate_returns409() throws Exception {
         when(orderLifecycleCommandProcessor.process(any(), any()))
@@ -270,7 +324,7 @@ class CommandControllerWebMvcTest {
 
         mockMvc.perform(post("/api/command/execute")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"OrderCancelCmd\",\"orderId\":\"ORD-202\"}"))
+                        .content("{\"type\":\"OrderCancelCmd\",\"commandId\":\"C-1\",\"orderId\":\"ORD-202\"}"))
                 .andExpect(status().isConflict());
     }
 
@@ -282,7 +336,7 @@ class CommandControllerWebMvcTest {
 
         mockMvc.perform(post("/api/command/execute")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"OrderCancelCmd\",\"orderId\":\"ORD-203\"}"))
+                        .content("{\"type\":\"OrderCancelCmd\",\"commandId\":\"C-1\",\"orderId\":\"ORD-203\"}"))
                 .andExpect(status().isConflict())
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.retryable").value(true));
     }
@@ -313,7 +367,7 @@ class CommandControllerWebMvcTest {
 
         mockMvc.perform(post("/api/command/execute")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"OrderCancelCmd\",\"orderId\":\"ORD-204\"}"))
+                        .content("{\"type\":\"OrderCancelCmd\",\"commandId\":\"C-1\",\"orderId\":\"ORD-204\"}"))
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.type").value("urn:oms:error:internal"))
                 .andExpect(jsonPath("$.detail").value("An unexpected error occurred"));
@@ -327,7 +381,7 @@ class CommandControllerWebMvcTest {
 
         mockMvc.perform(post("/api/command/execute")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"OrderPlaceCmd\",\"orderId\":\"ORD-300\",\"orderQty\":10,\"ordType\":\"MARKET\",\"exDestination\":\"XNAS\"}"))
+                        .content("{\"type\":\"OrderPlaceCmd\",\"commandId\":\"C-1\",\"orderId\":\"ORD-300\",\"orderQty\":10,\"ordType\":\"MARKET\",\"exDestination\":\"XNAS\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.type").value("urn:oms:error:placement-refused"));
     }
@@ -335,9 +389,9 @@ class CommandControllerWebMvcTest {
     /** SPEC-0106 AC-2: a refused bust, whack or correction is an execution-refused problem detail. */
     @ParameterizedTest
     @ValueSource(strings = {
-        "{\"type\":\"ExecutionBustCmd\",\"orderId\":\"ORD-301\",\"executionId\":\"E1\"}",
-        "{\"type\":\"ExecutionWhackCmd\",\"orderId\":\"ORD-301\",\"executionId\":\"E1\"}",
-        "{\"type\":\"ExecutionCorrectCmd\",\"orderId\":\"ORD-301\",\"execRefId\":\"E1\",\"execId\":\"E1-C\",\"lastQty\":1,\"lastPx\":1}"
+        "{\"type\":\"ExecutionBustCmd\",\"commandId\":\"C-1\",\"orderId\":\"ORD-301\",\"executionId\":\"E1\"}",
+        "{\"type\":\"ExecutionWhackCmd\",\"commandId\":\"C-1\",\"orderId\":\"ORD-301\",\"executionId\":\"E1\"}",
+        "{\"type\":\"ExecutionCorrectCmd\",\"commandId\":\"C-1\",\"orderId\":\"ORD-301\",\"execRefId\":\"E1\",\"execId\":\"E1-C\",\"lastQty\":1,\"lastPx\":1}"
     })
     void executionLifecycleRefusal_isExecutionRefusedProblem(String body) throws Exception {
         when(executionLifecycleCommandProcessor.process(any(), any())).thenReturn(
@@ -357,7 +411,7 @@ class CommandControllerWebMvcTest {
 
         mockMvc.perform(post("/api/command/execute")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"OrderPlaceCmd\",\"orderId\":\"ORD-404\",\"orderQty\":10,\"ordType\":\"MARKET\",\"exDestination\":\"XNAS\"}"))
+                        .content("{\"type\":\"OrderPlaceCmd\",\"commandId\":\"C-1\",\"orderId\":\"ORD-404\",\"orderQty\":10,\"ordType\":\"MARKET\",\"exDestination\":\"XNAS\"}"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.type").value("urn:oms:error:not-found"));
     }
@@ -375,7 +429,7 @@ class CommandControllerWebMvcTest {
 
         partial.perform(post("/api/command/execute")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"OrderCloseCmd\",\"orderId\":\"ORD-302\"}"))
+                        .content("{\"type\":\"OrderCloseCmd\",\"commandId\":\"C-1\",\"orderId\":\"ORD-302\"}"))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.type").value("urn:oms:error:forbidden"))
                 .andExpect(jsonPath("$.detail").value("Command type OrderCloseCmd is not accepted over the command API"));
@@ -391,7 +445,7 @@ class CommandControllerWebMvcTest {
 
         mockMvc.perform(post("/api/command/execute")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"OrderAcceptCmd\",\"orderId\":\"ORD-403\"}"))
+                        .content("{\"type\":\"OrderAcceptCmd\",\"commandId\":\"C-1\",\"orderId\":\"ORD-403\"}"))
                 .andExpect(status().isForbidden())
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
                         .contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))

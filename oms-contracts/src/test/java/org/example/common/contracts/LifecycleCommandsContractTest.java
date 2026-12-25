@@ -7,6 +7,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.apache.avro.Schema;
 import org.junit.jupiter.api.Test;
@@ -34,6 +36,30 @@ class LifecycleCommandsContractTest {
             assertEquals(Schema.Type.STRING, record.getField("orderId").schema().getType(), command + ".orderId required");
             assertEquals(Schema.Type.UNION, record.getField("text").schema().getType(), command + ".text optional");
         }
+    }
+
+    /**
+     * SPEC-0145 AC-8: a repeated command is recognised by its commandId, so every type must carry one.
+     * A create is recognised by its session and client order id instead.
+     */
+    @Test
+    void everyCommandButTheCreateRequiresACommandId() throws Exception {
+        String spec = commandContract();
+        Matcher mapping = Pattern.compile("^          (\\w+Cmd): '#/components/schemas/\\1'$", Pattern.MULTILINE).matcher(spec);
+        List<String> types = mapping.results().map(type -> type.group(1)).toList();
+        assertEquals(15, types.size(), "command types in the discriminator: " + types);
+        for (String type : types) {
+            assertEquals(!type.equals("OrderCreateCmd"), requiredFields(spec, type).contains("commandId"),
+                    type + " requires commandId");
+        }
+    }
+
+    /** The names in the {@code required} list of the command's own part of its {@code allOf}. */
+    private static List<String> requiredFields(String spec, String type) {
+        Matcher schema = Pattern.compile("^    " + type + ":\\n(?:(?:      .*)?\\n)*?          required:\\n((?:            - \\w+\\n)+)",
+                Pattern.MULTILINE).matcher(spec);
+        assertTrue(schema.find(), type + " has a required list");
+        return schema.group(1).lines().map(line -> line.strip().substring(2)).toList();
     }
 
     private static String commandContract() throws IOException {

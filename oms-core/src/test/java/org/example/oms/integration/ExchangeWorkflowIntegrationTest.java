@@ -239,7 +239,7 @@ class ExchangeWorkflowIntegrationTest extends AbstractKafkaPostgresIntegrationTe
             mockMvc()
                     .perform(post("/api/command/execute")
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content("{\"type\":\"OrderCancelRequestCmd\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId + "\"}"))
+                            .content("{\"type\":\"OrderCancelRequestCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId + "\"}"))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.status").value("OK"));
 
@@ -396,7 +396,7 @@ class ExchangeWorkflowIntegrationTest extends AbstractKafkaPostgresIntegrationTe
         mockMvc()
                 .perform(post("/api/command/execute")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"ExecutionCreateCmd\",\"version\":\"1.0.0\",\"execution\":{\"symbol\":\"AAPL\","
+                        .content("{\"type\":\"ExecutionCreateCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"execution\":{\"symbol\":\"AAPL\","
                                 + "\"execId\":\"" + execId + "\",\"orderId\":\"" + orderId + "\","
                                 + "\"lastQty\":40,\"lastPx\":170,\"cumQty\":40,\"leavesQty\":60,"
                                 + "\"execType\":\"F\",\"lastMkt\":\"XSIM\"}}"))

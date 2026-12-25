@@ -83,8 +83,8 @@ public class OutboxMessage {
 
     /**
      * The correlation id of the command that staged the row, carried onto the relay's publish span
-     * so a business flow can be found across the outbox (SPEC-0082). Null on projection rows and on
-     * rows staged before SPEC-0082.
+     * so a business flow can be found across the outbox (SPEC-0082); the root order id when the
+     * command had none (SPEC-0145). Null on projection rows and on rows staged before SPEC-0082.
      */
     @Column(name = "correlation_id")
     private String correlationId;

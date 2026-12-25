@@ -54,7 +54,8 @@ content-type: application/json
 {
   "type": "OrderAcceptCmd",
   "version": "1.0.0",
-  "orderId": "{{orderId}}"
+  "orderId": "{{orderId}}",
+  "commandId": "{{$guid}}"
 }
 
 ###
@@ -80,6 +81,7 @@ content-type: application/json
 {
   "type": "ExecutionCreateCmd",
   "version": "1.0.0",
+  "commandId": "{{$guid}}",
   "execution": {
     "execId": "{{$guid}}",
     "orderId": "{{orderId}}",

@@ -123,7 +123,7 @@ public class OrderTaskContext extends TaskContext {
     /**
      * Marks the fill as a repeat: an execution with its {@code (orderId, execId)} is stored
      * (SPEC-0135). A validation failure too, so the pipeline stops and nothing is written. Not
-     * {@link #markDuplicate}: that is about the commandId, and answers 409 on REST.
+     * {@link #markDuplicate}: that is about the commandId. REST answers both with 409 (SPEC-0145).
      */
     public void markAlreadyApplied(String errorMessage) {
         markValidationFailed(errorMessage);

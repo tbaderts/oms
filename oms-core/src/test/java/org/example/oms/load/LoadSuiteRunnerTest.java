@@ -507,7 +507,7 @@ class LoadSuiteRunnerTest {
 
     private void close(String orderId) throws IOException, InterruptedException {
         String body = """
-                {"type":"OrderCloseCmd","version":"1.0.0","orderId":"%s","text":"load suite retention pass"}""".formatted(orderId);
+                {"type":"OrderCloseCmd","version":"1.0.0","commandId":"load-close-%1$s","orderId":"%1$s","text":"load suite retention pass"}""".formatted(orderId);
         HttpResponse<String> response = http.send(
                 HttpRequest.newBuilder(URI.create(baseUrl + "/api/command/execute"))
                         .header("Content-Type", "application/json")

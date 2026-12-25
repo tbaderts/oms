@@ -4,7 +4,7 @@ title: "Logging and Tracing"
 description: "How a service logs, traces and correlates work in the OMS: one outcome line per command, the correlation block on every log line, the command's ids in the MDC, the payload logger, OTLP export of traces, logs and metrics to Alloy, and how a trace crosses Kafka and the outbox."
 tags: [pattern, logging, tracing, opentelemetry, correlation, observability]
 status: draft
-updated: "2026-12-24T14:00:00Z"
+updated: "2026-12-25T10:30:00Z"
 sources:
   - resource: "repo:oms-core/src/main/resources/application.yml"
   - resource: "repo:oms-core/src/main/resources/logback-spring.xml"
@@ -139,6 +139,8 @@ http post /api/command/execute        (or: commands process — the Kafka consum
   `correlation_id`) and `oms.aggregate_id`.
 - **Following one flow across the outbox.** In Tempo, search
   `{ span.oms.correlation_id = "<id>" }`: it returns the command trace and the publish trace.
+  A command sent without a correlation id is published under its root order id (SPEC-0145), but its own
+  spans and log lines carry none: find its command trace with `{ span.oms.order_id = "<id>" }`.
 - **Ids go on spans, never on metric tags.** In Micrometer terms, business ids are
   *high-cardinality* key values, which become span attributes only. Pipeline, task, command type,
   topic, outcome and error are *low-cardinality*: they are also timer tags. A context adds its own

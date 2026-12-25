@@ -80,7 +80,7 @@ class CommandLogLinesIntegrationTest extends AbstractCommandLogLinesIntegrationT
         awaitPublished(orderId);
         log.clear();
 
-        assertThat(postCommand("{\"type\":\"OrderCancelRequestCmd\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId + "\"}").getStatus())
+        assertThat(postCommand("{\"type\":\"OrderCancelRequestCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId + "\"}").getStatus())
                 .isEqualTo(400);
         assertRefused(onlyLineAbout(orderId), orderId);
         log.clear();

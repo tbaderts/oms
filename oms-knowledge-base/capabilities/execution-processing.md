@@ -4,7 +4,7 @@ title: "Execution Processing"
 description: "Applying venue fills to orders, and taking executions off again: busts, whacks and corrections (SPEC-0030)."
 tags: [executions, fills, quantities]
 status: draft
-updated: "2026-12-24T18:30:00Z"
+updated: "2026-12-25T10:30:00Z"
 maturity: "implemented"
 commands: ["ExecutionCreateCmd", "ExecutionBustCmd", "ExecutionWhackCmd", "ExecutionCorrectCmd"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
@@ -50,8 +50,8 @@ Since SPEC-0046:
 - **Duplicate commandIds.** A fill whose commandId the order already applied is refused as a
   duplicate, even with a new execId: REST answers 409 `urn:oms:error:duplicate-command`, and Kafka
   acknowledges it. A repeated execId is refused by `DeduplicateExecutionTask` as
-  `Execution already applied`, before the fill is validated (FR-017, SPEC-0135); Kafka
-  acknowledges that repeat too.
+  `Execution already applied`, before the fill is validated (FR-017, SPEC-0135); it
+  gets the same two answers, whatever its commandId (SPEC-0145).
 - **Every fill stores its command.** The processor requires the `ExecutionCreateCmd`; the
   command-less overload is gone.
 - **Command log.** Every fill command, applied or not, is recorded in the
@@ -65,7 +65,7 @@ SecurityID 48 with SecurityIDSource 22). `ValidateExecutionTask` refuses a fill:
   have one: the message names both values.
 - with a `symbol` or `securityId` that is present but blank (Kafka commands have no length check).
 
-A refused fill changes nothing: REST answers 400, Kafka does not retry it, and the command log
+A refused fill changes nothing: REST answers 400 (409 for a repeat), Kafka does not retry it, and the command log
 records it as `REFUSED`. The venue traded all the same, so over Kafka a refused fill that is not a
 repeat is written to `commands.oms-core.DLT` with the reason, for an operator to redrive or book
 (SPEC-0135; [Kafka Messaging](../architecture/patterns/kafka-messaging.md#consuming-oms-core-commands), rule 4). A fill with only a `securityId` is accepted against an order with only a

@@ -2,6 +2,14 @@
 
 ## 2026-12-25
 
+**BREAKING for REST clients of the command API:** every command except `OrderCreateCmd` must carry a
+`commandId`; without one the answer is 400 (SPEC-0145). A fill the order already has is answered
+`409 duplicate-command` like a repeated `commandId`, instead of 400. The event and outbox rows of a
+command sent without a correlation id carry the root order id. oms-ui, mission control and the scripts
+send only creates and are not affected; the request templates and the load suite's close pass were updated. This closes finding R-6 of
+the [architecture review](architecture/assessments/architecture-review-2026-12-16.md); see
+[Command API](domain/interfaces/command-api.md).
+
 Mission Control can spread a run over several oms-core instances and accounts and stores what the stack did
 during the run, and the compose stack has an optional second oms-core on port 8095 (SPEC-0144). The load test
 these were built for is **not done yet**: the development laptop has too little memory for two instances. R-21
