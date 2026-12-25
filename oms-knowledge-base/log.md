@@ -2,6 +2,13 @@
 
 ## 2026-12-25
 
+The reconciler checks the versions of every order that got an event since its last run, not only of 60 sampled
+ones, and the alert `oms-event-log-inconsistent` fires on any finding (SPEC-0147, changelog 033). The sample stays
+for what versions do not show. This closes finding R-10 of the
+[architecture review](architecture/assessments/architecture-review-2026-12-16.md); see
+[Order Event](domain/model/order-event.md) and the
+[runbook](infrastructure/observability.md#oms-event-log-inconsistent).
+
 The command log keeps what was sent for every command that was not applied, has a `FORBIDDEN` row for a
 command whose sender lacks the role, and a `REDRIVE` row for every operator redrive (SPEC-0146,
 changelog 032). The query API returns the payload with the order's commands, and the order history in oms-ui

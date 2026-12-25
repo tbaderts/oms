@@ -1764,7 +1764,7 @@
       "id": 13,
       "type": "timeseries",
       "title": "Event log gaps and inconsistencies",
-      "description": "EventLogReconciler: missing versions and state mismatches found in order_events. Also the orders the reconciler sampled (oms.event_log.sampled, SPEC-0133).",
+      "description": "EventLogReconciler: orders with missing versions or a state mismatch, as the latest run found them. Also the orders it covered (oms.event_log.covered, SPEC-0147) and sampled (oms.event_log.sampled, SPEC-0133), on the right axis.",
       "datasource": {
         "type": "prometheus",
         "uid": "oms-mimir"
@@ -1783,7 +1783,20 @@
             "fillOpacity": 10
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/^orders /"
+            },
+            "properties": [
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -1803,7 +1816,7 @@
             "type": "prometheus",
             "uid": "oms-mimir"
           },
-          "expr": "sum(increase(oms_event_log_gaps{service_name=\"oms-core\"}[$__rate_interval])) or on() vector(0)",
+          "expr": "max(oms_event_log_gaps{service_name=\"oms-core\"}) or on() vector(0)",
           "legendFormat": "gaps",
           "range": true
         },
@@ -1813,7 +1826,7 @@
             "type": "prometheus",
             "uid": "oms-mimir"
           },
-          "expr": "sum(increase(oms_event_log_inconsistent{service_name=\"oms-core\"}[$__rate_interval])) or on() vector(0)",
+          "expr": "max(oms_event_log_inconsistent{service_name=\"oms-core\"}) or on() vector(0)",
           "legendFormat": "inconsistent",
           "range": true
         },
@@ -1825,6 +1838,16 @@
           },
           "expr": "sum(increase(oms_event_log_sampled{service_name=\"oms-core\"}[$__rate_interval])) or on() vector(0)",
           "legendFormat": "orders sampled",
+          "range": true
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "sum(increase(oms_event_log_covered{service_name=\"oms-core\"}[$__rate_interval])) or on() vector(0)",
+          "legendFormat": "orders covered",
           "range": true
         }
       ]

@@ -52,7 +52,7 @@ class AlertRulesProvisioningTest extends AbstractFillFlowIntegrationTest {
             "oms-kafka-consumer-lag", "oms-database-down", // SPEC-0133
             "oms-commands-failed", "oms-commands-refused", "oms-command-log-write-failures", // SPEC-0140
             "oms-outbox-backlog-size", "oms-end-of-day-failures", "oms-database-pool-timeouts",
-            "oms-venue-fact-refused");
+            "oms-venue-fact-refused", "oms-event-log-inconsistent"); // SPEC-0147
 
     /**
      * Uids of rules removed from the file. Grafana keeps a provisioned rule that merely disappears from

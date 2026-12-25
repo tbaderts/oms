@@ -652,3 +652,74 @@ tests:
         alertname: oms_commands_failed
         exp_alerts:
           - exp_labels: { severity: warning, type: OrderCreateCmd }
+
+  # --- oms-event-log-inconsistent (SPEC-0147): either gauge above 0, critical, no waiting ---
+  - name: event log inconsistent fires
+    interval: 15s
+    input_series:
+      - series: 'oms_event_log_inconsistent{service_name="oms-core", instance="a"}'
+        values: '0x3 2x36'
+      - series: 'oms_event_log_gaps{service_name="oms-core", instance="a"}'
+        values: '0x40'
+      - series: 'oms_event_log_inconsistent{service_name="oms-core", instance="b"}'
+        values: '0x40'
+      - series: 'oms_event_log_gaps{service_name="oms-core", instance="b"}'
+        values: '0x40'
+    alert_rule_test:
+      - eval_time: 30s
+        alertname: oms_event_log_inconsistent
+        exp_alerts: []
+      - eval_time: 1m
+        alertname: oms_event_log_inconsistent
+        exp_alerts:
+          - exp_labels: { severity: critical }
+  - name: event log gap fires
+    interval: 15s
+    input_series:
+      - series: 'oms_event_log_inconsistent{service_name="oms-core", instance="a"}'
+        values: '0x40'
+      - series: 'oms_event_log_gaps{service_name="oms-core", instance="a"}'
+        values: '0x3 1x36'
+      - series: 'oms_event_log_inconsistent{service_name="oms-core", instance="b"}'
+        values: '0x40'
+      - series: 'oms_event_log_gaps{service_name="oms-core", instance="b"}'
+        values: '0x40'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: oms_event_log_inconsistent
+        exp_alerts:
+          - exp_labels: { severity: critical }
+  - name: event log clean stays quiet
+    interval: 15s
+    input_series:
+      - series: 'oms_event_log_inconsistent{service_name="oms-core", instance="a"}'
+        values: '0x40'
+      - series: 'oms_event_log_gaps{service_name="oms-core", instance="a"}'
+        values: '0x40'
+      - series: 'oms_event_log_inconsistent{service_name="oms-core", instance="b"}'
+        values: '0x40'
+      - series: 'oms_event_log_gaps{service_name="oms-core", instance="b"}'
+        values: '0x40'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: oms_event_log_inconsistent
+        exp_alerts: []
+  - name: event log finding resolves
+    interval: 15s
+    input_series:
+      - series: 'oms_event_log_inconsistent{service_name="oms-core", instance="a"}'
+        values: '1x20 0x20'
+      - series: 'oms_event_log_gaps{service_name="oms-core", instance="a"}'
+        values: '0x40'
+      - series: 'oms_event_log_inconsistent{service_name="oms-core", instance="b"}'
+        values: '0x40'
+      - series: 'oms_event_log_gaps{service_name="oms-core", instance="b"}'
+        values: '0x40'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: oms_event_log_inconsistent
+        exp_alerts:
+          - exp_labels: { severity: critical }
+      - eval_time: 6m
+        alertname: oms_event_log_inconsistent
+        exp_alerts: []

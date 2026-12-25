@@ -4,7 +4,7 @@ title: "Observability"
 description: "The Grafana LGTM stack of the OMS: services push traces, logs and metrics over OTLP to Grafana Alloy, which feeds Tempo, Loki and Mimir; Grafana shows the provisioned OMS dashboards, links traces to logs and metrics, and alerts through the provisioned OMS alert rules."
 tags: [infrastructure, observability, telemetry, grafana, opentelemetry, logs, traces, metrics, alerting]
 status: draft
-updated: "2026-12-25T13:30:00Z"
+updated: "2026-12-25T18:00:00Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
   - resource: "repo:docker-compose.yml"
@@ -148,6 +148,12 @@ Operator redrives (SPEC-0099):
   [command log](../domain/model/command-log.md#redrive-rows) (SPEC-0146): the log line is the quick
   way to it and goes when Loki's retention ends.
 
+Event-log reconciliation (SPEC-0049, SPEC-0147), from the scheduler leader every 5 minutes:
+- `oms_event_log_inconsistent` and `oms_event_log_gaps`: orders the latest run found whose row does not match
+  their events, or whose versions have a gap; 0 on an instance that does not lead;
+- `oms_event_log_covered`: orders whose versions were checked, every order that got an event;
+- `oms_event_log_sampled`: orders compared with their latest snapshot.
+
 Timer values are in **milliseconds**, the OTLP registry's base unit, and so are their `le`
 bounds. No metric carries an order, correlation or other id as a label.
 
@@ -204,7 +210,7 @@ Provisioned read-only from `oms-core/grafana/dashboards/*.json` into the OMS fol
     write failures and retention;
   - for the alert rules (SPEC-0100): query replication lag, dead letters by service (5 min),
     trading calendar coverage, and unknown venues and pre-trade data refusals (15 min);
-  - since SPEC-0133 also orders sampled by the event-log reconciler, retention failures and dropped
+  - since SPEC-0133 also orders sampled by the event-log reconciler (and since SPEC-0147 orders covered), retention failures and dropped
     partitions, and a **Services** row: exchange simulator activity and reference price lookups,
     price service requests and provider budget, streaming subscriber overflow, API authentication
     failures, admin redrives and projection rebuilds.
@@ -288,6 +294,7 @@ its signal.
 | `oms-end-of-day-failures` | `oms_end_of_day_failures` grew in the last 15 min, per `step` and `venue` (SPEC-0140) | none | critical | End of day (last 24 h) |
 | `oms-database-pool-timeouts` | `hikaricp_connections_timeout` of oms-core grew in the last 5 min, per `pool` (SPEC-0140) | none | critical | `oms-pipeline`: Connection pool |
 | `oms-venue-fact-refused` | `kafka_dead_letters{exception="VenueFactRefusedException"}` of oms-core grew in the last 5 min, per `topic` (SPEC-0140) | none | critical | `oms-pipeline`: Dead letters / s |
+| `oms-event-log-inconsistent` | `max(oms_event_log_inconsistent) + max(oms_event_log_gaps) > 0` of oms-core (SPEC-0147) | none | critical | Event log gaps and inconsistencies |
 
 Every rule except `oms-core-metrics-absent` treats "no data" as Normal: a counter that has never
 counted, or no order in the SLA window, is not an alert, and oms-core being gone is
@@ -564,6 +571,38 @@ order until someone acts. `oms-dead-letters` fires for the same record; this ale
    OMS and tell the venue's operator.
 
 The alert resolves 5 minutes after the last refused fact, whether or not anyone acted.
+
+### oms-event-log-inconsistent
+
+The event-log reconciler found orders that do not agree with their events: the `orders` row is not what
+the latest event says, or a version is missing. Something changed an order or its log past the command
+path, or a bug did. The audit trail of these orders cannot be trusted until it is explained.
+
+1. **Find the orders.** The alert does not name them; the oms-core log does, at WARN:
+   `{service_name="oms-core"} |~ "Event log (inconsistent|gap)"`. A line is one of
+   - `… order <id>: txNr=… highestVersion=… keys=…`, from the check of every changed order. `txNr=null`: no
+     `orders` row has this id, or more than one;
+   - `… the row differs from its latest event in {…}`, `running notional …` or `missing versions [...]`, from
+     the sample.
+
+   At most `oms.reconciliation.coverage.max-logged` lines of the first kind are written per run; a last line
+   says how many were left out. An order that has both faults has two lines and counts twice in the alert's value.
+2. **Look at each order**: its row, its history (`GET /api/query/orders/{orderId}/events`), its rows in the
+   [command log](../domain/model/command-log.md), and who had access to the database at the time.
+3. **Repair by hand.** The OMS repairs nothing. Commands for an order whose row is behind its events fail on the
+   version they try to append.
+
+**A finding is reported by one run, or by two when it falls in the overlap.** The next run checks only what changed since, with a short overlap.
+So the alert resolves within minutes **although nothing was repaired**: work from the log lines, not from the
+alert's state. It does not notice an order whose only recent event was deleted, unless the sample meets it. After a restart or a change of leader the last hour is checked again and the orders are reported
+once more.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `oms.reconciliation.coverage.lookback` | `1h` | How far the first run looks back. Raise it for one start after a longer outage |
+| `oms.reconciliation.coverage.overlap` | `2m` | How much of the last run is read again; keep it above the longest an open transaction may last |
+| `oms.reconciliation.coverage.window` | `10m` | The most one statement covers |
+| `oms.reconciliation.coverage.max-logged` | `20` | WARN lines per run |
 
 ### Database waits: lock, statement and pool timeouts
 

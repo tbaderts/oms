@@ -3,7 +3,6 @@ package org.example.oms.service.reconciliation;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
@@ -39,8 +38,9 @@ import tools.jackson.databind.node.ObjectNode;
  * Checks at runtime that the event log agrees with the order state (SPEC-0049, policy P-05).
  *
  * <p>Every {@code oms.reconciliation.interval-ms} (default 5 minutes), on the scheduler leader only
- * (SPEC-0048), it samples the {@code oms.reconciliation.recent} orders with the newest events
- * (default 50) and {@code oms.reconciliation.random} orders from a random starting id (default 10).
+ * (SPEC-0048), it checks the versions of every order that got an event since the last run
+ * ({@link EventLogCoverageCheck}, SPEC-0147). Then it samples the {@code oms.reconciliation.recent}
+ * orders with the newest events (default 50) and {@code oms.reconciliation.random} orders from a random starting id (default 10).
  * For each it checks, in one read-only snapshot:
  * <ul>
  *   <li><b>consistency</b>: the {@code orders} row equals the latest event's snapshot
@@ -52,16 +52,23 @@ import tools.jackson.databind.node.ObjectNode;
  *   <li><b>contiguity</b>: the versions run from 1 with no gap.</li>
  * </ul>
  *
- * <p>The gauges {@code oms.event_log.inconsistent} and {@code oms.event_log.gaps} hold the counts
- * of the latest run; {@code oms.event_log.sampled} counts the orders checked. Each finding is logged
- * at WARN with the order id. It reports and never repairs.
+ * <p>The gauges {@code oms.event_log.inconsistent} and {@code oms.event_log.gaps} hold the orders the
+ * latest run found by either check, and 0 on an instance that does not lead;
+ * {@code oms.event_log.covered} and {@code oms.event_log.sampled} count the orders checked. Findings are
+ * logged at WARN with the order id, those of the first check up to
+ * {@code oms.reconciliation.coverage.max-logged} per run. It reports and never repairs.
  */
 @Component
 @Slf4j
 public class EventLogReconciler {
 
-    /** What one run found. */
-    public record Result(int sampled, List<String> inconsistent, List<String> gaps) {}
+    /**
+     * What one run found.
+     *
+     * @param covered orders checked by {@link EventLogCoverageCheck}
+     * @param sampled orders compared with their latest snapshot
+     */
+    public record Result(int covered, int sampled, List<String> inconsistent, List<String> gaps) {}
 
     private final OrderRepository orderRepository;
     private final ExecutionRepository executionRepository;
@@ -69,11 +76,14 @@ public class EventLogReconciler {
     private final Leadership leadership;
     private final JdbcTemplate jdbc;
     private final TransactionTemplate snapshot;
+    private final EventLogCoverageCheck coverage;
     private final boolean enabled;
     private final int recent;
     private final int random;
+    private final int maxLogged;
     private final AtomicInteger inconsistentGauge = new AtomicInteger();
     private final AtomicInteger gapsGauge = new AtomicInteger();
+    private final Counter covered;
     private final Counter sampled;
 
     public EventLogReconciler(
@@ -84,9 +94,11 @@ public class EventLogReconciler {
             JdbcTemplate jdbc,
             PlatformTransactionManager transactionManager,
             MeterRegistry meterRegistry,
+            EventLogCoverageCheck coverage,
             @Value("${oms.reconciliation.enabled:true}") boolean enabled,
             @Value("${oms.reconciliation.recent:50}") int recent,
-            @Value("${oms.reconciliation.random:10}") int random) {
+            @Value("${oms.reconciliation.random:10}") int random,
+            @Value("${oms.reconciliation.coverage.max-logged:20}") int maxLogged) {
         this.orderRepository = orderRepository;
         this.executionRepository = executionRepository;
         this.orderReplayService = orderReplayService;
@@ -95,11 +107,16 @@ public class EventLogReconciler {
         this.snapshot = new TransactionTemplate(transactionManager);
         this.snapshot.setReadOnly(true);
         this.snapshot.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
+        this.coverage = coverage;
         this.enabled = enabled;
         this.recent = recent;
         this.random = random;
+        this.maxLogged = maxLogged;
         meterRegistry.gauge("oms.event_log.inconsistent", inconsistentGauge);
         meterRegistry.gauge("oms.event_log.gaps", gapsGauge);
+        this.covered = Counter.builder("oms.event_log.covered")
+                .description("Orders whose versions the event-log reconciler checked on this instance")
+                .register(meterRegistry);
         this.sampled = Counter.builder("oms.event_log.sampled")
                 .description("Orders checked by the event-log reconciler on this instance")
                 .register(meterRegistry);
@@ -109,7 +126,14 @@ public class EventLogReconciler {
             fixedDelayString = "${oms.reconciliation.interval-ms:300000}",
             initialDelayString = "${oms.reconciliation.initial-delay-ms:60000}")
     void scheduled() {
-        if (!enabled || !leadership.holds(Role.SCHEDULER)) {
+        if (!enabled) {
+            return;
+        }
+        if (!leadership.holds(Role.SCHEDULER)) {
+            // What this instance found while it led is the new leader's to report.
+            inconsistentGauge.set(0);
+            gapsGauge.set(0);
+            coverage.reset();
             return;
         }
         try {
@@ -119,8 +143,69 @@ public class EventLogReconciler {
         }
     }
 
-    /** One run: samples, checks, sets the gauges and returns what it found. */
+    /**
+     * One run: checks the changed orders, then a sample, sets the gauges and returns what it found. When a
+     * part fails, the rest is still checked and reported before the failure is thrown.
+     */
     public Result reconcile() {
+        EventLogCoverageCheck.Coverage changed = coverage.run();
+        covered.increment(changed.covered());
+        Set<String> inconsistent = new LinkedHashSet<>();
+        Set<String> gaps = new LinkedHashSet<>();
+        for (EventLogCoverageCheck.Finding finding : changed.findings()) {
+            if (finding.inconsistent()) {
+                inconsistent.add(finding.orderId());
+            }
+            if (finding.gap()) {
+                gaps.add(finding.orderId());
+            }
+        }
+        logFindings(changed.findings());
+
+        RuntimeException failure = changed.failure();
+        int sample = 0;
+        try {
+            sample = sample(inconsistent, gaps);
+        } catch (RuntimeException e) {
+            if (failure == null) {
+                failure = e;
+            } else {
+                failure.addSuppressed(e);
+            }
+        }
+        if (failure != null) {
+            // Not everything was checked: that can add findings, but not clear the last run's.
+            inconsistentGauge.accumulateAndGet(inconsistent.size(), Math::max);
+            gapsGauge.accumulateAndGet(gaps.size(), Math::max);
+            throw failure;
+        }
+        inconsistentGauge.set(inconsistent.size());
+        gapsGauge.set(gaps.size());
+        log.info("Event-log reconciliation: {} orders covered, {} sampled, {} inconsistent, {} with gaps",
+                changed.covered(), sample, inconsistent.size(), gaps.size());
+        return new Result(changed.covered(), sample, List.copyOf(inconsistent), List.copyOf(gaps));
+    }
+
+    /** One line per finding, an order with both kinds has two; at most {@code maxLogged} of them. */
+    private void logFindings(List<EventLogCoverageCheck.Finding> findings) {
+        int total = 0;
+        for (EventLogCoverageCheck.Finding finding : findings) {
+            if (finding.inconsistent() && total++ < maxLogged) {
+                log.warn("Event log inconsistent for order {}: txNr={} highestVersion={} keys={}",
+                        finding.orderId(), finding.txNr(), finding.highestVersion(), finding.keys());
+            }
+            if (finding.gap() && total++ < maxLogged) {
+                log.warn("Event log gap for order {}: txNr={} highestVersion={} keys={}",
+                        finding.orderId(), finding.txNr(), finding.highestVersion(), finding.keys());
+            }
+        }
+        if (total > maxLogged) {
+            log.warn("Event-log reconciliation: {} more findings not logged ({} in total)", total - maxLogged, total);
+        }
+    }
+
+    /** Compares some orders with their latest snapshot, adds what it finds, and returns how many it compared. */
+    private int sample(Set<String> inconsistent, Set<String> gaps) {
         Set<String> orderIds = new LinkedHashSet<>();
         // The newest events by time (idx_order_events_time_stamp), then their orders: a bounded read,
         // not an aggregate over the whole log. Twenty events per wanted order leaves room for orders
@@ -133,21 +218,14 @@ public class EventLogReconciler {
                 "select order_id from orders where id >= (select floor(random() * coalesce(max(id), 0)) from orders)"
                         + " order by id limit ?",
                 String.class, random));
-
-        List<String> inconsistent = new ArrayList<>();
-        List<String> gaps = new ArrayList<>();
         for (String orderId : orderIds) {
             snapshot.executeWithoutResult(status -> check(orderId, inconsistent, gaps));
             sampled.increment();
         }
-        inconsistentGauge.set(inconsistent.size());
-        gapsGauge.set(gaps.size());
-        log.info("Event-log reconciliation: {} orders sampled, {} inconsistent, {} with gaps",
-                orderIds.size(), inconsistent.size(), gaps.size());
-        return new Result(orderIds.size(), List.copyOf(inconsistent), List.copyOf(gaps));
+        return orderIds.size();
     }
 
-    private void check(String orderId, List<String> inconsistent, List<String> gaps) {
+    private void check(String orderId, Set<String> inconsistent, Set<String> gaps) {
         Optional<Order> row = orderRepository.findByOrderId(orderId);
         Optional<Order> latest = orderReplayService.replay(orderId);
         if (row.isPresent()) {
@@ -197,7 +275,7 @@ public class EventLogReconciler {
     }
 
     /** The running notional is the sum over the order's applied executions, a client order's over its tree's (SPEC-0143). */
-    private void checkNotional(Order row, List<String> inconsistent) {
+    private void checkNotional(Order row, Set<String> inconsistent) {
         String orderId = row.getOrderId();
         BigDecimal summed = row.getLeg() == Leg.CLI
                 ? executionRepository.sumNotionalByRootOrderId(orderId)
@@ -205,9 +283,7 @@ public class EventLogReconciler {
         if (row.getNotional().compareTo(summed) == 0) {
             return;
         }
-        if (!inconsistent.contains(orderId)) {
-            inconsistent.add(orderId);
-        }
+        inconsistent.add(orderId);
         log.warn("Event log inconsistent for order {}: running notional {} differs from the sum over its executions {}",
                 orderId, plain(row.getNotional()), plain(summed));
     }

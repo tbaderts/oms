@@ -1,0 +1,44 @@
+databaseChangeLog:
+  # ---------------------------------------------------------------------------
+  # SPEC-0147: when a key was recorded, so that the completeness check finds the
+  # orders that got an event since its last run without reading order_events.
+  # The trigger of changelog 017 names its columns, so the new one takes its
+  # default: the start of the command's transaction.
+  #
+  # The default is set after the column is added: existing keys stay NULL, which
+  # reads as "not changed since any time", and nothing is backfilled.
+  #
+  # The replica gets the column (order_event_keys is published to it) but not the
+  # default: replication fills a column missing from an incoming row with the
+  # subscriber's own default, and a key that differs from the primary's would
+  # keep its order from ever being archived (ReplicaVerifier).
+  # ---------------------------------------------------------------------------
+  - changeSet:
+      id: 033-tag-before-order-event-keys-recorded-at
+      author: oms
+      changes:
+        - tagDatabase:
+            tag: before-033-order-event-keys-recorded-at
+  - changeSet:
+      id: 033-order-event-keys-recorded-at
+      author: oms
+      changes:
+        - sql:
+            sql: ALTER TABLE order_event_keys ADD COLUMN recorded_at TIMESTAMPTZ
+        - sql:
+            sql: CREATE INDEX idx_order_event_keys_recorded_at ON order_event_keys (recorded_at)
+      rollback:
+        - sql:
+            sql: DROP INDEX idx_order_event_keys_recorded_at
+        - sql:
+            sql: ALTER TABLE order_event_keys DROP COLUMN recorded_at
+  - changeSet:
+      id: 033-order-event-keys-recorded-at-default
+      author: oms
+      context: primary
+      changes:
+        - sql:
+            sql: ALTER TABLE order_event_keys ALTER COLUMN recorded_at SET DEFAULT now()
+      rollback:
+        - sql:
+            sql: ALTER TABLE order_event_keys ALTER COLUMN recorded_at DROP DEFAULT

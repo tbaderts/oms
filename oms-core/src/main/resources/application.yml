@@ -186,6 +186,20 @@ oms:
     zone: ${OMS_END_OF_DAY_ZONE:America/New_York}
     # The expiry poll, for every time in force (the name is kept from when only GTD was polled).
     gtd-poll-interval-ms: ${OMS_GTD_POLL_INTERVAL_MS:60000}
+  # The event-log completeness check (SPEC-0147), every oms.reconciliation.interval-ms on the scheduler
+  # leader: every order that got an event since the last run, by its keys.
+  reconciliation:
+    coverage:
+      # How far the first run after a start or a change of leader looks back. Raise it for one start
+      # after a longer outage.
+      lookback: ${OMS_RECONCILIATION_COVERAGE_LOOKBACK:1h}
+      # How much of the last run is read again: a key carries the start of its transaction, which may
+      # commit after a run. Keep it above the longest an open transaction may last.
+      overlap: ${OMS_RECONCILIATION_COVERAGE_OVERLAP:2m}
+      # The most one statement covers.
+      window: ${OMS_RECONCILIATION_COVERAGE_WINDOW:10m}
+      # Findings logged per run; the gauges count all of them.
+      max-logged: ${OMS_RECONCILIATION_COVERAGE_MAX_LOGGED:20}
   # The archive replica (SPEC-0052): a logical replica that keeps the full order history, also for
   # CQRS reads (SPEC-0021). Off by default; docker-compose turns it on. Credentials and the primary's
   # conninfo come from the environment only.

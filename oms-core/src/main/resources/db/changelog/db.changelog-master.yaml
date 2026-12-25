@@ -63,3 +63,5 @@ databaseChangeLog:
       file: db/changelog/031-order-notional.yaml
   - include:
       file: db/changelog/032-command-log-payload.yaml
+  - include:
+      file: db/changelog/033-order-event-keys-recorded-at.yaml

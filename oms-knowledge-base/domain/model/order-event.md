@@ -5,7 +5,7 @@ title: "Order Event"
 description: "Append-only log entry recording each order state change with a per-order version, the command, the resulting state and a snapshot of the order."
 tags: [event-sourcing, audit, entity]
 status: draft
-updated: "2026-12-25T10:00:00Z"
+updated: "2026-12-25T18:00:00Z"
 entity: "OrderEvent"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -79,6 +79,18 @@ reconstructs the order at any version with a single lookup, with the event's ver
 and can check that the log has no gaps. Both the replay and the outbox relay find an event through the
 index `idx_order_events_order_id_version` on `(order_id, version)` (changelog 030, SPEC-0142), which
 every partition has. It is not unique; `order_event_keys` is what keeps versions unique.
+
+**Completeness (SPEC-0147).** `order_event_keys` also says when a key was recorded: `recorded_at`, set by
+the column's default (on the primary; the replica receives the value) to the start of the command's transaction, on the database's clock (changelog 033,
+index `idx_order_event_keys_recorded_at`). Keys from before the changelog have none.
+- **The check.** Every few minutes the reconciler takes the orders whose keys are newer than its last run,
+  and checks in one statement per time slice that `orders.tx_nr` is their highest version and that the
+  versions run from 1 without a gap. It reads the keys and `orders`, never the events or their snapshots.
+- **What it does not see.** An `orders` row changed without an event has no new key, so it is left to the
+  reconciler's sample. So is a row whose version is right but whose other fields are not, and an order
+  whose only recent event was deleted, because its key goes with the event.
+- **What it costs.** One more index entry per event.
+- See [Event Sourcing and Replay](../../capabilities/event-sourcing-and-replay.md).
 
 **Partitions and retention (SPEC-0052).**
 - **Partitioning.** `order_events` is partitioned by month on `time_stamp`. Its two uniqueness rules

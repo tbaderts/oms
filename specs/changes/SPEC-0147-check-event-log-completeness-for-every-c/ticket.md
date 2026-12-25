@@ -2,7 +2,7 @@
 id: SPEC-0147
 title: Check event log completeness for every changed order
 type: feature
-status: implement
+status: done
 awaiting:
 autopilot: false
 modules: [oms-core, oms-knowledge-base]
@@ -32,3 +32,6 @@ The completeness check covers every changed order, not a sample of 60. A set-bas
 - 2026-12-19 16:45 — design approved by Toni Badertscher
 - 2026-12-19 16:45 — design → plan
 - 2026-12-19 17:05 — plan → implement
+- 2026-12-25 14:45 — verify run: pass
+- 2026-12-25 14:45 — implement → verify
+- 2026-12-25 14:45 — verify → done

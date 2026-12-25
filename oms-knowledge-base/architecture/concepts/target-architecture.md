@@ -371,7 +371,7 @@ normally milliseconds.
 | `executionsAt(orderId, version)` | the executions applied and not yet busted at that version | the same, for fills |
 | Rebuild (tier 1) | today: refill under a table lock; target: shadow table from the log, swap | after deploying a new projection, after fixing a projection bug |
 | Republish (tier 2) | re-stage `OrderExecution` records of an order or a trade date into the outbox (planned with the booking adapter) | booking resend, reconciliation break, a consumer that lost fills |
-| Reconciliation sampler | every few minutes compares a sample of `orders` to `replay` and checks contiguity; gauges `oms.event_log.inconsistent`, `oms.event_log.gaps` | always on; the proof that nothing writes an order without an event |
+| Reconciliation sampler | every few minutes checks the versions of every order that got an event (SPEC-0147) and compares a sample of `orders` to `replay`; gauges `oms.event_log.inconsistent`, `oms.event_log.gaps` | always on; the proof that nothing writes an order without an event |
 | Replay harness | feeds the stored commands of `order_events` in order into a fresh database and diffs the snapshots | before a release; doubles as the load suite |
 
 ---
@@ -774,7 +774,7 @@ sequenceDiagram
 | `oms.commands.consumed{type,outcome}` | applied, refused, failed per command type |
 | `oms.outbox.pending`, `oms.outbox.stuck`, `oms.outbox.oldest.age` | publication backlog and health |
 | `oms.publish.latency` | commit to broker acknowledgement |
-| `oms.event_log.inconsistent`, `oms.event_log.gaps` | reconciliation sampler findings; both should be 0 |
+| `oms.event_log.inconsistent`, `oms.event_log.gaps` | findings of the reconciliation, every changed order and the sample; both should be 0, and `oms-event-log-inconsistent` alerts otherwise |
 | `oms.projection.rebuild{projection}` | rebuild duration |
 | consumer group lag per tier-2 projection | how far behind each read model is |
 | replication lag on the replica | staleness of the query service |

@@ -517,6 +517,37 @@ groups:
           runbook_url: https://github.com/tbaderts/oms/blob/main/oms-knowledge-base/infrastructure/observability.md#oms-command-log-write-failures
           __dashboardUid__: oms-overview
           __panelId__: "14"
+      - uid: oms-event-log-inconsistent
+        title: OMS event log inconsistent
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 1200, to: 0 }
+            datasourceUid: oms-mimir
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: 'max(oms_event_log_inconsistent{service_name="oms-core"}) + max(oms_event_log_gaps{service_name="oms-core"})'
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $values.A }} finding(s) in the event log: orders that do not agree with their events"
+          description: "The latest reconciliation run found orders whose row does not match their latest event, or whose event versions have a gap (oms_event_log_inconsistent, oms_event_log_gaps, SPEC-0147). The order ids are in the oms-core log at WARN. Nothing is repaired; the alert resolves when a later run finds nothing, which does not mean the orders were repaired."
+          runbook_url: https://github.com/tbaderts/oms/blob/main/oms-knowledge-base/infrastructure/observability.md#oms-event-log-inconsistent
+          __dashboardUid__: oms-overview
+          __panelId__: "13"
       - uid: oms-outbox-backlog-size
         title: OMS outbox backlog size
         condition: C

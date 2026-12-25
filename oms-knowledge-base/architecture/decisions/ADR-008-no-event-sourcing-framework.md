@@ -52,7 +52,7 @@ or infrastructure component for the core still needs its own decision (policy P-
 | Projection in the command transaction, rebuild from the log | built | `Projection`, `ProjectionRebuilder` |
 | Dead letters and redrive | built | SPEC-0077, `CommandRedriveService`, `OutboxRedriveService` |
 | Record of refused commands | built | `command_log`, SPEC-0046 |
-| Check that state and log agree | built, by sampling | `EventLogReconciler` |
+| Check that state and log agree | built: versions of every changed order (SPEC-0147), full state by sampling | `EventLogReconciler` |
 
 ### The one difference that is not a matter of taste
 
