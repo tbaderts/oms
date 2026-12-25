@@ -161,7 +161,7 @@ class OrderEventIndexIntegrationTest extends AbstractSqlCountingIntegrationTest 
     }
 
     /**
-     * 100 orders of 10 events in every partition, with statistics. On the few rows the other tests leave,
+     * 100 orders of 10 events in every partition and of 10 executions, with statistics. On the few rows the other tests leave,
      * every index that starts with order_id costs the planner the same and it may pick any of them.
      */
     private void seedAndAnalyze() {
@@ -177,6 +177,9 @@ class OrderEventIndexIntegrationTest extends AbstractSqlCountingIntegrationTest 
         assertThat(jdbc.queryForObject("select count(distinct tableoid) from order_events where order_id = ?", Integer.class, ORDER))
                 .as("partitions with events of the order").isEqualTo(partitions.size());
         jdbc.execute("analyze order_events");
+        jdbc.update("insert into executions (id, order_id, execid) "
+                + "select nextval('execution_seq'), 'IDX-' || o, 'E' || v from generate_series(1, 100) o, generate_series(1, 10) v");
+        jdbc.execute("analyze executions");
     }
 
     /** The plan over the seeded rows; the transaction, and the rows with it, is rolled back. */
