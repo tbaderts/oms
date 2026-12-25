@@ -69,6 +69,19 @@ class ExecutionCorrectionIntegrationTest extends AbstractOrderTreeIntegrationTes
         assertEquals(0, new BigDecimal("450").compareTo(onOrderExecutions.getCumQty()));
     }
 
+    /** SPEC-0143 AC-4. */
+    @Test
+    void correctionMovesTheNotional() throws Exception {
+        String o = ack(createDefaultOrder("500"));
+        fillMarket(o + "-F1", o, "100", "10.00");
+        assertEquals(0, new BigDecimal("1000").compareTo(order(o).getNotional()));
+
+        assertEquals(200, postCommand(correctJson(o, o + "-F1", o + "-F1-C", "80", "10.05")).getStatus());
+
+        assertEquals(0, new BigDecimal("804").compareTo(order(o).getNotional()));
+        assertEquals(0, new BigDecimal("10.05").compareTo(order(o).getAvgPx()));
+    }
+
     /** AC-5: a correction that leaves nothing open makes a LIVE order FILLED. */
     @Test
     void correctionToFullFillsTheOrder() throws Exception {

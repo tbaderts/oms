@@ -5,7 +5,7 @@ title: "Order"
 description: "The order aggregate: identity, instrument, economics, quantities, state and SLA timestamps, persisted in the orders table."
 tags: [order, entity, aggregate]
 status: draft
-updated: "2026-12-05T16:00:00Z"
+updated: "2026-12-24T18:30:00Z"
 entity: "Order"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -53,7 +53,7 @@ the OMS: every command targets one order, and every state change of an order is 
 | Identity | `orderId` (assigned by the OMS unless the create carries one: a 26-character ULID since SPEC-0087, Crockford base32, upper case, no prefix, monotonic per instance and so roughly time-ordered; orders created before keep their `ORD-<uuid>` ids, so treat it as an opaque string; `OrderIds`), `parentOrderId`, `rootOrderId` (its own id for a root, since SPEC-0022), `sessionId`, `clOrdId`, `origClOrdId`, `account`, `leg` (`CLI` client order / `MKT` market order, MKT when a create gives none; SPEC-0022) |
 | Instrument | `symbol` (must name an active row of the [instrument reference data](reference-data.md) at creation, as `account` must name an active account; SPEC-0102), `securityId`, `securityIdSource`, `securityExchange`, `securityDesc`, `securityType`, `maturityMonthYear`, `strikePrice`, `putOrCall`, `underlyingSecurityType` |
 | Economics | `side`, `ordType`, `price`, `stopPx`, `priceType`, `timeInForce` (GOOD_TILL_CANCEL is refused, SPEC-0093), `expireTime` (when the order may be expired: set on every order from its time in force, SPEC-0089; for DAY and session-bound orders the end of the next trading session of the order's venue — `exDestination`, else `securityExchange`, else the default venue — SPEC-0104; an open order without one is due at once, SPEC-0093; see [Order Expiry and Close](../../capabilities/order-expiry-and-close.md)), `execInst`, `handlInst`, `positionEffect`, `settlCurrency`, `exDestination` |
-| Quantities | `orderQty`, `cashOrderQty`, `cumQty`, `leavesQty`, `placeQty` (a client order's quantity placed through its market orders), `allocQty` (not maintained), `avgPx` (fill-weighted, on every filled order since SPEC-0022) — see [Order Quantities](order-quantities.md) |
+| Quantities | `orderQty`, `cashOrderQty`, `cumQty`, `leavesQty`, `placeQty` (a client order's quantity placed through its market orders), `allocQty` (not maintained), `avgPx` (fill-weighted, on every filled order since SPEC-0022), `notional` (the running sum of `lastQty` × `lastPx` over the applied fills, `NUMERIC(38,16)`, from which `avgPx` is derived; in no message and no API model, but listed in the `changes` of an event, and so in the order history of oms-ui, SPEC-0143) — see [Order Quantities](order-quantities.md) |
 | State | `state`, `cancelState` — see [Order State](order-state.md); `pendingOrderQty`, `pendingPrice`: the values a pending replace asks for, set while cancelState is PMOD and cleared when it is answered (SPEC-0023, changelog 024) |
 | Valuation | `referencePx`: the price service's last that valued a MARKET order at creation for the [pre-trade limits](../../capabilities/functional-requirements/FR-057-enforce-pre-trade-limits.md); null for priced orders and for MARKET orders created before SPEC-0103 (changelog 028). Set by the OMS only, never by a client; in the event snapshot as an additive field (no upcast step) |
 | Text | `text` (client free text, never changed by the OMS), `rejectReason` (latest refusal, cleared by a new request), `notices` (see below) |

@@ -117,6 +117,24 @@ class ExecutionTreeRippleIntegrationTest extends AbstractOrderTreeIntegrationTes
         assertEquals(Event.CHILD_EXEC_CORRECT, lastEvent(t.c()).getEvent());
     }
 
+    /** SPEC-0143 AC-5: a bust and a correction move the client's running notional by their change. */
+    @Test
+    void bustAndCorrectionMoveTheClientsNotional() throws Exception {
+        Tree t = tree();
+        assertEquals(0, new BigDecimal("85200").compareTo(order(t.c()).getNotional()), "400 x 170 + 100 x 172");
+
+        assertEquals(200, postCommand(correctJson(t.m2(), t.f2(), t.f2() + "-C", "150", "171")).getStatus());
+        assertEquals(0, new BigDecimal("93650").compareTo(order(t.c()).getNotional()), "400 x 170 + 150 x 171");
+
+        assertEquals(200, postCommand(bustJson("ExecutionBustCmd", t.m1(), t.f1(), null)).getStatus());
+        assertEquals(0, new BigDecimal("25650").compareTo(order(t.c()).getNotional()), "150 x 171");
+        assertEquals(0, executionRepository.sumNotionalByRootOrderId(t.c()).compareTo(order(t.c()).getNotional()));
+
+        assertEquals(200, postCommand(bustJson("ExecutionBustCmd", t.m2(), t.f2() + "-C", null)).getStatus());
+        assertEquals(0, order(t.c()).getNotional().signum(), "nothing left, exactly");
+        assertEquals(null, order(t.c()).getAvgPx());
+    }
+
     /** A correction up on a finished market order must not overplace its client order. */
     @Test
     void correctionThatWouldOverplaceTheClientIsRefused() throws Exception {

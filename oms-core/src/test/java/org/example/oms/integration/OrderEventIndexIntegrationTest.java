@@ -160,8 +160,30 @@ class OrderEventIndexIntegrationTest extends AbstractSqlCountingIntegrationTest 
                 .stream().findFirst().orElse("");
     }
 
+    /**
+     * 100 orders of 10 events in every partition, with statistics. On the few rows the other tests leave,
+     * every index that starts with order_id costs the planner the same and it may pick any of them.
+     */
+    private void seedAndAnalyze() {
+        List<String> partitions = partitions();
+        for (int i = 0; i < partitions.size(); i++) {
+            String from = jdbc.queryForObject("select substring(pg_get_expr(relpartbound, oid) from 'FROM \\(''([^'']+)''\\)') "
+                    + "from pg_class where oid = ?::regclass", String.class, partitions.get(i));
+            String timeStamp = from == null ? "now() + interval '100 years'" : "timestamptz '" + from + "' + interval '1 day'";
+            jdbc.update("insert into order_events (id, order_id, version, event, resulting_state, time_stamp) "
+                    + "select nextval('order_event_seq'), 'IDX-' || o, " + (i * 10 + 2) + " + v, 'NEW_ORDER', 'UNACK', " + timeStamp
+                    + " from generate_series(1, 100) o, generate_series(1, 10) v");
+        }
+        assertThat(jdbc.queryForObject("select count(distinct tableoid) from order_events where order_id = ?", Integer.class, ORDER))
+                .as("partitions with events of the order").isEqualTo(partitions.size());
+        jdbc.execute("analyze order_events");
+    }
+
+    /** The plan over the seeded rows; the transaction, and the rows with it, is rolled back. */
     private JsonNode explain(String query) {
         String json = new TransactionTemplate(new DataSourceTransactionManager(jdbc.getDataSource())).execute(status -> {
+            seedAndAnalyze();
+            status.setRollbackOnly();
             for (String off : List.of("enable_seqscan", "enable_sort", "enable_bitmapscan")) {
                 jdbc.execute("set local " + off + " = off");
             }

@@ -2,6 +2,13 @@
 
 ## 2026-12-24
 
+An order keeps a running notional (SPEC-0143): a fill, bust or correction adds or takes off its own
+`lastQty` × `lastPx` on the order and its client order, and `avgPx` is derived from it, unchanged in
+value. No execution is summed on the fill path any more, so a fill costs the same however many came
+before it. Changelog 031 backfills existing orders, replay completes older snapshots, and the
+reconciler compares the notional with the executions. This closes finding R-20 of the
+[architecture review](architecture/assessments/architecture-review-2026-12-16.md).
+
 The outbox relay publishes a backlog at least twice as fast at the same batch size, measured on a
 developer's machine (SPEC-0142). It reads a batch's snapshots and executions in one query each and deletes the published
 rows in one statement, an index on `(order_id, version)` finds an event without reading the order's

@@ -23,6 +23,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -101,6 +102,18 @@ public class Order implements Serializable {
      */
     @Column(name = "avg_px")
     private BigDecimal avgPx;
+
+    /** The product of two {@code NUMERIC(18,8)} values is exact at this scale (SPEC-0143). */
+    public static final int NOTIONAL_SCALE = 16;
+
+    /**
+     * Sum of lastQty × lastPx over the order's applied fills; for a client order, over its market
+     * orders' fills. {@link #avgPx} is this divided by {@link #cumQty}. Not published: in no
+     * message and no API model. It does show in an event's field-level {@code changes} (SPEC-0143).
+     */
+    @Builder.Default
+    @Column(nullable = false, precision = 38, scale = NOTIONAL_SCALE)
+    private BigDecimal notional = BigDecimal.ZERO.setScale(NOTIONAL_SCALE);
 
     /** The order quantity a pending replace asks for (cancelState PMOD); null otherwise (SPEC-0023). */
     @Column(name = "pending_order_qty")

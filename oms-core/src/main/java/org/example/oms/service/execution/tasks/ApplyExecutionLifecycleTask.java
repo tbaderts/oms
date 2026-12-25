@@ -12,10 +12,10 @@ import org.example.common.orchestration.TaskExecutionException;
 import org.example.common.orchestration.TaskResult;
 import org.example.common.state.OrderStateMachines;
 import org.example.oms.model.OrderTaskContext;
-import org.example.oms.repository.ExecutionRepository;
 import org.example.oms.repository.OrderRepository;
 import org.example.oms.service.execution.ExecutionCorrection;
 import org.example.oms.service.execution.ExecutionLifecycleAction;
+import org.example.oms.service.execution.Notional;
 import org.springframework.stereotype.Component;
 
 import lombok.RequiredArgsConstructor;
@@ -29,7 +29,8 @@ import lombok.extern.slf4j.Slf4j;
  *   <li>{@code cumQty} less the execution's {@code lastQty} (plus the correcting {@code lastQty});
  *   <li>{@code leavesQty} = {@code orderQty} − {@code cumQty} while the order is LIVE or FILLED; a
  *       finished order keeps nothing open (SPEC-0022 D13);
- *   <li>{@code avgPx} from the stored notional of the executions still applied, null at no quantity;
+ *   <li>{@code notional} less the execution's (plus the correcting one's), and {@code avgPx} from it,
+ *       null at no quantity (SPEC-0143);
  *   <li>FILLED with quantity reopened becomes LIVE, LIVE with nothing open becomes FILLED, through the
  *       order's state machine; every other state stays.
  * </ul>
@@ -41,7 +42,6 @@ public class ApplyExecutionLifecycleTask implements Task<OrderTaskContext> {
 
     private static final int SCALE = 8;
 
-    private final ExecutionRepository executionRepository;
     private final OrderRepository orderRepository;
     private final OrderStateMachines stateMachines;
 
@@ -53,14 +53,17 @@ public class ApplyExecutionLifecycleTask implements Task<OrderTaskContext> {
         ExecutionCorrection correction = context.<ExecutionCorrection>get(ExecutionCorrection.KEY).orElse(null);
 
         BigDecimal addedQty = correction != null ? correction.lastQty() : BigDecimal.ZERO;
-        BigDecimal addedNotional = correction != null ? correction.lastQty().multiply(correction.lastPx()) : BigDecimal.ZERO;
+        BigDecimal addedNotional = correction != null ? Notional.of(correction.lastQty(), correction.lastPx()) : BigDecimal.ZERO;
         BigDecimal cumQty = orZero(order.getCumQty()).subtract(target.getLastQty()).add(addedQty)
                 .setScale(SCALE, RoundingMode.UNNECESSARY);
-        // The target still counts in the stored sum: its status changes when the event is recorded.
-        BigDecimal notional = executionRepository.sumNotionalByOrderId(order.getOrderId())
-                .subtract(target.getLastQty().multiply(target.getLastPx()))
+        BigDecimal notional = order.getNotional()
+                .subtract(Notional.of(target.getLastQty(), target.getLastPx()))
                 .add(addedNotional);
-        BigDecimal avgPx = cumQty.signum() == 0 ? null : notional.divide(cumQty, SCALE, RoundingMode.HALF_EVEN);
+        if (notional.signum() < 0) {
+            throw new TaskExecutionException(getName(), "The notional of order " + order.getOrderId()
+                    + " would fall below zero (" + notional + ") without execution " + target.getExecId());
+        }
+        BigDecimal avgPx = Notional.avgPx(notional, cumQty);
 
         State state = order.getState();
         boolean open = state == State.LIVE || state == State.FILLED;
@@ -82,6 +85,7 @@ public class ApplyExecutionLifecycleTask implements Task<OrderTaskContext> {
                 .cumQty(cumQty)
                 .leavesQty(leavesQty)
                 .avgPx(avgPx)
+                .notional(notional)
                 .state(newState)
                 .transactTime(Instant.now())
                 .build());

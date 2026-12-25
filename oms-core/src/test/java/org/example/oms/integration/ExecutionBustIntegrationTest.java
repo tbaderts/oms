@@ -78,6 +78,25 @@ class ExecutionBustIntegrationTest extends AbstractOrderTreeIntegrationTest {
         awaitOrderRecord(s.id(), m -> m.getCumQty() != null && m.getCumQty().compareTo(new BigDecimal("200")) == 0);
     }
 
+    /** SPEC-0143 AC-3. */
+    @Test
+    void bustTakesTheFillsNotionalOff() throws Exception {
+        S s = standalone(); // 300 at 170 and 200 at 172
+        fillMarket(s.id() + "-E3", s.id(), "100", "171");
+        assertEquals(0, new BigDecimal("102500").compareTo(order(s.id()).getNotional()));
+
+        assertEquals(200, postCommand(bustJson("ExecutionBustCmd", s.id(), s.e2(), null)).getStatus());
+
+        assertEquals(0, new BigDecimal("68100").compareTo(order(s.id()).getNotional()), "less 200 x 172");
+        assertEquals(0, new BigDecimal("170.25").compareTo(order(s.id()).getAvgPx()), "68,100 / 400");
+
+        assertEquals(200, postCommand(bustJson("ExecutionBustCmd", s.id(), s.e1(), null)).getStatus());
+        assertEquals(200, postCommand(bustJson("ExecutionWhackCmd", s.id(), s.id() + "-E3", null)).getStatus());
+
+        assertEquals(0, order(s.id()).getNotional().signum(), "nothing left, exactly");
+        assertNull(order(s.id()).getAvgPx());
+    }
+
     /** AC-2. */
     @Test
     void bustReopensAFilledOrder() throws Exception {

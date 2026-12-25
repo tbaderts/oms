@@ -47,7 +47,22 @@ public class OrderReplayService {
         return orderEventRepository
                 .findFirstByOrderIdAndVersionLessThanEqualOrderByVersionDesc(orderId, version)
                 // A new object each read: the stored snapshot is part of the append-only log and never changes.
-                .map(snapshotCodec::decode);
+                .map(this::decodeWithNotional);
+    }
+
+    /**
+     * A snapshot written before SPEC-0143 has no running notional and decodes with 0. A filled order
+     * then gets it from the executions in force at that version. A later snapshot with 0 and a filled
+     * quantity had only fills at price 0, for which the executions give 0 too.
+     */
+    private Order decodeWithNotional(OrderEvent event) {
+        Order order = snapshotCodec.decode(event);
+        if (order == null || order.getCumQty() == null || order.getCumQty().signum() == 0 || order.getNotional().signum() != 0) {
+            return order;
+        }
+        return order.toBuilder()
+                .notional(executionRepository.notionalInForceAt(event.getOrderId(), event.getVersion()))
+                .build();
     }
 
     /**

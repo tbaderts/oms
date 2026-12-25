@@ -5,6 +5,7 @@ import java.util.Optional;
 
 import org.example.common.model.Order;
 import org.example.oms.model.Event;
+import org.example.oms.service.execution.Notional;
 
 /**
  * What a market order's change does to its client order (SPEC-0022), following the quantity
@@ -41,19 +42,23 @@ public final class ParentEffects {
      *
      * @param parentEvent the client's event; for a fill, decided by {@link #fillEvent} once the
      *     client's open quantity is known
+     * @param notionalDelta what the client's running notional changes by (SPEC-0143)
      */
-    public record ParentEffect(Kind kind, Event parentEvent, BigDecimal placeQtyDelta, BigDecimal cumQtyDelta) {}
+    public record ParentEffect(
+            Kind kind, Event parentEvent, BigDecimal placeQtyDelta, BigDecimal cumQtyDelta, BigDecimal notionalDelta) {}
 
     /**
      * The effect of the market order's {@code childEvent} on its client order.
      *
      * @param childBefore the market order before the change
      * @param lastQty the fill's quantity, for a fill
+     * @param lastPx the fill's price, for a fill
      */
-    public static Optional<ParentEffect> of(Event childEvent, Order childBefore, Order childAfter, BigDecimal lastQty) {
+    public static Optional<ParentEffect> of(
+            Event childEvent, Order childBefore, Order childAfter, BigDecimal lastQty, BigDecimal lastPx) {
         return switch (childEvent) {
             case PARTIAL_FILL, FILL -> Optional.of(
-                    new ParentEffect(Kind.FILL, Event.PARTIAL_FILL, BigDecimal.ZERO, lastQty));
+                    new ParentEffect(Kind.FILL, Event.PARTIAL_FILL, BigDecimal.ZERO, lastQty, Notional.of(lastQty, lastPx)));
             case REJ -> returned(Event.CHILD_REJ, childBefore);
             case CXL -> returned(Event.CHILD_CXL, childBefore);
             case EXP -> returned(Event.CHILD_EXP, childBefore);
@@ -61,7 +66,7 @@ public final class ParentEffects {
             case CXL_REJ -> recorded(Event.CHILD_CXL_REJ);
             case REPLACE_REJ -> recorded(Event.CHILD_REPLACE_REJ);
             case REPLACE -> Optional.of(new ParentEffect(Kind.RETURN, Event.CHILD_REPLACE,
-                    childAfter.getOrderQty().subtract(childBefore.getOrderQty()), BigDecimal.ZERO));
+                    childAfter.getOrderQty().subtract(childBefore.getOrderQty()), BigDecimal.ZERO, BigDecimal.ZERO));
             // SPEC-0030: a bust, whack or correction moves the executed quantity; the placed quantity moves only
             // when the market order does not reopen it (its footprint is filled plus open quantity).
             case EXEC_BUST, EXEC_WHACK -> execution(Event.CHILD_EXEC_BUST, childBefore, childAfter);
@@ -73,7 +78,8 @@ public final class ParentEffects {
     private static Optional<ParentEffect> execution(Event parentEvent, Order before, Order after) {
         BigDecimal cumQtyDelta = orZero(after.getCumQty()).subtract(orZero(before.getCumQty()));
         BigDecimal placeQtyDelta = footprint(after).subtract(footprint(before));
-        return Optional.of(new ParentEffect(Kind.EXECUTION, parentEvent, placeQtyDelta, cumQtyDelta));
+        return Optional.of(new ParentEffect(Kind.EXECUTION, parentEvent, placeQtyDelta, cumQtyDelta,
+                after.getNotional().subtract(before.getNotional())));
     }
 
     /** What a market order takes of its client's placed quantity: its filled plus its open quantity. */
@@ -87,7 +93,7 @@ public final class ParentEffects {
 
     /** An answer the client order records, with nothing to add or return. */
     private static Optional<ParentEffect> recorded(Event parentEvent) {
-        return Optional.of(new ParentEffect(Kind.RETURN, parentEvent, BigDecimal.ZERO, BigDecimal.ZERO));
+        return Optional.of(new ParentEffect(Kind.RETURN, parentEvent, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO));
     }
 
     /** The client's event for a fill: FILL when nothing is left open, else PARTIAL_FILL. */
@@ -99,6 +105,6 @@ public final class ParentEffects {
         BigDecimal open = childBefore.getLeavesQty() != null
                 ? childBefore.getLeavesQty()
                 : childBefore.getOrderQty().subtract(childBefore.getCumQty() != null ? childBefore.getCumQty() : BigDecimal.ZERO);
-        return Optional.of(new ParentEffect(Kind.RETURN, parentEvent, open.negate(), BigDecimal.ZERO));
+        return Optional.of(new ParentEffect(Kind.RETURN, parentEvent, open.negate(), BigDecimal.ZERO, BigDecimal.ZERO));
     }
 }

@@ -38,6 +38,7 @@ import org.example.oms.service.OrderReplayService;
 import org.example.oms.service.lifecycle.OrderLifecycleCommandProcessor;
 import org.example.oms.service.command.OrderCreateCommandProcessor;
 import org.example.oms.service.execution.ExecutionCommandProcessor;
+import org.example.oms.service.execution.Notional;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -329,12 +330,20 @@ class ExecutionLifecycleIntegrationTest extends AbstractKafkaOffIntegrationTest 
         return executions.stream().map(Execution::getExecId).toList();
     }
 
+    /** The order's notional less the reversed fill's, as ApplyExecutionLifecycleTask leaves it (SPEC-0143). */
+    private BigDecimal notionalWithout(Order order, String execId) {
+        return executionRepository.findByOrderIdAndExecId(order.getOrderId(), execId)
+                .map(reversed -> order.getNotional().subtract(Notional.of(reversed.getLastQty(), reversed.getLastPx())))
+                .orElse(order.getNotional()); // unknown: the appender is what refuses it
+    }
+
     /** Like {@link #reverse}, from an order read earlier, outside the transaction. */
     long reverseFrom(Order snapshot, String execId, Event event, String cumQty, String leavesQty) {
         return transactionTemplate.execute(tx -> {
             Order saved = orderRepository.save(snapshot.toBuilder()
                     .cumQty(new BigDecimal(cumQty))
                     .leavesQty(new BigDecimal(leavesQty))
+                    .notional(notionalWithout(snapshot, execId))
                     .build());
             return orderEventAppender.appendExecutionLifecycleEvent(saved, execId, event, null);
         });
@@ -352,6 +361,7 @@ class ExecutionLifecycleIntegrationTest extends AbstractKafkaOffIntegrationTest 
                     .state(state)
                     .cumQty(new BigDecimal(cumQty))
                     .leavesQty(new BigDecimal(leavesQty))
+                    .notional(notionalWithout(order, execId))
                     .build());
             Command command = commandId == null
                     ? null

@@ -6,7 +6,7 @@ description: "Quantity field semantics (orderQty, placeQty, cumQty, leavesQty) a
 tags: [quantities, order-tree, fix]
 status: draft
 version: "1.0"
-updated: "2026-11-30T10:00:00Z"
+updated: "2026-12-24T18:30:00Z"
 ---
 # Order Quantity Calculations Specification
 
@@ -27,6 +27,9 @@ updated: "2026-11-30T10:00:00Z"
 >     `cumQty`.
 >   - The client's `avgPx` is the tree's applied notional / `cumQty`, the §4.1.4 formula with
 >     `AllocatedQty` = `CumQty` (STP).
+>   - That notional is kept on each order as a running sum, `notional`: a fill adds its
+>     `lastQty` × `lastPx`, a bust takes it off, a correction does both, on the market order and on
+>     its client. The sum is exact, so `avgPx` is what summing the executions would give (SPEC-0143).
 >   - The client is FILLED when `leavesQty` reaches 0.
 > - **All in one transaction,** in the market order's, under the tree's root lock.
 > - **Not built:**

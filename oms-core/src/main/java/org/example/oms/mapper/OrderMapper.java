@@ -36,6 +36,7 @@ public interface OrderMapper {
     @Mapping(target = "leavesQty", ignore = true)
     @Mapping(target = "placeQty", ignore = true)
     @Mapping(target = "avgPx", ignore = true)
+    @Mapping(target = "notional", ignore = true)
     @Mapping(target = "pendingOrderQty", ignore = true)
     @Mapping(target = "pendingPrice", ignore = true)
     @Mapping(target = "txNr", ignore = true)

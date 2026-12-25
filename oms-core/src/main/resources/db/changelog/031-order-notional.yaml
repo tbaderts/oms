@@ -1,0 +1,52 @@
+databaseChangeLog:
+  # ---------------------------------------------------------------------------
+  # SPEC-0143: the order's running notional, the sum of last_qty x last_px over
+  # its applied fills (a client order: over its market orders' fills). avg_px is
+  # this divided by cum_qty. The fill path adds to it instead of summing the
+  # executions on every fill.
+  #
+  # Scale 16: the product of two NUMERIC(18,8) values is exact.
+  #
+  # Upgrade: stop every instance of the old code before this runs. An old instance
+  # would keep applying fills without moving notional, and the next fill on a new
+  # instance would store and publish a wrong avg_px. The default is for orders
+  # created by an old build after a rollback, not for running both at once.
+  #
+  # Backfilled from the executions that count, those with status APPLIED. A
+  # client order has no executions of its own, a market order no market orders
+  # below it, so the two updates never touch the same order. After a rollback to
+  # an earlier build, the notional must be repaired before the new build takes
+  # commands again: see "After a rollback" in the knowledge base,
+  # architecture/concepts/state-store.md.
+  #
+  # No context: the replica is migrated with this changelog too (SPEC-0052). It
+  # keeps archived orders with their executions, so the backfill is right there.
+  # ---------------------------------------------------------------------------
+  - changeSet:
+      id: 031-tag-before-order-notional
+      author: oms
+      changes:
+        - tagDatabase:
+            tag: before-031-order-notional
+  - changeSet:
+      id: 031-order-notional
+      author: oms
+      changes:
+        - sql:
+            sql: ALTER TABLE orders ADD COLUMN notional NUMERIC(38,16) NOT NULL DEFAULT 0
+        - sql:
+            sql: >-
+              UPDATE orders o SET notional = s.notional
+              FROM (SELECT order_id, sum(last_qty * last_px) AS notional
+                    FROM executions WHERE status = 'APPLIED' GROUP BY order_id) s
+              WHERE o.order_id = s.order_id AND s.notional IS NOT NULL
+        - sql:
+            sql: >-
+              UPDATE orders o SET notional = s.notional
+              FROM (SELECT root_order_id, sum(last_qty * last_px) AS notional
+                    FROM executions WHERE status = 'APPLIED' AND root_order_id IS NOT NULL
+                    GROUP BY root_order_id) s
+              WHERE o.order_id = s.root_order_id AND o.leg = 'CLI' AND s.notional IS NOT NULL
+      rollback:
+        - sql:
+            sql: ALTER TABLE orders DROP COLUMN notional

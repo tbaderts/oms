@@ -53,6 +53,7 @@ public class UpdateOrderTask implements ConditionalTask<OrderTaskContext> {
                 .state(context.getNewOrderState())
                 // The order's own average price, as the fill's execution records it (SPEC-0022).
                 .avgPx(context.getCalculatedAvgPx())
+                .notional(context.getCalculatedNotional())
                 .build();
 
         updatedOrder = orderRepository.save(updatedOrder);

@@ -5,7 +5,7 @@ title: "Execution"
 description: "A fill reported by a venue against an order, persisted in the executions table, identified by (orderId, execId) and carrying the order's average price as of that fill."
 tags: [execution, fill, entity]
 status: draft
-updated: "2026-12-17T10:30:00Z"
+updated: "2026-12-24T18:30:00Z"
 entity: "Execution"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -37,7 +37,7 @@ price (`lastPx`). Applying it changes the order's quantities and possibly its st
 | `id`, `secondaryExecID` | Database surrogate key (never the identity: the blotters key rows by `orderId` + `execId`); secondary venue id, not populated. The `execution_id` column is unmapped since SPEC-0041 |
 | `lastQty`, `lastPx` | Quantity and price of this fill |
 | `cumQty`, `leavesQty` | Order totals after this fill, as computed by the OMS |
-| `avgPx` | The order's volume-weighted average price after this fill: Σ(lastQty × lastPx) over its `APPLIED` fills ÷ `cumQty`, scale 8, HALF_EVEN, computed by `CalculateOrderQuantitiesTask` (SPEC-0041; busted and corrected fills excluded since SPEC-0044). Null for fills stored before SPEC-0041 |
+| `avgPx` | The order's volume-weighted average price after this fill: Σ(lastQty × lastPx) over its `APPLIED` fills ÷ `cumQty`, scale 8, HALF_EVEN, computed from the order's running `notional` (SPEC-0143) by `CalculateOrderQuantitiesTask` (SPEC-0041; busted and corrected fills excluded since SPEC-0044). Null for fills stored before SPEC-0041 |
 | `status` | `APPLIED`, `BUSTED` or `CORRECTED` (SPEC-0044). Only `APPLIED` fills count. Transitions are `ExecutionStatusMachineConfig`: APPLIED → BUSTED (bust, whack), APPLIED → CORRECTED, CORRECTED → BUSTED |
 | `orderVersion` (`order_version`) | The order event version that applied the fill. Backfilled for older fills from the order-execution projection, else from the fill event |
 | `bustedAtVersion` (`busted_at_version`) | The event version from which the fill no longer counts: its bust, whack or correction. The first one is kept |

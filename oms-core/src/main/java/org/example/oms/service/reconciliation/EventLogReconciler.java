@@ -1,5 +1,6 @@
 package org.example.oms.service.reconciliation;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -10,8 +11,10 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import org.example.common.model.Leg;
 import org.example.common.model.Order;
 import org.example.oms.model.OrderEvent;
+import org.example.oms.repository.ExecutionRepository;
 import org.example.oms.repository.OrderRepository;
 import org.example.oms.service.OrderChanges;
 import org.example.oms.service.OrderReplayService;
@@ -43,6 +46,9 @@ import tools.jackson.databind.node.ObjectNode;
  *   <li><b>consistency</b>: the {@code orders} row equals the latest event's snapshot
  *       ({@link OrderReplayService#replay}). Instants are compared to the microsecond, the
  *       precision Postgres stores, since a snapshot keeps the nanoseconds of the clock;</li>
+ *   <li><b>notional</b>: the row's running notional equals the sum over its applied executions
+ *       (SPEC-0143); a difference counts as an inconsistency. Left out for a client order with
+ *       archived market orders;</li>
  *   <li><b>contiguity</b>: the versions run from 1 with no gap.</li>
  * </ul>
  *
@@ -58,6 +64,7 @@ public class EventLogReconciler {
     public record Result(int sampled, List<String> inconsistent, List<String> gaps) {}
 
     private final OrderRepository orderRepository;
+    private final ExecutionRepository executionRepository;
     private final OrderReplayService orderReplayService;
     private final Leadership leadership;
     private final JdbcTemplate jdbc;
@@ -71,6 +78,7 @@ public class EventLogReconciler {
 
     public EventLogReconciler(
             OrderRepository orderRepository,
+            ExecutionRepository executionRepository,
             OrderReplayService orderReplayService,
             Leadership leadership,
             JdbcTemplate jdbc,
@@ -80,6 +88,7 @@ public class EventLogReconciler {
             @Value("${oms.reconciliation.recent:50}") int recent,
             @Value("${oms.reconciliation.random:10}") int random) {
         this.orderRepository = orderRepository;
+        this.executionRepository = executionRepository;
         this.orderReplayService = orderReplayService;
         this.leadership = leadership;
         this.jdbc = jdbc;
@@ -145,6 +154,10 @@ public class EventLogReconciler {
             ObjectNode differences = latest
                     .map(snapshot -> OrderChanges.diff(micros(LoadedOrders.toJson(snapshot)), micros(LoadedOrders.toJson(row.get()))))
                     .orElse(null);
+            boolean notionalComparable = notionalComparable(row.get());
+            if (differences != null && !notionalComparable) {
+                differences.remove("notional");
+            }
             if (differences == null) {
                 inconsistent.add(orderId);
                 log.warn("Event log inconsistent for order {}: the order has no events", orderId);
@@ -152,6 +165,9 @@ public class EventLogReconciler {
                 inconsistent.add(orderId);
                 log.warn("Event log inconsistent for order {}: the row differs from its latest event in {}",
                         orderId, differences);
+            }
+            if (notionalComparable) {
+                checkNotional(row.get(), inconsistent);
             }
         }
 
@@ -167,6 +183,37 @@ public class EventLogReconciler {
             gaps.add(orderId);
             log.warn("Event log gap for order {}: missing versions {}", orderId, missing);
         }
+    }
+
+    /**
+     * Whether the executions behind the order's notional are all still here. Retention archives order by
+     * order, so a client order can outlive its market orders, whose executions leave with them.
+     */
+    private boolean notionalComparable(Order row) {
+        return row.getLeg() != Leg.CLI || !Boolean.TRUE.equals(jdbc.queryForObject(
+                "select exists (select 1 from order_events e where e.order_id = ? and e.caused_by_order_id is not null"
+                        + " and not exists (select 1 from orders o where o.order_id = e.caused_by_order_id))",
+                Boolean.class, row.getOrderId()));
+    }
+
+    /** The running notional is the sum over the order's applied executions, a client order's over its tree's (SPEC-0143). */
+    private void checkNotional(Order row, List<String> inconsistent) {
+        String orderId = row.getOrderId();
+        BigDecimal summed = row.getLeg() == Leg.CLI
+                ? executionRepository.sumNotionalByRootOrderId(orderId)
+                : executionRepository.sumNotionalByOrderId(orderId);
+        if (row.getNotional().compareTo(summed) == 0) {
+            return;
+        }
+        if (!inconsistent.contains(orderId)) {
+            inconsistent.add(orderId);
+        }
+        log.warn("Event log inconsistent for order {}: running notional {} differs from the sum over its executions {}",
+                orderId, plain(row.getNotional()), plain(summed));
+    }
+
+    private static String plain(BigDecimal value) {
+        return value.stripTrailingZeros().toPlainString();
     }
 
     /** The tree with every ISO instant rounded (half up) to the microsecond, as Postgres stores it. */

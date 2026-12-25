@@ -86,7 +86,6 @@ class OrderLifecycleCommandProcessorTest {
                         new PublishOrderEventTask(orderEventAppender),
                         new org.example.oms.service.tree.RippleToParentTask(
                                 orderRepository,
-                                org.mockito.Mockito.mock(org.example.oms.repository.ExecutionRepository.class),
                                 orderEventAppender,
                                 new org.example.common.state.OrderStateMachines(),
                                 org.mockito.Mockito.mock(org.example.oms.service.tree.PendingRequestResolver.class)),

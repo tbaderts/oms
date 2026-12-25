@@ -124,8 +124,8 @@ public class MetamodelService {
                 String fieldName = field.getName();
                 Class<?> fieldType = field.getType();
 
-                // Skip internal fields
-                if (fieldName.equals("serialVersionUID")) {
+                // Skip constants, and the running notional, which is not published (SPEC-0143)
+                if (java.lang.reflect.Modifier.isStatic(field.getModifiers()) || fieldName.equals("notional")) {
                     continue;
                 }
 

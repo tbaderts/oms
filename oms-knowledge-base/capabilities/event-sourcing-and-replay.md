@@ -4,7 +4,7 @@ title: "Event Sourcing and Replay"
 description: "The append-only order event log and the ability to rebuild any order from it."
 tags: [event-sourcing, audit, replay]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-24T18:30:00Z"
 maturity: "implemented"
 commands: []
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
@@ -58,12 +58,16 @@ See [Order Event](../domain/model/order-event.md) and the [Event Sourcing decisi
   - The `orders` row equals the latest event's snapshot. Instants are compared to the microsecond,
     because a snapshot keeps the clock's nanoseconds while Postgres stores (rounds to)
     microseconds.
+  - The row's running `notional` equals the sum of `lastQty` × `lastPx` over its applied executions,
+    for a client order over its market orders' (SPEC-0143). Left out for a client order of which
+    retention has archived a market order.
   - The versions run from 1 with no gap.
 - **What it reports.**
   - Gauges `oms.event_log.inconsistent` and `oms.event_log.gaps`: orders found in the latest run.
   - Counter `oms.event_log.sampled`: orders checked by this instance.
   - WARN `Event log inconsistent for order <id>: the row differs from its latest event in {…}` with
-    the fields, and `Event log gap for order <id>: missing versions [...]`.
+    the fields, `Event log inconsistent for order <id>: running notional <a> differs from the sum over its
+    executions <b>`, and `Event log gap for order <id>: missing versions [...]`.
 - **It never repairs.** A non-zero gauge means a path changed an order without an event, or an
   event went missing: investigate with the order's history.
 

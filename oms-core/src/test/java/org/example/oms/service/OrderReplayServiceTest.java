@@ -70,6 +70,17 @@ class OrderReplayServiceTest {
         assertEquals(3L, orderReplayService.replayAt("ORD-1", 3L).orElseThrow().getTxNr());
     }
 
+    /** SPEC-0143: a filled order whose snapshot has no notional gets it from the executions; no other order asks. */
+    @Test
+    void completesASnapshotFromBeforeTheNotional() {
+        when(orderEventRepository.findFirstByOrderIdAndVersionLessThanEqualOrderByVersionDesc("ORD-1", 7L))
+                .thenReturn(Optional.of(OrderEvent.builder().orderId("ORD-1").version(5L).event(Event.PARTIAL_FILL).schemaVersion(2)
+                        .orderSnapshot("{\"orderId\":\"ORD-1\",\"txNr\":5,\"cumQty\":100}").build()));
+        when(executionRepository.notionalInForceAt("ORD-1", 5L)).thenReturn(new java.math.BigDecimal("1000"));
+
+        assertEquals(0, new java.math.BigDecimal("1000").compareTo(orderReplayService.replayAt("ORD-1", 7L).orElseThrow().getNotional()));
+    }
+
     /** An event that stored no snapshot replays to nothing. */
     @Test
     void replayAtWithoutASnapshotIsEmpty() {

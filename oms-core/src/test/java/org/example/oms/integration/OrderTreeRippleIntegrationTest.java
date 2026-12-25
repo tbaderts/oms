@@ -89,6 +89,25 @@ class OrderTreeRippleIntegrationTest extends AbstractOrderTreeIntegrationTest {
         }
     }
 
+    /** SPEC-0143 AC-5. */
+    @Test
+    void clientNotionalIsTheSumOfItsMarketOrdersFills() throws Exception {
+        String client = createClientOrder("1000");
+        String m1 = live(placed(client, "400"));
+        String m2 = live(placed(client, "600"));
+
+        fill(m1 + "-F1", m1, "100", "170");
+        fill(m2 + "-F1", m2, "600", "171");
+        fill(m1 + "-F2", m1, "77", "172.33");
+
+        Order after = order(client);
+        BigDecimal treeSum = executionRepository.sumNotionalByRootOrderId(client);
+        assertEquals(0, new BigDecimal("132869.41").compareTo(after.getNotional()), "17,000 + 102,600 + 13,269.41");
+        assertEquals(0, treeSum.compareTo(after.getNotional()));
+        assertEquals(0, order(m1).getNotional().add(order(m2).getNotional()).compareTo(after.getNotional()));
+        assertEquals(0, treeSum.divide(new BigDecimal("777"), 8, java.math.RoundingMode.HALF_EVEN).compareTo(after.getAvgPx()));
+    }
+
     /** AC-7. */
     @Test
     void venueRejectReturnsPlacedQuantity() {

@@ -1,7 +1,6 @@
 package org.example.oms.service.tree;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.function.Predicate;
 
@@ -15,11 +14,11 @@ import org.example.common.orchestration.TaskResult;
 import org.example.common.state.OrderStateMachines;
 import org.example.oms.model.Event;
 import org.example.oms.model.OrderTaskContext;
-import org.example.oms.repository.ExecutionRepository;
 import org.example.oms.repository.OrderRepository;
 import org.example.oms.service.Cause;
 import org.example.oms.service.OrderEventAppender;
 import org.example.oms.service.command.LoadedOrders;
+import org.example.oms.service.execution.Notional;
 import org.springframework.stereotype.Component;
 
 import lombok.RequiredArgsConstructor;
@@ -44,12 +43,9 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class RippleToParentTask implements ConditionalTask<OrderTaskContext> {
 
-    private static final int PRICE_SCALE = 8;
-
     private static final java.util.Set<Event> EXECUTION_LIFECYCLE = java.util.EnumSet.of(Event.EXEC_BUST, Event.EXEC_WHACK, Event.EXEC_CORRECT);
 
     private final OrderRepository orders;
-    private final ExecutionRepository executions;
     private final OrderEventAppender appender;
     private final OrderStateMachines stateMachines;
     private final PendingRequestResolver resolver;
@@ -78,10 +74,11 @@ public class RippleToParentTask implements ConditionalTask<OrderTaskContext> {
                         ? (child.getState() == State.FILLED ? Event.FILL : Event.PARTIAL_FILL)
                         : context.getEvent();
         BigDecimal lastQty = context.getExecution() != null ? context.getExecution().getLastQty() : null;
+        BigDecimal lastPx = context.getExecution() != null ? context.getExecution().getLastPx() : null;
 
         ParentEffects.ParentEffect effect = childEvent == null
                 ? null
-                : ParentEffects.of(childEvent, before, child, lastQty).orElse(null);
+                : ParentEffects.of(childEvent, before, child, lastQty, lastPx).orElse(null);
         if (effect == null) {
             return resolveWithoutEffect(child, childEvent, context);
         }
@@ -97,6 +94,11 @@ public class RippleToParentTask implements ConditionalTask<OrderTaskContext> {
                     + " would fall below zero (" + placeQty + ") after " + childEvent + " of " + child.getOrderId());
         }
         BigDecimal cumQty = orZero(parent.getCumQty()).add(effect.cumQtyDelta());
+        BigDecimal notional = parent.getNotional().add(effect.notionalDelta());
+        if (notional.signum() < 0) {
+            throw new TaskExecutionException(getName(), "The notional of client order " + parent.getOrderId()
+                    + " would fall below zero (" + notional + ") after " + childEvent + " of " + child.getOrderId());
+        }
         BigDecimal open = parent.getOrderQty().subtract(cumQty);
         // A finished client order (cancelled, expired, closed) keeps nothing open, as the lifecycle left
         // it: end of day expires it before its market orders, whose expiry must not reopen it (design D13).
@@ -107,12 +109,12 @@ public class RippleToParentTask implements ConditionalTask<OrderTaskContext> {
         Order.OrderBuilder<?, ?> updated = parent.toBuilder()
                 .placeQty(placeQty)
                 .cumQty(cumQty)
+                .notional(notional)
                 .leavesQty(leavesQty)
                 .transactTime(Instant.now());
         Event parentEvent = effect.parentEvent();
         if (effect.kind() == ParentEffects.Kind.FILL) {
-            String root = parent.getRootOrderId() != null ? parent.getRootOrderId() : parent.getOrderId();
-            updated.avgPx(executions.sumNotionalByRootOrderId(root).divide(cumQty, PRICE_SCALE, RoundingMode.HALF_EVEN));
+            updated.avgPx(Notional.avgPx(notional, cumQty));
             parentEvent = ParentEffects.fillEvent(open);
             if (leavesQty.signum() == 0
                     && parent.getState() == State.LIVE
@@ -120,11 +122,7 @@ public class RippleToParentTask implements ConditionalTask<OrderTaskContext> {
                 updated.state(State.FILLED);
             }
         } else if (effect.kind() == ParentEffects.Kind.EXECUTION) {
-            // SPEC-0030: recomputed from the tree's executions still applied (their statuses are already set).
-            String root = parent.getRootOrderId() != null ? parent.getRootOrderId() : parent.getOrderId();
-            updated.avgPx(cumQty.signum() == 0
-                    ? null
-                    : executions.sumNotionalByRootOrderId(root).divide(cumQty, PRICE_SCALE, RoundingMode.HALF_EVEN));
+            updated.avgPx(Notional.avgPx(notional, cumQty)); // null when everything was busted (SPEC-0030)
             if (leavesQty.signum() == 0 && parent.getState() == State.LIVE
                     && stateMachines.forOrder(parent).isValidTransition(State.LIVE, State.FILLED)) {
                 updated.state(State.FILLED);

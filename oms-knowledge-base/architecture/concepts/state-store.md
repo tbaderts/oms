@@ -5,7 +5,7 @@ title: "State Store"
 description: "How oms-core stores order state: the orders and executions tables, the append-only order_events log with snapshots, the command log, the transactional outbox and the projections, all written in one transaction."
 tags: [state-store, event-sourcing, persistence, outbox, cqrs]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-24T18:30:00Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/OrderEventAppender.java"
@@ -108,6 +108,23 @@ brings an older row up to the current version before decoding it.
 
   For a pre-SPEC-0027 row, each of them now gives `txNr` equal to the event version. The ad hoc
   patch that `replayAt` used to apply is gone.
+- **An added field needs no version.** An older build ignores it, and a bump would make it refuse the
+  newer rows. `notional` (SPEC-0143) was added this way. A snapshot from before it decodes with 0, and
+  `OrderReplayService.replayAt` then takes the sum over the executions in force at that version
+  (`ExecutionRepository.notionalInForceAt`) for an order with `cumQty` above 0. The other readers do not
+  use the field.
+  - *No mixed builds.* A build from before SPEC-0143 applies fills, busts and corrections without moving
+    `notional`, and the next fill on a newer build then stores and publishes a wrong `avgPx`. Stop every
+    instance of the old build before upgrading; do not roll the instances one by one.
+  - *After a rollback.* Changelog 031 has already run, so the next upgrade does not repair the orders the
+    old build touched. With every instance stopped, and before the new build starts, run
+    `UPDATE orders SET notional = 0 WHERE notional <> 0`, then the two `UPDATE` statements of changelog 031.
+    The first is needed for orders whose last fill was busted meanwhile. Do not rely on the reconciler
+    to find such orders: each run checks a sample.
+  - *Archived market orders.* Once retention has archived a client order's market orders, their executions
+    are gone from the primary. The client's `notional` stays right, but a snapshot from before
+    SPEC-0143 replays with the remaining executions only, and the reconciler leaves the notional of
+    such a client out.
 - **Encoding of new rows.** The codec, not Hibernate's JSON mapper, writes new snapshots. Field names
   and values are the same. Only the text form of instants differs: rows written before SPEC-0111
   hold epoch-second decimals (`1796456278.761277399`), new rows hold ISO-8601 strings. Both builds

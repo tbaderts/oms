@@ -64,6 +64,9 @@ public class OrderTaskContext extends TaskContext {
     /** Calculated average price of the order's fills, including this one (SPEC-0041). */
     private BigDecimal calculatedAvgPx;
 
+    /** Calculated running notional of the order's fills, including this one (SPEC-0143). */
+    private BigDecimal calculatedNotional;
+
     /** The new order state determined by execution processing. */
     private State newOrderState;
 

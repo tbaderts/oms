@@ -5,7 +5,7 @@ title: "Order Quantities"
 description: "How orderQty, cumQty and leavesQty are set and changed by creation, fills, cancels and rejects as built, and which quantity fields are not maintained yet."
 tags: [quantities, fills, order]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-24T18:30:00Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/command/tasks/SetOrderStateTask.java"
@@ -23,6 +23,7 @@ sources:
 |---|---|
 | Order created | `cumQty` = 0, `leavesQty` = `orderQty` (the whole quantity is open) |
 | Execution applied | `cumQty` = previous `cumQty` + `lastQty`; `leavesQty` = `orderQty` − `cumQty`; a fill that would make `cumQty` exceed `orderQty` is refused |
+| Execution applied, busted or corrected | `notional` moves by that execution's `lastQty` × `lastPx`: added for a fill, taken off for a bust, the old one off and the new one on for a correction. `avgPx` = `notional` / `cumQty`, scale 8, HALF_EVEN; null when `cumQty` is 0. No stored execution is summed (SPEC-0143). A client order's `notional` moves by the same amount as its market order's |
 | Cancel or reject | `leavesQty` = 0, `cumQty` unchanged (what traded stays traded) |
 
 Quantities are `BigDecimal` with at most 10 integer and 8 decimal digits, `NUMERIC(18,8)` in the

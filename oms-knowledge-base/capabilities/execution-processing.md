@@ -4,7 +4,7 @@ title: "Execution Processing"
 description: "Applying venue fills to orders, and taking executions off again: busts, whacks and corrections (SPEC-0030)."
 tags: [executions, fills, quantities]
 status: draft
-updated: "2026-12-17T10:30:00Z"
+updated: "2026-12-24T18:30:00Z"
 maturity: "implemented"
 commands: ["ExecutionCreateCmd", "ExecutionBustCmd", "ExecutionWhackCmd", "ExecutionCorrectCmd"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
@@ -82,8 +82,10 @@ order's instrument on every fill.
 
 - **Naming the execution.** A command names the order (`orderId`) and the execution's `execId`
   (`executionId`; `execRefId` on a correction), since an `execId` is unique per order only.
+- **Cost.** A fill, bust or correction reads the order's running `notional` and not the earlier
+  executions, so the last fill of a large order costs what its second one did (SPEC-0143).
 - **Bust and whack.** The execution becomes BUSTED and stops counting. The order's `cumQty` falls by its
-  `lastQty`, `avgPx` is recomputed from the executions still applied (none: no `avgPx`), and
+  `lastQty` and its `notional` by `lastQty` × `lastPx`, `avgPx` follows from the two (nothing executed: no `avgPx`), and
   `leavesQty` = `orderQty` − `cumQty` while the order is LIVE or FILLED. A FILLED order with quantity
   reopened goes back to LIVE. A finished order (CXL, EXP, REJ, CLOSED) keeps its state and nothing open.
   The event is `EXEC_BUST` or `EXEC_WHACK`; the only difference is who sent it.
@@ -109,7 +111,7 @@ order's instrument on every fill.
   before dispatch, as for every command (`urn:oms:error:validation-failed`, not logged). A repeated
   command id is a duplicate (409).
 - **Order trees.** On a market order the change ripples to the client order in the same transaction:
-  `cumQty`, `avgPx` over the tree's applied executions, the state both ways, and `placeQty` when the
+  `cumQty`, `notional` and `avgPx` by the market order's change, the state both ways, and `placeQty` when the
   market order is finished and does not reopen the quantity. The client records `CHILD_EXEC_BUST` or
   `CHILD_EXEC_CORRECT` ([Order Capture](order-capture.md#client-orders-and-market-orders)).
 - **No approval step.** Commands apply when they arrive; desk approval and auto-bust thresholds are not

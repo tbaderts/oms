@@ -53,6 +53,18 @@ class MetamodelServiceTest {
                     "transactTime",
                     "status");
 
+    /** SPEC-0143: the running notional is not published, and a constant is no field. */
+    @Test
+    void orderMetamodelLeavesOutTheRunningNotional() {
+        MetamodelService service = new MetamodelService();
+        service.initialize();
+
+        Set<String> names = service.getEntityMetadata("Order").getFields().stream().map(FieldMetadataDto::getName).collect(Collectors.toSet());
+
+        assertTrue(names.contains("avgPx"), names.toString());
+        assertFalse(names.contains("notional") || names.contains("NOTIONAL_SCALE") || names.contains("serialVersionUID"), names.toString());
+    }
+
     /** SPEC-0069 AC-7: the fill's instrument is offered, and its symbol is a default column. */
     @Test
     void executionMetamodelOffersInstrument() {
