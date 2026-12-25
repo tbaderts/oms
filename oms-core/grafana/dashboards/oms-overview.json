@@ -1614,7 +1614,7 @@
       "id": 10,
       "type": "timeseries",
       "title": "End of day (last 24 h)",
-      "description": "Orders expired and closed by the end-of-day steps, and failures.",
+      "description": "Orders expired and closed by the end-of-day steps, and failures. Skipped: orders held behind a dead-lettered command (SPEC-0149), left for the next run.",
       "datasource": {
         "type": "prometheus",
         "uid": "oms-mimir"
@@ -1665,6 +1665,16 @@
           },
           "expr": "sum by (step) (increase(oms_end_of_day_failures{service_name=\"oms-core\"}[1d]))",
           "legendFormat": "{{step}} failures",
+          "range": true
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "sum by (step) (increase(oms_end_of_day_skipped{service_name=\"oms-core\"}[1d]))",
+          "legendFormat": "{{step}} skipped (held)",
           "range": true
         }
       ]

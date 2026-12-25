@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.example.oms.service.command.ConcurrencyFailures;
+import org.example.oms.service.command.KeyHeldException;
+import org.example.oms.service.command.RecordPosition;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -65,5 +67,16 @@ class KafkaConsumerConfigTest {
 
         assertFalse(ConcurrencyFailures.isConcurrencyFailure(other));
         assertNull(CommandBackOffs.backOffFor(other, concurrency, noRetry), "null: the handler's bounded default applies");
+    }
+
+    /** SPEC-0149 AC-2: a held command waits for an operator, so it is dead-lettered without a retry. */
+    @Test
+    void aHeldKeyIsNotRetried() {
+        KeyHeldException held = new KeyHeldException("ORD-1", new RecordPosition("commands", 2, 7L));
+        Exception wrapped = new ListenerExecutionFailedException("listener failed", held);
+
+        assertSame(held, KeyHeldException.in(wrapped));
+        assertSame(noRetry, CommandBackOffs.backOffFor(wrapped, concurrency, noRetry));
+        assertNull(KeyHeldException.in(new ListenerExecutionFailedException("listener failed", new IllegalStateException("down"))));
     }
 }

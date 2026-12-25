@@ -12,6 +12,9 @@ import org.example.oms.service.command.CommandDispatch;
 import org.example.oms.service.command.CommandDispatcher;
 import org.example.oms.service.command.CommandOrigin;
 import org.example.oms.service.command.CommandRegistry;
+import org.example.oms.service.command.HeldKeys;
+import org.example.oms.service.command.KeyHeldException;
+import org.example.oms.service.command.RecordPosition;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
@@ -56,12 +59,15 @@ public class CommandListener {
     private final CommandHeaderMapper commandHeaderMapper;
     private final CommandDecoder commandDecoder;
     private final CommandDispatcher commandDispatcher;
+    private final HeldKeys heldKeys;
     private final MeterRegistry meterRegistry;
 
     static final String COMMANDS_CONSUMED = "oms.commands.consumed";
     static final String OUTCOME_APPLIED = "applied";
     static final String OUTCOME_REFUSED = "refused";
     static final String OUTCOME_FAILED = "failed";
+    /** Not applied, because an earlier command of its order's tree is a dead letter (SPEC-0149). */
+    static final String OUTCOME_HELD = "held";
     /** The type tag of a record that could not be decoded, so has no type. */
     static final String UNDECODABLE = "undecodable";
 
@@ -81,24 +87,31 @@ public class CommandListener {
             count(UNDECODABLE, OUTCOME_FAILED);
             throw e;
         }
-        handle(command, receivedTime);
+        RecordPosition redriveOf = RecordPosition.of(record.headers().lastHeader(HeldKeys.REDRIVE_HOLD_HEADER));
+        CommandOrigin.KafkaRecord from = new CommandOrigin.KafkaRecord(
+                new RecordPosition(record.topic(), record.partition(), record.offset()), record.key(), redriveOf);
+        handle(command, receivedTime, from);
+        // Applied, or refused for good: the commands behind it may go (SPEC-0149). When this fails the
+        // record is delivered again, refused as a repeat, and released then.
+        heldKeys.handled(from);
     }
 
     /**
      * Processes one decoded command record and counts the outcome:
      * applied, refused (an unsuccessful result, duplicates included; acknowledged, or for a kept
-     * refusal thrown as {@link VenueFactRefusedException}) or failed (any other exception, retried
+     * refusal thrown as {@link VenueFactRefusedException}), held (behind a dead-lettered command of the
+     * order's tree, and dead-lettered too, SPEC-0149) or failed (any other exception, retried
      * or dead-lettered; counted per attempt). The dispatcher logs each attempt, in
      * the command log with the header's producer as principal (SPEC-0046) and in one line with the
      * command's ids (SPEC-0141); nothing is logged here.
      */
-    void handle(SpecificRecord command, Instant receivedTime) {
+    void handle(SpecificRecord command, Instant receivedTime, CommandOrigin.KafkaRecord from) {
         String type = command.getClass().getSimpleName();
         CommandHeader header = headerOf(command);
         try {
             Command cmd = toCommand(command);
             CommandDispatch outcome = commandDispatcher.dispatch(
-                    cmd, CommandOrigin.kafka(header != null ? header.getProducer() : null, receivedTime));
+                    cmd, CommandOrigin.kafka(header != null ? header.getProducer() : null, receivedTime, from));
             if (outcome instanceof CommandDispatch.Applied) {
                 count(type, OUTCOME_APPLIED);
             } else if (outcome instanceof CommandDispatch.Refused refused
@@ -115,6 +128,9 @@ public class CommandListener {
             }
         } catch (VenueFactRefusedException e) {
             // Counted refused above: a refusal, not a failed attempt.
+            throw e;
+        } catch (KeyHeldException e) {
+            count(type, OUTCOME_HELD);
             throw e;
         } catch (RuntimeException e) {
             count(type, OUTCOME_FAILED);

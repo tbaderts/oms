@@ -4,7 +4,7 @@ title: "Kafka Messaging"
 description: "How services consume and produce Kafka messages in the OMS: Avro records from oms-contracts, one error policy for every client (retry what may succeed for a configurable window, dead-letter what cannot), consumers that decode and dispatch in one transaction, and producers that only publish through the transactional outbox."
 tags: [pattern, kafka, avro, consumer, producer, outbox, dead-letter, retry]
 status: draft
-updated: "2026-12-25T10:00:00Z"
+updated: "2026-12-25T15:58:00Z"
 sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/config/CommandListener.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/config/KafkaConsumerConfig.java"
@@ -45,7 +45,16 @@ documented on the [Message API](../../domain/interfaces/message-api.md); the rea
 - Subjects are registered ahead of deployment (`registerSchemas`); services run with
   `auto.register.schemas=false`.
 - **Key = the aggregate.** Records of one order tree are keyed by `rootOrderId` (the order's own id
-  while every order is its own root), so they share a partition and keep their order.
+  while every order is its own root), so they share a partition and keep their order. Command
+  records are the exception: their key is the order the command addresses, so a child order's
+  commands carry the child's id, not the root's.
+- **A consumer ignores a version it has passed.** For an order, a consumer ignores a message whose
+  version (`eventId`) is at or below the last one it applied for that order (SPEC-0149). Delivery is
+  at least once, and a redrive from a dead-letter topic writes an old message behind newer ones.
+  oms-streaming-service does so in `LateVersionFilter`: it keeps the last version of the
+  `streaming.late-version-filter.max-orders` (100,000) orders used most recently, in memory, and counts
+  what it drops in `streaming.order.events.dropped{reason="late-version"}`. After a restart the first
+  message of each order passes, and each subscription still judges it against its snapshot.
 
 ## Error policy (every consumer and producer)
 
@@ -165,6 +174,7 @@ their unit tests.
      reads without consuming: no consumer group, no commit (SPEC-0075; [Query API](../../domain/interfaces/query-api.md#operations-outbox-and-dead-letters)).
    - **Resending** is the Redrive button there, or the redrive endpoint (SPEC-0099;
      [below](#producing)).
+   - **A dead letter holds its order's later commands** ([below](#held-behind-a-dead-letter), SPEC-0149).
    Concurrency failures (a lost version race, lock timeout, deadlock) take precedence. They are
    retried with their own back-off, capped at `kafka.consumer.concurrency-max-interval-ms`, and are
    never dead-lettered; after `kafka.consumer.concurrency-error-after-attempts` each retry is logged
@@ -187,12 +197,60 @@ their unit tests.
      oms-exchange-simulator derives the `commandId` of a reject, cancel, cancel reject and
      replace from the event it answers, and the `execId` of a fill from the order and the fill's
      number. Its accepts and fills carry a fresh `commandId`: a replayed order event yields a
-     repeated fill, which is acknowledged, and a second accept, which is dead-lettered
-     (SPEC-0151 gives the accept a derived id).
+     repeated fill, which is acknowledged, and a second accept, which is dead-lettered and so
+     holds the order (SPEC-0151 gives the accept a derived id).
    - **What counts as a repeat is decided by the id alone.** A fill that reuses a stored `execId`
      with another quantity or price is acknowledged as already applied. A `commandId` must not be
      reused for another order of the same tree: the fact's own order would accept it, the client
      order's event log would not, and the fact would be acknowledged as a duplicate.
+
+### Held behind a dead letter
+
+A command that is dead-lettered was not applied, so the ones after it must not be applied before it:
+a cancel that ran ahead of a dead-lettered fill leaves an order no redrive can correct. So every
+dead-lettered command record **holds its order's tree** until an operator has redriven it (SPEC-0149).
+
+- **The hold.** Before the error handler writes the dead letter, it writes a row to
+  `held_command_keys` (changelog 035): the record's topic, partition, offset and key, the root order
+  of the tree the key names, and the cause. If that insert fails the record is delivered again, so
+  there is no dead letter without its hold. A record that names no known order (a create, or one that
+  cannot be decoded and has another key) holds its key only. A record without a key holds nothing.
+- **What is held.** Every command that names an order of the tree, from every entry point.
+  `CommandDispatcher` asks `HeldKeys` in the command's transaction, before the processor, and throws
+  `KeyHeldException`. The command log gets a `REFUSED` row `Held behind <topic>/<partition>/<offset>`.
+
+  | Entry point | A held command |
+  |---|---|
+  | Kafka | goes to `commands.oms-core.DLT` too, at once, with the header `dlt-held-behind: <topic>/<partition>/<offset>`, and holds in its turn; counted `oms.commands.consumed{outcome="held"}` |
+  | REST | is answered `409` `urn:oms:error:key-held` ([Command API](../../domain/interfaces/command-api.md)); it holds nothing, and the caller sends it again after the release |
+  | Expiry and end of day | the order is skipped until the next run, counted in `oms.end-of-day.skipped{step,venue}` |
+
+  Commands of other orders on the same partition are applied as usual. A create names no order, so
+  placing a new order is never held, unless its record's key is.
+- **Redriving.** The tree's dead letters go back in the order they were held. One whose earlier dead
+  letter is still there, or was redriven but is not handled yet, is refused with `422`, and the answer names
+  the earlier one. A redriven command carries `oms-redrive-hold: <topic>/<partition>/<offset>`, the
+  position of the hold it answers. **The header is reserved for the redrive**: a record that carries it is
+  not checked against the holds.
+- **The release.** The hold goes when the redriven command has been handled: applied, or refused and
+  acknowledged. The tree is free when its last row is gone. If the redriven command is dead-lettered again,
+  its new row replaces the old one:
+  - after a fault, in the same place, so the commands behind it still wait;
+  - as a refused fact of the venue, at the end, because what it waits for (the accept of a fill that
+    outran it) may be among the commands behind it.
+
+  A record whose dead letter could not be written is delivered again. If it is applied then, its hold goes too.
+- **What does not hold:** an acknowledged repeat, and a concurrency failure, which is retried until it
+  clears.
+- **Limits.**
+  - The hold begins when the command is given up. While it is still retried (`retry-for`), its own
+    partition waits, but a REST command, a job or another partition of the tree can overtake it.
+  - The tree is found by the record's key. A sender must key a command by the order it addresses; the
+    dead letter of one that does not holds the key's tree, not the order's.
+  - The hold is checked before duplicates are: a repeat of an applied command is held too while its tree is.
+- **The cost.** One statement per command, on a table that is almost always empty. An order tree stops
+  until an operator acts; the gauge `oms.commands.held_keys` counts the trees that wait
+  ([runbook](../../infrastructure/observability.md#oms-dead-letters)).
 
 ### Adding a command type
 
@@ -256,10 +314,11 @@ record was handled or dead-lettered.
   `commands` synchronously, through `CommandRedriveSender` (implemented by `MessagePublisher` with
   the existing dead-letter producer). Why not the outbox: the operator's answer needs the partition
   and offset written, and a Kafka outage must answer `503` with nothing written rather than queue the
-  redrive. P-06's risk does not arise: the redrive writes nothing to the database, and a duplicate
+  redrive. P-06's risk does not arise: the redrive changes no order in the database (it notes the time on the dead letter's hold), and a duplicate
   is refused by the command path's idempotency (FR-010). The record keeps its key, value and
-  non-DLT headers; the `kafka_dlt-*`, `dlt-source` and `dlt-service` headers are dropped and
-  `oms-redrive-of` = `<dlt topic>/<partition>/<offset>` is added. SPEC-0109's ArchUnit P-06 rule
+  non-DLT headers; the `kafka_dlt-*`, `dlt-source`, `dlt-service` and `dlt-held-behind` headers are dropped,
+  `oms-redrive-of` = `<dlt topic>/<partition>/<offset>` is added, and `oms-redrive-hold` when the dead
+  letter [holds its order](#held-behind-a-dead-letter). SPEC-0109's ArchUnit P-06 rule
   lists `CommandRedriveService` as its one allowed class for this (the entry allows the class, not
   only the sender), and refuses `CommandRedriveSender` in any other class. No other class may
   publish this way.

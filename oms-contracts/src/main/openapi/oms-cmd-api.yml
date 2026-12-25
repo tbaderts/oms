@@ -75,7 +75,9 @@ paths:
           description: >-
             Conflict, as Problem+JSON. Either the order already applied this command, by its commandId
             or, for a fill, by its execId (type urn:oms:error:duplicate-command), or the order changed
-            concurrently and the command can be retried (type urn:oms:error:concurrent-modification).
+            concurrently and the command can be retried (type urn:oms:error:concurrent-modification),
+            or the order's tree is held behind a dead-lettered command until an operator has redriven
+            it (type urn:oms:error:key-held, with orderId and heldBehind).
           content:
             application/problem+json:
               schema:
@@ -148,7 +150,8 @@ paths:
         '422':
           description: >-
             Not redrivable: a topic other than commands.oms-core.DLT, or a record without a
-            kafka_dlt-original-topic header naming the command topic. urn:oms:error:not-redrivable
+            kafka_dlt-original-topic header naming the command topic, or a dead letter whose order tree
+            has an earlier one that is not handled yet (detail names it). urn:oms:error:not-redrivable
           content: { application/problem+json: { schema: { type: object } } }
         '503':
           description: >-

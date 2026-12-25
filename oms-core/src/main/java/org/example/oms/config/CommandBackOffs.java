@@ -1,6 +1,7 @@
 package org.example.oms.config;
 
 import org.example.oms.service.command.ConcurrencyFailures;
+import org.example.oms.service.command.KeyHeldException;
 import org.springframework.util.backoff.BackOff;
 import org.springframework.util.backoff.ExponentialBackOff;
 
@@ -13,7 +14,8 @@ import org.springframework.util.backoff.ExponentialBackOff;
  * the retry budget that sends other failures to the dead-letter topic.
  *
  * <p>A refused fact of the venue ({@link VenueFactRefusedException}, SPEC-0135) is the opposite case:
- * it is not retried at all.
+ * it is not retried at all. Nor is a command held behind a dead-lettered one ({@link KeyHeldException},
+ * SPEC-0149): it waits for an operator, on the dead-letter topic.
  */
 final class CommandBackOffs {
 
@@ -28,11 +30,11 @@ final class CommandBackOffs {
 
     /**
      * The back-off for this failure: {@code noRetry} for a refused fact of the venue (SPEC-0135: the
-     * same rules would refuse it again, so it is dead-lettered at once), the unbounded one for a
+     * same rules would refuse it again, so it is dead-lettered at once) and for a held command, the unbounded one for a
      * concurrency failure, otherwise null, which tells the error handler to use its bounded default.
      */
     static BackOff backOffFor(Exception failure, BackOff concurrency, BackOff noRetry) {
-        if (keptRefusal(failure) != null) {
+        if (keptRefusal(failure) != null || KeyHeldException.in(failure) != null) {
             return noRetry;
         }
         return ConcurrencyFailures.isConcurrencyFailure(failure) ? concurrency : null;

@@ -5,7 +5,7 @@ title: "Command Log"
 description: "Every command the OMS receives, from REST, Kafka or its own scheduler, and what became of it: applied, refused, forbidden or failed; and every operator redrive."
 tags: [audit, command, entity]
 status: draft
-updated: "2026-12-25T13:30:00Z"
+updated: "2026-12-25T15:48:00Z"
 entity: "CommandLogEntry"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
@@ -86,6 +86,8 @@ their outcome logged:
 - **Refused**: the command's transaction rolls back; then the row is written in a transaction of
   its own, so it survives. Over Kafka a refused fact of the venue that is not a repeat is then
   dead-lettered (SPEC-0135): the row has the reason and the command, the dead letter the original record.
+  A command held behind a dead-lettered one (SPEC-0149) is logged the same way, with the reason
+  `Held behind <topic>/<partition>/<offset>`.
 - **Forbidden** (REST only): written by the command controller, in a transaction of its own, before the
   `403` is answered. The command is never dispatched.
 - **Failed**: the same as refused, then the exception goes on to the entry point (REST answers it, Kafka retries

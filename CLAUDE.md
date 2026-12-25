@@ -405,6 +405,10 @@ LGTM observability stack from the root `docker-compose.yml` (SPEC-0031, SPEC-003
   - Notifications go to `OMS_ALERT_WEBHOOK_URL` on `grafana`, by default the `alert-sink` container
     (`docker logs alert-sink`). Thresholds and runbooks: `oms-knowledge-base/infrastructure/observability.md`.
   - A rule removed from `oms-rules.yml` must be listed under `deleteRules`.
+- Dead letters of `commands` hold their order tree (SPEC-0149): later commands of the tree are dead-lettered
+  too or answered `409 key-held` until the tree's dead letters are redriven, oldest first. List them in
+  `held_command_keys`; the gauge is `oms_commands_held_keys`, the runbook "A held key" under
+  `oms-dead-letters` in `observability.md`.
 - Mimir: `http://localhost:9009` (Prometheus API under `/prometheus`)
 - Loki: `http://localhost:3100`
 - Tempo: `http://localhost:3200` (API only; OTLP arrives in-network from Alloy)

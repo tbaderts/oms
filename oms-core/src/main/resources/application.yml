@@ -154,6 +154,11 @@ oms:
   metrics:
     orders-by-state:
       refresh: ${OMS_ORDERS_BY_STATE_REFRESH:${management.otlp.metrics.export.step:15s}}
+  commands:
+    held-keys:
+      # The number of order trees held behind a dead-lettered command (SPEC-0149), read as often as
+      # the orders by state.
+      refresh: ${OMS_HELD_KEYS_REFRESH:15s}
   # Bounds on every wait of a pooled database session (SPEC-0136), in milliseconds; 0 switches one
   # off. DatabaseTimeoutGuard checks them at start-up. Liquibase migrates on a connection of its own
   # that keeps the lock limit and has no statement or idle limit (MigrationConnection).

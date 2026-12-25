@@ -7,6 +7,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.util.List;
 
 import org.example.oms.service.DuplicateCommandException;
+import org.example.oms.service.command.KeyHeldException;
+import org.example.oms.service.command.RecordPosition;
 import org.example.oms.support.CommandPathLog;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.ProblemDetail;
@@ -79,5 +81,19 @@ class GlobalExceptionHandlerTest {
                     .perform(get(path)).andExpect(status().isInternalServerError());
             return log.infoAndAbove();
         }
+    }
+
+    /** SPEC-0149 AC-6 */
+    @Test
+    void aHeldKeyIsAConflict() {
+        ProblemDetail held = new GlobalExceptionHandler().handleKeyHeld(
+                new KeyHeldException("ORD-1", new RecordPosition("commands", 2, 7L)));
+
+        assertThat(held.getStatus()).isEqualTo(409);
+        assertThat(held.getType()).hasToString("urn:oms:error:key-held");
+        assertThat(held.getTitle()).isEqualTo("Order Held");
+        assertThat(held.getDetail()).isEqualTo("Order ORD-1 is held behind a dead-lettered command (commands/2/7)");
+        assertThat(held.getProperties()).containsEntry("orderId", "ORD-1").containsEntry("heldBehind", "commands/2/7")
+                .doesNotContainKey("retryable");
     }
 }

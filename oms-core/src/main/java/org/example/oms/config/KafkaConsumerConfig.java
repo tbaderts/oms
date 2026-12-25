@@ -2,6 +2,7 @@ package org.example.oms.config;
 
 import java.util.Map;
 
+import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.header.Headers;
@@ -11,6 +12,9 @@ import org.example.kafka.errors.DeadLetters;
 import org.example.kafka.errors.ErrorClassifier;
 import org.example.kafka.errors.ErrorPolicyProperties;
 import org.example.oms.service.command.ConcurrencyFailures;
+import org.example.oms.service.command.HeldKeys;
+import org.example.oms.service.command.KeyHeldException;
+import org.example.oms.service.command.RecordPosition;
 import org.apache.kafka.common.serialization.ByteArraySerializer;
 import org.apache.kafka.common.serialization.StringSerializer;
 import org.springframework.beans.factory.annotation.Value;
@@ -58,7 +62,7 @@ public class KafkaConsumerConfig {
         factory.setConsumerFactory(consumerFactory);
         factory.setCommonErrorHandler(commandErrorHandler);
         // One consumer per partition of the command topic (SPEC-0048). Safe for per-order ordering: the
-        // key is the root order id, so one order's commands share a partition, hence a consumer.
+        // key is the order the command addresses, so one order's commands share a partition, hence a consumer.
         topics.ifAvailable(provisioner -> factory.setConcurrency(provisioner.commandPartitions()));
         // A consumer span per command, continuing the producer's trace from the record headers
         // (SPEC-0033).
@@ -103,6 +107,9 @@ public class KafkaConsumerConfig {
      * it clears and never dead-lettered (SPEC-0048). A refused fact of the venue
      * ({@link VenueFactRefusedException}, SPEC-0135) is not a failure at all: it is dead-lettered at
      * once, with a WARN line in place of the ERROR line.
+     *
+     * <p>Every dead-lettered record holds its key before it is sent to the dead-letter topic (SPEC-0149,
+     * {@link HeldKeys}): no later command of the order's tree is applied until it has been redriven.
      */
     @Bean
     public DefaultErrorHandler commandErrorHandler(
@@ -110,6 +117,7 @@ public class KafkaConsumerConfig {
             ErrorPolicyProperties errorPolicy,
             DeadLetters deadLetters,
             DeadLetterMetrics deadLetterMetrics,
+            HeldKeys heldKeys,
             @Value("${kafka.consumer.concurrency-max-interval-ms:5000}") long concurrencyMaxIntervalMs,
             @Value("${kafka.consumer.concurrency-error-after-attempts:120}") int concurrencyErrorAfterAttempts) {
 
@@ -117,9 +125,22 @@ public class KafkaConsumerConfig {
                 new DeadLetterPublishingRecoverer(
                         deadLetterTemplate,
                         (record, exception) -> {
+                            // First: when it fails, the record is delivered again and nothing was dead-lettered.
+                            hold(heldKeys, record, exception);
                             String destination = deadLetters.topicFor(record.topic());
                             VenueFactRefusedException kept = CommandBackOffs.keptRefusal(exception);
-                            if (kept != null) {
+                            KeyHeldException held = KeyHeldException.in(exception);
+                            if (held != null) {
+                                // Not a fault either: it waits behind an earlier dead letter (SPEC-0149).
+                                log.warn(
+                                        "Command of order {} held for an operator on {}, behind {} (from {}-{} offset {})",
+                                        held.getOrderId(),
+                                        destination,
+                                        held.getHeldBehind(),
+                                        record.topic(),
+                                        record.partition(),
+                                        record.offset());
+                            } else if (kept != null) {
                                 // Not a fault: where a refused fact of the venue went (SPEC-0135). The refusal
                                 // itself is the dispatcher's line.
                                 // The listener's MDC is gone here, so the ids are in the line.
@@ -148,6 +169,10 @@ public class KafkaConsumerConfig {
         recoverer.setHeadersFunction((record, exception) -> {
             Headers extra = new RecordHeaders();
             deadLetters.addSource(extra, DeadLetters.CONSUMER);
+            KeyHeldException held = KeyHeldException.in(exception);
+            if (held != null) {
+                extra.add(HeldKeys.HELD_BEHIND_HEADER, held.getHeldBehind().toHeader());
+            }
             return extra;
         });
 
@@ -181,5 +206,23 @@ public class KafkaConsumerConfig {
             }
         });
         return errorHandler;
+    }
+
+    /**
+     * Holds the record's key. A record without a key names no order and holds nothing. A redriven
+     * record's hold takes the place of the one it was the answer to: the tree is never free in between.
+     */
+    private static void hold(HeldKeys heldKeys, ConsumerRecord<?, ?> record, Exception failure) {
+        RecordPosition redriveOf = RecordPosition.of(record.headers().lastHeader(HeldKeys.REDRIVE_HOLD_HEADER));
+        if (record.key() != null) {
+            // A fault keeps its place, or the commands behind it would be next. A refused fact of the venue
+            // lines up behind them: what it waits for, such as the accept of a fill, may be among them.
+            RecordPosition inPlaceOf = CommandBackOffs.keptRefusal(failure) == null ? redriveOf : null;
+            heldKeys.hold(new RecordPosition(record.topic(), record.partition(), record.offset()), record.key().toString(),
+                    ErrorClassifier.rootCause(failure).getClass().getSimpleName(), inPlaceOf);
+        }
+        if (redriveOf != null) {
+            heldKeys.release(redriveOf);
+        }
     }
 }

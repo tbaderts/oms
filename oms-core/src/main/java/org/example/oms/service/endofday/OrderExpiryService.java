@@ -18,6 +18,7 @@ import org.example.oms.service.calendar.VenueResolver;
 import org.example.oms.service.command.CommandDispatch;
 import org.example.oms.service.command.CommandDispatcher;
 import org.example.oms.service.command.CommandOrigin;
+import org.example.oms.service.command.KeyHeldException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.stereotype.Service;
@@ -39,7 +40,9 @@ import lombok.extern.slf4j.Slf4j;
  * <p>One order's problem never stops the others: a refusal is logged, and any exception — a
  * concurrent command, a database error — is logged with the order id, counted in
  * {@code oms.end-of-day.failures{step=expire}}, and retried by the next run. Applied expiries are
- * counted in {@code oms.end-of-day.orders{step=expire}}. Both counters carry the order's venue
+ * counted in {@code oms.end-of-day.orders{step=expire}}. An order held behind a dead-lettered command
+ * (SPEC-0149) is skipped until the next run and counted in {@code oms.end-of-day.skipped{step=expire}}. The
+ * counters carry the order's venue
  * (SPEC-0104): at end of day the run's venue, in the poll the venue the order names.
  *
  * <p>End of day expires one venue's orders at a time (SPEC-0104); the poll expires every order whose
@@ -95,6 +98,7 @@ public class OrderExpiryService {
         for (TradingCalendar venue : calendars.all()) {
             meterRegistry.counter("oms.end-of-day.orders", "step", STEP, "venue", venue.mic());
             meterRegistry.counter("oms.end-of-day.failures", "step", STEP, "venue", venue.mic());
+            meterRegistry.counter("oms.end-of-day.skipped", "step", STEP, "venue", venue.mic());
         }
     }
 
@@ -155,6 +159,10 @@ public class OrderExpiryService {
                 } else {
                     log.debug("Expiry of order {} refused: {}", orderId, result.message());
                 }
+            } catch (KeyHeldException e) {
+                // Not a failure: the order waits for an operator (SPEC-0149).
+                meterRegistry.counter("oms.end-of-day.skipped", "step", STEP, "venue", tag).increment();
+                log.info("Expiry of order {} skipped until the next run: held behind {}", orderId, e.getHeldBehind());
             } catch (ConcurrencyFailureException e) {
                 failed++;
                 meterRegistry.counter("oms.end-of-day.failures", "step", STEP, "venue", tag).increment();

@@ -92,6 +92,7 @@ class CommandListenerTest {
     @Spy private MeterRegistry meterRegistry = new SimpleMeterRegistry();
 
     @Mock private CommandLogWriter commandLogWriter;
+    @Mock private org.example.oms.service.command.HeldKeys heldKeys;
     @Mock private org.example.oms.service.execution.ExecutionLifecycleCommandProcessor executionLifecycleCommandProcessor;
     @Mock private OrderPlaceCommandProcessor orderPlaceCommandProcessor;
 
@@ -106,7 +107,7 @@ class CommandListenerTest {
                 commandDecoder,
                 new CommandDispatcher(
                         registry(),
-                        commandLogWriter, mock(EntityManager.class), NoTransactions.manager(), org.example.oms.service.command.BeforeTransaction.NONE, tools.jackson.databind.json.JsonMapper.builder().build()),
+                        commandLogWriter, mock(EntityManager.class), NoTransactions.manager(), org.example.oms.service.command.BeforeTransaction.NONE, heldKeys, tools.jackson.databind.json.JsonMapper.builder().build()), heldKeys,
                 meterRegistry);
     }
 
@@ -144,7 +145,7 @@ class CommandListenerTest {
         when(orderCreateCommandProcessor.process(any(), any()))
                 .thenReturn(ProcessorResult.builder().success(true).orderId("ORD-1").resultId("ORD-1").build());
 
-        commandListener.handle(new org.example.common.model.msg.OrderCreateCmd(header("c-create"), avroOrder), Instant.now());
+        commandListener.handle(new org.example.common.model.msg.OrderCreateCmd(header("c-create"), avroOrder), Instant.now(), null);
 
         verify(orderCreateCommandProcessor).process(
                 argThat(cmd -> cmd instanceof OrderCreateCmd c && hasHeader(c, "OrderCreateCmd", "c-create") && c.getOrder() == mappedOrder),
@@ -163,7 +164,7 @@ class CommandListenerTest {
                 .thenReturn(ProcessorResult.builder().success(false).errorMessage("SessionId is required").build());
 
         assertDoesNotThrow(() -> commandListener.handle(
-                new org.example.common.model.msg.OrderCreateCmd(header("c-1"), new org.example.common.model.msg.Order()), Instant.now()));
+                new org.example.common.model.msg.OrderCreateCmd(header("c-1"), new org.example.common.model.msg.Order()), Instant.now(), null));
     }
 
     @Test
@@ -171,7 +172,7 @@ class CommandListenerTest {
         when(orderLifecycleCommandProcessor.process(any(), any()))
                 .thenReturn(ProcessorResult.builder().success(true).orderId("ORD-2").resultId("ORD-2").action(LifecycleAction.ACCEPT).build());
 
-        commandListener.handle(new org.example.common.model.msg.OrderAcceptCmd(header("c-ack"), "ORD-2"), Instant.now());
+        commandListener.handle(new org.example.common.model.msg.OrderAcceptCmd(header("c-ack"), "ORD-2"), Instant.now(), null);
 
         verify(orderLifecycleCommandProcessor).process(
                 argThat(cmd -> cmd instanceof OrderAcceptCmd c && "ORD-2".equals(c.getOrderId()) && hasHeader(c, "OrderAcceptCmd", "c-ack")),
@@ -200,7 +201,7 @@ class CommandListenerTest {
         when(orderMapper.toExecution(mappedExecution)).thenReturn(execution);
         when(executionCommandProcessor.process(eq(execution), any())).thenReturn(result);
 
-        commandListener.handle(new org.example.common.model.msg.ExecutionCreateCmd(header("c-fill"), avroExecution), Instant.now());
+        commandListener.handle(new org.example.common.model.msg.ExecutionCreateCmd(header("c-fill"), avroExecution), Instant.now(), null);
 
         verify(executionCommandProcessor).process(
                 eq(execution),
@@ -214,10 +215,10 @@ class CommandListenerTest {
         when(orderLifecycleCommandProcessor.process(any(), any()))
                 .thenReturn(ProcessorResult.builder().success(true).orderId("ORD-5").resultId("ORD-5").build());
 
-        commandListener.handle(new org.example.common.model.msg.OrderRejectCmd(header("C-REJ"), "ORD-5", "Unknown symbol"), Instant.now());
-        commandListener.handle(new org.example.common.model.msg.OrderCancelCmd(header("C-CXL"), "ORD-5", null), Instant.now());
-        commandListener.handle(new org.example.common.model.msg.OrderCancelRequestCmd(header("C-CR"), "ORD-5"), Instant.now());
-        commandListener.handle(new org.example.common.model.msg.OrderCancelRejectCmd(header("C-CXLREJ"), "ORD-5", "Unknown order"), Instant.now());
+        commandListener.handle(new org.example.common.model.msg.OrderRejectCmd(header("C-REJ"), "ORD-5", "Unknown symbol"), Instant.now(), null);
+        commandListener.handle(new org.example.common.model.msg.OrderCancelCmd(header("C-CXL"), "ORD-5", null), Instant.now(), null);
+        commandListener.handle(new org.example.common.model.msg.OrderCancelRequestCmd(header("C-CR"), "ORD-5"), Instant.now(), null);
+        commandListener.handle(new org.example.common.model.msg.OrderCancelRejectCmd(header("C-CXLREJ"), "ORD-5", "Unknown order"), Instant.now(), null);
 
         verify(orderLifecycleCommandProcessor).process(
                 argThat(cmd -> cmd instanceof OrderRejectCmd c
@@ -244,8 +245,8 @@ class CommandListenerTest {
                 .thenReturn(ProcessorResult.builder().success(true).orderId("ORD-9").resultId("ORD-9").build());
 
         commandListener.handle(new org.example.common.model.msg.OrderReplaceRequestCmd(
-                header("C-REPLREQ"), "ORD-9", new java.math.BigDecimal("80"), new java.math.BigDecimal("172")), Instant.now());
-        commandListener.handle(new org.example.common.model.msg.OrderReplaceCmd(header("C-REPL"), "ORD-9", "Replaced"), Instant.now());
+                header("C-REPLREQ"), "ORD-9", new java.math.BigDecimal("80"), new java.math.BigDecimal("172")), Instant.now(), null);
+        commandListener.handle(new org.example.common.model.msg.OrderReplaceCmd(header("C-REPL"), "ORD-9", "Replaced"), Instant.now(), null);
 
         verify(orderLifecycleCommandProcessor).process(
                 argThat(cmd -> cmd instanceof org.example.common.model.cmd.OrderReplaceRequestCmd c
@@ -270,10 +271,10 @@ class CommandListenerTest {
         when(processor.process(any(), any())).thenReturn(
                 ProcessorResult.builder()
                         .success(true).orderId("ORD-7").resultId("E1").build());
-        commandListener.handle(new org.example.common.model.msg.ExecutionBustCmd(header("C-BUST"), "E1", "ORD-7"), Instant.now());
-        commandListener.handle(new org.example.common.model.msg.ExecutionWhackCmd(header("C-WHACK"), "E2", "ORD-7"), Instant.now());
+        commandListener.handle(new org.example.common.model.msg.ExecutionBustCmd(header("C-BUST"), "E1", "ORD-7"), Instant.now(), null);
+        commandListener.handle(new org.example.common.model.msg.ExecutionWhackCmd(header("C-WHACK"), "E2", "ORD-7"), Instant.now(), null);
         commandListener.handle(new org.example.common.model.msg.ExecutionCorrectCmd(header("C-CORR"), "ORD-7", "E3", "E3-C",
-                new java.math.BigDecimal("50"), new java.math.BigDecimal("171"), null), Instant.now());
+                new java.math.BigDecimal("50"), new java.math.BigDecimal("171"), null), Instant.now(), null);
 
         verify(processor).process(argThat(cmd -> cmd instanceof org.example.common.model.cmd.ExecutionBustCmd c
                 && "ORD-7".equals(c.getOrderId()) && "E1".equals(c.getExecutionId()) && hasHeader(c, "ExecutionBustCmd", "C-BUST")), notNull());
@@ -291,8 +292,8 @@ class CommandListenerTest {
         when(orderLifecycleCommandProcessor.process(any(), any()))
                 .thenReturn(ProcessorResult.builder().success(true).orderId("ORD-8").resultId("ORD-8").build());
 
-        commandListener.handle(new org.example.common.model.msg.OrderExpireCmd(header("C-EXP"), "ORD-8", "Time in force expired"), Instant.now());
-        commandListener.handle(new org.example.common.model.msg.OrderCloseCmd(header("C-CLOSE"), "ORD-8", "End of day"), Instant.now());
+        commandListener.handle(new org.example.common.model.msg.OrderExpireCmd(header("C-EXP"), "ORD-8", "Time in force expired"), Instant.now(), null);
+        commandListener.handle(new org.example.common.model.msg.OrderCloseCmd(header("C-CLOSE"), "ORD-8", "End of day"), Instant.now(), null);
 
         verify(orderLifecycleCommandProcessor).process(
                 argThat(cmd -> cmd instanceof org.example.common.model.cmd.OrderExpireCmd c
@@ -318,7 +319,7 @@ class CommandListenerTest {
         // the offset instead of retrying a command that can never succeed. (A refused fact of the
         // venue is kept instead: refusalIsKeptExactlyForVenueFacts, SPEC-0135.)
         assertDoesNotThrow(() -> commandListener.handle(
-                new org.example.common.model.msg.OrderCancelRequestCmd(header("C-6"), "ORD-6"), Instant.now()));
+                new org.example.common.model.msg.OrderCancelRequestCmd(header("C-6"), "ORD-6"), Instant.now(), null));
     }
 
     static final java.util.Set<String> KEPT = java.util.Set.of(
@@ -342,11 +343,11 @@ class CommandListenerTest {
         CommandDispatcher dispatcher = mock(CommandDispatcher.class);
         when(dispatcher.dispatch(any(), any())).thenReturn(
                 new CommandDispatch.Refused("ORD-1", "not allowed in state EXP", false, "C-" + type, "refused: not allowed in state EXP"));
-        CommandListener listener = new CommandListener(registry(), commandHeaderMapper, commandDecoder, dispatcher, meterRegistry);
+        CommandListener listener = new CommandListener(registry(), commandHeaderMapper, commandDecoder, dispatcher, heldKeys, meterRegistry);
 
         if (KEPT.contains(type)) {
             VenueFactRefusedException kept =
-                    assertThrows(VenueFactRefusedException.class, () -> listener.handle(record, Instant.now()));
+                    assertThrows(VenueFactRefusedException.class, () -> listener.handle(record, Instant.now(), null));
             assertEquals(type, kept.getType());
             assertEquals("ORD-1", kept.getOrderId());
             assertEquals("C-" + type, kept.getCommandId());
@@ -354,7 +355,7 @@ class CommandListenerTest {
             assertEquals(type + " refused: not allowed in state EXP", kept.getMessage());
             assertNull(kept.getCause(), "the root cause the dead-letter counter is tagged with");
         } else {
-            assertDoesNotThrow(() -> listener.handle(record, Instant.now()));
+            assertDoesNotThrow(() -> listener.handle(record, Instant.now(), null));
         }
         assertEquals(1.0, consumed(type, "refused"));
         assertEquals(0.0, consumed(type, "failed"));
@@ -374,11 +375,11 @@ class CommandListenerTest {
                 new CommandDispatch.Refused("ORD-1", "Duplicate command C-1 for order ORD-1", true, "C-1", "duplicate"),
                 new CommandDispatch.Refused("ORD-1", "Execution already applied: orderId=ORD-1, execId=E1", false, "C-2",
                         "already applied", false, true));
-        CommandListener listener = new CommandListener(registry(), commandHeaderMapper, commandDecoder, dispatcher, meterRegistry);
+        CommandListener listener = new CommandListener(registry(), commandHeaderMapper, commandDecoder, dispatcher, heldKeys, meterRegistry);
         SpecificRecord fill = sample(org.example.common.model.msg.ExecutionCreateCmd.class);
 
-        assertDoesNotThrow(() -> listener.handle(fill, Instant.now()));
-        assertDoesNotThrow(() -> listener.handle(fill, Instant.now()));
+        assertDoesNotThrow(() -> listener.handle(fill, Instant.now(), null));
+        assertDoesNotThrow(() -> listener.handle(fill, Instant.now(), null));
 
         assertEquals(2.0, consumed("ExecutionCreateCmd", "refused"));
     }
@@ -391,7 +392,7 @@ class CommandListenerTest {
     void unhandledCommandType_throwsSoItReachesTheDlt() {
         QuoteCreateCmd quote = new QuoteCreateCmd(header("c-q"), new org.example.common.model.msg.Quote());
 
-        assertThrows(IllegalArgumentException.class, () -> commandListener.handle(quote, Instant.now()));
+        assertThrows(IllegalArgumentException.class, () -> commandListener.handle(quote, Instant.now(), null));
 
         verify(orderCreateCommandProcessor, never()).process(any(), any());
         verify(orderLifecycleCommandProcessor, never()).process(any(), any());
@@ -418,7 +419,7 @@ class CommandListenerTest {
                         .errorMessage("Duplicate command C-9 for order ORD-9").build());
 
         assertDoesNotThrow(() -> commandListener.handle(
-                new org.example.common.model.msg.OrderCancelCmd(header("C-9"), "ORD-9", null), Instant.now()));
+                new org.example.common.model.msg.OrderCancelCmd(header("C-9"), "ORD-9", null), Instant.now(), null));
 
         assertEquals(1.0, consumed("OrderCancelCmd", "refused"));
         verify(commandLogWriter).refused(any(), any(), eq("ORD-9"), eq("Duplicate command C-9 for order ORD-9"));
@@ -441,7 +442,7 @@ class CommandListenerTest {
                 orderLifecycleCommandProcessor, executionLifecycleCommandProcessor, orderMapper));
         CommandListener listener = new CommandListener(
                 registry, commandHeaderMapper, commandDecoder,
-                new CommandDispatcher(registry, commandLogWriter, mock(EntityManager.class), NoTransactions.manager(), org.example.oms.service.command.BeforeTransaction.NONE, tools.jackson.databind.json.JsonMapper.builder().build()), meterRegistry);
+                new CommandDispatcher(registry, commandLogWriter, mock(EntityManager.class), NoTransactions.manager(), org.example.oms.service.command.BeforeTransaction.NONE, heldKeys, tools.jackson.databind.json.JsonMapper.builder().build()), heldKeys, meterRegistry);
         org.example.common.model.msg.Execution avroExecution =
                 org.example.common.model.msg.Execution.newBuilder().setExecId("EX-9").setOrderId("ORD-9").build();
         org.example.common.model.cmd.Execution mappedExecution =
@@ -451,7 +452,7 @@ class CommandListenerTest {
                 org.example.common.model.Execution.builder().orderId("ORD-9").execId("EX-9").build());
 
         PipelineFaultException fault = assertThrows(PipelineFaultException.class, () -> listener.handle(
-                new org.example.common.model.msg.ExecutionCreateCmd(header("c-fault"), avroExecution), Instant.now()));
+                new org.example.common.model.msg.ExecutionCreateCmd(header("c-fault"), avroExecution), Instant.now(), null));
 
         assertSame(timeout, fault.getCause(), "the cause the error policy classifies");
         assertEquals(1.0, consumed("ExecutionCreateCmd", "failed"));
@@ -470,12 +471,12 @@ class CommandListenerTest {
                 .thenThrow(new IllegalStateException("database down"));
         when(commandDecoder.decode(eq("commands"), any())).thenThrow(new UndecodableCommandException("not Avro", null));
 
-        commandListener.handle(new org.example.common.model.msg.OrderCancelCmd(header("C-1"), "ORD-7", null), Instant.now());
-        commandListener.handle(new org.example.common.model.msg.OrderCancelCmd(header("C-1"), "ORD-7", null), Instant.now());
+        commandListener.handle(new org.example.common.model.msg.OrderCancelCmd(header("C-1"), "ORD-7", null), Instant.now(), null);
+        commandListener.handle(new org.example.common.model.msg.OrderCancelCmd(header("C-1"), "ORD-7", null), Instant.now(), null);
         assertThrows(IllegalStateException.class, () -> commandListener.handle(
-                new org.example.common.model.msg.OrderCancelCmd(header("C-2"), "ORD-7", null), Instant.now()));
+                new org.example.common.model.msg.OrderCancelCmd(header("C-2"), "ORD-7", null), Instant.now(), null));
         assertThrows(IllegalArgumentException.class, () -> commandListener.handle(
-                new QuoteCreateCmd(header("c-q"), new org.example.common.model.msg.Quote()), Instant.now()));
+                new QuoteCreateCmd(header("c-q"), new org.example.common.model.msg.Quote()), Instant.now(), null));
         assertThrows(UndecodableCommandException.class,
                 () -> commandListener.consume(new ConsumerRecord<>("commands", 0, 0L, "K", new byte[] {1})));
 
@@ -501,7 +502,7 @@ class CommandListenerTest {
                 return ProcessorResult.builder().success(true).orderId("ORD-2").resultId("ORD-2").action(LifecycleAction.ACCEPT).build();
             });
 
-            commandListener.handle(new org.example.common.model.msg.OrderAcceptCmd(header("c-mdc"), "ORD-2"), Instant.now());
+            commandListener.handle(new org.example.common.model.msg.OrderAcceptCmd(header("c-mdc"), "ORD-2"), Instant.now(), null);
         } finally {
             logger.detachAppender(logs);
         }
@@ -603,10 +604,10 @@ class CommandListenerTest {
                 new CommandDispatch.Applied("ORD-1", "ORD-1", 1L, "applied", false),
                 // A repeat, which is acknowledged for every type (SPEC-0135).
                 new CommandDispatch.Refused("ORD-1", "no", true, "C-" + type, "no"));
-        CommandListener listener = new CommandListener(registry(), commandHeaderMapper, commandDecoder, dispatcher, meterRegistry);
+        CommandListener listener = new CommandListener(registry(), commandHeaderMapper, commandDecoder, dispatcher, heldKeys, meterRegistry);
 
-        listener.handle(record, Instant.now());
-        listener.handle(record, Instant.now());
+        listener.handle(record, Instant.now(), null);
+        listener.handle(record, Instant.now(), null);
 
         ArgumentCaptor<Command> captor = ArgumentCaptor.forClass(Command.class);
         verify(dispatcher, org.mockito.Mockito.times(2)).dispatch(captor.capture(), argThat(o -> o.source() == CommandSource.KAFKA));
@@ -632,4 +633,57 @@ class CommandListenerTest {
         assertEquals(1.0, consumed(type, "applied"));
         assertEquals(1.0, consumed(type, "refused"));
     }
+
+    /** SPEC-0149 AC-2: a held command leaves the listener, for the error handler, and is counted as held. */
+    @Test
+    void aHeldCommandIsCountedHeld() {
+        when(heldKeys.heldBehind(eq("ORD-7"), any())).thenReturn(java.util.Optional.of(POSITION));
+
+        assertThrows(org.example.oms.service.command.KeyHeldException.class, () -> commandListener.handle(
+                new org.example.common.model.msg.OrderCancelCmd(header("C-1"), "ORD-7", null), Instant.now(), null));
+
+        assertEquals(1.0, consumed("OrderCancelCmd", "held"));
+        assertEquals(0.0, consumed("OrderCancelCmd", "failed"));
+    }
+
+    /** SPEC-0149 AC-10: neither is a dead letter, so neither holds (nor releases) anything. */
+    @Test
+    void aDuplicateAndAConcurrencyFailureHoldNothing() {
+        when(commandDecoder.decode(any(), any()))
+                .thenReturn(new org.example.common.model.msg.OrderCancelCmd(header("C-1"), "ORD-7", null));
+        when(orderLifecycleCommandProcessor.process(any(), any()))
+                .thenReturn(ProcessorResult.builder().success(false).duplicate(true).orderId("ORD-7")
+                        .errorMessage("Duplicate command C-1").build())
+                .thenThrow(new org.springframework.dao.OptimisticLockingFailureException("order changed"));
+        ConsumerRecord<String, byte[]> record = new ConsumerRecord<>("commands", 2, 7L, "ORD-7", new byte[] {1});
+
+        assertDoesNotThrow(() -> commandListener.consume(record));
+        assertThrows(org.springframework.dao.OptimisticLockingFailureException.class, () -> commandListener.consume(record));
+
+        verify(heldKeys, never()).hold(any(), any(), any(), any());
+        verify(heldKeys, never()).release(any());
+    }
+
+    /** SPEC-0149 AC-4: the hold goes when its redriven record was handled, applied or refused, not when it failed. */
+    @Test
+    void aHandledRedriveReleasesItsHold() {
+        when(commandDecoder.decode(any(), any()))
+                .thenReturn(new org.example.common.model.msg.OrderCancelCmd(header("C-1"), "ORD-7", null));
+        when(orderLifecycleCommandProcessor.process(any(), any()))
+                .thenThrow(new IllegalStateException("database down"))
+                .thenReturn(ProcessorResult.builder().success(true).orderId("ORD-7").resultId("ORD-7").build());
+        ConsumerRecord<String, byte[]> record = new ConsumerRecord<>("commands", 2, 9L, "ORD-7", new byte[] {1});
+        record.headers().add(org.example.oms.service.command.HeldKeys.REDRIVE_HOLD_HEADER, POSITION.toHeader());
+
+        assertThrows(IllegalStateException.class, () -> commandListener.consume(record));
+        verify(heldKeys, never()).handled(any());
+
+        commandListener.consume(record);
+        verify(heldKeys).handled(argThat(from -> POSITION.equals(from.redriveOf()) && from.position().offset() == 9L));
+        verify(heldKeys, org.mockito.Mockito.times(2)).heldBehind(eq("ORD-7"), argThat(origin -> POSITION.equals(origin.kafkaRecord().redriveOf())
+                && origin.kafkaRecord().position().offset() == 9L));
+    }
+
+    private static final org.example.oms.service.command.RecordPosition POSITION =
+            new org.example.oms.service.command.RecordPosition("commands", 2, 7L);
 }

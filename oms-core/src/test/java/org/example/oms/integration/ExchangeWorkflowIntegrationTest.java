@@ -293,16 +293,14 @@ class ExchangeWorkflowIntegrationTest extends AbstractKafkaPostgresIntegrationTe
 
         // One key for everything: a single partition, so the sentinel is consumed strictly after
         // every duplicate and its arrival proves the duplicates have been processed.
+        // Each duplicate is the same record again. Under a new id the venue's would be refused facts, kept
+        // on the dead-letter topic and holding the order (SPEC-0135, SPEC-0149; VenueFactRefusalIntegrationTest).
         String key = "dup-" + live;
         send(key, accept(live));
-        send(key, new OrderCancelRequestCmd(TestCommands.header(), live));
-        send(key, new OrderCancelRequestCmd(TestCommands.header(), live));
-        send(key, new OrderCancelRejectCmd(TestCommands.header(), live, "Too late"));
-        send(key, new OrderCancelRejectCmd(TestCommands.header(), live, "Too late"));
-        send(key, new OrderCancelCmd(TestCommands.header(), live, null));
-        send(key, new OrderCancelCmd(TestCommands.header(), live, null));
-        send(key, new OrderRejectCmd(TestCommands.header(), unack, "Unknown symbol"));
-        send(key, new OrderRejectCmd(TestCommands.header(), unack, "Unknown symbol"));
+        sendTwice(key, new OrderCancelRequestCmd(TestCommands.header(), live));
+        sendTwice(key, new OrderCancelRejectCmd(TestCommands.header(), live, "Too late"));
+        sendTwice(key, new OrderCancelCmd(TestCommands.header(), live, null));
+        sendTwice(key, new OrderRejectCmd(TestCommands.header(), unack, "Unknown symbol"));
         send(key, accept(sentinel));
 
         awaitUntil(() -> state(sentinel) == State.LIVE, "sentinel LIVE");
@@ -553,6 +551,11 @@ class ExchangeWorkflowIntegrationTest extends AbstractKafkaPostgresIntegrationTe
 
     private static BigDecimal scale4(String value) {
         return new BigDecimal(value).setScale(4, RoundingMode.HALF_UP);
+    }
+
+    private void sendTwice(String key, Object command) throws Exception {
+        send(key, command);
+        send(key, command);
     }
 
     private void send(String key, Object command) throws Exception {

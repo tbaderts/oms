@@ -4,7 +4,7 @@ title: "Observability"
 description: "The Grafana LGTM stack of the OMS: services push traces, logs and metrics over OTLP to Grafana Alloy, which feeds Tempo, Loki and Mimir; Grafana shows the provisioned OMS dashboards, links traces to logs and metrics, and alerts through the provisioned OMS alert rules."
 tags: [infrastructure, observability, telemetry, grafana, opentelemetry, logs, traces, metrics, alerting]
 status: draft
-updated: "2026-12-25T15:04:00Z"
+updated: "2026-12-25T16:26:00Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
   - resource: "repo:docker-compose.yml"
@@ -119,6 +119,12 @@ The SLA histograms are tagged `leg` and `venue`, and recorded after commit (SPEC
 state are one grouped count every 15 s, reported only by the instance that holds the scheduler
 leadership; the others report `NaN`.
 
+`oms_commands_held_keys` is the number of order trees held behind a dead-lettered command (SPEC-0149),
+read the same way (`oms.commands.held-keys.refresh`, 15 s); an instance that has just written or released a
+hold reports it too, until its next refresh. `oms_commands_consumed{outcome="held"}` counts the Kafka
+commands that were held. oms-streaming-service counts the late order messages it drops in
+`streaming_order_events_dropped{reason="late-version"}`.
+
 Processing metrics (SPEC-0082), all with histogram buckets:
 - `oms_pipeline_*{oms_pipeline, outcome, oms_command_type, error}`: one per pipeline run;
 - `oms_task_*{oms_pipeline, oms_task, outcome, error}`: one per task;
@@ -135,6 +141,8 @@ End of day and trading calendars (SPEC-0104):
 - `oms_end_of_day_orders{step, venue}` and `oms_end_of_day_failures{step, venue}`: expiries and
   closes by step (`expire`, `close`) and venue (MIC); present at 0 from startup for every configured
   venue. Dashboards that sum by `step` are unchanged;
+- `oms_end_of_day_skipped{step, venue}`: orders left for the next run because they are held behind a
+  dead-lettered command (SPEC-0149), present at 0 likewise;
 - `oms_trading_calendar_unknown_venue{venue}`: orders naming a venue without a calendar, which
   fell back to the default venue (`venue` is the MIC, or `OTHER` when the value does not look like one);
 - `oms_trading_calendar_coverage_days{venue}`: days of holiday data left in a venue's calendar, for
@@ -228,7 +236,7 @@ Provisioned read-only from `oms-core/grafana/dashboards/*.json` into the OMS fol
     failures by error, and the pre-trade limit checks (p95 and rate, SPEC-0133);
   - Processors: p95 and errors of all five processors;
   - Publish: outbox publish rate and p95 by topic, Kafka template, outbox backlog, dead letters,
-    producer errors, outbox drains;
+    held order trees, producer errors, outbox drains;
   - Database: Hikari pool, connection-acquire p95, the ten slowest repository methods;
   - Traces: slow, failed and recent pipeline traces from Tempo.
 - **OMS Infrastructure** (`oms-infrastructure`, SPEC-0133), from the Kafka and Postgres exporters:
@@ -349,6 +357,34 @@ is valid and the cause is fixed, redrive it (oms-core commands); otherwise tell 
 alert resolves 5 minutes after the last dead letter. A dead letter within 5 minutes after a service
 restart can be missed, because its counter starts again from zero; the dashboard panel still shows it.
 
+**A held key (SPEC-0149).** A dead letter of `commands` stops its order tree: every later command of the
+tree is dead-lettered too (cause `KeyHeldException`, header `dlt-held-behind`) or answered `409` over REST,
+until the tree's dead letters have been redriven. The panel **Held order trees** (`oms-pipeline`) counts
+the trees that wait. Work through one tree at a time:
+1. List its holds, oldest first. The first is the one that failed; the others wait behind it.
+   ```sql
+   select topic, record_partition, record_offset, record_key, cause, held_at, redriven_at
+   from held_command_keys
+   where root_order_id = '<root order id>' or record_key = '<order id>'
+   order by held_at, record_offset;
+   ```
+   The position is that of the record in `commands`. Its dead letter has it in the headers
+   `kafka_dlt-original-partition` and `kafka_dlt-original-offset`.
+2. Fix the cause of the first one, then redrive the dead letters one by one from the top. Each row
+   disappears when its command has been handled.
+   - **`422` "Redrive the dead letter of … first"**: an earlier one of the tree is still there. Redrive that one.
+   - **`422` "… was redriven and is not handled yet"**: wait until its row is gone. If it stays, for example
+     because oms-core does not consume, redrive that earlier one again; a repeat is refused.
+   - **It fails again**: its row is replaced by that of its new dead letter. After a fault that is the top
+     of the list again: fix the fault and redrive the new dead letter. A refused fact of the venue goes to the
+     end of the list: go on from the new top.
+3. **To release a hold without redriving**, because the command is not to be applied, delete its row by its
+   position. The command is then lost on purpose, and the next one of the tree may go:
+   ```sql
+   delete from held_command_keys where topic = 'commands' and record_partition = <p> and record_offset = <o>;
+   ```
+   Act before the dead-letter topic's retention ends: after it only this step is left.
+
 **A refused fact of the venue (SPEC-0135).** Not every dead letter of `commands` is a fault. When
 the record's cause is `VenueFactRefusedException` (`kafka.dead.letters{exception="VenueFactRefusedException"}`,
 and one WARN line `<type> refused, kept for an operator on commands.oms-core.DLT: orderId=…`),
@@ -356,16 +392,19 @@ the venue reported a fill, accept, reject, cancel, cancel reject or replace that
 did not allow, for example a fill after the OMS expired the order, or a fill that would overfill.
 The OMS and the venue disagree about that order.
 1. Read the reason in the record's exception message and the order's events.
-2. If the cause can be removed, remove it and redrive the record: for a fill that outran its
-   accept, redrive the accept first, then the fills in offset order. A redriven fact that is
-   refused again comes back as a new dead letter. A redriven fact is judged against the order as
+2. If the cause can be removed, remove it and redrive the record. The refused fact holds its order (above).
+   A fill that outran its accept has the accept waiting behind it: redrive the fill, which is
+   refused again and lines up behind the accept; then redrive the accept, then the fill's new dead letter.
+   A redriven fact is judged against the order as
    it is now, not as it was: before redriving a cancel reject or a replace, check that it still
    answers the request that is pending on the order.
 3. If the order's state will not allow it (the order is expired or closed), the OMS cannot apply
-   the fact. Book it outside the OMS and tell the venue's operator. The same holds for a fact
+   the fact. Book it outside the OMS, tell the venue's operator, and release its hold without redriving
+   (above, step 3). The same holds for a fact
    refused on its `expectedVersion` (`Expected version … but order … is at version …`): the
-   redrive sends the original bytes, so the same version is refused again. Have the sender send
-   it again without the version, or book it.
+   redrive sends the original bytes, so the same version is refused again. Release its
+   hold (above, step 3) and then have the sender send it again without the version, or book it. Sent before the
+   release, the new one is held behind the old one.
 4. Act within the dead-letter topic's retention (the broker default, seven days). After that the
    `REFUSED` command-log row remains, with the reason and the command as JSON (SPEC-0146).
 
@@ -572,7 +611,7 @@ order until someone acts. `oms-dead-letters` fires for the same record; this ale
    but only the latest 50, and shows the cause `VenueFactRefusedException` in a record's detail.
 2. Decide for each one, as described under "A refused fact of the venue" in
    [oms-dead-letters](#oms-dead-letters): remove the cause and redrive it, or book it outside the
-   OMS and tell the venue's operator.
+   OMS, tell the venue's operator and release its hold. Until then the order takes no command (SPEC-0149).
 
 The alert resolves 5 minutes after the last refused fact, whether or not anyone acted.
 

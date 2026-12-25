@@ -137,6 +137,11 @@ abstract class AbstractFillFlowIntegrationTest extends AbstractKafkaPostgresInte
         return commands.send(commandTopic, key, command).get(TestWindows.PATIENT.toMillis(), TimeUnit.MILLISECONDS).getRecordMetadata();
     }
 
+    /** Sends a command to a given partition, whatever its key: to put another order's command behind a record. */
+    org.apache.kafka.clients.producer.RecordMetadata sendTo(int partition, String key, Object command) throws Exception {
+        return commands.send(commandTopic, partition, key, command).get(TestWindows.PATIENT.toMillis(), TimeUnit.MILLISECONDS).getRecordMetadata();
+    }
+
     long executionCount(String orderId) {
         return executionRepository.findAll().stream().filter(e -> orderId.equals(e.getOrderId())).count();
     }

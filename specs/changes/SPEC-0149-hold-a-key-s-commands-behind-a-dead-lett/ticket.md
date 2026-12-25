@@ -2,7 +2,7 @@
 id: SPEC-0149
 title: Hold a key's commands behind a dead letter
 type: feature
-status: implement
+status: done
 awaiting:
 autopilot: false
 modules: [oms-contracts, oms-core, oms-streaming-service, oms-knowledge-base]
@@ -33,3 +33,9 @@ A dead-lettered command no longer lets the later commands of the same order tree
 - 2026-12-19 16:46 — design approved by Toni Badertscher
 - 2026-12-19 16:46 — design → plan
 - 2026-12-19 17:07 — plan → implement
+- 2026-12-25 16:03 — verify run: fail
+- 2026-12-25 16:25 — verify run: fail
+- 2026-12-25 16:33 — verify run: fail
+- 2026-12-25 16:53 — verify run: pass
+- 2026-12-25 16:53 — implement → verify
+- 2026-12-25 16:54 — verify → done

@@ -6,7 +6,7 @@ description: "Error handling strategy: RFC 7807 problem responses, exception map
 tags: [error-handling, rfc7807, resilience]
 status: draft
 version: "1.0"
-updated: "2026-12-25T13:00:00Z"
+updated: "2026-12-25T15:48:00Z"
 ---
 # Error Handling Specification
 
@@ -402,7 +402,7 @@ Error codes follow the pattern: `OMS-{CATEGORY}-{NUMBER}`
 | Problem type | HTTP Status | Description |
 |------|-------------|-------------|
 | `urn:oms:error:not-parked` | 409 | Title `Not Parked`: an outbox message asked to be redriven is pending or held, not parked; nothing changed (SPEC-0099, `OutboxNotParkedException`) |
-| `urn:oms:error:not-redrivable` | 422 | Title `Not Redrivable`: a dead letter of a topic other than `commands.oms-core.DLT`, or without a `kafka_dlt-original-topic` header naming the command topic, or without a value; nothing written (SPEC-0099, `NotRedrivableException`) |
+| `urn:oms:error:not-redrivable` | 422 | Title `Not Redrivable`: a dead letter of a topic other than `commands.oms-core.DLT`, or without a `kafka_dlt-original-topic` header naming the command topic, or without a value, or with an earlier dead letter of its order tree still to redrive (SPEC-0149); nothing written (SPEC-0099, `NotRedrivableException`) |
 | `urn:oms:error:not-found` | 404 | No such outbox message or dead-letter record (SPEC-0075, SPEC-0099) |
 | `urn:oms:error:kafka-unavailable` | 503 | Kafka disabled, unreachable or too slow; for a redrive also a write that could not be confirmed, which is safe to retry (SPEC-0075, SPEC-0099) |
 

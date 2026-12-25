@@ -5,7 +5,7 @@ title: "Order State"
 description: "The order states and cancel states, what each means, and the transitions the state machine and lifecycle actions allow as built."
 tags: [state-machine, order-lifecycle, cancel-state]
 status: draft
-updated: "2026-12-17T10:30:00Z"
+updated: "2026-12-25T15:48:00Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
   - resource: "repo:oms-contracts/src/main/avro/State.avsc"
@@ -153,7 +153,7 @@ transitions the code does not have:
 | §4.3 NEW → CXL, cancel before send | No such transition; cancel requests need a LIVE order |
 | §4.6 UNACK → FILLED, immediate fill | No such transition; fills need a LIVE order |
 | §9.3 duplicate acks ignored | Refused as an invalid transition (no change, but a failure response); over Kafka acknowledged when it repeats a `commandId`, otherwise dead-lettered (SPEC-0135) |
-| §9.4 fill without acknowledgment is processed | Refused until the order is LIVE; over Kafka the refused fill is dead-lettered and can be redriven after the accept (SPEC-0135) |
+| §9.4 fill without acknowledgment is processed | Refused until the order is LIVE; over Kafka the refused fill is dead-lettered and holds the accept behind it; an operator redrives both (SPEC-0135, SPEC-0149) |
 | §4.10 LIVE → EXP when the venue sends ExecType=C after a cancel request | The OMS expires the order itself when its `expireTime` passes (expiry poll, end of day); a venue's ExecType=C arrives as `OrderExpireCmd` |
 | §4.11 LIVE → CLOSED, administrative close | As specified; also FILLED/CXL/REJ/EXP → CLOSED at end of day |
 

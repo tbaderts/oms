@@ -4,7 +4,7 @@ title: "Order Expiry and Close"
 description: "Orders expiring when their time in force runs out, and orders being closed administratively or at end of day."
 tags: [expiry, close, end-of-day, trading-calendar, venue, order-lifecycle, orders]
 status: draft
-updated: "2026-12-17T10:00:00Z"
+updated: "2026-12-25T15:48:00Z"
 maturity: "implemented"
 commands: ["OrderExpireCmd", "OrderCloseCmd"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-02T12:00:00Z" }
@@ -130,7 +130,9 @@ is named DAY:
 Each step issues the commands through the lifecycle pipeline, one transaction per order, so every
 change is an event and a published `OrderMessage`. One order's failure (a concurrent command, a
 database error) is logged with its id and counted in `oms.end-of-day.failures{step,venue}`; the
-other orders continue, and the next run retries it. Applied changes are counted in
+other orders continue, and the next run retries it. An order held behind a dead-lettered command
+([Kafka Messaging](../architecture/patterns/kafka-messaging.md#held-behind-a-dead-letter), SPEC-0149) is
+skipped, counted in `oms.end-of-day.skipped{step,venue}`, and picked up by the first run after its release. Applied changes are counted in
 `oms.end-of-day.orders{step=expire|close,venue}` (end of day: the run's venue; the poll: the
 order's venue). The command ids stay per order and day: an order belongs to one venue, so two
 venues' runs never collide. Both steps run on their own thread (`end-of-day-`),

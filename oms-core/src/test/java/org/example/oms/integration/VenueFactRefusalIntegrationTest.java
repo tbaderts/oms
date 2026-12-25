@@ -68,6 +68,7 @@ class VenueFactRefusalIntegrationTest extends AbstractFillFlowIntegrationTest {
     @Autowired OrderEventRepository orderEventRepository;
     @Autowired CommandLogRepository commandLogRepository;
     @Autowired MeterRegistry meterRegistry;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
     @Value("${kafka.error-policy.retry-for}") Duration retryFor;
 
     private String dlt;
@@ -90,9 +91,9 @@ class VenueFactRefusalIntegrationTest extends AbstractFillFlowIntegrationTest {
         String commandId = fill.getHeader().getCommandId();
 
         RecordMetadata where = send(orderId, fill);
-        // Under the refused fill's key, so on its partition and behind it.
+        // On the refused fill's partition and behind it; under its own key, which is not held (SPEC-0149).
         ExecutionCreateCmd behind = fill(sentinelOrder + "-E1", sentinelOrder, "10");
-        send(orderId, behind);
+        sendTo(where.partition(), sentinelOrder, behind);
         awaitUntil(() -> executionCount(sentinelOrder) == 1, "the command behind the refused fill applied");
 
         List<ConsumerRecord<String, byte[]>> dead = deadLetters(orderId, 1, TIMEOUT);
@@ -143,43 +144,42 @@ class VenueFactRefusalIntegrationTest extends AbstractFillFlowIntegrationTest {
 
     /**
      * AC-3, end to end for the five other kept types: on an expired order every lifecycle answer of
-     * the venue is refused by the order's state, and each is kept.
+     * the venue is refused by the order's state, and each is kept. An order of its own for each: the
+     * first one kept would hold the others of its order (SPEC-0149).
      */
     @Test
     void refusedLifecycleFactsOfTheVenueAreDeadLettered() throws Exception {
-        String orderId = expiredOrder();
-        int events = events(orderId);
         Map<String, org.apache.avro.specific.SpecificRecord> facts = new java.util.LinkedHashMap<>();
         String late = "LATE-" + UUID.randomUUID() + "-";
-        facts.put("OrderAcceptCmd", new OrderAcceptCmd(TestCommands.header(late + "ACK"), orderId));
-        facts.put("OrderRejectCmd", new OrderRejectCmd(TestCommands.header(late + "REJ"), orderId, "Unknown symbol"));
-        facts.put("OrderCancelCmd", new OrderCancelCmd(TestCommands.header(late + "CXL"), orderId, "Cancelled by the venue"));
+        facts.put("OrderAcceptCmd", new OrderAcceptCmd(TestCommands.header(late + "ACK"), expiredOrder()));
+        facts.put("OrderRejectCmd", new OrderRejectCmd(TestCommands.header(late + "REJ"), expiredOrder(), "Unknown symbol"));
+        facts.put("OrderCancelCmd", new OrderCancelCmd(TestCommands.header(late + "CXL"), expiredOrder(), "Cancelled by the venue"));
         facts.put("OrderCancelRejectCmd",
-                new OrderCancelRejectCmd(TestCommands.header(late + "CXLREJ"), orderId, "Too late to cancel"));
-        facts.put("OrderReplaceCmd", new OrderReplaceCmd(TestCommands.header(late + "REPL"), orderId, null));
+                new OrderCancelRejectCmd(TestCommands.header(late + "CXLREJ"), expiredOrder(), "Too late to cancel"));
+        facts.put("OrderReplaceCmd", new OrderReplaceCmd(TestCommands.header(late + "REPL"), expiredOrder(), null));
 
-        for (org.apache.avro.specific.SpecificRecord fact : facts.values()) {
-            send(orderId, fact);
+        for (Map.Entry<String, org.apache.avro.specific.SpecificRecord> fact : facts.entrySet()) {
+            String type = fact.getKey();
+            String orderId = (String) fact.getValue().get(fact.getValue().getSchema().getField("orderId").pos());
+            int events = events(orderId);
+
+            send(orderId, fact.getValue());
+
+            List<ConsumerRecord<String, byte[]>> dead = deadLetters(orderId, 1, TIMEOUT);
+            assertThat(dead).as("one dead letter for " + type).hasSize(1);
+            assertThat(header(dead.getFirst(), KafkaHeaders.DLT_EXCEPTION_CAUSE_FQCN))
+                    .isEqualTo("org.example.oms.config.VenueFactRefusedException");
+            assertThat(header(dead.getFirst(), KafkaHeaders.DLT_EXCEPTION_MESSAGE)).contains(type + " refused: ");
+            assertThat(commandLogRepository.findByOrderIdOrderByReceivedAtAscIdAsc(orderId).stream()
+                    .filter(entry -> entry.getCommandId() != null && entry.getCommandId().startsWith(late)))
+                    .as("one attempt").singleElement().satisfies(entry -> {
+                        assertThat(entry.getType()).isEqualTo(type);
+                        assertThat(entry.getOutcome()).isEqualTo(CommandOutcome.REFUSED);
+                        assertThat(entry.getReason()).isNotBlank();
+                    });
+            assertThat(state(orderId)).isEqualTo(State.EXP);
+            assertThat(events(orderId)).as("no event").isEqualTo(events);
         }
-
-        List<ConsumerRecord<String, byte[]>> dead = deadLetters(orderId, facts.size(), TIMEOUT);
-        assertThat(dead).as("one dead letter per refused fact").hasSize(facts.size());
-        assertThat(dead).allSatisfy(record -> assertThat(header(record, KafkaHeaders.DLT_EXCEPTION_CAUSE_FQCN))
-                .isEqualTo("org.example.oms.config.VenueFactRefusedException"));
-        assertThat(dead.stream().map(record -> header(record, KafkaHeaders.DLT_EXCEPTION_MESSAGE)
-                .replaceFirst("(?s)^.*?(Order\\w+Cmd) refused: .*$", "$1")))
-                .as("each type once").containsExactlyInAnyOrderElementsOf(facts.keySet());
-        List<CommandLogEntry> logged = commandLogRepository.findByOrderIdOrderByReceivedAtAscIdAsc(orderId).stream()
-                .filter(entry -> entry.getCommandId() != null && entry.getCommandId().startsWith(late))
-                .toList();
-        assertThat(logged).as("one attempt each").hasSize(facts.size());
-        assertThat(logged).extracting(CommandLogEntry::getType).containsExactlyInAnyOrderElementsOf(facts.keySet());
-        assertThat(logged).allSatisfy(entry -> {
-            assertThat(entry.getOutcome()).isEqualTo(CommandOutcome.REFUSED);
-            assertThat(entry.getReason()).isNotBlank();
-        });
-        assertThat(state(orderId)).isEqualTo(State.EXP);
-        assertThat(events(orderId)).as("no event").isEqualTo(events);
     }
 
     /** AC-9: one WARN line says what was refused, why and where it went; nothing is logged as an error. */
@@ -238,6 +238,8 @@ class VenueFactRefusalIntegrationTest extends AbstractFillFlowIntegrationTest {
         assertThat(second.getOutcome()).isEqualTo(CommandOutcome.REFUSED);
         assertThat(second.getReason()).contains("Execution already applied");
         assertThat(deadLetters(orderId, 0, TestWindows.QUIET)).as("repeats are not dead-lettered").isEmpty();
+        assertThat(jdbc.queryForObject("select count(*) from held_command_keys where record_key = ?", Integer.class, orderId))
+                .as("and hold nothing (SPEC-0149 AC-10)").isZero();
         assertThat(executionCount(orderId)).isEqualTo(1);
         assertThat(cumQty(orderId)).isEqualByComparingTo("100");
     }
@@ -270,7 +272,10 @@ class VenueFactRefusalIntegrationTest extends AbstractFillFlowIntegrationTest {
         assertThat(deadLetters(filled, 0, TestWindows.QUIET)).isEmpty();
     }
 
-    /** AC-6: the operator's path. The fill outran its accept; once the order is LIVE the redrive applies it. */
+    /**
+     * AC-6: the operator's path. The fill outran its accept, which is held behind it (SPEC-0149). Redriven,
+     * the fill is refused again and lines up behind the accept; then the accept and the fill are applied.
+     */
     @Test
     void redriveAppliesOnceTheCauseIsGone() throws Exception {
         String orderId = createOrder(null, "ACC-PRJ", "CL-" + UUID.randomUUID());
@@ -279,19 +284,25 @@ class VenueFactRefusalIntegrationTest extends AbstractFillFlowIntegrationTest {
         send(orderId, fill);
         ConsumerRecord<String, byte[]> dead = deadLetters(orderId, 1, TIMEOUT).getFirst();
         assertThat(header(dead, KafkaHeaders.DLT_EXCEPTION_MESSAGE)).contains("current state: UNACK");
-
         send(orderId, new OrderAcceptCmd(TestCommands.header(), orderId));
-        awaitUntil(() -> state(orderId) == State.LIVE, orderId + " LIVE");
-        MockHttpServletResponse answer = redrive(dead.partition(), dead.offset());
+        ConsumerRecord<String, byte[]> accept = deadLetters(orderId, 2, TIMEOUT).getLast();
+        assertThat(header(accept, "dlt-held-behind")).startsWith(commandTopic + "/");
 
-        assertThat(answer.getStatus()).as(answer.getContentAsString()).isEqualTo(200);
+        assertThat(redrive(accept.partition(), accept.offset()).getStatus()).as("not before the fill").isEqualTo(422);
+        assertThat(redrive(dead.partition(), dead.offset()).getStatus()).isEqualTo(200);
+        ConsumerRecord<String, byte[]> again = deadLetters(orderId, 3, TIMEOUT).getLast();
+        MockHttpServletResponse accepted = redrive(accept.partition(), accept.offset());
+        assertThat(accepted.getStatus()).as(accepted.getContentAsString()).isEqualTo(200);
+        awaitUntil(() -> state(orderId) == State.LIVE, orderId + " LIVE");
+        awaitUntil(() -> redrive(again.partition(), again.offset()).getStatus() == 200, "the fill redriven once the accept was handled");
+
         awaitUntil(() -> executionCount(orderId) == 1, "the redriven fill applied");
         Thread.sleep(TestWindows.SETTLE.toMillis());
         assertThat(executionCount(orderId)).as("applied once").isEqualTo(1);
         assertThat(cumQty(orderId)).isEqualByComparingTo("10");
         assertThat(logOf(orderId, commandId)).extracting(CommandLogEntry::getOutcome)
-                .containsExactly(CommandOutcome.REFUSED, CommandOutcome.APPLIED);
-        assertThat(deadLetters(orderId, 1, TIMEOUT)).as("no second dead letter").hasSize(1);
+                .containsExactly(CommandOutcome.REFUSED, CommandOutcome.REFUSED, CommandOutcome.APPLIED);
+        assertThat(deadLetters(orderId, 3, TIMEOUT)).as("no further dead letter").hasSize(3);
     }
 
     /** AC-6: redriven while the cause is still there, the fact is refused and kept again. */
@@ -336,9 +347,13 @@ class VenueFactRefusalIntegrationTest extends AbstractFillFlowIntegrationTest {
     }
 
     /** As an operator would: the real filter chain and an ops token. */
-    private MockHttpServletResponse redrive(int partition, long offset) throws Exception {
+    private MockHttpServletResponse redrive(int partition, long offset) {
         MockMvc operator = MockMvcBuilders.webAppContextSetup(webApplicationContext).apply(springSecurity()).build();
-        return operator.perform(post(REDRIVE, dlt, partition, offset).header("Authorization", OPS)).andReturn().getResponse();
+        try {
+            return operator.perform(post(REDRIVE, dlt, partition, offset).header("Authorization", OPS)).andReturn().getResponse();
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private int events(String orderId) {

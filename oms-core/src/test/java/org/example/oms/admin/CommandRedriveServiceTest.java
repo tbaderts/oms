@@ -33,6 +33,8 @@ import org.example.kafka.errors.DeadLetters;
 import org.example.oms.admin.RedriveAudit.Kind;
 import org.example.oms.admin.RedriveAudit.Outcome;
 import org.example.oms.kafka.CommandRedriveSender;
+import org.example.oms.service.command.HeldKeys;
+import org.example.oms.service.command.RecordPosition;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -48,9 +50,10 @@ class CommandRedriveServiceTest {
     private final DeadLetterReader reader = mock(DeadLetterReader.class);
     private final CommandRedriveSender sender = mock(CommandRedriveSender.class);
     private final RedriveAudit audit = mock(RedriveAudit.class);
+    private final HeldKeys heldKeys = mock(HeldKeys.class);
 
     private CommandRedriveService service(boolean kafkaEnabled) {
-        return new CommandRedriveService(reader, sender, new DeadLetters("oms-core"), audit, "commands", kafkaEnabled,
+        return new CommandRedriveService(reader, sender, new DeadLetters("oms-core"), audit, heldKeys, "commands", kafkaEnabled,
                 Duration.ofMillis(300));
     }
 
@@ -179,5 +182,82 @@ class CommandRedriveServiceTest {
         assertThat(result.getKey()).isEqualTo("ORD-1");
         verify(audit).record(eq(Kind.COMMAND), eq(DLT + "/1/17"), eq(Outcome.REDRIVEN), eq("ops-1"), anyString(), any());
         verify(audit, never()).record(any(), anyString(), eq(Outcome.ERROR), anyString(), anyString(), any());
+    }
+
+    /** SPEC-0149: the redriven record names the hold it answers, and the marks of being held are gone. */
+    @Test
+    void aRedriveOfAHeldRecordCarriesItsHoldAndDropsHeldBehind() {
+        RecordPosition hold = new RecordPosition("commands", 1, 42L);
+        when(reader.rawRecord(DLT, 1, 17L)).thenReturn(heldDeadLetter());
+        when(heldKeys.isHeld(hold)).thenReturn(true);
+        when(heldKeys.earlierHold(hold)).thenReturn(Optional.empty());
+        when(sender.send(any())).thenReturn(CompletableFuture.completedFuture(
+                new RecordMetadata(new TopicPartition("commands", 1), 99L, 0, 0L, 0, 0)));
+
+        service.redrive(DLT, 1, 17L, "ops-1");
+
+        ProducerRecord<String, byte[]> record = sent();
+        assertThat(record.headers().headers(HeldKeys.REDRIVE_HOLD_HEADER)).singleElement()
+                .satisfies(header -> assertThat(RecordPosition.of(header)).isEqualTo(hold));
+        assertThat(record.headers().lastHeader(HeldKeys.HELD_BEHIND_HEADER)).isNull();
+        verify(heldKeys).markRedriven(hold);
+    }
+
+    /** SPEC-0149: a dead letter whose hold is gone must not pass another one with a header of an earlier redrive. */
+    @Test
+    void aRedriveWithoutAHoldCarriesNoneOfAnEarlierRedrive() {
+        when(reader.rawRecord(DLT, 1, 17L)).thenReturn(heldDeadLetter());
+        when(sender.send(any())).thenReturn(CompletableFuture.completedFuture(
+                new RecordMetadata(new TopicPartition("commands", 1), 99L, 0, 0L, 0, 0)));
+
+        service.redrive(DLT, 1, 17L, "ops-1");
+
+        assertThat(sent().headers().lastHeader(HeldKeys.REDRIVE_HOLD_HEADER)).isNull();
+        verify(heldKeys, never()).markRedriven(any());
+    }
+
+    /** SPEC-0149: neither before an earlier dead letter of the tree was redriven, nor before it was handled. */
+    @Test
+    void anEarlierDeadLetterOfTheTreeGoesFirst() {
+        RecordPosition hold = new RecordPosition("commands", 1, 42L);
+        RecordPosition earlier = new RecordPosition("commands", 4, 7L);
+        when(reader.rawRecord(DLT, 1, 17L)).thenReturn(heldDeadLetter());
+        when(heldKeys.isHeld(hold)).thenReturn(true);
+        when(heldKeys.earlierHold(hold)).thenReturn(Optional.of(new HeldKeys.EarlierHold(earlier, false)),
+                Optional.of(new HeldKeys.EarlierHold(earlier, true)));
+
+        assertThatThrownBy(() -> service.redrive(DLT, 1, 17L, "ops-1")).isInstanceOf(NotRedrivableException.class)
+                .hasMessage("Redrive the dead letter of commands/4/7 first, before " + DLT + "/1/17");
+        assertThatThrownBy(() -> service.redrive(DLT, 1, 17L, "ops-1")).isInstanceOf(NotRedrivableException.class)
+                .hasMessageContaining("commands/4/7 was redriven and is not handled yet");
+        verifyNoInteractions(sender);
+    }
+
+    /** SPEC-0149: the command is written, so the call has succeeded. */
+    @Test
+    void aHoldThatCannotBeMarkedDoesNotFailTheRedrive() {
+        when(reader.rawRecord(DLT, 1, 17L)).thenReturn(heldDeadLetter());
+        when(heldKeys.isHeld(any())).thenReturn(true);
+        when(sender.send(any())).thenReturn(CompletableFuture.completedFuture(
+                new RecordMetadata(new TopicPartition("commands", 1), 99L, 0, 0L, 0, 0)));
+        org.mockito.Mockito.doThrow(new org.springframework.dao.QueryTimeoutException("slow")).when(heldKeys).markRedriven(any());
+
+        assertThat(service.redrive(DLT, 1, 17L, "ops-1").getOffset()).isEqualTo(99L);
+    }
+
+    /** The dead letter of commands/1/42, held once before and redriven once before. */
+    private static ConsumerRecord<byte[], byte[]> heldDeadLetter() {
+        ConsumerRecord<byte[], byte[]> deadLetter = deadLetter("commands", new byte[] {1});
+        deadLetter.headers().add(DeadLetters.DltHeaders.DLT_ORIGINAL_OFFSET, new byte[] {0, 0, 0, 0, 0, 0, 0, 42});
+        deadLetter.headers().add(HeldKeys.HELD_BEHIND_HEADER, "commands/1/3".getBytes(StandardCharsets.UTF_8));
+        deadLetter.headers().add(HeldKeys.REDRIVE_HOLD_HEADER, "commands/1/2".getBytes(StandardCharsets.UTF_8));
+        return deadLetter;
+    }
+
+    @SuppressWarnings("unchecked")
+    private ProducerRecord<String, byte[]> sent() {
+        ArgumentCaptor<ProducerRecord<String, byte[]>> sent = ArgumentCaptor.forClass(ProducerRecord.class);
+        verify(sender).send(sent.capture());
+        return sent.getValue();
     }
 }

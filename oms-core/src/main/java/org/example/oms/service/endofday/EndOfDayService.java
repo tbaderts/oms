@@ -15,6 +15,7 @@ import org.example.oms.service.calendar.TradingCalendars;
 import org.example.oms.service.command.CommandDispatch;
 import org.example.oms.service.command.CommandDispatcher;
 import org.example.oms.service.command.CommandOrigin;
+import org.example.oms.service.command.KeyHeldException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.stereotype.Service;
@@ -34,7 +35,8 @@ import lombok.extern.slf4j.Slf4j;
  *
  * <p>One order's problem never stops the run: a refusal is logged, and any exception is logged with
  * the order id, counted in {@code oms.end-of-day.failures{step=close}} and left for the next end of
- * day. Applied closes are counted in {@code oms.end-of-day.orders{step=close}}.
+ * day. Applied closes are counted in {@code oms.end-of-day.orders{step=close}}. An order held behind a
+ * dead-lettered command (SPEC-0149) is skipped and counted in {@code oms.end-of-day.skipped{step=close}}.
  *
  * <p>End of day runs per venue (SPEC-0104), at that venue's cutoff: it expires and closes only the
  * orders of that venue (see {@link VenueScope}), and its counters carry the venue.
@@ -80,6 +82,7 @@ public class EndOfDayService {
         for (TradingCalendar venue : calendars.all()) {
             meterRegistry.counter("oms.end-of-day.orders", "step", STEP, "venue", venue.mic());
             meterRegistry.counter("oms.end-of-day.failures", "step", STEP, "venue", venue.mic());
+            meterRegistry.counter("oms.end-of-day.skipped", "step", STEP, "venue", venue.mic());
         }
     }
 
@@ -117,6 +120,10 @@ public class EndOfDayService {
                 } else {
                     log.debug("End-of-day close of order {} refused: {}", orderId, result.message());
                 }
+            } catch (KeyHeldException e) {
+                // Not a failure: the order waits for an operator (SPEC-0149).
+                meterRegistry.counter("oms.end-of-day.skipped", "step", STEP, "venue", mic).increment();
+                log.info("End-of-day close of order {} skipped until the next end of day: held behind {}", orderId, e.getHeldBehind());
             } catch (ConcurrencyFailureException e) {
                 failed++;
                 meterRegistry.counter("oms.end-of-day.failures", "step", STEP, "venue", mic).increment();

@@ -29,7 +29,7 @@ class EndOfDayMetricsTest {
         endOfDay.registerMeters();
 
         for (String step : new String[] {"expire", "close"}) {
-            for (String name : new String[] {"oms.end-of-day.orders", "oms.end-of-day.failures"}) {
+            for (String name : new String[] {"oms.end-of-day.orders", "oms.end-of-day.failures", "oms.end-of-day.skipped"}) {
                 Counter counter = registry.find(name).tag("step", step).counter();
                 assertNotNull(counter, name + "{step=" + step + "}");
                 assertEquals(0.0, counter.count());

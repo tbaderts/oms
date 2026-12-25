@@ -71,6 +71,7 @@ class CommandErrorPolicyIntegrationTest extends AbstractSpiedWorldIntegrationTes
     @Autowired KafkaTopicProvisioner provisioner;
     @Autowired OrderEventRepository orderEvents;
     @Autowired CommandLogRepository commandLog;
+    @Autowired org.example.oms.service.command.HeldKeys heldKeys;
     @Value("${kafka.error-policy.retry-for}") Duration retryFor;
     @Value("${spring.kafka.consumer.group-id}") String groupId;
 
@@ -127,12 +128,14 @@ class CommandErrorPolicyIntegrationTest extends AbstractSpiedWorldIntegrationTes
     @Test
     void retryableFailurePastWindowDeadLettered() throws Exception {
         String orderId = createLiveOrder();
+        String other = createLiveOrder();
         doThrow(new IllegalStateException("database unavailable"))
                 .when(commandDispatcher).dispatch(argThat(fillOf(orderId, orderId + "-E1")), any());
         double before = deadLettered("IllegalStateException");
 
-        send(orderId, fill(orderId + "-E1", orderId, "10"));
-        send(orderId, fill(orderId + "-E2", orderId, "20"));
+        var sent = send(orderId, fill(orderId + "-E1", orderId, "10"));
+        // Another order's: this order's commands are held from now on (SPEC-0149).
+        sendTo(sent.partition(), other, fill(other + "-E1", other, "20"));
 
         // read on for one more retry window: a re-dead-letter of E1 would come only after it
         List<ConsumerRecord<String, byte[]>> dead = deadLetters(orderId, 1, TIMEOUT.plus(retryFor), retryFor);
@@ -146,13 +149,16 @@ class CommandErrorPolicyIntegrationTest extends AbstractSpiedWorldIntegrationTes
         assertThat(header(record, DeadLetters.HEADER_SOURCE)).isEqualTo("consumer");
         assertThat(header(record, DeadLetters.HEADER_SERVICE)).isEqualTo("oms-core");
 
-        awaitUntil(() -> executionCount(orderId) == 1, "the next fill on the partition applied");
+        awaitUntil(() -> executionCount(other) == 1, "the next fill on the partition applied");
         assertThat(deadLettered("IllegalStateException") - before).isEqualTo(1.0);
     }
 
     @Test
     void nonRetryableFailureDeadLetteredAtOnce() throws Exception {
         String orderId = createLiveOrder();
+        // Orders of their own: a dead letter holds its order's later commands (SPEC-0149).
+        String deniedOrder = createLiveOrder();
+        String other = createLiveOrder();
         AtomicInteger npe = new AtomicInteger();
         AtomicInteger denied = new AtomicInteger();
         doAnswer(invocation -> {
@@ -163,16 +169,17 @@ class CommandErrorPolicyIntegrationTest extends AbstractSpiedWorldIntegrationTes
             denied.incrementAndGet();
             throw new PermissionDeniedDataAccessException("insert into executions",
                     new SQLException("permission denied for table executions", "42501"));
-        }).when(commandDispatcher).dispatch(argThat(fillOf(orderId, orderId + "-DENIED")), any());
+        }).when(commandDispatcher).dispatch(argThat(fillOf(deniedOrder, deniedOrder + "-DENIED")), any());
         long sent = System.nanoTime();
 
-        send(orderId, fill(orderId + "-NPE", orderId, "10"));
-        send(orderId, fill(orderId + "-DENIED", orderId, "10"));
-        send(orderId, fill(orderId + "-OK", orderId, "10"));
+        var first = send(orderId, fill(orderId + "-NPE", orderId, "10"));
+        sendTo(first.partition(), deniedOrder, fill(deniedOrder + "-DENIED", deniedOrder, "10"));
+        sendTo(first.partition(), other, fill(other + "-OK", other, "10"));
 
-        awaitUntil(() -> executionCount(orderId) == 1, "the fill behind the two dead letters applied");
+        awaitUntil(() -> executionCount(other) == 1, "the fill behind the two dead letters applied");
         Duration took = Duration.ofNanos(System.nanoTime() - sent);
-        assertThat(deadLetters(orderId, 2, TIMEOUT)).hasSize(2);
+        assertThat(deadLetters(orderId, 1, TIMEOUT)).hasSize(1);
+        assertThat(deadLetters(deniedOrder, 1, TIMEOUT)).hasSize(1);
         assertThat(npe.get()).as("a null pointer is not retried").isEqualTo(1);
         assertThat(denied.get()).as("a permission error is not retried").isEqualTo(1);
         assertThat(took).as("no back-off spent on them").isLessThan(retryFor);
@@ -192,6 +199,8 @@ class CommandErrorPolicyIntegrationTest extends AbstractSpiedWorldIntegrationTes
         send(orderId, fill(orderId + "-E1", orderId, "10"));
 
         awaitUntil(() -> executionCount(orderId) == 1, "the fill applied once the conflict cleared, past the window");
+        assertThat(heldKeys.heldBehind(orderId, org.example.oms.service.command.CommandOrigin.rest("it", java.time.Instant.now())))
+                .as("a conflict holds nothing (SPEC-0149 AC-10)").isEmpty();
         assertThat(deadLetters(orderId, 0, TestWindows.QUIET)).isEmpty();
     }
 
@@ -240,6 +249,7 @@ class CommandErrorPolicyIntegrationTest extends AbstractSpiedWorldIntegrationTes
     void programmingErrorInsideATaskIsDeadLetteredAtOnce() throws Exception {
         String orderId = createLiveOrder();
         String broken = orderId + "-NPE";
+        String other = createLiveOrder();
         AtomicInteger calls = new AtomicInteger();
         doAnswer(invocation -> {
             calls.incrementAndGet();
@@ -248,10 +258,11 @@ class CommandErrorPolicyIntegrationTest extends AbstractSpiedWorldIntegrationTes
         double before = deadLettered("NullPointerException");
         long sent = System.nanoTime();
 
-        send(orderId, fill(broken, orderId, "10"));
-        send(orderId, fill(orderId + "-OK", orderId, "20"));
+        var failing = send(orderId, fill(broken, orderId, "10"));
+        // Another order's: this order's commands are held from now on (SPEC-0149).
+        sendTo(failing.partition(), other, fill(other + "-OK", other, "20"));
 
-        awaitUntil(() -> executionCount(orderId) == 1, "the fill behind the dead letter applied");
+        awaitUntil(() -> executionCount(other) == 1, "the fill behind the dead letter applied");
         Duration took = Duration.ofNanos(System.nanoTime() - sent);
         List<ConsumerRecord<String, byte[]>> dead = deadLetters(orderId, 1, TIMEOUT);
         assertThat(dead).hasSize(1);
@@ -262,13 +273,11 @@ class CommandErrorPolicyIntegrationTest extends AbstractSpiedWorldIntegrationTes
 
         assertThat(executionRepository.findByOrderIdAndExecId(orderId, broken)).as("the failed fill is not kept").isEmpty();
         List<OrderEvent> events = orderEvents.findByOrderIdOrderByVersionAsc(orderId);
-        assertThat(events).extracting(OrderEvent::getVersion).as("create, accept, the second fill").containsExactly(1L, 2L, 3L);
-        assertThat(events.getLast().getExecId()).isEqualTo(orderId + "-OK");
-        assertThat(fillOutcomes(orderId)).as("the fault is FAILED, never REFUSED")
-                .containsExactly(CommandOutcome.FAILED, CommandOutcome.APPLIED);
-        awaitUntil(() -> published("oms_executions", orderId) == 1, "the second fill published");
+        assertThat(events).extracting(OrderEvent::getVersion).as("create and accept, no fill").containsExactly(1L, 2L);
+        assertThat(fillOutcomes(orderId)).as("the fault is FAILED, never REFUSED").containsExactly(CommandOutcome.FAILED);
+        awaitUntil(() -> published("oms_executions", other) == 1, "the other order's fill published");
         Thread.sleep(TestWindows.QUIET.toMillis());
-        assertThat(published("oms_executions", orderId)).as("only the second fill is published").isEqualTo(1);
+        assertThat(published("oms_executions", orderId)).as("the failed fill is not published").isZero();
         assertThat(deadLettered("NullPointerException") - before).isEqualTo(1.0);
     }
 

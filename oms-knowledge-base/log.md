@@ -2,6 +2,14 @@
 
 ## 2026-12-25
 
+A dead-lettered command holds its order's tree (SPEC-0149, changelog 035): no later command that names an order of the tree is
+applied until an operator has redriven the tree's dead letters, in their order. Held commands go to the dead-letter
+topic as well, REST answers `409 key-held`, and the expiry and end-of-day jobs skip the order. A
+consumer of `oms_orders` ignores a version it has passed, and the streaming service now does. This closes
+findings R-7 and R-8 of the [architecture review](architecture/assessments/architecture-review-2026-12-16.md); see
+[Kafka Messaging](architecture/patterns/kafka-messaging.md#held-behind-a-dead-letter) and the
+[runbook](infrastructure/observability.md#oms-dead-letters).
+
 A command and what is published for it are one trace (SPEC-0148): the outbox row stores the command's
 `traceparent` (changelog 034), and the relay's publish span continues it, with its sampling decision. The consumers
 continue that trace as before. This closes finding R-12 of the

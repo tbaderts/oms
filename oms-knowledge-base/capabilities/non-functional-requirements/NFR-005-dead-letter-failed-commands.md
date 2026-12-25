@@ -5,7 +5,7 @@ title: "No silently dropped commands"
 description: "A command from Kafka that keeps failing is retried and then parked on a dead-letter topic, never dropped."
 tags: [non-functional, reliability]
 status: draft
-updated: "2026-12-25T13:30:00Z"
+updated: "2026-12-25T15:48:00Z"
 id: "NFR-005"
 priority: "must"
 implementation: "implemented"
@@ -46,6 +46,8 @@ A dead-lettered command is not stuck there (SPEC-0099). An operator with the rol
 in the Dead letters tab). Its original key, value and non-DLT headers are written back to
 `commands`, with the header `oms-redrive-of`, and the command listener processes it like any
 command. A repeated redrive is refused there as a duplicate (FR-010) and logged `REFUSED`.
+The dead letter holds its order tree until then: later commands of the tree are not applied ahead of it
+(SPEC-0149, `HeldKeyIntegrationTest`; [Kafka Messaging](../../architecture/patterns/kafka-messaging.md#held-behind-a-dead-letter)).
 Each redrive call leaves a `REDRIVE` row of its own (SPEC-0146). Tested by `CommandRedriveIntegrationTest`.
 
 Capability: [order-capture](../order-capture.md).

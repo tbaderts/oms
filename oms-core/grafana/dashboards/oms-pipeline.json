@@ -1029,7 +1029,7 @@
       "gridPos": {
         "x": 0,
         "y": 62,
-        "w": 8,
+        "w": 6,
         "h": 7
       },
       "fieldConfig": {
@@ -1067,6 +1067,57 @@
       ]
     },
     {
+      "id": 34,
+      "type": "timeseries",
+      "title": "Held order trees",
+      "description": "oms.commands.held_keys: order trees whose commands wait behind a dead-lettered command until an operator has redriven it (SPEC-0149). Reported by the scheduler leader, and for up to 15 s by an instance that has just written or released a hold. What to do: observability.md, oms-dead-letters.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "oms-mimir"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 62,
+        "w": 6,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10
+          },
+          "min": 0,
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "max(oms_commands_held_keys{service_name=\"oms-core\"})",
+          "legendFormat": "held",
+          "range": true
+        }
+      ]
+    },
+    {
       "id": 22,
       "type": "timeseries",
       "title": "Producer record errors / s",
@@ -1076,9 +1127,9 @@
         "uid": "oms-mimir"
       },
       "gridPos": {
-        "x": 8,
+        "x": 12,
         "y": 62,
-        "w": 8,
+        "w": 6,
         "h": 7
       },
       "fieldConfig": {
@@ -1135,9 +1186,9 @@
         "uid": "oms-mimir"
       },
       "gridPos": {
-        "x": 16,
+        "x": 18,
         "y": 62,
-        "w": 8,
+        "w": 6,
         "h": 7
       },
       "fieldConfig": {

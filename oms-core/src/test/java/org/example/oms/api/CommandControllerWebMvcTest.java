@@ -97,7 +97,7 @@ class CommandControllerWebMvcTest {
                 CommandRegistry registry = new CommandRegistry(types);
                 CommandController commandController = new CommandController(
                                 new CommandDispatcher(registry, commandLogWriter, mock(EntityManager.class), NoTransactions.manager(),
-                                        org.example.oms.service.command.BeforeTransaction.NONE, tools.jackson.databind.json.JsonMapper.builder().build()), registry,
+                                        org.example.oms.service.command.BeforeTransaction.NONE, mock(org.example.oms.service.command.HeldKeys.class), tools.jackson.databind.json.JsonMapper.builder().build()), registry,
                                 new org.example.oms.security.CommandAuthorizer(registry), commandLogWriter);
                 return MockMvcBuilders.standaloneSetup(commandController)
                                 .setControllerAdvice(new GlobalExceptionHandler())

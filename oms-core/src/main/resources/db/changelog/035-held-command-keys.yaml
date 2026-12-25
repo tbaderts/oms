@@ -1,0 +1,50 @@
+databaseChangeLog:
+  # ---------------------------------------------------------------------------
+  # SPEC-0149: one row per dead-lettered command record whose key is held. While
+  # a row of an order tree exists, no command of the tree is applied. The row goes
+  # when its dead letter has been redriven and handled.
+  #
+  # The position is the record's in the command topic, which the dead letter's
+  # kafka_dlt-original-* headers carry.
+  #
+  # No context: the replica is migrated with this changelog too (SPEC-0052), and
+  # its table stays empty.
+  # ---------------------------------------------------------------------------
+  - changeSet:
+      id: 035-tag-before-held-command-keys
+      author: oms
+      changes:
+        - tagDatabase:
+            tag: before-035-held-command-keys
+  - changeSet:
+      id: 035-held-command-keys
+      author: oms
+      changes:
+        - createTable:
+            tableName: held_command_keys
+            columns:
+              - column: { name: topic, type: VARCHAR(255), constraints: { nullable: false } }
+              - column: { name: record_partition, type: INT, constraints: { nullable: false } }
+              - column: { name: record_offset, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: record_key, type: VARCHAR(255), constraints: { nullable: false } }
+              - column: { name: root_order_id, type: VARCHAR(255) }
+              - column: { name: cause, type: VARCHAR(255) }
+              - column: { name: held_at, type: TIMESTAMPTZ, constraints: { nullable: false } }
+              - column: { name: redriven_at, type: TIMESTAMPTZ }
+        - addPrimaryKey:
+            tableName: held_command_keys
+            columnNames: topic, record_partition, record_offset
+            constraintName: pk_held_command_keys
+        - createIndex:
+            tableName: held_command_keys
+            indexName: idx_held_command_keys_record_key
+            columns:
+              - column: { name: record_key }
+        - createIndex:
+            tableName: held_command_keys
+            indexName: idx_held_command_keys_root_order_id
+            columns:
+              - column: { name: root_order_id }
+      rollback:
+        - dropTable:
+            tableName: held_command_keys

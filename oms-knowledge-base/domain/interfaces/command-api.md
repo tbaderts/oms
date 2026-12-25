@@ -5,7 +5,7 @@ title: "Command API"
 description: "POST /api/command/execute: the single HTTP entry point for commands, with its accepted command types and responses."
 tags: [api, commands, rest]
 status: draft
-updated: "2026-12-25T13:30:00Z"
+updated: "2026-12-25T15:58:00Z"
 covers: ["openapi:/execute", "openapi:/admin/outbox/messages/{id}/redrive", "openapi:/admin/dead-letters/{topic}/records/{partition}/{offset}/redrive", "http:/api/command"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -64,7 +64,11 @@ version did not change with it: every caller is in this repository.
 - **A repeated fill gets the same 409.** A fill whose `(orderId, execId)` is stored is a duplicate
   whatever its `commandId`; the problem's `detail` says so. It was a 400 before SPEC-0145.
 - **The other 409s are different.** `urn:oms:error:concurrent-modification` means nothing was
-  applied and the command can be sent again (below).
+  applied and the command can be sent again (below). `urn:oms:error:key-held` means the order's tree is
+  held behind a dead-lettered command (SPEC-0149): this request applied nothing, and none will until an
+  operator has redriven it. It does not say whether an earlier send of the same command was applied. The problem has `orderId` and `heldBehind`, the position
+  `<topic>/<partition>/<offset>` of the command it waits for. Send the command again after the
+  release; there is no queue for it ([Kafka Messaging](../../architecture/patterns/kafka-messaging.md#held-behind-a-dead-letter)).
 
 **Correlation id.** A command sent without a `correlationId` is recorded under the order's root
 order id, on its event and its outbox rows (SPEC-0145). A value the caller sends is kept as it is.
@@ -91,7 +95,7 @@ reject, fill) on a client order are refused: they address its market orders (SPE
 A body with an unknown `type` cannot be read and is rejected with 400 before the controller.
 Exceptions are answered by `GlobalExceptionHandler` as RFC 7807 problem details instead of a
 `CommandResult`: `IllegalArgumentException` (e.g. an execution for an unknown order) → 400;
-`StateTransitionException`, a concurrency failure or a database constraint violation → 409;
+`StateTransitionException`, a concurrency failure, a held order or a database constraint violation → 409;
 anything unexpected → 500.
 
 - **A concurrency failure** is a lost race for the order's next version, or a lock timeout
@@ -180,7 +184,9 @@ are not command types: they do not go through `/execute` or the registry.
   `<topic>/<partition>/<offset>`. `200` with `CommandRedriveResult`: the dead letter's coordinates
   and the `topic`, `partition` and `offset` it was written to. The command listener then processes
   it like any command; a repeated redrive is refused there as a duplicate (FR-010). The record stays
-  on the dead-letter topic.
+  on the dead-letter topic. The dead letters of an order tree are redriven in the order they were
+  held, each once the one before has been handled; the tree is released after the last (SPEC-0149,
+  [Kafka Messaging](../../architecture/patterns/kafka-messaging.md#held-behind-a-dead-letter)).
 
 | Answer | When | Problem type |
 |---|---|---|
@@ -188,7 +194,7 @@ are not command types: they do not go through `/execute` or the registry.
 | `400` | `id < 1`, `partition < 0`, `offset < 0` | `urn:oms:error:validation-failed` |
 | `404` | no such outbox message (it may have been published), or no record at that topic, partition and offset | `urn:oms:error:not-found` |
 | `409` | the outbox message is not parked (pending or held) | `urn:oms:error:not-parked` |
-| `422` | a topic other than `commands.oms-core.DLT`, or a record without a `kafka_dlt-original-topic` header naming the command topic, or without a value | `urn:oms:error:not-redrivable` |
+| `422` | a topic other than `commands.oms-core.DLT`, or a record without a `kafka_dlt-original-topic` header naming the command topic, or without a value; or an earlier dead letter of the same order tree comes first, which `detail` names | `urn:oms:error:not-redrivable` |
 | `503` | Kafka disabled or unreachable, or the write not confirmed in 8 s (it may have happened; a retry is safe) | `urn:oms:error:kafka-unavailable` |
 
 - **Role.** Both need `oms-ops` (`SecurityConfig.ADMIN_PATHS` covers `/api/command/admin/**`).

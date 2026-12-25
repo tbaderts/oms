@@ -56,6 +56,8 @@ class CommandDeadLetterIntegrationTest extends AbstractFillFlowIntegrationTest {
     @Test
     void unhandledUndecodableAndGarbageKeepTheirBytes() throws Exception {
         String orderId = createUnackOrder();
+        // Accepted behind them: the dead letters hold the first order (SPEC-0149).
+        String other = createUnackOrder();
 
         byte[] unhandled;
         byte[] unknownType;
@@ -63,7 +65,7 @@ class CommandDeadLetterIntegrationTest extends AbstractFillFlowIntegrationTest {
         try (KafkaAvroSerializer serializer = commandSerializer()) {
             unhandled = serializer.serialize("commands", new QuoteCreateCmd(TestCommands.header(), new Quote()));
             unknownType = serializer.serialize("commands", futureCommand(orderId));
-            accept = serializer.serialize("commands", new OrderAcceptCmd(TestCommands.header(), orderId));
+            accept = serializer.serialize("commands", new OrderAcceptCmd(TestCommands.header(), other));
         }
         byte[] garbage = {1, 2, 3, 4, 5};
         List<byte[]> dead = List.of(unhandled, unknownType, garbage);
@@ -71,12 +73,13 @@ class CommandDeadLetterIntegrationTest extends AbstractFillFlowIntegrationTest {
         double undecodableBefore = failed("undecodable");
 
         KafkaTemplate<String, byte[]> raw = rawTemplate();
+        int partition = -1;
         for (byte[] value : dead) {
-            raw.send("commands", orderId, value).get(10, TimeUnit.SECONDS);
+            partition = raw.send("commands", orderId, value).get(10, TimeUnit.SECONDS).getRecordMetadata().partition();
         }
-        raw.send("commands", orderId, accept).get(10, TimeUnit.SECONDS);
+        raw.send("commands", partition, other, accept).get(10, TimeUnit.SECONDS);
 
-        awaitUntil(() -> state(orderId) == State.LIVE, orderId + " accepted after the dead letters");
+        awaitUntil(() -> state(other) == State.LIVE, other + " accepted after the dead letters");
         List<byte[]> deadLettered = deadLetters(orderId, dead.size());
         assertEquals(dead.size(), deadLettered.size(), "one dead letter per unhandleable record");
         for (int i = 0; i < dead.size(); i++) {

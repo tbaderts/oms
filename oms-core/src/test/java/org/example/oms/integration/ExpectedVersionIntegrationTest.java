@@ -42,6 +42,7 @@ class ExpectedVersionIntegrationTest extends AbstractFillFlowIntegrationTest {
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
 
+    @Autowired org.example.oms.service.command.HeldKeys heldKeys;
     @Autowired CommandLogRepository commandLog;
     @Autowired OrderEventRepository orderEventRepository;
     @Autowired MeterRegistry meterRegistry;
@@ -102,7 +103,8 @@ class ExpectedVersionIntegrationTest extends AbstractFillFlowIntegrationTest {
     /**
      * AC-3: a stale version over Kafka is refused and not retried; the current version applies. The
      * stale command here is a fill, a fact of the venue, so since SPEC-0135 its refusal is kept on the
-     * dead-letter topic and not only acknowledged.
+     * dead-letter topic and not only acknowledged. Since SPEC-0149 it holds the order there, so the
+     * operator releases it before the venue sends the fill again.
      */
     @Test
     void staleVersionIsRefusedOverKafka() throws Exception {
@@ -112,7 +114,7 @@ class ExpectedVersionIntegrationTest extends AbstractFillFlowIntegrationTest {
 
         var stale = fill(orderId + "-K1", orderId, "10");
         stale.setHeader(header(n - 1));
-        send(orderId, stale);
+        var refused = send(orderId, stale);
         awaitUntil(() -> commandLog.findByOrderIdOrderByReceivedAtAscIdAsc(orderId).stream()
                 .anyMatch(e -> e.getOutcome() == CommandOutcome.REFUSED), "the stale fill was refused");
 
@@ -124,6 +126,8 @@ class ExpectedVersionIntegrationTest extends AbstractFillFlowIntegrationTest {
         assertNamesBoth(logged.getReason(), n - 1, n);
         assertEquals(1, deadLetters(deadLetterTopics.topicFor(commandTopic), orderId),
                 "the refused fill is kept for an operator, once (SPEC-0135)");
+
+        heldKeys.release(new org.example.oms.service.command.RecordPosition(refused.topic(), refused.partition(), refused.offset()));
 
         var current = fill(orderId + "-K1", orderId, "10");
         current.setHeader(header(n));

@@ -5,7 +5,7 @@ title: "Message API"
 description: "The asynchronous interface of the OMS: the Kafka topics it consumes and publishes, and the catalogue of Avro schemas on them, with keys, ordering, registration and evolution rules."
 tags: [kafka, topics, events, avro, schemas, contracts]
 status: draft
-updated: "2026-12-24T14:00:00Z"
+updated: "2026-12-25T15:48:00Z"
 covers: ["kafka:oms_orders", "kafka:oms_executions", "kafka:oms_order_executions", "kafka:commands", "avro:CommandHeader", "avro:CommandResult", "avro:CommandStatus", "avro:OrderCreateCmd", "avro:OrderAcceptCmd", "avro:OrderRejectCmd", "avro:OrderCancelCmd", "avro:OrderCancelRequestCmd", "avro:OrderCancelRejectCmd", "avro:OrderExpireCmd", "avro:OrderCloseCmd", "avro:OrderPlaceCmd", "avro:OrderReplaceRequestCmd", "avro:OrderReplaceCmd", "avro:ExecutionCreateCmd", "avro:ExecutionBustCmd", "avro:ExecutionWhackCmd", "avro:ExecutionCorrectCmd", "avro:QuoteCreateCmd", "avro:QuoteRequestCreateCmd", "avro:Order", "avro:OrderMessage", "avro:OrderNotice", "avro:NoticeSeverity", "avro:Execution", "avro:OrderExecution", "avro:Quote", "avro:QuoteRequest", "avro:State", "avro:CancelState", "avro:Side", "avro:OrdType", "avro:TimeInForce", "avro:PriceType", "avro:ExecInst", "avro:HandlInst", "avro:PositionEffect", "avro:SecurityIDSource"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T10:00:00Z" }
 sources:
@@ -59,18 +59,22 @@ setup ([Avro Messages](#subjects-and-registration)).
   the order message of the same change. A consumer that needs both reads `oms_order_executions`,
   where each record is self-contained, and deduplicates on `(orderId, execId, orderVersion)`: the relay
   publishes at least once.
+- **A late order message is ignored** (SPEC-0149): for an order, a consumer ignores a message whose
+  `eventId` is at or below the last one it applied. A repeat or a redriven dead letter can arrive behind
+  newer messages ([Kafka Messaging](../../architecture/patterns/kafka-messaging.md#messages)).
 - Records published to `oms_executions` before SPEC-0018 were keyed by `execId`; they stay on the
   partitions they were written to. No consumer reads the key (the streaming service takes `orderId`
   from the payload).
 - A command that keeps failing is retried with exponential back-off and then sent to
   `<topic>.<service>.DLT`; refused commands are acknowledged, not retried, except a
-  refused fact of the venue, which is sent there at once (SPEC-0135)
+  refused fact of the venue, which is sent there at once (SPEC-0135). Later commands of its order tree
+  follow it there until it has been redriven (SPEC-0149)
   ([NFR-005](../../capabilities/non-functional-requirements/NFR-005-dead-letter-failed-commands.md)). A record
   that cannot be decoded, or a command type oms-core has no handler for, goes to `commands.oms-core.DLT`
   without retries. oms-core reads command values as bytes and decodes them itself, so every dead
   letter is the record exactly as it arrived, schema id included, and can be replayed as is
   (SPEC-0025). Each command is counted in `oms.commands.consumed` by record `type` and `outcome`
-  (`applied`, `refused`, `failed`, per attempt; type `undecodable` when it could not be read).
+  (`applied`, `refused`, `held`, `failed`, per attempt; type `undecodable` when it could not be read).
 
 ### Partitions and consumers (SPEC-0048)
 
@@ -82,7 +86,7 @@ setup ([Avro Messages](#subjects-and-registration)).
   topic with fewer partitions than configured is left as it is and logged as a warning. To resize:
   drain the topic, resize it, restart.
 - **Listener concurrency** equals the command topic's actual partition count. This is safe for
-  per-order ordering: a command's key is its root order id, so one order's commands share a
+  per-order ordering: a command's key is the order it addresses, so one order's commands share a
   partition and hence a consumer. Across instances and paths, the order's row lock serialises the
   same order.
 - **Conflicts are retried, not dead-lettered.** A command that fails with a concurrency failure

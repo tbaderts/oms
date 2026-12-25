@@ -50,8 +50,10 @@ import reactor.kafka.receiver.KafkaReceiver;
  *       are limited to the subscriber's entitled accounts by the record's {@code account}. A record
  *       without an account reaches all-accounts subscribers only.
  *   <li><b>Deduplication:</b> per subscription, against the versions its snapshot saw: a live event
- *       at or below them is already shown. A Kafka redelivery between snapshots is not filtered
- *       here; the client upserts rows by key.
+ *       at or below them is already shown.
+ *   <li><b>Late versions (SPEC-0149):</b> an order message at or below the last version sent for its
+ *       order, a redelivery or a late send, goes to no subscriber ({@link LateVersionFilter}). A
+ *       redelivered fill is not filtered; the client upserts rows by key.
  * </ul>
  */
 @Service
@@ -71,6 +73,7 @@ public class KafkaEventStreamProvider implements EventStreamProvider {
     private final ExecutionMessageMapper executionMessageMapper;
     private final FilterService filterService;
     private final MeterRegistry meterRegistry;
+    private final LateVersionFilter lateVersions;
 
     /**
      * The most live events held for one subscriber that is not requesting (SPEC-0057). Past it, that
@@ -98,7 +101,9 @@ public class KafkaEventStreamProvider implements EventStreamProvider {
             OrderMessageMapper orderMessageMapper,
             ExecutionMessageMapper executionMessageMapper,
             FilterService filterService,
-            MeterRegistry meterRegistry) {
+            MeterRegistry meterRegistry,
+            LateVersionFilter lateVersions) {
+        this.lateVersions = lateVersions;
         this.orderMessageReceiver = orderMessageReceiver;
         this.executionReceiver = executionReceiver;
         this.decoder = decoder;
@@ -131,7 +136,14 @@ public class KafkaEventStreamProvider implements EventStreamProvider {
         orderConsumerDisposable = consume("order", orderMessageReceiver.receive().concatMap(record -> errorPolicy.process(record, r -> {
             OrderMessage msg = decoder.decode(r.topic(), r.value(), OrderMessage.class);
             log.debug("Received OrderMessage: orderId={}, state={}", msg.getOrderId(), msg.getState());
-            orderEventSink.tryEmitNext(orderMessageMapper.toOrderEvent(msg, "UPDATE"));
+            OrderEvent event = orderMessageMapper.toOrderEvent(msg, "UPDATE");
+            // Asked last, when nothing can fail any more: a retried record must not be late to itself.
+            if (lateVersions.isNew(event.getOrderId(), event.getEventId())) {
+                orderEventSink.tryEmitNext(event);
+            } else {
+                log.debug("Dropped a late OrderMessage: orderId={}, eventId={}", event.getOrderId(), event.getEventId());
+                meterRegistry.counter("streaming.order.events.dropped", "reason", "late-version").increment();
+            }
         })));
         executionConsumerDisposable = consume("execution", executionReceiver.receive().concatMap(record -> errorPolicy.process(record, r -> {
             Execution fill = decoder.decode(r.topic(), r.value(), Execution.class);

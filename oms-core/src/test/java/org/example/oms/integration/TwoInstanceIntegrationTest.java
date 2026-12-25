@@ -88,6 +88,7 @@ class TwoInstanceIntegrationTest extends AbstractFillFlowIntegrationTest {
     @Autowired org.example.oms.mapper.AvroPayloadCodec payloadCodec;
     @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
     @Autowired CommandDispatcher commandDispatcher;
+    @Autowired org.example.oms.service.command.HeldKeys heldKeys;
     @Autowired org.example.kafka.errors.DeadLetters deadLetters;
 
     @BeforeEach
@@ -134,6 +135,26 @@ class TwoInstanceIntegrationTest extends AbstractFillFlowIntegrationTest {
         assertEquals(0, new BigDecimal("100").compareTo(order.getCumQty()));
         assertEquals(10, executionCount(orderId));
         assertTrue(orderReplayService.isContiguous(orderId), "versions contiguous: no conflict, no gap");
+    }
+
+    /** SPEC-0149 AC-8: a hold is in the database, so the instance that did not dead-letter the command knows it too. */
+    @Test
+    void aHoldWrittenByOneInstanceHoldsOnTheOther() throws Exception {
+        String orderId = createLiveOrder();
+        var position = new org.example.oms.service.command.RecordPosition("commands-two", 0, 1_000_000L);
+        heldKeys.hold(position, orderId, "Boom", null);
+        var cancel = new org.example.common.model.cmd.OrderCancelRequestCmd().orderId(orderId);
+        cancel.setType("OrderCancelRequestCmd");
+        cancel.setCommandId(java.util.UUID.randomUUID().toString());
+        CommandDispatcher other = second.getBean(CommandDispatcher.class);
+
+        var held = org.junit.jupiter.api.Assertions.assertThrows(org.example.oms.service.command.KeyHeldException.class,
+                () -> other.dispatch(cancel, CommandOrigin.rest("it", Instant.now())));
+
+        assertEquals(position, held.getHeldBehind());
+        heldKeys.release(position);
+        assertTrue(other.dispatch(cancel, CommandOrigin.rest("it", Instant.now()))
+                instanceof org.example.oms.service.command.CommandDispatch.Applied, "applied once released");
     }
 
     /**

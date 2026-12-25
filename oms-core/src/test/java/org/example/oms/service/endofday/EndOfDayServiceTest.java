@@ -64,6 +64,25 @@ class EndOfDayServiceTest {
         assertEquals(1.0, meterRegistry.get("oms.end-of-day.failures").tag("step", "expire").counter().count());
     }
 
+    /** SPEC-0149 AC-7: a held order is skipped by either step, which is no failure. */
+    @Test
+    void heldOrdersAreSkippedAndCounted() {
+        when(orderRepository.findDue(any(), any())).thenReturn(List.of(due("DAY-HELD")));
+        when(orderRepository.findIdsUnchangedSince(any(), any())).thenReturn(List.of("DONE-HELD", "DONE-OK"));
+        when(processor.dispatch(argThat((Command c) -> c != null && orderIdOf(c).endsWith("-HELD")), any()))
+                .thenThrow(new org.example.oms.service.command.KeyHeldException("ORD",
+                        new org.example.oms.service.command.RecordPosition("commands", 0, 1L)));
+        when(processor.dispatch(argThat((Command c) -> c != null && orderIdOf(c).endsWith("-OK")), any()))
+                .thenReturn(new CommandDispatch.Applied("ORD", "ORD", 2L, "applied", false));
+
+        EndOfDayService.EndOfDayResult result = endOfDay.run(NOW);
+
+        assertEquals(1, result.closed());
+        assertEquals(0, result.failed());
+        assertEquals(1.0, meterRegistry.get("oms.end-of-day.skipped").tag("step", "expire").counter().count());
+        assertEquals(1.0, meterRegistry.get("oms.end-of-day.skipped").tag("step", "close").counter().count());
+    }
+
     /** SPEC-0089 design D5: end of day also closes the orders expired by its cutoff. */
     @Test
     void closesOrdersExpiredByTheCutoff() {

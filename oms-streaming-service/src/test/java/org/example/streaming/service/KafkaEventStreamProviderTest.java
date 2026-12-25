@@ -126,6 +126,25 @@ class KafkaEventStreamProviderTest {
                 .verify(Duration.ofSeconds(5));
     }
 
+    /** SPEC-0149 AC-11: a version that arrives again after a newer one is not sent to anyone. */
+    @Test
+    void aLateVersionIsNotEmitted() {
+        provider = startProvider(mock(OmsQueryClient.class));
+
+        StepVerifier.create(provider.getOrderEventStream(null, ALL_ACCOUNTS).map(KafkaEventStreamProviderTest::describe))
+                .then(() -> {
+                    emit("A", 4);
+                    emit("A", 5);
+                    emit("A", 4);
+                    emit("B", 1);
+                })
+                .expectNext("UPDATE A 4", "UPDATE A 5", "UPDATE B 1")
+                .expectNoEvent(Duration.ofMillis(300))
+                .thenCancel()
+                .verify(Duration.ofSeconds(5));
+        assertEquals(1.0, meters.counter("streaming.order.events.dropped", "reason", "late-version").count());
+    }
+
     /** SPEC-0094 AC-8. Snapshot rows from the query API carry their notices; none is an empty list. */
     @Test
     void convertsQueryNotices() {
@@ -757,7 +776,8 @@ class KafkaEventStreamProviderTest {
                 new OrderMessageMapper(),
                 new ExecutionMessageMapper(),
                 new FilterService(),
-                meters);
+                meters,
+                new LateVersionFilter(100));
         started.startConsuming();
         return started;
     }

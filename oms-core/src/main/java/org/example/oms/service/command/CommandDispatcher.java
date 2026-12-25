@@ -43,6 +43,9 @@ import tools.jackson.databind.json.JsonMapper;
  * connection: it would wait for the pool a second time, SPEC-0136) or when an applied command's
  * commit fails (the change may have committed).
  *
+ * <p>A command whose order tree is held behind a dead-lettered command is not routed (SPEC-0149): it is
+ * logged as REFUSED and leaves as a {@link KeyHeldException}, from every entry point.
+ *
  * <p>Before the transaction begins, {@link BeforeTransaction} prepares the command: the reference
  * price of a MARKET create is fetched there, with no connection held (SPEC-0138).
  */
@@ -63,6 +66,8 @@ public class CommandDispatcher {
     private final TransactionTemplate transaction;
     /** Work done before the transaction begins, such as fetching a reference price (SPEC-0138). */
     private final BeforeTransaction beforeTransaction;
+    /** The order trees held behind a dead-lettered command (SPEC-0149). */
+    private final HeldKeys heldKeys;
     /** The mapper that reads the command API's request bodies, so a payload line can be posted again. */
     private final JsonMapper jsonMapper;
 
@@ -72,12 +77,14 @@ public class CommandDispatcher {
             EntityManager entityManager,
             PlatformTransactionManager transactionManager,
             BeforeTransaction beforeTransaction,
+            HeldKeys heldKeys,
             JsonMapper jsonMapper) {
         this.commandRegistry = commandRegistry;
         this.commandLog = commandLog;
         this.entityManager = entityManager;
         this.transaction = new TransactionTemplate(transactionManager);
         this.beforeTransaction = beforeTransaction;
+        this.heldKeys = heldKeys;
         this.jsonMapper = jsonMapper;
     }
 
@@ -131,12 +138,15 @@ public class CommandDispatcher {
 
     /**
      * A concurrency failure is no fault: the caller retries it, so it is a WARN without a stack trace.
+     * Neither is a command held behind a dead-lettered one.
      * Any other exception is an ERROR with it. The entry points do not log either again.
      */
     private void logFailure(Command command, RuntimeException e) {
         String type = CommandLogWriter.typeOf(command);
         String orderId = orderOf(command, null);
-        if (ConcurrencyFailures.isConcurrencyFailure(e)) {
+        if (e instanceof KeyHeldException held) {
+            log.warn("{} held: orderId={} behind={}", type, orderId, held.getHeldBehind());
+        } else if (ConcurrencyFailures.isConcurrencyFailure(e)) {
             Throwable cause = NestedExceptionUtils.getMostSpecificCause(e);
             log.warn("{} lost to a concurrent command: orderId={} cause={}: {}",
                     type, orderId, cause.getClass().getSimpleName(), oneLine(cause.getMessage()));
@@ -204,6 +214,7 @@ public class CommandDispatcher {
         try {
             transaction.executeWithoutResult(status -> {
                 try {
+                    refuseIfHeld(command, origin);
                     CommandDispatch outcome = route(command, origin);
                     if (outcome instanceof CommandDispatch.Applied applied) {
                         commandLog.applied(command, origin, applied.orderId(), applied.eventVersion());
@@ -237,6 +248,10 @@ public class CommandDispatcher {
 
     /** Writes the REFUSED or FAILED row of an attempt whose transaction has ended, and answers it. */
     private CommandDispatch logged(Command command, CommandOrigin origin, Attempt attempt) {
+        if (attempt.failure() instanceof KeyHeldException held) {
+            commandLog.refused(command, origin, held.getOrderId(), held.reason());
+            throw held;
+        }
         if (attempt.failure() != null) {
             commandLog.failed(command, origin, orderIdOf(command), reasonOf(attempt.failure()));
             throw attempt.failure();
@@ -274,6 +289,17 @@ public class CommandDispatcher {
             }
             throw e;
         }
+    }
+
+    /**
+     * Throws when an earlier command of the order's tree is a dead letter (SPEC-0149): applied now, this
+     * one would run ahead of it. An exception, not a refusal: the listener must not acknowledge it.
+     */
+    private void refuseIfHeld(Command command, CommandOrigin origin) {
+        String orderId = orderIdOf(command);
+        heldKeys.heldBehind(orderId, origin).ifPresent(position -> {
+            throw new KeyHeldException(orderId, position);
+        });
     }
 
     private CommandDispatch route(Command command, CommandOrigin origin) {

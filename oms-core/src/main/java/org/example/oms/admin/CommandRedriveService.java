@@ -1,5 +1,6 @@
 package org.example.oms.admin;
 
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.concurrent.ExecutionException;
@@ -16,10 +17,15 @@ import org.example.kafka.errors.DeadLetters;
 import org.example.oms.admin.RedriveAudit.Kind;
 import org.example.oms.admin.RedriveAudit.Outcome;
 import org.example.oms.kafka.CommandRedriveSender;
+import org.example.oms.service.command.HeldKeys;
+import org.example.oms.service.command.RecordPosition;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
+
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Redrives one record of the command consumer's dead-letter topic back to the command topic
@@ -27,11 +33,16 @@ import org.springframework.stereotype.Service;
  * oms-core then consumes it like any command; a repeated redrive is refused there as a duplicate
  * (FR-010). The call is in the command log (SPEC-0146).
  *
+ * <p>A dead letter that holds its order's tree (SPEC-0149) is redriven only when no earlier one of the
+ * tree is left, so the tree's commands are applied in their original order. It carries
+ * {@value HeldKeys#REDRIVE_HOLD_HEADER}, which lets it pass the hold and releases it once handled.
+ *
  * <p>The write is synchronous and direct, through {@link CommandRedriveSender}: the approved P-06
  * exception. It stages nothing in the database, and the answer carries where the record landed.
  * Every refusal happens before the write: a call answered 4xx or 503 has written nothing (except a
  * send whose acknowledgement was lost, which the 503 says may have happened and is safe to retry).
  */
+@Slf4j
 @Service
 @Profile("!query")
 public class CommandRedriveService {
@@ -44,6 +55,7 @@ public class CommandRedriveService {
     private final DeadLetterReader reader;
     private final CommandRedriveSender sender;
     private final RedriveAudit audit;
+    private final HeldKeys heldKeys;
     private final String commandTopic;
     private final String redrivableTopic;
     private final boolean kafkaEnabled;
@@ -55,17 +67,19 @@ public class CommandRedriveService {
             CommandRedriveSender sender,
             DeadLetters deadLetters,
             RedriveAudit audit,
+            HeldKeys heldKeys,
             @Value("${kafka.command-topic}") String commandTopic,
             @Value("${kafka.enabled:false}") boolean kafkaEnabled) {
-        this(reader, sender, deadLetters, audit, commandTopic, kafkaEnabled, DeadLetterReader.DEADLINE);
+        this(reader, sender, deadLetters, audit, heldKeys, commandTopic, kafkaEnabled, DeadLetterReader.DEADLINE);
     }
 
     CommandRedriveService(
             DeadLetterReader reader, CommandRedriveSender sender, DeadLetters deadLetters, RedriveAudit audit,
-            String commandTopic, boolean kafkaEnabled, Duration sendTimeout) {
+            HeldKeys heldKeys, String commandTopic, boolean kafkaEnabled, Duration sendTimeout) {
         this.reader = reader;
         this.sender = sender;
         this.audit = audit;
+        this.heldKeys = heldKeys;
         this.commandTopic = commandTopic;
         this.redrivableTopic = deadLetters.topicFor(commandTopic);
         this.kafkaEnabled = kafkaEnabled;
@@ -76,7 +90,8 @@ public class CommandRedriveService {
      * Writes dead letter {@code topic/partition/offset} back to the command topic.
      *
      * @throws NotRedrivableException not the command dead-letter topic, or a record that does not name
-     *     the command topic as its origin, or has no value
+     *     the command topic as its origin, or has no value, or an earlier dead letter of its order tree
+     *     comes first
      * @throws AdminNotFoundException no record there
      * @throws DeadLetterUnavailableException Kafka disabled, unreachable, or the write not confirmed
      */
@@ -134,21 +149,34 @@ public class CommandRedriveService {
             throw new NotRedrivableException("Record " + target + " has no value");
         }
 
+        RecordPosition hold = holdOf(deadLetter, originalTopic);
+        if (hold != null) {
+            refuseOutOfOrder(target, hold);
+        }
+
         RecordHeaders headers = new RecordHeaders();
         for (Header header : deadLetter.headers()) {
             String key = header.key();
             if (key.startsWith(DLT_HEADER_PREFIX) || key.equals(DeadLetters.HEADER_SOURCE)
-                    || key.equals(DeadLetters.HEADER_SERVICE)) {
+                    || key.equals(DeadLetters.HEADER_SERVICE) || key.equals(HeldKeys.HELD_BEHIND_HEADER)
+                    // Of an earlier redrive that was dead-lettered again: that hold is gone.
+                    || key.equals(HeldKeys.REDRIVE_HOLD_HEADER)) {
                 continue;
             }
             headers.add(key, header.value());
         }
         headers.add(REDRIVE_HEADER, target.getBytes(StandardCharsets.UTF_8));
+        if (hold != null) {
+            headers.add(HeldKeys.REDRIVE_HOLD_HEADER, hold.toHeader());
+        }
         String key = deadLetter.key() == null ? null : new String(deadLetter.key(), StandardCharsets.UTF_8);
         ProducerRecord<String, byte[]> record =
                 new ProducerRecord<>(originalTopic, null, key, deadLetter.value(), headers);
 
         RecordMetadata written = send(record);
+        if (hold != null) {
+            markRedriven(hold);
+        }
         return CommandRedriveResult.builder()
                 .deadLetterTopic(topic)
                 .deadLetterPartition(partition)
@@ -158,6 +186,41 @@ public class CommandRedriveService {
                 .offset(written.offset())
                 .key(key)
                 .build();
+    }
+
+    /** The hold this dead letter has, by the position its record had; null when it has none. */
+    private RecordPosition holdOf(ConsumerRecord<byte[], byte[]> deadLetter, String originalTopic) {
+        Header partition = deadLetter.headers().lastHeader(DeadLetters.DltHeaders.DLT_ORIGINAL_PARTITION);
+        Header offset = deadLetter.headers().lastHeader(DeadLetters.DltHeaders.DLT_ORIGINAL_OFFSET);
+        if (partition == null || partition.value() == null || partition.value().length != Integer.BYTES
+                || offset == null || offset.value() == null || offset.value().length != Long.BYTES) {
+            return null;
+        }
+        RecordPosition record = new RecordPosition(originalTopic, ByteBuffer.wrap(partition.value()).getInt(),
+                ByteBuffer.wrap(offset.value()).getLong());
+        return heldKeys.isHeld(record) ? record : null;
+    }
+
+    /**
+     * An earlier dead letter of the tree goes first, and must have been handled: one that is only on its
+     * way back may fail again, and this one would then run ahead of it.
+     */
+    private void refuseOutOfOrder(String target, RecordPosition hold) {
+        heldKeys.earlierHold(hold).ifPresent(earlier -> {
+            throw new NotRedrivableException(earlier.redriven()
+                    ? "The dead letter of " + earlier.position() + " was redriven and is not handled yet; redrive " + target
+                            + " when it is"
+                    : "Redrive the dead letter of " + earlier.position() + " first, before " + target);
+        });
+    }
+
+    /** The command is written: a note that fails must not answer the call with an error. */
+    private void markRedriven(RecordPosition hold) {
+        try {
+            heldKeys.markRedriven(hold);
+        } catch (DataAccessException e) {
+            log.warn("The dead letter of {} was redriven, but its hold could not be marked: {}", hold, e.getMessage());
+        }
     }
 
     private RecordMetadata send(ProducerRecord<String, byte[]> record) {

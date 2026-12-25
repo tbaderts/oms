@@ -8,6 +8,7 @@ import java.util.TreeMap;
 import java.util.stream.Collectors;
 
 import org.example.common.state.StateTransitionException;
+import org.example.oms.service.command.KeyHeldException;
 import org.slf4j.event.Level;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.ConcurrencyFailureException;
@@ -257,6 +258,21 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                         + "that has already been applied.");
         problem.setType(URI.create("urn:oms:error:conflict"));
         problem.setTitle("Conflict");
+        problem.setProperty("timestamp", Instant.now());
+        return problem;
+    }
+
+    /**
+     * An earlier command of the order's tree is a dead letter (SPEC-0149). Not marked retryable: it
+     * clears when an operator has redriven that one. The dispatcher logged it.
+     */
+    @ExceptionHandler(KeyHeldException.class)
+    public ProblemDetail handleKeyHeld(KeyHeldException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        problem.setType(URI.create("urn:oms:error:key-held"));
+        problem.setTitle("Order Held");
+        problem.setProperty("orderId", ex.getOrderId());
+        problem.setProperty("heldBehind", ex.getHeldBehind().toString());
         problem.setProperty("timestamp", Instant.now());
         return problem;
     }
