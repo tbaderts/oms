@@ -1390,8 +1390,8 @@ test('a finished run reports its result and nothing running (SPEC-0154 AC-4)', (
     v.commands.forEach(c => assert.notEqual(c.exitCode, null, c.command));
     assert.deepEqual(verifyLines(repo), []);
     const run = JSON.parse(fs.readFileSync(path.join(ticketDirOf(repo, 1), 'evidence', 'last-run.json'), 'utf8'));
-    // SPEC-0155 replaced the one fingerprint with per-module records; nothing else of the format changed.
-    assert.deepEqual(Object.keys(run), ['ranAt', 'result', 'modules', 'policy', 'commands', 'moduleRuns']);
+    // SPEC-0155 replaced the one fingerprint with per-module records; SPEC-0158 added queuedSeconds.
+    assert.deepEqual(Object.keys(run), ['ranAt', 'result', 'queuedSeconds', 'modules', 'policy', 'commands', 'moduleRuns']);
     run.commands.forEach(c => assert.deepEqual(Object.keys(c), ['module', 'command', 'exitCode', 'seconds', 'log', 'ranAt']));
   }
 });

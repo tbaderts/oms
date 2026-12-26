@@ -187,7 +187,7 @@ commands, and then the agent traces the acceptance criteria, reviews the policie
   time. After an interrupted run, `spec step` refuses
   the steps after the run until `spec verify` has run again; a review step ends the interrupted run.
 - A run whose process ended without finishing (killed, machine restarted) shows as `interrupted`.
-- `status --json` and `list --json` carry the same facts as `verify`: `state` (`running`,
+- `status --json` and `list --json` carry the same facts as `verify`: `state` (`queued`, `running`,
   `interrupted`, `passed`, `failed`, `none`), the step with its index and start time, the running
   `command` with `elapsedSeconds` and `expectedSeconds` (and `running`, every command running at
   that moment, when modules run side by side), the modules whose earlier result the run reuses
@@ -250,6 +250,35 @@ Which modules run:
 - A module's fingerprint is taken when its own commands end, so a file edited while other modules
   are still running makes it stale. If the engine itself fails in a module's run (a log it cannot
   write), that module fails and its commands that did not end are recorded with no exit code.
+
+## Several verifications at once
+
+`spec verify` can be started at any time: a run that would get in the way of another one waits in a queue
+(SPEC-0158).
+
+- **What a run holds.** Until its last command has ended, a run holds the modules it has to run. In the same
+  checkout no other run gets them, nor another module with the same `"lock"`. A module marked
+  `"heavy": true` is held for every worktree of the repository on this machine. In oms that is oms-core,
+  whose integration tests time out when two of them share the machine.
+- **What does not wait.** Runs that share none of this run at the same time, and a run that reuses all its
+  earlier results never queues.
+- **Order.** First come, first served: a run also waits behind an earlier run that is itself still waiting for
+  something they both need.
+- **Following it.** `spec status` shows `queued behind SPEC-0142 (oms-core), 3m12s`; `status --json` and
+  `list --json` have the state `queued`, with `queue` (`behind`, `module`) and `waitedSeconds`. After the
+  wait the run is planned again with the ticket and files as they are then; `specs/config.json` is read once,
+  when the run starts. The wait is not part of any duration;
+  `last-run.json` has it as `queuedSeconds`.
+- **`--no-wait`** exits with code 4 instead of waiting, and writes nothing.
+- **Runs that die** hold nothing: the next run goes on within 10 seconds, most of it time for a Gradle build of
+  the dead run to stop. (A task that ignores the interrupt can go on a few seconds longer.) Only when a command of the dead run is still going does the queue wait for that
+  command to end, for at most an hour.
+- **What it does not see:** a Gradle or npm run started outside `spec verify`, in a terminal or an IDE, and
+  runs in a second clone of the repository (worktrees of one clone share the queue).
+
+The queue is the folder `spec-verify-queue` in the repository's git directory, one small file per run. It
+never has to be cleaned by hand, with one rare exception: when another program got the process id of a dead
+run's command, `--no-wait` keeps exiting with 4 until a run without that option has cleaned up (within an hour).
 
 ## Archiving a ticket
 

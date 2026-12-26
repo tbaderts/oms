@@ -2,15 +2,15 @@
 id: SPEC-0158
 title: Queue verify runs that share a module
 type: feature
-status: implement
+status: blocked
 awaiting:
 autopilot: false
 modules: [spec-tooling, oms-knowledge-base]
 approvals: [proposal, design]
 owner: Toni Badertscher
 created: 2026-12-17
-blocked_from:
-blocked_reason:
+blocked_from: verify
+blocked_reason: AC-12: the queue tests have not run on Windows; the maintainer chose on 2026-12-26 to skip that run for now. Everything else is verified
 ---
 
 # SPEC-0158 — Queue verify runs that share a module
@@ -33,3 +33,7 @@ I would like to run more in parallel; now I do many things sequentially to avoid
 - 2026-12-19 16:46 — design approved by Toni Badertscher
 - 2026-12-19 16:46 — design → plan
 - 2026-12-19 17:07 — plan → implement
+- 2026-12-26 10:05 — implement → verify
+- 2026-12-26 10:44 — verify run: pass
+- 2026-12-26 10:45 — AC-12: the queue tests pass on Linux; the Windows run is open and needs the maintainer's decision
+- 2026-12-26 11:14 — blocked: AC-12: the queue tests have not run on Windows; the maintainer chose on 2026-12-26 to skip that run for now. Everything else is verified

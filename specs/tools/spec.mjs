@@ -5,6 +5,7 @@
 // is installed into other repositories with `spec install` (SPEC-0086).
 // See specs/README.md for the process. Run `node specs/tools/spec.mjs help` for usage.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
@@ -351,9 +352,10 @@ function verifyProgress(t) {
   if (!p) return null;
   const nowMs = Date.now();
   const since = iso => (iso && Number.isFinite(Date.parse(iso)) ? Math.max(0, Math.round((nowMs - Date.parse(iso)) / 1000)) : null);
-  let state = ['running', 'passed', 'failed'].includes(p.state) ? p.state : 'none';
-  if (state === 'running' && !alive(p.pid)) state = 'interrupted';
-  const inRun = state === 'running' || state === 'interrupted';
+  let state = ['queued', 'running', 'passed', 'failed'].includes(p.state) ? p.state : 'none';
+  const inQueue = state === 'queued';   // also when the waiting run was interrupted
+  if (['queued', 'running'].includes(state) && !alive(p.pid)) state = 'interrupted';
+  const inRun = !inQueue && ['running', 'interrupted'].includes(state);
   const commands = (Array.isArray(p.commands) ? p.commands : []).map(c => ({
     index: c.index, module: c.module, command: c.command, log: c.log,
     expectedSeconds: c.expectedSeconds ?? null, exitCode: c.exitCode ?? null, seconds: c.seconds ?? null, startedAt: c.startedAt ?? null,
@@ -366,13 +368,15 @@ function verifyProgress(t) {
     index: c.index, total: commands.length, module: c.module, command: c.command, startedAt: c.startedAt,
     elapsedSeconds: state === 'running' ? since(c.startedAt) : null, expectedSeconds: c.expectedSeconds, log: c.log,
   });
-  const agent = !inRun && t.meta.status === 'verify' && isAgentStep(stepName(p.agentStep?.step)) ? p.agentStep : null;
+  const agent = !inRun && !inQueue && t.meta.status === 'verify' && isAgentStep(stepName(p.agentStep?.step)) ? p.agentStep : null;
   const step = inRun ? (p.phase === 'commands' ? 'commands' : 'policy-check') : agent ? stepName(agent.step) : null;
   const stepStartedAt = inRun ? p.startedAt ?? null : agent ? agent.startedAt ?? null : null;
   return {
     state,
     startedAt: p.startedAt ?? null,
     endedAt: p.endedAt ?? null,
+    queue: inQueue ? { behind: asText(p.queue?.behind), module: asText(p.queue?.module) } : null,
+    waitedSeconds: state === 'queued' ? since(p.queuedAt) : null,
     step,
     stepIndex: step ? (inRun ? RUN_INDEX : VERIFY_STEPS.indexOf(step) + 1) : null,
     stepTotal: step ? VERIFY_STEPS.length : null,
@@ -394,6 +398,10 @@ function verifyLine(v) {
   // "commands 1 and 3 of 6", "commands 1, 2 and 3 of 6"
   const several = cs => `commands ${cs.length > 2 ? `${cs.slice(0, -1).map(c => c.index).join(', ')} and ${cs.at(-1).index}` : cs.map(c => c.index).join(' and ')} of ${cs[0].total}: `;
   const estimate = c => (c.expectedSeconds == null ? ', no earlier run to estimate from' : ` of about ${fmtDuration(c.expectedSeconds)}`);
+  if (v.queue) {
+    const behind = `queued behind ${v.queue.behind} (${v.queue.module})`;
+    return v.state === 'interrupted' ? `interrupted while ${behind}; the run's process is gone` : `${behind}, ${fmtDuration(v.waitedSeconds)}`;
+  }
   if (v.state === 'interrupted') {
     if (running.length > 1) {
       return `interrupted at ${several(running)}${running.map(c => `[${c.module}] ${c.command}, started ${utc(c.startedAt)}`).join('; ')}; the run's process is gone`;
@@ -1175,13 +1183,13 @@ function cmdStep(t, step, note) {
   if (!isAgentStep(step)) fail(`usage: ${CLI} step <id> <${Object.keys(STEP_LABELS).join('|')}> ["note"]`);
   if (t.meta.status !== 'verify') fail(`${t.id} is at ${t.meta.status}; verify steps are announced at the verify stage`);
   const p = readProgress(t) || {};
-  if (p.state === 'running') {
+  if (p.state === 'running' || p.state === 'queued') {
     if (alive(p.pid)) fail(`${t.id}: a verify run is in progress; announce the step when it has finished`);
     // An interrupted run is shown instead of any step. The reviews come before the next run, so they end it.
     if (REVIEWS.includes(step)) { p.state = 'none'; p.interrupted = true; }
   }
   // The steps after a run need one that finished; a new run starts a new progress file.
-  if (p.state === 'running' || (p.interrupted && !REVIEWS.includes(step))) {
+  if (p.state === 'running' || p.state === 'queued' || (p.interrupted && !REVIEWS.includes(step))) {
     fail(`${t.id}: the last verify run was interrupted; run \`${CLI} verify ${t.id}\` again before the next step`);
   }
   p.agentStep = { step, note: note.replace(/[\r\n\u2028\u2029]+/g, ' ').trim(), startedAt: new Date().toISOString() };
@@ -1254,15 +1262,225 @@ function modulesToRun(mods, prev, all) {
   return rerun;
 }
 
-async function cmdVerify(t, opts) {
+// The queue of verify runs (SPEC-0158). A run holds its resources from just before its first command until
+// its last one has ended. Each waiting or running run has one entry file in a folder that every worktree
+// of the repository shares. The order is a ticket number each run takes for itself (Lamport's bakery), so
+// there is no lock file that a crashed process could leave behind.
+const QUEUE_POLL_MS = 1000;
+const BEAT_MS = 5000;
+const BEAT_LIMIT_MS = 2 * 60 * 1000;             // a living process that is not beating is another program with its id
+const ORPHAN_LIMIT_MS = 60 * 60 * 1000;          // a silent run whose command is still going, or whose command's id was reused
+const STOP_MS = 6000;                            // what a killed run's build gets to stop: Gradle's daemon outlives its client
+const NO_WAIT_MS = 3000;                         // how long `--no-wait` looks at an entry it cannot judge yet
+const EXIT_WOULD_WAIT = 4;
+
+function queueDir() {
+  const common = (git(['rev-parse', '--git-common-dir'], { allowFail: true }) || '').trim();
+  return common ? path.join(path.resolve(ROOT, common), 'spec-verify-queue') : path.join(os.tmpdir(), `spec-verify-queue-${sha(ROOT)}`);
+}
+/** One spelling per checkout: Windows starts processes in `c:\…` and `C:\…` alike. */
+function checkoutRoot() {
+  const root = fs.realpathSync.native(ROOT);
+  return process.platform === 'win32' ? root.toLowerCase() : root;
+}
+/** What running module `m` holds: its lock (or itself) in this checkout, and itself everywhere when it is heavy. */
+function moduleResources(m) {
+  const { lock, heavy } = CONFIG.modules[m] ?? {};
+  return [`checkout:${checkoutRoot()}:${typeof lock === 'string' ? lock : m}`, ...(heavy === true ? [`heavy:${m}`] : [])];
+}
+
+/** Written whole, so a reader never sees half an entry. It throws while a reader holds the file open on Windows. */
+function writeEntry(q) {
+  const tmp = `${q.file}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify({ ...q.entry, beat: new Date().toISOString() }));
+  fs.renameSync(tmp, q.file);
+}
+/** For the writes the order depends on: tried again for a few seconds. */
+async function writeEntrySurely(q) {
+  for (let tries = 1; ; tries++) {
+    try { writeEntry(q); return; } catch (e) {
+      if (tries >= 50 || !['EPERM', 'EACCES', 'EBUSY'].includes(e.code)) throw e;
+    }
+    await new Promise(r => setTimeout(r, 100));
+  }
+}
+function updateEntry(q, fields) {
+  Object.assign(q.entry, fields);
+  // A run that others have given up on must not come back by itself: it lost its place (`waitForTurn`, `runCommand`).
+  if (q.left || (!q.entry.choosing && !fs.existsSync(q.file))) return;
+  clearTimeout(q.again);
+  try { writeEntry(q); } catch { q.again = setTimeout(() => updateEntry(q, {}), 100).unref(); }
+}
+/** Best effort: whoever polls next removes what is left of a process that has gone. */
+function removeEntry(file) {
+  for (const f of [file, `${file}.tmp`]) try { fs.rmSync(f, { force: true }); } catch { /* held open on Windows */ }
+}
+/** The other entries, sorted by file name. One that cannot be read counts as still choosing its number. */
+function readQueue(q) {
+  return fs.readdirSync(q.dir).filter(f => f.endsWith('.json') && f !== path.basename(q.file)).sort().map(name => {
+    const file = path.join(q.dir, name);
+    const e = readJsonSafe(file);
+    if (e?.pid === process.pid) { removeEntry(file); return null; }   // this run's own, from before it queued again
+    if (e && Number.isInteger(e.pid) && Array.isArray(e.resources)) return { ...e, name, file, beatAt: Date.parse(e.beat) || 0 };
+    let beatAt;
+    try { beatAt = fs.statSync(file).mtimeMs; } catch { return null; }   // it has just left
+    return { name, file, choosing: true, unreadable: true, beatAt };
+  }).filter(Boolean);
+}
+/**
+ * Does an entry still stand for a run? The age of a beat says so only while `judgeAge`. `seen` is what this
+ * process has observed of the entry: for how long the beat has not changed, and since when the run is gone.
+ */
+function entryCounts(e, judgeAge, seen) {
+  const age = Date.now() - e.beatAt, present = e.unreadable || alive(e.pid);
+  if (present && (!judgeAge || age < BEAT_LIMIT_MS)) return true;
+  if (judgeAge && age > os.uptime() * 1000 + BEAT_MS) return false;   // from before the machine started: every id is another program's
+  const children = Array.isArray(e.children) ? e.children : [];
+  if (children.some(alive)) { seen.child = true; return seen.quietMs < ORPHAN_LIMIT_MS; }
+  if (present || !children.length || (!seen.child && age > STOP_MS + 2 * BEAT_MS)) return false;
+  seen.goneAt ??= Date.now();   // it died in the middle of a command
+  return Date.now() - seen.goneAt < STOP_MS;
+}
+/** Takes the number after the highest one, once every entry could be read. */
+async function takeNumber(q) {
+  Object.assign(q.entry, { choosing: true });
+  await writeEntrySurely(q);
+  let others;
+  while ((others = readQueue(q)).some(e => e.unreadable && Date.now() - e.beatAt < BEAT_LIMIT_MS) && Date.now() < q.patientUntil) {
+    await new Promise(r => setTimeout(r, QUEUE_POLL_MS / 10));
+  }
+  q.entry.seq = Math.max(0, ...others.map(e => e.seq).filter(Number.isInteger)) + 1;
+  q.entry.choosing = false;
+  await writeEntrySurely(q);
+}
+async function enqueue(t, modules, noWait) {
+  const dir = queueDir();
+  fs.mkdirSync(dir, { recursive: true });
+  const at = new Date();
+  const q = {
+    dir, file: path.join(dir, `${at.getTime()}-${process.pid}-${crypto.randomBytes(4).toString('hex')}.json`), left: false,
+    patientUntil: noWait ? at.getTime() + NO_WAIT_MS : Infinity,
+    entry: {
+      choosing: true, pid: process.pid, ticket: t.id, root: checkoutRoot(), modules, resources: unique(modules.flatMap(moduleResources)),
+      state: 'waiting', enqueuedAt: at.toISOString(), children: [],
+    },
+  };
+  q.leave = () => leaveQueue(q);
+  process.on('exit', q.leave);
+  q.beat = setInterval(() => updateEntry(q, {}), BEAT_MS);
+  q.beat.unref();
+  await takeNumber(q);
+  return q;
+}
+/** Deletes the entry, unless a command was still going: then it stays until that has stopped (`entryCounts`). */
+function leaveQueue(q) {
+  if (q.left) return;
+  q.left = true;
+  clearInterval(q.beat);
+  process.off('exit', q.leave);
+  if (!q.entry.children.length) removeEntry(q.file);
+}
+/** The runs that hold something this one needs, whatever their number, or wait for it ahead of this one. */
+function blockersOf(q, others) {
+  const name = path.basename(q.file);
+  return others.filter(e => !e.choosing && e.resources.some(r => q.entry.resources.includes(r))
+    && (e.state === 'running' || e.seq < q.entry.seq || (e.seq === q.entry.seq && e.name < name)))
+    .sort((a, b) => a.seq - b.seq || (a.name < b.name ? -1 : 1));
+}
+/** Waits until nothing is ahead. Returns the first blocker instead when `noWait` and there is one. */
+async function waitForTurn(q, { noWait, onBlocked }) {
+  let polledAt = 0, steadySince = 0;
+  const seen = new Map();
+  for (;;) {
+    // The others gave up on this run while it was stopped: it has lost its place.
+    if (!fs.existsSync(q.file)) await takeNumber(q);
+    // After a sleep of the machine every beat looks old until its run has woken up too, so ages are
+    // judged only once this process has polled without a gap for longer than a beat takes.
+    const nowMs = Date.now();
+    if (nowMs - polledAt > 2 * BEAT_MS) steadySince = nowMs;
+    const step = Math.min(nowMs - polledAt, 2 * BEAT_MS);   // a sleep is not time in which a command went on
+    polledAt = nowMs;
+    const judgeAge = nowMs - steadySince > BEAT_MS + QUEUE_POLL_MS;
+    const others = readQueue(q).filter(e => {
+      const s = seen.get(e.name);
+      if (s?.beatAt === e.beatAt) s.quietMs += step;
+      else seen.set(e.name, { beatAt: e.beatAt, quietMs: 0 });
+      if (entryCounts(e, judgeAge, seen.get(e.name))) return true;
+      removeEntry(e.file);
+      return false;
+    });
+    const choosing = others.some(e => e.choosing);
+    const blockers = choosing ? [] : blockersOf(q, others);
+    if (!choosing && !blockers.length) { updateEntry(q, { state: 'running' }); return null; }
+    // In doubt: it stands only because ages are not judged yet.
+    const inDoubt = e => !judgeAge && !entryCounts(e, true, seen.get(e.name));
+    const joining = nowMs > q.patientUntil && others.find(e => e.choosing && !inDoubt(e));
+    if (joining) return joining;
+    if (blockers.length) {
+      if (noWait && !inDoubt(blockers[0])) return blockers[0];
+      if (!noWait) onBlocked(blockers[0], others);
+    }
+    await new Promise(r => setTimeout(r, choosing ? QUEUE_POLL_MS / 10 : QUEUE_POLL_MS));
+  }
+}
+
+/** What a verify run of a ticket has to do now: its modules, and those whose earlier result does not hold. */
+function planModules(t, opts) {
   const mods = verifyModules(t);
   if (!mods.length) fail(`${t.id} has no modules`);
   checkInputs(mods);
+  const prevRaw = readJsonSafe(path.join(t.dir, 'evidence', 'last-run.json'));
+  const prev = perModuleEvidence(prevRaw) ? prevRaw : null;   // a legacy file: every module runs
+  return { mods, prev, rerun: modulesToRun(mods, prev, opts.all === true) };
+}
+
+/** Plans the run and waits for its turn. The files may change during the wait, so it is planned again after it. */
+async function queueForVerify(t, opts) {
+  const since = Date.now();
+  let shown = null;
+  // Its folder can be archived or moved during the wait; the entry goes with the process.
+  const current = () => tryLoadTicket(t.dir).ticket
+    ?? fail(`${t.id}: the ticket is no longer in ${path.relative(ROOT, t.dir).replace(/\\/g, '/')}; not verified`);
+  for (;;) {
+    const first = planModules(t, opts);
+    if (!first.rerun.size) return { ...first, t, queue: null, queuedSeconds: 0 };   // every result is reused
+    const q = await enqueue(t, [...first.rerun], opts['no-wait'] === true);
+    const moduleOf = e => q.entry.modules.find(m => moduleResources(m).some(r => e.resources.includes(r)));
+    const blocker = await waitForTurn(q, {
+      noWait: opts['no-wait'] === true,
+      onBlocked: (e, others) => {
+        const module = moduleOf(e), now = `${e.name}\0${module}`;
+        if (shown !== now) { current(); console.log(`${t.id}: waiting behind ${e.ticket} (${module})`); }
+        // Another run of this same ticket owns the progress file.
+        if (shown !== now && !others.some(o => o.ticket === t.id && o.root === q.entry.root && o.state === 'running')) {
+          writeProgress(t, { pid: process.pid, state: 'queued', queuedAt: new Date(since).toISOString(), queue: { behind: e.ticket, module } });
+        }
+        shown = now;
+      },
+    });
+    if (blocker) {
+      leaveQueue(q);
+      const behind = blocker.choosing ? 'a run that is joining the queue' : `${blocker.ticket} (${moduleOf(blocker)})`;
+      fail(`${t.id}: verify would wait behind ${behind}; not started (--no-wait)`, EXIT_WOULD_WAIT);
+    }
+    t = current();
+    const plan = planModules(t, opts);
+    if ([...plan.rerun].flatMap(moduleResources).every(r => q.entry.resources.includes(r))) {
+      const queuedSeconds = shown ? Math.round((Date.now() - since) / 1000) : 0;
+      if (shown) console.log(`${t.id}: started after waiting ${fmtDuration(queuedSeconds)}`);
+      return { ...plan, t, queue: q, queuedSeconds };
+    }
+    leaveQueue(q);   // it needs more than it holds: back into the queue
+  }
+}
+
+async function cmdVerify(ticket, opts) {
+  // Ctrl-C and a plain kill leave the queue too, through the exit handler of the entry.
+  process.on('SIGINT', () => process.exit(130));
+  process.on('SIGTERM', () => process.exit(143));
+  const { t, mods, prev, rerun, queue, queuedSeconds } = await queueForVerify(ticket, opts);
   const evDir = path.join(t.dir, 'evidence');
   fs.mkdirSync(evDir, { recursive: true });
-  const prevRaw = readJsonSafe(path.join(evDir, 'last-run.json'));
-  const prev = perModuleEvidence(prevRaw) ? prevRaw : null;   // a legacy file: every module runs
-  const rerun = modulesToRun(mods, prev, opts.all === true);
   const reused = mods.filter(m => !rerun.has(m));
   // The whole run is planned first, so that its progress can name every command (SPEC-0154).
   const plan = [];
@@ -1303,6 +1521,7 @@ async function cmdVerify(t, opts) {
   const runCommand = async i => {
     const { module: m, command: cmd, cwd, shellCmd, logFile } = plan[i];
     const step = progress.commands[i];
+    if (queue && !fs.existsSync(queue.file)) throw new Error('this run lost its place in the queue (it was stopped for minutes); run `spec verify` again');
     step.startedAt = new Date().toISOString();
     progress.phase = 'commands';
     progress.running.push(step.index);
@@ -1317,8 +1536,11 @@ async function cmdVerify(t, opts) {
       exitCode = await new Promise(resolve => {
         let child;
         try { child = spawn(shellCmd, { cwd, shell: true, stdio: ['ignore', fd, fd] }); } catch { resolve(1); return; }
-        child.on('error', () => resolve(1));
-        child.on('close', code => resolve(code ?? 1));
+        const holding = pids => queue && updateEntry(queue, { children: pids });
+        if (child.pid) holding([...(queue?.entry.children ?? []), child.pid]);
+        const ended = code => { holding(queue?.entry.children.filter(p => p !== child.pid)); resolve(code); };
+        child.on('error', () => ended(1));
+        child.on('close', code => ended(code ?? 1));
       });
     } finally {
       fs.closeSync(fd);
@@ -1397,7 +1619,7 @@ async function cmdVerify(t, opts) {
     }
   }
   const result = !policy.errors.length && Object.values(moduleRuns).every(r => r.result === 'pass') ? 'pass' : 'fail';
-  const evidence = { ranAt: new Date().toISOString(), result, modules: mods, policy, commands, moduleRuns };
+  const evidence = { ranAt: new Date().toISOString(), result, queuedSeconds, modules: mods, policy, commands, moduleRuns };
   fs.writeFileSync(path.join(evDir, 'last-run.json'), JSON.stringify(evidence, null, 2) + '\n');
   Object.assign(progress, { state: result === 'pass' ? 'passed' : 'failed', endedAt: new Date().toISOString(), current: null, running: [] });
   writeProgress(t, progress);
@@ -1778,7 +2000,8 @@ const HELP = `${CONFIG.project ? `${CONFIG.project} ` : ''}spec workflow — ${C
   set <id> <${SETTABLE.join('|')}> <value>
   note <id> "<text>"                   append to the ticket log
   check [--all] [--base ref]           policy rules on changes since the base branch (or all files)
-  verify [id]                          policy check + module verify commands → evidence/last-run.json
+  verify [id] [--all] [--no-wait]      policy check + module verify commands → evidence/last-run.json; waits for
+                                       a module another run is using (--no-wait: exit 4 instead)
   step <id> <${Object.keys(STEP_LABELS).join('|')}> ["note"]
                                        announce the agent's verify step (shown by status)
   archive [id]                         move a done ticket to specs/archive
@@ -1792,11 +2015,13 @@ const HELP = `${CONFIG.project ? `${CONFIG.project} ` : ''}spec workflow — ${C
 Free text (a reason, feedback, a note, a set value) is stored as written: a --word in it is text,
 except --by <name> of request-changes, which names the requester.
 
-Stages: ${STAGES.join(' → ')}   Exit codes: 0 ok, 1 gate/check failed, 3 awaiting approval`;
+Stages: ${STAGES.join(' → ')}   Exit codes: 0 ok, 1 gate/check failed, 3 awaiting approval, 4 verify not started (--no-wait)`;
 
 async function main() {
   const [cmd, ...rest] = process.argv.slice(2);
   const { args, opts } = parseArgs(rest, TEXT_COMMANDS.get(cmd));
+  // These take no value: in `verify --no-wait 3` the 3 is the ticket.
+  for (const flag of cmd === 'verify' ? ['all', 'no-wait'] : []) if (typeof opts[flag] === 'string') { args.unshift(opts[flag]); opts[flag] = true; }
   const ticket = (i = 0) => resolveTicket(args[i], { includeArchive: cmd === 'status' });
   switch (cmd) {
     case 'new': return cmdNew(args, opts);

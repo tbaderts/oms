@@ -66,6 +66,10 @@ It writes `evidence/last-run.json` and one log per command. While it runs, `spec
 shows the command it is on, its position, the elapsed and the usual time; that is how the user
 follows it, so you need not report progress yourself.
 
+When another run is using one of the modules, this one waits: `spec status` shows `queued behind <ticket>
+(<module>)`. That is normal. Run it in the background, leave it alone, and don't start a second one or stop the run ahead of
+it. `--no-wait` exits with code 4 instead of waiting.
+
 After the run, announce the remaining steps in the same way: `spec step <id> trace`, `spec step <id>
 policy`, `spec step <id> write-up`.
 

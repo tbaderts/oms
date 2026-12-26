@@ -2,6 +2,10 @@
 
 ## 2026-12-26
 
+`spec verify` waits in a queue for a module that another run is using in the same checkout, and for a module marked
+`heavy` (oms-core) in any worktree of the repository (SPEC-0158). See
+[Spec-Driven Development](delivery/spec-driven-development.md).
+
 The verify stage of a spec ticket starts with the reviews of the finished diff (code review, security review
 where a security-relevant path is touched, acceptance review); the full `spec verify` run follows once their
 findings are resolved, and the gate checks the record (SPEC-0156). See
