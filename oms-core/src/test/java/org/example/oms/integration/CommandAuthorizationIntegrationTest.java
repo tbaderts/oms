@@ -254,14 +254,19 @@ class CommandAuthorizationIntegrationTest extends AbstractFillFlowIntegrationTes
         String mark = "X" + UUID.randomUUID();
         double failures = meterRegistry.counter("oms.command_log.write_failures").count();
 
-        for (String orderId : List.of(mark + "x".repeat(300), mark + "\\u0000\\nforged")) {
+        // An id over the contract's limit is a 400 for every caller (SPEC-0150): the body is checked first.
+        assertEquals(400, execute("{\"type\":\"OrderAcceptCmd\",\"commandId\":\"" + mark + "\",\"orderId\":\"" + "x".repeat(256) + "\"}",
+                ISSUER.bearer("nobody")).getStatus());
+
+        String longest = mark + "x".repeat(255 - mark.length());
+        for (String orderId : List.of(longest, mark + "\\u0000\\nforged")) {
             assertEquals(403, execute("{\"type\":\"OrderAcceptCmd\",\"commandId\":\"" + mark + "\\u0000\",\"orderId\":\"" + orderId + "\"}",
                     ISSUER.bearer("nobody")).getStatus());
         }
 
         List<String> stored = jdbc.queryForList(
                 "select order_id from command_log where command_id = ? and outcome = 'FORBIDDEN' order by id", String.class, mark + "_");
-        assertEquals(List.of((mark + "x".repeat(300)).substring(0, 255), mark + "__forged"), stored);
+        assertEquals(List.of(longest, mark + "__forged"), stored);
         assertEquals(failures, meterRegistry.counter("oms.command_log.write_failures").count());
     }
 

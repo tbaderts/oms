@@ -4,7 +4,7 @@ title: "Observability"
 description: "The Grafana LGTM stack of the OMS: services push traces, logs and metrics over OTLP to Grafana Alloy, which feeds Tempo, Loki and Mimir; Grafana shows the provisioned OMS dashboards, links traces to logs and metrics, and alerts through the provisioned OMS alert rules."
 tags: [infrastructure, observability, telemetry, grafana, opentelemetry, logs, traces, metrics, alerting]
 status: draft
-updated: "2026-12-25T16:26:00Z"
+updated: "2026-12-25T17:09:39Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
   - resource: "repo:docker-compose.yml"
@@ -404,7 +404,8 @@ The OMS and the venue disagree about that order.
    refused on its `expectedVersion` (`Expected version … but order … is at version …`): the
    redrive sends the original bytes, so the same version is refused again. Release its
    hold (above, step 3) and then have the sender send it again without the version, or book it. Sent before the
-   release, the new one is held behind the old one.
+   release, the new one is held behind the old one. A fact refused for a string that is too long
+   (`Validation failed: … size must be between …`, SPEC-0150) is refused on every redrive as well: treat it the same way.
 4. Act within the dead-letter topic's retention (the broker default, seven days). After that the
    `REFUSED` command-log row remains, with the reason and the command as JSON (SPEC-0146).
 

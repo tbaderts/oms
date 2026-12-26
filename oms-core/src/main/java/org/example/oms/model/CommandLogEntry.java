@@ -36,6 +36,12 @@ public class CommandLogEntry {
     /** Width of {@code command_log.reason}. */
     public static final int MAX_REASON_LENGTH = 1000;
 
+    /** Width of {@code command_id}, {@code order_id} and {@code principal}. */
+    public static final int MAX_ID_LENGTH = 255;
+
+    /** Width of {@code command_log.type}. */
+    public static final int MAX_TYPE_LENGTH = 64;
+
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "command_log_sequence")
     @SequenceGenerator(name = "command_log_sequence", sequenceName = "command_log_seq", allocationSize = 1)

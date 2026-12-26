@@ -97,7 +97,7 @@ class CommandControllerWebMvcTest {
                 CommandRegistry registry = new CommandRegistry(types);
                 CommandController commandController = new CommandController(
                                 new CommandDispatcher(registry, commandLogWriter, mock(EntityManager.class), NoTransactions.manager(),
-                                        org.example.oms.service.command.BeforeTransaction.NONE, mock(org.example.oms.service.command.HeldKeys.class), tools.jackson.databind.json.JsonMapper.builder().build()), registry,
+                                        org.example.oms.service.command.BeforeTransaction.NONE, mock(org.example.oms.service.command.HeldKeys.class), new org.example.oms.service.command.CommandStringLimits(jakarta.validation.Validation.buildDefaultValidatorFactory().getValidator()), tools.jackson.databind.json.JsonMapper.builder().build()), registry,
                                 new org.example.oms.security.CommandAuthorizer(registry), commandLogWriter);
                 return MockMvcBuilders.standaloneSetup(commandController)
                                 .setControllerAdvice(new GlobalExceptionHandler())
@@ -220,6 +220,43 @@ class CommandControllerWebMvcTest {
                 .andExpect(jsonPath("$.errors['order.sessionId']").isNotEmpty());
 
         verify(orderCreateCommandProcessor, never()).process(any(), any());
+    }
+
+    /** SPEC-0150 AC-1: a string longer than its column is the sender's mistake, named with its limit. */
+    @Test
+    void anOverLongClOrdIdIsRefusedWith400() throws Exception {
+        expectTooLong("{\"type\":\"OrderCreateCmd\",\"order\":{\"sessionId\":\"S1\",\"clOrdId\":\"" + "C".repeat(256)
+                + "\",\"symbol\":\"AAPL\",\"account\":\"A1\",\"ordType\":\"LIMIT\",\"orderQty\":1,\"price\":1,\"side\":\"BUY\"}}",
+                "order.clOrdId");
+
+        verify(orderCreateCommandProcessor, never()).process(any(), any());
+    }
+
+    /** SPEC-0150 AC-3. */
+    @ParameterizedTest
+    @ValueSource(strings = {"execId", "lastMkt", "execRefId"})
+    void anOverLongFillStringIsRefusedWith400(String field) throws Exception {
+        var fields = new java.util.LinkedHashMap<>(java.util.Map.of("execId", "E-1", "lastMkt", "XSIM", "execRefId", "E-0"));
+        fields.put(field, "x".repeat(256));
+        String strings = fields.entrySet().stream()
+                .map(e -> "\"" + e.getKey() + "\":\"" + e.getValue() + "\"")
+                .collect(java.util.stream.Collectors.joining(","));
+
+        expectTooLong("{\"type\":\"ExecutionCreateCmd\",\"commandId\":\"C-1\",\"execution\":{\"orderId\":\"O-1\",\"symbol\":\"AAPL\","
+                + "\"lastQty\":1,\"lastPx\":1," + strings + "}}", "execution." + field);
+
+        org.mockito.Mockito.verifyNoInteractions(executionCommandProcessor);
+    }
+
+    private void expectTooLong(String body, String path) throws Exception {
+        mockMvc.perform(post("/api/command/execute").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.type").value("urn:oms:error:validation-failed"))
+                .andExpect(jsonPath("$.errorCode").value("OMS-VAL-002"))
+                .andExpect(jsonPath("$.errors.length()").value(1))
+                .andExpect(jsonPath("$.errors['" + path + "'][0]").value(org.hamcrest.Matchers.containsString("255")));
+
+        org.mockito.Mockito.verifyNoInteractions(commandLogWriter);
     }
 
     /**

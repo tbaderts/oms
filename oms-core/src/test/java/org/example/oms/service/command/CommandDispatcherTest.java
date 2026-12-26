@@ -74,6 +74,8 @@ class CommandDispatcherTest {
 
     private static final Instant RECEIVED = Instant.parse("2026-11-07T10:00:00Z");
     private static final JsonMapper JSON = JsonMapper.builder().build();
+    private static final CommandStringLimits LIMITS =
+            new CommandStringLimits(jakarta.validation.Validation.buildDefaultValidatorFactory().getValidator());
     private static final CommandOrigin REST = CommandOrigin.rest(null, RECEIVED);
 
     @Mock private OrderCreateCommandProcessor create;
@@ -100,7 +102,7 @@ class CommandDispatcherTest {
         });
         dispatcher = new CommandDispatcher(new CommandRegistry(CommandRegistrations.types(
                 create, execution, place, lifecycle, executionLifecycle, orderMapper)), log, entityManager, transactionManager,
-                BeforeTransaction.NONE, heldKeys, JSON);
+                BeforeTransaction.NONE, heldKeys, LIMITS, JSON);
     }
 
     /**
@@ -116,7 +118,7 @@ class CommandDispatcherTest {
         var conflict = new OptimisticLockingFailureException("order changed");
         when(lifecycle.process(command, RECEIVED)).thenThrow(conflict);
         var prepared = new CommandDispatcher(new CommandRegistry(CommandRegistrations.types(
-                create, execution, place, lifecycle, executionLifecycle, orderMapper)), log, entityManager, transactionManager, prepare, heldKeys, JSON);
+                create, execution, place, lifecycle, executionLifecycle, orderMapper)), log, entityManager, transactionManager, prepare, heldKeys, LIMITS, JSON);
 
         assertThrows(OptimisticLockingFailureException.class, () -> prepared.dispatch(command, REST));
 
@@ -127,6 +129,26 @@ class CommandDispatcherTest {
         order.verify(transactionManager).commit(rolledBack());
         order.verify(log).failed(command, REST, "ORD-1", "order changed");
         order.verify(scope).close();
+    }
+
+    /**
+     * SPEC-0150 AC-4, AC-5: a string longer than its column is refused with its field and limit before
+     * anything is prepared or begun, and leaves its REFUSED row.
+     */
+    @Test
+    void anOverLongStringIsRefusedBeforeTheTransaction() {
+        BeforeTransaction prepare = mock(BeforeTransaction.class);
+        var bounded = new CommandDispatcher(new CommandRegistry(CommandRegistrations.types(
+                create, execution, place, lifecycle, executionLifecycle, orderMapper)), log, entityManager, transactionManager, prepare, heldKeys, LIMITS, JSON);
+        var command = new OrderCancelRequestCmd().type("OrderCancelRequestCmd").commandId("C".repeat(256)).orderId("ORD-1");
+
+        var refused = assertInstanceOf(CommandDispatch.Refused.class, bounded.dispatch(command, REST));
+
+        assertTrue(refused.reason().matches("Validation failed: commandId: .*255.*"), refused.reason());
+        assertEquals("ORD-1", refused.orderId());
+        assertEquals(false, refused.isRepeat());
+        verify(log).refused(command, REST, "ORD-1", refused.reason());
+        verifyNoInteractions(prepare, transactionManager, lifecycle, heldKeys);
     }
 
     /** The template ended the transaction rolled back: commit of a rollback-only status. */
@@ -226,7 +248,7 @@ class CommandDispatcherTest {
     void refusalAfterAGlobalRollbackOnlyRollsBackQuietly() {
         var manager = new ParticipantMarkedTransactionManager();
         var quiet = new CommandDispatcher(new CommandRegistry(CommandRegistrations.types(
-                create, execution, place, lifecycle, executionLifecycle, orderMapper)), log, entityManager, manager, BeforeTransaction.NONE, heldKeys, JSON);
+                create, execution, place, lifecycle, executionLifecycle, orderMapper)), log, entityManager, manager, BeforeTransaction.NONE, heldKeys, LIMITS, JSON);
         var command = new OrderCancelRequestCmd().type("OrderCancelRequestCmd").commandId("CMD-1").orderId("ORD-1");
         when(lifecycle.process(command, RECEIVED)).thenAnswer(invocation -> {
             manager.markedByParticipant = true;
@@ -506,7 +528,7 @@ class CommandDispatcherTest {
     void unregisteredType_isUnsupportedAndLoggedRefused() {
         List<CommandType<?, ?>> withoutClose = CommandRegistrations.types(create, execution, place, lifecycle, executionLifecycle, orderMapper)
                 .stream().filter(type -> type.model() != OrderCloseCmd.class).toList();
-        var partial = new CommandDispatcher(new CommandRegistry(withoutClose), log, entityManager, transactionManager, BeforeTransaction.NONE, heldKeys, JSON);
+        var partial = new CommandDispatcher(new CommandRegistry(withoutClose), log, entityManager, transactionManager, BeforeTransaction.NONE, heldKeys, LIMITS, JSON);
         var command = new OrderCloseCmd().type("OrderCloseCmd").commandId("CMD-1").orderId("ORD-1");
 
         var unsupported = assertInstanceOf(CommandDispatch.Unsupported.class, partial.dispatch(command, REST));
@@ -605,7 +627,7 @@ class CommandDispatcherTest {
     void anUnsupportedTypeLogsOneWarn() {
         List<CommandType<?, ?>> withoutClose = CommandRegistrations.types(create, execution, place, lifecycle, executionLifecycle, orderMapper)
                 .stream().filter(type -> type.model() != OrderCloseCmd.class).toList();
-        var partial = new CommandDispatcher(new CommandRegistry(withoutClose), log, entityManager, transactionManager, BeforeTransaction.NONE, heldKeys, JSON);
+        var partial = new CommandDispatcher(new CommandRegistry(withoutClose), log, entityManager, transactionManager, BeforeTransaction.NONE, heldKeys, LIMITS, JSON);
 
         CommandPathLog.Line line = onlyLine(() -> partial.dispatch(new OrderCloseCmd().type("OrderCloseCmd").commandId("CMD-1").orderId("ORD-1"), REST));
 

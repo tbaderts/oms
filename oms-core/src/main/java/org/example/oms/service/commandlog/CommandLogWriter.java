@@ -47,9 +47,6 @@ public class CommandLogWriter {
     /** The longest payload stored, in characters of JSON: the row is written where a second failure helps nobody. */
     static final int MAX_PAYLOAD_LENGTH = 32_768;
 
-    /** Width of {@code command_id} and {@code order_id}. */
-    private static final int MAX_ID_LENGTH = 255;
-
     /** A NUL as JSON escapes it, which PostgreSQL's jsonb refuses; not a text that spells the escape. */
     private static final Pattern ESCAPED_NUL = Pattern.compile("(?<!\\\\)(?:\\\\\\\\)*\\\\u0000");
 
@@ -107,7 +104,7 @@ public class CommandLogWriter {
                 .orderId(storable(orderId))
                 .receivedAt(now)
                 .source(CommandSource.REDRIVE)
-                .principal(principal)
+                .principal(storable(principal))
                 .outcome(outcome)
                 .reason(reason(reason, payload))
                 .payload(payload.json())
@@ -136,11 +133,11 @@ public class CommandLogWriter {
         Payload payload = outcome == CommandOutcome.APPLIED ? Payload.NONE : payloadOf(command);
         return CommandLogEntry.builder()
                 .commandId(storable(OrderEventAppender.commandIdOf(command)))
-                .type(typeOf(command))
+                .type(storable(typeOf(command), CommandLogEntry.MAX_TYPE_LENGTH))
                 .orderId(storable(orderId))
                 .receivedAt(origin.receivedAt() != null ? origin.receivedAt() : Instant.now())
                 .source(origin.source())
-                .principal(origin.principal())
+                .principal(storable(origin.principal()))
                 .outcome(outcome)
                 .reason(reason(reason, payload))
                 .payload(payload.json())
@@ -184,15 +181,19 @@ public class CommandLogWriter {
         return new Payload(json, "");
     }
 
+    private static String storable(String id) {
+        return storable(id, CommandLogEntry.MAX_ID_LENGTH);
+    }
+
     /**
      * An id as its column can hold it: cut to the width, control characters replaced by {@code _}. A
      * sender must not be able to lose its own row, or to forge a line in the log, with the id it sends.
      */
-    private static String storable(String id) {
+    private static String storable(String id, int width) {
         if (id == null) {
             return null;
         }
-        String cut = id.length() <= MAX_ID_LENGTH ? id : id.substring(0, MAX_ID_LENGTH);
+        String cut = id.length() <= width ? id : id.substring(0, width);
         return cut.replaceAll("\\p{Cntrl}", "_");
     }
 

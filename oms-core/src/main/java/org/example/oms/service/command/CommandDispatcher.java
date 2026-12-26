@@ -1,6 +1,9 @@
 package org.example.oms.service.command;
 
+import java.util.Optional;
+
 import org.example.common.model.cmd.Command;
+import org.example.oms.service.OrderEventAppender;
 import org.example.oms.service.commandlog.CommandLogWriter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -46,6 +49,9 @@ import tools.jackson.databind.json.JsonMapper;
  * <p>A command whose order tree is held behind a dead-lettered command is not routed (SPEC-0149): it is
  * logged as REFUSED and leaves as a {@link KeyHeldException}, from every entry point.
  *
+ * <p>A command with a string longer than its column is refused first of all (SPEC-0150), before anything
+ * is prepared: see {@link CommandStringLimits}.
+ *
  * <p>Before the transaction begins, {@link BeforeTransaction} prepares the command: the reference
  * price of a MARKET create is fetched there, with no connection held (SPEC-0138).
  */
@@ -68,6 +74,8 @@ public class CommandDispatcher {
     private final BeforeTransaction beforeTransaction;
     /** The order trees held behind a dead-lettered command (SPEC-0149). */
     private final HeldKeys heldKeys;
+    /** The lengths the command API's contract allows, for every entry point (SPEC-0150). */
+    private final CommandStringLimits limits;
     /** The mapper that reads the command API's request bodies, so a payload line can be posted again. */
     private final JsonMapper jsonMapper;
 
@@ -78,6 +86,7 @@ public class CommandDispatcher {
             PlatformTransactionManager transactionManager,
             BeforeTransaction beforeTransaction,
             HeldKeys heldKeys,
+            CommandStringLimits limits,
             JsonMapper jsonMapper) {
         this.commandRegistry = commandRegistry;
         this.commandLog = commandLog;
@@ -85,6 +94,7 @@ public class CommandDispatcher {
         this.transaction = new TransactionTemplate(transactionManager);
         this.beforeTransaction = beforeTransaction;
         this.heldKeys = heldKeys;
+        this.limits = limits;
         this.jsonMapper = jsonMapper;
     }
 
@@ -181,6 +191,10 @@ public class CommandDispatcher {
     }
 
     private CommandDispatch prepareAndRun(Command command, CommandOrigin origin) {
+        Optional<String> tooLong = limits.violations(command);
+        if (tooLong.isPresent()) {
+            return refusedForLength(command, origin, tooLong.get());
+        }
         // Where the command came from, for the event it produces (SPEC-0049).
         CommandOrigin outer = CommandContext.bind(origin);
         // Outside calls first, so no connection is held while they wait (SPEC-0138).
@@ -191,6 +205,18 @@ public class CommandDispatcher {
         } finally {
             CommandContext.restore(outer);
         }
+    }
+
+    /**
+     * Refuses a command with a string longer than its column (SPEC-0150). Only a command from Kafka gets
+     * here with one: REST has answered 400 before. The refusal is the same on every delivery.
+     */
+    private CommandDispatch refusedForLength(Command command, CommandOrigin origin, String tooLong) {
+        String reason = "Validation failed: " + tooLong;
+        CommandDispatch refused = new CommandDispatch.Refused(
+                orderIdOf(command), reason, false, OrderEventAppender.commandIdOf(command), reason);
+        logRefusal(command, origin, refused);
+        return refused;
     }
 
     /** What the command's transaction decided: its outcome, or the exception that ended it. */

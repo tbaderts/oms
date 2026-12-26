@@ -4,7 +4,7 @@ title: "Kafka Messaging"
 description: "How services consume and produce Kafka messages in the OMS: Avro records from oms-contracts, one error policy for every client (retry what may succeed for a configurable window, dead-letter what cannot), consumers that decode and dispatch in one transaction, and producers that only publish through the transactional outbox."
 tags: [pattern, kafka, avro, consumer, producer, outbox, dead-letter, retry]
 status: draft
-updated: "2026-12-25T15:58:00Z"
+updated: "2026-12-25T17:04:29Z"
 sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/config/CommandListener.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/config/KafkaConsumerConfig.java"
@@ -76,8 +76,9 @@ their unit tests.
   - **Not retryable**, dead-lettered at once: `NullPointerException`, `ClassCastException`,
     `IllegalArgumentException`, `IndexOutOfBoundsException`, `UnsupportedOperationException`,
     `SecurityException`, `AccessDeniedException` (file and Spring Security), Kafka
-    `AuthorizationException`, SQLState `42501` (permission denied), and (de)serialization, Avro and
-    message-conversion errors.
+    `AuthorizationException`, SQLState `42501` (permission denied), SQLState class `22` (a data
+    exception: a value too long, out of range or of the wrong form, SPEC-0150), and
+    (de)serialization, Avro and message-conversion errors.
   - **Except** a (de)serialization error caused by an `IOException`: that is the schema registry
     being unreachable, not bad data, so it is retried.
   - **Everything else is retryable**, including `IllegalStateException` and broker timeouts.

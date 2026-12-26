@@ -1,8 +1,6 @@
 package org.example.oms.service.endofday;
 
 import java.time.Instant;
-import java.time.ZoneOffset;
-import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -49,7 +47,6 @@ public class EndOfDayService {
     /** Who the command log names as the sender of end-of-day closes (SPEC-0046). */
     static final String PRINCIPAL = "oms-core:end-of-day";
     private static final List<State> FINISHED = List.of(State.FILLED, State.CXL, State.REJ, State.EXP);
-    private static final DateTimeFormatter DAY = DateTimeFormatter.BASIC_ISO_DATE.withZone(ZoneOffset.UTC);
 
     private final OrderRepository orderRepository;
     private final OrderExpiryService orderExpiryService;
@@ -111,7 +108,7 @@ public class EndOfDayService {
         for (String orderId : toClose) {
             OrderCloseCmd command = new OrderCloseCmd().orderId(orderId).text("End of day");
             command.setType("OrderCloseCmd");
-            command.setCommandId("EOD-" + orderId + "-" + DAY.format(cutoff));
+            command.setCommandId(JobCommandIds.of("EOD", orderId, cutoff));
             try {
                 var result = commandDispatcher.dispatch(command, CommandOrigin.scheduler(PRINCIPAL, cutoff));
                 if (result instanceof CommandDispatch.Applied) {

@@ -6,7 +6,7 @@ description: "Predicate-based, composable validation framework for orders, execu
 tags: [validation, framework, business-rules]
 status: draft
 version: "1.0"
-updated: "2026-12-05T16:00:00Z"
+updated: "2026-12-26T07:50:21Z"
 ---
 # Validation Rules Framework Specification
 
@@ -36,6 +36,12 @@ updated: "2026-12-05T16:00:00Z"
 > rules share the values they compute through its metadata, and store a MARKET order's reference
 > price on its order. `PreTradeLimitService` does their arithmetic, the price-service call and the
 > per-account lock.
+>
+> Since SPEC-0150 the dispatcher checks **string lengths** before a command's transaction and pipeline
+> (`CommandStringLimits`): a string longer than the `maxLength` of the command API's contract refuses the
+> command, except for the free `text` of a lifecycle command, which is cut where it is stored. It is the only bean validation a Kafka command gets, and it looks at lengths only. The
+> contract's other constraints (required fields, minimum lengths, number ranges) are checked on REST
+> alone; over Kafka the pipeline's own tasks decide those.
 
 **Author:** OMS Team
 

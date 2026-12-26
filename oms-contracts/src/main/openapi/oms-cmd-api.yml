@@ -223,13 +223,15 @@ components:
       properties:
         type:
           type: string
+          maxLength: 64
           description: Command type discriminator
         version:
           type: string
+          maxLength: 255
           description: Command API version
         commandId:
           type: string
-          maxLength: 64
+          maxLength: 255
           description: >-
             Identity of this command, unique per order; a command already applied to the order is
             refused as a duplicate. Required on every command except OrderCreateCmd.
@@ -277,6 +279,7 @@ components:
           properties:
             orderId:
               type: string
+              maxLength: 255
               minLength: 1
 
     ExecutionCreateCmd:
@@ -302,6 +305,7 @@ components:
           properties:
             orderId:
               type: string
+              maxLength: 255
               minLength: 1
             text:
               type: string
@@ -319,6 +323,7 @@ components:
           properties:
             orderId:
               type: string
+              maxLength: 255
               minLength: 1
             text:
               type: string
@@ -336,6 +341,7 @@ components:
           properties:
             orderId:
               type: string
+              maxLength: 255
               minLength: 1
 
     OrderCancelRejectCmd:
@@ -349,6 +355,7 @@ components:
           properties:
             orderId:
               type: string
+              maxLength: 255
               minLength: 1
             text:
               type: string
@@ -366,6 +373,7 @@ components:
           properties:
             orderId:
               type: string
+              maxLength: 255
               minLength: 1
             text:
               type: string
@@ -383,6 +391,7 @@ components:
           properties:
             orderId:
               type: string
+              maxLength: 255
               minLength: 1
             text:
               type: string
@@ -407,6 +416,7 @@ components:
           properties:
             orderId:
               type: string
+              maxLength: 255
               minLength: 1
               description: The client order (leg CLI) to place from
             orderQty:
@@ -427,6 +437,7 @@ components:
               description: "Time in force of the market order; the client order's when absent. GOOD_TILL_CANCEL is refused (SPEC-0093): use GOOD_TILL_DATE with an expireTime"
             exDestination:
               type: string
+              maxLength: 255
               description: Venue of the market order; the client order's when absent
 
     OrderReplaceRequestCmd:
@@ -447,6 +458,7 @@ components:
           properties:
             orderId:
               type: string
+              maxLength: 255
               minLength: 1
             orderQty:
               type: number
@@ -472,9 +484,11 @@ components:
           properties:
             orderId:
               type: string
+              maxLength: 255
               minLength: 1
             executionId:
               type: string
+              maxLength: 255
               minLength: 1
               description: The venue's execId of the execution to bust
 
@@ -493,9 +507,11 @@ components:
           properties:
             orderId:
               type: string
+              maxLength: 255
               minLength: 1
             executionId:
               type: string
+              maxLength: 255
               minLength: 1
               description: The execId of the execution to cancel
 
@@ -517,13 +533,16 @@ components:
           properties:
             orderId:
               type: string
+              maxLength: 255
               minLength: 1
             execRefId:
               type: string
+              maxLength: 255
               minLength: 1
               description: The execId of the execution corrected (FIX ExecRefID, tag 19)
             execId:
               type: string
+              maxLength: 255
               minLength: 1
               description: The correcting execution's own execId
             lastQty:
@@ -554,6 +573,7 @@ components:
           properties:
             orderId:
               type: string
+              maxLength: 255
               minLength: 1
             text:
               type: string
@@ -573,19 +593,24 @@ components:
       properties:
         orderId:
           type: string
+          maxLength: 255
           description: Business order identifier
         parentOrderId:
           type: string
+          maxLength: 255
           description: Parent order identifier for child orders
         rootOrderId:
           type: string
+          maxLength: 255
           description: Root order identifier in order hierarchy
         sessionId:
           type: string
+          maxLength: 255
           description: Trading session identifier; together with clOrdId it identifies a client order
           minLength: 1
         clOrdId:
           type: string
+          maxLength: 255
           description: Client order identifier
           minLength: 1
         sendingTime:
@@ -595,10 +620,12 @@ components:
           description: Time when order was sent
         account:
           type: string
+          maxLength: 255
           description: Trading account
           minLength: 1
         origClOrdId:
           type: string
+          maxLength: 255
           description: Original client order identifier for amendments/cancels
         execInst:
           allOf:
@@ -633,12 +660,15 @@ components:
           description: Position effect (OPEN/CLOSE)
         securityDesc:
           type: string
+          maxLength: 255
           description: Security description
         securityType:
           type: string
+          maxLength: 255
           description: Type of security
         maturityMonthYear:
           type: string
+          maxLength: 255
           description: Maturity month and year for derivatives
         strikePrice:
           type: number
@@ -653,6 +683,7 @@ components:
           description: Put or Call indicator (1=Put, 2=Call)
         underlyingSecurityType:
           type: string
+          maxLength: 255
           description: Underlying security type
         ordType:
           allOf:
@@ -668,6 +699,7 @@ components:
           x-field-extra-annotation: "@jakarta.validation.constraints.Digits(integer = 10, fraction = 8)"
         securityId:
           type: string
+          maxLength: 255
           description: Security identifier
         side:
           allOf:
@@ -675,6 +707,7 @@ components:
           description: Order side
         symbol:
           type: string
+          maxLength: 255
           description: Trading symbol
           minLength: 1
         timeInForce:
@@ -683,9 +716,11 @@ components:
           description: "Time in force. GOOD_TILL_CANCEL is refused (SPEC-0093): use GOOD_TILL_DATE with an expireTime"
         exDestination:
           type: string
+          maxLength: 255
           description: Execution destination
         settlCurrency:
           type: string
+          maxLength: 255
           description: Settlement currency
         expireTime:
           type: string
@@ -696,9 +731,11 @@ components:
             for every other time in force, where the OMS computes it (SPEC-0089).
         securityExchange:
           type: string
+          maxLength: 255
           description: Security exchange
         text:
           type: string
+          maxLength: 255
           description: Free form text
 
     Execution:
@@ -709,9 +746,11 @@ components:
       properties:
         execId:
           type: string
+          maxLength: 255
           minLength: 1
         orderId:
           type: string
+          maxLength: 255
           minLength: 1
         lastQty:
           type: number
@@ -731,17 +770,21 @@ components:
           x-field-extra-annotation: "@jakarta.validation.constraints.Digits(integer = 10, fraction = 8)"
         execType:
           type: string
+          maxLength: 255
           description: FIX ExecType (tag 150), e.g. F for a trade
         execRefId:
           type: string
+          maxLength: 255
           description: >-
             FIX ExecRefID (tag 19): on a correcting execution (ExecType G), the execId it replaces.
             Set by oms-core (SPEC-0030).
         lastMkt:
           type: string
+          maxLength: 255
           description: Market of execution (FIX LastMkt, tag 30)
         lastCapacity:
           type: string
+          maxLength: 255
           description: Capacity of the execution (FIX LastCapacity, tag 29)
         transactTime:
           type: string
@@ -750,12 +793,14 @@ components:
           description: Time of the execution
         symbol:
           type: string
+          maxLength: 255
           minLength: 1
           description: >-
             Instrument traded (FIX Symbol, tag 55). A fill carries symbol, securityId or both;
             oms-core refuses a fill with neither, or one that differs from its order's.
         securityId:
           type: string
+          maxLength: 255
           minLength: 1
           description: Instrument identifier (FIX SecurityID, tag 48), interpreted by securityIdSource.
         securityIdSource:

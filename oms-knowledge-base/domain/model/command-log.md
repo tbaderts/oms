@@ -5,7 +5,7 @@ title: "Command Log"
 description: "Every command the OMS receives, from REST, Kafka or its own scheduler, and what became of it: applied, refused, forbidden or failed; and every operator redrive."
 tags: [audit, command, entity]
 status: draft
-updated: "2026-12-25T15:48:00Z"
+updated: "2026-12-25T17:04:29Z"
 entity: "CommandLogEntry"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
@@ -45,8 +45,9 @@ Table `command_log`, entity `CommandLogEntry`, one row per **attempt**:
 | `payload` | What was sent, as JSON (SPEC-0146); see [Payload](#payload). Empty for an applied command and for rows written before SPEC-0146 |
 | `loggedAt` | When the row was written |
 
-`commandId` and `orderId` are stored as their columns can hold them: cut to 255 characters, control
-characters replaced by `_`, so that no sender can lose its own row with the id it sends.
+`commandId`, `orderId`, `principal` and `type` are stored as their columns can hold them: cut to 255
+characters (`type` to 64), control characters replaced by `_`, so that no sender can lose its own row
+with what it sends. The reason of a command refused for its lengths names the field (SPEC-0150).
 
 Indexes: `(order_id, received_at)` for the per-order read, `command_id` for lookups by id.
 

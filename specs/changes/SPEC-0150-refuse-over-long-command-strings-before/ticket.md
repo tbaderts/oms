@@ -2,7 +2,7 @@
 id: SPEC-0150
 title: Refuse over-long command strings before the database
 type: fix
-status: implement
+status: done
 awaiting:
 autopilot: false
 modules: [oms-contracts, oms-core, oms-kafka-errors, oms-knowledge-base]
@@ -36,3 +36,7 @@ A command whose string values are longer than their columns must be refused at t
 - 2026-12-19 17:02 — design approved by Toni Badertscher
 - 2026-12-19 17:02 — design → plan
 - 2026-12-19 17:10 — plan → implement
+- 2026-12-26 08:29 — verify run: fail
+- 2026-12-26 09:03 — verify run: pass
+- 2026-12-26 09:04 — implement → verify
+- 2026-12-26 09:04 — verify → done

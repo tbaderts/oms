@@ -88,6 +88,21 @@ class CommandLogWriterTest {
         assertThat(entry.getReason()).contains("payload").endsWith("not stored)");
     }
 
+    /** SPEC-0150: the row of a command refused for a long id must not fail on that id. */
+    @Test
+    void overLongIdsAreCutToTheirColumns() {
+        OrderCancelRequestCmd command = new OrderCancelRequestCmd()
+                .type("T".repeat(100)).commandId("C".repeat(300)).orderId("O".repeat(300));
+
+        writer(JSON).refused(command, CommandOrigin.rest("p".repeat(300), Instant.now()), "O".repeat(300), "too long");
+
+        CommandLogEntry entry = written();
+        assertThat(entry.getCommandId()).isEqualTo("C".repeat(255));
+        assertThat(entry.getOrderId()).isEqualTo("O".repeat(255));
+        assertThat(entry.getPrincipal()).isEqualTo("p".repeat(255));
+        assertThat(entry.getType()).isEqualTo("T".repeat(64));
+    }
+
     @Test
     void aForbiddenCommandIsWrittenWithItsPayload() {
         writer(JSON).forbidden(cancel(), ORIGIN, "O-1", "requires one of the roles [oms-venue]");

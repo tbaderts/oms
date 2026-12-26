@@ -64,6 +64,24 @@ class EndOfDayServiceTest {
         assertEquals(1.0, meterRegistry.get("oms.end-of-day.failures").tag("step", "expire").counter().count());
     }
 
+    /** SPEC-0150: an id derived from the longest order id is no longer than its column, or the order would never expire. */
+    @Test
+    void theCommandIdOfALongOrderIdFitsItsColumn() {
+        String longest = "O".repeat(255);
+        when(orderRepository.findDue(any(), any())).thenReturn(List.of(due(longest)));
+        when(processor.dispatch(any(), any())).thenReturn(new CommandDispatch.Applied("ORD", "ORD", 2L, "applied", false));
+
+        endOfDay.run(NOW);
+
+        var commands = org.mockito.ArgumentCaptor.forClass(Command.class);
+        org.mockito.Mockito.verify(processor, org.mockito.Mockito.times(2)).dispatch(commands.capture(), any());
+        for (Command command : commands.getAllValues()) {
+            assertEquals(255, command.getCommandId().length());
+            assertEquals(longest, orderIdOf(command));
+            org.junit.jupiter.api.Assertions.assertTrue(command.getCommandId().matches("(EXP|EOD)-O+-20261102Z?"), command.getCommandId());
+        }
+    }
+
     /** SPEC-0149 AC-7: a held order is skipped by either step, which is no failure. */
     @Test
     void heldOrdersAreSkippedAndCounted() {

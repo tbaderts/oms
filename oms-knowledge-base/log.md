@@ -2,6 +2,13 @@
 
 ## 2026-12-25
 
+Every string of every command has a maximum length, that of its column (SPEC-0150). A longer one is
+refused before the database: `400` over REST; over Kafka refused at once and acknowledged, or kept as a
+dead letter when the venue sent it. It was a `500`, or two minutes of retries that held the partition.
+The error policy also dead-letters a database data exception (SQLState class 22) on its first failure.
+The free `text` of a lifecycle command over Kafka is still cut instead. `commandId` may now have 255 characters over REST, as over Kafka. See
+[Command API](domain/interfaces/command-api.md).
+
 A dead-lettered command holds its order's tree (SPEC-0149, changelog 035): no later command that names an order of the tree is
 applied until an operator has redriven the tree's dead letters, in their order. Held commands go to the dead-letter
 topic as well, REST answers `409 key-held`, and the expiry and end-of-day jobs skip the order. A

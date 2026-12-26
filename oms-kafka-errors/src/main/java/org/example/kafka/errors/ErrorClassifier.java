@@ -14,6 +14,8 @@ import java.util.Set;
  * <ul>
  *   <li>data that cannot be read or written: deserialization and serialization errors, a record too
  *       large or for an invalid topic, a message conversion error, an Avro error not caused by I/O;
+ *   <li>a value the database refuses for its form: a data exception (SQLState class 22), such as one
+ *       that is too long or out of range (SPEC-0150);
  *   <li>programming errors: {@code NullPointerException}, {@code ClassCastException},
  *       {@code IllegalArgumentException}, index errors, {@code UnsupportedOperationException};
  *   <li>permission errors: Kafka authorization errors, {@code SecurityException}, a denied file,
@@ -47,6 +49,8 @@ public final class ErrorClassifier {
             java.nio.file.AccessDeniedException.class);
 
     private static final String INSUFFICIENT_PRIVILEGE = "42501";
+    /** The first two characters of the SQLState of every data exception. */
+    private static final String DATA_EXCEPTION_CLASS = "22";
     private static final String AVRO_RUNTIME = "org.apache.avro.AvroRuntimeException";
 
     private ErrorClassifier() {}
@@ -81,7 +85,8 @@ public final class ErrorClassifier {
             }
         }
         for (Throwable s = t; s instanceof SQLException sql; s = sql.getNextException()) {
-            if (INSUFFICIENT_PRIVILEGE.equals(sql.getSQLState())) {
+            String state = sql.getSQLState();
+            if (INSUFFICIENT_PRIVILEGE.equals(state) || (state != null && state.startsWith(DATA_EXCEPTION_CLASS))) {
                 return true;
             }
         }

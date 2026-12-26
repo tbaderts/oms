@@ -14,6 +14,9 @@ import org.apache.kafka.common.errors.RecordTooLargeException;
 import org.apache.kafka.common.errors.SerializationException;
 import org.apache.kafka.common.errors.TopicAuthorizationException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.kafka.listener.ListenerExecutionFailedException;
 import org.springframework.kafka.support.serializer.DeserializationException;
 
@@ -57,6 +60,30 @@ class ErrorClassifierTest {
         assertThat(ErrorClassifier.isRetryable(new SerializationException("registry", new ConnectException()))).isTrue();
         assertThat(ErrorClassifier.isRetryable(new SerializationException("bad", new java.nio.file.AccessDeniedException("/x")))).isFalse();
         assertThat(ErrorClassifier.isRetryable(new RuntimeException("unknown"))).isTrue();
+    }
+
+    /** SPEC-0150: the database refuses the value itself (SQLState class 22), as it would on every retry. */
+    @ParameterizedTest
+    @ValueSource(strings = {"22001", "22003", "22007", "22P02"})
+    void aDatabaseDataExceptionIsNotRetryable(String state) {
+        SQLException refused = new SQLException("bad value", state);
+        SQLException batch = new SQLException("batch entry failed");
+        batch.setNextException(refused);
+
+        assertThat(ErrorClassifier.isRetryable(refused)).isFalse();
+        assertThat(ErrorClassifier.isRetryable(new RuntimeException("could not execute statement", refused))).isFalse();
+        assertThat(ErrorClassifier.isRetryable(new RuntimeException("could not execute batch", batch))).isFalse();
+    }
+
+    /** Lock timeout, deadlock, serialization failure, lost connection, and an error of unknown state. */
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"55P03", "40P01", "40001", "08006"})
+    void transientDatabaseErrorsStayRetryable(String state) {
+        SQLException failure = new SQLException("try again", state);
+
+        assertThat(ErrorClassifier.isRetryable(failure)).isTrue();
+        assertThat(ErrorClassifier.isRetryable(new RuntimeException("could not execute statement", failure))).isTrue();
     }
 
     @Test

@@ -5,7 +5,7 @@ title: "Command API"
 description: "POST /api/command/execute: the single HTTP entry point for commands, with its accepted command types and responses."
 tags: [api, commands, rest]
 status: draft
-updated: "2026-12-25T15:58:00Z"
+updated: "2026-12-26T07:50:21Z"
 covers: ["openapi:/execute", "openapi:/admin/outbox/messages/{id}/redrive", "openapi:/admin/dead-letters/{topic}/records/{partition}/{offset}/redrive", "http:/api/command"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -47,7 +47,7 @@ browser (CORS allows it) under its configured `sessionId`.
 | OrderRejectCmd | [Order Rejection](../../capabilities/order-rejection.md) | 200 |
 
 Every command has the base fields of `Command` (API 3.1.0, SPEC-0025): `type`, `version`,
-`commandId` (at most 64 characters, unique per order), and the optional `correlationId`,
+`commandId` (unique per order), and the optional `correlationId`,
 `causationId` (the event that caused it, `orderId:eventId`) and `sentAt` (date-time). They are the
 fields of the Kafka `CommandHeader`, and the event log stores them with the command whichever way it
 arrived.
@@ -69,6 +69,30 @@ version did not change with it: every caller is in this repository.
   operator has redriven it. It does not say whether an earlier send of the same command was applied. The problem has `orderId` and `heldBehind`, the position
   `<topic>/<partition>/<offset>` of the command it waits for. Send the command again after the
   release; there is no queue for it ([Kafka Messaging](../../architecture/patterns/kafka-messaging.md#held-behind-a-dead-letter)).
+
+**String lengths (SPEC-0150).** Every string of every command has a `maxLength` in the contract, the
+length of the column it is stored in, so a longer value is refused before it reaches the database.
+
+| String | Longest |
+|---|---|
+| `type` | 64 |
+| every other string, `commandId` included (64 before SPEC-0150) | 255 |
+
+- **REST** answers `400 urn:oms:error:validation-failed` with the field and its limit in `errors`, for
+  example `"order.clOrdId": ["size must be between 0 and 255"]`. Nothing is dispatched or logged.
+- **Kafka** checks the same limits, and only the limits
+  ([Validation Rules](../../framework/validation-engine.md)). The command is refused with
+  `Validation failed: order.text: size must be between 0 and 255` and logged as REFUSED. A client's
+  request is acknowledged. A fact of the venue is dead-lettered at once and holds its order
+  ([Kafka Messaging](../../architecture/patterns/kafka-messaging.md#held-behind-a-dead-letter)).
+- **Exception, on Kafka only:** the free `text` of a reject, cancel, cancel reject, expire, close or replace
+  may be longer. The command is applied and the text is cut to 255 where it is stored
+  ([FR-011](../../capabilities/functional-requirements/FR-011-reject-orders.md)), so a long explanation
+  cannot hold an order. A create's `order.text` is checked like every other string.
+- The length counts as Java does, in UTF-16 units: a character outside the basic plane, such as an emoji,
+  counts as two, though the column counts it as one.
+- `CommandStringColumnsIntegrationTest` fails when a limit is above its column, and when a new string
+  is added without naming its column.
 
 **Correlation id.** A command sent without a `correlationId` is recorded under the order's root
 order id, on its event and its outbox rows (SPEC-0145). A value the caller sends is kept as it is.

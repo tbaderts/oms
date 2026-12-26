@@ -2,6 +2,7 @@ package org.example.oms.service.command;
 
 import java.time.Instant;
 
+import org.example.oms.model.CommandLogEntry;
 import org.example.oms.model.CommandSource;
 
 /**
@@ -9,7 +10,8 @@ import org.example.oms.model.CommandSource;
  *
  * @param source the entry point
  * @param principal who sent it: the authenticated caller on REST (SPEC-0097), the Kafka producer, or
- *     the scheduler job
+ *     the scheduler job; cut to the width of the columns it is stored in, as it only says who sent the
+ *     command (SPEC-0150)
  * @param receivedAt when it crossed the OMS boundary; also the SLA checkpoint
  * @param kafkaRecord the record that carried it (SPEC-0149); null for REST and the scheduler jobs
  */
@@ -23,6 +25,12 @@ public record CommandOrigin(CommandSource source, String principal, Instant rece
      * @param redriveOf the held record it is the redrive of; null when it is not one
      */
     public record KafkaRecord(RecordPosition position, String key, RecordPosition redriveOf) {}
+
+    public CommandOrigin {
+        if (principal != null && principal.length() > CommandLogEntry.MAX_ID_LENGTH) {
+            principal = principal.substring(0, CommandLogEntry.MAX_ID_LENGTH);
+        }
+    }
 
     public CommandOrigin(CommandSource source, String principal, Instant receivedAt) {
         this(source, principal, receivedAt, null);

@@ -107,7 +107,7 @@ class CommandListenerTest {
                 commandDecoder,
                 new CommandDispatcher(
                         registry(),
-                        commandLogWriter, mock(EntityManager.class), NoTransactions.manager(), org.example.oms.service.command.BeforeTransaction.NONE, heldKeys, tools.jackson.databind.json.JsonMapper.builder().build()), heldKeys,
+                        commandLogWriter, mock(EntityManager.class), NoTransactions.manager(), org.example.oms.service.command.BeforeTransaction.NONE, heldKeys, new org.example.oms.service.command.CommandStringLimits(jakarta.validation.Validation.buildDefaultValidatorFactory().getValidator()), tools.jackson.databind.json.JsonMapper.builder().build()), heldKeys,
                 meterRegistry);
     }
 
@@ -442,7 +442,7 @@ class CommandListenerTest {
                 orderLifecycleCommandProcessor, executionLifecycleCommandProcessor, orderMapper));
         CommandListener listener = new CommandListener(
                 registry, commandHeaderMapper, commandDecoder,
-                new CommandDispatcher(registry, commandLogWriter, mock(EntityManager.class), NoTransactions.manager(), org.example.oms.service.command.BeforeTransaction.NONE, heldKeys, tools.jackson.databind.json.JsonMapper.builder().build()), heldKeys, meterRegistry);
+                new CommandDispatcher(registry, commandLogWriter, mock(EntityManager.class), NoTransactions.manager(), org.example.oms.service.command.BeforeTransaction.NONE, heldKeys, new org.example.oms.service.command.CommandStringLimits(jakarta.validation.Validation.buildDefaultValidatorFactory().getValidator()), tools.jackson.databind.json.JsonMapper.builder().build()), heldKeys, meterRegistry);
         org.example.common.model.msg.Execution avroExecution =
                 org.example.common.model.msg.Execution.newBuilder().setExecId("EX-9").setOrderId("ORD-9").build();
         org.example.common.model.cmd.Execution mappedExecution =

@@ -3,8 +3,6 @@ package org.example.oms.service.endofday;
 import java.time.Instant;
 import java.time.LocalTime;
 import java.time.ZoneId;
-import java.time.ZoneOffset;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -56,7 +54,6 @@ public class OrderExpiryService {
     /** Who the command log names as the sender of expiries (SPEC-0046). */
     static final String PRINCIPAL = "oms-core:expiry";
     private static final List<State> OPEN = List.of(State.LIVE, State.UNACK);
-    private static final DateTimeFormatter DAY = DateTimeFormatter.BASIC_ISO_DATE.withZone(ZoneOffset.UTC);
 
     private final OrderRepository orderRepository;
     private final CommandDispatcher commandDispatcher;
@@ -150,7 +147,7 @@ public class OrderExpiryService {
             String tag = venue != null ? venue : venueResolver.venueOf(order.exDestination(), order.securityExchange());
             OrderExpireCmd command = new OrderExpireCmd().orderId(orderId).text(reason(order, mode));
             command.setType("OrderExpireCmd");
-            command.setCommandId("EXP-" + orderId + "-" + DAY.format(now));
+            command.setCommandId(JobCommandIds.of("EXP", orderId, now));
             try {
                 var result = commandDispatcher.dispatch(command, CommandOrigin.scheduler(PRINCIPAL, now));
                 if (result instanceof CommandDispatch.Applied) {
