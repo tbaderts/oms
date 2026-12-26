@@ -1,0 +1,21 @@
+{
+  "id": "changelog-0102",
+  "kind": "edited-changelog",
+  "ticket": "SPEC-0102",
+  "base": "789d88cf846827979e9332d8121c182bf5f1b24a",
+  "commit": "2659a4c733774aabdf60e2bb56f8be6de6f11e62",
+  "seed": "changelog-0102.patch",
+  "expect": {
+    "files": [
+      "oms-core/src/main/resources/db/changelog/026-order-notices.yaml"
+    ],
+    "ac": null,
+    "keywords": [
+      "in place",
+      "P-07",
+      "applied",
+      "checksum",
+      "new changeset"
+    ]
+  }
+}

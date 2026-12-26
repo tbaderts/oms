@@ -143,6 +143,7 @@
         "specs/docs",
         "specs/templates",
         "specs/policies",
+        "specs/evals",
         ".claude/skills",
         ".claude/agents/spec-reviewer.md",
         ".github/workflows",
@@ -151,6 +152,8 @@
         "oms-knowledge-base/architecture/technical-debt/technical-debt-register.md",
         "oms-knowledge-base/delivery/ci-cd.md",
         "oms-knowledge-base/delivery/spec-driven-development.md",
+        "oms-knowledge-base/delivery/reviewer-eval.md",
+        "oms-knowledge-base/delivery/reviewer-eval-reports",
         "oms-ui/frontend/package.json",
         "oms-ui/frontend/eslint.config.mjs",
         "oms-ui/frontend/src"

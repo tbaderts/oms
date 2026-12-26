@@ -35,6 +35,7 @@ specs/
 │   └── rules.json                machine-checkable rules behind those policies
 ├── templates/                    ticket, proposal, design, tasks, verification
 ├── tools/spec.mjs                CLI, gates and hooks
+├── tools/reviewer-eval.mjs       oms only: how many seeded defects the reviewer finds (cases in evals/)
 ├── changes/<PREFIX>-NNNN-slug/   active tickets (oms: SPEC-, developer-cockpit: DC-, knowledge-server: KS-)
 └── archive/<PREFIX>-NNNN-slug/   finished tickets (the decision record)
 
@@ -129,7 +130,10 @@ evidence before `done`:
    - the **security review** (`/security-review`) is required when the diff touches a path under
      `reviews.securityPaths` in `config.json`;
    - the **acceptance review** is done by the `spec-reviewer` agent, with fresh context, a read-only toolset
-     and a brief to find reasons it is not done. It judges goal, ACs and policies.
+     and a brief to find reasons it is not done. It judges goal, ACs and policies. After a change to its
+     prompt, to the policies or to the model, `node specs/tools/reviewer-eval.mjs run` in oms measures how many
+     seeded defects it still finds (SPEC-0161; about ten reviewer sessions, gates nothing). See
+     `oms-knowledge-base/delivery/reviewer-eval.md` in oms.
 2. **Machine evidence.** `spec verify` runs the policy rules and every affected module's build and
    tests, including the consumers of a changed contract (`impacts` in `config.json`). The result
    is stored with a content fingerprint of those modules. Any later code change makes it stale and

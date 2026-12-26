@@ -1,0 +1,13 @@
+diff --git a/oms-core/src/main/resources/db/changelog/027-reference-data.yaml b/oms-core/src/main/resources/db/changelog/027-reference-data.yaml
+index 57c6a75770f5787fac80ffcaaf9e2c882806f697..cf9fc535ca65f82ae3ddcad5990c07a970bc5233 100644
+--- a/oms-core/src/main/resources/db/changelog/027-reference-data.yaml
++++ b/oms-core/src/main/resources/db/changelog/027-reference-data.yaml
+@@ -55,7 +55,7 @@ databaseChangeLog:
+                     primaryKeyName: pk_account
+               - column:
+                   name: name
+-                  type: varchar(255)
++                  type: varchar(100)
+               - column:
+                   name: active
+                   type: boolean

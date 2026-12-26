@@ -2,7 +2,7 @@
 id: SPEC-0161
 title: Evaluate the spec-reviewer on seeded defects
 type: feature
-status: implement
+status: done
 awaiting:
 autopilot: false
 modules: [spec-tooling, oms-knowledge-base]
@@ -33,3 +33,6 @@ Do we need evals for our skills? The spec-reviewer is the one judge in the workf
 - 2026-12-19 16:46 — design approved by Toni Badertscher
 - 2026-12-19 16:46 — design → plan
 - 2026-12-19 17:08 — plan → implement
+- 2026-12-26 17:31 — implement → verify
+- 2026-12-26 18:17 — verify run: pass
+- 2026-12-26 18:17 — verify → done

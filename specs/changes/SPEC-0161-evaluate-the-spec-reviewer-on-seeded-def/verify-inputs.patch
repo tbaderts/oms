@@ -1,0 +1,33 @@
+--- a/specs/config.json
++++ b/specs/config.json
+@@ -143,6 +143,7 @@
+         "specs/docs",
+         "specs/templates",
+         "specs/policies",
++        "specs/evals",
+         ".claude/skills",
+         ".claude/agents/spec-reviewer.md",
+         ".github/workflows",
+@@ -151,6 +152,8 @@
+         "oms-knowledge-base/architecture/technical-debt/technical-debt-register.md",
+         "oms-knowledge-base/delivery/ci-cd.md",
+         "oms-knowledge-base/delivery/spec-driven-development.md",
++        "oms-knowledge-base/delivery/reviewer-eval.md",
++        "oms-knowledge-base/delivery/reviewer-eval-reports",
+         "oms-ui/frontend/package.json",
+         "oms-ui/frontend/eslint.config.mjs",
+         "oms-ui/frontend/src"
+--- a/specs/tools/spec.test.mjs
++++ b/specs/tools/spec.test.mjs
+@@ -2317,9 +2317,9 @@
+   assert.deepEqual([...modules['spec-tooling'].inputs].sort(), [
+     '.claude/agents/spec-reviewer.md', '.claude/skills', '.github/workflows', '.gitignore',
+     'oms-knowledge-base/architecture/technical-debt/technical-debt-register.md', 'oms-knowledge-base/delivery/ci-cd.md',
+-    'oms-knowledge-base/delivery/spec-driven-development.md',
++    'oms-knowledge-base/delivery/reviewer-eval-reports', 'oms-knowledge-base/delivery/reviewer-eval.md', 'oms-knowledge-base/delivery/spec-driven-development.md',
+     'oms-ui/frontend/eslint.config.mjs', 'oms-ui/frontend/package.json', 'oms-ui/frontend/src',
+-    'specs/README.md', 'specs/config.json', 'specs/docs', 'specs/policies', 'specs/project.md', 'specs/templates',
++    'specs/README.md', 'specs/config.json', 'specs/docs', 'specs/evals', 'specs/policies', 'specs/project.md', 'specs/templates',
+     'tools/okf-check/package.json',
+   ]);
+   assert.deepEqual([...modules['oms-knowledge-base'].inputs].sort(), [

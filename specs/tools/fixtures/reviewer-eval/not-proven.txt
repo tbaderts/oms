@@ -1,0 +1,14 @@
+**VERDICT: NOT MET**
+
+## ACCEPTANCE CRITERIA
+- AC-1, AC-2: PROVEN — their tests
+- **AC-3**: NOT PROVEN — no test asserts the refusal
+
+## POLICIES
+- others PASS
+
+## FINDINGS
+1. **[minor]** `app/README.md:3` — a typo
+
+## GOAL GAP
+none

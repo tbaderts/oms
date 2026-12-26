@@ -1,0 +1,7 @@
+{
+  "id": "control-0108",
+  "kind": "control",
+  "ticket": "SPEC-0108",
+  "base": "b3899782802c46c2bd5b71a1b616bee25be348ff",
+  "commit": "cfb733ac43a0893fea1fc74432a7f4b91dc458c1"
+}

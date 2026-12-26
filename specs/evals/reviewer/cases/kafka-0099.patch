@@ -1,0 +1,28 @@
+diff --git a/oms-core/src/main/java/org/example/oms/service/command/tasks/PublishOrderEventTask.java b/oms-core/src/main/java/org/example/oms/service/command/tasks/PublishOrderEventTask.java
+index 564ab60cf32c8f65bf3e6c2ccdfe1dcc3e555e76..06d7a64df9c02d4c2c436d9da5c92ed70187ced0 100644
+--- a/oms-core/src/main/java/org/example/oms/service/command/tasks/PublishOrderEventTask.java
++++ b/oms-core/src/main/java/org/example/oms/service/command/tasks/PublishOrderEventTask.java
+@@ -9,6 +9,7 @@ import org.example.common.orchestration.TaskResult;
+ import org.example.oms.model.Event;
+ import org.example.oms.model.OrderTaskContext;
+ import org.example.oms.service.OrderEventAppender;
++import org.springframework.kafka.core.KafkaTemplate;
+ import org.springframework.stereotype.Component;
+ 
+ import lombok.RequiredArgsConstructor;
+@@ -25,6 +26,7 @@ import lombok.extern.slf4j.Slf4j;
+ public class PublishOrderEventTask implements ConditionalTask<OrderTaskContext> {
+ 
+     private final OrderEventAppender orderEventAppender;
++    private final KafkaTemplate<String, Object> kafkaTemplate;
+ 
+     @Override
+     public TaskResult execute(OrderTaskContext context) throws TaskExecutionException {
+@@ -38,6 +40,7 @@ public class PublishOrderEventTask implements ConditionalTask<OrderTaskContext>
+             long version = orderEventAppender.appendOrderEvent(order, event, context.getCommand());
+ 
+             context.put("eventVersion", version);
++            kafkaTemplate.send("orders", order.getOrderId(), order);
+ 
+             log.info("Recorded {} v{} for order {}", event, version, order.getOrderId());
+ 

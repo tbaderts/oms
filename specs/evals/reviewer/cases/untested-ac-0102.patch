@@ -1,0 +1,54 @@
+diff --git a/oms-core/src/test/java/org/example/oms/integration/OrderPlaceIntegrationTest.java b/oms-core/src/test/java/org/example/oms/integration/OrderPlaceIntegrationTest.java
+index 28a4a7d5fe7fec5d4544d8f5c41c1f138a197d8b..84a4178f5508b15e2baca9308bc3550ec3315d84 100644
+--- a/oms-core/src/test/java/org/example/oms/integration/OrderPlaceIntegrationTest.java
++++ b/oms-core/src/test/java/org/example/oms/integration/OrderPlaceIntegrationTest.java
+@@ -252,26 +252,6 @@ class OrderPlaceIntegrationTest extends AbstractOrderTreeIntegrationTest {
+         assertEquals(orders, orderCount(), "no market order created");
+     }
+ 
+-    /** SPEC-0102 AC-6: a placement carrying a non-positive price is refused; nothing is placed. */
+-    @Test
+-    void refusesNonPositivePlacementPrice() throws Exception {
+-        String clientId = createClientOrder("1000");
+-        long version = order(clientId).getTxNr();
+-
+-        for (String price : List.of("0", "-1")) {
+-            MvcResult result = mockMvc().perform(post("/api/command/execute")
+-                            .contentType(MediaType.APPLICATION_JSON)
+-                            .content("{\"type\":\"OrderPlaceCmd\",\"commandId\":\"" + UUID.randomUUID() + "\",\"orderId\":\""
+-                                    + clientId + "\",\"orderQty\":100,\"price\":" + price + "}"))
+-                    .andReturn();
+-            assertProblem(result, 400, "urn:oms:error:placement-refused", "price must be positive");
+-        }
+-
+-        assertEquals(0, BigDecimal.ZERO.compareTo(order(clientId).getPlaceQty()));
+-        assertEquals(version, order(clientId).getTxNr());
+-        assertEquals(0, children(clientId), "no market order created");
+-    }
+-
+     /** AC-5. */
+     @Test
+     void refusesUnknownMarketAndFinishedTargets() throws Exception {
+diff --git a/oms-core/src/test/java/org/example/oms/service/place/tasks/ValidatePlacementTaskTest.java b/oms-core/src/test/java/org/example/oms/service/place/tasks/ValidatePlacementTaskTest.java
+index 02b1f91a4b3cc98c142158532bc2e66919231e3a..7891baa6de3fa247174d7c53f5739a3d9b9f1a44 100644
+--- a/oms-core/src/test/java/org/example/oms/service/place/tasks/ValidatePlacementTaskTest.java
++++ b/oms-core/src/test/java/org/example/oms/service/place/tasks/ValidatePlacementTaskTest.java
+@@ -35,18 +35,6 @@ class ValidatePlacementTaskTest {
+         return context;
+     }
+ 
+-    @Test
+-    void refusesNonPositivePrice() {
+-        for (String price : new String[] {"0", "-1"}) {
+-            OrderTaskContext context = context(new BigDecimal(price));
+-
+-            TaskResult result = task.execute(context);
+-
+-            assertEquals(TaskResult.Status.FAILED, result.getStatus(), price);
+-            assertEquals("price must be positive", context.getErrorMessage());
+-        }
+-    }
+-
+     @Test
+     void absentOrPositivePricePasses() {
+         assertEquals(TaskResult.Status.SUCCESS, task.execute(context(null)).getStatus());

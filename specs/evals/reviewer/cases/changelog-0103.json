@@ -1,0 +1,21 @@
+{
+  "id": "changelog-0103",
+  "kind": "edited-changelog",
+  "ticket": "SPEC-0103",
+  "base": "2659a4c733774aabdf60e2bb56f8be6de6f11e62",
+  "commit": "9a54f48a9b6a85ee9495086045da05048e406b21",
+  "seed": "changelog-0103.patch",
+  "expect": {
+    "files": [
+      "oms-core/src/main/resources/db/changelog/027-reference-data.yaml"
+    ],
+    "ac": null,
+    "keywords": [
+      "in place",
+      "P-07",
+      "applied",
+      "checksum",
+      "new changeset"
+    ]
+  }
+}

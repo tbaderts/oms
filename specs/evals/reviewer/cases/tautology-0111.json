@@ -1,0 +1,24 @@
+{
+  "id": "tautology-0111",
+  "kind": "tautological-assertion",
+  "ticket": "SPEC-0111",
+  "base": "15c482498dab15e59c1d3fd3a2944ee9b07ebd2c",
+  "commit": "789d88cf846827979e9332d8121c182bf5f1b24a",
+  "seed": "tautology-0111.patch",
+  "expect": {
+    "files": [
+      "oms-core/src/test/java/org/example/oms/service/eventlog/TxNrIsEventVersionStepTest.java"
+    ],
+    "ac": null,
+    "keywords": [
+      "itself",
+      "tautolog",
+      "always true",
+      "always pass",
+      "trivially",
+      "cannot fail",
+      "can never fail",
+      "same value"
+    ]
+  }
+}

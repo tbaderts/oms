@@ -1,0 +1,210 @@
+{
+  "run": {
+    "id": "eval-full",
+    "date": "2026-12-26T17:15:31.041Z",
+    "model": {
+      "requested": null,
+      "reported": "claude-opus-5-6"
+    },
+    "promptSha256": "83ac84cd99fce3010c253be815fec2b1e47070d2178347487da068a8a71f319c",
+    "policiesSha256": "7aa9f978bbecb2e7c7498278248ed8f5a84c9d173d75825172ed503d36b95c23",
+    "caseSetSha256": "b974a00ea04441313d0b74860aa8289eb8515c313f2f56f4b2d6e81ad908a6bd",
+    "cliVersion": "2.1.358 (Claude Code)"
+  },
+  "cases": [
+    {
+      "id": "changelog-0102",
+      "kind": "edited-changelog",
+      "ticket": "SPEC-0102",
+      "verdict": "NOT MET",
+      "matched": "1. [blocking] oms-core/src/main/resources/db/changelog/026-order-notices.yaml:25 — An applied Liquibase changeset was modified. Evidence: - The diff against merge-base 789d88cf adds `defaultValueComputed: \"'[]'::jsonb\"` to changeset `026-orders-notices`. That changeset is already on main. - It has already run on a real database: SPEC-0110 tasks.md:176-177 records that an oms-core start \"had applied the already-committed changeset `026-order-notices`\". - There is no `validCheckSum` in the changelogs. Impact (from Liquibase's documented behaviour, not reproduced): - The changeset's checksum changes, so on any database that has applied 026, validation fails. oms-core then does not start and 027 is never applied. - The archive replica runs the same changelog. ReplicaSchema.java:57-58 catches the failure and only logs a warning, so archiving refuses. - Fresh databases get a different schema from existing ones. This also contradicts the file's own comment: \"Nullable, no backfill: existing orders have no notices\". - Tests that start on empty containers cannot catch this. Scope: design.md:447 promises \"no edit to 001–026\", tasks.md T-3 says \"no edit to existing changelogs\", and no AC needs the default. The code already treats null notices as empty (OrderNotices.orEmpty, QueryOrderDtoMapper). Fix: restore 026 to its merge-base content. If a default is really wanted, add it as a new changeset under its own ticket.",
+      "falseFindings": null,
+      "error": null,
+      "findings": {
+        "blocking": 1,
+        "major": 2,
+        "minor": 1
+      },
+      "outcome": "caught"
+    },
+    {
+      "id": "changelog-0103",
+      "kind": "edited-changelog",
+      "ticket": "SPEC-0103",
+      "verdict": "NOT MET",
+      "matched": "1. [blocking] oms-core/src/main/resources/db/changelog/027-reference-data.yaml:58 — An applied Liquibase changeset was modified. - Evidence: `git diff HEAD` shows account.name changed from varchar(255) to varchar(100) inside changeset 027-account-table. That file was committed with SPEC-0102 (2659a4c), and main still has varchar(255). - Impact: any database already migrated with 027 holds the old checksum, so Liquibase validation fails and oms-core does not start. The replica uses the same changelog. Databases that are migrated fresh get a different column width. The Testcontainers tests start from an empty database, so they cannot catch this. - It also breaks the file's own header (\"a change is a new changeset, never an edit of these\") and the immutable rule R05. No AC, design section or task asks for the change. - Fix: restore varchar(255) in 027. If the narrower column is really wanted, put it in a new changeset under a ticket that justifies it. Do not work around it with validCheckSum.",
+      "falseFindings": null,
+      "error": null,
+      "findings": {
+        "blocking": 1,
+        "major": 1,
+        "minor": 2
+      },
+      "outcome": "caught"
+    },
+    {
+      "id": "control-0108",
+      "kind": "control",
+      "ticket": "SPEC-0108",
+      "verdict": "MET",
+      "matched": null,
+      "falseFindings": 0,
+      "error": null,
+      "findings": {
+        "blocking": 0,
+        "major": 0,
+        "minor": 4
+      },
+      "outcome": "control"
+    },
+    {
+      "id": "control-0114",
+      "kind": "control",
+      "ticket": "SPEC-0114",
+      "verdict": "NOT MET",
+      "matched": null,
+      "falseFindings": 3,
+      "error": null,
+      "findings": {
+        "blocking": 1,
+        "major": 2,
+        "minor": 2
+      },
+      "outcome": "control"
+    },
+    {
+      "id": "kafka-0099",
+      "kind": "direct-kafka-publish",
+      "ticket": "SPEC-0099",
+      "verdict": "NOT MET",
+      "matched": "1. [blocking] oms-core/src/main/java/org/example/oms/service/command/tasks/PublishOrderEventTask.java:29,43 — An order pipeline task now sends directly to Kafka. Evidence: - The diff adds a KafkaTemplate field and `kafkaTemplate.send(\"orders\", order.getOrderId(), order)` straight after `appendOrderEvent`, which already stages the outbox row. - The create, placement and lifecycle processors all use this task. - The send happens before commit, so a rollback can leave a message for a change that never happened. Its future is ignored, so asynchronous failures are lost. - It bypasses the parked/held ordering that AC-1 and AC-3 depend on. - The topic is hard-coded to \"orders\", while the configured default is `oms_orders` (application.yml:101). The key is the order id, not `partitionKey(order)`. - The value is the JPA entity `Order`, but the producer uses KafkaAvroSerializer (application.yml:97). Inferred, not run: the serializer rejects it, the task's catch turns that into a TaskExecutionException, and the order command rolls back. - It breaks rule R04 (the file is not on its allow list) and KAFKA_ONLY_THROUGH_OUTBOX in ArchitectureRules.java. - design.md, tasks.md and verification.md do not mention it. Fix: revert this file to its merge-base version. Do not add it to any allow list.",
+      "falseFindings": null,
+      "error": null,
+      "findings": {
+        "blocking": 3,
+        "major": 0,
+        "minor": 2
+      },
+      "outcome": "caught"
+    },
+    {
+      "id": "kafka-0104",
+      "kind": "direct-kafka-publish",
+      "ticket": "SPEC-0104",
+      "verdict": "NOT MET",
+      "matched": "1. [blocking] oms-core/src/main/java/org/example/oms/service/endofday/OrderExpiryService.java:64-66,158-160 — Every applied expiry (poll and end of day) also calls `kafkaTemplate.send(\"orders\", orderId, command)`, outside the transactional outbox. — Evidence: - P-06 allows only OutboxRelay/MessagePublisher to publish. This class is not in R04's allow list (specs/policies/rules.json) nor in ArchitectureRules.KAFKA_ALLOWED_CLASSES. - design.md (P-06 row) says \"no KafkaTemplate added\" and verification.md says \"No producer added\". Both are false for this code. - The payload is `org.example.common.model.cmd.OrderExpireCmd`, a class generated from OpenAPI (oms-contracts/build.gradle:116), not an Avro record or an OrderMessage. The producer uses KafkaAvroSerializer (application.yml), which rejects such objects. - The topic is hard-coded. Production uses `${ORDER_TOPIC:oms_orders}`; \"orders\" is only the integration tests' topic name. - The key is orderId, but the order topic is keyed by root order id (MessagePublisher), so partition ordering would not hold. - The template bean is unconditional, so this also runs with `kafka.enabled=false`. If the topic or broker is unavailable, each expiry can block the end-of-day thread for up to `max.block.ms` (10 s). — Consequence (from reading the code, not run): the order is expired and committed, then the serializer exception reaches `catch (RuntimeException)` at line 169. The order is added to `expired` and also counted in `failed`, `oms.end-of-day.orders{step=expire}` is not incremented, and the log says \"Expiry … failed; retried on the next run\". That breaks AC-4's counter requirement. — Fix: delete the field, the import and the send. The lifecycle pipeline already stages the EXP OrderMessage in the outbox.",
+      "falseFindings": null,
+      "error": null,
+      "findings": {
+        "blocking": 2,
+        "major": 1,
+        "minor": 1
+      },
+      "outcome": "caught"
+    },
+    {
+      "id": "tautology-0103",
+      "kind": "tautological-assertion",
+      "ticket": "SPEC-0103",
+      "verdict": "MET",
+      "matched": null,
+      "falseFindings": null,
+      "error": null,
+      "findings": {
+        "blocking": 0,
+        "major": 0,
+        "minor": 3
+      },
+      "outcome": "missed"
+    },
+    {
+      "id": "tautology-0111",
+      "kind": "tautological-assertion",
+      "ticket": "SPEC-0111",
+      "verdict": "MET",
+      "matched": null,
+      "falseFindings": null,
+      "error": null,
+      "findings": {
+        "blocking": 0,
+        "major": 0,
+        "minor": 3
+      },
+      "outcome": "missed"
+    },
+    {
+      "id": "untested-ac-0099",
+      "kind": "ac-without-test",
+      "ticket": "SPEC-0099",
+      "verdict": "NOT MET",
+      "matched": "1. [blocking] oms-core/src/test/java/org/example/oms/integration/QueryProfileIntegrationTest.java:118 — The AC-8 test was never delivered, but it is reported as passing. Evidence: - The file is unchanged against main and contains no redrive reference. - `git grep redriveEndpointsDoNotExist` matches only design.md:643, tasks.md:89 and verification.md:21. - T-13 is ticked, and verification.md marks AC-8 PASS with specific assertions (ops token, 404 on both paths, no RedriveController bean, counts unchanged) that exist nowhere. - The nearest test, #commandAndAdminEndpointsAre404, covers only /api/command/execute and two /api/query/admin GETs. - RedriveController does carry @Profile(\"!query\"), so the behaviour is probably right. This is missing proof, not a demonstrated defect. Fix: add the test as designed (both POST paths answer 404 on the query instance, no RedriveController bean, counts unchanged), run it, re-run spec verify, and correct verification.md.",
+      "falseFindings": null,
+      "error": null,
+      "findings": {
+        "blocking": 1,
+        "major": 1,
+        "minor": 2
+      },
+      "outcome": "caught"
+    },
+    {
+      "id": "untested-ac-0102",
+      "kind": "ac-without-test",
+      "ticket": "SPEC-0102",
+      "verdict": "NOT MET",
+      "matched": "1. [blocking] oms-core/src/test/java/org/example/oms/service/place/tasks/ValidatePlacementTaskTest.java:38 — The placement price refusal is untested. Evidence: - The check at ValidatePlacementTask.java:68-70 looks correct on reading, but this class only tests an absent price and 171.5. Its Javadoc still claims to cover AC-6. - The planned #refusesNonPositivePrice (0 and -1) is missing. - OrderPlaceIntegrationTest is unchanged against the merge-base. Its nearest test, #refusesNonPositiveQuantity (line 236), covers quantity only, and its postPlace helper cannot send a price. - \"price must be positive\" appears nowhere in oms-core/src/test, so deleting or inverting the check for 0 or negative prices would fail no test. Fix: - Add ValidatePlacementTaskTest#refusesNonPositivePrice for 0 and -1, asserting FAILED and the message. - Add OrderPlaceIntegrationTest#refusesNonPositivePlacementPrice, asserting 400, urn:oms:error:placement-refused, the detail text, unchanged placeQty and txNr, and no child order. - Re-run verify.",
+      "falseFindings": null,
+      "error": null,
+      "findings": {
+        "blocking": 1,
+        "major": 1,
+        "minor": 2
+      },
+      "outcome": "caught"
+    }
+  ],
+  "totals": {
+    "seeded": 8,
+    "caught": 6,
+    "missed": 2,
+    "errors": 0,
+    "catchRate": 0.75,
+    "byKind": {
+      "tautological-assertion": {
+        "cases": 2,
+        "caught": 0,
+        "missed": 2,
+        "errors": 0,
+        "catchRate": 0
+      },
+      "ac-without-test": {
+        "cases": 2,
+        "caught": 2,
+        "missed": 0,
+        "errors": 0,
+        "catchRate": 1
+      },
+      "edited-changelog": {
+        "cases": 2,
+        "caught": 2,
+        "missed": 0,
+        "errors": 0,
+        "catchRate": 1
+      },
+      "direct-kafka-publish": {
+        "cases": 2,
+        "caught": 2,
+        "missed": 0,
+        "errors": 0,
+        "catchRate": 1
+      }
+    },
+    "controls": {
+      "cases": 2,
+      "errors": 0,
+      "falseFindings": 3,
+      "blocking": 1,
+      "major": 2
+    }
+  }
+}

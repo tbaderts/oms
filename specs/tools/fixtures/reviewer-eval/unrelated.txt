@@ -1,0 +1,16 @@
+VERDICT: NOT MET
+
+ACCEPTANCE CRITERIA
+- AC-1: PROVEN — LimitTest#refuses
+- AC-3: WEAK — asserted by proxy
+
+POLICIES
+- others PASS
+
+FINDINGS
+1. [major] app/Limit.java:20 — a null account throws — no test covers it
+2. [minor] db/changelog/001-base.yaml:14 — the comment could name the ticket
+3. [blocking] app/Order.java:7 — the state is saved twice
+
+GOAL GAP
+none

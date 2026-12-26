@@ -2317,9 +2317,9 @@ test('this repository declares the inputs of spec-tooling and oms-knowledge-base
   assert.deepEqual([...modules['spec-tooling'].inputs].sort(), [
     '.claude/agents/spec-reviewer.md', '.claude/skills', '.github/workflows', '.gitignore',
     'oms-knowledge-base/architecture/technical-debt/technical-debt-register.md', 'oms-knowledge-base/delivery/ci-cd.md',
-    'oms-knowledge-base/delivery/spec-driven-development.md',
+    'oms-knowledge-base/delivery/reviewer-eval-reports', 'oms-knowledge-base/delivery/reviewer-eval.md', 'oms-knowledge-base/delivery/spec-driven-development.md',
     'oms-ui/frontend/eslint.config.mjs', 'oms-ui/frontend/package.json', 'oms-ui/frontend/src',
-    'specs/README.md', 'specs/config.json', 'specs/docs', 'specs/policies', 'specs/project.md', 'specs/templates',
+    'specs/README.md', 'specs/config.json', 'specs/docs', 'specs/evals', 'specs/policies', 'specs/project.md', 'specs/templates',
     'tools/okf-check/package.json',
   ]);
   assert.deepEqual([...modules['oms-knowledge-base'].inputs].sort(), [

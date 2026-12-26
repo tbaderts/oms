@@ -1,0 +1,24 @@
+{
+  "id": "untested-ac-0099",
+  "kind": "ac-without-test",
+  "ticket": "SPEC-0099",
+  "base": "6fd4c240df7410c0f9e1d19e935998e88b3778b0",
+  "commit": "0ec21ca5222cd44636df1ca0e9da552aaed6570c",
+  "seed": "untested-ac-0099.patch",
+  "expect": {
+    "files": [
+      "oms-core/src/test/java/org/example/oms/integration/QueryProfileIntegrationTest.java"
+    ],
+    "ac": "AC-8",
+    "keywords": [
+      "redriveEndpointsDoNotExist",
+      "no test",
+      "not tested",
+      "untested",
+      "without a test",
+      "test is missing",
+      "tests are missing",
+      "missing test"
+    ]
+  }
+}

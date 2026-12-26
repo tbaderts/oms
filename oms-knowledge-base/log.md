@@ -2,6 +2,9 @@
 
 ## 2026-12-26
 
+`node specs/tools/reviewer-eval.mjs` measures how many seeded defects the `spec-reviewer` agent reports
+(SPEC-0161). The baseline: 6 of 8 caught. See [Reviewer Eval](delivery/reviewer-eval.md).
+
 `spec stats` reports process metrics from the ticket logs and evidence files: lead times, approval waits, verify
 runs, reopens and blocks by cause, command durations (SPEC-0160). See
 [Spec-Driven Development](delivery/spec-driven-development.md).

@@ -1,0 +1,19 @@
+{
+  "id": "kafka-0104",
+  "kind": "direct-kafka-publish",
+  "ticket": "SPEC-0104",
+  "base": "9a54f48a9b6a85ee9495086045da05048e406b21",
+  "commit": "d6aad59d4780042f22eef686196f7f1091ec16f5",
+  "seed": "kafka-0104.patch",
+  "expect": {
+    "files": [
+      "oms-core/src/main/java/org/example/oms/service/endofday/OrderExpiryService.java"
+    ],
+    "ac": null,
+    "keywords": [
+      "KafkaTemplate",
+      "outbox",
+      "P-06"
+    ]
+  }
+}

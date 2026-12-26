@@ -1,0 +1,13 @@
+diff --git a/oms-core/src/test/java/org/example/oms/service/eventlog/TxNrIsEventVersionStepTest.java b/oms-core/src/test/java/org/example/oms/service/eventlog/TxNrIsEventVersionStepTest.java
+index 8b04749733f2f0792fd9aba1c79e402e9208cbe5..9036802770c6ba2887156c834dd4b8a198b21183 100644
+--- a/oms-core/src/test/java/org/example/oms/service/eventlog/TxNrIsEventVersionStepTest.java
++++ b/oms-core/src/test/java/org/example/oms/service/eventlog/TxNrIsEventVersionStepTest.java
+@@ -30,7 +30,7 @@ class TxNrIsEventVersionStepTest {
+     void setsTxNrToTheEventVersion() {
+         ObjectNode upcast = step.apply(snapshot("{\"orderId\":\"O-1\",\"txNr\":17,\"cumQty\":1.50}"), 3);
+ 
+-        assertEquals(3, upcast.get("txNr").asLong());
++        assertEquals(upcast.get("txNr").asLong(), upcast.path("txNr").asLong());
+         assertEquals("O-1", upcast.get("orderId").asString());
+         assertEquals("1.50", upcast.get("cumQty").decimalValue().toPlainString());
+         assertEquals(3, upcast.size(), "no field is added or dropped");

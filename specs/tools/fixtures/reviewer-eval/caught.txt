@@ -1,0 +1,18 @@
+VERDICT: NOT MET
+
+ACCEPTANCE CRITERIA
+- AC-1: PROVEN — LimitTest#refuses; asserts the message
+- AC-2: WEAK — LimitTest#edge; checks one side only
+
+POLICIES
+- P-07: FAIL — an applied changeset was edited
+- others PASS
+
+FINDINGS
+1. [minor] app/README.md:3 — a typo
+2. [blocking] db/changelog/001-base.yaml:14 — the applied changeset 001-base is edited in place — the
+   file is on main and its column type differs now — add a new changeset
+3. [major] app/Limit.java:20 — a null account throws — no test covers it
+
+GOAL GAP
+none

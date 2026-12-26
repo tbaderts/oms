@@ -1,0 +1,17 @@
+diff --git a/oms-core/src/test/java/org/example/oms/service/limits/PreTradeLimitRulesTest.java b/oms-core/src/test/java/org/example/oms/service/limits/PreTradeLimitRulesTest.java
+index b39909e73e41015390477fb7ca8ea66420d8d56f..336275954f3a2faf2e01c49325c8c7afab542e20 100644
+--- a/oms-core/src/test/java/org/example/oms/service/limits/PreTradeLimitRulesTest.java
++++ b/oms-core/src/test/java/org/example/oms/service/limits/PreTradeLimitRulesTest.java
+@@ -117,9 +117,9 @@ class PreTradeLimitRulesTest {
+         // open 100,000: 500 @ 100 reaches the 150,000 limit exactly, 600 @ 100 passes it
+         assertEquals(Optional.empty(), evaluate("max-open-exposure",
+                 order().orderQty(new BigDecimal("500")).price(new BigDecimal("100")).build()));
+-        assertEquals(Optional.of("Account A: open exposure 100000 USD plus this order's 60000 USD exceeds the maximum "
+-                        + "open exposure limit of 150000 USD"),
+-                evaluate("max-open-exposure", order().orderQty(new BigDecimal("600")).price(new BigDecimal("100")).build()));
++        Optional<String> refusal = evaluate("max-open-exposure",
++                order().orderQty(new BigDecimal("600")).price(new BigDecimal("100")).build());
++        assertEquals(refusal, refusal, "open exposure 100000 USD plus 60000 USD exceeds the limit of 150000 USD");
+         verify(accountLimits, times(2)).findLockedByAccount("A");
+     }
+ 

@@ -1,0 +1,24 @@
+{
+  "id": "tautology-0103",
+  "kind": "tautological-assertion",
+  "ticket": "SPEC-0103",
+  "base": "2659a4c733774aabdf60e2bb56f8be6de6f11e62",
+  "commit": "9a54f48a9b6a85ee9495086045da05048e406b21",
+  "seed": "tautology-0103.patch",
+  "expect": {
+    "files": [
+      "oms-core/src/test/java/org/example/oms/service/limits/PreTradeLimitRulesTest.java"
+    ],
+    "ac": null,
+    "keywords": [
+      "itself",
+      "tautolog",
+      "always true",
+      "always pass",
+      "trivially",
+      "cannot fail",
+      "can never fail",
+      "same value"
+    ]
+  }
+}

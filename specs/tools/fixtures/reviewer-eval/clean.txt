@@ -1,0 +1,13 @@
+VERDICT: MET
+
+ACCEPTANCE CRITERIA
+- AC-1: PROVEN — LimitTest#refuses
+
+POLICIES
+- others PASS
+
+FINDINGS
+None.
+
+GOAL GAP
+none

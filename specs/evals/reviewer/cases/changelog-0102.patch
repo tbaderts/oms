@@ -1,0 +1,12 @@
+diff --git a/oms-core/src/main/resources/db/changelog/026-order-notices.yaml b/oms-core/src/main/resources/db/changelog/026-order-notices.yaml
+index 9e37a912de014bcdeb62b588bf49709ebae49eaa..aa329071920d0e21fffbe69c0f18513c829d1b58 100644
+--- a/oms-core/src/main/resources/db/changelog/026-order-notices.yaml
++++ b/oms-core/src/main/resources/db/changelog/026-order-notices.yaml
+@@ -22,6 +22,7 @@ databaseChangeLog:
+               - column:
+                   name: notices
+                   type: jsonb
++                  defaultValueComputed: "'[]'::jsonb"
+       rollback:
+         - dropColumn:
+             tableName: orders
