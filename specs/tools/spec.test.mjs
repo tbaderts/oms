@@ -249,6 +249,128 @@ test('install --check reports drift (SPEC-0086 AC-3)', () => {
   assert.match(drift.out, /specs\/tools\/spec\.mjs/);
 });
 
+// The files the engine writes for one checkout only (SPEC-0167).
+const IGNORED = ['specs/*/*/.autopilot.json', 'specs/*/*/evidence/progress.json', 'specs/*/*/evidence/*.log'];
+const gitignoreOf = repo => path.join(repo, '.gitignore');
+const linesOf = repo => fs.readFileSync(gitignoreOf(repo), 'utf8').split(/\r?\n/);
+
+test("install ignores the engine's local files (SPEC-0167 AC-1)", () => {
+  const target = gitRepo();
+  const r = omsSpec(['install', target]);
+  assert.equal(r.code, 0, r.err);
+  assert.match(r.out, /^ {2}\.gitignore$/m, 'listed with the written files');
+  assert.equal(fs.readFileSync(gitignoreOf(target), 'utf8'), IGNORED.map(l => `${l}\n`).join(''));
+  const ticket = path.join(target, 'specs', 'changes', 'SPEC-0001-x');
+  fs.mkdirSync(path.join(ticket, 'evidence'), { recursive: true });
+  for (const f of ['ticket.md', '.autopilot.json', 'evidence/progress.json', 'evidence/app-1.log', 'evidence/last-run.json']) fs.writeFileSync(path.join(ticket, f), 'x');
+  const listed = git(target, 'status', '--porcelain', '-uall').split('\n').filter(l => l.includes('SPEC-0001')).map(l => l.split('SPEC-0001-x/')[1]).sort();
+  assert.deepEqual(listed, ['evidence/last-run.json', 'ticket.md']);
+});
+
+test('install keeps what .gitignore holds (SPEC-0167 AC-2)', () => {
+  const target = gitRepo();
+  // Also bytes that are no UTF-8, blank lines and a pattern of the repository's own.
+  const before = Buffer.concat([Buffer.from('# own\n\nnode_modules/\nspecs/**/.autopilot.json\n'), Buffer.from([0xe4, 0xff, 0x0a])]);
+  fs.writeFileSync(gitignoreOf(target), before);
+  assert.equal(omsSpec(['install', target]).code, 0);
+  assert.deepEqual(fs.readFileSync(gitignoreOf(target)), Buffer.concat([before, Buffer.from(IGNORED.map(l => `${l}\n`).join(''))]));
+});
+
+test('install adds only the missing ignore line (SPEC-0167 AC-3)', () => {
+  for (const missing of IGNORED) {
+    const target = gitRepo();
+    const before = ['build/', ...IGNORED.filter(l => l !== missing), 'dist/', ''].join('\n');
+    fs.writeFileSync(gitignoreOf(target), before);
+    assert.equal(omsSpec(['install', target]).code, 0);
+    assert.equal(fs.readFileSync(gitignoreOf(target), 'utf8'), `${before}${missing}\n`);
+    for (const line of IGNORED) assert.equal(linesOf(target).filter(l => l === line).length, 1, line);
+  }
+});
+
+test('a second install leaves .gitignore alone (SPEC-0167 AC-4)', () => {
+  const complete = IGNORED.join('\n');
+  for (const [name, before, after] of [
+    ['LF', 'a\n', `a\n${complete}\n`],
+    ['CRLF', 'a\r\nb\r\n', `a\r\nb\r\n${IGNORED.join('\r\n')}\r\n`],
+    ['no final line break', 'a\nb', `a\nb\n${complete}\n`],
+    ['one line without a break', 'a', `a\n${complete}\n`],
+    ['CRLF without a final line break', 'a\r\nb', `a\r\nb\r\n${IGNORED.join('\r\n')}\r\n`],
+    ['complete, no final line break', complete, complete],
+    ['complete, CRLF', `${IGNORED.join('\r\n')}\r\n`, `${IGNORED.join('\r\n')}\r\n`],
+    ['complete, trailing blanks', IGNORED.map(l => `${l}  \n`).join(''), IGNORED.map(l => `${l}  \n`).join('')],
+  ]) {
+    const target = gitRepo();
+    fs.writeFileSync(gitignoreOf(target), before);
+    for (const run of ['first', 'second']) {
+      const r = omsSpec(['install', target]);
+      assert.equal(r.code, 0, r.err);
+      assert.equal(fs.readFileSync(gitignoreOf(target), 'utf8'), after, `${name}, ${run} install`);
+      if (run === 'second') assert.doesNotMatch(r.out, /\.gitignore/, name);
+    }
+    assert.equal(omsSpec(['install', target, '--check']).code, 0, name);
+  }
+});
+
+test('install --check names a missing ignore line (SPEC-0167 AC-5)', () => {
+  const target = gitRepo();
+  assert.equal(omsSpec(['install', target]).code, 0);
+  const before = `x\n${IGNORED[0]}\n${IGNORED[2]}\n`;
+  fs.writeFileSync(gitignoreOf(target), before);
+  const files = () => fs.readdirSync(target, { recursive: true, withFileTypes: true }).filter(e => e.isFile() && !e.parentPath.includes(`${path.sep}.git${path.sep}`))
+    .map(e => path.join(e.parentPath, e.name)).sort().map(f => [f, fs.readFileSync(f, 'latin1'), fs.statSync(f).mtimeMs]);
+  const all = files();
+  const r = omsSpec(['install', target, '--check']);
+  assert.deepEqual(files(), all, 'no file of the target changed');
+  assert.equal(r.code, 1);
+  assert.ok(r.out.includes(`  ${IGNORED[1]}\n`), r.out);
+  assert.ok(!r.out.includes(IGNORED[0]) && !r.out.includes('engine file(s) differ'), r.out);
+  assert.ok(r.out.includes(`install ${target}\``), 'the command that adds it');
+  // Both kinds of drift are named in one run.
+  fs.appendFileSync(path.join(target, 'specs/tools/spec.mjs'), '// local change\n');
+  const both = omsSpec(['install', target, '--check']);
+  assert.equal(both.code, 1);
+  assert.ok(both.out.includes(IGNORED[1]) && both.out.includes('  specs/tools/spec.mjs\n'), both.out);
+  // Without a .gitignore all three are missing.
+  fs.rmSync(gitignoreOf(target));
+  const none = omsSpec(['install', target, '--check']);
+  assert.equal(none.code, 1);
+  for (const line of IGNORED) assert.ok(none.out.includes(line), line);
+  assert.ok(!fs.existsSync(gitignoreOf(target)));
+});
+
+test('a .gitignore that git does not read is refused before anything is written (SPEC-0167, review)', { skip: process.platform === 'win32' && 'links need rights on Windows' }, () => {
+  const shared = path.join(gitRepo(), 'shared-ignore');
+  fs.writeFileSync(shared, `${IGNORED.join('\n')}\n`);
+  for (const make of [f => fs.symlinkSync(shared, f), f => fs.symlinkSync(`${shared}-gone`, f), f => fs.mkdirSync(f)]) {
+    const target = gitRepo();
+    make(gitignoreOf(target));
+    for (const args of [['install', target], ['install', target, '--check']]) {
+      const r = omsSpec(args);
+      assert.equal(r.code, 1, r.out);
+      assert.match(r.err, /\.gitignore is not a regular file/);
+    }
+    assert.deepEqual(fs.readdirSync(target).sort(), ['.git', '.gitignore']);
+  }
+  assert.equal(fs.readFileSync(shared, 'utf8'), `${IGNORED.join('\n')}\n`);
+});
+
+test('the help of install names the ignore lines (SPEC-0167, review)', () => {
+  const help = omsSpec(['help']).out.split(/^ {2}install /m).slice(1);
+  assert.equal(help.length, 2);
+  for (const text of help) assert.match(text.split('\n\n')[0], /ignore lines?/);
+});
+
+test('a commented or negated ignore line does not count (SPEC-0167 AC-7)', () => {
+  const target = gitRepo();
+  assert.equal(omsSpec(['install', target]).code, 0);
+  for (const written of [`# ${IGNORED[0]}`, `#${IGNORED[0]}`, `!${IGNORED[0]}`, ` ${IGNORED[0]}`, `${IGNORED[0]}.bak`]) {
+    fs.writeFileSync(gitignoreOf(target), [written, IGNORED[1], IGNORED[2], ''].join('\n'));
+    const r = omsSpec(['install', target, '--check']);
+    assert.equal(r.code, 1, written);
+    assert.match(r.out, /^1 line\(s\)/m, written);
+  }
+});
+
 test('install refuses a target that is not a git repository (SPEC-0086 AC-3)', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'spec-test-nogit-'));
   tmpDirs.push(dir);
@@ -278,6 +400,7 @@ function siblingRepoChecks(name, prefix, modules) {
   test(`${name} install is current and its config is valid (SPEC-0086 ${prefix === 'DC' ? 'AC-4' : 'AC-5'})`, { skip: !fs.existsSync(path.join(repo, '.git')) && `${name} is not checked out next to oms` }, () => {
     const check = omsSpec(['install', repo, '--check']);
     assert.equal(check.code, 0, check.out + check.err);
+    for (const line of IGNORED) assert.equal(linesOf(repo).filter(l => l === line).length, 1, `${line} in .gitignore (SPEC-0167 AC-8)`);
     const config = JSON.parse(fs.readFileSync(path.join(repo, 'specs/config.json'), 'utf8'));
     assert.equal(config.idPrefix, prefix);
     for (const [module, verify] of Object.entries(modules)) assert.deepEqual(config.modules[module].verify, verify, module);
@@ -330,6 +453,10 @@ test('README documents per-repository tickets and install (SPEC-0086 AC-9)', () 
   for (const s of ['developer-cockpit', 'knowledge-server', 'DC-', 'KS-', 'spec install', 'install <repo> --check', 'specs/project.md', 'idPrefix', 'hooks']) {
     assert.ok(readme.includes(s), s);
   }
+  // `install` adds the ignore lines; nobody is asked to add one by hand (SPEC-0167).
+  assert.match(readme, /`spec install` adds/);
+  assert.doesNotMatch(readme, /needs (the line\s+)?`specs\/\*\/\*\//);
+  assert.match(readme, /git rm --cached/);
 });
 
 // --- evidence freshness follows each module's folder (review) ----------------------------------

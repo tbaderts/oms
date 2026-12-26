@@ -6,20 +6,28 @@
 
 ## Acceptance Criteria Results
 
-<!-- FILL: one row per AC from the proposal. Evidence = test class#method that ran and passed in
-     the latest `spec verify` (check build/test-results), plus anything else observed. Result is
-     PASS, FAIL or PARTIAL; anything other than PASS sends the ticket back to implement.
+All tests are in `specs/tools/spec.test.mjs`.
 
 | AC | Criterion (short) | Evidence | Result |
 |---|---|---|---|
-| AC-1 | … | `OrderLifecycleIntegrationTest#…` (evidence/oms-core-1.log) | PASS |
--->
+| AC-1 | A target without a .gitignore gets the three lines | "install ignores the engine's local files" (evidence/spec-tooling-1.log) | PASS |
+| AC-2 | Earlier content is unchanged, the lines follow | "install keeps what .gitignore holds" (evidence/spec-tooling-1.log) | PASS |
+| AC-3 | Only the missing line is added | "install adds only the missing ignore line" (evidence/spec-tooling-1.log) | PASS |
+| AC-4 | A second install changes nothing | "a second install leaves .gitignore alone" (evidence/spec-tooling-1.log) | PASS |
+| AC-5 | --check names a missing line and writes nothing | "install --check names a missing ignore line" (evidence/spec-tooling-1.log) | PASS |
+| AC-6 | --check passes with the lines there | "install --check reports drift" (evidence/spec-tooling-1.log) | PASS |
+| AC-7 | A commented or negated line does not count | "a commented or negated ignore line does not count" (evidence/spec-tooling-1.log) | PASS |
+| AC-8 | Both siblings have the lines | "developer-cockpit install is current and its config is valid"; "knowledge-server install is current and its config is valid" (evidence/spec-tooling-1.log) | PASS |
 
 ## Goal Assessment
 
-<!-- FILL: Re-read the Goal in ticket.md. Would the requester agree it is met, in spirit and not
-     only by the letter of the ACs? Name any gap between the goal and what the ACs captured, and
-     what is left out on purpose. -->
+The Goal offers two ways: `spec install` adds the line, or `--check` reports its absence. Both are there, for
+`.autopilot.json` and, as the approved proposal decided, for the progress file and the run logs too.
+
+AC-8 also asks that the siblings' earlier lines are unchanged: `git diff --numstat -- .gitignore` gives `1 0` in both, the added
+line is `specs/*/*/evidence/*.log`.
+
+Left out on purpose: a run log that was committed before stays tracked. knowledge-server has 25 of them.
 
 ## Policy Review
 
@@ -29,40 +37,55 @@
 
 | Policy | Title | Result | Notes |
 |---|---|---|---|
-| P-01 | Contracts live only in oms-contracts | <!-- FILL --> | |
-| P-02 | Specification before code, generated models only | <!-- FILL --> | |
-| P-03 | Never edit generated code | <!-- FILL --> | |
-| P-04 | Contracts evolve compatibly | <!-- FILL --> | |
-| P-05 | Every state change is recorded in the event log | <!-- FILL --> | |
-| P-06 | Kafka only through the transactional outbox | <!-- FILL --> | |
-| P-07 | Schema changes through new Liquibase changesets | <!-- FILL --> | |
-| P-08 | Concurrency and idempotency are explicit | <!-- FILL --> | |
-| P-09 | Commands and queries stay separate | <!-- FILL --> | |
-| P-10 | State transitions go through the state machine and task pipeline | <!-- FILL --> | |
-| P-11 | Layering and conventions | <!-- FILL --> | |
-| P-12 | Jackson 3 only | <!-- FILL --> | |
-| P-13 | Errors and validation follow the framework specs | <!-- FILL --> | |
-| P-14 | Test first, every acceptance criterion is proven by an automated test | <!-- FILL --> | |
-| P-15 | Observability | <!-- FILL --> | |
-| P-16 | Security | <!-- FILL --> | |
-| P-17 | Simplicity and dependencies | <!-- FILL --> | |
-| P-18 | Modules build standalone | <!-- FILL --> | |
-| P-19 | Documentation follows behaviour | <!-- FILL --> | |
+| P-01 | Contracts live only in oms-contracts | N/A | No contract |
+| P-02 | Specification before code, generated models only | N/A | Tooling, no service code or model |
+| P-03 | Never edit generated code | N/A | No generated file is touched |
+| P-04 | Contracts evolve compatibly | N/A | No contract |
+| P-05 | Every state change is recorded in the event log | N/A | No application behaviour |
+| P-06 | Kafka only through the transactional outbox | N/A | Nothing is published |
+| P-07 | Schema changes through new Liquibase changesets | N/A | No schema |
+| P-08 | Concurrency and idempotency are explicit | N/A | No command handling |
+| P-09 | Commands and queries stay separate | N/A | No API |
+| P-10 | State transitions go through the state machine and task pipeline | N/A | No application behaviour; ticket stages are unchanged |
+| P-11 | Layering and conventions | PASS | The change is in `specs/tools/spec.mjs` and its test file, in their style |
+| P-12 | Jackson 3 only | N/A | No Java |
+| P-13 | Errors and validation follow the framework specs | N/A | No service error; the exit codes of the CLI are as designed |
+| P-14 | Test first, every acceptance criterion is proven by an automated test | PASS | Tests were written first and seen failing, also for the review findings |
+| P-15 | Observability | N/A | No service |
+| P-16 | Security | N/A | No secret and no access rule |
+| P-17 | Simplicity and dependencies | PASS | Node built-ins only |
+| P-18 | Modules build standalone | PASS | No module build changed |
+| P-19 | Documentation follows behaviour | PASS | `specs/README.md`, its copies in the siblings and the CLI help |
 
-## Independent Review
+## Reviews
 
-<!-- FILL: Summary of the spec-reviewer agent's findings. For each one: fixed (how), or rejected
-     (why it is not a real problem). Unresolved blocking findings mean GOAL NOT MET. -->
+| Review | Ran | Findings |
+|---|---|---|
+| code-review | yes | 1 |
+| security-review | n/a — no security-relevant path is changed | 0 |
+| acceptance-review | yes | 2 |
+
+The acceptance review's verdict: MET. The fixes after it are small and covered by tests, so it was not repeated.
+
+| Finding | Source | What | Resolution | Notes |
+|---|---|---|---|---|
+| F-1 | code-review | A `.gitignore` that is a symbolic link was written through and passed the check, although git does not read it | fixed | Refused before anything is written, with and without `--check`; tested with a link, a broken link and a folder |
+| F-2 | acceptance-review | The CLI help and a README comment did not name the ignore lines | fixed | Both entries of the help and the comment; tested |
+| F-3 | acceptance-review | The test of `--check` compared only `.gitignore` | fixed | It compares content and time of every file of the target |
 
 ## Automated Evidence
 
-<!-- FILL: Summary of evidence/last-run.json: when it ran, modules, each command with exit code,
-     and policy-check result. -->
+`evidence/last-run.json`: 2026-12-26 18:56 UTC, result **pass**, policy check 0 errors.
+
+| Module | Command | Exit | Time |
+|---|---|---|---|
+| spec-tooling | `node --test` | 0 | 532 s |
 
 ## Follow-ups
 
-<!-- Optional: work discovered but out of scope, filed as new tickets. -->
+- The maintainer commits the engine, README and `.gitignore` in developer-cockpit and knowledge-server.
+- In knowledge-server, `git rm --cached 'specs/*/*/evidence/*.log'` ends the tracking of the committed run logs.
 
 ## Verdict
 
-Verdict: <!-- FILL: GOAL MET | GOAL NOT MET -->
+Verdict: GOAL MET

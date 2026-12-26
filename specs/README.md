@@ -198,8 +198,7 @@ commands, and then the agent traces the acceptance criteria, reviews the policie
   (`reusedModules`), and every command of the run. That is where
   the developer cockpit can read it once DC-0012 ships; until then, follow it with `spec status`.
 - The facts live in the ticket's `evidence/progress.json`. It is local working state: ignored by
-  git (a repository that installs the engine needs `specs/*/*/evidence/progress.json` in its
-  `.gitignore`), written only by the spec CLI (`spec verify` and `spec step`, and `spec advance` and
+  git (`spec install` adds the line to a repository's `.gitignore`), written only by the spec CLI (`spec verify` and `spec step`, and `spec advance` and
   `spec reopen` when they end the agent's step), never part of the evidence fingerprint, and removed
   when the ticket is archived.
 
@@ -408,8 +407,7 @@ its stops count no strike against the ticket.
   prompted about that ticket first, and its stops count no strike against the ticket without an
   owner while its own ticket holds it.
 - The owner is kept in the ticket's `.autopilot.json`, which is local to the checkout, ignored by
-  git and not editable by agents. A repository that installs the engine needs the line
-  `specs/*/*/.autopilot.json` in its `.gitignore`.
+  git and not editable by agents. `spec install` adds the line that ignores it.
 - The binding goes through the PreToolUse hook, which sees the agent's `autopilot <id> on` command
   and notes the session for the command that follows. The note is valid for two minutes. A command
   the hook cannot read (the id or the CLI path in a shell variable) switches autopilot on without
@@ -476,12 +474,18 @@ its code lives:
   a sibling checkout:
   ```bash
   node specs/tools/spec.mjs install ../developer-cockpit --prefix DC --project "Developer Cockpit"
-  node specs/tools/spec.mjs install ../developer-cockpit --check   # exit 1 lists files that drifted
+  node specs/tools/spec.mjs install ../developer-cockpit --check   # exit 1 lists what drifted or is missing
   ```
   `install` overwrites the engine files. It writes `specs/config.json`, the policies,
   `specs/project.md` and this README only when they are missing, and merges the spec hooks into
   `.claude/settings.json` without touching other keys. After changing the engine in oms, re-run it
   for each repository, so that `install <repo> --check` passes.
+- **Its local files are ignored** (SPEC-0167). `spec install` adds these lines to the end of the target's
+  `.gitignore` where they are missing, and `--check` exits 1 and names a missing one:
+  `specs/*/*/.autopilot.json`, `specs/*/*/evidence/progress.json` and `specs/*/*/evidence/*.log`. A
+  commented or negated line does not count, and neither does another pattern that matches the same files. A run
+  log that was committed before stays tracked: `git rm --cached 'specs/*/*/evidence/*.log'` ends that and keeps
+  the files.
 - **Per repository:**
   - `specs/config.json` → `idPrefix`, `project`, `modules`, `hooks.deny`;
   - its own `policies/architecture-policies.md` (numbered `P-01…` in each repository);

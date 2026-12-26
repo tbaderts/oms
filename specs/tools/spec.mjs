@@ -1935,6 +1935,20 @@ function engineFiles() {
   ].filter(f => fs.existsSync(path.join(ROOT, f)));
 }
 
+/** What the engine writes into ticket folders for one checkout only: a repository with it ignores these (SPEC-0167). */
+const IGNORE_LINES = ['specs/*/*/.autopilot.json', 'specs/*/*/evidence/progress.json', 'specs/*/*/evidence/*.log'];
+/** The lines of IGNORE_LINES that a .gitignore's text lacks. Git ignores a line's trailing blanks; so does this. */
+function missingIgnoreLines(text) {
+  const have = new Set(text.split('\n').map(l => l.replace(/ *\r?$/, '')));
+  return IGNORE_LINES.filter(l => !have.has(l));
+}
+/** A .gitignore's text with the missing lines at its end, in its own kind of line break. */
+function withIgnoreLines(text) {
+  const eol = /^[^\n]*\r\n/.test(text) ? '\r\n' : '\n';
+  const missing = missingIgnoreLines(text);
+  return text + (missing.length && text && !text.endsWith('\n') ? eol : '') + missing.map(l => l + eol).join('');
+}
+
 /** Content without carriage returns, so a checkout's line endings do not count as drift. */
 const normalised = (file) => fs.readFileSync(file).toString('latin1').replace(/\r/g, '');
 
@@ -1956,6 +1970,11 @@ function cmdInstall(args, opts) {
   if (!fs.existsSync(path.join(target, '.git'))) fail(`${target} is not a git repository`);
   if (path.resolve(target) === path.resolve(ROOT)) fail('cannot install into the repository the engine comes from');
   const files = engineFiles();
+  // As bytes (latin1): the file is the repository's own, whatever its encoding.
+  const ignoreFile = path.join(target, '.gitignore');
+  const ignoreStat = fs.lstatSync(ignoreFile, { throwIfNoEntry: false });
+  if (ignoreStat && !ignoreStat.isFile()) fail(`${ignoreFile} is not a regular file, and git reads no other (no link either); replace it with one first`);
+  const ignored = ignoreStat ? fs.readFileSync(ignoreFile, 'latin1') : '';
 
   if (opts.check) {
     const drift = files.filter(f => {
@@ -1965,8 +1984,13 @@ function cmdInstall(args, opts) {
     if (drift.length) {
       console.log(`${drift.length} engine file(s) differ from ${relDir(SPECS)}/.. — run \`${CLI} install ${args[0]}\`:`);
       drift.forEach(f => console.log(`  ${f}`));
-      process.exit(1);
     }
+    const missing = missingIgnoreLines(ignored);
+    if (missing.length) {
+      console.log(`${missing.length} line(s) of the engine missing in .gitignore — run \`${CLI} install ${args[0]}\`:`);
+      missing.forEach(l => console.log(`  ${l}`));
+    }
+    if (drift.length || missing.length) process.exit(1);
     return console.log(`${target}: the spec workflow engine is up to date (${files.length} files).`);
   }
 
@@ -2008,6 +2032,8 @@ function cmdInstall(args, opts) {
   const existing = readJsonSafe(settingsFile) ?? {};
   const merged = JSON.stringify(mergeSettings(existing), null, 2) + '\n';
   if (!fs.existsSync(settingsFile) || fs.readFileSync(settingsFile, 'utf8') !== merged) write('.claude/settings.json', merged, { overwrite: true });
+
+  if (missingIgnoreLines(ignored).length) write('.gitignore', Buffer.from(withIgnoreLines(ignored), 'latin1'), { overwrite: true });
 
   // `-dirty` when the engine is installed from uncommitted changes, so the stamp never names a
   // commit that does not contain what was copied.
@@ -2224,8 +2250,10 @@ const HELP = `${CONFIG.project ? `${CONFIG.project} ` : ''}spec workflow — ${C
   hook pre-tool|stop                   Claude Code hooks (read JSON on stdin)
   install <repo> [--prefix XX] [--project "Name"]
                                        copy this workflow's engine, templates, skills and hooks into
-                                       another git repository; its own config and policies are kept
-  install <repo> --check               exit 1 when the repository's copy of the engine differs
+                                       another git repository, and add its ignore lines to .gitignore;
+                                       its own config and policies are kept
+  install <repo> --check               exit 1 when the repository's copy of the engine differs or an
+                                       ignore line is missing
 
 Free text (a reason, feedback, a note, a set value) is stored as written: a --word in it is text,
 except --by <name> of request-changes, which names the requester.

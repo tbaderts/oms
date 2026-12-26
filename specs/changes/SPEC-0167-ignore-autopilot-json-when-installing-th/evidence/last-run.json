@@ -1,0 +1,36 @@
+{
+  "ranAt": "2026-12-26T18:56:08.473Z",
+  "result": "pass",
+  "queuedSeconds": 0,
+  "modules": [
+    "spec-tooling"
+  ],
+  "policy": {
+    "errors": [],
+    "warnings": [
+      "[R10 P-17] docker-compose.yml: build or dependency change: record the decision in design.md (Alternatives & Decisions)"
+    ],
+    "scope": "changes since main (merge-base 3728676a)"
+  },
+  "commands": [
+    {
+      "module": "spec-tooling",
+      "command": "node --test",
+      "exitCode": 0,
+      "seconds": 532,
+      "log": "evidence/spec-tooling-1.log",
+      "ranAt": "2026-12-26T18:47:16.191Z"
+    }
+  ],
+  "moduleRuns": {
+    "spec-tooling": {
+      "fingerprint": "c679493673c496b0",
+      "commands": [
+        "node --test"
+      ],
+      "result": "pass",
+      "ranAt": "2026-12-26T18:47:16.191Z",
+      "reused": false
+    }
+  }
+}
