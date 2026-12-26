@@ -1,0 +1,90 @@
+{
+  "ranAt": "2026-12-26T11:37:01.998Z",
+  "result": "pass",
+  "queuedSeconds": 0,
+  "modules": [
+    "spec-tooling",
+    "oms-knowledge-base"
+  ],
+  "policy": {
+    "errors": [],
+    "warnings": [
+      "[R10 P-17] docker-compose.yml: build or dependency change: record the decision in design.md (Alternatives & Decisions)"
+    ],
+    "scope": "changes since main (merge-base 780d0a55)"
+  },
+  "commands": [
+    {
+      "module": "spec-tooling",
+      "command": "node --test",
+      "exitCode": 0,
+      "seconds": 222,
+      "log": "evidence/spec-tooling-1.log",
+      "ranAt": "2026-12-26T11:33:19.616Z"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "node ../tools/okf-check/okf-check.mjs .",
+      "exitCode": 0,
+      "seconds": 3,
+      "log": "evidence/oms-knowledge-base-1.log",
+      "ranAt": "2026-12-26T11:33:19.632Z"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "npm --prefix ../tools/okf-check test",
+      "exitCode": 0,
+      "seconds": 8,
+      "log": "evidence/oms-knowledge-base-2.log",
+      "ranAt": "2026-12-26T11:33:19.632Z"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "node ../tools/okf-check/check-kb-refs.mjs ..",
+      "exitCode": 0,
+      "seconds": 3,
+      "log": "evidence/oms-knowledge-base-3.log",
+      "ranAt": "2026-12-26T11:33:19.632Z"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "node ../tools/docs-check/docs-check.mjs --root ..",
+      "exitCode": 0,
+      "seconds": 2,
+      "log": "evidence/oms-knowledge-base-4.log",
+      "ranAt": "2026-12-26T11:33:19.632Z"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "npm --prefix ../tools/docs-check test",
+      "exitCode": 0,
+      "seconds": 11,
+      "log": "evidence/oms-knowledge-base-5.log",
+      "ranAt": "2026-12-26T11:33:19.632Z"
+    }
+  ],
+  "moduleRuns": {
+    "spec-tooling": {
+      "fingerprint": "776f0f9a3438475f",
+      "commands": [
+        "node --test"
+      ],
+      "result": "pass",
+      "ranAt": "2026-12-26T11:33:19.616Z",
+      "reused": false
+    },
+    "oms-knowledge-base": {
+      "fingerprint": "4032d6402d1b7389",
+      "commands": [
+        "node ../tools/okf-check/okf-check.mjs .",
+        "npm --prefix ../tools/okf-check test",
+        "node ../tools/okf-check/check-kb-refs.mjs ..",
+        "node ../tools/docs-check/docs-check.mjs --root ..",
+        "npm --prefix ../tools/docs-check test"
+      ],
+      "result": "pass",
+      "ranAt": "2026-12-26T11:33:19.632Z",
+      "reused": false
+    }
+  }
+}

@@ -280,6 +280,42 @@ The queue is the folder `spec-verify-queue` in the repository's git directory, o
 never has to be cleaned by hand, with one rare exception: when another program got the process id of a dead
 run's command, `--no-wait` keeps exiting with 4 until a run without that option has cleaned up (within an hour).
 
+## Process metrics
+
+`spec stats` reports how the workflow performs, from the ticket logs and `evidence/last-run.json` of all tickets,
+archived ones included (SPEC-0160). It only reads. Its use is comparing two periods, before and after a change to
+a skill or to the engine:
+
+```bash
+node specs/tools/spec.mjs stats --since 2026-11-01 --until 2026-11-30
+node specs/tools/spec.mjs stats --since 2026-12-01 --json
+node specs/tools/spec.mjs stats SPEC-0151 156          # these tickets, with a line for each
+node specs/tools/spec.mjs stats --tickets              # all, with a line for each
+```
+
+`--since` and `--until` go by the ticket's `created` date, both included. Times are whole minutes (wall clock, nights
+included), command durations whole seconds. The JSON has the same numbers, and every ticket in `tickets`.
+
+- **Three clocks**, one running at a time: *work* in a stage, *awaiting approval* (from the passed gate to the
+  answer) and *blocked*. So a stage's time leaves out the wait and the blocks; a stage entered twice has the sum.
+- **Ticket lead time** is the sum of the three clocks from the first log line with a time to the last
+  `verify → done`, for tickets that are done. Time between `done` and a later reopen is not in it. The `created` line has only a date, so the time before the first logged action is missing.
+- **A stage counts** for the tickets that left it. What is still going at the end of a log is not counted, so the
+  same logs always give the same numbers.
+- **Left out** are tickets whose log has no time, or a stage change without one, or times out of order. They keep
+  their counts.
+- **Median and p90** are nearest-rank: always the value of a real ticket.
+- **Reopens by cause**, the first that applies: `review` (the reason contains `review`), `failed-verify` (the last
+  verify run since the previous reopen failed), `requested-changes` (changes were requested since the stage was
+  entered), `other`.
+- **Blocks by class**, by the word that comes first in the reason: `review` (review), `session` (session, hook denies
+  or blocks, quiet window), `environment` (disk, free space, docker, port, testcontainers, network), `decision`
+  (decision, please; or, when no other word matches, requester, maintainer, human), `other`. Before the design approval existed (SPEC-0153), a
+  design held for review was a block of class `review`; since then that time is *awaiting approval*.
+- **Causes and classes are read from free text**, so a reason that mentions a word in passing can land in the wrong
+  one. A `spec note` written exactly like a line of the engine (`blocked: …`) is read as one.
+- **Verify commands** come from each ticket's last run, without the results it reused from an earlier one.
+
 ## Archiving a ticket
 
 `spec archive <id>` moves a `done` ticket to `specs/archive`, where it stays as the decision record.

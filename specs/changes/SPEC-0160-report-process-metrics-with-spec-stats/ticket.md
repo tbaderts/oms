@@ -2,7 +2,7 @@
 id: SPEC-0160
 title: Report process metrics with spec stats
 type: feature
-status: implement
+status: done
 awaiting:
 autopilot: false
 modules: [spec-tooling, oms-knowledge-base]
@@ -33,3 +33,6 @@ Do we need evals for our skills? Start with measurement: a spec stats command th
 - 2026-12-19 16:46 — design approved by Toni Badertscher
 - 2026-12-19 16:46 — design → plan
 - 2026-12-19 17:07 — plan → implement
+- 2026-12-26 11:22 — implement → verify
+- 2026-12-26 11:37 — verify run: pass
+- 2026-12-26 11:37 — verify → done

@@ -2,6 +2,10 @@
 
 ## 2026-12-26
 
+`spec stats` reports process metrics from the ticket logs and evidence files: lead times, approval waits, verify
+runs, reopens and blocks by cause, command durations (SPEC-0160). See
+[Spec-Driven Development](delivery/spec-driven-development.md).
+
 `spec verify` waits in a queue for a module that another run is using in the same checkout, and for a module marked
 `heavy` (oms-core) in any worktree of the repository (SPEC-0158). See
 [Spec-Driven Development](delivery/spec-driven-development.md).

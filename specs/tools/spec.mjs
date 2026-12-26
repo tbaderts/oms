@@ -975,6 +975,219 @@ function cmdList(opts) {
   rows.forEach(r => console.log(r.map((c, i) => (i < 4 ? c.padEnd(w[i]) : c)).join('  ')));
 }
 
+// ---------------------------------------------------------------------------------------------
+// Process metrics (SPEC-0160): `spec stats` reads the ticket logs and evidence files, and writes nothing.
+
+// The pattern that matches earliest in the reason names the class; without one it is `other`.
+const BLOCK_CLASSES = [
+  ['review', /\breview\b/i],
+  ['session', /\bsession\b|\bhook (denies|blocks)\b|quiet window/i],
+  ['environment', /\b(disk|free space|docker|port|testcontainers|network)\b/i],
+  ['decision', /\bdecision|\bplease\b/i],
+];
+const PEOPLE = /\b(requester|maintainer|human)\b/i;   // a decision only when no class matches: "ready for human review"
+const REVIEW_REOPEN = /\breview|spec-reviewer/i;
+const REOPEN_CAUSES = ['review', 'failed-verify', 'requested-changes', 'other'];
+// What `logTo` writes, by message. `clock`: the line starts or stops a clock, so it needs a time.
+const LOG_LINES = [
+  ['gate', /^(\w+) gate passed; awaiting human approval/, 'clock'],
+  ['approved', /^(\w+) approved by /, 'clock'],
+  ['changes', /^changes requested on (\w+) by /, 'clock'],
+  ['unblocked', /^unblocked → (\w+)$/, 'clock'],   // before `moved`, which it matches too
+  ['moved', new RegExp(`^(${STAGES.join('|')}) → (${STAGES.join('|')})$`), 'clock'],
+  ['reopened', /^reopened at (\w+): (.*)$/, 'clock'],
+  ['blocked', /^blocked: (.*)$/, 'clock'],
+  ['withdrawn', /^withdrawn: /, 'clock'],
+  ['verify', /^verify run: (pass|fail)$/],
+  ['stalled', /^autopilot switched off: no progress .* at stage (\w+)$/],
+];
+const WORK_STAGES = STAGES.filter(s => s !== 'done');
+const zeros = keys => Object.fromEntries(keys.map(k => [k, 0]));
+const sumOf = o => Object.values(o).reduce((a, b) => a + b, 0);
+
+/** The lines of a ticket's log: `at` in minutes (UTC) or null, `kind` (`note` for any other line) and what its pattern captured. */
+function parseLog(body) {
+  // To the end of the file: the reason of a block or a reopen can have line breaks, also with a heading or a list.
+  const entries = [];
+  for (const line of (body.split(/^## Log[ \t]*$/m).slice(1).join('\n')).split(/\r?\n/)) {
+    const m = line.match(/^- (\d{4}-\d\d-\d\d)(?: (\d\d:\d\d))?(?: —)? ?(.*)$/);
+    if (m) entries.push({ date: m[1], time: m[2], text: m[3].trim(), more: '' });
+    else if (entries.length && line.trim()) entries.at(-1).more += ` ${line.trim()}`;
+  }
+  return entries.map(({ date, time, text, more }) => {
+    const ms = time ? Date.parse(`${date}T${time}Z`) : NaN;
+    const at = Number.isNaN(ms) ? null : ms / 60000;
+    for (const [kind, re, clock] of LOG_LINES) {
+      const hit = (kind === 'blocked' || kind === 'reopened' ? text + more : text).match(re);
+      if (hit) return { at, kind, clock: Boolean(clock), a: hit[1], b: hit[2] };
+    }
+    return { at, kind: 'note', clock: false };
+  });
+}
+function blockClass(reason) {
+  const found = BLOCK_CLASSES.map(([name, re]) => ({ name, at: reason.search(re) })).filter(c => c.at >= 0);
+  return found.sort((a, b) => a.at - b.at)[0]?.name ?? (PEOPLE.test(reason) ? 'decision' : 'other');
+}
+
+/** One ticket's figures. Exactly one clock runs at a time: work in a stage, awaiting approval, or blocked. */
+function ticketStats(t, log, evidence) {
+  const stages = Object.fromEntries(WORK_STAGES.map(s => [s, { entries: 0, minutes: 0 }]));
+  const waits = {}, blocks = [], reopens = zeros(REOPEN_CAUSES), stalls = {}, left = new Set();
+  let verifyRuns = 0, failed = 0, changes = 0, outcome = 'open', blockedMinutes = 0;
+  let lastRun = null;    // since the last reopen
+  let asked = false;     // changes were requested since the stage was last entered
+  let awaited = null;    // the stage that awaits approval, also while the ticket is blocked
+  let blocked = false;
+  const start = log.find(e => e.at !== null)?.at ?? null;
+  let timed = start !== null, last = start;
+  // The running clock: since when, and where its minutes go.
+  let since = start, add = null;
+  const run = (at, next) => { add?.(at - since); add = next; since = at; };
+  const work = (at, s) => run(at, m => { if (stages[s]) stages[s].minutes += m; });
+  const wait = (at, s) => { awaited = s; waits[s] ??= 0; run(at, m => { waits[s] += m; }); };
+  const enter = (at, s) => { work(at, s); if (stages[s]) stages[s].entries++; asked = false; awaited = null; blocked = false; };
+  enter(start, 'proposal');
+  for (const { at, kind, clock: moves, a, b } of log) {
+    if (kind === 'note') continue;
+    if (moves && at === null) timed = false;
+    if (at !== null) { if (at < last) timed = false; last = at; }
+    if (kind === 'gate') wait(at, a);
+    else if (kind === 'approved' || kind === 'changes') {
+      if (kind === 'changes') { changes++; asked = true; }
+      if (awaited === a) { awaited = null; if (!blocked) work(at, a); }   // else it answers no wait: no clock moves
+    } else if (kind === 'moved') {
+      left.add(a);
+      if (b === 'done') { run(at, null); outcome = 'done'; } else enter(at, b);
+    } else if (kind === 'reopened') {
+      reopens[REVIEW_REOPEN.test(b) ? 'review' : lastRun === 'fail' ? 'failed-verify' : asked ? 'requested-changes' : 'other']++;
+      outcome = 'open';
+      lastRun = null;
+      enter(at, a);
+    } else if (kind === 'blocked') {
+      const block = { class: blockClass(a), minutes: null, reason: a };
+      blocks.push(block);
+      blocked = true;
+      run(at, m => { block.minutes = m; blockedMinutes += m; });
+    } else if (kind === 'unblocked') { blocked = false; if (awaited === a) wait(at, a); else work(at, a); }
+    else if (kind === 'withdrawn') { run(at, null); outcome = 'withdrawn'; }
+    else if (kind === 'verify') { verifyRuns++; lastRun = a; if (a === 'fail') failed++; }
+    else if (kind === 'stalled') stalls[a] = (stalls[a] ?? 0) + 1;
+  }
+  const time = v => (timed ? v : null);
+  const total = Object.values(stages).reduce((n, s) => n + s.minutes, 0) + sumOf(waits) + blockedMinutes;   // no clock runs at done
+  const nulled = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, time(v)]));
+  const row = {
+    id: t.id, title: t.meta.title, type: t.meta.type, created: t.meta.created || null, outcome, timed,
+    leadMinutes: outcome === 'done' ? time(total) : null,
+    stages: Object.fromEntries(Object.entries(stages).map(([s, v]) => [s, { entries: v.entries, minutes: time(v.minutes) }])),
+    waitMinutes: time(sumOf(waits)), waits: nulled(waits),
+    blockedMinutes: time(blockedMinutes), blocks: blocks.map(b => ({ ...b, minutes: time(b.minutes) })),
+    verifyRuns, failedVerifyRuns: failed, reopens, reopenCount: sumOf(reopens), changesRequested: changes, autopilotStalls: stalls,
+    evidence: Array.isArray(evidence?.commands),
+  };
+  return { row, left, commands: row.evidence ? evidence.commands : [] };
+}
+
+/** Nearest-rank: the value at position ceil(p × n) of the sorted values. */
+function rank(xs, p) { return xs.length ? [...xs].sort((a, b) => a - b)[Math.max(Math.ceil(p * xs.length), 1) - 1] : null; }
+
+function totalStats(all, unreadable) {
+  const rows = all.map(x => x.row), timed = all.filter(x => x.row.timed);
+  const count = f => rows.filter(f).length;
+  const percent = f => (rows.length ? Math.round(100 * count(f) / rows.length) : 0);
+  const sum = f => rows.reduce((a, r) => a + f(r), 0);
+  const figure = values => ({ count: values.length, medianMinutes: rank(values, 0.5), p90Minutes: rank(values, 0.9), leftOut: rows.length - timed.length });
+  const blocks = { ...zeros([...BLOCK_CLASSES.map(c => c[0]), 'other']) }, stalls = {}, commands = new Map();
+  for (const r of rows) {
+    for (const b of r.blocks) blocks[b.class]++;
+    for (const [s, n] of Object.entries(r.autopilotStalls)) stalls[s] = (stalls[s] ?? 0) + n;
+  }
+  for (const c of all.flatMap(x => x.commands)) {
+    if (!c || c.reused || typeof c.seconds !== 'number') continue;
+    const key = JSON.stringify([c.module, c.command]);
+    commands.set(key, [...(commands.get(key) ?? []), c.seconds]);
+  }
+  const reopens = Object.fromEntries(REOPEN_CAUSES.map(c => [c, sum(r => r.reopens[c])]));
+  return {
+    tickets: rows.length, done: count(r => r.outcome === 'done'), withdrawn: count(r => r.outcome === 'withdrawn'), open: count(r => r.outcome === 'open'),
+    times: {
+      lead: figure(timed.filter(x => x.row.leadMinutes !== null).map(x => x.row.leadMinutes)),
+      ...Object.fromEntries(WORK_STAGES.map(s => [s, figure(timed.filter(x => x.left.has(s)).map(x => x.row.stages[s].minutes))])),
+      wait: figure(timed.map(x => x.row.waitMinutes)),
+      blocked: figure(timed.map(x => x.row.blockedMinutes)),
+    },
+    verifyRuns: sum(r => r.verifyRuns), failedVerifyRuns: sum(r => r.failedVerifyRuns), withFailedVerifyPercent: percent(r => r.failedVerifyRuns > 0),
+    reopens, reopenCount: sumOf(reopens), withReopenPercent: percent(r => r.reopenCount > 0),
+    changesRequested: sum(r => r.changesRequested),
+    blocks, blockCount: sumOf(blocks),
+    autopilotStalls: stalls, autopilotStallCount: sumOf(stalls),
+    commands: [...commands].map(([key, seconds]) => {
+      const [module, command] = JSON.parse(key);
+      return { module, command, runs: seconds.length, medianSeconds: rank(seconds, 0.5), maxSeconds: Math.max(...seconds) };
+    }).sort((a, b) => (`${a.module}\0${a.command}` < `${b.module}\0${b.command}` ? -1 : 1)),
+    withoutEvidence: count(r => !r.evidence), unreadable,
+  };
+}
+
+/** Columns: the first `texts` left-aligned, the numbers after them right-aligned; null shows as `-`. */
+function statsTable(head, rows, texts) {
+  const cells = [head, ...rows].map(r => r.map(c => (c === null ? '-' : String(c))));
+  const w = head.map((_, i) => Math.max(...cells.map(r => r[i].length)));
+  return cells.map(r => `  ${r.map((c, i) => (i < texts ? c.padEnd(w[i]) : c.padStart(w[i]))).join('  ')}`.trimEnd());
+}
+
+function statsText({ tickets, totals: s }, perTicket) {
+  const list = o => Object.entries(o).map(([k, n]) => `${k} ${n}`).join(', ');
+  const labels = { lead: 'ticket lead time', wait: 'awaiting approval' };
+  const lines = [`spec stats: ${s.tickets} ticket${s.tickets === 1 ? '' : 's'} (${s.done} done, ${s.withdrawn} withdrawn, ${s.open} open)`, '',
+    ...statsTable(['Times (minutes)', 'tickets', 'median', 'p90', 'left out'],
+      Object.entries(s.times).map(([k, f]) => [labels[k] ?? k, f.count, f.medianMinutes, f.p90Minutes, f.leftOut]), 1), '',
+    `Verify runs: ${s.verifyRuns}, failed ${s.failedVerifyRuns}. Tickets with a failed run: ${s.withFailedVerifyPercent}%`,
+    `Reopens: ${s.reopenCount}. Tickets with a reopen: ${s.withReopenPercent}%`, `  ${list(s.reopens)}`,
+    `Changes requested: ${s.changesRequested}`,
+    `Blocks: ${s.blockCount}`, `  ${list(s.blocks)}`,
+    `Autopilot switched off for no progress: ${s.autopilotStallCount}`, ...(s.autopilotStallCount ? [`  ${list(s.autopilotStalls)}`] : [])];
+  if (s.commands.length) {
+    lines.push('', ...statsTable(['Verify commands (seconds)', '', 'runs', 'median', 'longest'],
+      s.commands.map(c => [c.module, c.command, c.runs, c.medianSeconds, c.maxSeconds]), 2));
+  }
+  lines.push(`Tickets without evidence: ${s.withoutEvidence}`);
+  if (s.unreadable) lines.push(`Ticket folders that cannot be read: ${s.unreadable}`);
+  if (perTicket) {
+    lines.push('', ...statsTable(['Per ticket (minutes)', 'outcome', 'lead', ...WORK_STAGES, 'approval', 'blocked', 'runs', 'failed', 'reopens'],
+      tickets.map(t => [t.id, t.outcome, t.leadMinutes, ...WORK_STAGES.map(x => t.stages[x].minutes), t.waitMinutes, t.blockedMinutes,
+        t.verifyRuns, t.failedVerifyRuns, t.reopenCount]), 2));
+  }
+  return lines.join('\n');
+}
+
+function cmdStats(args, opts) {
+  const usage = `usage: ${CLI} stats [id…] [--since YYYY-MM-DD] [--until YYYY-MM-DD] [--tickets] [--json]`;
+  for (const o of ['since', 'until']) {
+    const v = opts[o];
+    if (v === undefined) continue;
+    const ms = /^\d{4}-\d\d-\d\d$/.test(v) ? Date.parse(v) : NaN;
+    if (Number.isNaN(ms) || new Date(ms).toISOString().slice(0, 10) !== v) fail(`--${o} takes a date, YYYY-MM-DD\n${usage}`);
+  }
+  const read = ticketDirs(true).map(tryLoadTicket), known = read.filter(r => r.ticket).map(r => r.ticket);
+  const named = new Set(args.flatMap(ref => {
+    const hits = findTickets(ref, known);
+    if (!hits.length) fail(`No ticket matches "${ref}".\n${usage}`);
+    return hits;
+  }));
+  const created = t => String(t.meta.created ?? '');
+  const chosen = known.filter(t => (!args.length || named.has(t))
+    && (!opts.since || created(t) >= opts.since)
+    && (!opts.until || (created(t) !== '' && created(t) <= opts.until)))
+    .sort((a, b) => idNumber(a.id) - idNumber(b.id));
+  const all = chosen.map(t => ticketStats(t, parseLog(t.body), readJsonSafe(path.join(t.dir, 'evidence', 'last-run.json'))));
+  const result = {
+    filter: { since: opts.since ?? null, until: opts.until ?? null, ids: [...named].map(t => t.id) },
+    tickets: all.map(x => x.row), totals: totalStats(all, read.length - known.length),
+  };
+  console.log(opts.json ? JSON.stringify(result, null, 2) : statsText(result, args.length > 0 || Boolean(opts.tickets)));
+}
+
 function gateJson(stage, r) {
   return { stage, pass: !r.errors.length, errors: r.errors, warnings: r.warnings, exceptions: r.exceptions };
 }
@@ -1987,6 +2200,8 @@ const HELP = `${CONFIG.project ? `${CONFIG.project} ` : ''}spec workflow — ${C
   new "<title>" [--type T] [--goal "..."] [--modules a,b] [--slug s]   create a ticket from the templates
   list [--all] [--json]                list tickets (--all includes the archive)
   status [id] [--json]                 details, current gate result and next step
+  stats [id…] [--since YYYY-MM-DD] [--until YYYY-MM-DD] [--tickets] [--json]
+                                       process metrics from the ticket logs and evidence (reads only)
   gate [id] [stage] [--json] [--base ref]   run a stage gate without advancing
        [--draft <file>]                gate <file> (e.g. proposal.md) as read from stdin; nothing is written
   advance [id]                         run the current gate; move to the next stage if it passes
@@ -2021,12 +2236,13 @@ async function main() {
   const [cmd, ...rest] = process.argv.slice(2);
   const { args, opts } = parseArgs(rest, TEXT_COMMANDS.get(cmd));
   // These take no value: in `verify --no-wait 3` the 3 is the ticket.
-  for (const flag of cmd === 'verify' ? ['all', 'no-wait'] : []) if (typeof opts[flag] === 'string') { args.unshift(opts[flag]); opts[flag] = true; }
+  for (const flag of { verify: ['all', 'no-wait'], stats: ['tickets', 'json'] }[cmd] ?? []) if (typeof opts[flag] === 'string') { args.unshift(opts[flag]); opts[flag] = true; }
   const ticket = (i = 0) => resolveTicket(args[i], { includeArchive: cmd === 'status' });
   switch (cmd) {
     case 'new': return cmdNew(args, opts);
     case 'list': return cmdList(opts);
     case 'status': return cmdStatus(ticket(), opts);
+    case 'stats': return cmdStats(args, opts);
     case 'gate': return cmdGate(resolveTicket(STAGES.includes(args[0]) ? undefined : args[0]), STAGES.includes(args[0]) ? args[0] : args[1], opts);
     case 'advance': return cmdAdvance(ticket());
     case 'approve': return cmdApprove(resolveTicket(STAGES.includes(args[0]) ? undefined : args[0]), STAGES.includes(args[0]) ? args[0] : args[1], opts);
