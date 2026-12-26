@@ -55,7 +55,7 @@ class CommandGatewayIntegrationTest extends AbstractKafkaIntegrationTest {
     void pausedBrokerDeliveredOnceWithinWindow() throws Exception {
         String orderId = "ORD-" + UUID.randomUUID();
         // Warm the producer up (metadata for the topic) so the paused send fails on the broker, not metadata.
-        gateway.accept(new Cause(orderId, orderId, 1L), orderId);
+        gateway.accept(new Cause(orderId, orderId, 1L), orderId, null);
         assertThat(records(COMMANDS, orderId, 1, Duration.ofSeconds(20))).hasSize(1);
 
         var docker = kafka.getDockerClient();

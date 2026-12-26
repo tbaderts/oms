@@ -1,5 +1,13 @@
 # Knowledge Base Log
 
+## 2026-12-26
+
+Every answer of oms-exchange-simulator has a stable `commandId` (SPEC-0151): `<orderId>-ACK-<eventId>` for an
+accept, `FILL-<execId>` for a fill. When an order event is replayed after a simulator restart, oms-core now
+acknowledges the second accept as a duplicate; before, it was dead-lettered and held the order. Fills of the
+`random` fill model can still differ on such a replay. See
+[Exchange Simulator](architecture/context/exchange-simulator.md).
+
 ## 2026-12-25
 
 Every string of every command has a maximum length, that of its column (SPEC-0150). A longer one is

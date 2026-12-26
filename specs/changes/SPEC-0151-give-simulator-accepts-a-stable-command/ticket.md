@@ -2,7 +2,7 @@
 id: SPEC-0151
 title: Give simulator accepts a stable command id
 type: fix
-status: implement
+status: done
 awaiting:
 autopilot: false
 modules: [oms-exchange-simulator, oms-knowledge-base]
@@ -32,3 +32,6 @@ oms-exchange-simulator sends OrderAcceptCmd with a commandId derived from the or
 - 2026-12-19 14:35 — design approved by Toni Badertscher
 - 2026-12-19 14:35 — design → plan
 - 2026-12-19 14:48 — plan → implement
+- 2026-12-26 09:19 — verify run: pass
+- 2026-12-26 09:19 — implement → verify
+- 2026-12-26 09:19 — verify → done

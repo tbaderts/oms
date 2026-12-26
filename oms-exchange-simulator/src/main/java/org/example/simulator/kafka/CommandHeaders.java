@@ -12,9 +12,9 @@ import org.springframework.stereotype.Component;
 /**
  * Builds the header every command carries (SPEC-0025) from the OMS message being answered.
  *
- * <p>The lifecycle answers keep the deterministic id the engine derives from the event they answer,
- * so a replayed event yields a duplicate oms-core refuses. Accepts and fills have no such id and
- * get a fresh UUID.
+ * <p>Every answer keeps the deterministic id the engine derives for it, so a replayed event yields a
+ * duplicate oms-core refuses. Only an answer to a message without an event id has none and gets a
+ * fresh UUID.
  */
 @Component
 public class CommandHeaders {

@@ -5,7 +5,7 @@ title: "OMS Target Architecture"
 description: "Event sourcing and CQRS in the OMS as it will be once the planned changes (SPEC-0021 to SPEC-0030 and the November review) are in: principles, storage, command processing, publication, reads, scaling. A plan, not a description of today."
 tags: [architecture, target, event-sourcing, cqrs, roadmap]
 status: draft
-updated: "2026-12-25T13:30:00Z"
+updated: "2026-12-26T09:11:00Z"
 ---
 # OMS Target Architecture
 
@@ -449,9 +449,9 @@ sequenceDiagram
 ```
 
 The causation id on the stored command says which published event the venue was answering. A
-replayed `oms_orders` record would produce a second accept with a fresh command id, which the state
-machine refuses: the order is no longer UNACK. That refused accept is not a repeat by its id, so
-it is dead-lettered (SPEC-0135) until the simulator derives the accept's id (SPEC-0151).
+replayed `oms_orders` record produces a second accept with the same command id, because the
+simulator derives it from the order event (SPEC-0151). oms-core refuses it as a duplicate and
+acknowledges it.
 
 ### 8.3 Version 3: the first fill, 40 at 171.95
 

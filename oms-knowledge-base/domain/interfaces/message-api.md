@@ -5,7 +5,7 @@ title: "Message API"
 description: "The asynchronous interface of the OMS: the Kafka topics it consumes and publishes, and the catalogue of Avro schemas on them, with keys, ordering, registration and evolution rules."
 tags: [kafka, topics, events, avro, schemas, contracts]
 status: draft
-updated: "2026-12-26T07:50:21Z"
+updated: "2026-12-26T09:16:00Z"
 covers: ["kafka:oms_orders", "kafka:oms_executions", "kafka:oms_order_executions", "kafka:commands", "avro:CommandHeader", "avro:CommandResult", "avro:CommandStatus", "avro:OrderCreateCmd", "avro:OrderAcceptCmd", "avro:OrderRejectCmd", "avro:OrderCancelCmd", "avro:OrderCancelRequestCmd", "avro:OrderCancelRejectCmd", "avro:OrderExpireCmd", "avro:OrderCloseCmd", "avro:OrderPlaceCmd", "avro:OrderReplaceRequestCmd", "avro:OrderReplaceCmd", "avro:ExecutionCreateCmd", "avro:ExecutionBustCmd", "avro:ExecutionWhackCmd", "avro:ExecutionCorrectCmd", "avro:QuoteCreateCmd", "avro:QuoteRequestCreateCmd", "avro:Order", "avro:OrderMessage", "avro:OrderNotice", "avro:NoticeSeverity", "avro:Execution", "avro:OrderExecution", "avro:Quote", "avro:QuoteRequest", "avro:State", "avro:CancelState", "avro:Side", "avro:OrdType", "avro:TimeInForce", "avro:PriceType", "avro:ExecInst", "avro:HandlInst", "avro:PositionEffect", "avro:SecurityIDSource"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T10:00:00Z" }
 sources:
@@ -107,7 +107,7 @@ name is the command type, and the first field of every command is `header`, a `C
 
 | Field | Type | Meaning |
 |---|---|---|
-| `commandId` | string | Identity of the command, unique per order. Stored in `order_events.command_id` for every command; the lifecycle commands are refused as duplicates when their id was already applied |
+| `commandId` | string | Identity of the command, unique per order. Stored in `order_events.command_id` for every command; a lifecycle command or fill whose id was already applied is refused as a duplicate |
 | `correlationId` | optional string | The root order the command belongs to |
 | `causationId` | optional string | The event that caused it, as `orderId:eventId` |
 | `sentAt` | `timestamp-micros` | When the producer sent it |
@@ -126,10 +126,10 @@ So is the free `text` of a lifecycle command, which never refuses the command.
 
 A producer must keep `commandId` unique per order. Two points follow from storing it for
 every command:
-- A repeated id makes the event insert fail, which is retried and then dead-lettered rather than
-  refused.
-- A lifecycle command reusing the id of an earlier create, accept or fill of the same order is
-  refused as a duplicate.
+- A lifecycle command or fill sent again under the same id is refused as a duplicate, and its record is
+  acknowledged, not dead-lettered.
+- A lifecycle command or fill reusing the id of another command already applied to the same order is
+  refused in the same way, and so is lost.
 
 | Schema | Fields after `header` | Handled | Capability |
 |---|---|---|---|

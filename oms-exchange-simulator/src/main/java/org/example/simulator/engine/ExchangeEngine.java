@@ -188,7 +188,7 @@ public class ExchangeEngine {
                 evaluation.marketable(),
                 evaluation.ioc(),
                 evaluation.fillPrice());
-        send(() -> sink.accept(order.cause, order.orderId), metrics::ack, "accept", order.orderId);
+        send(() -> sink.accept(order.cause, order.orderId, commandId(order.orderId, "ACK", message)), metrics::ack, "accept", order.orderId);
 
         if (evaluation.marketable()) {
             List<PlannedFill> plan = planner.plan(order.leavesQty, evaluation);
@@ -244,7 +244,7 @@ public class ExchangeEngine {
         BigDecimal cum = order.cumQty;
         BigDecimal leaves = order.leavesQty;
         log.info("Filling order {}: execId={}, lastQty={}, lastPx={}, leaves={}", order.orderId, execId, qty, price, leaves);
-        send(() -> sink.fill(order.cause, order.orderId, order.instrument, execId, qty, price, cum, leaves), metrics::execution, "fill", order.orderId);
+        send(() -> sink.fill(order.cause, order.orderId, order.instrument, execId, qty, price, cum, leaves, fillCommandId(execId)), metrics::execution, "fill", order.orderId);
     }
 
     private void cancelRequest(SimOrder order, OrderMessage request) {
@@ -298,6 +298,11 @@ public class ExchangeEngine {
      */
     private static String commandId(String orderId, String kind, OrderMessage trigger) {
         return trigger.getEventId() == null ? null : orderId + "-" + kind + "-" + trigger.getEventId();
+    }
+
+    /** The id of a fill: from its execId, which a replayed order repeats (SPEC-0087) and which no other fill has. */
+    private static String fillCommandId(String execId) {
+        return "FILL-" + execId;
     }
 
     private static void withOrderContext(String orderId, Runnable work) {

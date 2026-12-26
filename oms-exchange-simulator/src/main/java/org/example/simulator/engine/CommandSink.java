@@ -9,14 +9,15 @@ import java.math.BigDecimal;
  * <p>Every answer names its {@link Cause}, the OMS message it responds to, from which the command
  * header is built (SPEC-0025).
  *
- * <p>The {@code commandId} on lifecycle answers is derived from the OMS event being answered, so a
- * replayed event produces the same id and oms-core refuses the answer as a duplicate. It is null
- * when the triggering message carried no event id.
+ * <p>Every answer has a stable {@code commandId}, so a replayed event produces the same id and
+ * oms-core refuses the answer as a duplicate. A fill's id is derived from its {@code execId}; every
+ * other id is derived from the OMS event being answered, and is null when that message carried no
+ * event id.
  */
 public interface CommandSink {
 
     /** ExecutionReport ExecType=0 (New): the order is on the book. */
-    void accept(Cause cause, String orderId);
+    void accept(Cause cause, String orderId, String commandId);
 
     /** ExecutionReport ExecType=F (Trade), with the order's instrument (SPEC-0069). */
     void fill(
@@ -27,7 +28,8 @@ public interface CommandSink {
             BigDecimal lastQty,
             BigDecimal lastPx,
             BigDecimal cumQty,
-            BigDecimal leavesQty);
+            BigDecimal leavesQty,
+            String commandId);
 
     /** ExecutionReport ExecType=8 (Rejected). */
     void reject(Cause cause, String orderId, String reason, String commandId);

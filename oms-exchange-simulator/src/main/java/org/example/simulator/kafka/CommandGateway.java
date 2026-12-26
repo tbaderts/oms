@@ -64,8 +64,8 @@ public class CommandGateway implements CommandSink {
     }
 
     @Override
-    public void accept(Cause cause, String orderId) {
-        send(orderId, new OrderAcceptCmd(headers.build(cause, null), orderId));
+    public void accept(Cause cause, String orderId, String commandId) {
+        send(orderId, new OrderAcceptCmd(headers.build(cause, commandId), orderId));
     }
 
     @Override
@@ -77,7 +77,8 @@ public class CommandGateway implements CommandSink {
             BigDecimal lastQty,
             BigDecimal lastPx,
             BigDecimal cumQty,
-            BigDecimal leavesQty) {
+            BigDecimal leavesQty,
+            String commandId) {
         Execution execution =
                 Execution.newBuilder()
                         .setExecId(execId)
@@ -93,7 +94,7 @@ public class CommandGateway implements CommandSink {
                         .setLastMkt(properties.lastMkt())
                         .setTransactTime(Instant.now())
                         .build();
-        send(orderId, new ExecutionCreateCmd(headers.build(cause, null), execution));
+        send(orderId, new ExecutionCreateCmd(headers.build(cause, commandId), execution));
     }
 
     @Override

@@ -4,7 +4,6 @@ import static org.example.simulator.engine.TestOrders.limit;
 import static org.example.simulator.engine.TestOrders.market;
 import static org.example.simulator.engine.TestOrders.order;
 import static org.example.simulator.engine.TestOrders.update;
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -112,7 +111,6 @@ class ExchangeSimulatorKafkaIntegrationTest extends AbstractKafkaIntegrationTest
         OrderAcceptCmd accept = assertInstanceOf(OrderAcceptCmd.class, sent.get(0));
         ExecutionCreateCmd fill = assertInstanceOf(ExecutionCreateCmd.class, sent.get(1));
         for (CommandHeader header : List.of(accept.getHeader(), fill.getHeader())) {
-            assertDoesNotThrow(() -> UUID.fromString(header.getCommandId()));
             assertEquals("ROOT-" + orderId, header.getCorrelationId());
             assertEquals(orderId + ":1", header.getCausationId());
             assertEquals("oms-exchange-simulator", header.getProducer());
@@ -121,6 +119,8 @@ class ExchangeSimulatorKafkaIntegrationTest extends AbstractKafkaIntegrationTest
         String execId = fill.getExecution().getExecId();
         assertTrue(execId.matches("^[0-9A-HJKMNP-TV-Z]{26}$"), "a ULID execId (SPEC-0087): " + execId);
         assertFalse(execId.contains(orderId), execId);
+        assertEquals(orderId + "-ACK-1", accept.getHeader().getCommandId(), "derived from the order event (SPEC-0151)");
+        assertEquals("FILL-" + execId, fill.getHeader().getCommandId(), "derived from the execId (SPEC-0151)");
         assertEquals(0, new BigDecimal("100").compareTo(fill.getExecution().getLastQty()));
         assertEquals(0, new BigDecimal("170").compareTo(fill.getExecution().getLastPx()));
         assertEquals("F", fill.getExecution().getExecType());

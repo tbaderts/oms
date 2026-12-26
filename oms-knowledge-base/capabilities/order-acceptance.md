@@ -4,7 +4,7 @@ title: "Order Acceptance"
 description: "Moving an order to LIVE when the market acknowledges it."
 tags: [order-acceptance, ack, orders]
 status: draft
-updated: "2026-12-17T10:30:00Z"
+updated: "2026-12-26T09:11:00Z"
 maturity: "implemented"
 commands: ["OrderAcceptCmd"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
@@ -61,8 +61,8 @@ The separate `OrderAcceptCommandProcessor` was removed.
     on Kafka);
   - an ack with a new commandId on an order that is no longer UNACK is refused as an invalid
     transition (400). Over Kafka that refused ack is dead-lettered (SPEC-0135): it is not a repeat
-    by its id. oms-exchange-simulator sends each accept with a fresh commandId, so a replayed
-    order event has this effect until SPEC-0151.
+    by its id. oms-exchange-simulator derives an accept's commandId from the order event it
+    answers (SPEC-0151), so a replayed order event is the first case, not this one.
 
 ## Verification
 

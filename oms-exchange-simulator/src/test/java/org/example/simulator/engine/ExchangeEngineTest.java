@@ -5,6 +5,7 @@ import static org.example.simulator.engine.TestOrders.market;
 import static org.example.simulator.engine.TestOrders.order;
 import static org.example.simulator.engine.TestOrders.update;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
@@ -104,6 +105,8 @@ class ExchangeEngineTest {
             assertTrue(!execId.contains("O1"), execId);
         }
         assertEquals(List.of(qty("33"), qty("33"), qty("34")), fills.stream().map(Sent::lastQty).toList());
+        // SPEC-0151 AC-3: one command id per fill
+        assertEquals(execIds.stream().map(execId -> "FILL-" + execId).toList(), fills.stream().map(Sent::commandId).toList());
     }
 
     // AC-3
@@ -307,7 +310,7 @@ class ExchangeEngineTest {
         engine.flush();
 
         assertEquals(
-                List.of("O3-REJ-1", "O1-CXL-1", "O2-CXL-3", "O9-CXLREJ-7"),
+                List.of("O3-REJ-1", "O1-ACK-1", "O1-CXL-1", "O2-ACK-1", "O2-CXL-3", "O9-CXLREJ-7"),
                 sink.sent().stream().map(Sent::commandId).filter(java.util.Objects::nonNull).toList());
 
         // A restarted venue answering the same request produces the same id.
@@ -316,8 +319,63 @@ class ExchangeEngineTest {
         SimulatorProperties properties = properties(1, Duration.ZERO);
         engine = new ExchangeEngine(evaluator(properties), properties, restartedSink, new SimulatorMetrics(meterRegistry));
         engine.onOrderMessage(unknownRequest);
+        engine.onOrderMessage(resting);
         engine.flush();
-        assertEquals("O9-CXLREJ-7", restartedSink.sent().getFirst().commandId());
+        assertEquals(List.of("O9-CXLREJ-7", "O2-ACK-1"), restartedSink.sent().stream().map(Sent::commandId).toList());
+    }
+
+    // SPEC-0151 AC-1: a replayed new order yields the accept oms-core has already applied
+    @Test
+    void acceptCarriesAnIdDerivedFromTheOrderEvent() {
+        OrderMessage order = market("O1", Side.BUY, "100");
+
+        assertEquals("O1-ACK-1", answer("ACCEPT", order).commandId());
+        assertEquals("O1-ACK-1", answer("ACCEPT", order).commandId());
+    }
+
+    // SPEC-0151 AC-2
+    @Test
+    void acceptIdsDifferPerOrderAndPerEvent() {
+        OrderMessage laterEvent = market("O1", Side.BUY, "100");
+        laterEvent.setEventId(4L);
+
+        assertEquals(
+                List.of("O1-ACK-1", "O2-ACK-1", "O1-ACK-4"),
+                List.of(answer("ACCEPT", market("O1", Side.BUY, "100")).commandId(),
+                        answer("ACCEPT", market("O2", Side.BUY, "100")).commandId(),
+                        answer("ACCEPT", laterEvent).commandId()));
+    }
+
+    // SPEC-0151 AC-3: a replayed new order repeats the fill's command id with its execId
+    @Test
+    void fillCarriesAnIdDerivedFromItsExecId() {
+        OrderMessage order = market("O1", Side.BUY, "100");
+
+        Sent fill = answer("FILL", order);
+
+        assertEquals("FILL-" + ExecIds.of("O1", null, 1), fill.commandId());
+        assertEquals(fill.commandId(), answer("FILL", order).commandId());
+    }
+
+    // SPEC-0151 AC-4: the longest ids still fit the shortest limit commandId ever had
+    @Test
+    void derivedIdsFitTheCommandIdLimit() {
+        OrderMessage order = market("x".repeat(36), Side.BUY, "100");
+        order.setEventId(Long.MAX_VALUE);
+
+        for (String type : List.of("ACCEPT", "FILL")) {
+            String commandId = answer(type, order).commandId();
+            assertTrue(commandId.length() <= 64, commandId);
+        }
+    }
+
+    // SPEC-0151 AC-5: without an event id there is nothing to derive from; the header gets a UUID
+    @Test
+    void acceptWithoutAnEventIdHasNoDerivedId() {
+        OrderMessage order = market("O1", Side.BUY, "100");
+        order.setEventId(null);
+
+        assertNull(answer("ACCEPT", order).commandId());
     }
 
     // Bounded memory: the oldest orders are forgotten beyond the window, recent ones are not, so a
@@ -390,6 +448,20 @@ class ExchangeEngineTest {
     }
 
     private int maxTrackedOrders = 100_000;
+
+    /** The first answer of {@code type} that a venue started just now gives to {@code message}. */
+    private Sent answer(String type, OrderMessage message) {
+        RecordingSink freshSink = new RecordingSink();
+        SimulatorProperties properties = properties(1, Duration.ZERO);
+        ExchangeEngine fresh = new ExchangeEngine(evaluator(properties), properties, freshSink, new SimulatorMetrics(meterRegistry));
+        try {
+            fresh.onOrderMessage(message);
+            fresh.flush();
+        } finally {
+            fresh.shutdown();
+        }
+        return freshSink.sent().stream().filter(s -> s.type().equals(type)).findFirst().orElseThrow();
+    }
 
     private SimulatorProperties properties(int slices, Duration delay) {
         return TestProperties.aapl170(slices, delay, maxTrackedOrders);

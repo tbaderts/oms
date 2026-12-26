@@ -4,7 +4,7 @@ title: "Kafka Messaging"
 description: "How services consume and produce Kafka messages in the OMS: Avro records from oms-contracts, one error policy for every client (retry what may succeed for a configurable window, dead-letter what cannot), consumers that decode and dispatch in one transaction, and producers that only publish through the transactional outbox."
 tags: [pattern, kafka, avro, consumer, producer, outbox, dead-letter, retry]
 status: draft
-updated: "2026-12-25T17:04:29Z"
+updated: "2026-12-26T09:16:00Z"
 sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/config/CommandListener.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/config/KafkaConsumerConfig.java"
@@ -195,11 +195,11 @@ their unit tests.
    - **A venue adapter sends stable ids.** A resent answer must carry the `commandId` of the first
      send, and a resent fill its `execId`. Resent under a new id, an accept or a cancel is refused
      by the order's state, not as a repeat, and is dead-lettered (rule 4).
-     oms-exchange-simulator derives the `commandId` of a reject, cancel, cancel reject and
-     replace from the event it answers, and the `execId` of a fill from the order and the fill's
-     number. Its accepts and fills carry a fresh `commandId`: a replayed order event yields a
-     repeated fill, which is acknowledged, and a second accept, which is dead-lettered and so
-     holds the order (SPEC-0151 gives the accept a derived id).
+     oms-exchange-simulator derives the `execId` of a fill from the order and the fill's number, the
+     fill's `commandId` from that `execId`, and the `commandId` of every other answer from the event
+     it answers (SPEC-0151). The accept of a replayed order event is therefore a repeat and is
+     acknowledged. So are its fills when the fill plan repeats; the `random` fill model draws a new
+     one ([Exchange Simulator](../context/exchange-simulator.md)).
    - **What counts as a repeat is decided by the id alone.** A fill that reuses a stored `execId`
      with another quantity or price is acknowledged as already applied. A `commandId` must not be
      reused for another order of the same tree: the fact's own order would accept it, the client

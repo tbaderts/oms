@@ -6,9 +6,11 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Map;
@@ -19,10 +21,12 @@ import org.apache.avro.specific.SpecificRecord;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.apache.kafka.common.errors.SerializationException;
 import org.apache.kafka.common.errors.TopicAuthorizationException;
+import org.example.common.model.msg.ExecutionCreateCmd;
 import org.example.common.model.msg.OrderAcceptCmd;
 import org.example.kafka.errors.DeadLetterMetrics;
 import org.example.kafka.errors.DeadLetters;
 import org.example.simulator.engine.Cause;
+import org.example.simulator.engine.Instrument;
 import org.example.simulator.engine.TestProperties;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -57,13 +61,28 @@ class CommandGatewayTest {
         verify(deadLetters, never()).deadLetter(any(), any(), any(), any());
     }
 
+    /** SPEC-0151 AC-1, AC-3: the ids the engine derives are the ones on the wire. */
+    @Test
+    void acceptAndFillCarryTheGivenCommandId() {
+        when(commands.send(anyString(), anyString(), any())).thenReturn(CompletableFuture.completedFuture(mock(SendResult.class)));
+
+        gateway.accept(CAUSE, "ORD-1", "ORD-1-ACK-1");
+        gateway.fill(CAUSE, "ORD-1", new Instrument("AAPL", null, null), "EXEC-1",
+                BigDecimal.TEN, BigDecimal.ONE, BigDecimal.TEN, BigDecimal.ZERO, "FILL-EXEC-1");
+
+        ArgumentCaptor<Object> sent = ArgumentCaptor.forClass(Object.class);
+        verify(commands, times(2)).send(eq("commands"), eq("ORD-1"), sent.capture());
+        assertThat(((OrderAcceptCmd) sent.getAllValues().get(0)).getHeader().getCommandId()).isEqualTo("ORD-1-ACK-1");
+        assertThat(((ExecutionCreateCmd) sent.getAllValues().get(1)).getHeader().getCommandId()).isEqualTo("FILL-EXEC-1");
+    }
+
     @Test
     void nonRetryableSendDeadLettered() throws Exception {
         when(commands.send(anyString(), anyString(), any()))
                 .thenReturn(CompletableFuture.failedFuture(new TopicAuthorizationException("not allowed to write commands")));
         when(deadLetters.deadLetter(any(), any(), any(), any())).thenReturn(CompletableFuture.completedFuture(null));
 
-        gateway.accept(CAUSE, "ORD-1");
+        gateway.accept(CAUSE, "ORD-1", null);
 
         ArgumentCaptor<Throwable> failure = ArgumentCaptor.forClass(Throwable.class);
         verify(deadLetters, org.mockito.Mockito.timeout(2_000)).deadLetter(eq("commands"), eq("ORD-1"), any(OrderAcceptCmd.class), failure.capture());
@@ -75,7 +94,7 @@ class CommandGatewayTest {
         when(commands.send(anyString(), anyString(), any())).thenThrow(new SerializationException("decimal scale"));
         when(deadLetters.deadLetter(any(), any(), any(), any())).thenReturn(CompletableFuture.completedFuture(null));
 
-        gateway.accept(CAUSE, "ORD-1"); // must not throw into the engine
+        gateway.accept(CAUSE, "ORD-1", null); // must not throw into the engine
 
         // Dead-lettered off the calling thread, so wait for it.
         verify(deadLetters, org.mockito.Mockito.timeout(2_000))

@@ -4,7 +4,7 @@ title: "Exchange Simulation"
 description: "A simulated venue that acknowledges, fills, rejects and cancels OMS orders so the lifecycle runs end to end."
 tags: [exchange-simulator, testing, kafka]
 status: draft
-updated: "2026-12-14T12:00:00Z"
+updated: "2026-12-26T09:11:00Z"
 maturity: "implemented"
 commands: []
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
@@ -37,9 +37,9 @@ through the reference by more than the NYSE-style collar (10 % / 5 % / 3 % by pr
 Each answer is a bare command record, keyed by orderId, under its own Schema Registry subject
 (SPEC-0025). Its `CommandHeader` is built from the `OrderMessage` it answers: `correlationId` is the
 root order (the order itself when it has no root), `causationId` is `orderId:eventId`, and
-`producer` is `oms-exchange-simulator`. Rejects, cancels and cancel rejects keep the deterministic
-`commandId` derived from the event they answer, so a replayed event yields a duplicate oms-core
-refuses; accepts and fills get a fresh UUID. See [Avro Messages](../domain/interfaces/message-api.md).
+`producer` is `oms-exchange-simulator`. Every answer has a deterministic `commandId`, so a replayed
+event yields a duplicate oms-core refuses: a fill's is `FILL-<execId>`, every other one is derived from
+the event it answers, as in `<orderId>-ACK-<eventId>`. See [Avro Messages](../domain/interfaces/message-api.md).
 
 How a marketable order trades depends on the **fill model** (SPEC-0124):
 - **`fixed`** is the application default. It gives `fill-slices` equal executions at the reference

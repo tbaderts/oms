@@ -6,7 +6,7 @@ description: "FIX exchange simulator that acknowledges, fills, rejects and cance
 tags: [component, exchange-simulator, fix, kafka, testing]
 status: stable
 version: "1.0"
-updated: "2026-12-14T12:00:00Z"
+updated: "2026-12-26T09:16:00Z"
 component: "exchange-simulator"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-25T12:00:00Z" }
 sources:
@@ -94,9 +94,25 @@ simulator's answers. It reacts to exactly three triggers:
 . **Replace request** (SPEC-0023): a change of `cancelState` into `PMOD` compared with the last
    message seen for that order, with `pendingOrderQty` and `pendingPrice`.
 
-Every reject, cancel, replace and cancel reject also carries a `commandId` derived from the OMS event
-it answers: `<orderId>-REJ-<eventId>`, `<orderId>-CXL-<eventId>`, `<orderId>-REPL-<eventId>` or
-`<orderId>-CXLREJ-<eventId>`.
+Every answer carries a stable `commandId`:
+- An accept, reject, cancel, replace and cancel reject derive it from the OMS event they answer:
+  `<orderId>-ACK-<eventId>`, `<orderId>-REJ-<eventId>`, `<orderId>-CXL-<eventId>`,
+  `<orderId>-REPL-<eventId>` or `<orderId>-CXLREJ-<eventId>`.
+- A fill derives it from its `execId`: `FILL-<execId>`. The `execId` is itself derived from the order
+  and the fill's number, so it is the same on a replay (SPEC-0087).
+- An answer to a message without an event id, a fill excepted, gets a random UUID.
+
+If Kafka replays a new order after a simulator restart, the simulator accepts it again under the same
+id. oms-core refuses that accept as a duplicate and acknowledges it, so it is not dead-lettered and
+does not hold the order (SPEC-0151). Its fills behave the same as long as the fill plan is the same:
+- **`fixed` fill model:** the plan repeats, so every fill is a duplicate.
+- **`random` fill model** (the compose default): the restarted simulator draws a new plan. A fill
+  number oms-core already has is acknowledged as a duplicate, whatever its new quantity; a further one
+  is new and is applied, or dead-lettered when it exceeds the order's open quantity. An order
+  interrupted between two fills can therefore end underfilled or held.
+- **A changed reference price** can turn the repeated accept into a reject, which has an id of its own
+  and is refused by the order's state.
+
 If Kafka replays a cancel request after its reject has been applied, the state precondition
 holds again, but the answer carries an id oms-core has already applied, so it is refused.
 This survives simulator restarts, because the id comes from the OMS event, not from a counter.

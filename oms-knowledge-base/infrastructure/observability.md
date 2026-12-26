@@ -4,7 +4,7 @@ title: "Observability"
 description: "The Grafana LGTM stack of the OMS: services push traces, logs and metrics over OTLP to Grafana Alloy, which feeds Tempo, Loki and Mimir; Grafana shows the provisioned OMS dashboards, links traces to logs and metrics, and alerts through the provisioned OMS alert rules."
 tags: [infrastructure, observability, telemetry, grafana, opentelemetry, logs, traces, metrics, alerting]
 status: draft
-updated: "2026-12-25T17:09:39Z"
+updated: "2026-12-26T09:11:00Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
   - resource: "repo:docker-compose.yml"
@@ -412,9 +412,9 @@ The OMS and the venue disagree about that order.
 The alert is per service and topic, not per record: while it fires, further refused facts raise no
 new notification, and it resolves five minutes after the last one whether or not anyone acted. The
 Dead letters view and `command_log` rows with outcome `REFUSED` and source `KAFKA` are the list to work from.
-A second accept from oms-exchange-simulator after it replayed an order event is such a dead letter
-too (its accepts carry a fresh `commandId`, SPEC-0151); the order is LIVE already and nothing
-needs booking.
+A second accept from oms-exchange-simulator after it replayed an order event is not such a dead
+letter: it repeats the first one's `commandId` and is acknowledged as a duplicate (SPEC-0151). One
+sent before SPEC-0151 still is; the order is LIVE already and nothing needs booking.
 
 ### oms-dead-letter-failures
 

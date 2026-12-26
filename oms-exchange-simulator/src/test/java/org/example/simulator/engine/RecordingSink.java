@@ -24,8 +24,8 @@ public class RecordingSink implements CommandSink {
     private final List<BigDecimal> fillLeaves = new ArrayList<>();
 
     @Override
-    public synchronized void accept(Cause cause, String orderId) {
-        sent.add(new Sent("ACCEPT", orderId, null, null, null, null, null, cause, null));
+    public synchronized void accept(Cause cause, String orderId, String commandId) {
+        sent.add(new Sent("ACCEPT", orderId, null, null, null, null, commandId, cause, null));
     }
 
     @Override
@@ -37,8 +37,9 @@ public class RecordingSink implements CommandSink {
             BigDecimal lastQty,
             BigDecimal lastPx,
             BigDecimal cumQty,
-            BigDecimal leavesQty) {
-        sent.add(new Sent("FILL", orderId, execId, lastQty, lastPx, null, null, cause, instrument));
+            BigDecimal leavesQty,
+            String commandId) {
+        sent.add(new Sent("FILL", orderId, execId, lastQty, lastPx, null, commandId, cause, instrument));
         fillNanos.add(System.nanoTime());
         fillLeaves.add(leavesQty);
     }
