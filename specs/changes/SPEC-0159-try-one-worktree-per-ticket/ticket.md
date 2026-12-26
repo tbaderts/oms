@@ -34,3 +34,4 @@ I would like to be able to run more in parallel; now I do many things sequential
 - 2026-12-19 14:35 — design approved by Toni Badertscher
 - 2026-12-19 14:35 — design → plan
 - 2026-12-19 14:48 — plan → implement
+- 2026-12-26 09:43 — SPEC-0156 decided that spec advance has no --base option (an agent could choose a base that hides a security-relevant change), and a test pins it. The design relies on 'spec advance --base origin/main' (lines 19 and 99); it never worked before either. To be settled when this ticket is picked up.

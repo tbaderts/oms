@@ -116,7 +116,7 @@ for a human.
 | **design** | fill every section; mention **every AC** in Test Strategy; give **every policy** a ruling of `comply`, `n/a` or `exception`, with a justification for anything but `comply` | Forces the design to consider every rule explicitly instead of the ones the agent happens to remember. |
 | **plan** | list tasks as `- [ ] **T-n** … (AC-x)`, each with a `verify:` line; cover every AC with at least one task | Makes implementation mechanical and checkable task by task. |
 | **implement** | have every task ticked; pass the policy check (`rules.json`) on the diff | Nothing is half-done, and machine-checkable rules hold. |
-| **verify** | have a PASS row with evidence for every AC; a review row for every policy; `EXCEPTION` only where the design declared one; `Verdict: GOAL MET`; and `evidence/last-run.json` that passed, covers every affected module and **matches the current code fingerprint** | See section 4. |
+| **verify** | have a PASS row with evidence for every AC; a review row for every policy; a complete `## Reviews` record (SPEC-0156); `EXCEPTION` only where the design declared one; `Verdict: GOAL MET`; and `evidence/last-run.json` that passed, covers every affected module and **matches the current code fingerprint** | See section 4. |
 
 ### 3.2 Traceability
 
@@ -151,6 +151,11 @@ sequenceDiagram
     participant R as spec-reviewer (fresh context, read-only)
     participant H as Human
 
+    A->>A: code review of the diff, security review where a security-relevant path is touched
+    A->>R: "Review SPEC-n: goal, every AC, every policy"
+    R-->>A: VERDICT, AC proven/weak, findings [blocking|major|minor], goal gap
+    Note over A: record each finding: fixed (test-first) or rejected with a reason
+
     A->>CLI: spec verify SPEC-n
     CLI->>CLI: policy check (rules.json on the diff)
     loop each module in ticket.modules + their impacts
@@ -162,12 +167,9 @@ sequenceDiagram
 
     A->>A: trace each AC → test → read the test → check it ran (JUnit XML)
     A->>A: policy review against the actual diff
-    A->>R: "Review SPEC-n: goal, every AC, every policy"
-    R-->>A: VERDICT, AC proven/weak, findings [blocking|major|minor], goal gap
 
-    alt blocking or major finding confirmed
-        A->>CLI: spec reopen SPEC-n implement "<finding>"
-        Note over A,CLI: fix test-first, then repeat from step 1
+    alt a command fails or an AC has no adequate test
+        Note over A,CLI: fix test-first, then run spec verify again
     else all clear
         A->>A: write verification.md (results, goal assessment, review, verdict)
         A->>CLI: spec advance SPEC-n
@@ -182,7 +184,7 @@ sequenceDiagram
 |---|---|---|---|---|
 | 1 | **Machine evidence**: build, tests and policy rules for every affected module *and its consumers* | `spec verify` | The gate, which compares the stored fingerprint with the current code | "It passed on my machine an hour ago"; the agent editing code after the tests ran; a contract change that breaks a consumer nobody rebuilt |
 | 2 | **Traceability**: each AC cites the test that proves it | Author agent | Gate (row exists, says PASS, has evidence) and reviewer (test really asserts the *then*) | Tests that exercise code without asserting the criterion; ACs silently dropped |
-| 3 | **Independent review** | `spec-reviewer` sub-agent | Author must fix or rebut each finding in writing | The author's bias towards "done"; scope creep; policy breaches the design claimed would not happen |
+| 3 | **Reviews of the finished diff**, before the full run: code review, security review where required, acceptance review | `/code-review`, `/security-review`, `spec-reviewer` sub-agent | Author must fix or rebut each finding in writing | The author's bias towards "done"; scope creep; policy breaches the design claimed would not happen |
 | 4 | **Goal assessment** | Author agent | Reviewer ("goal gap") and the human reading `verification.md` | ACs that are all green but miss what the requester asked for |
 
 ### 4.2 Evidence freshness

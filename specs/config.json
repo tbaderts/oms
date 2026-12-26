@@ -27,6 +27,25 @@
   "verify": {
     "concurrency": 2
   },
+  "reviews": {
+    "securityPaths": [
+      "oms-core/src/main/java/org/example/oms/security/**",
+      "oms-core/src/main/java/org/example/oms/config/SecurityConfig.java",
+      "oms-core/src/main/java/org/example/oms/config/SecurityPropertiesGuard.java",
+      "oms-core/src/main/java/org/example/oms/config/OmsJwtAuthenticationConverter.java",
+      "oms-core/src/main/java/org/example/oms/config/ProblemAuthenticationEntryPoint.java",
+      "oms-core/src/main/java/org/example/oms/config/CommandListener.java",
+      "oms-core/src/main/java/org/example/oms/api/CommandController.java",
+      "oms-core/src/main/java/org/example/oms/api/RestPrincipal.java",
+      "oms-core/src/main/java/org/example/oms/api/AdminController.java",
+      "oms-core/src/main/java/org/example/oms/api/RedriveController.java",
+      "oms-streaming-service/src/main/java/org/example/streaming/security/**",
+      "oms-streaming-service/src/main/java/org/example/streaming/controller/TradeBlotterController.java",
+      "oms-ui/frontend/src/services/AuthService.ts",
+      "oms-contracts/src/main/openapi/oms-cmd-api.yml",
+      "oms-core/keycloak/**"
+    ]
+  },
   "modules": {
     "oms-contracts": {
       "verify": [

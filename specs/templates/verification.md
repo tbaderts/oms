@@ -31,10 +31,22 @@
 |---|---|---|---|
 {{POLICY_REVIEW_ROWS}}
 
-## Independent Review
+## Reviews
 
-<!-- FILL: Summary of the spec-reviewer agent's findings. For each one: fixed (how), or rejected
-     (why it is not a real problem). Unresolved blocking findings mean GOAL NOT MET. -->
+<!-- They run on the finished diff, before the full `spec verify` run. Findings = the number of rows
+     with that source in the second table; 0 states that the review found nothing. -->
+
+| Review | Ran | Findings |
+|---|---|---|
+| code-review | <!-- FILL: yes --> | <!-- FILL: number --> |
+| security-review | <!-- FILL: yes, or n/a with the reason --> | <!-- FILL: number --> |
+| acceptance-review | <!-- FILL: yes --> | <!-- FILL: number --> |
+
+| Finding | Source | What | Resolution | Notes |
+|---|---|---|---|---|
+<!-- FILL: one row per finding: F-1, F-2, …; Source is one of the three reviews; Resolution is fixed
+     or rejected; Notes say how it was fixed, or why it is not a real problem. No rows when the
+     reviews found nothing. Unresolved findings mean GOAL NOT MET. -->
 
 ## Automated Evidence
 

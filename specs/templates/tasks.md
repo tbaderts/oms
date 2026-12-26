@@ -10,7 +10,8 @@
 > 4. Wiring: API, messaging, configuration
 > 5. Observability (logs, metrics)
 > 6. Knowledge base and docs
-> 7. Full verification (`spec verify`)
+> 7. Last task: `Run the policy check` with verify: `node specs/tools/spec.mjs check` exits 0. The
+>    full `spec verify` run comes at the verify stage, after the reviews
 >
 > Format, which the gate parses:
 >

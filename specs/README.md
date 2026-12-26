@@ -64,7 +64,7 @@ node specs/tools/spec.mjs approve SPEC-0003        # humans only, the hook block
 node specs/tools/spec.mjs request-changes SPEC-0003 "Split AC-2"         # humans only: send it back
 node specs/tools/spec.mjs withdraw SPEC-0028 "Superseded by SPEC-0039"   # humans only
 node specs/tools/spec.mjs check --all              # audit the whole repo against rules.json
-node specs/tools/spec.mjs step SPEC-0003 review "second round"   # agent: the verify step it is on
+node specs/tools/spec.mjs step SPEC-0003 acceptance-review "second round"   # agent: the verify step it is on
 node specs/tools/spec.mjs verify SPEC-0003 --all   # run every module again, reusing none
 ```
 
@@ -114,48 +114,78 @@ in the cockpit's repository.
 | `design.md` | 2 | agent | all sections; every AC in Test Strategy; every policy ruled `comply`/`n/a`/`exception` with justification |
 | `tasks.md` | 3 | agent | every task has `verify:`; every AC covered by a task |
 | *(implementation)* | — | agent | all tasks ticked; policy check on the diff passes |
-| `verification.md` | 4 | agent + reviewer | every AC PASS with evidence; every policy reviewed; fresh `evidence/last-run.json` that passed; `Verdict: GOAL MET` |
+| `verification.md` | 4 | agent + reviewer | every AC PASS with evidence; every policy reviewed; the `## Reviews` record complete; fresh `evidence/last-run.json` that passed; `Verdict: GOAL MET` |
 
 All gates also fail while any `<!-- FILL … -->` marker remains.
 
 ## How "done" is established
 
-Most automated workflows stop at "the agent says it's done". This one requires four independent
-pieces of evidence before `done`:
+Most automated workflows stop at "the agent says it's done". This one requires four kinds of
+evidence before `done`:
 
-1. **Machine evidence.** `spec verify` runs the policy rules and every affected module's build and
+1. **Reviews of the finished diff**, before the full run, so that a confirmed finding does not cost a
+   second one (SPEC-0156):
+   - the **code review** (`/code-review`) looks for correctness bugs;
+   - the **security review** (`/security-review`) is required when the diff touches a path under
+     `reviews.securityPaths` in `config.json`;
+   - the **acceptance review** is done by the `spec-reviewer` agent, with fresh context, a read-only toolset
+     and a brief to find reasons it is not done. It judges goal, ACs and policies.
+2. **Machine evidence.** `spec verify` runs the policy rules and every affected module's build and
    tests, including the consumers of a changed contract (`impacts` in `config.json`). The result
    is stored with a content fingerprint of those modules. Any later code change makes it stale and
    the gate refuses it.
-2. **Traceability.** Each AC traces from proposal → design Test Strategy → task → passing test,
+3. **Traceability.** Each AC traces from proposal → design Test Strategy → task → passing test,
    and the agent must cite the test that proves it.
-3. **Independent review.** The `spec-reviewer` agent, with fresh context, a read-only toolset and
-   a brief to find reasons it is not done, judges goal, ACs and policies.
 4. **Goal assessment.** The result is compared with the requester's original words in `ticket.md`,
    not only with the ACs the agent wrote.
 
+The reviews are recorded in `verification.md` under `## Reviews`: whether each one ran and how many
+findings it had, then one row per finding (`F-1`, …) with its source and its resolution, `fixed` or
+`rejected` with the reason. The gate refuses:
+- a missing or repeated row, and a count that differs from the listed findings;
+- a finding without an id of the form `F-1`, or with an id used twice;
+- a finding without a resolution, and a rejection without a reason;
+- `n/a` for the security review without a reason, or although a security-relevant path is changed (or the
+  changes since `baseBranch` cannot be read).
+
+It checks the record, not that a review really ran. `spec ci` still accepts a ticket that passed the gate
+with the former `## Independent Review` section. The paths are globs:
+
+```json
+"reviews": { "securityPaths": ["oms-core/src/main/java/org/example/oms/security/**"] }
+```
+
+Without the setting the security review is never required. The diff is taken against `baseBranch`,
+as in the policy check: on that branch itself, a change that is already committed does not count. So verify
+a ticket before committing it.
+`spec gate <id> verify --base <ref>` shows the result for another base, `spec advance` has no such option.
+
+The full run is not a task of the plan: a plan ends with the policy check (`spec check`).
+
 ## Following a verification
 
-A verification takes a while: `spec verify` runs every affected module's commands, and then the
-agent traces the acceptance criteria, reviews the policies, waits for the independent review and
-writes `verification.md`. `spec status <id>` shows where it is (SPEC-0154):
+A verification takes a while: the diff is reviewed, `spec verify` runs every affected module's
+commands, and then the agent traces the acceptance criteria, reviews the policies and writes
+`verification.md`. `spec status <id>` shows where it is (SPEC-0154):
 
 ```
-  verify:    running, step 1 of 5 — command 2 of 6: [oms-core] ./gradlew check, 3m12s of about 7m40s (evidence/oms-core-1.log)
+  verify:    running, step 4 of 7 — command 2 of 6: [oms-core] ./gradlew check, 3m12s of about 7m40s (evidence/oms-core-1.log)
   verify:    interrupted at command 2 of 6: [oms-core] ./gradlew check, started 14:02 UTC; the run's process is gone
-  verify:    step 4 of 5 — independent review: second round, 6m05s (run passed)
+  verify:    step 3 of 7 — acceptance review: second round, 6m05s
 ```
 
-- **Step 1** is the `spec verify` run: the policy check, then each command with its position, the
+- **Step 4** is the `spec verify` run: the policy check, then each command with its position, the
   time it has been running and how long it usually takes. The log it names can be followed with any
   tool. *About* is the median of the newest successful runs of the same command in the same module,
   from the tickets' `evidence/last-run.json`; a command that never ran before has no estimate.
-- **Steps 2 to 5** are the agent's: `trace` (acceptance criteria), `policy` (policy review), `review`
-  (independent review) and `write-up` (`verification.md`). The agent announces each with
-  `spec step <id> <step> ["note"]`; the line shows the step since it was announced. The step ends
+- **The other steps** are the agent's. Before the run: `code-review`, `security-review` (the command also
+  prints whether it is required) and `acceptance-review` (`review` is its former name and still
+  works). After it: `trace` (acceptance criteria), `policy` (policy review) and `write-up`
+  (`verification.md`). The agent announces each with `spec step <id> <step> ["note"]`; the line shows the step since it was announced. The step ends
   when the ticket leaves the verify stage (advance or reopen) or a new run starts. While the ticket
   is blocked the step is not shown, and its elapsed time, once shown again, includes the blocked
-  time. After an interrupted run, `spec step` refuses until `spec verify` has run again.
+  time. After an interrupted run, `spec step` refuses
+  the steps after the run until `spec verify` has run again; a review step ends the interrupted run.
 - A run whose process ended without finishing (killed, machine restarted) shows as `interrupted`.
 - `status --json` and `list --json` carry the same facts as `verify`: `state` (`running`,
   `interrupted`, `passed`, `failed`, `none`), the step with its index and start time, the running

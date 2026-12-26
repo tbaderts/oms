@@ -1314,7 +1314,8 @@ function writeVerification(repo, n = 1) {
     '# Verification', '', '## Acceptance Criteria Results', '', '| AC | Criterion | Evidence | Result |', '|---|---|---|---|',
     '| AC-1 | c | fixture test | PASS |', '', '## Goal Assessment', '', 'Met.', '', '## Policy Review', '',
     '| Policy | Title | Result | Notes |', '|---|---|---|---|', ...ids.map(p => `| ${p} | t | N/A | fixture |`), '',
-    '## Independent Review', '', 'None.', '', '## Automated Evidence', '', 'Passed.', '', '## Verdict', '', 'Verdict: GOAL MET', '',
+    '## Reviews', '', '| Review | Ran | Findings |', '|---|---|---|', '| code-review | yes | 0 |', '| security-review | n/a — fixture | 0 |',
+    '| acceptance-review | yes | 0 |', '', '## Automated Evidence', '', 'Passed.', '', '## Verdict', '', 'Verdict: GOAL MET', '',
   ].join('\n'));
 }
 
@@ -1351,8 +1352,8 @@ test('the status line names command, position, elapsed and expected time (SPEC-0
       const lines = verifyLines(repo);
       assert.equal(lines.length, 1, lines.join('\n'));
       assert.match(lines[0], history
-        ? /^ {2}verify: {4}running, step 1 of 5 — command 2 of 2: \[app\] node wait\.mjs, \d+s of about 20s \(evidence\/app-2\.log\)$/
-        : /^ {2}verify: {4}running, step 1 of 5 — command 2 of 2: \[app\] node wait\.mjs, \d+s, no earlier run to estimate from \(evidence\/app-2\.log\)$/);
+        ? /^ {2}verify: {4}running, step 4 of 7 — command 2 of 2: \[app\] node wait\.mjs, \d+s of about 20s \(evidence\/app-2\.log\)$/
+        : /^ {2}verify: {4}running, step 4 of 7 — command 2 of 2: \[app\] node wait\.mjs, \d+s, no earlier run to estimate from \(evidence\/app-2\.log\)$/);
     } finally {
       await release(repo);
     }
@@ -1428,13 +1429,13 @@ test("spec step shows the agent's verify step (SPEC-0154 AC-6)", () => {
   setStatus(repo, 1, 'verify');
   const r = spec(repo, ['step', '1', 'review', 'second round']);
   assert.equal(r.code, 0, r.err);
-  assert.match(r.out, /SPEC-0001: verify step 4 of 5 — independent review\./);
+  assert.match(r.out, /SPEC-0001: verify step 3 of 7 — acceptance review\./);
   const v = verifyOf(repo);
-  assert.deepEqual([v.step, v.stepIndex, v.stepTotal, v.note, v.state], ['review', 4, 5, 'second round', 'passed']);
+  assert.deepEqual([v.step, v.stepIndex, v.stepTotal, v.note, v.state], ['acceptance-review', 3, 7, 'second round', 'passed']);
   assert.match(v.stepStartedAt, ISO);
   assert.deepEqual(verifyLines(repo).length, 1);
-  assert.match(verifyLines(repo)[0], /^ {2}verify: {4}step 4 of 5 — independent review: second round, \d+s \(run passed\)$/);
-  for (const [step, index] of [['trace', 2], ['policy', 3], ['write-up', 5]]) {
+  assert.match(verifyLines(repo)[0], /^ {2}verify: {4}step 3 of 7 — acceptance review: second round, \d+s \(run passed\)$/);
+  for (const [step, index] of [['trace', 5], ['policy', 6], ['write-up', 7]]) {
     assert.equal(spec(repo, ['step', '1', step]).code, 0, step);
     assert.deepEqual([verifyOf(repo).step, verifyOf(repo).stepIndex, verifyOf(repo).note], [step, index, ''], step);
   }
@@ -1444,7 +1445,7 @@ test("spec step shows the agent's verify step (SPEC-0154 AC-6)", () => {
   for (const name of ['bogus', 'constructor', 'toString', '__proto__', 'evidence']) {
     const bogus = spec(repo, ['step', '1', name]);
     assert.equal(bogus.code, 1, name);
-    assert.ok(bogus.err.includes('trace|policy|review|write-up'), `${name}: ${bogus.err}`);
+    assert.ok(bogus.err.includes('code-review|security-review|acceptance-review|trace|policy|write-up'), `${name}: ${bogus.err}`);
     assert.deepEqual(fs.readFileSync(progressPath(repo)), before, name);
   }
   setStatus(repo, 1, 'implement');
@@ -1459,7 +1460,7 @@ test('an announced step ends with the verify stage or a new run (SPEC-0154 AC-7)
   assert.equal(spec(repo, ['verify', '1']).code, 0);
   setStatus(repo, 1, 'verify');
   assert.equal(spec(repo, ['step', '1', 'review']).code, 0);
-  assert.equal(verifyOf(repo).step, 'review');
+  assert.equal(verifyOf(repo).step, 'acceptance-review');
 
   assert.equal(spec(repo, ['reopen', '1', 'implement', 'review finding']).code, 0);
   assert.equal(verifyOf(repo).step, null);
@@ -1525,7 +1526,7 @@ test('README, skill and knowledge base describe following a verification (SPEC-0
   assert.match(readme.split(/\r?\n/).find(l => l.includes('status SPEC-0003 --json')), /verify/, 'the status --json comment names verify');
   assert.match(readme, /^## Following a verification$/m);
   const skill = fs.readFileSync(path.join(OMS, '.claude', 'skills', 'spec-verify', 'SKILL.md'), 'utf8');
-  for (const step of ['trace', 'policy', 'review', 'write-up']) assert.ok(skill.includes(`spec step <id> ${step}`), `skill: ${step}`);
+  for (const step of ['code-review', 'security-review', 'acceptance-review', 'trace', 'policy', 'write-up']) assert.ok(skill.includes(`spec step <id> ${step}`), `skill: ${step}`);
   const kb = fs.readFileSync(path.join(OMS, 'oms-knowledge-base', 'delivery', 'spec-driven-development.md'), 'utf8');
   assert.match(kb, /followed with `spec status`/);
   // The cockpit does not show the progress yet (DC-0012); no document may say it does (review).

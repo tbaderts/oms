@@ -276,14 +276,14 @@ Copy `.claude/skills/spec-verify/SKILL.md` and replace the OMS paths. The flow i
 
 ```mermaid
 flowchart TB
-    A["1. spec verify<br/>(background, long timeout)"] -->|fail| RO["spec reopen … implement<br/>fix test-first"]
-    A -->|pass| B["2. Trace each AC → test<br/>read the test; check it ran"]
+    R["1. Review the finished diff<br/>code review · security review · spec-reviewer agent"] --> X["fix each finding test-first,<br/>or reject it with a reason"]
+    X --> A["2. spec verify<br/>(background, long timeout)"]
+    A -->|fail| RO["fix test-first"]
+    A -->|pass| B["3. Trace each AC → test<br/>read the test; check it ran"]
     B -->|no adequate test| RO
-    B --> C["3. Policy review<br/>against the actual diff"]
-    C --> D["4. spec-reviewer agent"]
-    D -->|blocking / major confirmed| RO
-    D --> E["5. Write verification.md<br/>results · goal assessment · review · verdict"]
-    E --> F{"code changed<br/>since step 1?"}
+    B --> C["4. Policy review<br/>against the actual diff"]
+    C --> E["5. Write verification.md<br/>results · goal assessment · reviews · verdict"]
+    E --> F{"code changed<br/>since the run?"}
     F -->|yes| A
     F -->|no| G["6. spec advance → done"]
     RO --> A

@@ -38,15 +38,17 @@ const PROPOSAL_SECTIONS = ['Why', 'What Changes', 'Scope', 'Acceptance Criteria'
 const DESIGN_SECTIONS = ['Context', 'Approach', 'Contract Changes', 'Data & Persistence', 'Events & Messaging',
   'Domain, State & Orchestration', 'Alternatives & Decisions', 'Risks & Mitigations', 'Test Strategy',
   'Policy Compliance', 'Knowledge Base Updates'];
-const VERIFY_SECTIONS = ['Acceptance Criteria Results', 'Goal Assessment', 'Policy Review', 'Independent Review',
+const VERIFY_SECTIONS = ['Acceptance Criteria Results', 'Goal Assessment', 'Policy Review', 'Reviews',
   'Automated Evidence', 'Verdict'];
+// The reviews that run on the finished diff before the full verify run (SPEC-0156).
+const REVIEWS = ['code-review', 'security-review', 'acceptance-review'];
 
 const NEXT = {
   proposal: 'Fill proposal.md (skill: spec-propose), then `spec advance`.',
   design: 'Fill design.md (skill: spec-design), then `spec advance`.',
   plan: 'Fill tasks.md (skill: spec-plan), then `spec advance`.',
   implement: 'Work through tasks.md (skill: spec-implement), then `spec advance`.',
-  verify: 'Run `spec verify`, complete verification.md (skill: spec-verify), then `spec advance`.',
+  verify: 'Review the diff, run `spec verify`, complete verification.md (skill: spec-verify), then `spec advance`.',
   done: 'Archive with `spec archive` (skill: spec-archive).',
   blocked: 'Blocked. A human resolves the reason and runs `spec unblock`.',
   withdrawn: 'Withdrawn; nothing further to do.',
@@ -182,7 +184,8 @@ function tableRows(text, keyRe) {
   return (text || '').split(/\r?\n/)
     .map(l => l.trim())
     .filter(l => l.startsWith('|'))
-    .map(l => l.replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim()))
+    // `\|` is Markdown's escape for a pipe inside a cell.
+    .map(l => l.replace(/^\|/, '').replace(/(?<!\\)\|$/, '').split(/(?<!\\)\|/).map(c => c.replaceAll('\\|', '|').trim()))
     .filter(cells => keyRe.test(clean(cells[0])));
 }
 
@@ -285,8 +288,14 @@ const shortSession = id => id.slice(0, 8);
 // Live progress of a verification (SPEC-0154): evidence/progress.json, local and written only by the
 // engine. `spec verify` writes its plan and position when they change; readers derive the elapsed
 // time from the start times, and whether the run is alive from its process id.
-const VERIFY_STEPS = ['evidence', 'trace', 'policy', 'review', 'write-up'];   // 'evidence' is the run itself
-const STEP_LABELS = { trace: 'acceptance criteria', policy: 'policy review', review: 'independent review', 'write-up': 'write-up' };
+const VERIFY_STEPS = [...REVIEWS, 'evidence', 'trace', 'policy', 'write-up'];   // 'evidence' is the run itself
+const RUN_INDEX = VERIFY_STEPS.indexOf('evidence') + 1;
+const STEP_LABELS = {
+  'code-review': 'code review', 'security-review': 'security review', 'acceptance-review': 'acceptance review',
+  trace: 'acceptance criteria', policy: 'policy review', 'write-up': 'write-up',
+};
+/** `review` is the acceptance review's name from before SPEC-0156: old skill texts and progress files use it. */
+const stepName = s => (s === 'review' ? 'acceptance-review' : s);
 /** One of the agent's verify steps; own keys only, so `constructor` or `__proto__` is not a step. */
 const isAgentStep = s => typeof s === 'string' && Object.hasOwn(STEP_LABELS, s);
 const progressFile = t => path.join(t.dir, 'evidence', 'progress.json');
@@ -357,15 +366,15 @@ function verifyProgress(t) {
     index: c.index, total: commands.length, module: c.module, command: c.command, startedAt: c.startedAt,
     elapsedSeconds: state === 'running' ? since(c.startedAt) : null, expectedSeconds: c.expectedSeconds, log: c.log,
   });
-  const agent = !inRun && t.meta.status === 'verify' && isAgentStep(p.agentStep?.step) ? p.agentStep : null;
-  const step = inRun ? (p.phase === 'commands' ? 'commands' : 'policy-check') : agent ? agent.step : null;
+  const agent = !inRun && t.meta.status === 'verify' && isAgentStep(stepName(p.agentStep?.step)) ? p.agentStep : null;
+  const step = inRun ? (p.phase === 'commands' ? 'commands' : 'policy-check') : agent ? stepName(agent.step) : null;
   const stepStartedAt = inRun ? p.startedAt ?? null : agent ? agent.startedAt ?? null : null;
   return {
     state,
     startedAt: p.startedAt ?? null,
     endedAt: p.endedAt ?? null,
     step,
-    stepIndex: step ? (inRun ? 1 : VERIFY_STEPS.indexOf(step) + 1) : null,
+    stepIndex: step ? (inRun ? RUN_INDEX : VERIFY_STEPS.indexOf(step) + 1) : null,
     stepTotal: step ? VERIFY_STEPS.length : null,
     stepStartedAt,
     stepElapsedSeconds: step ? since(stepStartedAt) : null,
@@ -392,13 +401,13 @@ function verifyLine(v) {
     return `interrupted at ${running[0] ? `${what(running[0])}, started ${utc(running[0].startedAt)}` : `the policy check, started ${utc(v.startedAt)}`}; the run's process is gone`;
   }
   if (v.state === 'running') {
-    if (!running.length) return `running, step 1 of ${v.stepTotal} — policy check, ${fmtDuration(v.stepElapsedSeconds)}`;
+    if (!running.length) return `running, step ${v.stepIndex} of ${v.stepTotal} — policy check, ${fmtDuration(v.stepElapsedSeconds)}`;
     if (running.length > 1) {
-      return `running, step 1 of ${v.stepTotal} — ${several(running)}`
+      return `running, step ${v.stepIndex} of ${v.stepTotal} — ${several(running)}`
         + running.map(c => `[${c.module}] ${c.command}, ${fmtDuration(c.elapsedSeconds)}${estimate(c)} (${c.log})`).join('; ');
     }
     const c = running[0];
-    return `running, step 1 of ${v.stepTotal} — ${what(c)}, ${fmtDuration(c.elapsedSeconds)}${estimate(c)} (${c.log})`;
+    return `running, step ${v.stepIndex} of ${v.stepTotal} — ${what(c)}, ${fmtDuration(c.elapsedSeconds)}${estimate(c)} (${c.log})`;
   }
   if (!v.step) return '';
   return `step ${v.stepIndex} of ${v.stepTotal} — ${STEP_LABELS[v.step]}${v.note ? `: ${v.note}` : ''}, ${fmtDuration(v.stepElapsedSeconds)}`
@@ -577,13 +586,70 @@ function checkDoc(r, t, stage, required) {
   const md = doc(t, stage);
   if (md == null) { r.errors.push(`${DOCS[stage]} is missing`); return null; }
   const ph = placeholderLines(md);
-  if (ph.length) r.errors.push(`${DOCS[stage]}: template placeholders left on line(s) ${ph.slice(0, 8).join(', ')}${ph.length > 8 ? ', …' : ''}`);
+  if (ph.length) {
+    const inSections = [...sections(md)].filter(([, text]) => PLACEHOLDER.test(text)).map(([name]) => `## ${name}`);
+    r.errors.push(`${DOCS[stage]}: template placeholders left on line(s) ${ph.slice(0, 8).join(', ')}${ph.length > 8 ? ', …' : ''}`
+      + (inSections.length ? ` (${inSections.join(', ')})` : ''));
+  }
   for (const name of required) {
     const s = section(md, name);
     if (s == null) r.errors.push(`${DOCS[stage]}: section "## ${name}" is missing`);
     else if (!stripComments(s).trim()) r.errors.push(`${DOCS[stage]}: section "## ${name}" is empty`);
   }
   return md;
+}
+
+/**
+ * Why the diff needs a security review: it touches a path of `reviews.securityPaths` (config.json), or it
+ * cannot be read. Null when it needs none. Both names of a moved file count.
+ */
+function securityReviewReason(base = CONFIG.baseBranch) {
+  const globs = CONFIG.reviews?.securityPaths ?? [];
+  if (!globs.length) return null;
+  const mb = (git(['merge-base', base, 'HEAD'], { allowFail: true }) || '').trim();
+  if (!mb) return `the changes since "${base}" cannot be read`;
+  const touched = changedFiles(mb).flatMap(f => [f.path, f.from]).find(p => p && matchAny(globs, p));
+  return touched ? `${touched} is security-relevant` : null;
+}
+
+/** The record of the reviews in verification.md (SPEC-0156). It checks what is written, not that a review ran. */
+function checkReviews(r, body, { base, recheck }) {
+  const text = section(body, 'Reviews');
+  if (!text?.trim()) return;   // checkDoc has reported it
+  const error = msg => r.errors.push(`verification.md: ${msg}`);
+  // Every table row that is not a header, a separator or a review counts as a finding, so that one with a
+  // mistyped id is refused instead of ignored.
+  const table = tableRows(text, /^(?!(review|finding|:?-+:?)$)/i).filter(c => c.some(clean));
+  const isReview = c => REVIEWS.includes(clean(c[0]));
+  const findings = table.filter(c => !isReview(c))
+    .map(c => ({ id: clean(c[0]), source: clean(c[1]), resolution: clean(c[3]).toLowerCase(), notes: clean(c[4]) }));
+  // A finding written as a bullet or a heading, or in a second section, would otherwise go unseen.
+  if ((body.match(/^##\s+Reviews\b/gim) ?? []).length > 1) error('more than one "## Reviews" section; record every round in one');
+  unique(text.match(/\bF-\d+\b/g) ?? []).filter(id => !findings.some(f => f.id === id)).forEach(id => error(`${id} is mentioned but has no row in the findings table`));
+  dupes(findings.map(f => f.id).filter(id => /^F-\d+$/.test(id))).forEach(id => error(`${id} is listed more than once`));
+  for (const f of findings) {
+    if (!/^F-\d+$/.test(f.id)) { error(`finding "${f.id}" needs an id of the form F-1`); continue; }
+    if (!REVIEWS.includes(f.source)) error(`${f.id} has no valid source (${REVIEWS.join(', ')})`);
+    if (!['fixed', 'rejected'].includes(f.resolution)) error(`${f.id} has no resolution (fixed or rejected)`);
+    else if (f.resolution === 'rejected' && !/[\p{L}\p{N}]/u.test(f.notes)) error(`${f.id} is rejected without a reason`);
+  }
+  for (const name of REVIEWS) {
+    const [row, ...more] = table.filter(c => clean(c[0]) === name);
+    if (more.length) { error(`${name} has more than one row`); continue; }
+    const ran = row && /^yes(\s*\(.+\))?$/i.test(clean(row[1]));
+    const reason = name === 'security-review' && !ran && !recheck ? securityReviewReason(base) : null;
+    if (reason) { error(`security-review is required: ${reason}`); continue; }
+    if (!row) { error(`Reviews has no row for ${name}`); continue; }
+    if (name !== 'security-review') {
+      if (!ran) error(`${name} did not run (Ran must be yes, or yes with a remark in brackets)`);
+    } else if (!ran) {
+      if (!/^n\/a\b.*[\p{L}\p{N}]/iu.test(clean(row[1]))) error('security-review must be yes or n/a with a reason');
+    }
+    const listed = findings.filter(f => f.source === name && /^F-\d+$/.test(f.id)).length;
+    const stated = clean(row[2]);
+    if (!/^\d+$/.test(stated)) error(`${name} states no number of findings`);
+    else if (Number(stated) !== listed) error(`${name} states ${stated} finding(s) but ${listed} are listed`);
+  }
 }
 
 function dupes(xs) { return unique(xs.filter((x, i) => xs.indexOf(x) !== i)); }
@@ -653,15 +719,19 @@ const GATES = {
     if (!tasks.length) r.errors.push('tasks.md has no tasks');
     tasks.filter(x => !x.done).forEach(x => r.errors.push(`tasks.md: ${x.id} is not done`));
     if (opts.skipPolicy) return;
-    const pc = policyCheck({});
+    const pc = policyCheck({ base: opts.base });
     pc.errors.forEach(e => r.errors.push(`policy ${e}`));
     pc.warnings.forEach(w => r.warnings.push(`policy ${w}`));
   },
 
   verify(t, r, opts) {
-    const md = checkDoc(r, t, 'verify', VERIFY_SECTIONS);
+    // A ticket that passed this gate before SPEC-0156 has `## Independent Review`; `spec ci` still accepts it.
+    const written = doc(t, 'verify') ?? '';
+    const oldForm = opts.recheck && section(written, 'Reviews') == null && section(written, 'Independent Review') != null;
+    const md = checkDoc(r, t, 'verify', oldForm ? VERIFY_SECTIONS.map(s => (s === 'Reviews' ? 'Independent Review' : s)) : VERIFY_SECTIONS);
     if (!md) return;
     const body = stripComments(md);
+    if (!oldForm) checkReviews(r, body, opts);
     const acRows = new Map(tableRows(section(body, 'Acceptance Criteria Results'), /AC-\d+/)
       .map(c => [clean(c[0]).match(/AC-\d+/)[0], c]));
     for (const id of acceptanceCriteria(t)) {
@@ -726,7 +796,7 @@ function changedFiles(base) {
   for (const l of nonEmptyLines(git(['-c', 'core.quotepath=off', 'diff', '--name-status', '-M', base]))) {
     const parts = l.split('\t');
     const p = parts[parts.length - 1];
-    out.set(p, { path: p, status: parts[0][0] });
+    out.set(p, { path: p, status: parts[0][0], ...(parts.length > 2 && { from: parts[1] }) });
   }
   for (const p of nonEmptyLines(git(['-c', 'core.quotepath=off', 'ls-files', '--others', '--exclude-standard']))) {
     out.set(p, { path: p, status: '?' });
@@ -974,7 +1044,7 @@ async function cmdGate(t, stage, opts = {}) {
     if (!files.includes(opts.draft)) fail(`--draft must be one of ${files.join(', ')}`);
     DRAFT = { file: opts.draft, content: await stdinText() };
   }
-  const r = runGate(t, stage);
+  const r = runGate(t, stage, { base: opts.base });
   if (opts.json) console.log(JSON.stringify(gateJson(stage, r)));
   else printGate(t, stage, r);
   process.exit(r.errors.length ? 1 : 0);
@@ -1101,17 +1171,26 @@ async function cmdWait(t, opts) {
 
 /** The agent announces which verify step it is on, so that status can show it (SPEC-0154). */
 function cmdStep(t, step, note) {
+  step = stepName(step);
   if (!isAgentStep(step)) fail(`usage: ${CLI} step <id> <${Object.keys(STEP_LABELS).join('|')}> ["note"]`);
   if (t.meta.status !== 'verify') fail(`${t.id} is at ${t.meta.status}; verify steps are announced at the verify stage`);
   const p = readProgress(t) || {};
   if (p.state === 'running') {
     if (alive(p.pid)) fail(`${t.id}: a verify run is in progress; announce the step when it has finished`);
-    // An interrupted run is shown instead of any step, so the announcement would never appear.
+    // An interrupted run is shown instead of any step. The reviews come before the next run, so they end it.
+    if (REVIEWS.includes(step)) { p.state = 'none'; p.interrupted = true; }
+  }
+  // The steps after a run need one that finished; a new run starts a new progress file.
+  if (p.state === 'running' || (p.interrupted && !REVIEWS.includes(step))) {
     fail(`${t.id}: the last verify run was interrupted; run \`${CLI} verify ${t.id}\` again before the next step`);
   }
   p.agentStep = { step, note: note.replace(/[\r\n\u2028\u2029]+/g, ' ').trim(), startedAt: new Date().toISOString() };
   writeProgress(t, p);
   console.log(`${t.id}: verify step ${VERIFY_STEPS.indexOf(step) + 1} of ${VERIFY_STEPS.length} — ${STEP_LABELS[step]}.`);
+  if (step === 'security-review') {
+    const reason = securityReviewReason();
+    console.log(reason ? `required: ${reason}` : 'not required: no security-relevant path is changed');
+  }
 }
 
 function cmdAutopilot(t, mode) {
@@ -1395,7 +1474,7 @@ function cmdCi(opts) {
     const reached = t.meta.status === 'blocked' ? t.meta.blocked_from : t.meta.status;
     const passed = STAGES.slice(0, STAGES.indexOf(reached)).filter(s => GATES[s]);
     for (const s of passed) {
-      const r = runGate(t, s, { skipPolicy: true, freshness: false });
+      const r = runGate(t, s, { skipPolicy: true, freshness: false, recheck: true });
       if (r.errors.length) { printGate(t, s, r); failed = true; }
     }
     console.log(`${t.id} (${t.meta.status}): ${passed.length} passed gate(s) re-checked`);
@@ -1686,7 +1765,7 @@ const HELP = `${CONFIG.project ? `${CONFIG.project} ` : ''}spec workflow — ${C
   new "<title>" [--type T] [--goal "..."] [--modules a,b] [--slug s]   create a ticket from the templates
   list [--all] [--json]                list tickets (--all includes the archive)
   status [id] [--json]                 details, current gate result and next step
-  gate [id] [stage] [--json]           run a stage gate without advancing
+  gate [id] [stage] [--json] [--base ref]   run a stage gate without advancing
        [--draft <file>]                gate <file> (e.g. proposal.md) as read from stdin; nothing is written
   advance [id]                         run the current gate; move to the next stage if it passes
   approve [id] [stage] [--by name]     human only: record approval, then advance
@@ -1700,7 +1779,8 @@ const HELP = `${CONFIG.project ? `${CONFIG.project} ` : ''}spec workflow — ${C
   note <id> "<text>"                   append to the ticket log
   check [--all] [--base ref]           policy rules on changes since the base branch (or all files)
   verify [id]                          policy check + module verify commands → evidence/last-run.json
-  step <id> <trace|policy|review|write-up> ["note"]   announce the agent's verify step (shown by status)
+  step <id> <${Object.keys(STEP_LABELS).join('|')}> ["note"]
+                                       announce the agent's verify step (shown by status)
   archive [id]                         move a done ticket to specs/archive
   ci [--base ref]                      policy check + re-check passed gates of all tickets
   hook pre-tool|stop                   Claude Code hooks (read JSON on stdin)

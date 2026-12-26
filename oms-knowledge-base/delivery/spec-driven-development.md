@@ -4,7 +4,7 @@ title: "Spec-Driven Development"
 description: "How a change goes from intent to verified result in the OMS: spec tickets with proposal, design, plan, implement and verify stages, gates run by specs/tools/spec.mjs, human approvals, autopilot, and where the developer cockpit fits."
 tags: [process, spec-driven, workflow, gates, agents]
 status: stable
-updated: "2026-12-19T15:00:00Z"
+updated: "2026-12-26T09:25:00Z"
 sources:
   - resource: "repo:specs/README.md"
   - resource: "repo:specs/config.json"
@@ -25,7 +25,13 @@ is in `specs/README.md`; this page is the overview.
 | Design | `design.md` | How: contracts, persistence, events, state machine, decisions, test per AC, a ruling on every architecture policy | Human approval (default) |
 | Plan | `tasks.md` | Ordered, test-first tasks, each tracing to ACs with its own verify command | Automatic |
 | Implement | code + ticked tasks | Red, green, tick only when the task's verify passes | Policy rules on the diff |
-| Verify | `verification.md` | Evidence per AC, policy compliance, an independent review, a verdict | Automatic |
+| Verify | `verification.md` | Reviews of the diff, evidence per AC, policy compliance, a verdict | Automatic |
+
+The verify stage starts with the reviews of the finished diff: a code review, a security review when
+the diff touches a security-relevant path (`reviews.securityPaths` in `specs/config.json`), and the
+acceptance review by the `spec-reviewer` agent. Only when every finding is fixed or rejected with a
+reason does the full `spec verify` run follow, so a finding no longer costs a second full run
+(SPEC-0156). The gate checks the record of the reviews in `verification.md`.
 
 `node specs/tools/spec.mjs` runs the gates (`advance`, `verify`, `check`). A verification takes a
 while, and a running one can be followed with `spec status`: it shows the step, the command that is

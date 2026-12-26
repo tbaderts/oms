@@ -25,7 +25,7 @@ Rules:
 
 1. **Order** (skip phases that do not apply):
    contracts + regeneration → schema migration → behaviour slices → wiring (API, messaging,
-   config) → observability → documentation → final `spec verify`.
+   config) → observability → documentation → policy check.
 2. **Test-first per behaviour slice.** Each behaviour task says: write the failing test named in the
    design's Test Strategy, implement, make it green. Its `verify:` runs exactly that test, e.g.
    ``verify: `<the module's single-test command from specs/project.md> SearchControllerTest` passes``.
@@ -35,7 +35,8 @@ Rules:
    tasks with no AC (setup, docs) are allowed but should be rare.
 5. **Checkable.** Every task has a `verify:` line with a command or an objective observation.
    "Code looks right" is not a check.
-6. **Last task:** `Run spec verify` with verify `node specs/tools/spec.mjs verify <id>` exits 0.
+6. **Last task:** `Run the policy check` with verify `node specs/tools/spec.mjs check` exits 0. The full
+   `spec verify` run belongs to the verify stage, after the reviews.
 
 ## Gate
 

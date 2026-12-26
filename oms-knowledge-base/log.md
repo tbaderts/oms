@@ -2,6 +2,11 @@
 
 ## 2026-12-26
 
+The verify stage of a spec ticket starts with the reviews of the finished diff (code review, security review
+where a security-relevant path is touched, acceptance review); the full `spec verify` run follows once their
+findings are resolved, and the gate checks the record (SPEC-0156). See
+[Spec-Driven Development](delivery/spec-driven-development.md).
+
 Every answer of oms-exchange-simulator has a stable `commandId` (SPEC-0151): `<orderId>-ACK-<eventId>` for an
 accept, `FILL-<execId>` for a fill. When an order event is replayed after a simulator restart, oms-core now
 acknowledges the second accept as a duplicate; before, it was dead-lettered and held the order. Fills of the

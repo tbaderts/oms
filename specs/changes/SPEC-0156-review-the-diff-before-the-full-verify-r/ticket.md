@@ -2,7 +2,7 @@
 id: SPEC-0156
 title: Review the diff before the full verify run
 type: feature
-status: implement
+status: done
 awaiting:
 autopilot: false
 modules: [spec-tooling, oms-knowledge-base]
@@ -37,3 +37,7 @@ We should have a better way of doing code review, either with skills or the Clau
 - 2026-12-19 17:02 — design approved by Toni Badertscher
 - 2026-12-19 17:02 — design → plan
 - 2026-12-19 17:11 — plan → implement
+- 2026-12-26 09:30 — implement → verify
+- 2026-12-26 09:47 — verify run: fail
+- 2026-12-26 09:50 — verify run: pass
+- 2026-12-26 09:51 — verify → done
