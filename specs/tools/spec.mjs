@@ -2651,6 +2651,89 @@ export function autopilotIds(commands) {
   });
 }
 
+// --- hooks: ticking and advancing in one line (SPEC-0177) ------------------------------------------
+// The requester follows the boxes of tasks.md live. Ticked in the line that runs `advance`, they are news of the past.
+// This knows the plain ways to tick a box, and no more: it guards a habit, so what it does not recognise is allowed.
+
+const TICKED = /\[x\\?\]/i;   // also as a `sed` expression writes it: `\[x\]`
+/** The commands of a line with those in the text for a shell (`bash -c "…"`). Throws when such a text cannot be read. */
+function withShellTexts(commands, depth = 1) {
+  return commands.flatMap(cmd => {
+    const shell = onlyTakesText(cmd) ? -1 : cmd.words.findIndex(w => SHELLS.has(programName(w)));
+    const run = shell >= 0 && shellText({ words: cmd.words.slice(shell), docs: cmd.docs });
+    return run ? [cmd, ...withShellTexts(readShell(run.text, run.dialect, depth), depth + 1)] : [cmd];
+  });
+}
+/** Does the command run `advance` of the CLI, or of a variable or a function of the line that may stand for it? */
+function runsAdvance(cmd, line) {
+  const { words } = cmd, k = words.findIndex(w => w.text === 'advance'), before = words[k - 1];
+  if (k < 1 || onlyTakesText(cmd) || !isScript(cmd, k - 1)) return false;
+  return isCli(before) || before.expands || (k === 1 && /^[\w-]+$/.test(before.text) && new RegExp(`function\\s+${before.text}(?![\\w-])|(?<![\\w-])${before.text}\\s*\\(\\s*\\)`).test(line));
+}
+/** Does a path, or a substitution such as `$(ls …/tasks.md | head -1)`, end in the tasks.md of a ticket? One in another absolute folder is a copy. */
+function isTasksPath(text) {
+  const path = /^["']?(\$\(|`)/.test(text) ? text.replace(/\s*(\||\d?>).*$/s, '') : /\s\S/.test(text) ? '' : text;
+  return /(?<![\w-])tasks\.md["'`)\s]*$/i.test(path) && (!/^["']?(\/|~|[a-z]:)/i.test(path) || /specs[\\/]/i.test(path));
+}
+/** Is the word a tasks.md, or a variable set to one: last by a command in `before`, else anywhere (`$t = …`)? */
+function isTasksFile(word, line, before) {
+  const name = /^\$\{?(\w+)\}?$/.exec(word.text)?.[1];
+  if (!name) return isTasksPath(word.text);
+  const set = before.flatMap(({ values, words }) => {
+    if (words[0]?.text === 'for' && words[1]?.text === name) return [words.slice(3).map(w => w.text)];
+    return values.filter(v => v.text.startsWith(`${name}=`)).map(v => [v.text.slice(name.length + 1)]);
+  }).at(-1);
+  if (set) return set.some(isTasksPath);
+  // The last word of the value, as in `$f = Join-Path $d 'tasks.md'` or `$f = (Get-Item …/tasks.md).FullName`.
+  return [...line.matchAll(new RegExp(`\\$${name}\\s*(?:=|in\\s)\\s*([^;\\n&]*)`, 'g'))].some(m => isTasksPath(m[1].trim().replace(/\)\.\w+$/, '').split(/\s+/).at(-1)));
+}
+/** Does a `sed` or `perl` expression replace something by a ticked box that was none? */
+const replacesByTick = text => [/(?<![a-z])s([^\w\s\\'"])((?:\\.|(?!\1)[^\\\n])*)\1((?:\\.|(?!\1)[^\\\n])*)\1/gi, /(?<![a-z])s(\{)((?:\\.|[^\\{}\n])*)\}\s*\{((?:\\.|[^\\{}\n])*)\}/gi]
+  .some(form => [...text.matchAll(form)].some(m => TICKED.test(m[3]) && !TICKED.test(m[2])));
+/** Does an open box stand before a ticked one, as in `replace('[ ]', '[x]')`? The other way round it is unticking. */
+const turnsToTick = text => TICKED.test(text.slice(text.search(/\[ \\?\]|$/)));
+/** Does a Python or Node script write a ticked box? One that it only asks about, prints or mentions in a comment does not count. */
+function scriptTicks(script) {
+  const asks = /\b(count|split|index|find|findall|finditer|search|match|test|includes|startswith|compile)\(\s*[rfbu]*(['"/])(?:\\.|(?!\2)[^\\\n])*\2|[=!]=\s*[rfbu]*(['"])[^'"\n]{0,200}\3|(['"])[^'"\n]{0,200}\4\s+(not\s+)?in\b|\b(print|console\.log)\([^\n;]*|(?<=^|\s)(#|\/\/)\s[^\n]*/gim;
+  const rest = script.replace(asks, m => (TICKED.test(m) ? ' ' : m)).replace(/\bstd(out|err)\.write/g, ' ');
+  const text = /write\w*\(([^\n'"`]{0,200},|['"][^\n'"]{0,200}['"],)?\s*[rfbu]*['"`]/i.exec(rest);
+  return /write/i.test(rest) && (turnsToTick(rest) || (text !== null && /[-*] \[x\] \*\*T-/i.test(rest.slice(text.index))));
+}
+/** Does the command at `at` of a line write a ticked box to a tasks.md? */
+function ticksBox(commands, at, line) {
+  const cmd = commands[at], program = programOf(cmd), args = cmd.words.slice(1), texts = args.map(w => w.text);
+  const isTasks = w => w !== undefined && isTasksFile(w, line, commands.slice(0, at)), isEditor = c => /^(sed|perl)$/.test(programOf(c));
+  if (isEditor(cmd) && texts.some(t => /^(-[\dEalnprswz]*i|--in-place)/.test(t)) && texts.some(replacesByTick) && args.some(isTasks)) return true;
+  if (/^(python[\d.]*|node)$/.test(program)) {
+    const script = [...texts, ...cmd.docs].join('\n');
+    const names = () => [...new Set(script.match(/\$\{?\w+\}?/g))].map(text => ({ text }));
+    return scriptTicks(script) && (/tasks\.md/i.test(script) || [...args, ...names()].some(isTasks));
+  }
+  const named = args.findIndex(w => /^-(path|filepath|literalpath)$/i.test(w.text)) + 1;
+  const path = named ? args[named] : args.find((w, k) => !w.text.startsWith('-') && !/^-(encoding|value|inputobject|width)$/i.test(texts[k - 1]));
+  const isCmdlet = /^(set|add)-content$|^out-file$/.test(program);
+  if (![...cmd.writes, ...(program === 'tee' ? args : isCmdlet ? [path] : [])].some(isTasks)) return false;
+  // PowerShell's `-replace` and `.Replace(…)` may stand in the pipe, in an argument or in a variable set before.
+  if (isCmdlet && /replace/i.test(line) && turnsToTick(line)) return true;
+  // Else the text that the command writes itself, or the one before it in the pipe.
+  return [cmd, ...(cmd.piped && commands[at - 1]?.pipes ? [commands[at - 1]] : [])].some(c => {
+    const words = c.words.map(literal);
+    if (words.some(t => /^-c?replace$/i.test(t))) return false;
+    return isEditor(c) ? words.some(replacesByTick) : [...words, ...c.docs].some(t => /^\s*[-*] \[x\]/im.test(t.replaceAll('\\n', '\n')));
+  });
+}
+/** Does a line tick a box and advance a ticket? One whose `commands` cannot be read (null) counts as harmless. */
+export function ticksAndAdvances(line, commands) {
+  if (!commands || !TICKED.test(line) || !/tasks\.md/i.test(line)) return false;
+  try {
+    const all = withShellTexts(commands);
+    return all.some(c => runsAdvance(c, line)) && all.some((_, k) => ticksBox(all, k, line));
+  } catch (e) {
+    if (!/^unreadable/.test(e.message)) throw e;
+    return false;
+  }
+}
+
 /** The rules that protect the workflow's own files in every repository. */
 function applyProcessRules(rel, autopilot) {
   if (/^specs\/(changes|archive)\/[^/]+\/ticket\.md$/i.test(rel)) {
@@ -2679,6 +2762,10 @@ async function hookPreTool() {
         withdraw: "Withdrawing a ticket is the requester's decision. Do not run `spec withdraw`; block the ticket with the reason and ask the requester.",
         'request-changes': "Requesting changes is the requester's action. Do not run `spec request-changes`; to rework a document that awaits approval, edit it and run `spec advance` again.",
       }[human]);
+    }
+    if (ticksAndAdvances(ti.command, commands)) {
+      deny('This line ticks a box in tasks.md and runs `spec advance`; nothing of it ran. The requester follows the boxes live. '
+        + 'Tick each task in a call of its own as soon as its verify check passes, and run `spec advance` in a later call.');
     }
     // `autopilot <id> on` from an agent: note the session, so that the command binds the ticket to
     // it (SPEC-0157). An input without a session id cannot claim, and clears an older claim.

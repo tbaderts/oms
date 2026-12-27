@@ -4,7 +4,7 @@ title: "Spec-Driven Development"
 description: "How a change goes from intent to verified result in the OMS: spec tickets with proposal, design, plan, implement and verify stages, gates run by specs/tools/spec.mjs, human approvals, autopilot, and where the developer cockpit fits."
 tags: [process, spec-driven, workflow, gates, agents]
 status: stable
-updated: "2026-12-26T17:31:07Z"
+updated: "2026-12-27T09:12:15Z"
 sources:
   - resource: "repo:specs/README.md"
   - resource: "repo:specs/config.json"
@@ -67,6 +67,8 @@ a policy exception needs approval whatever the configuration says.
   changes. The hooks
   are registered in the repository's `.claude/settings.json`, so every Claude Code session in the
   repository runs them (SPEC-0081).
+- Progress is meant to be followed live: agents tick each task as soon as its check passes. The hook refuses a shell
+  line that ticks a box in `tasks.md` and runs `spec advance`, on autopilot or not (SPEC-0177).
 - A ticket on autopilot has an owning session: the session that ran `/spec-run` for it. The hook
   that keeps an agent going until the ticket is done, and the block on code before the plan passes,
   act on that session and its subagents only, so several sessions can each drive a ticket in one

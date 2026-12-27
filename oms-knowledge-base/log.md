@@ -2,6 +2,10 @@
 
 ## 2026-12-27
 
+The PreToolUse hook refuses a shell line that ticks a box in `tasks.md` and runs `spec advance` (SPEC-0177), so that
+the task progress of a ticket can be followed while the work goes on. See
+[Spec-Driven Development](delivery/spec-driven-development.md).
+
 The PreToolUse hook reads a shell line instead of searching it (SPEC-0165): it finds the spec commands that only a human
 may run in any quoting, after `&&`, in `$( )` and in `bash -c`, and no longer refuses a commit message or a search
 that mentions them. Its file rules ignore the case of a path. The check of the registered hooks is part of the build. See

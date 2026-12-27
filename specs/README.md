@@ -387,7 +387,7 @@ You choose how much autonomy to give in `specs/config.json`:
 
 | Hook | Always | Only while a ticket is on autopilot |
 |---|---|---|
-| PreToolUse | blocks the edits `config.json` → `hooks.deny` lists (in oms: `build/generated*` (P-03), stray `src/main/{openapi,avro}` outside oms-contracts (P-01)); blocks edits to `ticket.md`, `evidence/` and a ticket's `.autopilot.json`; blocks `spec approve`, `spec request-changes` and `spec withdraw` from the agent | for the owning session: blocks the `early` rules of `hooks.deny` before the plan gate passes, only inside that ticket's module folders (its name and `cwd`), or everywhere while it has no modules (in oms: code in the ticket's `oms-*` modules; SPEC-0112); for every session: blocks edits to policies, templates, tools and config |
+| PreToolUse | blocks the edits `config.json` → `hooks.deny` lists (in oms: `build/generated*` (P-03), stray `src/main/{openapi,avro}` outside oms-contracts (P-01)); blocks edits to `ticket.md`, `evidence/` and a ticket's `.autopilot.json`; blocks `spec approve`, `spec request-changes` and `spec withdraw` from the agent; blocks a shell line that ticks a box in `tasks.md` and runs `spec advance` (SPEC-0177) | for the owning session: blocks the `early` rules of `hooks.deny` before the plan gate passes, only inside that ticket's module folders (its name and `cwd`), or everywhere while it has no modules (in oms: code in the ticket's `oms-*` modules; SPEC-0112); for every session: blocks edits to policies, templates, tools and config |
 | Stop | — | refuses to let the owning session stop before the ticket is done, awaiting approval or blocked |
 
 ### What the PreToolUse hook reads
@@ -407,6 +407,13 @@ runs the spec CLI or only mentions it (SPEC-0165):
   found is denied only behind a shell, `xargs`, `source` or `ssh`. `sed` and `awk` can run commands: they are
   denied when their arguments hold the command, or when they get it as input and may run it. The way out is the
   Write or Edit tool, `git commit -F <file>`, or two separate calls.
+
+It also refuses a line that ticks a box in a `tasks.md` **and** runs `spec advance` (SPEC-0177), for every ticket and
+session. The requester follows the boxes live, and a box ticked on the way out of the stage shows nothing. Tick each
+task in a call of its own when its verify check passes, and advance in a later call. Reading `tasks.md` in the same line
+is fine. The rule knows the plain ways to tick a box (`sed -i`, `perl -i`, a Python or Node script that replaces `[ ]`,
+a redirection, `tee`, `Set-Content`) and allows what it does not recognise or cannot read: it guards a habit. It does not
+see boxes that are ticked late in a separate call.
 
 The rules for `ticket.md`, `evidence/`, `.autopilot.json` and, on autopilot, for policies, templates, tools and
 config hold whatever the case of the path's letters, as on the file systems of Windows and macOS.

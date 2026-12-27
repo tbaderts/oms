@@ -141,6 +141,14 @@ test('pre-tool denies spec request-changes', () => {
   assert.match(r.stderr, /Requesting changes is the requester's action/);
 });
 
+test('pre-tool denies ticking a box and advancing in one line', () => {
+  const tick = "sed -i 's/^- \\[ \\] /- [x] /' specs/changes/SPEC-0081-activate-the-spec-workflow-hooks/tasks.md";
+  const r = runHook('PreToolUse', ROOT, bash(`${tick} && node specs/tools/spec.mjs advance SPEC-0081`));
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /ticks a box in tasks\.md and runs `spec advance`/);
+  assert.equal(runHook('PreToolUse', ROOT, bash(tick)).status, 0);
+});
+
 test('pre-tool allows an unguarded edit', () => {
   const r = runHook('PreToolUse', ROOT, edit(path.join(ROOT, 'README.md')));
   assert.equal(r.status, 0);

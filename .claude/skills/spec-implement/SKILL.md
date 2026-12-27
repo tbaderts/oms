@@ -22,7 +22,9 @@ argument-hint: "<ticket id>"
      live, how generated code is rebuilt, how migrations are added). Never edit generated code.
    - Keep to the patterns `specs/project.md` and the design name for this kind of change.
 3. **Verify.** Run the task's `verify:` command. Only when it passes, tick it: `- [ ]` → `- [x]`
-   in `tasks.md`.
+   in `tasks.md`. Tick it right then, in a call of its own, before you start the next task: the
+   requester follows the boxes live. Tick several together only when one check proved them all. The
+   hook refuses a line that ticks a box and runs `spec advance`.
 4. **Refactor** if needed, re-run the task's verify, then move on.
 5. If `git.commitPerTask` is true in `specs/config.json`, commit with the message
    `<id> T-n: <summary>`. Otherwise leave committing to the user.

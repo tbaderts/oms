@@ -1,0 +1,104 @@
+{
+  "ranAt": "2026-12-27T09:50:10.624Z",
+  "result": "pass",
+  "queuedSeconds": 0,
+  "modules": [
+    "spec-tooling",
+    "oms-knowledge-base"
+  ],
+  "policy": {
+    "errors": [],
+    "warnings": [
+      "[R10 P-17] docker-compose.yml: build or dependency change: record the decision in design.md (Alternatives & Decisions)",
+      "[R10 P-17] oms-core/build.gradle: build or dependency change: record the decision in design.md (Alternatives & Decisions)",
+      "[R10 P-17] oms-exchange-simulator/build.gradle: build or dependency change: record the decision in design.md (Alternatives & Decisions)",
+      "[R10 P-17] oms-price-service/build.gradle: build or dependency change: record the decision in design.md (Alternatives & Decisions)",
+      "[R10 P-17] oms-streaming-service/build.gradle: build or dependency change: record the decision in design.md (Alternatives & Decisions)",
+      "[R10 P-17] oms-ui/build.gradle: build or dependency change: record the decision in design.md (Alternatives & Decisions)"
+    ],
+    "scope": "changes since main (merge-base 4b79940e)"
+  },
+  "commands": [
+    {
+      "module": "spec-tooling",
+      "command": "node --test",
+      "exitCode": 0,
+      "seconds": 215,
+      "log": "evidence/spec-tooling-1.log",
+      "ranAt": "2026-12-27T09:46:34.337Z"
+    },
+    {
+      "module": "spec-tooling",
+      "command": "node --test ../../tools/spec-hooks/check-hooks.test.mjs",
+      "exitCode": 0,
+      "seconds": 1,
+      "log": "evidence/spec-tooling-2.log",
+      "ranAt": "2026-12-27T09:46:34.337Z"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "node ../tools/okf-check/okf-check.mjs .",
+      "exitCode": 0,
+      "seconds": 2,
+      "log": "evidence/oms-knowledge-base-1.log",
+      "ranAt": "2026-12-27T09:46:34.343Z"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "npm --prefix ../tools/okf-check test",
+      "exitCode": 0,
+      "seconds": 5,
+      "log": "evidence/oms-knowledge-base-2.log",
+      "ranAt": "2026-12-27T09:46:34.343Z"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "node ../tools/okf-check/check-kb-refs.mjs ..",
+      "exitCode": 0,
+      "seconds": 3,
+      "log": "evidence/oms-knowledge-base-3.log",
+      "ranAt": "2026-12-27T09:46:34.343Z"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "node ../tools/docs-check/docs-check.mjs --root ..",
+      "exitCode": 0,
+      "seconds": 2,
+      "log": "evidence/oms-knowledge-base-4.log",
+      "ranAt": "2026-12-27T09:46:34.343Z"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "npm --prefix ../tools/docs-check test",
+      "exitCode": 0,
+      "seconds": 6,
+      "log": "evidence/oms-knowledge-base-5.log",
+      "ranAt": "2026-12-27T09:46:34.343Z"
+    }
+  ],
+  "moduleRuns": {
+    "spec-tooling": {
+      "fingerprint": "7e1fa93027f059e8",
+      "commands": [
+        "node --test",
+        "node --test ../../tools/spec-hooks/check-hooks.test.mjs"
+      ],
+      "result": "pass",
+      "ranAt": "2026-12-27T09:46:34.337Z",
+      "reused": false
+    },
+    "oms-knowledge-base": {
+      "fingerprint": "1c39e4cc79a6843f",
+      "commands": [
+        "node ../tools/okf-check/okf-check.mjs .",
+        "npm --prefix ../tools/okf-check test",
+        "node ../tools/okf-check/check-kb-refs.mjs ..",
+        "node ../tools/docs-check/docs-check.mjs --root ..",
+        "npm --prefix ../tools/docs-check test"
+      ],
+      "result": "pass",
+      "ranAt": "2026-12-27T09:46:34.343Z",
+      "reused": false
+    }
+  }
+}

@@ -2651,7 +2651,7 @@ test('README describes the estimate and its history (SPEC-0164)', () => {
 
 // --- SPEC-0165: what counts as running a human-only command --------------------------------------
 
-const { readLine, autopilotIds } = await import('./spec.mjs');
+const { readLine, autopilotIds, ticksAndAdvances } = await import('./spec.mjs');
 const HUMAN = {
   approve: /^Approvals are a human gate/,
   withdraw: /^Withdrawing a ticket is the requester's decision/,
@@ -3013,4 +3013,201 @@ test('CLAUDE.md names every human-only command (SPEC-0165 AC-13)', () => {
 test('README describes what the hooks read (SPEC-0165)', () => {
   const hooks = fs.readFileSync(path.join(SPECS, 'README.md'), 'utf8').split(/^## Hooks/m)[1].split(/^## /m)[0].replace(/\s+/g, ' ');
   for (const phrase of ['only mentions', 'cannot read', 'whatever the case', 'not a security boundary']) assert.ok(hooks.includes(phrase), `README: ${phrase}`);
+});
+
+// --- SPEC-0177: a line that ticks a box and advances ---------------------------------------------
+const TASKS_FILE = 'specs/changes/SPEC-0001-x/tasks.md';
+const ADVANCE = `${CLI} advance SPEC-0001`;
+const TICK_T1 = "sed -i 's/^- \\[ \\] \\*\\*T-1\\*\\*/- [x] **T-1**/'";
+/** The lines on which the hook does not decide as wanted. Each goes through the hook's process, as Claude Code sends it. */
+function wrongTickDecisions(lines, refused, tool) {
+  const repo = repoWith({ engine: NEW_ENGINE(), config: baseConfig() });
+  return lines.filter(line => {
+    const r = shellHook(repo, line, tool);
+    return refused ? r.code !== 2 || !/^This line ticks a box in tasks\.md/.test(r.err) : r.code !== 0 || r.err !== '';
+  });
+}
+
+test('a line that ticks a box and advances is refused (SPEC-0177 AC-1)', () => {
+  assert.deepEqual(wrongTickDecisions([
+    `${TICK_T1} ${TASKS_FILE} && ${ADVANCE}`, `${TICK_T1} ${TASKS_FILE}; ${ADVANCE}`, `${TICK_T1} ${TASKS_FILE}\n${ADVANCE}`,
+    `${ADVANCE}; ${TICK_T1} ${TASKS_FILE}`, `${ADVANCE} && ${TICK_T1} ${TASKS_FILE}`,
+    `sed -i -E '/^- \\[ \\] \\*\\*T-[1-8]\\*\\*/s/\\[ \\]/[x]/' ${TASKS_FILE}; ${CLI} check | tail -3 && ${ADVANCE} | tail -1`,
+    `sed -Ei.bak 's/- \\[ \\] /- \\[x\\] /' ${TASKS_FILE} && ${ADVANCE}`, `sed --in-place 's/- \\[ \\]/- [X]/' ${TASKS_FILE} && ${ADVANCE}`,
+  ], true), []);
+  const { err } = shellHook(repoWith({ engine: NEW_ENGINE(), config: baseConfig() }), `${TICK_T1} ${TASKS_FILE} && ${ADVANCE}`);
+  for (const phrase of ['tasks.md', '`spec advance`', 'a call of its own', 'verify check passes']) assert.ok(err.includes(phrase), phrase);
+});
+
+test('it is refused with the file in a variable, a wildcard or after cd, and by perl, Python or a redirection (SPEC-0177 AC-2)', () => {
+  const script = (file) => `s=open(${file}).read().replace('- [ ] **T-1**','- [x] **T-1**'); open(${file},'w').write(s)`;
+  assert.deepEqual(wrongTickDecisions([
+    `f=$(ls specs/changes/SPEC-0001-*/tasks.md); ${TICK_T1} $f; ${ADVANCE}`, `D=specs/changes/SPEC-0001-x; T=$D/tasks.md\n${TICK_T1} "$T"\n${ADVANCE}`,
+    `export T=${TASKS_FILE}; ${TICK_T1} \${T}; ${ADVANCE}`, `for f in specs/changes/*/tasks.md; do ${TICK_T1} $f; done; ${ADVANCE}`,
+    `D=$(ls -d specs/changes/SPEC-0001-*); ${TICK_T1} $D/tasks.md; ${ADVANCE}`, `${TICK_T1} specs/changes/SPEC-0001*/tasks.md && ${ADVANCE}`,
+    `(cd specs/changes/SPEC-0001-x && ${TICK_T1} tasks.md) && ${ADVANCE}`, `perl -pi -e 's/- \\[ \\] /- [x] /' ${TASKS_FILE}; ${ADVANCE}`,
+    `python3 - <<'E'\np='${TASKS_FILE}'\n${script('p')}\nE\n${ADVANCE}`, `T=${TASKS_FILE}; python3 - $T <<'E'\nimport sys\np=sys.argv[1]\n${script('p')}\nE\n${ADVANCE}`,
+    `python3 - <<'E'\nimport glob\nd=glob.glob('specs/changes/SPEC-0001*')[0]\n${script("d+'/tasks.md'")}\nE\n${ADVANCE}`,
+    `node -e "const f='${TASKS_FILE}',s=fs.readFileSync(f,'utf8');fs.writeFileSync(f,s.replace('[ ]','[x]'))" && ${ADVANCE}`,
+    `cat > ${TASKS_FILE} <<'E'\n- [x] **T-1** a\nE\n${ADVANCE}`, `echo '- [x] **T-9** b' >> ${TASKS_FILE}; ${ADVANCE}`, `echo '- [x] **T-9** b' | tee -a ${TASKS_FILE}; ${ADVANCE}`,
+  ], true), []);
+});
+
+test('it is refused with advance in a function, a variable or bash -c, and in PowerShell (SPEC-0177 AC-3)', () => {
+  assert.deepEqual(wrongTickDecisions([
+    `s(){ ${CLI} "$@" 2>&1 | tail -6; }\n${TICK_T1} ${TASKS_FILE}\ns advance SPEC-0001; s step SPEC-0001 trace`,
+    `S="${CLI}"; ${TICK_T1} ${TASKS_FILE}; $S advance SPEC-0001 | tail -8`, `C=specs/tools/spec.mjs; ${TICK_T1} ${TASKS_FILE}; node $C advance SPEC-0001`,
+    `bash -c "${TICK_T1} ${TASKS_FILE} && ${ADVANCE}"`, `${TICK_T1} ${TASKS_FILE}; timeout 60 bash -lc '${ADVANCE}'`, `${TICK_T1} ${TASKS_FILE}; echo "$(${ADVANCE})"`,
+  ], true), []);
+  const file = TASKS_FILE.replaceAll('/', '\\'), advance = 'node specs\\tools\\spec.mjs advance SPEC-0001';
+  assert.deepEqual(wrongTickDecisions([
+    `(Get-Content ${file}) -replace '- \\[ \\] \\*\\*T-1','- [x] **T-1' | Set-Content ${file}; ${advance}`,
+    `$f = '${file}'\n(Get-Content $f) -replace '- \\[ \\]','- [x]' | Set-Content -Path $f\n${advance}`,
+    `'- [x] **T-9** b' | Add-Content ${file}; & ${advance}`,
+  ], true, 'PowerShell'), []);
+});
+
+test('ticking alone and advancing alone are allowed (SPEC-0177 AC-4)', () => {
+  assert.deepEqual(wrongTickDecisions([
+    `${TICK_T1} ${TASKS_FILE}`, `sed -i -E 's/^- \\[ \\] (\\*\\*T-[1-3])/- [x] \\1/' ${TASKS_FILE}; ${CLI} status SPEC-0001`, `${TICK_T1} ${TASKS_FILE} && ${CLI} check`,
+    ADVANCE, `${CLI} check && ${ADVANCE} | tail -3`, `sed -i 's/\\[ \\]/[x]/' notes.md; ${ADVANCE}`,
+  ], false), []);
+});
+
+test('reading tasks.md or writing open boxes before advance is allowed (SPEC-0177 AC-5)', () => {
+  assert.deepEqual(wrongTickDecisions([
+    `grep -c '^- \\[x\\]' ${TASKS_FILE} && ${ADVANCE}`, `cat ${TASKS_FILE}; ${ADVANCE}`, `sed -n '/\\[x\\]/p' ${TASKS_FILE}; ${ADVANCE}`,
+    `python3 -c "print(open('${TASKS_FILE}').read().count('[x]'))"; ${ADVANCE}`, `cat > ${TASKS_FILE} <<'E'\n- [ ] **T-1** a\nE\n${ADVANCE}`,
+    `grep '\\[x\\]' ${TASKS_FILE} | wc -l; echo '- a note' >> ${TASKS_FILE}; ${ADVANCE}`, `grep '\\[x\\]' ${TASKS_FILE} | wc -l; cp ${TASKS_FILE} /tmp/a; ${ADVANCE}`,
+  ], false), []);
+  assert.deepEqual(wrongTickDecisions([`(Select-String '\\[x\\]' ${TASKS_FILE}).Count; node specs\\tools\\spec.mjs advance SPEC-0001`], false, 'PowerShell'), []);
+});
+
+test('text that mentions ticking and advancing is allowed (SPEC-0177 AC-6)', () => {
+  const text = 'a [x] in tasks.md, then spec.mjs advance';
+  assert.deepEqual(wrongTickDecisions([
+    `git commit -m "docs: ${text}"`, `git commit -m "docs: ${text}"; ${ADVANCE}`, `echo "${text}"; ${ADVANCE}`, `${TICK_T1} ${TASKS_FILE}; echo "next: ${ADVANCE}"`,
+    `cat > specs/changes/SPEC-0001-x/verification.md <<'E'\n${text}\nE\n${ADVANCE}`, `V=specs/changes/SPEC-0001-x/verification.md; cat >> $V <<'E'\n${text}\nE\n${ADVANCE}`,
+    `${TICK_T1} ${TASKS_FILE}; ${CLI} note SPEC-0001 "advance comes later"`,
+    `${TICK_T1} ${TASKS_FILE}; ${ADVANCE} "`,   // cannot be read: the rule guards a habit, so in doubt it allows
+  ], false), []);
+});
+
+test('the ticks and false alarms that the code review found are decided right (SPEC-0177 AC-2, AC-3, AC-5, AC-6)', () => {
+  const V = 'specs/changes/SPEC-0001-x/verification.md', tick = "sed -i 's/- \\[ \\]/- [x]/'";
+  assert.deepEqual(wrongTickDecisions([
+    `perl -0pi -e 's/- \\[ \\]/- [x]/g' ${TASKS_FILE} && ${ADVANCE}`, `${tick} $(ls specs/changes/SPEC-0001-*/tasks.md) && ${ADVANCE}`, `${tick} "$(find specs -name tasks.md)"; ${ADVANCE}`,
+    `T=${TASKS_FILE}; t=5; ${tick} $T; ${ADVANCE}`, `f=${TASKS_FILE}; ${tick} $f; f=${V}; echo hi >> $f; ${ADVANCE}`,
+    `python3 -c "from pathlib import Path as P; p=P('${TASKS_FILE}'); p.write_text(p.read_text().replace('[ ]','[x]'))"; ${ADVANCE}`,
+    `python3 - <<'E'\nimport glob\nfor p in glob.glob('specs/changes/*/tasks.md'):\n  s=open(p).read().replace('- [ ]','- [x]')\n  with open(p, "w") as f: f.write(s)\nE\n${ADVANCE}`,
+  ], true), []);
+  assert.deepEqual(wrongTickDecisions([
+    `python3 - <<'E'\nn=open('${TASKS_FILE}').read().count('[x]')\nopen('${V}','a').write(f'{n} tasks')\nE\n${ADVANCE}`,
+    `node -e "process.stdout.write(String(fs.readFileSync('${TASKS_FILE}','utf8').split('[x]').length))"; ${ADVANCE}`,
+    `python3 - $D/verification.md <<'E'\nimport sys\np=sys.argv[1]; s=open(p).read().replace('A','every box is [x] in tasks.md'); open(p,'w').write(s)\nE\n${ADVANCE}`,
+    `grep '\\[x\\]' ${TASKS_FILE} | wc -l; echo '- a note' | tee -a ${TASKS_FILE}; ${ADVANCE}`,
+    `for v in specs/changes/*/verification.md; do echo 'all [x] in tasks.md' >> $v; done; ${ADVANCE}`, `for f in notes.md todo.md; do ${tick} $f; done; cat ${TASKS_FILE}; ${ADVANCE}`,
+    `cat > ${TASKS_FILE} <<'E'\n- [ ] **T-1** Refuse a line with \`[x]\`\nE\n${ADVANCE}`,
+  ], false), []);
+  const advance = 'node specs\\tools\\spec.mjs advance SPEC-0001';
+  assert.deepEqual(wrongTickDecisions([
+    `$v = '${V}'\nAdd-Content $v 'a [x] in tasks.md'\n${advance}`, `$n = (Select-String '\\[x\\]' ${TASKS_FILE}).Count; Add-Content ${TASKS_FILE} 'a note'; ${advance}`,
+  ], false, 'PowerShell'), []);
+});
+
+test('the second round of the code review: no harmless line is refused (SPEC-0177 AC-4, AC-5, AC-6)', () => {
+  const V = 'specs/changes/SPEC-0001-x/verification.md', tick = "sed -i 's/- \\[ \\]/- [x]/'", py = (body) => `python3 - <<'E'\n${body}\nE\n${ADVANCE}`;
+  assert.deepEqual(wrongTickDecisions([
+    `sed -i "s/^AC-1.*/- [x] AC-1, see tasks.md, $N tests/" ${V}; ${ADVANCE}`, `V=$(dirname ${TASKS_FILE})/verification.md; ${tick} $V; ${ADVANCE}`,
+    `T=${TASKS_FILE}; V=\${T%tasks.md}verification.md; echo '- [x] AC-1' >> $V; ${ADVANCE}`, py(`d=os.path.dirname('${TASKS_FILE}'); open(d+'/verification.md','a').write('- [x] AC-1')`),
+    `echo "- $(grep -c '\\[x\\]' ${TASKS_FILE}) done" | tee -a ${TASKS_FILE}; ${ADVANCE}`, `(grep -c '\\[x\\]' ${TASKS_FILE}; echo '- a note' | tee -a ${TASKS_FILE}); ${ADVANCE}`,
+    `sed -i '/\\[x\\] \\*\\*T-1/s/foo/bar/' ${TASKS_FILE}; ${ADVANCE}`, `sed -i 's/^- \\[x\\] \\*\\*T-1\\*\\* old/- [x] **T-1** new/' ${TASKS_FILE}; ${ADVANCE}`,
+    `sed -i 's/^- \\[x\\] \\*\\*T-1/- [ ] **T-1/' ${TASKS_FILE}; ${ADVANCE}`,
+    py(`p='${TASKS_FILE}'; s=open(p).read(); assert s.count('[x]')==3; open(p,'w').write(s.replace('foo','bar'))`), py(`n=open('${TASKS_FILE}').read().count('[x]'); open('/tmp/tasks.txt','w').write(str(n))`),
+    py(`print(open('${TASKS_FILE}').read().replace('[ ]','[x]')[:80])`),
+    `sed 's/\\[ \\]/[x]/' ${TASKS_FILE} > /tmp/tasks.md; ${ADVANCE}`, `${tick} /tmp/fixture/tasks.md; ${ADVANCE}`,
+    `${tick} ${TASKS_FILE}; mkdir advance; ${CLI} check`, `${tick} ${TASKS_FILE}; ${CLI} note "$ID" advance`, `${tick} ${TASKS_FILE}; python3 x.py "$ID" advance; ${CLI} check`,
+    `perl -Mstrict -ne 'print if /\\[x\\]/' ${TASKS_FILE}; ${ADVANCE}`, `grep -o 'T-[0-9]' ${TASKS_FILE} | xargs -I{} sed -i 's/- \\[ \\] {}/- [x] {}/' ${V}; ${ADVANCE}`,
+    `tick(){ sed -i 's/- \\[ \\]/- [x]/' "$1"; }; tick ${V}; cat ${TASKS_FILE}; ${ADVANCE}`,
+  ], false), []);
+  const advance = 'node specs\\tools\\spec.mjs advance SPEC-0001';
+  assert.deepEqual(wrongTickDecisions([
+    `Add-Content ${V} "- [x] boxes of tasks.md at $(Get-Date)"; ${advance}`, `$t = "- [x] every box of tasks.md"; Add-Content ${V} $t; ${advance}`, `Add-Content ${V} '- [x] all of tasks.md'; ${advance}`,
+    `$V = '${V}'; Add-Content $v '- [x] AC-1'; cat ${TASKS_FILE}; ${advance}`,
+  ], false, 'PowerShell'), []);
+  assert.deepEqual(wrongTickDecisions([
+    `printf '# Tasks\\n- [x] b\\n' > ${TASKS_FILE}; ${ADVANCE}`, py(`p=Path('${TASKS_FILE}'); s=p.read_text().replace('- [ ]','- [x]')\nwith p.open('w') as f: f.write(s)`),
+  ], true), []);
+});
+
+test('the third round of the code review: likely forms are refused, other files stay allowed (SPEC-0177 AC-2, AC-3, AC-4, AC-5)', () => {
+  const V = 'specs/changes/SPEC-0001-x/verification.md', tick = "sed -i 's/- \\[ \\]/- [x]/'", py = (body) => `python3 - <<'E'\n${body}\nE\n${ADVANCE}`;
+  assert.deepEqual(wrongTickDecisions([
+    `f=$(ls specs/changes/SPEC-0001-*/tasks.md | head -1); ${tick} "$f"; ${ADVANCE}`, `f=$(ls specs/changes/SPEC-0001-*/tasks.md 2>/dev/null); ${tick} "$f"; ${ADVANCE}`,
+    `T=${TASKS_FILE} V=${V}; ${tick} $T; ${ADVANCE}`, `function s { ${CLI} "$@"; }; ${tick} ${TASKS_FILE}; s advance SPEC-0001`, `run-spec() { ${CLI} "$@"; }; ${tick} ${TASKS_FILE}; run-spec advance SPEC-0001`,
+    `sed -i 's@- \\[ \\]@- [x]@' ${TASKS_FILE}; ${ADVANCE}`, `sed -i 's:\\[ \\]:[x]:' ${TASKS_FILE}; ${ADVANCE}`, `perl -lpi -e 's/\\[ \\]/[x]/' ${TASKS_FILE}; ${ADVANCE}`,
+    py(`import re\np='${TASKS_FILE}'; s=open(p).read()\ns=re.sub(r'- \\[ \\] (\\*\\*T-[1-3])', r'- [x] \\1', s)\nopen(p,'w').write(s)`),
+    `node -e "const f='${TASKS_FILE}';fs.writeFileSync(f,fs.readFileSync(f,'utf8').replace(/- \\[ \\] (T-1)/,'- [x] T-1'))"; ${ADVANCE}`,
+    `T=${TASKS_FILE}; python3 -c "p='$T'; s=open(p).read().replace('[ ]','[x]'); open(p,'w').write(s)"; ${ADVANCE}`,
+  ], true), []);
+  assert.deepEqual(wrongTickDecisions([
+    `V=${V} T=${TASKS_FILE}; ${tick} $V; ${ADVANCE}`, `f=${TASKS_FILE}; cat $f; f=${V}; echo '- [x] AC-1' >> $f; ${ADVANCE}`,
+  ], false), []);
+  const file = TASKS_FILE.replaceAll('/', '\\'), advance = 'node specs\\tools\\spec.mjs advance SPEC-0001';
+  assert.deepEqual(wrongTickDecisions([
+    `(Get-Content ${file}) -replace '\\[ \\]','[x]' | Set-Content ${file}; ${advance}`, `(Get-Content ${file}) -replace '- \\[ \\]','- [x]' | Set-Content -Encoding utf8 ${file}; ${advance}`,
+    `Get-Content ${file} | ForEach-Object { $_ -replace '- \\[ \\]','- [x]' } | Set-Content -NoNewline ${file}; ${advance}`,
+    `function s { node specs\\tools\\spec.mjs @args }; (Get-Content ${file}) -replace '\\[ \\]','[x]' | Set-Content ${file}; s advance SPEC-0001`,
+  ], true, 'PowerShell'), []);
+  assert.deepEqual(wrongTickDecisions([`(Get-Content ${file}) -replace '- \\[x\\] old','- [x] new' | Set-Content ${file}; ${advance}`], false, 'PowerShell'), []);
+});
+
+test('the acceptance review and the fourth code review: ordinary scripts and Set-Content forms are decided right (SPEC-0177 AC-2, AC-3, AC-5)', () => {
+  const V = 'specs/changes/SPEC-0001-x/verification.md', tick = "sed -i 's/- \\[ \\]/- [x]/'", py = (body) => `python3 - <<'E'\np='${TASKS_FILE}'; s=open(p).read()\n${body}\nopen(p,'w').write(s)\nE\n${ADVANCE}`;
+  assert.deepEqual(wrongTickDecisions([
+    py(`old='- [ ] **T-1**'\nnew='- [x] **T-1**'\nassert s.count(old)==1\ns=s.replace(old,new)`), py(`s=s.replace(\n  '- [ ] **T-1**',\n  '- [x] **T-1**')`),
+    py(`for a,b in [('- [ ] **T-1**','- [x] **T-1**')]: s=s.replace(a,b)`), `python3 - <<'E'\nopen('${TASKS_FILE}','w').write("""# Tasks\n- [x] **T-1** a\n""")\nE\n${ADVANCE}`,
+    `node -e "fs.writeFileSync('${TASKS_FILE}', '- [x] **T-1** a')"; ${ADVANCE}`, `perl -pi -e 's{- \\[ \\]}{- [x]}' ${TASKS_FILE}; ${ADVANCE}`,
+  ], true), []);
+  assert.deepEqual(wrongTickDecisions([
+    py(`s=s.replace('foo','bar'); print(s.count('[ ]'), s.count('[x]'))`), py(`s=s.replace('- [x] **T-1**','- [ ] **T-1**'); assert '- [x]' not in s`), py(`s=s.replace('- [x] old','- [x] new')`),
+    `cat > ${TASKS_FILE} <<'E'\n- [ ] **T-1** Refuse \`sed -i 's/\\[ \\]/[x]/'\`\nE\n${ADVANCE}`, `cat > ${TASKS_FILE} <<'E'\n> - [x] means done\n- [ ] **T-1** Tick the task(s) (see D1) as [x] (later)\nE\n${ADVANCE}`,
+    `f=${TASKS_FILE}; grep -c x $f; for f in ${V} notes.md; do ${tick} $f; done; ${ADVANCE}`, `sed -i -e 's/- \\[ \\] AC-1/- [x] AC-1/' -e '$a Tasks: see tasks.md' ${V}; ${ADVANCE}`,
+  ], false), []);
+  const file = TASKS_FILE.replaceAll('/', '\\'), advance = 'node specs\\tools\\spec.mjs advance SPEC-0001';
+  assert.deepEqual(wrongTickDecisions([
+    `$f = '${file}'\n$c = (Get-Content $f -Raw) -replace '- \\[ \\]','- [x]'\nSet-Content $f $c\n${advance}`, `(Get-Content ${file} -Raw).Replace('- [ ]','- [x]') | Set-Content ${file}; ${advance}`,
+    `Set-Content -Path ${file} -Value ((Get-Content ${file}) -replace '- \\[ \\]','- [x]'); ${advance}`, `Set-Content ${file} ((Get-Content ${file}) -replace '- \\[ \\]','- [x]'); ${advance}`,
+  ], true, 'PowerShell'), []);
+});
+
+test('the last review round: the order of the boxes decides, and PowerShell paths from cmdlets count (SPEC-0177 AC-2, AC-3, AC-5)', () => {
+  const py = (body) => `python3 - <<'E'\nimport re,sys\np='${TASKS_FILE}'; s=open(p).read()\n${body}\nE\n${ADVANCE}`, save = "\nopen(p,'w').write(s)";
+  assert.deepEqual(wrongTickDecisions([
+    py(`s=re.compile(r'- \\[ \\]').sub('- [x]', s)${save}`), py(`L=s.split('\\n')\nfor i,l in enumerate(L):\n  if l.startswith('- [ ] **T-1'): L[i]='- [x]'+l[5:]\nopen(p,'w').write('\\n'.join(L))`),
+    py(`s=s.replace('- [ ] **T-1','- [x] **T-1'); print('ticked [x]', s.count('- [x]'))${save}`),
+  ], true), []);
+  assert.deepEqual(wrongTickDecisions([
+    py(`old='- [x] **T-1**'; new='- [ ] **T-1**'\ns=s.replace(old,new)${save}`), py(`for a,b in [('- [x] **T-1**','- [ ] **T-1**')]: s=s.replace(a,b)${save}`), py(`s=s.replace(old, old.replace("[x]","[ ]"))${save}`),
+    py(`s=s.replace('- [ ] **T-3** Old','- [ ] **T-3** New'); print('open', s.count('- [ ]'), 'ticked [x]', s.count('- [x]'))${save}`),
+    py(`s=s.replace('- [ ] **T-3** Old','- [ ] **T-3** New')  # keep the [x] boxes${save}`), py(`o=len(re.compile(r'- \\[ \\]').findall(s)); n=len(re.compile(r'- \\[x\\]').findall(s))\nopen('/tmp/n','w').write(f'{o} {n}')`),
+    py(`n=sum(l[:5]=='- [ ]' for l in s); m=sum(l[:5]=='- [x]' for l in s)\nopen('/tmp/n','w').write(f'{n} {m}')`), py(`sys.stdout.write(s.replace('- [ ]','- [x]'))`),
+    `node -e "process.stdout.write(fs.readFileSync('${TASKS_FILE}','utf8').replace('[ ]','[x]'))"; ${ADVANCE}`,
+  ], false), []);
+  const dir = 'specs\\changes\\SPEC-0001-x', advance = 'node specs\\tools\\spec.mjs advance SPEC-0001', write = `(Get-Content $f) -replace '\\[ \\]','[x]' | Set-Content $f; ${advance}`;
+  assert.deepEqual(wrongTickDecisions([
+    `$d = '${dir}'; $f = Join-Path $d 'tasks.md'; ${write}`, `$f = Join-Path '${dir}' 'tasks.md'\n${write}`, `$f = Resolve-Path specs\\changes\\SPEC-0001-*\\tasks.md; ${write}`,
+    `$f = (Get-ChildItem specs\\changes\\SPEC-0001-*\\tasks.md).FullName; ${write}`,
+    `$old='- [ ] **T-1**'; $new='- [x] **T-1**'\n(Get-Content ${dir}\\tasks.md -Raw).Replace($old,$new) | Set-Content ${dir}\\tasks.md\n${advance}`,
+  ], true, 'PowerShell'), []);
+  assert.deepEqual(wrongTickDecisions([`(Get-Content ${dir}\\tasks.md) -replace '- \\[x\\] \\*\\*T-1','- [ ] **T-1' | Set-Content ${dir}\\tasks.md; ${advance}`], false, 'PowerShell'), []);
+});
+
+test('a long line that ticks is judged quickly (SPEC-0177, code review)', () => {
+  for (const unit of ["open(p,'w') ", "replace('[ ] ", 'QUJD', "s/a/b/ '", 'T=x ', 'for p in a ', 's@a ', 's/a ', '$T ', 'replace([ ] [ ] ', "replace('", "write('", 'write(', 's{a}{', '-replace [ ] ', '# ', 'print(', "=='", '[ ] [ ]']) {
+    const line = `python3 - <<'E'\ns='[x]' # tasks.md\n${unit.repeat(3e5 / unit.length)}\nE\nT=1; sed -i 's/a/[x]/${unit.replaceAll("'", '').repeat(1e4)}' $T; ${ADVANCE}`;
+    const { commands } = readLine(line, 'bash'), start = Date.now();
+    assert.equal(ticksAndAdvances(line, commands), false, unit);
+    assert.ok(Date.now() - start < 2000, `${unit}: ${Date.now() - start} ms`);   // some ms; quadratic code takes many seconds
+  }
 });
