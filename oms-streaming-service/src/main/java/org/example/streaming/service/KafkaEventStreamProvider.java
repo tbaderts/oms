@@ -3,6 +3,7 @@ package org.example.streaming.service;
 import org.example.streaming.kafka.AvroRecordDecoder;
 import org.example.streaming.kafka.errors.RecordErrorPolicy;
 import java.time.Duration;
+import java.time.temporal.ChronoUnit;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
@@ -402,7 +403,8 @@ public class KafkaEventStreamProvider implements EventStreamProvider {
                                 n.getType(),
                                 n.getSeverity() != null ? n.getSeverity().getValue() : null,
                                 n.getText(),
-                                n.getTime() != null ? n.getTime().toInstant() : null))
+                                // In milliseconds, as in a live message; oms-core stores more (SPEC-0172)
+                                n.getTime() != null ? n.getTime().toInstant().truncatedTo(ChronoUnit.MILLIS) : null))
                         .toList())
                 .sendingTime(queryDto.getSendingTime() != null ? queryDto.getSendingTime().toInstant() : null)
                 .transactTime(queryDto.getTransactTime() != null ? queryDto.getTransactTime().toInstant() : null)

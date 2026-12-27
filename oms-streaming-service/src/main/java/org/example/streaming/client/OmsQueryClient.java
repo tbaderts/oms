@@ -10,8 +10,10 @@ import java.util.Map;
 import java.math.BigDecimal;
 
 import org.example.common.model.query.CancelState;
+import org.example.common.model.query.NoticeSeverity;
 import org.example.common.model.query.OrdType;
 import org.example.common.model.query.OrderDto;
+import org.example.common.model.query.OrderNotice;
 import org.example.common.model.query.PageMetadata;
 import org.example.common.model.query.PagedOrderDto;
 import org.example.common.model.query.Side;
@@ -294,10 +296,23 @@ public class OmsQueryClient {
                 .securityType(getText(node, "securityType"))
                 .exDestination(getText(node, "exDestination"))
                 .text(getText(node, "text"))
+                .rejectReason(getText(node, "rejectReason"))
+                .notices(toNotices(node.path("notices")))
                 .sendingTime(getOffsetDateTime(node, "sendingTime"))
                 .transactTime(getOffsetDateTime(node, "transactTime"))
                 .expireTime(getOffsetDateTime(node, "expireTime"))
                 .build();
+    }
+
+    /** The order's notices, in the order sent. What cannot be read of one is left out; the rest of it stays. */
+    private List<OrderNotice> toNotices(JsonNode list) {
+        List<OrderNotice> notices = new ArrayList<>();
+        list.forEach(node -> notices.add(new OrderNotice()
+                .type(getText(node, "type"))
+                .severity(parseEnum(NoticeSeverity::fromValue, getText(node, "severity"), "severity"))
+                .text(getText(node, "text"))
+                .time(getOffsetDateTime(node, "time"))));
+        return notices;
     }
 
     private String getText(JsonNode node, String field) {

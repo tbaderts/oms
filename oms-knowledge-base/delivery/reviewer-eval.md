@@ -4,7 +4,7 @@ title: "Reviewer Eval"
 description: "How well the spec-reviewer agent finds known defects: the eval that seeds a defect into a finished ticket and scores the reviewer's report, how to run and read it, how to add a case, and the baseline of 2026-12-26."
 tags: [process, spec-driven, agents, evaluation, review]
 status: stable
-updated: "2026-12-26T17:38:41Z"
+updated: "2026-12-27T15:04:00Z"
 sources:
   - resource: "repo:specs/tools/reviewer-eval.mjs"
   - resource: "repo:specs/evals/reviewer/cases"
@@ -90,8 +90,8 @@ Reading the reviews behind the numbers:
 
 - **The reviewer saw both tautologies.** It named the line and the fix, and rated them `minor` because other
   tests assert the same behaviour. Whether that should be `major` is a question for the reviewer's prompt.
-- **The findings on `control-0114` are true.** `OmsQueryClient` in oms-streaming-service does not read
-  `rejectReason`, so the snapshot never carries it, although SPEC-0114 was accepted. The case was no clean
+- **The findings on `control-0114` are true.** `OmsQueryClient` in oms-streaming-service did not read
+  `rejectReason`, so the snapshot never carried it, although SPEC-0114 was accepted (fixed by SPEC-0172). The case was no clean
   control, and `control-0106` has replaced it. On the other control the reviewer reported nothing above `minor`.
 
 | Evaluated | |

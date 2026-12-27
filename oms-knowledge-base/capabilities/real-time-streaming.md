@@ -4,13 +4,14 @@ title: "Real-time Streaming"
 description: "Pushing live orders and executions to the trade blotter over RSocket, after an initial snapshot."
 tags: [streaming, rsocket, trade-blotter]
 status: draft
-updated: "2026-12-27T12:30:00Z"
+updated: "2026-12-27T15:04:00Z"
 maturity: "implemented"
 commands: []
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
   - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/controller/TradeBlotterController.java"
   - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/service/KafkaEventStreamProvider.java"
+  - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/client/OmsQueryClient.java"
   - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/service/FilterFields.java"
   - resource: "repo:oms-streaming-service/src/main/resources/application.yml"
   - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/security/RSocketSecurityConfig.java"
@@ -54,9 +55,13 @@ snapshot takes it from the Query API's `OrderDto.eventVersion`, live events from
 `OrderMessage.eventId`). Before SPEC-0057 `OmsQueryClient` did not read `eventVersion`, so this
 deduplication never applied to real snapshots.
 
-A snapshot order carries the same fields as a live one where both sources have them (SPEC-0114):
-its `rejectReason` comes from the Query API's `OrderDto.rejectReason`, and its `sequenceNumber`
-equals its `eventId`, as on live orders, so the `SNAPSHOT` event carries it too.
+A snapshot order carries the same fields as a live one where both sources have them:
+- **`sequenceNumber`** equals the `eventId`, as on live orders (SPEC-0114).
+- **`rejectReason` and `notices`** come from the search response (SPEC-0172). Before, `OmsQueryClient` did not read them, and a
+  snapshot order had neither until its next live update. The time of a notice is cut to milliseconds, which is
+  what a live message has. A notice with a severity or a time that cannot be read arrives without that value.
+- **The guard:** `SnapshotFieldsTest` sends a search response through the real client and provider. Every field that oms-ui lists in
+  `streamedFields.json` must arrive with the value of the response. `StreamedFieldsTest` checks the same list for live messages.
 
 **Authentication and account entitlements (SPEC-0105).**
 - **Every stream request carries the caller's bearer token.** `orders.stream` and

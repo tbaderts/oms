@@ -2,6 +2,11 @@
 
 ## 2026-12-27
 
+An order in the blotter's snapshot carries its reject reason and its notices (SPEC-0172), as a live one does. The streaming
+service did not read them from the search response, so both were empty until the next live update. A test now checks every
+field that the blotter shows, from the response to the event. See
+[Real-time Streaming](capabilities/real-time-streaming.md).
+
 A blotter keeps its whole filter over a reload and between Live and History (SPEC-0171): both bounds of a range and
 every rule on a field. Before, an upper bound was lost, and rows were shown that the filter excluded. A reopened date rule
 shows its local time. See [Admin UI](ui/admin-ui.md#5-state-persistence-flow).
