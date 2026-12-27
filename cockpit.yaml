@@ -151,7 +151,7 @@ monitoring:
         - { label: Open, url: "http://localhost:12345" }
     - name: mimir
       group: Observability
-      check: { kind: http, url: "http://localhost:9009/prometheus/api/v1/status/buildinfo" }
+      check: { kind: http, url: "http://localhost:9009/ready" }
     - name: tempo
       group: Observability
       check: { kind: http, url: "http://localhost:3200/ready" }
