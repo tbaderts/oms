@@ -31,6 +31,8 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.web.client.RestClient;
 
+import com.jayway.jsonpath.JsonPath;
+
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
@@ -218,7 +220,7 @@ class PriceServiceApiTest {
         ALPHA_VANTAGE.rateLimited(true);
         bodies.add(get("/api/market-data/quotes/TSLA").body());
         bodies.add(get("/api/market-data/quotes/NOPE2").body());
-        bodies.add(get("/actuator/prometheus").body());
+        bodies.add(get("/actuator/metrics/oms.price.requests").body());
         bodies.add(get("/actuator/health").body());
 
         assertThat(ALPHA_VANTAGE.requestsForFunction("LISTING_STATUS")).isEqualTo(1);
@@ -229,17 +231,27 @@ class PriceServiceApiTest {
 
     // AC-13
     @Test
-    void prometheusShowsBudgetGaugeAndRequestCounts() {
+    void metricsShowBudgetGaugeAndRequestCounts() {
         get("/api/market-data/instruments?query=micro");
         get("/api/market-data/quotes/ORCL"); // live
         budget.exhaust();
         get("/api/market-data/quotes/INTC"); // end-of-day
 
-        String metrics = get("/actuator/prometheus").body();
+        assertThat(meter("oms.price.provider.budget.remaining")).isZero();
+        assertThat(meter("oms.price.requests?tag=kind:search&tag=outcome:FOUND&tag=source:REFERENCE_DATA")).isPositive();
+        assertThat(meter("oms.price.requests?tag=kind:quote&tag=outcome:PROVIDER&tag=source:ALPHA_VANTAGE")).isPositive();
+        assertThat(meter("oms.price.requests?tag=kind:quote&tag=outcome:BUDGET_SPENT&tag=source:END_OF_DAY")).isPositive();
+    }
 
-        assertThat(metrics).contains("oms_price_provider_budget_remaining 0.0");
-        assertThat(metrics).containsPattern("oms_price_requests_total\\{[^}]*kind=\"search\"[^}]*outcome=\"FOUND\"[^}]*source=\"REFERENCE_DATA\"");
-        assertThat(metrics).containsPattern("oms_price_requests_total\\{[^}]*kind=\"quote\"[^}]*outcome=\"PROVIDER\"[^}]*source=\"ALPHA_VANTAGE\"");
-        assertThat(metrics).containsPattern("oms_price_requests_total\\{[^}]*kind=\"quote\"[^}]*outcome=\"BUDGET_SPENT\"[^}]*source=\"END_OF_DAY\"");
+    // SPEC-0168 AC-1
+    @Test
+    void prometheusEndpointIsGone() {
+        assertThat(get("/actuator/prometheus").status()).isEqualTo(404);
+    }
+
+    private double meter(String nameAndTags) {
+        Answer answer = get("/actuator/metrics/" + nameAndTags);
+        assertThat(answer.status()).as(nameAndTags).isEqualTo(200);
+        return JsonPath.<Number>read(answer.body(), "$.measurements[0].value").doubleValue();
     }
 }

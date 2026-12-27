@@ -90,8 +90,8 @@ class OutboxHoldIntegrationTest extends AbstractFillFlowIntegrationTest {
         double age = meterRegistry.get("oms.outbox.oldest.age").gauge().value();
         assertTrue(age >= 1.0, "the held row has waited over a second: " + age);
         assertTrue(age < 3_600, "the hour-old stuck row is not counted: " + age);
-        String prometheus = mockMvc().perform(get("/actuator/prometheus")).andReturn().getResponse().getContentAsString();
-        assertTrue(prometheus.contains("oms_outbox_oldest_age_seconds"), "exposed on /actuator/prometheus");
+        assertEquals(200, mockMvc().perform(get("/actuator/metrics/oms.outbox.oldest.age")).andReturn().getResponse().getStatus(),
+                "exposed on /actuator/metrics");
     }
 
     /**

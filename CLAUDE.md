@@ -46,7 +46,7 @@ one reappears.
 - **Gradle** - Build tool
 
 ### Monitoring & Observability
-- **Micrometer / Prometheus format** - Metrics exposition (`/actuator/prometheus`)
+- **Micrometer** - Metrics, pushed over OTLP to Mimir; `/actuator/metrics` shows the current values
 - **OpenTelemetry (OTLP)** - Distributed tracing, sent to the Alloy agent
 - **Grafana LGTM stack** - Grafana dashboards, Loki logs, Tempo traces, Mimir metrics, with
   Grafana Alloy as the single telemetry agent
@@ -358,7 +358,8 @@ feature branches and no pull requests.
 When oms-core is running (host-native bootRun on 8090; containers map to the same ports unless noted):
 - Application: `http://localhost:8090`
 - Actuator endpoints: `http://localhost:8090/actuator`
-- Prometheus metrics: `http://localhost:8090/actuator/prometheus`
+- Current metric values: `http://localhost:8090/actuator/metrics/{name}` (role `oms-ops`), e.g.
+  `oms.outbox.pending`. There is no Prometheus endpoint (SPEC-0168)
 - Swagger UI: `http://localhost:8090/swagger-ui.html`
 - Read-only query service (SPEC-0021): `http://localhost:8093/api/query/**`.
   - It is the `oms-query` container: oms-core in profile `query` on `postgres-replica`.
@@ -377,8 +378,8 @@ LGTM observability stack from the root `docker-compose.yml` (SPEC-0031, SPEC-003
   - Alloy ships the infrastructure containers' stdout to Loki, not the three services' stdout: their
     logs arrive over OTLP.
 - Everything is labelled `service_name` (`oms-core`, `oms-exchange-simulator`, …): Loki streams,
-  Tempo traces and Mimir series (also `job="oms/<service>"`). Nothing scrapes
-  `/actuator/prometheus` any more.
+  Tempo traces and Mimir series (also `job="oms/<service>"`). The services push
+  their metrics; nothing scrapes them.
 - Dashboards (SPEC-0038, SPEC-0082): "OMS Overview" (`oms-overview`), "OMS Services"
   (`oms-services`) and "OMS Pipeline" (`oms-pipeline`) in the OMS folder, provisioned read-only
   from `oms-core/grafana/dashboards/*.json`.
@@ -409,7 +410,7 @@ LGTM observability stack from the root `docker-compose.yml` (SPEC-0031, SPEC-003
   too or answered `409 key-held` until the tree's dead letters are redriven, oldest first. List them in
   `held_command_keys`; the gauge is `oms_commands_held_keys`, the runbook "A held key" under
   `oms-dead-letters` in `observability.md`.
-- Mimir: `http://localhost:9009` (Prometheus API under `/prometheus`)
+- Mimir: `http://localhost:9009` (PromQL API under `/prometheus`)
 - Loki: `http://localhost:3100`
 - Tempo: `http://localhost:3200` (API only; OTLP arrives in-network from Alloy)
 - Smoke test: `powershell -File oms-core/scripts/lgtm-smoke-test.ps1` (exit 0 = all ACs pass)

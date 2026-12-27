@@ -5,7 +5,7 @@ title: "Observable command processing"
 description: "Command processing exposes metrics and traces, and logs are structured."
 tags: [non-functional, observability]
 status: draft
-updated: "2026-12-25T15:04:00Z"
+updated: "2026-12-26T18:58:00Z"
 id: "NFR-007"
 priority: "should"
 implementation: "partial"
@@ -58,8 +58,8 @@ oms-core, oms-streaming-service and oms-exchange-simulator use Spring Boot's
   turns into `instance`, so each instance has its own series (SPEC-0100, for the leadership alert).
 - **Traces.** Micrometer Observation, bridged to OpenTelemetry and exported over OTLP/HTTP.
   Sampling comes from `TRACING_SAMPLING_PROBABILITY`: 0.1 by default, 1.0 in dev and docker-compose.
-- **Metrics.** Micrometer's OTLP registry pushes every 15 s. oms-core and the simulator keep
-  `/actuator/prometheus` for local inspection; nothing scrapes it.
+- **Metrics.** Micrometer's OTLP registry pushes every 15 s; there is no Prometheus endpoint (SPEC-0168).
+  `/actuator/metrics/{name}` shows a meter's current value for local inspection, with export off too.
 - **Logs.** Every record goes to the console, unchanged, and to OpenTelemetry's Logback appender
   (`logback-spring.xml`, connected by `OpenTelemetryLogging`). Each exported record carries:
   - severity, logger (as the scope) and thread;
@@ -182,9 +182,9 @@ the view retains the last known container list and shows a "Connection lost — 
 
 The cockpit's **Monitoring** view checks every service of the root `docker-compose.yml` (actuator
 health, HTTP status or TCP connect, as listed in `cockpit.yaml`), with a response-time sparkline,
-the last 30 checks and a timeline of status changes. Its panels read the order-flow metrics from
-oms-core's `/actuator/prometheus` (orders by state, order events per minute, outbox pending, stuck
-and oldest age, heap and connection-pool use) and time to ACK and time to market p99 from Mimir. It
+the last 30 checks and a timeline of status changes. Its panels read Mimir: orders by state, order events per
+minute, outbox pending, stuck and oldest age, heap and connection-pool use, time to ACK and time to
+market p99. It
 replaces the oms-core-only Monitoring view of SPEC-0053. See
 [Developer Cockpit](../../tools/developer-cockpit.md#monitoring).
 

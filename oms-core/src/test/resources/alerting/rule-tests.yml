@@ -1,10 +1,8 @@
-# SPEC-0100 AC-5: promtool unit tests for the OMS alert rules. AlertRuleEvaluationTest converts
-# grafana/provisioning/alerting/oms-rules.yml into rules.yml (alert name = rule uid with - as _,
-# expr = (query A) <threshold of C>, same for and labels) and runs `promtool test rules` on this file.
+# SPEC-0100 AC-5, SPEC-0168: the cases of the OMS alert rules. AlertRuleEvaluationTest converts
+# grafana/provisioning/alerting/oms-rules.yml (alert name = rule uid with - as _, expr =
+# (query A) <threshold of C>, same for and labels), and RuleCaseEvaluator evaluates them on Mimir.
 # Series are sampled every 15 s, like the OTLP push step; rules are evaluated every 30 s, like the
 # Grafana group. 'a x n' is n+1 samples of a, '_' a missing sample (the series is not reported).
-rule_files:
-  - rules.yml
 evaluation_interval: 30s
 
 tests:

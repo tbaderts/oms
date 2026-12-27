@@ -488,7 +488,7 @@ services:
     restart: unless-stopped
 
   # Metrics store of the LGTM stack (SPEC-0032): Mimir monolithic, filesystem storage,
-  # classic ingester path (no Kafka ingest storage). Prometheus API under /prometheus.
+  # classic ingester path (no Kafka ingest storage). PromQL API under /prometheus.
   mimir:
     image: grafana/mimir:3.2.4
     container_name: mimir

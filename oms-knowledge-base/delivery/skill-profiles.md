@@ -5,7 +5,7 @@ title: "OMS Team Skill Profiles"
 description: "Skill profiles and general traits for building a well-rounded OMS team across the architecture pillars."
 tags: [team, skills, roles]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-26T18:58:00Z"
 ---
 # OMS Team Skill Profiles
 
@@ -41,7 +41,7 @@ updated: "2026-12-11T12:00:00Z"
         *   Security audits and vulnerability assessments.
     *   **Familiarity with:**
         *   Infrastructure as Code (Terraform, Ansible).
-        *   Observability tools (Prometheus, Grafana).
+        *   Observability tools (Grafana, Mimir, Loki, Tempo).
         *   Distributed tracing.
 *   **Personal Profile:**
     *   **Platform Engineer/Technical Architect**

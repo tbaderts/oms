@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
- * The metric names, Prometheus style, that the OMS services register in their main sources
+ * The metric names, as Mimir has them, that the OMS services register in their main sources
  * (SPEC-0133 AC-6). The provisioned dashboards cover all OMS services, not only oms-core, so the
  * dashboard tests know the meters of the other modules from their sources, read as text only: no
  * build dependency on them (P-18).
@@ -79,19 +79,19 @@ public final class SourceMeters {
         while (call.find()) {
             Matcher literal = FIRST_LITERAL.matcher(source.substring(call.end()));
             if (literal.find() && NAME.matcher(literal.group(1)).matches()) {
-                names.add(prometheus(literal.group(1)));
+                names.add(mimirName(literal.group(1)));
             }
         }
         if (MICROMETER.matcher(source).find()) {
             Matcher constant = CONSTANT.matcher(source);
             while (constant.find()) {
-                names.add(prometheus(constant.group(1)));
+                names.add(mimirName(constant.group(1)));
             }
         }
         return names;
     }
 
-    private static String prometheus(String name) {
+    private static String mimirName(String name) {
         return name.replace('.', '_').replace('-', '_');
     }
 

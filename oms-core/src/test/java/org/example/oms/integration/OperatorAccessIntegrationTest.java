@@ -119,13 +119,12 @@ class OperatorAccessIntegrationTest extends AbstractKafkaPostgresIntegrationTest
 
     /** AC-6: command instance, operator endpoints. */
     @Test
-    void metricsPrometheusAndRebuildNeedOps() throws Exception {
+    void metricsAndRebuildNeedOps() throws Exception {
         // SecurityConfig matches the actuator by path: moving it would let any caller through.
         assertEquals("/actuator", environment.getProperty("management.endpoints.web.base-path", "/actuator"),
                 "SecurityConfig.OPERATOR_ACTUATOR_PATHS assume the actuator base path /actuator");
         assertEquals(null, environment.getProperty("management.server.port"),
                 "SecurityConfig.OPERATOR_ACTUATOR_PATHS assume the actuator on the application port");
-        operatorOnly(secured, "GET", "/actuator/prometheus");
         operatorOnly(secured, "GET", "/actuator/metrics");
         operatorOnly(secured, "POST", "/actuator/projections/order_execution/rebuild");
         operatorOnly(secured, "GET", "/actuator");
@@ -140,11 +139,18 @@ class OperatorAccessIntegrationTest extends AbstractKafkaPostgresIntegrationTest
         for (String path : List.of("/actuator/health", "/actuator/health/replica", "/actuator/info")) {
             assertAsToday(querySecured, queryUnsecured, path);
         }
-        operatorOnly(querySecured, "GET", "/actuator/prometheus");
         operatorOnly(querySecured, "GET", "/actuator/metrics");
         // The Admin operations do not exist there (SPEC-0021): an operator gets 404, anyone else 403.
         forbidden(answer(querySecured, get("/api/query/admin/outbox/summary"), CLIENT), "query admin");
         assertEquals(404, answer(querySecured, get("/api/query/admin/outbox/summary"), OPS).getStatus());
+    }
+
+    /** SPEC-0168 AC-1: neither instance serves the Prometheus endpoint, not even to an operator. */
+    @Test
+    void prometheusEndpointIsGone() throws Exception {
+        assertEquals(404, answer(secured, get("/actuator/prometheus"), OPS).getStatus());
+        MockMvc querySecured = MockMvcBuilders.webAppContextSetup(queryInstance()).apply(springSecurity()).build();
+        assertEquals(404, answer(querySecured, get("/actuator/prometheus"), OPS).getStatus());
     }
 
     // --- helpers -------------------------------------------------------------------------------

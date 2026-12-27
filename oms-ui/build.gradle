@@ -113,3 +113,19 @@ processResources.dependsOn copyReactBuild
 
 // Make clean also clean React build
 clean.dependsOn cleanReact
+
+// SPEC-0168 AC-2: metrics leave over OTLP only, so no Prometheus registry may come back.
+tasks.register('verifyNoPrometheus') {
+    group = 'verification'
+    description = 'Fails if a Prometheus metrics library is on the runtime classpath.'
+    def runtime = configurations.runtimeClasspath
+    doLast {
+        def hits = runtime.incoming.resolutionResult.allComponents
+            .collect { it.moduleVersion }
+            .findAll { it != null && (it.group == 'io.prometheus' || it.name == 'micrometer-registry-prometheus') }
+        if (hits) {
+            throw new GradleException("Prometheus on the runtime classpath: $hits")
+        }
+    }
+}
+tasks.named('check') { dependsOn 'verifyNoPrometheus' }

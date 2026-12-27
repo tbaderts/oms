@@ -16,7 +16,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 
 /**
- * The metric names, Prometheus style ({@code .} and {@code -} become {@code _}), that a dashboard or
+ * The metric names, as Mimir has them ({@code .} and {@code -} become {@code _}), that a dashboard or
  * an alert rule may query (SPEC-0038, SPEC-0100): every meter of a booted oms-core, plus the meters a
  * booted test context does not have yet because they are registered lazily or in another profile:
  * the query profile's replication lag, the dead-letter counters (first dead letter) and the

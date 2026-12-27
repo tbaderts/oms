@@ -4,7 +4,7 @@ title: "Event Publication"
 description: "Getting order and execution changes onto Kafka reliably through the transactional outbox."
 tags: [kafka, outbox, events]
 status: draft
-updated: "2026-12-24T16:00:00Z"
+updated: "2026-12-26T18:58:00Z"
 maturity: "implemented"
 commands: []
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
@@ -114,7 +114,7 @@ Metrics:
 - `oms.outbox.pending`: rows in the outbox;
 - `oms.outbox.stuck`: parked rows (dead-lettered, or kept after the dead-letter topic refused them);
 - `kafka.dead.letters{service="oms-core",side="producer"}`: rows dead-lettered, by topic and exception;
-- `oms.outbox.oldest.age` (`oms_outbox_oldest_age_seconds`): how long the oldest row still to be
+- `oms.outbox.oldest.age` (`oms_outbox_oldest_age`): how long the oldest row still to be
   published has waited, 0 when none. A held aggregate makes it grow.
 
 The gauges say *that* something waits. oms-ui's **Outbox** tab (SPEC-0075) says *what*:
@@ -218,7 +218,7 @@ message's detail, **Redrive**). No SQL is needed.
   earliest first. Redriving a later one is allowed but releases nothing until the earlier ones are
   redriven too; order is never broken.
 - **Audit.** Every redrive is one row in the command log (SPEC-0146), one `[redrive]` log line with the principal, and
-  `oms_admin_redrive_total{kind="OUTBOX",outcome}` (see `infrastructure/observability.md`).
+  `oms_admin_redrive{kind="OUTBOX",outcome}` (see `infrastructure/observability.md`).
 
 **Duplicate dead letters.** A dead-letter send waits at most 10 s on the drain thread. If it times
 out locally, the row stays pending and is dead-lettered again on a later drain, but the producer may

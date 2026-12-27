@@ -5,7 +5,7 @@ title: "Trade Blotter Backend Component Specification"
 description: "Backend component that streams orders, executions and quotes in real time to the Trade Blotter UI."
 tags: [streaming, trade-blotter, kafka]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-26T18:58:00Z"
 ---
 # Trade Blotter Backend Component Specification
 
@@ -955,7 +955,7 @@ public class StreamHealthMonitor {
 
 ---
 
-**Prometheus Alerts:**
+**Alert Rules (PromQL):**
 
 ```yaml
 groups:

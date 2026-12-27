@@ -6,7 +6,7 @@ description: "FIX exchange simulator that acknowledges, fills, rejects and cance
 tags: [component, exchange-simulator, fix, kafka, testing]
 status: stable
 version: "1.0"
-updated: "2026-12-26T09:16:00Z"
+updated: "2026-12-26T18:58:00Z"
 component: "exchange-simulator"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-25T12:00:00Z" }
 sources:
@@ -241,10 +241,11 @@ price service only (SPEC-0079).
 
 ## 7. Observability
 
-- Counters at `http://localhost:8094/actuator/prometheus`: `simulator_orders_received_total`,
-  `simulator_acks_total`, `simulator_executions_total`, `simulator_rejects_total`,
-  `simulator_cancels_total`, `simulator_cancel_rejects_total`, `simulator_replaces_total` (SPEC-0023).
-- `simulator_reference_price_lookups_total{source, outcome}` (SPEC-0073), one per reference price
+- Counters in Mimir: `simulator_orders_received`, `simulator_acks`, `simulator_executions`,
+  `simulator_rejects`, `simulator_cancels`, `simulator_cancel_rejects`, `simulator_replaces`
+  (SPEC-0023). Their current values are at `http://localhost:8094/actuator/metrics/{name}`, with dots
+  in the name (`simulator.orders.received`).
+- `simulator_reference_price_lookups{source, outcome}` (SPEC-0073), one per reference price
   lookup. `source` says where the price came from: `CACHE`, `PRICE_SERVICE`, `STATIC`, or `NONE`
   (rejected as unknown). `outcome` is `FOUND` when the price service's price was used, otherwise why
   it was not: `NOT_FOUND`, `NOT_CONFIGURED` or `UNREACHABLE`. A rising
@@ -253,8 +254,8 @@ price service only (SPEC-0079).
 - Every log line about an order carries `orderId` in the MDC.
 - Kafka observation is enabled on the template and the listener, so trace context crosses the
   simulator.
-- `kafka_dead_letters_total{service="oms-exchange-simulator"}` counts dead letters by topic, side
-  and exception; `kafka_dead_letters_failed_total` counts dead letters that could not be written.
+- `kafka_dead_letters{service="oms-exchange-simulator"}` counts dead letters by topic, side
+  and exception; `kafka_dead_letters_failed` counts dead letters that could not be written.
 
 ## 8. Load Suite
 
@@ -271,24 +272,28 @@ For runs at a configurable rate, with live latency charts and AI investigation, 
 **Where and when it runs.**
 - The suite is `LoadSuiteRunnerTest` in oms-core test scope, package `org.example.oms.load`.
 - It is gated by `OMS_LOAD_SUITE=true`, so CI and `./gradlew check` skip it.
-- It needs the running compose stack: oms-core on 8090 with `KAFKA_ENABLED=true`, plus the
-  exchange simulator.
+- It needs the running compose stack: oms-core on 8090 with `KAFKA_ENABLED=true`, the exchange
+  simulator, and Mimir with `OTLP_EXPORT_ENABLED=true` (compose sets it).
 
 **What it does.**
-1. It reads `/actuator/prometheus` once before the run.
+1. It checks that Mimir answers and stops with its URL if not. It finds the oms-core under test there
+   by its process start time, and stops if that instance exports no metrics. Then it reads the counters from
+   `/actuator/metrics` and the SLA histograms from Mimir (SPEC-0168).
 2. It submits `OMS_LOAD_ORDERS` MARKET orders through `POST /api/command/execute`, with
    `OMS_LOAD_CONCURRENCY` in flight.
 3. It waits until every order is terminal (FILLED, CXL, REJ or CLOSED).
-4. It reads the metrics again.
+4. It reads the metrics again. The services push every 15 s, so it waits up to 60 s until each
+   histogram in Mimir holds as many observations as oms-core counts. Figures that are still missing
+   make the run invalid: the report is written without them and names them, and the test fails.
 
 **What it measures.**
 - **Throughput:** commands applied per second of wall time, from the first submit until the last
   order is terminal. The count is the REST creates plus the delta of
-  `oms_commands_consumed_total{outcome="applied"}`, which covers the accepts and fills the
+  `oms.commands.consumed{outcome="applied"}`, which covers the accepts and fills the
   simulator sent.
 - **Latency:** p50, p95 and p99 of each order SLA timer (`oms_order_time_to_ack`,
   `oms_order_oms_processing_time`, `oms_order_market_round_trip`, `oms_order_time_to_market`).
-  They are interpolated from the `_seconds_bucket` deltas of this run the way PromQL
+  They are interpolated from the `_bucket` deltas in Mimir of this run the way PromQL
   `histogram_quantile` does, so earlier traffic does not count. Their precision is the bucket
   bounds.
 
@@ -320,15 +325,15 @@ and diagnosable:
 - **Per-hop figures for the asynchronous leg.** Before the first submit the suite waits until every
   hop's backlog is zero (up to 60 s). During the run it samples each hop's input backlog every
   `OMS_LOAD_SAMPLE_MS`:
-  - the outbox relay: gauge `oms_outbox_pending` (and `oms_outbox_oldest_age_seconds` as supporting
+  - the outbox relay: gauge `oms.outbox.pending` (and `oms.outbox.oldest.age` as supporting
     evidence);
   - the exchange simulator: the lag of group `exchange-simulator` on `oms_orders`;
   - the oms-core command consumer: the lag of group `orders-group` on `commands`.
 
   The two lags come from a read-only Kafka Admin client (`KafkaLag`), which never joins a group.
-  Each hop's processed count is a counter delta: `oms_outbox_publish_*_count` (all topics),
-  `simulator_orders_received_total` from the simulator's `/actuator/prometheus`, and
-  `oms_commands_consumed_total` (all outcomes). The report gives each hop's rate, peak and end
+  Each hop's processed count is a counter delta: the count of `oms.outbox.publish` (all
+  topics), `simulator.orders.received` from the simulator's `/actuator/metrics`, and
+  `oms.commands.consumed` (all outcomes). The report gives each hop's rate, peak and end
   backlog, and names each figure's source.
 - **Limiting hop.** A hop's backlog is significant when its peak is at least max(10, 5% of the
   messages it processed). The limiting hop is the most downstream hop with a significant backlog
@@ -364,10 +369,11 @@ and diagnosable:
 | `OMS_LOAD_DB_USER` / `OMS_LOAD_DB_PASSWORD` | `postgres` / `changeme` | its credentials (the compose defaults) |
 | `OMS_LOAD_TOKEN_URI` | `http://localhost:8180/realms/oms/protocol/openid-connect/token` | the identity provider's token endpoint (SPEC-0097) |
 | `OMS_LOAD_CLIENT_ID` / `OMS_LOAD_CLIENT_SECRET` | `oms-dev-tools` / `dev-tools-secret` | client credentials of the `oms-client` token that creates and reads orders |
-| `OMS_LOAD_OPS_CLIENT_ID` / `OMS_LOAD_OPS_CLIENT_SECRET` | `oms-ops-dev` / `dev-ops-secret` | client credentials of the `oms-ops` token that closes orders and scrapes `/actuator/prometheus` (SPEC-0098) |
+| `OMS_LOAD_OPS_CLIENT_ID` / `OMS_LOAD_OPS_CLIENT_SECRET` | `oms-ops-dev` / `dev-ops-secret` | client credentials of the `oms-ops` token that closes orders and reads `/actuator/metrics` (SPEC-0098) |
 | `OMS_LOAD_OPS_TOKEN` | (unset) | an `oms-ops` token obtained elsewhere, used instead of the ops client |
 | `OMS_LOAD_RUN_LABEL` | (unset) | the run's label in the report, e.g. `500-run1`; a label ending in `warmup` marks a discarded warm-up |
-| `OMS_LOAD_SIMULATOR_URL` | `http://localhost:8094` | the exchange simulator whose `/actuator/prometheus` is read |
+| `OMS_LOAD_SIMULATOR_URL` | `http://localhost:8094` | the exchange simulator whose `/actuator/metrics` is read |
+| `OMS_LOAD_MIMIR_URL` | `http://localhost:9009/prometheus` | the Mimir the SLA histograms are read from |
 | `OMS_LOAD_SAMPLE_MS` | 500 | how often the hops' backlogs are sampled |
 | `OMS_LOAD_RETENTION` | `true` | `false` skips the retention pass that closes every order after the run |
 | `OMS_LOAD_KAFKA_BOOTSTRAP` | `localhost:9092` | the broker the lag is read from |

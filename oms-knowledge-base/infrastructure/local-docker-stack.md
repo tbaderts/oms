@@ -4,7 +4,7 @@ title: "Local Docker Stack"
 description: "The root docker-compose.yml: every OMS module and the infrastructure it needs (PostgreSQL, Kafka with Schema Registry, the Grafana LGTM stack), with ports, how to start, rebuild and reset it, and its known oddities."
 tags: [infrastructure, docker, docker-compose, local-development]
 status: draft
-updated: "2026-12-16T12:00:00Z"
+updated: "2026-12-26T18:58:00Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
   - resource: "repo:docker-compose.yml"
@@ -103,7 +103,7 @@ is kept, so re-create the container after changing the file: `docker compose rm 
   (default `dev-venue-secret`); role `oms-venue`, for venue commands sent by hand
   (`venueToken` in the `.http` templates). The exchange simulator needs no role: it answers over Kafka.
 - **Client `oms-ops-dev`:** confidential, client credentials, secret `$OMS_OPS_DEV_SECRET` (default
-  `dev-ops-secret`); role `oms-ops`, for operator commands, `/actuator/prometheus` and
+  `dev-ops-secret`); role `oms-ops`, for operator commands and
   `/actuator/metrics` (`Get-OmsOpsAuthHeader` in `OmsAuth.psm1`, `opsToken` in `lifecycle.http`, the
   load suite's ops token).
 - **Account entitlements (SPEC-0105):** the access token's `oms_accounts` claim lists the
@@ -124,8 +124,8 @@ oms-core answers `401` and logs a WARN.
 
 **Actuator access (SPEC-0098).** On oms-core (8090) and the query service (8093)
 `/actuator/health` (with `/actuator/health/leadership` and `/actuator/health/replica`) and
-`/actuator/info` need no token. Every other actuator endpoint (`prometheus`, `metrics`,
-`projections`, the `/actuator` index) answers `401` without a token and `403` without `oms-ops`.
+`/actuator/info` need no token. Every other actuator endpoint (`metrics`, `projections`,
+ the `/actuator` index) answers `401` without a token and `403` without `oms-ops`.
 
 ## Two instances and JVM options
 

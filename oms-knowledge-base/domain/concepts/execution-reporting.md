@@ -6,7 +6,7 @@ description: "Workflows for processing execution reports from venues and brokers
 tags: [executions, execution-report, fix]
 status: draft
 version: "1.0"
-updated: "2026-12-17T10:00:00Z"
+updated: "2026-12-26T18:58:00Z"
 ---
 # Execution Reporting Specification
 
@@ -1083,7 +1083,7 @@ public class ExecutionMetrics {
 }
 ```
 
-**Prometheus Queries:**
+**PromQL Queries:**
 ```promql
 # Execution processing rate
 rate(oms_executions_processed_total[5m])
@@ -1230,7 +1230,7 @@ void testPipelineFailureRollback() {
 - [ ] Pipeline failure recovery
 
 ### Phase 4: Monitoring
-- [ ] Prometheus metrics for execution processing
+- [ ] Metrics for execution processing
 - [ ] Alerting rules for bust rate, over-execution
 - [ ] Grafana dashboards for execution analytics
 

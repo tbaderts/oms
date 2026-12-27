@@ -54,7 +54,6 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-opentelemetry'
 	// Not managed by Boot: pinned to the instrumentation release built on Boot's OpenTelemetry SDK (1.62.0).
 	implementation 'io.opentelemetry.instrumentation:opentelemetry-logback-appender-1.0:2.28.1-alpha'
-	implementation 'io.micrometer:micrometer-registry-prometheus'
 	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.1.0'
 	implementation('io.github.jaspeen:ulid-java:0.2.0') {
 		exclude group: 'org.hibernate', module: 'hibernate-core'
@@ -260,3 +259,19 @@ tasks.named('check') {
 	dependsOn integrationTest
 	dependsOn tasks.named('jacocoTestReport')
 }
+
+// SPEC-0168 AC-2: metrics leave over OTLP only, so no Prometheus registry may come back.
+tasks.register('verifyNoPrometheus') {
+	group = 'verification'
+	description = 'Fails if a Prometheus metrics library is on the runtime classpath.'
+	def runtime = configurations.runtimeClasspath
+	doLast {
+		def hits = runtime.incoming.resolutionResult.allComponents
+			.collect { it.moduleVersion }
+			.findAll { it != null && (it.group == 'io.prometheus' || it.name == 'micrometer-registry-prometheus') }
+		if (hits) {
+			throw new GradleException("Prometheus on the runtime classpath: $hits")
+		}
+	}
+}
+tasks.named('check') { dependsOn 'verifyNoPrometheus' }

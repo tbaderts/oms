@@ -12,7 +12,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 
 /**
  * Orders refused by a pre-trade limit rule (SPEC-0103), by limit type: {@code oms.pretrade.limit.refusals}
- * ({@code oms_pretrade_limit_refusals_total} in Prometheus), tag {@code limit}. Every type is registered
+ * ({@code oms_pretrade_limit_refusals} in Mimir), tag {@code limit}. Every type is registered
  * at start, so each series exists at zero before its first refusal.
  */
 @Component

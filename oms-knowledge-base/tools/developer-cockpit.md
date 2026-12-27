@@ -5,7 +5,7 @@ title: "Developer Cockpit"
 description: "Generic Electron workbench for the spec workflow, knowledge base, storyboards and service monitoring; the OMS configures it with cockpit.yaml."
 tags: [component, electron, tooling, storyboards]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-26T18:58:00Z"
 component: "developer-cockpit"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-29T12:00:00Z" }
 sources:
@@ -21,7 +21,6 @@ sources:
   - resource: "https://github.com/tbaderts/developer-cockpit/blob/main/src/main/storyboards/cli/checkStoryboards.ts"
   - resource: "https://github.com/tbaderts/developer-cockpit/blob/main/test/main/StoryboardService.writes.test.ts"
   - resource: "https://github.com/tbaderts/developer-cockpit/blob/main/src/main/services/MonitorService.ts"
-  - resource: "https://github.com/tbaderts/developer-cockpit/blob/main/src/shared/prometheusParser.ts"
   - resource: "https://github.com/tbaderts/developer-cockpit/blob/main/src/renderer/views/monitor/MonitorView.tsx"
   - resource: "https://github.com/tbaderts/developer-cockpit/blob/main/src/shared/projectConfig.ts"
   - resource: "https://github.com/tbaderts/developer-cockpit/blob/main/src/main/services/ApiCatalogService.ts"
@@ -317,11 +316,11 @@ is read-only and polls every `intervalSeconds` (10 s for the OMS) while it is op
   grafana-mcp, and an HTTP health check for kb-server. Each tile also shows a response-time sparkline and the last 30
   checks; a timeline lists every status change while the view is open.
 - **Panels.** Orders by state, order events per minute, outbox pending, stuck and oldest age, heap
-  used and active DB connections are read from oms-core's `/actuator/prometheus`, and the price
-  service's Alpha Vantage requests left today from its own (SPEC-0079), so they work on
-  a host-native run without the observability stack. Time to ACK and time to market p99
-  (milliseconds) exist only as histograms in Mimir (`http://localhost:9009/prometheus`), so those
-  two need the stack. The raw Prometheus text pane of SPEC-0053 is gone; Grafana Explore covers it.
+  used, active DB connections, the price service's Alpha Vantage requests left today (SPEC-0079),
+  time to ACK and time to market p99 (milliseconds). Each is a PromQL query against Mimir
+  (`metricsUrl: http://localhost:9009/prometheus`), so the panels need the observability stack, and a
+  host-native service needs `OTLP_EXPORT_ENABLED=true`. The cockpit no longer scrapes a service's
+  Prometheus endpoint (DC-0020, SPEC-0168); the service board works without the stack.
 - **Resilience.** Every check and panel fails on its own: a service that is down, or a query that
   fails, shows its reason while the rest update. An invalid `cockpit.yaml` is reported with the
   path of the bad entry.

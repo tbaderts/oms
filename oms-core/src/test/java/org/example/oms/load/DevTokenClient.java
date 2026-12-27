@@ -18,8 +18,8 @@ import tools.jackson.databind.json.JsonMapper;
  * A client-credentials token for the load suite (SPEC-0097): oms-core's API needs a bearer token.
  * Fetched from the development identity provider and reused until 30 s before it expires. The suite
  * holds two: client {@code oms-dev-tools} (role {@code oms-client}) creates orders and reads, and
- * client {@code oms-ops-dev} (role {@code oms-ops}) sends {@code OrderCloseCmd} and scrapes
- * {@code /actuator/prometheus} (SPEC-0098). Settings: {@code OMS_LOAD_TOKEN_URI}, {@code OMS_LOAD_CLIENT_ID},
+ * client {@code oms-ops-dev} (role {@code oms-ops}) sends {@code OrderCloseCmd} and reads
+ * {@code /actuator/metrics} (SPEC-0098). Settings: {@code OMS_LOAD_TOKEN_URI}, {@code OMS_LOAD_CLIENT_ID},
  * {@code OMS_LOAD_CLIENT_SECRET}, {@code OMS_LOAD_OPS_CLIENT_ID} and {@code OMS_LOAD_OPS_CLIENT_SECRET}, with
  * the compose stack's dev defaults; {@code OMS_LOAD_OPS_TOKEN} replaces the ops client with a token
  * obtained elsewhere.

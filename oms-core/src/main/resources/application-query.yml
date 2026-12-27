@@ -57,7 +57,7 @@ management:
     web:
       exposure:
         # no "projections": a rebuild writes
-        include: health,info,prometheus,metrics
+        include: health,info,metrics
   opentelemetry:
     resource-attributes:
       "[service.name]": oms-query

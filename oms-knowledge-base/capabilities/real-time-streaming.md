@@ -103,7 +103,7 @@ equals its `eventId`, as on live orders, so the `SNAPSHOT` event carries it too.
   from subscription time, so events held during the snapshot read count too (SPEC-0092). Past that,
   its stream ends with an error, which the blotter shows with Retry. The merge of snapshot and live
   prefetches up to 32 further events, so the effective bound is `max-pending` + 32.
-- Each overflow is logged at WARN and counted in `oms_streaming_subscriber_overflow_total{route}`.
+- Each overflow is logged at WARN and counted in `oms_streaming_subscriber_overflow{route}`.
 
 ### Rows that leave a filter (SPEC-0169)
 

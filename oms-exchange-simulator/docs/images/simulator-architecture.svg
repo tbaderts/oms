@@ -123,6 +123,6 @@
   <text x="934" y="520" class="m">rejected:</text>
   <text x="934" y="538" class="c">Unknown symbol &lt;s&gt;</text>
 
-  <text x="30" y="590" class="m">Metrics simulator_*_total and simulator_reference_price_lookups_total{source, outcome}; traces cross the simulator through Kafka observation.</text>
+  <text x="30" y="590" class="m">Metrics simulator_* and simulator_reference_price_lookups{source, outcome}; traces cross the simulator through Kafka observation.</text>
   <text x="30" y="610" class="m">Everything goes over OTLP to Grafana Alloy when OTLP_EXPORT_ENABLED=true. Dead letters follow the shared Kafka error policy.</text>
 </svg>

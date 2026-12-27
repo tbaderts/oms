@@ -1,70 +1,85 @@
 package org.example.oms.integration;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
+import org.example.oms.integration.RuleCaseEvaluator.Rule;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.containers.startupcheck.OneShotStartupCheckStrategy;
+import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.images.builder.Transferable;
-import org.yaml.snakeyaml.DumperOptions;
-import org.yaml.snakeyaml.Yaml;
 
 /**
  * Every OMS alert rule fires when its signal crosses the threshold for the rule's pending period,
- * and stays quiet when it does not (SPEC-0100 AC-5). The Grafana rules in
- * {@code grafana/provisioning/alerting/oms-rules.yml} are converted mechanically into Prometheus
- * alerting rules ({@code (<query A>) <op of C> <threshold of C>}, same {@code for} and labels) and
- * evaluated by {@code promtool test rules} against the synthetic series in
- * {@code src/test/resources/alerting/rule-tests.yml}. The alert name is the rule uid with {@code -}
- * replaced by {@code _}.
+ * and stays quiet when it does not (SPEC-0100 AC-5, SPEC-0168 AC-5). The Grafana rules in
+ * {@code grafana/provisioning/alerting/oms-rules.yml} are converted mechanically
+ * ({@code (<query A>) <op of C> <threshold of C>}, same {@code for} and labels) and evaluated by
+ * {@link RuleCaseEvaluator} on the Mimir version and configuration of the compose stack, against the
+ * synthetic series in {@code src/test/resources/alerting/rule-tests.yml}. The alert name is the rule
+ * uid with {@code -} replaced by {@code _}.
  */
 @Tag("integration")
 class AlertRuleEvaluationTest {
 
-    static final String PROMETHEUS_IMAGE = "prom/prometheus:v3.5.0";
+    private static final int MIMIR_PORT = 9009;
     private static final Path RULE_TESTS = Path.of("src", "test", "resources", "alerting", "rule-tests.yml");
+    private static final Path COMPOSE = Path.of("..", "docker-compose.yml");
+    private static final Path MIMIR_CONFIG = Path.of("mimir-config.yml");
     private static final Map<String, String> OPERATORS = Map.of("gt", ">", "lt", "<");
 
     @Test
-    void rulesFireOnlyWhenTheirThresholdIsCrossed() throws IOException {
-        String output = promtool(prometheusRules(AlertRulesProvisioningTest.RULES), Files.readString(RULE_TESTS));
+    void rulesFireOnlyWhenTheirThresholdIsCrossed() throws Exception {
+        Map<String, Rule> rules = rules(AlertRulesProvisioningTest.RULES);
 
-        assertTrue(output.contains("SUCCESS") && output.contains("PROMTOOL_EXIT=0"), "promtool test rules failed:\n" + output);
-    }
-
-    /** The Grafana rules file as a Prometheus rules file, one alerting rule per Grafana rule. */
-    @SuppressWarnings("unchecked")
-    static String prometheusRules(Path grafanaRules) throws IOException {
-        Map<String, Object> file = AlertRulesProvisioningTest.load(grafanaRules);
-        List<Map<String, Object>> groups = new ArrayList<>();
-        for (Map<String, Object> group : (List<Map<String, Object>>) file.get("groups")) {
-            List<Map<String, Object>> rules = new ArrayList<>();
-            for (Map<String, Object> rule : (List<Map<String, Object>>) group.get("rules")) {
-                rules.add(prometheusRule(rule));
-            }
-            Map<String, Object> converted = new LinkedHashMap<>();
-            converted.put("name", group.get("name"));
-            converted.put("interval", group.get("interval"));
-            converted.put("rules", rules);
-            groups.add(converted);
+        RuleCaseEvaluator.Result result;
+        try (GenericContainer<?> mimir = mimir()) {
+            mimir.start();
+            String url = "http://" + mimir.getHost() + ":" + mimir.getMappedPort(MIMIR_PORT);
+            result = new RuleCaseEvaluator(url, rules).evaluate(AlertRulesProvisioningTest.load(RULE_TESTS));
         }
-        DumperOptions options = new DumperOptions();
-        options.setDefaultFlowStyle(DumperOptions.FlowStyle.BLOCK);
-        return new Yaml(options).dump(Map.of("groups", groups));
+
+        assertEquals(List.of(), result.failures(), result.failures().size() + " of " + result.assertions() + " assertions are wrong");
+        assertEquals(rules.keySet(), result.fired(), "every rule has a case in which it fires");
+    }
+
+    /** The stack's Mimir, with a tenant per case instead of the single one. */
+    @SuppressWarnings("unchecked")
+    private static GenericContainer<?> mimir() throws IOException {
+        var services = (Map<String, Map<String, Object>>) AlertRulesProvisioningTest.load(COMPOSE).get("services");
+        String config = Files.readString(MIMIR_CONFIG);
+        String multiTenant = config.replace("multitenancy_enabled: false", "multitenancy_enabled: true");
+        if (multiTenant.equals(config)) {
+            throw new IllegalStateException(MIMIR_CONFIG + " no longer sets multitenancy_enabled: false");
+        }
+        return new GenericContainer<>((String) services.get("mimir").get("image"))
+                .withCopyToContainer(Transferable.of(multiTenant), "/etc/mimir/mimir-config.yaml")
+                .withCommand("-config.file=/etc/mimir/mimir-config.yaml")
+                .withExposedPorts(MIMIR_PORT)
+                .waitingFor(Wait.forHttp("/ready").forPort(MIMIR_PORT).withStartupTimeout(Duration.ofMinutes(2)));
+    }
+
+    /** The Grafana rules by alert name. */
+    @SuppressWarnings("unchecked")
+    private static Map<String, Rule> rules(Path grafanaRules) throws IOException {
+        Map<String, Rule> rules = new TreeMap<>();
+        for (Map<String, Object> group : (List<Map<String, Object>>) AlertRulesProvisioningTest.load(grafanaRules).get("groups")) {
+            for (Map<String, Object> rule : (List<Map<String, Object>>) group.get("rules")) {
+                rules.put(((String) rule.get("uid")).replace('-', '_'), rule(rule));
+            }
+        }
+        return rules;
     }
 
     @SuppressWarnings("unchecked")
-    private static Map<String, Object> prometheusRule(Map<String, Object> rule) {
+    private static Rule rule(Map<String, Object> rule) {
         String uid = (String) rule.get("uid");
         String expr = null;
         String comparison = null;
@@ -88,24 +103,7 @@ class AlertRuleEvaluationTest {
         if (expr == null || comparison == null) {
             throw new IllegalStateException(uid + ": needs query A and threshold " + rule.get("condition"));
         }
-        Map<String, Object> converted = new LinkedHashMap<>();
-        converted.put("alert", uid.replace('-', '_'));
-        converted.put("expr", "(" + expr + ") " + comparison);
-        converted.put("for", rule.get("for"));
-        converted.put("labels", rule.get("labels"));
-        return converted;
-    }
-
-    /** Runs {@code promtool test rules} on the two files and returns its output with its exit code. */
-    static String promtool(String rules, String tests) {
-        try (GenericContainer<?> promtool = new GenericContainer<>(PROMETHEUS_IMAGE)
-                .withCopyToContainer(Transferable.of(rules), "/work/rules.yml")
-                .withCopyToContainer(Transferable.of(tests), "/work/rule-tests.yml")
-                .withCreateContainerCmdModifier(cmd -> cmd.withEntrypoint("/bin/sh"))
-                .withCommand("-c", "promtool test rules /work/rule-tests.yml; echo PROMTOOL_EXIT=$?")
-                .withStartupCheckStrategy(new OneShotStartupCheckStrategy().withTimeout(Duration.ofMinutes(2)))) {
-            promtool.start();
-            return promtool.getLogs();
-        }
+        return new Rule("(" + expr + ") " + comparison,
+                RuleCaseEvaluator.duration((String) rule.get("for")), (Map<String, String>) rule.get("labels"));
     }
 }

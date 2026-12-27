@@ -4,7 +4,7 @@ title: "Order SLA Monitoring"
 description: "Timestamping order checkpoints and exposing latency metrics for service-level monitoring."
 tags: [sla, latency, metrics]
 status: draft
-updated: "2026-12-24T12:00:00Z"
+updated: "2026-12-26T18:58:00Z"
 maturity: "implemented"
 commands: []
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-02T16:40:00Z" }
@@ -26,7 +26,7 @@ The OMS measures how long it takes to acknowledge and route each order, split in
 
 ## Actors
 
-Operations (Prometheus / Grafana).
+Operations (Grafana on Mimir).
 
 ## Behaviour
 

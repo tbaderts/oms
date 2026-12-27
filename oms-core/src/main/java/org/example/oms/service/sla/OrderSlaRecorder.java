@@ -41,7 +41,7 @@ import lombok.RequiredArgsConstructor;
  * <p><b>On {@code leg}.</b> These are stamped on every order rather than being gated on
  * {@link org.example.common.model.Leg}, because nothing in the system populates that column yet —
  * gating on it would stamp nothing. It is carried as a metric tag instead, so the client and market
- * populations separate themselves in Prometheus the moment a router starts setting it, with no
+ * populations separate themselves in Mimir the moment a router starts setting it, with no
  * change here. In the meantime the four metric names already carry the split that matters
  * operationally: whether a breach was our processing or the broker round trip.
  *

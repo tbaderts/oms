@@ -7,8 +7,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import java.math.BigDecimal;
 import java.util.UUID;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import org.example.oms.repository.OrderRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,7 +26,7 @@ import com.jayway.jsonpath.JsonPath;
  * order notional or open exposure limit, or of an account without limits, with 400 / FAILED and
  * nothing written (AC-1, AC-2, AC-3, AC-4, AC-7); MARKET orders are valued at the price service's last
  * (AC-5, stubbed here by {@link StubReferencePrices}); market orders placed from a client order count
- * once (AC-11); every refusal is counted by limit type on /actuator/prometheus (AC-10).
+ * once (AC-11); every refusal is counted by limit type on /actuator/metrics (AC-10).
  *
  * <p>Every test uses an account of its own, with limits of 1,000 a time, 100,000 USD notional and
  * 150,000 USD open exposure unless it says otherwise.
@@ -334,11 +332,11 @@ class PreTradeLimitIntegrationTest extends AbstractKafkaPostgresIntegrationTest 
     }
 
     private double refusals(String limit) throws Exception {
-        String prometheus = mockMvc.perform(get("/actuator/prometheus")).andReturn().getResponse().getContentAsString();
-        Matcher matcher = Pattern.compile("^oms_pretrade_limit_refusals_total\\{[^}]*limit=\"" + limit + "\"[^}]*\\} (\\S+)$",
-                Pattern.MULTILINE).matcher(prometheus);
-        assertTrue(matcher.find(), "no oms_pretrade_limit_refusals_total{limit=\"" + limit + "\"} on /actuator/prometheus");
-        return Double.parseDouble(matcher.group(1));
+        MockHttpServletResponse response = mockMvc
+                .perform(get("/actuator/metrics/oms.pretrade.limit.refusals").param("tag", "limit:" + limit))
+                .andReturn().getResponse();
+        assertEquals(200, response.getStatus(), "no oms.pretrade.limit.refusals with limit=" + limit);
+        return JsonPath.<Number>read(response.getContentAsString(), "$.measurements[0].value").doubleValue();
     }
 
     private MockHttpServletResponse execute(String body) throws Exception {

@@ -4,7 +4,7 @@ title: "Enforce pre-trade limits per account"
 description: "A new order is refused when it would breach its account's maximum order quantity, maximum order notional or maximum open exposure, when the account has no limits, or when a MARKET order cannot be priced."
 tags: [functional, order-capture, risk]
 status: draft
-updated: "2026-12-24T14:30:00Z"
+updated: "2026-12-26T18:58:00Z"
 id: "FR-057"
 priority: "must"
 implementation: "implemented"
@@ -106,7 +106,7 @@ the same exposure twice.
 
 ## Observability
 
-Every refusal by these rules increments `oms_pretrade_limit_refusals_total{limit}` (Micrometer
+Every refusal by these rules increments `oms_pretrade_limit_refusals{limit}` (Micrometer
 `oms.pretrade.limit.refusals`), with `limit` one of `no_limits`, `currency`, `no_reference_price`,
 `order_qty`, `order_notional`, `open_exposure`. The command's one WARN line names the clOrdId and the
 reason (SPEC-0141); the account, rule id, limit and attempted value are logged at DEBUG. A price-service failure logs a WARN with the symbol and elapsed time.

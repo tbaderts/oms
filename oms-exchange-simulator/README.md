@@ -92,7 +92,7 @@ exactly as a real venue adapter would. To test against a real venue, switch it o
 - **Live or end-of-day prices.** These come from oms-price-service when
   `SIMULATOR_PRICE_SERVICE_URL` is set. The simulator has no market data key of its own.
 - **Observability.**
-  - Metrics: `simulator_*_total` counters, and `simulator_reference_price_lookups_total{source, outcome}`.
+  - Metrics: `simulator_*` counters, and `simulator_reference_price_lookups{source, outcome}`.
     A rising `source="STATIC",outcome="UNREACHABLE"` means the price service is down.
   - Trace context crosses the simulator through Kafka observation.
   - Every log line about an order carries `orderId`.

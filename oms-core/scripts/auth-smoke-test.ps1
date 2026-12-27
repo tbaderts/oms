@@ -8,7 +8,7 @@
 #      metadata, SPEC-0105). It can only come from the snapshot, which the streaming service reads
 #      from oms-core's query API with that same token. The same subscription without a token is
 #      refused (SPEC-0105);
-#   3. oms-core refused no request meanwhile: its oms_api_authentication_failures_total counter
+#   3. oms-core refused no request meanwhile: its oms.api.authentication.failures counter
 #      (every reason) did not move, and the streaming service logged no 401 or token failure.
 # Exit 0 when every check passes, 1 otherwise. Run from anywhere:
 #   powershell -File oms-core/scripts/auth-smoke-test.ps1
@@ -32,14 +32,10 @@ function Add-Result {
 Write-Host "SPEC-0097 authentication smoke test"
 $since = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
 
-# Sum of oms-core's authentication failures, every reason (/actuator/prometheus needs oms-ops, SPEC-0098).
+# Sum of oms-core's authentication failures, every reason (/actuator/metrics needs oms-ops, SPEC-0098).
 function Get-AuthFailures {
-    $text = (Invoke-WebRequest -Uri "$Core/actuator/prometheus" -Headers (Get-OmsOpsAuthHeader) -UseBasicParsing -TimeoutSec 10).Content
-    $sum = 0.0
-    foreach ($line in ($text -split "`n")) {
-        if ($line -match '^oms_api_authentication_failures_total\{[^}]*\}\s+(\S+)') { $sum += [double]$Matches[1] }
-    }
-    return $sum
+    $meter = Invoke-RestMethod -Uri "$Core/actuator/metrics/oms.api.authentication.failures" -Headers (Get-OmsOpsAuthHeader) -TimeoutSec 10
+    return [double]($meter.measurements | Where-Object { $_.statistic -eq 'COUNT' }).value
 }
 $failuresBefore = Get-AuthFailures
 

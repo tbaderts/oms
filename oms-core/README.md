@@ -185,7 +185,7 @@ What a caller may do depends on the realm roles in its token (`realm_access.role
 | `oms-client` | `OrderCreateCmd`, `OrderCancelRequestCmd`, `OrderReplaceRequestCmd` |
 | `oms-trader` | `OrderPlaceCmd` |
 | `oms-venue` | `OrderAcceptCmd`, `OrderRejectCmd`, `ExecutionCreateCmd`, `OrderCancelCmd`, `OrderCancelRejectCmd`, `OrderReplaceCmd` |
-| `oms-ops` | `ExecutionBustCmd`, `ExecutionWhackCmd`, `ExecutionCorrectCmd`, `OrderExpireCmd`, `OrderCloseCmd`; the admin views and redrive (`/api/query/admin/**`, `/api/command/admin/**`); `/actuator/prometheus`, `/actuator/metrics`, `/actuator/projections` |
+| `oms-ops` | `ExecutionBustCmd`, `ExecutionWhackCmd`, `ExecutionCorrectCmd`, `OrderExpireCmd`, `OrderCloseCmd`; the admin views and redrive (`/api/query/admin/**`, `/api/command/admin/**`); `/actuator/metrics`, `/actuator/projections` |
 
 - **Anything else gets `403`** (`urn:oms:error:forbidden`), plus one WARN log line naming the
   principal, the command type or path, and the roles held.

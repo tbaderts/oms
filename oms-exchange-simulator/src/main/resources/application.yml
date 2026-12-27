@@ -99,7 +99,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info,prometheus,metrics
+        include: health,info,metrics
   # Traces, metrics and logs go to the OTLP endpoint (the Alloy agent) only when
   # OTLP_EXPORT_ENABLED=true; without it nothing is exported (SPEC-0033).
   opentelemetry:

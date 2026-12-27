@@ -51,8 +51,12 @@ import tools.jackson.databind.json.JsonMapper;
  * <p>SPEC-0101: it records the run's provenance (commit, tree state, images), waits until the
  * asynchronous leg is idle, samples each hop's backlog during the run (outbox pending rows, and the
  * simulator's and oms-core's consumer lag through a read-only Kafka Admin client), reads each hop's
- * processed count from oms-core's and the simulator's metrics, and states the run's limiting hop and
- * whether it is a valid baseline run. A refused create is recorded with its reason, not thrown.
+ * processed count from oms-core's and the simulator's {@code /actuator/metrics}, and states the run's
+ * limiting hop and whether it is a valid baseline run. A refused create is recorded with its reason,
+ * not thrown.
+ * The SLA timers' percentiles need histogram buckets, which only Mimir has (SPEC-0168): the run stops
+ * before its first order when {@code OMS_LOAD_MIMIR_URL} does not answer, and waits after its last one
+ * until the services' next push has arrived.
  * Settings: {@code OMS_LOAD_RUN_LABEL}, {@code OMS_LOAD_SIMULATOR_URL}, {@code OMS_LOAD_SAMPLE_MS},
  * {@code OMS_LOAD_RETENTION} ({@code false} skips the retention pass), {@code OMS_LOAD_KAFKA_BOOTSTRAP},
  * {@code OMS_LOAD_SIM_GROUP}, {@code OMS_LOAD_ORDERS_TOPIC}, {@code OMS_LOAD_CORE_GROUP} and
@@ -61,12 +65,20 @@ import tools.jackson.databind.json.JsonMapper;
 @EnabledIfEnvironmentVariable(named = "OMS_LOAD_SUITE", matches = "true")
 class LoadSuiteRunnerTest {
 
-    /** The order SLA timers, as Prometheus names their histograms. */
+    /** The order SLA timers, by meter name. The report names them as their series in Mimir. */
     static final List<String> SLA_TIMERS = List.of(
-            "oms_order_time_to_ack",
-            "oms_order_oms_processing_time",
-            "oms_order_market_round_trip",
-            "oms_order_time_to_market");
+            "oms.order.time_to_ack",
+            "oms.order.oms_processing_time",
+            "oms.order.market_round_trip",
+            "oms.order.time_to_market");
+
+    /** What the report reads from oms-core besides the SLA timers. */
+    private static final List<String> CORE_COUNTERS = List.of("oms.commands.consumed", "oms.outbox.publish");
+
+    /** Four pushes of the services' metrics (every 15 s). */
+    private static final Duration PUSH_TIMEOUT = Duration.ofSeconds(60);
+    /** Before the run also longer than the five minutes for which Mimir returns a series that has ended. */
+    private static final Duration STALE_TIMEOUT = Duration.ofMinutes(6);
 
     private static final Set<String> TERMINAL = Set.of("FILLED", "CXL", "REJ", "CLOSED");
     private static final ObjectMapper JSON = JsonMapper.builder().build();
@@ -86,7 +98,7 @@ class LoadSuiteRunnerTest {
             env("OMS_LOAD_TOKEN_URI", "http://localhost:8180/realms/oms/protocol/openid-connect/token"),
             env("OMS_LOAD_CLIENT_ID", "oms-dev-tools"),
             env("OMS_LOAD_CLIENT_SECRET", "dev-tools-secret"));
-    // OrderCloseCmd and /actuator/prometheus need oms-ops (SPEC-0098).
+    // OrderCloseCmd and /actuator/metrics need oms-ops (SPEC-0098).
     private final DevTokenClient opsTokens = DevTokenClient.ops(http,
             env("OMS_LOAD_TOKEN_URI", "http://localhost:8180/realms/oms/protocol/openid-connect/token"),
             env("OMS_LOAD_OPS_CLIENT_ID", "oms-ops-dev"),
@@ -96,6 +108,9 @@ class LoadSuiteRunnerTest {
     // SPEC-0101: the run's label, the simulator's metrics, and the two consumer groups' lag.
     private final String runLabel = System.getenv("OMS_LOAD_RUN_LABEL");
     private final String simulatorUrl = env("OMS_LOAD_SIMULATOR_URL", "http://localhost:8094");
+    private final ActuatorMetrics core = new ActuatorMetrics(http, baseUrl, this::opsAuthorization);
+    private final ActuatorMetrics simulator = new ActuatorMetrics(http, simulatorUrl, null); // its actuator is open
+    private final MimirHistograms mimir = new MimirHistograms(http, env("OMS_LOAD_MIMIR_URL", "http://localhost:9009/prometheus"));
     private final Duration sampleInterval = Duration.ofMillis(Long.parseLong(
             env("OMS_LOAD_SAMPLE_MS", String.valueOf(HopSampler.DEFAULT_INTERVAL.toMillis()))));
     private final boolean retention = !"false".equalsIgnoreCase(env("OMS_LOAD_RETENTION", "true"));
@@ -112,14 +127,22 @@ class LoadSuiteRunnerTest {
     private record Outcomes(Map<String, Long> finalStates, Map<String, Long> notTerminalAndRefused,
             Map<String, Long> reasons) {}
 
+    /** oms-core's counters at one moment. */
+    private record CoreCounts(long applied, long consumed, long published, long publishedOrders) {}
+
+    /** The simulator's counters at one moment. */
+    private record SimulatorCounts(long received, long acks, long fills) {}
+
     @Test
     void runsScriptedFlowAndWritesReport() throws Exception {
+        mimir.requireReachable();
+        mimir.awaitInstance(core.gauge("process.start.time"), PUSH_TIMEOUT, Duration.ofSeconds(1));
         String run = UUID.randomUUID().toString().substring(0, 8);
         Provenance provenance = Provenance.capture();
         try (KafkaLag lag = KafkaLag.connect(kafkaBootstrap)) {
             HopSampler sampler = new HopSampler(
-                    () -> Math.round(scrapeForSampler().sum("oms_outbox_pending", Map.of())),
-                    () -> lastSamplerScrape.sum("oms_outbox_oldest_age_seconds", Map.of()),
+                    () -> Math.round(core.gauge("oms.outbox.pending")),
+                    () -> core.gauge("oms.outbox.oldest.age"),
                     () -> lag.lag(simulatorGroup, ordersTopic),
                     () -> lag.lag(coreGroup, commandsTopic),
                     sampleInterval);
@@ -132,8 +155,9 @@ class LoadSuiteRunnerTest {
     }
 
     private void runMeasured(String run, Provenance provenance, HopSampler sampler, boolean idleAtStart) throws Exception {
-        PrometheusSnapshot before = scrape();
-        PrometheusSnapshot simulatorBefore = scrapeSimulator();
+        HistogramSnapshot latenciesBefore = slaHistograms(STALE_TIMEOUT);
+        CoreCounts before = coreCounts();
+        SimulatorCounts simulatorBefore = simulatorCounts();
         String walBefore = walPosition();
         Long historyBytesBefore = historyBytes();
 
@@ -146,12 +170,14 @@ class LoadSuiteRunnerTest {
         Duration duration = Duration.ofNanos(System.nanoTime() - start);
         List<HopSampler.HopSample> samples = sampler.stop();
 
-        PrometheusSnapshot after = scrape();
-        PrometheusSnapshot simulatorAfter = scrapeSimulator();
+        // Figures that are missing make the run invalid, but the report with the rest is still written.
+        List<String> missingFigures = new java.util.ArrayList<>();
+        CoreCounts after = orElse(before, this::coreCounts, "oms-core counters", missingFigures);
+        SimulatorCounts simulatorAfter = simulatorCounts();
         Long walBytes = walBytesSince(walBefore);
-        Map<String, String> applied = Map.of("outcome", "applied");
-        long consumed = Math.round(after.sum("oms_commands_consumed_total", applied)
-                - before.sum("oms_commands_consumed_total", applied));
+        missingFigures.addAll(orElse(List.of(), this::missingMeters, "list of oms-core's meters", missingFigures));
+        HistogramSnapshot latenciesAfter = orElse(null, () -> slaHistograms(PUSH_TIMEOUT), "latencies", missingFigures);
+        long consumed = after.applied() - before.applied();
         Map<String, Long> finalStates = outcomes.finalStates();
 
         // Every outcome other than FILLED, refused creates included, with the reasons (AC-3).
@@ -168,16 +194,18 @@ class LoadSuiteRunnerTest {
 
         List<HopFigures> hops = hops(before, after, simulatorBefore, simulatorAfter, duration, samples);
         LimitingHopRule.Verdict verdict = LimitingHopRule.decide(hops);
-        List<String> invalidReasons = LoadReport.invalidReasons(provenance, orders, allOutcomes, consumed, fillSlices, idleAtStart);
+        List<String> invalidReasons = new java.util.ArrayList<>(
+                LoadReport.invalidReasons(provenance, orders, allOutcomes, consumed, fillSlices, idleAtStart));
+        invalidReasons.addAll(missingFigures);
 
         Map<String, LoadReport.Percentiles> latencies = new LinkedHashMap<>();
-        for (String timer : SLA_TIMERS) {
-            String histogram = timer + "_seconds";
-            latencies.put(timer, new LoadReport.Percentiles(
-                    PrometheusSnapshot.countBetween(before, after, histogram),
-                    millis(PrometheusSnapshot.quantileBetween(before, after, histogram, 0.50)),
-                    millis(PrometheusSnapshot.quantileBetween(before, after, histogram, 0.95)),
-                    millis(PrometheusSnapshot.quantileBetween(before, after, histogram, 0.99))));
+        for (String timer : latenciesAfter == null ? List.<String>of() : SLA_TIMERS) {
+            String histogram = MimirHistograms.series(timer);
+            latencies.put(histogram, new LoadReport.Percentiles(
+                    HistogramSnapshot.countBetween(latenciesBefore, latenciesAfter, histogram),
+                    HistogramSnapshot.quantileBetween(latenciesBefore, latenciesAfter, histogram, 0.50),
+                    HistogramSnapshot.quantileBetween(latenciesBefore, latenciesAfter, histogram, 0.95),
+                    HistogramSnapshot.quantileBetween(latenciesBefore, latenciesAfter, histogram, 0.99)));
         }
 
         LoadReport report = new LoadReport(startedAt, baseUrl, orders, concurrency, fillSlices, duration,
@@ -193,6 +221,7 @@ class LoadSuiteRunnerTest {
         assertEquals(orders, orderIds.size(), "every create was applied: " + nonFilledReasons);
         assertTrue(outcomes.notTerminalAndRefused().isEmpty(), "every order terminal: " + outcomes.notTerminalAndRefused());
         assertTrue(Files.exists(file));
+        assertEquals(List.of(), missingFigures, "every figure could be read");
         // The report states fillSlices from OMS_LOAD_FILL_SLICES; the simulator's own setting decides
         // what happened. Each filled order costs one accept plus one command per slice from Kafka, so a
         // mismatch (or other traffic on the stack) shows here and the report is not a valid baseline.
@@ -204,49 +233,44 @@ class LoadSuiteRunnerTest {
     }
 
     /** The three hops of the asynchronous leg over the run, upstream to downstream (SPEC-0101 AC-4). */
-    private List<HopFigures> hops(PrometheusSnapshot before, PrometheusSnapshot after, PrometheusSnapshot simulatorBefore,
-            PrometheusSnapshot simulatorAfter, Duration duration, List<HopSampler.HopSample> samples) {
+    private List<HopFigures> hops(CoreCounts before, CoreCounts after, SimulatorCounts simulatorBefore,
+            SimulatorCounts simulatorAfter, Duration duration, List<HopSampler.HopSample> samples) {
         String sampled = ", sampled every " + sampleInterval.toMillis() + " ms";
-        long published = delta(before, after, s -> s.sumByPrefix("oms_outbox_publish_", "_count", Map.of()));
-        long publishedOrders = delta(before, after, s -> s.sumByPrefix("oms_outbox_publish_", "_count", Map.of("topic", ordersTopic)));
+        long published = after.published() - before.published();
+        long publishedOrders = after.publishedOrders() - before.publishedOrders();
         Double oldestPeak = samples.stream().map(HopSampler.HopSample::outboxOldestAgeSeconds)
                 .filter(java.util.Objects::nonNull).max(Double::compare).orElse(null);
         Double oldestEnd = samples.isEmpty() ? null : samples.getLast().outboxOldestAgeSeconds();
         HopFigures relay = HopFigures.of(HopFigures.Hop.OUTBOX_RELAY, published, duration, samples,
                 HopSampler.HopSample::outboxPending,
-                "Δ oms_outbox_publish_*_count (oms-core /actuator/prometheus), all topics",
-                "gauge oms_outbox_pending (oms-core /actuator/prometheus)" + sampled,
+                "Δ oms.outbox.publish count (oms-core /actuator/metrics), all topics",
+                "gauge oms.outbox.pending (oms-core /actuator/metrics)" + sampled,
                 String.format(java.util.Locale.ROOT, "%d to %s; oldest age peak %s s, end %s s", publishedOrders,
                         ordersTopic, oldestPeak == null ? "n/a" : String.format(java.util.Locale.ROOT, "%.2f", oldestPeak),
                         oldestEnd == null ? "n/a" : String.format(java.util.Locale.ROOT, "%.2f", oldestEnd)));
-        HopFigures simulator;
+        HopFigures venue;
         if (simulatorBefore == null || simulatorAfter == null) {
-            simulator = HopFigures.of(HopFigures.Hop.EXCHANGE_SIMULATOR, 0, duration, samples, HopSampler.HopSample::ordersLag,
-                    "n/a: " + simulatorUrl + "/actuator/prometheus unreadable",
+            venue = HopFigures.of(HopFigures.Hop.EXCHANGE_SIMULATOR, 0, duration, samples, HopSampler.HopSample::ordersLag,
+                    "n/a: " + simulatorUrl + "/actuator/metrics unreadable",
                     "lag of group " + simulatorGroup + " on " + ordersTopic + " (Kafka AdminClient, " + kafkaBootstrap + ")" + sampled,
                     null);
         } else {
-            long received = delta(simulatorBefore, simulatorAfter, s -> s.sum("simulator_orders_received_total", Map.of()));
-            long acks = delta(simulatorBefore, simulatorAfter, s -> s.sum("simulator_acks_total", Map.of()));
-            long fills = delta(simulatorBefore, simulatorAfter, s -> s.sum("simulator_executions_total", Map.of()));
-            simulator = HopFigures.of(HopFigures.Hop.EXCHANGE_SIMULATOR, received, duration, samples,
+            long received = simulatorAfter.received() - simulatorBefore.received();
+            long acks = simulatorAfter.acks() - simulatorBefore.acks();
+            long fills = simulatorAfter.fills() - simulatorBefore.fills();
+            venue = HopFigures.of(HopFigures.Hop.EXCHANGE_SIMULATOR, received, duration, samples,
                     HopSampler.HopSample::ordersLag,
-                    "Δ simulator_orders_received_total (simulator /actuator/prometheus)",
+                    "Δ simulator.orders.received (simulator /actuator/metrics)",
                     "lag of group " + simulatorGroup + " on " + ordersTopic + " (Kafka AdminClient, " + kafkaBootstrap + ")" + sampled,
-                    "output: " + acks + " acks + " + fills + " fills (simulator_acks_total, simulator_executions_total)");
+                    "output: " + acks + " acks + " + fills + " fills (simulator.acks, simulator.executions)");
         }
-        long consumedAll = delta(before, after, s -> s.sum("oms_commands_consumed_total", Map.of()));
+        long consumedAll = after.consumed() - before.consumed();
         HopFigures consumer = HopFigures.of(HopFigures.Hop.COMMAND_CONSUMER, consumedAll, duration, samples,
                 HopSampler.HopSample::commandsLag,
-                "Δ oms_commands_consumed_total, all outcomes (oms-core /actuator/prometheus)",
+                "Δ oms.commands.consumed, all outcomes (oms-core /actuator/metrics)",
                 "lag of group " + coreGroup + " on " + commandsTopic + " (Kafka AdminClient, " + kafkaBootstrap + ")" + sampled,
                 null);
-        return List.of(relay, simulator, consumer);
-    }
-
-    private static long delta(PrometheusSnapshot before, PrometheusSnapshot after,
-            java.util.function.ToDoubleFunction<PrometheusSnapshot> metric) {
-        return Math.round(metric.applyAsDouble(after) - metric.applyAsDouble(before));
+        return List.of(relay, venue, consumer);
     }
 
     private List<Created> submitOrders(String run) throws Exception {
@@ -595,60 +619,62 @@ class LoadSuiteRunnerTest {
         }
     }
 
-    private PrometheusSnapshot scrape() throws IOException, InterruptedException {
-        HttpResponse<String> response = http.send(
-                HttpRequest.newBuilder(URI.create(baseUrl + "/actuator/prometheus"))
-                        .header("Authorization", opsTokens.authorization()).GET().build(),
-                HttpResponse.BodyHandlers.ofString());
-        if (response.statusCode() != 200) {
-            throw new IllegalStateException("/actuator/prometheus answered " + response.statusCode());
-        }
-        return PrometheusSnapshot.parse(response.body());
+    /** Zero for a meter that does not exist: these register on first use; see {@link #missingMeters}. */
+    private CoreCounts coreCounts() {
+        return new CoreCounts(
+                core.countOrZero("oms.commands.consumed", Map.of("outcome", "applied")),
+                core.countOrZero("oms.commands.consumed", Map.of()),
+                core.countOrZero("oms.outbox.publish", Map.of()),
+                core.countOrZero("oms.outbox.publish", Map.of("topic", ordersTopic)));
     }
 
-    /** The sampler's last oms-core scrape: the outbox gauges of one sample come from one scrape. */
-    private volatile PrometheusSnapshot lastSamplerScrape;
-
-    /** Scrapes oms-core for the sampler; on failure the sample's outbox fields are null. */
-    private PrometheusSnapshot scrapeForSampler() {
-        lastSamplerScrape = null;
+    /** The reading, or the fallback when it fails, which is then noted as a missing figure. */
+    private static <T> T orElse(T fallback, java.util.function.Supplier<T> reading, String what, List<String> missingFigures) {
         try {
-            PrometheusSnapshot snapshot = scrape();
-            if (!snapshot.has("oms_outbox_pending")) {
-                throw new IllegalStateException("no oms_outbox_pending in the scrape");
-            }
-            lastSamplerScrape = snapshot;
-            return snapshot;
+            return reading.get();
+        } catch (RuntimeException e) {
+            missingFigures.add("no " + what + ": " + e.getMessage());
+            return fallback;
+        }
+    }
+
+    /** The meters oms-core should have after a run and does not: renamed, or nothing was processed. */
+    private List<String> missingMeters() {
+        return java.util.stream.Stream.concat(CORE_COUNTERS.stream(), SLA_TIMERS.stream())
+                .filter(name -> !core.has(name))
+                .map(name -> "oms-core has no meter " + name)
+                .toList();
+    }
+
+    /** The exchange simulator's counters, which it registers at start; null when they cannot be read. */
+    private SimulatorCounts simulatorCounts() {
+        try {
+            return new SimulatorCounts(
+                    simulator.count("simulator.orders.received", Map.of()),
+                    simulator.count("simulator.acks", Map.of()),
+                    simulator.count("simulator.executions", Map.of()));
+        } catch (java.io.UncheckedIOException | IllegalStateException e) {
+            System.out.println("No simulator figures: " + e.getMessage());
+            return null;
+        }
+    }
+
+    /** The SLA timers' histograms from Mimir, once they hold exactly the observations oms-core counts. */
+    private HistogramSnapshot slaHistograms(Duration timeout) {
+        return mimir.awaitCounts(
+                () -> SLA_TIMERS.stream().collect(java.util.stream.Collectors.toMap(t -> t, t -> core.countOrZero(t, Map.of()))),
+                timeout, Duration.ofSeconds(1));
+    }
+
+    private String opsAuthorization() {
+        try {
+            return opsTokens.authorization();
         } catch (IOException e) {
             throw new java.io.UncheckedIOException(e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException(e);
         }
-    }
-
-    /** The exchange simulator's metrics (its actuator is open); null when unreachable. */
-    private PrometheusSnapshot scrapeSimulator() {
-        try {
-            HttpResponse<String> response = http.send(
-                    HttpRequest.newBuilder(URI.create(simulatorUrl + "/actuator/prometheus")).GET().build(),
-                    HttpResponse.BodyHandlers.ofString());
-            if (response.statusCode() != 200) {
-                System.out.println("No simulator figures: " + simulatorUrl + "/actuator/prometheus answered " + response.statusCode());
-                return null;
-            }
-            return PrometheusSnapshot.parse(response.body());
-        } catch (IOException e) {
-            System.out.println("No simulator figures: " + e.getMessage());
-            return null;
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            return null;
-        }
-    }
-
-    private static Double millis(Double seconds) {
-        return seconds == null ? null : seconds * 1000;
     }
 
     private static String env(String name, String fallback) {

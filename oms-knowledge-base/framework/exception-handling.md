@@ -6,7 +6,7 @@ description: "Error handling strategy: RFC 7807 problem responses, exception map
 tags: [error-handling, rfc7807, resilience]
 status: draft
 version: "1.0"
-updated: "2026-12-25T15:48:00Z"
+updated: "2026-12-26T18:58:00Z"
 ---
 # Error Handling Specification
 
@@ -1106,7 +1106,7 @@ public class CorrelationIdFilter extends OncePerRequestFilter {
 }
 ```
 
-### Prometheus Metrics for Errors
+### Metrics for Errors
 
 ```java
 @Component

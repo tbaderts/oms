@@ -5,7 +5,7 @@ title: "Command API"
 description: "POST /api/command/execute: the single HTTP entry point for commands, with its accepted command types and responses."
 tags: [api, commands, rest]
 status: draft
-updated: "2026-12-26T07:50:21Z"
+updated: "2026-12-26T18:58:00Z"
 covers: ["openapi:/execute", "openapi:/admin/outbox/messages/{id}/redrive", "openapi:/admin/dead-letters/{topic}/records/{partition}/{offset}/redrive", "http:/api/command"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -224,7 +224,7 @@ are not command types: they do not go through `/execute` or the registry.
 - **Role.** Both need `oms-ops` (`SecurityConfig.ADMIN_PATHS` covers `/api/command/admin/**`).
 - **Nothing on a refusal.** Every 4xx and 503 (but a lost acknowledgement) has written nothing.
 - **Audited.** Every call that reaches the operation writes one `[redrive]` log line (principal,
-  kind `OUTBOX` / `COMMAND`, target, outcome), counts `oms_admin_redrive_total{kind,outcome}` and leaves a
+  kind `OUTBOX` / `COMMAND`, target, outcome), counts `oms_admin_redrive{kind,outcome}` and leaves a
   `REDRIVE` row in the [command log](../model/command-log.md#redrive-rows) (SPEC-0146).
 - **Not on the query service.** The `query` profile has no `RedriveController`: both answer `404`.
 - **The direct write** of a redriven command is the one sanctioned Kafka write outside the outbox

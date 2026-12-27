@@ -4,7 +4,7 @@ title: "Logging and Tracing"
 description: "How a service logs, traces and correlates work in the OMS: one outcome line per command, the correlation block on every log line, the command's ids in the MDC, the payload logger, OTLP export of traces, logs and metrics to Alloy, and how a trace crosses Kafka and the outbox."
 tags: [pattern, logging, tracing, opentelemetry, correlation, observability]
 status: draft
-updated: "2026-12-25T15:04:00Z"
+updated: "2026-12-26T18:58:00Z"
 sources:
   - resource: "repo:oms-core/src/main/resources/application.yml"
   - resource: "repo:oms-core/src/main/resources/logback-spring.xml"
@@ -98,8 +98,8 @@ order do not fit the replayed order.
   connects to the SDK at startup. It exports the MDC as attributes and the current trace and span
   ids, so Loki lines link to Tempo traces.
 - Sampling is `TRACING_SAMPLING_PROBABILITY` (0.1 by default, 1.0 in compose).
-- Everything is labelled `service_name`. Nothing scrapes `/actuator/prometheus` any more: metrics are
-  pushed.
+- Everything is labelled `service_name`. Metrics are pushed too: no service has a Prometheus endpoint
+  (SPEC-0168). `/actuator/metrics/{name}` shows a meter's current value.
 
 ## Crossing service boundaries
 

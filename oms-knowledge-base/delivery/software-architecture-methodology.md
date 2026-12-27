@@ -5,7 +5,7 @@ title: "OMS Layered Architecture Framework"
 description: "Layered architecture framework with four pillars: execution, application, development and operations architecture."
 tags: [architecture, methodology, layers]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-26T18:58:00Z"
 ---
 # OMS Layered Architecture Framework
 
@@ -83,7 +83,7 @@ The methodology divides software architecture into the following four pillars:
 
 *   **Scope:** How the software is monitored, managed, and operated in a production environment. This pillar focuses on system reliability and maintainability.
 *   **Key Areas:**
-    *   **Monitoring:** The tools and techniques used to monitor the health and performance of the system (e.g., Prometheus, Grafana).
+    *   **Monitoring:** The tools and techniques used to monitor the health and performance of the system (e.g., Mimir, Grafana).
     *   **Logging:** The system for collecting and analyzing logs.
     *   **Performance Metrics:** The key performance indicators (KPIs) that are tracked to measure the success of the system.
     *   **Alerting:** The system for alerting operators to potential problems.

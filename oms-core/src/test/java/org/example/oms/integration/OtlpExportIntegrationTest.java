@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
@@ -38,7 +39,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * With export on, oms-core sends its spans, metrics and log records over OTLP to the configured
- * endpoint, here a {@link MockOtlpReceiver} (SPEC-0033 AC-2, AC-3, AC-4).
+ * endpoint, here a {@link MockOtlpReceiver} (SPEC-0033 AC-2, AC-3, AC-4; SPEC-0168 AC-4).
  *
  * <p>This context reads its own command topic with its own consumer group, so the cached contexts
  * of the other integration tests, still listening on {@code commands}, never take its records. It
@@ -85,6 +86,16 @@ class OtlpExportIntegrationTest {
                         && r.contains("http.server.requests"),
                 TIMEOUT, "oms-core's metrics with its resource attributes");
         otlp.await("/v1/logs", r -> r.contains("oms-core"), TIMEOUT, "oms-core's log records");
+    }
+
+    /** The dashboards, the alert rules and the load suite find these meters in Mimir by name. */
+    @Test
+    void orderMetricsReachTheEndpoint() throws Exception {
+        acceptOverKafkaInTrace(createOrderOverRest(), UUID.randomUUID().toString());
+
+        for (String meter : List.of("oms.order.events", "oms.order.time_to_ack")) {
+            otlp.await("/v1/metrics", r -> r.contains("oms-core") && r.contains(meter), TIMEOUT, meter);
+        }
     }
 
     @Test

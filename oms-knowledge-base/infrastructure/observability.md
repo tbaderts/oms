@@ -4,7 +4,7 @@ title: "Observability"
 description: "The Grafana LGTM stack of the OMS: services push traces, logs and metrics over OTLP to Grafana Alloy, which feeds Tempo, Loki and Mimir; Grafana shows the provisioned OMS dashboards, links traces to logs and metrics, and alerts through the provisioned OMS alert rules."
 tags: [infrastructure, observability, telemetry, grafana, opentelemetry, logs, traces, metrics, alerting]
 status: draft
-updated: "2026-12-26T09:11:00Z"
+updated: "2026-12-26T18:58:00Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
   - resource: "repo:docker-compose.yml"
@@ -46,16 +46,18 @@ flowchart LR
 The four Java services **push** all three signals over OTLP/HTTP to Alloy when
 `OTLP_EXPORT_ENABLED=true` (compose sets it). Alloy is the only agent: it forwards to Tempo, Loki and
 Mimir and also ships the stdout of the infrastructure containers to Loki (the services' own logs
-arrive over OTLP, not stdout). Nothing scrapes `/actuator/prometheus` any more. Since SPEC-0133 Alloy
+arrive over OTLP, not stdout). No service has a Prometheus endpoint (SPEC-0168; `verifyNoPrometheus`
+in each service's `check` keeps the library out): `/actuator/metrics/{name}` shows a meter's current
+value, also when export is off. Since SPEC-0133 Alloy
 also collects Kafka and Postgres metrics with exporters (see
 [Kafka and Postgres metrics](#kafka-and-postgres-metrics)). On oms-core and the
-query service it, `/actuator/metrics` and `/actuator/projections` need a token with the role `oms-ops`
+query service `/actuator/metrics` and `/actuator/projections` need a token with the role `oms-ops`
 (SPEC-0098; `401` without a token, `403` without the role); `/actuator/health` and `/actuator/info`
-stay open. The load suite reads `/actuator/prometheus` with an ops token: `OMS_LOAD_OPS_TOKEN` when
+stay open. The load suite reads counters and gauges from `/actuator/metrics` with an ops token: `OMS_LOAD_OPS_TOKEN` when
 set, else client credentials of `OMS_LOAD_OPS_CLIENT_ID` / `OMS_LOAD_OPS_CLIENT_SECRET` (defaults
-`oms-ops-dev` / `dev-ops-secret`), which it also uses for its `OrderCloseCmd` retention pass. The
-developer cockpit's `scrape` tiles read oms-core's `/actuator/prometheus` without a token and so
-answer `401` until the cockpit can send one (a follow-up of SPEC-0098). Every series, stream
+`oms-ops-dev` / `dev-ops-secret`), which it also uses for its `OrderCloseCmd` retention pass; its
+latency percentiles come from the histograms in Mimir. The developer cockpit's Monitoring tiles read
+Mimir, which needs no token. Every series, stream
 and trace is labelled `service_name` (`oms-core`, `oms-exchange-simulator`, …); Mimir series also
 carry `job="oms/<service>"`, and oms-core's also `instance` (its resource attribute
 `service.instance.id`: `OMS_INSTANCE_ID`, else the host name, which is the container id in compose;
@@ -110,7 +112,7 @@ whole flow with `{ span.oms.correlation_id = "<id>" }`, and a slow task with `{ 
 
 ## Metrics
 
-Mimir (9009, Prometheus API under `/prometheus`). oms-core's order-flow metrics include
+Mimir (9009, PromQL API under `/prometheus`). oms-core's order-flow metrics include
 `oms_order_events{event}`, `oms_orders_by_state{state}`, `oms_executions_quantity_*{side}`, the SLA
 histograms `oms_order_time_to_ack`, `oms_order_oms_processing_time`, `oms_order_market_round_trip`,
 outbox pending, stuck and oldest-age gauges, and `oms_outbox_dwell{topic}`, each published row's time
@@ -320,8 +322,9 @@ after a gap in the telemetry longer than the window, or for a new instance, the 
 value counts as new, so old events can alert again.
 
 How the rules are checked: `AlertRulesProvisioningTest` (every queried metric is registered, every
-rule reads Mimir and is routed to `oms-webhook`), `AlertRuleEvaluationTest` (each rule, converted to
-a Prometheus rule, fires and stays quiet on synthetic series in `promtool test rules`),
+rule reads Mimir and is routed to `oms-webhook`), `AlertRuleEvaluationTest` (each rule's
+query, threshold and pending period fire and stay quiet on synthetic series pushed to a Mimir of the
+compose version),
 `AlertingProvisioningContainerTest` (Grafana at the compose version loads the files, follows them
 across a restart, refuses UI edits), and `lgtm-smoke-test.ps1` on the running stack (below).
 

@@ -1,10 +1,12 @@
 package org.example.simulator.kafka;
 
 import static org.example.simulator.engine.TestOrders.order;
+import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
@@ -15,8 +17,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import org.apache.kafka.clients.consumer.Consumer;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
@@ -200,7 +200,7 @@ class PriceServiceKafkaIntegrationTest extends AbstractKafkaIntegrationTest {
     }
 
     @Test
-    void lookupMetricOnPrometheusEndpoint() throws Exception {
+    void lookupMetricOnMetricsEndpoint() throws Exception {
         priceService.quote("NFLX", "650.00");
         List<String> orderIds = List.of(newOrderId(), newOrderId(), newOrderId(), newOrderId());
 
@@ -215,30 +215,19 @@ class PriceServiceKafkaIntegrationTest extends AbstractKafkaIntegrationTest {
         publish(marketOrder(orderIds.get(3), "QQQQ")); // NONE / NOT_FOUND
         awaitCommands(orderIds.get(3), 1, Duration.ofSeconds(10));
 
-        String body = MockMvcBuilders.webAppContextSetup(context).build()
-                .perform(get("/actuator/prometheus"))
-                .andExpect(status().isOk())
-                .andReturn()
-                .getResponse()
-                .getContentAsString();
-
-        assertTrue(lookups(body, "PRICE_SERVICE", "FOUND") >= 1, body);
-        assertTrue(lookups(body, "CACHE", "FOUND") >= 1, body);
-        assertTrue(lookups(body, "STATIC", "UNREACHABLE") >= 1, body);
-        assertTrue(lookups(body, "NONE", "NOT_FOUND") >= 1, body);
+        assertLookedUp("PRICE_SERVICE", "FOUND");
+        assertLookedUp("CACHE", "FOUND");
+        assertLookedUp("STATIC", "UNREACHABLE");
+        assertLookedUp("NONE", "NOT_FOUND");
     }
 
     // ----------------------------------------------------------------------------------------
 
-    private static double lookups(String body, String source, String outcome) {
-        Matcher matcher = Pattern.compile("(?m)^simulator_reference_price_lookups_total\\{([^}]*)\\} ([0-9.Ee+-]+)$").matcher(body);
-        while (matcher.find()) {
-            String labels = matcher.group(1);
-            if (labels.contains("source=\"" + source + "\"") && labels.contains("outcome=\"" + outcome + "\"")) {
-                return Double.parseDouble(matcher.group(2));
-            }
-        }
-        return -1;
+    private void assertLookedUp(String source, String outcome) throws Exception {
+        MockMvcBuilders.webAppContextSetup(context).build()
+                .perform(get("/actuator/metrics/simulator.reference.price.lookups").param("tag", "source:" + source, "outcome:" + outcome))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.measurements[0].value", greaterThanOrEqualTo(1.0)));
     }
 
     private static OrderMessage marketOrder(String orderId, String symbol) {

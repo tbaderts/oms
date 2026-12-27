@@ -6,7 +6,7 @@ description: "Analytics platform fed by OMS events for post-trade reporting, TCA
 tags: [analytics, post-trade, events]
 status: draft
 version: "0.1"
-updated: "2026-11-17T12:00:00Z"
+updated: "2026-12-26T18:58:00Z"
 ---
 # Post-Trade Analytics Platform — Concept Paper
 
@@ -472,7 +472,7 @@ Switzerland. Swiss banking secrecy (Art. 47 BankA) and FINMA's outsourcing requi
 | U6 Fees and commissions | **Build** or use the back-office system | Depends on the existing back office |
 | U7 Reconciliation | **Build** on the analytics store | Matching our data with confirmations is specific to our sources |
 | U8 Client reporting | **Build** | Built from `order-view` |
-| U9 Operational metrics | **Build** | From SLA timestamps and existing observability (Prometheus, Grafana). No market data needed |
+| U9 Operational metrics | **Build** | From SLA timestamps and existing observability (Mimir, Grafana). No market data needed |
 | U10 Surveillance | **Buy** | Specialised domain; we supply the feed |
 
 **What buying TCA requires from us:** accurate and consistent timestamps (F8), complete hierarchy

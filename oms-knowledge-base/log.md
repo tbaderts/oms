@@ -32,6 +32,12 @@ old, short time. See [Spec-Driven Development](delivery/spec-driven-development.
 (SPEC-0161). The baseline: 6 of 8 caught. See [Reviewer Eval](delivery/reviewer-eval.md).
 
 `spec stats` reports process metrics from the ticket logs and evidence files: lead times, approval waits, verify
+The services no longer have a Prometheus endpoint or library (SPEC-0168): metrics leave over OTLP only, and
+`/actuator/metrics/{name}` shows current values. The load suite reads its percentiles from Mimir
+(`OMS_LOAD_MIMIR_URL`), the alert rule cases run on Mimir instead of promtool, and the developer cockpit's
+Monitoring tiles are PromQL queries against Mimir (DC-0020). See
+[Observability](infrastructure/observability.md).
+
 runs, reopens and blocks by cause, command durations (SPEC-0160). See
 [Spec-Driven Development](delivery/spec-driven-development.md).
 

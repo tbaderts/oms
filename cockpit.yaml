@@ -76,14 +76,13 @@ links:
 # Every service of the root docker-compose.yml, on the ports it publishes to the host.
 monitoring:
   intervalSeconds: 10
-  # Mimir's Prometheus-compatible API; the services push their metrics there through Alloy.
-  prometheusUrl: http://localhost:9009/prometheus
+  # Mimir's query API; the services push their metrics there through Alloy.
+  metricsUrl: http://localhost:9009/prometheus
   services:
     # Application
     - name: oms-core
       group: Application
       check: { kind: spring-actuator, url: "http://localhost:8090/actuator/health" }
-      metricsUrl: http://localhost:8090/actuator/prometheus
       links:
         - { label: Swagger, url: "http://localhost:8090/swagger-ui.html" }
     - name: streaming-service
@@ -107,7 +106,6 @@ monitoring:
     - name: price-service
       group: Application
       check: { kind: spring-actuator, url: "http://localhost:8098/actuator/health" }
-      metricsUrl: http://localhost:8098/actuator/prometheus
     # Messaging
     - name: broker
       group: Messaging
@@ -158,17 +156,17 @@ monitoring:
       group: Observability
       check: { kind: http, url: "http://localhost:3200/ready" }
 
-  # The former oms-core tiles. Most read oms-core's /actuator/prometheus directly, so they work on a
-  # host-native bootRun without the observability stack. The p99 latencies exist only as histograms in
-  # Mimir (the services push them over OTLP, in milliseconds), so those two need the stack.
+  # Every tile reads Mimir, where the services push their metrics over OTLP (latencies in milliseconds),
+  # so the tiles need the observability stack.
   panels:
     - title: Orders by state
       type: bars
-      source: { kind: scrape, service: oms-core, metric: oms_orders_by_state, by: state }
+      by: state
+      source: { kind: promql, query: "max by (state) (oms_orders_by_state{service_name=\"oms-core\"})" }
     - title: Order events / min
       type: timeseries
       unit: perMinute
-      source: { kind: scrape, service: oms-core, metric: oms_order_events_total, rate: true }
+      source: { kind: promql, query: "60 * sum(rate(oms_order_events{service_name=\"oms-core\"}[1m]))" }
     - title: Time to ack p99
       type: stat
       unit: ms
@@ -179,27 +177,22 @@ monitoring:
       source: { kind: promql, query: "histogram_quantile(0.99, sum by (le) (rate(oms_order_time_to_market_bucket[5m])))" }
     - title: Outbox pending
       type: stat
-      source: { kind: scrape, service: oms-core, metric: oms_outbox_pending }
+      source: { kind: promql, query: "max(oms_outbox_pending{service_name=\"oms-core\"})" }
     - title: Outbox stuck
       type: stat
-      source: { kind: scrape, service: oms-core, metric: oms_outbox_stuck }
+      source: { kind: promql, query: "max(oms_outbox_stuck{service_name=\"oms-core\"})" }
     - title: Outbox oldest age
       type: stat
       unit: s
-      source: { kind: scrape, service: oms-core, metric: oms_outbox_oldest_age_seconds }
+      source: { kind: promql, query: "max(oms_outbox_oldest_age{service_name=\"oms-core\"})" }
     # The price service's Alpha Vantage requests left today; at 0 quotes are end-of-day closes (SPEC-0079).
     - title: Price service budget left
       type: stat
-      source: { kind: scrape, service: price-service, metric: oms_price_provider_budget_remaining }
+      source: { kind: promql, query: "min(oms_price_provider_budget_remaining{service_name=\"oms-price-service\"})" }
     - title: oms-core heap used
       type: timeseries
       unit: bytes
-      source: { kind: scrape, service: oms-core, metric: jvm_memory_used_bytes, labels: { area: heap } }
+      source: { kind: promql, query: "sum(jvm_memory_used{service_name=\"oms-core\", area=\"heap\"})" }
     - title: oms-core DB connections active
       type: stat
-      source: { kind: scrape, service: oms-core, metric: hikaricp_connections_active }
-    # The same order flow over time, from Mimir (needs the observability stack).
-    - title: Orders by state (Mimir)
-      type: bars
-      by: state
-      source: { kind: promql, query: "max by (state) (oms_orders_by_state{service_name=\"oms-core\"})" }
+      source: { kind: promql, query: "sum(hikaricp_connections_active{service_name=\"oms-core\"})" }
