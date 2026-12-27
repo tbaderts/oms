@@ -122,3 +122,31 @@ describe('FilterBuilder ranges (SPEC-0170)', () => {
     expect(screen.getByText('0 active')).not.toBeNull();
   });
 });
+
+// SPEC-0171 AC-6
+describe('FilterBuilder rules (SPEC-0171)', () => {
+  const rules = ['A', 'B', 'C'].map(value => ({ field: 'symbol', operation: '__like', value }));
+  const values = () => screen.getAllByLabelText('Value').map(input => (input as HTMLInputElement).value);
+
+  it('a rule added after a removal is independent', () => {
+    render(<FilterBuilder domainObject="Order" currentFilters={rules} onApply={() => undefined} onClose={() => undefined} />);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Remove rule' })[1]);
+    fireEvent.click(screen.getByRole('button', { name: 'Add Rule' }));
+    expect(values()).toEqual(['A', 'C', '']);
+
+    fireEvent.change(screen.getAllByLabelText('Field')[2], { target: { value: 'symbol' } });
+    fireEvent.change(screen.getAllByLabelText('Value')[2], { target: { value: 'D' } });
+    expect(values()).toEqual(['A', 'C', 'D']);
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Remove rule' })[2]);
+    expect(values()).toEqual(['A', 'C']);
+  });
+
+  it('rules added after Clear All are independent', () => {
+    render(<FilterBuilder domainObject="Order" currentFilters={rules} onApply={() => undefined} onClose={() => undefined} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Clear All' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add Rule' }));
+    fireEvent.change(screen.getAllByLabelText('Value')[1], { target: { value: 'D' } });
+    expect(values()).toEqual(['', 'D']);
+  });
+});

@@ -1,12 +1,13 @@
 // BlotterStateService.ts - Persist user preferences per domain object type
 import { DomainObjectType, BlotterStateSnapshot } from '../types/types';
+import { fromStored, toStored } from './savedBlotterState';
 
 const STORAGE_PREFIX = 'oms.blotter.state.';
 
 function readStoredState(domainObject: DomainObjectType): BlotterStateSnapshot | null {
   try {
     const raw = localStorage.getItem(STORAGE_PREFIX + domainObject);
-    return raw ? (JSON.parse(raw) as BlotterStateSnapshot) : null;
+    return raw ? fromStored(JSON.parse(raw)) : null;
   } catch {
     return null;
   }
@@ -14,7 +15,7 @@ function readStoredState(domainObject: DomainObjectType): BlotterStateSnapshot |
 
 function writeStoredState(domainObject: DomainObjectType, state: BlotterStateSnapshot): void {
   try {
-    localStorage.setItem(STORAGE_PREFIX + domainObject, JSON.stringify(state));
+    localStorage.setItem(STORAGE_PREFIX + domainObject, JSON.stringify(toStored(state)));
   } catch {
     // Storage full or unavailable — in-memory state still works for this session
   }

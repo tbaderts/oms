@@ -6,7 +6,7 @@ describe('BlotterStateService', () => {
   let service: BlotterStateService;
 
   const orderState: BlotterStateSnapshot = {
-    filters: { symbol__like: '%BTC%' },
+    filters: [{ field: 'symbol', operation: '__like', value: '%BTC%' }],
     visibleColumns: ['orderId', 'symbol', 'side'],
     sortModel: [{ colId: 'transactTime', sort: 'desc' }],
     pageSize: 100,
@@ -38,7 +38,33 @@ describe('BlotterStateService', () => {
 
     const raw = localStorage.getItem('oms.blotter.state.Order');
     expect(raw).not.toBeNull();
-    expect(JSON.parse(raw!)).toEqual(orderState);
+    // An older oms-ui reads the empty `filters` and opens without a filter (SPEC-0171).
+    expect(JSON.parse(raw!)).toEqual({ ...orderState, filters: {}, filterRules: orderState.filters });
+  });
+
+  // SPEC-0171 AC-4
+  it('the next save writes the new form', () => {
+    localStorage.setItem('oms.blotter.state.Order',
+      '{"filters":{"price__between":"30"},"visibleColumns":["orderId"],"sortModel":[],"pageSize":100,"currentPage":1}');
+
+    const read = service.getState('Order')!;
+    expect(read.filters).toEqual([{ field: 'price', operation: '__between', value: '30' }]);
+
+    service.saveState('Order', read);
+    expect(JSON.parse(localStorage.getItem('oms.blotter.state.Order')!)).toEqual({
+      filters: {},
+      filterRules: [{ field: 'price', operation: '__between', value: '30' }],
+      visibleColumns: ['orderId'],
+      sortModel: [],
+      pageSize: 100,
+      currentPage: 1,
+    });
+  });
+
+  // SPEC-0171 AC-5
+  it('text that is no JSON is no state', () => {
+    localStorage.setItem('oms.blotter.state.Order', '{"filters":');
+    expect(service.getState('Order')).toBeNull();
   });
 
   it('hydrates state from localStorage on a fresh instance', () => {

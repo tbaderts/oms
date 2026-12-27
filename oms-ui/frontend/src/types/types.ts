@@ -40,6 +40,8 @@ export interface FilterRule {
   operator: string;
   value: any;
   value2?: any;
+  /** The instants a date rule was opened with; its inputs show their local time (SPEC-0171). */
+  opened?: { value?: string; value2?: string };
 }
 
 export interface PageResponse<T> {
@@ -53,7 +55,7 @@ export interface PageResponse<T> {
 }
 
 export interface BlotterStateSnapshot {
-  filters: { [key: string]: any };
+  filters: FilterCondition[];
   visibleColumns: string[];
   sortModel: any[];
   pageSize: number;

@@ -5,7 +5,7 @@ title: "User Interface Specification: OMS Admin Tool"
 description: "React and AG Grid admin tool for viewing and managing orders, executions, quotes and quote requests."
 tags: [ui, react, ag-grid]
 status: draft
-updated: "2026-12-27T14:00:00Z"
+updated: "2026-12-27T15:45:00Z"
 ---
 # User Interface Specification: OMS Admin Tool
 
@@ -81,7 +81,7 @@ Built with modern React patterns using functional components and hooks:
     calendar day, the zone times are shown in: `field__gte=<today 00:00 local>&field__lt=<tomorrow
     00:00 local>` in History, and `GTE`/`LT` in Live (`services/dateFilter.ts`). A daylight saving
     day is 23 or 25 hours long.
-  - Today stays relative in the blotter state and the saved filters (`transactTime__today`). Its
+  - Today stays relative in the blotter state and the saved filters (operation `__today`). Its
     bounds are worked out each time filters are sent, in `OMSApiService.buildQueryParams` and
     `RSocketStreamingService.convertToStreamFilter`. So a saved Today restored on a later day means
     that day, and every History load or Live (re)subscribe takes the current day.
@@ -177,13 +177,16 @@ The core data grid component with the following features:
 
 Advanced filter UI for constructing complex queries:
 
-- **Rule-based Filtering**: Add/remove multiple filter rules
+- **Rule-based Filtering**: Add/remove multiple filter rules. Each rule is on its own, and all of them apply, also two on
+  one field with the same operator (SPEC-0171)
 - **Field Selection**: Dropdown of all filterable fields
 - **Operator Selection**: Dynamic operators based on field type
 - **Value Inputs**: Type-appropriate input controls (text, number, date, enum)
 - **Range Support**: Special handling for `between` operator with two value inputs. One of the two is enough
   (SPEC-0170): the range is then open on the other side
-- **Date Handling**: Automatic UTC/local time conversion for date filters
+- **Date Handling**: Automatic UTC/local time conversion for date filters. A reopened rule shows the local time of its
+  instant. A bound that is not changed keeps its instant, also in the hour that comes twice when daylight saving time
+  ends (SPEC-0171)
 - **Today** (date fields only, SPEC-0132): no value input; the rule counts as active and is saved as
   `__today`, resolved to the local day's midnights when the filters are sent (see Dynamic Filtering)
 - **Apply/Clear Actions**: Apply filters to grid or clear all filters. When the live stream refuses a filter, the
@@ -198,6 +201,7 @@ interface FilterRule {
   operator: string;   // '', '__like', '__gt', '__gte', '__lt', '__lte', '__between', '__today'
   value: any;         // Primary value
   value2?: any;       // Secondary value for range operators
+  opened?: { value?: string; value2?: string }; // The instants a date rule was opened with
 }
 ```
 
@@ -370,7 +374,8 @@ of the most recent objects in memory:
   column and filter choice (`BlotterStateService`).
   - Only the blotter on screen saves it, and only after it has read the saved choice.
   - A blotter shown again re-reads the choice and applies only what changed. Filters are compared
-    in their saved form, so an unchanged filter does not reload the snapshot.
+    rule by rule, upper bounds and order included (SPEC-0171), so an unchanged filter does not reload the snapshot.
+  - History goes to its first page when it takes over a changed filter (SPEC-0171).
 - **History-only columns (SPEC-0056).**
   - Live mode shows only the columns the stream carries, listed in
     `src/config/streamedFields.json`. oms-streaming-service's `StreamedFieldsTest` checks that list
@@ -742,6 +747,7 @@ interface FilterCondition {
   field: string;
   operation: string;  // '', '__like', '__gt', '__gte', '__lt', '__lte', '__between', etc.
   value: any;
+  value2?: any;       // Upper bound of '__between'
 }
 
 // Builds query parameters from filters
@@ -766,7 +772,7 @@ OMSApiService.between(field, min, max)
 
 ```typescript
 interface BlotterStateSnapshot {
-  filters: { [key: string]: any };
+  filters: FilterCondition[];
   visibleColumns: string[];
   sortModel: any[];
   pageSize: number;
@@ -776,10 +782,11 @@ interface BlotterStateSnapshot {
 
 **Features**:
 
-- In-memory state persistence (survives tab switches)
+- The state is kept in memory and in the browser's local storage, one entry per domain object
+  (`oms.blotter.state.<domain object>`), so it survives a reload. It is not sent to the backend
+- The stored form holds the whole filter, see [State Persistence Flow](#5-state-persistence-flow)
 - State change listeners for reactive updates
 - Per-domain-object state isolation
-- No backend persistence (state lost on page refresh)
 
 **Usage Pattern**:
 
@@ -788,7 +795,7 @@ const stateService = BlotterStateService.getInstance();
 
 // Save state when it changes
 stateService.saveState(domainObject, {
-  filters: {...},
+  filters: [{ field: 'price', operation: '__between', value: '30', value2: '50' }],
   visibleColumns: [...],
   sortModel: [...],
   pageSize: 100,
@@ -960,7 +967,7 @@ sequenceDiagram
 
     User->>FilterBuilder: Filters (F): Transact Time Today, Symbol contains 'BTC'
     FilterBuilder->>Blotter: onApply([{transactTime,__today,today}, {symbol,__like,BTC}])
-    Note over Blotter: saved as { transactTime__today, symbol__like }
+    Note over Blotter: saved as the same list of rules
     Blotter->>OMSApiService: getOrders(filters)
     OMSApiService->>OMSApiService: resolveRelativeFilters: Today → __gte/__lt local midnights
     OMSApiService-->>Blotter: Filtered results
@@ -983,6 +990,19 @@ graph LR
     J --> K[Restore Saved State]
     K --> L[Render with Previous Filters/Columns]
 ```
+
+**The stored form (SPEC-0171, `services/savedBlotterState.ts`)** is the list of the rules under `filterRules`:
+
+```json
+{ "filters": {}, "filterRules": [ { "field": "price", "operation": "__between", "value": "30", "value2": "50" } ],
+  "visibleColumns": ["orderId"], "sortModel": [], "pageSize": 100, "currentPage": 1 }
+```
+
+- **Before SPEC-0171** `filters` was a map from `field + operation` to one value. It lost the upper bound of a range and one
+  of two rules on the same field and operator. The map is still read, and the next save replaces it.
+- `filters` stays as an empty map, so that an older version of the UI opens without a filter and keeps the columns.
+- **Damaged state.** One rule that cannot be read drops the whole filter, because the others alone would show rows the user had
+  filtered out. The columns, the sort order and the paging are each kept if they can be read.
 
 ## Layout Specifications
 

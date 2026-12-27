@@ -84,7 +84,7 @@ let mockFilterableFields: any[] = [];
 let mockSavedState: any = null;
 let mockSaveCalls = 0;
 const lastColumns = () => mockColumnArgs[mockColumnArgs.length - 1];
-const saved = (visibleColumns: string[]) => ({ filters: {}, visibleColumns, sortModel: [], pageSize: 100, currentPage: 1 });
+const saved = (visibleColumns: string[]) => ({ filters: [], visibleColumns, sortModel: [], pageSize: 100, currentPage: 1 });
 
 // SPEC-0056: the paging blotter shares its saved columns with the live one, which is kept mounted.
 describe('Blotter shared state with the live blotter (SPEC-0056)', () => {
@@ -107,7 +107,7 @@ describe('Blotter shared state with the live blotter (SPEC-0056)', () => {
   // SPEC-0056 (third review): the live blotter saves no paging (pageSize 0, currentPage 0); the
   // paging blotter then starts on its first page with its own page size.
   it('starts on the first page from the state the live blotter saved', async () => {
-    mockSavedState = { filters: {}, visibleColumns: ['execId'], sortModel: [], pageSize: 0, currentPage: 0 };
+    mockSavedState = { filters: [], visibleColumns: ['execId'], sortModel: [], pageSize: 0, currentPage: 0 };
     render(<Blotter domainObject="Execution" />);
 
     await waitFor(() => expect(mockGetExecutionsCalls.length).toBeGreaterThan(0));
@@ -118,18 +118,18 @@ describe('Blotter shared state with the live blotter (SPEC-0056)', () => {
   // SPEC-0056 (second review): the live blotter is used first; the paging blotter's first mount
   // must read the shared choice, not overwrite it with its empty initial state.
   it('does not overwrite the shared saved state when it first mounts', async () => {
-    mockSavedState = { ...saved(['execId', 'id', 'status']), filters: { orderId__like: 'O-1' } };
+    mockSavedState = { ...saved(['execId', 'id', 'status']), filters: [{ field: 'orderId', operation: '__like', value: 'O-1' }] };
     render(<Blotter domainObject="Execution" />);
 
     await waitFor(() => expect(lastColumns()).toEqual(['execId', 'id', 'status']));
     expect(mockSavedState.visibleColumns).toEqual(['execId', 'id', 'status']);
-    expect(mockSavedState.filters).toEqual({ orderId__like: 'O-1' });
+    expect(mockSavedState.filters).toEqual([{ field: 'orderId', operation: '__like', value: 'O-1' }]);
   });
 
   // SPEC-0070 AC-6: the REST execution blotter sends its filter set to the execution search and
   // shows the content of the paged response.
   it('sends its filters to the execution search and shows the content', async () => {
-    mockSavedState = { ...saved(['execId', 'orderId']), filters: { orderId__like: 'O-1' } };
+    mockSavedState = { ...saved(['execId', 'orderId']), filters: [{ field: 'orderId', operation: '__like', value: 'O-1' }] };
     render(<Blotter domainObject="Execution" />);
 
     await waitFor(() => expect(mockGetExecutionsCalls.length).toBeGreaterThan(0));
@@ -488,7 +488,7 @@ describe('Blotter filters (SPEC-0132)', () => {
 
   // AC-7, AC-6: a saved Today stays one relative filter in the blotter; the API service works out its bounds.
   it('counts a saved Today filter as one filter', async () => {
-    mockSavedState = { ...saved(['orderId']), filters: { transactTime__today: 'today' } };
+    mockSavedState = { ...saved(['orderId']), filters: [{ field: 'transactTime', operation: '__today', value: 'today' }] };
     render(<Blotter domainObject="Order" />);
 
     await waitFor(() => expect(lastOrderFilters()).toEqual([

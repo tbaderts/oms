@@ -2,6 +2,10 @@
 
 ## 2026-12-27
 
+A blotter keeps its whole filter over a reload and between Live and History (SPEC-0171): both bounds of a range and
+every rule on a field. Before, an upper bound was lost, and rows were shown that the filter excluded. A reopened date rule
+shows its local time. See [Admin UI](ui/admin-ui.md#5-state-persistence-flow).
+
 A filter gives the same answer in the live stream as in the search (SPEC-0170): numbers by value, times in milliseconds,
 equals with upper and lower case, every condition applied, also two on one field. Cash quantity can be filtered live,
 a busted fill is judged by its stored values, and a filter that the stream cannot answer like the search is refused
@@ -28,16 +32,16 @@ that mentions them. Its file rules ignore the case of a path. The check of the r
 directory (SPEC-0164). Before, it took the last run of each ticket, so a command that had become slower showed an
 old, short time. See [Spec-Driven Development](delivery/spec-driven-development.md).
 
-`node specs/tools/reviewer-eval.mjs` measures how many seeded defects the `spec-reviewer` agent reports
-(SPEC-0161). The baseline: 6 of 8 caught. See [Reviewer Eval](delivery/reviewer-eval.md).
-
-`spec stats` reports process metrics from the ticket logs and evidence files: lead times, approval waits, verify
 The services no longer have a Prometheus endpoint or library (SPEC-0168): metrics leave over OTLP only, and
 `/actuator/metrics/{name}` shows current values. The load suite reads its percentiles from Mimir
 (`OMS_LOAD_MIMIR_URL`), the alert rule cases run on Mimir instead of promtool, and the developer cockpit's
 Monitoring tiles are PromQL queries against Mimir (DC-0020). See
 [Observability](infrastructure/observability.md).
 
+`node specs/tools/reviewer-eval.mjs` measures how many seeded defects the `spec-reviewer` agent reports
+(SPEC-0161). The baseline: 6 of 8 caught. See [Reviewer Eval](delivery/reviewer-eval.md).
+
+`spec stats` reports process metrics from the ticket logs and evidence files: lead times, approval waits, verify
 runs, reopens and blocks by cause, command durations (SPEC-0160). See
 [Spec-Driven Development](delivery/spec-driven-development.md).
 

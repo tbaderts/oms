@@ -1,6 +1,6 @@
 // FilterBuilder.tsx - Advanced filter UI for constructing complex queries
 import { useDialog } from '../hooks/useKeyboard';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { DomainObjectType, FilterCondition, FilterRule } from '../types/types';
 import { MetamodelService } from '../services/MetamodelService';
 import { dateTimeService } from '../services/DateTimeService';
@@ -19,6 +19,13 @@ interface FilterBuilderProps {
 /** Whether a rule filters: it has a field and a value, or for a range either bound (SPEC-0170). */
 const isActive = (rule: FilterRule): boolean => rule.field !== '' && hasValue(rule.operator, rule.value, rule.value2);
 
+/**
+ * The instant of a date input. One that still shows the time it was opened with keeps its instant (SPEC-0171):
+ * in the hour that comes twice in autumn, the local time does not say which of the two is meant.
+ */
+const toInstant = (input: string, opened: string | undefined): string =>
+  opened && dateTimeService.instantToLocalInput(opened) === input ? opened : dateTimeService.localInputToInstant(input) || input;
+
 const FilterBuilder: React.FC<FilterBuilderProps> = ({
   domainObject,
   currentFilters,
@@ -29,17 +36,26 @@ const FilterBuilder: React.FC<FilterBuilderProps> = ({
   const dialogRef = useDialog<HTMLDivElement>(onClose);
   const filterableFields = metamodelService.getFilterableFields(domainObject);
 
+  // Only goes up, so that no rule gets the id of another one or of a removed one (SPEC-0171)
+  const nextRuleId = useRef(0);
+  const emptyRule = (): FilterRule => ({ id: `rule-${nextRuleId.current++}`, field: '', operator: '', value: '', value2: undefined });
+
   const [rules, setRules] = useState<FilterRule[]>(() => {
     if (currentFilters.length > 0) {
-      return currentFilters.map((f, i) => ({
-        id: `rule-${i}`,
-        field: f.field,
-        operator: f.operation || '',
-        value: f.value,
-        value2: f.value2,
-      }));
+      return currentFilters.map((f): FilterRule => {
+        const rule = { id: `rule-${nextRuleId.current++}`, field: f.field, operator: f.operation || '', value: f.value, value2: f.value2 };
+        const isDate = filterableFields.find(field => field.name === f.field)?.type === 'date';
+        if (!isDate || f.operation === TODAY_OPERATION) return rule;
+        // A date that could not be read when it was applied is shown as it was typed, to be corrected
+        return {
+          ...rule,
+          value: dateTimeService.instantToLocalInput(f.value) || f.value,
+          value2: f.value2 && (dateTimeService.instantToLocalInput(f.value2) || f.value2),
+          opened: { value: f.value, value2: f.value2 },
+        };
+      });
     }
-    return [{ id: 'rule-0', field: '', operator: '', value: '', value2: undefined }];
+    return [emptyRule()];
   });
 
   // All available operators
@@ -63,7 +79,7 @@ const FilterBuilder: React.FC<FilterBuilderProps> = ({
   };
 
   const addRule = () => {
-    setRules([...rules, { id: `rule-${rules.length}`, field: '', operator: '', value: '', value2: undefined }]);
+    setRules([...rules, emptyRule()]);
   };
 
   const removeRule = (id: string) => {
@@ -96,10 +112,10 @@ const FilterBuilder: React.FC<FilterBuilderProps> = ({
         // Convert date values from datetime-local input to ISO-8601 instant format for backend
         if (field?.type === 'date' && r.operator !== TODAY_OPERATION) {
           if (r.value) {
-            value = dateTimeService.localInputToInstant(r.value) || r.value;
+            value = toInstant(r.value, r.opened?.value);
           }
           if (r.value2) {
-            value2 = dateTimeService.localInputToInstant(r.value2) || r.value2;
+            value2 = toInstant(r.value2, r.opened?.value2);
           }
         }
         
@@ -114,7 +130,7 @@ const FilterBuilder: React.FC<FilterBuilderProps> = ({
   };
 
   const handleClear = () => {
-    setRules([{ id: 'rule-0', field: '', operator: '', value: '', value2: undefined }]);
+    setRules([emptyRule()]);
   };
 
   return (
@@ -182,7 +198,7 @@ const FilterBuilder: React.FC<FilterBuilderProps> = ({
                 <select
                   aria-label="Field"
                   value={rule.field}
-                  onChange={(e) => updateRule(rule.id, { field: e.target.value, operator: '', value: '', value2: undefined })}
+                  onChange={(e) => updateRule(rule.id, { field: e.target.value, operator: '', value: '', value2: undefined, opened: undefined })}
                 >
                   <option value="">Select field...</option>
                   {filterableFields.map(f => (

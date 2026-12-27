@@ -120,8 +120,8 @@ export class DateTimeService {
     if (!date) {
       return '';
     }
-    // Format as local datetime for input element
-    const year = date.getFullYear();
+    // Format as local datetime for input element, which takes no year of fewer than four digits
+    const year = String(date.getFullYear()).padStart(4, '0');
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const day = String(date.getDate()).padStart(2, '0');
     const hours = String(date.getHours()).padStart(2, '0');

@@ -12,7 +12,7 @@ import { OMSApiService } from '../services/OMSApiService';
 import { ColumnConfigService } from '../services/ColumnConfigService';
 import { BlotterStateService } from '../services/BlotterStateService';
 import { MetamodelService } from '../services/MetamodelService';
-import { convertFiltersToState, convertFiltersFromState, sameSavedFilters } from '../services/filterUtils';
+import { sameFilters } from '../services/filterUtils';
 import { rowIdOf } from '../services/rowId';
 import FilterBuilder from './FilterBuilder';
 import ColumnSelector from './ColumnSelector';
@@ -69,17 +69,16 @@ const Blotter: React.FC<BlotterProps> = ({ domainObject, pageSize: pageSizeProp 
         // Restore saved state or use defaults
         const savedState = stateService.getState(domainObject);
         
-        if (savedState && savedState.visibleColumns && savedState.visibleColumns.length > 0) {
-          setFilters(convertFiltersFromState(savedState.filters));
-          setVisibleColumns(savedState.visibleColumns);
+        // Each part on its own: without columns that can be read, the filter still holds (SPEC-0171).
+        setVisibleColumns(savedState?.visibleColumns.length ? savedState.visibleColumns : metadata.defaultColumns);
+        if (savedState) {
+          setFilters(savedState.filters);
           setSortModel(savedState.sortModel);
           // The live blotter saves no paging (0): start on the first page then (SPEC-0056).
           setCurrentPage(savedState.currentPage > 0 ? savedState.currentPage : 1);
           if (savedState.pageSize > 0) {
             setPageSize(savedState.pageSize);
           }
-        } else {
-          setVisibleColumns(metadata.defaultColumns);
         }
         // Mark as initialized - data loading useEffect will trigger
         setInitialized(true);
@@ -98,12 +97,13 @@ const Blotter: React.FC<BlotterProps> = ({ domainObject, pageSize: pageSizeProp 
     activeRef.current = active;
     if (!active || wasActive || !initialized) return;
     const savedState = stateService.getState(domainObject);
-    if (savedState && savedState.visibleColumns && savedState.visibleColumns.length > 0) {
-      if (JSON.stringify(savedState.visibleColumns) !== JSON.stringify(visibleColumns)) {
+    if (savedState) {
+      if (savedState.visibleColumns.length > 0 && JSON.stringify(savedState.visibleColumns) !== JSON.stringify(visibleColumns)) {
         setVisibleColumns(savedState.visibleColumns);
       }
-      if (!sameSavedFilters(filters, savedState.filters)) {
-        setFilters(convertFiltersFromState(savedState.filters || {}));
+      if (!sameFilters(filters, savedState.filters)) {
+        setFilters(savedState.filters);
+        setCurrentPage(1); // As when it is applied here; this page may not exist in the new result (SPEC-0171).
       }
     }
     // Only the transition matters; the current columns and filters are compared, not watched.
@@ -115,7 +115,7 @@ const Blotter: React.FC<BlotterProps> = ({ domainObject, pageSize: pageSizeProp 
   useEffect(() => {
     if (!initialized || !activeRef.current) return;
     stateService.saveState(domainObject, {
-      filters: convertFiltersToState(filters),
+      filters,
       visibleColumns,
       sortModel,
       pageSize,

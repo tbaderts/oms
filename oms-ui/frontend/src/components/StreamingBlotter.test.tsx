@@ -208,7 +208,7 @@ describe('StreamingBlotter filters (SPEC-0132)', () => {
 
   it("subscribes with the Filter Builder's filters (SPEC-0132)", async () => {
     mockFilterableFields = [{ name: 'orderId', displayName: 'Order Id', type: 'string', required: false }];
-    mockSavedState = { filters: { transactTime__today: 'today' }, visibleColumns: ['execId'], sortModel: [], pageSize: 100, currentPage: 1 };
+    mockSavedState = { filters: [{ field: 'transactTime', operation: '__today', value: 'today' }], visibleColumns: ['execId'], sortModel: [], pageSize: 100, currentPage: 1 };
     render(<StreamingBlotter domainObject="Execution" />);
 
     // The saved Today goes to the subscription as the relative operator; the stream service resolves it.
@@ -283,7 +283,7 @@ describe('StreamingBlotter columns (SPEC-0056)', () => {
 
   // The live blotter stays mounted while the paging one is shown; they share the saved choice.
   it('re-reads the shared saved columns when it becomes active, and saves only while active', async () => {
-    mockSavedState = { filters: {}, visibleColumns: ['execId'], sortModel: [], pageSize: 100, currentPage: 1 };
+    mockSavedState = { filters: [], visibleColumns: ['execId'], sortModel: [], pageSize: 100, currentPage: 1 };
     const { rerender } = render(<StreamingBlotter domainObject="Execution" active />);
     await waitFor(() => expect(mockColumnArgs[mockColumnArgs.length - 1]).toEqual(['execId']));
 
@@ -301,7 +301,7 @@ describe('StreamingBlotter columns (SPEC-0056)', () => {
   // re-subscribe; one changed in paging mode does.
   it('re-subscribes on activation only when the saved filters changed', async () => {
     mockSubscribeCalls = 0;
-    mockSavedState = { filters: { orderId__like: 'O-1' }, visibleColumns: ['execId'], sortModel: [], pageSize: 100, currentPage: 1 };
+    mockSavedState = { filters: [{ field: 'orderId', operation: '__like', value: 'O-1' }], visibleColumns: ['execId'], sortModel: [], pageSize: 100, currentPage: 1 };
     const { rerender } = render(<StreamingBlotter domainObject="Execution" active />);
     await waitFor(() => expect(mockSubscribeCalls).toBe(1));
 
@@ -311,13 +311,13 @@ describe('StreamingBlotter columns (SPEC-0056)', () => {
     expect(mockSubscribeCalls).toBe(1);
 
     rerender(<StreamingBlotter domainObject="Execution" active={false} />);
-    mockSavedState = { ...mockSavedState, filters: { orderId__like: 'O-2' } }; // changed in paging mode
+    mockSavedState = { ...mockSavedState, filters: [{ field: 'orderId', operation: '__like', value: 'O-2' }] }; // changed in paging mode
     rerender(<StreamingBlotter domainObject="Execution" active />);
     await waitFor(() => expect(mockSubscribeCalls).toBe(2));
   });
 
   it('hides history-only columns with a note', async () => {
-    mockSavedState = { filters: {}, visibleColumns: ['execId', 'id', 'orderId', 'status'], sortModel: [], pageSize: 100, currentPage: 1 };
+    mockSavedState = { filters: [], visibleColumns: ['execId', 'id', 'orderId', 'status'], sortModel: [], pageSize: 100, currentPage: 1 };
     render(<StreamingBlotter domainObject="Execution" />);
 
     // status is streamed since SPEC-0071; id stays history-only.

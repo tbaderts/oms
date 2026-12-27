@@ -22,7 +22,7 @@ import { scheduleFrame } from '../services/frameScheduler';
 import { ColumnConfigService } from '../services/ColumnConfigService';
 import { BlotterStateService } from '../services/BlotterStateService';
 import { MetamodelService } from '../services/MetamodelService';
-import { convertFiltersToState, convertFiltersFromState, sameSavedFilters } from '../services/filterUtils';
+import { sameFilters } from '../services/filterUtils';
 import { rowIdOf } from '../services/rowId';
 import FilterBuilder from './FilterBuilder';
 import ColumnSelector from './ColumnSelector';
@@ -378,13 +378,9 @@ const StreamingBlotter: React.FC<StreamingBlotterProps> = ({
         // Try to restore saved state from base domain object state
         const savedState = stateService.getState(domainObject);
         
-        if (savedState && savedState.visibleColumns && savedState.visibleColumns.length > 0) {
-          const restoredFilters = convertFiltersFromState(savedState.filters || {});
-          setFilters(restoredFilters);
-          setVisibleColumns(savedState.visibleColumns);
-        } else {
-          setVisibleColumns(metadata.defaultColumns);
-        }
+        // Each part on its own: without columns that can be read, the filter still holds (SPEC-0171).
+        setVisibleColumns(savedState?.visibleColumns.length ? savedState.visibleColumns : metadata.defaultColumns);
+        if (savedState) setFilters(savedState.filters);
         
         setInitialized(true);
       } catch (err: any) {
@@ -403,12 +399,12 @@ const StreamingBlotter: React.FC<StreamingBlotterProps> = ({
     activeRef.current = active;
     if (!active || wasActive || !initialized) return;
     const savedState = stateService.getState(domainObject);
-    if (savedState && savedState.visibleColumns && savedState.visibleColumns.length > 0) {
-      if (JSON.stringify(savedState.visibleColumns) !== JSON.stringify(visibleColumns)) {
+    if (savedState) {
+      if (savedState.visibleColumns.length > 0 && JSON.stringify(savedState.visibleColumns) !== JSON.stringify(visibleColumns)) {
         setVisibleColumns(savedState.visibleColumns);
       }
-      if (!sameSavedFilters(filters, savedState.filters)) {
-        setFilters(convertFiltersFromState(savedState.filters || {}));
+      if (!sameFilters(filters, savedState.filters)) {
+        setFilters(savedState.filters);
       }
     }
     // Only the transition matters; the current columns and filters are compared, not watched.
@@ -434,11 +430,12 @@ const StreamingBlotter: React.FC<StreamingBlotterProps> = ({
     if (initialized && activeRef.current && persistState) {
       const saved = stateService.getState(domainObject);
       stateService.saveState(domainObject, {
-        filters: convertFiltersToState(filters),
+        filters,
         visibleColumns,
         sortModel: saved?.sortModel || [],
         pageSize: saved?.pageSize || 0,
-        currentPage: saved?.currentPage || 0,
+        // The page belongs to the filter it was reached with (SPEC-0171).
+        currentPage: saved && sameFilters(filters, saved.filters) ? saved.currentPage : 0,
       });
     }
   }, [filters, visibleColumns, domainObject, initialized, persistState]);
