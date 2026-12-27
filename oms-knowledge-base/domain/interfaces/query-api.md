@@ -5,7 +5,7 @@ title: "Query API"
 description: "The contract-first query API: order search, one order and its tree, event and command logs, executions, tradable instruments, and admin views; served by oms-core and the read-only query service."
 tags: [api, query, search]
 status: draft
-updated: "2026-12-27T12:30:00Z"
+updated: "2026-12-27T15:21:27Z"
 covers: ["openapi:/search", "openapi:/orders/{orderId}", "openapi:/orders/{orderId}/tree", "openapi:/admin/outbox/summary", "openapi:/admin/outbox/messages", "openapi:/admin/outbox/messages/{id}", "openapi:/admin/dead-letters", "openapi:/admin/dead-letters/{topic}/records", "openapi:/orders/{orderId}/commands", "openapi:/orders/{orderId}/events", "openapi:/executions", "openapi:/executions/search", "openapi:/instruments", "openapi:/me", "http:/api/query"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -35,6 +35,9 @@ than failing the query. Results are paginated.
 Since 3.5.0 (SPEC-0170), in both searches: a **repeated filter parameter** is several conditions and all apply
 (before, only one of them did); `like` takes `%` and `_` in its text literally, apart from one `%` at each end; and
 times compare in milliseconds. See [Query Engine](../../framework/query-engine.md#order-search).
+
+Since 3.6.0 (SPEC-0173) both searches filter on the numeric `id`, so that a client can read a large result without
+missing or repeating rows: `sort=id,DESC` with `id__lt=<the last id read>` instead of the next page number.
 
 Since 2.9.0 (SPEC-0022) each `OrderDto` also carries `avgPx`, the order's fill-weighted average price
 (a client order's over its market orders' fills), and `leg` and `placeQty` are filled in: `leg` CLI
@@ -212,7 +215,7 @@ the `executions` table, the way `/search` searches orders:
 - **Filters:** every parameter except `page`, `size` and `sort`: `field` (equals), `field__like`
   (contains, ignoring case; one `%` at each end is dropped), `field__gt|gte|lt|lte`,
   `field__between=a,b` (either side may be empty). Strings: `execId`, `orderId`, `rootOrderId`,
-  `symbol`, `securityId`, `execType`, `lastMkt`, `lastCapacity`; numbers: `lastQty`, `lastPx`,
+  `symbol`, `securityId`, `execType`, `lastMkt`, `lastCapacity`; numbers: `id` (since 3.6.0), `lastQty`, `lastPx`,
   `cumQty`, `leavesQty`, `avgPx`, `orderVersion`; time: `transactTime`; enums (equals only):
   `status` (`APPLIED`, `BUSTED`, `CORRECTED`), `securityIdSource`. Unknown fields and malformed
   values are ignored; an enum value that does not exist matches nothing.

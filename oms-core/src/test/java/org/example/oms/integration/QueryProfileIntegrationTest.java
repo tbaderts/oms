@@ -205,6 +205,32 @@ class QueryProfileIntegrationTest extends AbstractFillFlowIntegrationTest {
         }
     }
 
+    /** SPEC-0173 AC-8: a client can read on by id from the query service as from oms-core. */
+    @Test
+    void readsOnById() throws Exception {
+        String root = createLiveOrder();
+        createLiveOrder(root, "ACC-PRJ");
+        createLiveOrder(root, "ACC-PRJ");
+        for (String fill : List.of("F1", "F2")) {
+            assertEquals(201, postFill(root + "-" + fill, root, "40", null));
+        }
+        awaitUntil(() -> executionCount(root) == 2, root + " filled twice");
+
+        for (String search : List.of("/api/query/search?rootOrderId=" + root, "/api/query/executions/search?orderId=" + root)) {
+            JsonNode all = json(queryMvc().perform(get(search)).andReturn()).get("content");
+            assertTrue(all.size() >= 2, search);
+            String older = search + "&id__lt=" + all.get(0).get("id").asLong();
+
+            JsonNode replica = json(queryMvc().perform(get(older)).andReturn());
+
+            assertEquals(json(mockMvc().perform(get(older)).andReturn()), replica, older);
+            assertEquals(all.size() - 1, replica.get("content").size(), older);
+            for (int i = 1; i < all.size(); i++) {
+                assertEquals(all.get(i), replica.get("content").get(i - 1), older);
+            }
+        }
+    }
+
     /** SPEC-0123 AC-4: the query instance answers the instruments query as the primary does. */
     @Test
     void servesInstruments() throws Exception {

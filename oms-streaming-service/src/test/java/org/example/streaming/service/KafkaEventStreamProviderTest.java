@@ -849,6 +849,60 @@ class KafkaEventStreamProviderTest {
                 .verify(Duration.ofSeconds(5));
     }
 
+    /** SPEC-0173 AC-2. An order created while the snapshot is read is in no page and arrives live, once. */
+    @Test
+    void anOrderCreatedDuringTheSnapshotArrivesLive() {
+        Sinks.Empty<Void> secondPage = Sinks.empty();
+        OmsQueryClient queryClient = mock(OmsQueryClient.class);
+        when(queryClient.fetchOrderSnapshot(any(), anyInt(), any())).thenReturn(new OmsQueryClient.OrderSnapshot(
+                Flux.just(snapshotOrder("B", 1L)).concatWith(secondPage.asMono().thenMany(Flux.just(snapshotOrder("A", 1L)))),
+                Mono.just(2L)));
+        provider = startProvider(queryClient);
+
+        StepVerifier.create(provider.getOrderEventStream(StreamFilter.withSnapshot(), ALL_ACCOUNTS)
+                        .map(KafkaEventStreamProviderTest::describe))
+                .expectNext("SNAPSHOT B 1")
+                .then(() -> {
+                    emit("NEW", 1);
+                    secondPage.tryEmitEmpty();
+                })
+                .expectNext("SNAPSHOT A 1", "SNAPSHOT_END 2", "UPDATE NEW 1")
+                .expectNoEvent(Duration.ofMillis(300))
+                .thenCancel()
+                .verify(Duration.ofSeconds(5));
+    }
+
+    /** SPEC-0173 AC-3. A changes to 4 before its page is read and to 5 after it: the page has 4, and 5 follows. */
+    @Test
+    void changesBeforeAndAfterItsPageAreBothShown() {
+        Sinks.Empty<Void> secondPage = Sinks.empty();
+        Sinks.Empty<Void> end = Sinks.empty();
+        OmsQueryClient queryClient = mock(OmsQueryClient.class);
+        when(queryClient.fetchOrderSnapshot(any(), anyInt(), any())).thenReturn(new OmsQueryClient.OrderSnapshot(
+                Flux.just(snapshotOrder("B", 1L))
+                        .concatWith(secondPage.asMono().thenMany(Flux.just(snapshotOrder("A", 4L))))
+                        .concatWith(end.asMono().thenMany(Flux.empty())),
+                Mono.just(2L)));
+        provider = startProvider(queryClient);
+
+        StepVerifier.create(provider.getOrderEventStream(StreamFilter.withSnapshot(), ALL_ACCOUNTS)
+                        .map(KafkaEventStreamProviderTest::describe))
+                .expectNext("SNAPSHOT B 1")
+                .then(() -> {
+                    emit("A", 4);
+                    secondPage.tryEmitEmpty();
+                })
+                .expectNext("SNAPSHOT A 4")
+                .then(() -> {
+                    emit("A", 5);
+                    end.tryEmitEmpty();
+                })
+                .expectNext("SNAPSHOT_END 2", "UPDATE A 5")
+                .expectNoEvent(Duration.ofMillis(300))
+                .thenCancel()
+                .verify(Duration.ofSeconds(5));
+    }
+
     /** SPEC-0169 AC-5. After a row left, a version older than the leave stays out and a newer one is sent. */
     @Test
     void anOlderVersionDoesNotBringARowBack() {

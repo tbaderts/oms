@@ -17,6 +17,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import lombok.RequiredArgsConstructor;
@@ -48,8 +49,11 @@ public class OrderQueryService {
      * <p>Only orders of accounts the reader is entitled to match, in the query itself, so the page and
      * its total count hold entitled orders only; an {@code account} filter is intersected with the
      * entitlement (SPEC-0105).
+     *
+     * <p>The rows and the total are two statements. Repeatable read lets both see the same data, so a reader
+     * who goes on while the total says so misses no row (SPEC-0173).
      */
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public OrderSearchResult search(Map<String, List<String>> params, Integer page, Integer size, String sort,
             AccountEntitlement entitlement) {
         log.info(

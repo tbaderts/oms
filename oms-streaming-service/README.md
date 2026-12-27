@@ -33,7 +33,8 @@ fresh, so the service can be restarted or scaled without migrating any data.
 - **`TradeBlotterController`** serves the routes `orders.stream`, `executions.stream` and `health`.
 - **`KafkaEventStreamProvider`** builds one stream per subscriber:
   - it reads the snapshot through `OmsQueryClient`, forwarding the subscriber's own token, so
-    oms-core returns only rows that subscriber may see;
+    oms-core returns only rows that subscriber may see. It reads each page on from the last row's id, so orders that
+    change meanwhile hide no other;
   - it then sends a `SNAPSHOT_END` marker carrying the number of rows that matched the filter;
   - after that it passes on the live Kafka events that match the filter and fall in the accounts of
     the token's `oms_accounts` claim (`*` means every account);
@@ -117,6 +118,9 @@ To run it on the host, with the rest of the stack running:
 ./gradlew bootRun
 ./gradlew test        # unit tests
 ```
+
+**Deploy oms-core before this service.** The snapshot needs query API 3.6.0 (SPEC-0173). With an older oms-core, a
+snapshot of more than 500 rows ends with "oms-core does not support reading on by id; deploy it first".
 
 ### Trying a stream
 

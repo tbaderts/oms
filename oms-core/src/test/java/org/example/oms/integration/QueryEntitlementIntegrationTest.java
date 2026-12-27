@@ -138,6 +138,27 @@ class QueryEntitlementIntegrationTest extends AbstractFillFlowIntegrationTest {
         assertEquals(1, page.get("page").get("totalElements").asLong());
     }
 
+    /** SPEC-0173 AC-8: a bound on the id narrows what the reader may see and never widens it. */
+    @Test
+    void readingOnByIdStaysWithinTheEntitlement() throws Exception {
+        String own = createLiveOrder(null, a1); // newer than O1 and O2
+        assertEquals(201, postFill(execId(own), own, "10", null));
+        awaitUntil(() -> executionCount(own) == 1, "the new order's fill stored");
+
+        JsonNode newest = ok(r1, "/api/query/search?size=1");
+        assertEquals(List.of(own), orderIds(newest));
+        JsonNode older = ok(r1, "/api/query/search?id__lt=" + newest.get("content").get(0).get("id").asLong());
+        assertEquals(List.of(o1), orderIds(older), "not O2, which is older as well");
+        assertEquals(1, older.get("page").get("totalElements").asLong());
+
+        JsonNode newestFill = ok(r1, "/api/query/executions/search?size=1");
+        assertEquals(List.of(execId(own)), execIds(newestFill.get("content")));
+        JsonNode olderFills = ok(r1, "/api/query/executions/search?id__lt="
+                + newestFill.get("content").get(0).get("id").asLong());
+        assertEquals(List.of(execId(o1)), execIds(olderFills.get("content")));
+        assertEquals(1, olderFills.get("page").get("totalElements").asLong());
+    }
+
     /** AC-5 */
     @Test
     void allAccountsAndNoEntitlementReaders() throws Exception {

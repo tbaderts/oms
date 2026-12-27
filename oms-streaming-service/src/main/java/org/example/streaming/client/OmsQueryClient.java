@@ -7,6 +7,7 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import java.math.BigDecimal;
 
 import org.example.common.model.query.CancelState;
@@ -14,8 +15,6 @@ import org.example.common.model.query.NoticeSeverity;
 import org.example.common.model.query.OrdType;
 import org.example.common.model.query.OrderDto;
 import org.example.common.model.query.OrderNotice;
-import org.example.common.model.query.PageMetadata;
-import org.example.common.model.query.PagedOrderDto;
 import org.example.common.model.query.Side;
 import org.example.common.model.query.State;
 import org.example.streaming.model.ExecutionDto;
@@ -52,6 +51,9 @@ import tools.jackson.databind.JsonNode;
 public class OmsQueryClient {
 
     private static final int DEFAULT_PAGE_SIZE = 500;
+
+    /** Why a snapshot of several pages ends when oms-core is older than this service (SPEC-0173). */
+    static final String NO_ID_FILTER = "oms-core does not support reading on by id; deploy it first";
 
     private final WebClient webClient;
 
@@ -91,38 +93,10 @@ public class OmsQueryClient {
      * @param bearerToken the subscriber's access token, sent on every page request (SPEC-0105)
      */
     public OrderSnapshot fetchOrderSnapshot(StreamFilter filter, int limit, String bearerToken) {
-        Map<String, List<String>> filterParams = filter != null ? filter.toQueryParams() : Map.of();
-        int pageSize = Math.clamp(limit, 1, DEFAULT_PAGE_SIZE);
-        Mono<PagedOrderDto> firstPage = fetchOrdersPage(0, pageSize, filterParams, bearerToken).cache();
-        Mono<Long> matching = firstPage.map(OmsQueryClient::matchingOf);
-        if (limit <= 0) {
-            return new OrderSnapshot(Flux.empty(), matching);
-        }
-        Flux<OrderDto> rows = firstPage
-                .expand(paged -> {
-                    PageMetadata page = paged.getPage();
-                    if (page == null) {
-                        return Mono.empty();
-                    }
-                    boolean morePages = page.getNumber() < page.getTotalPages() - 1;
-                    boolean belowLimit = (long) (page.getNumber() + 1) * pageSize < limit;
-                    return morePages && belowLimit
-                            ? fetchOrdersPage(page.getNumber() + 1, pageSize, filterParams, bearerToken)
-                            : Mono.empty();
-                })
-                .flatMapIterable(PagedOrderDto::getContent)
-                .take(limit)
-                .doOnSubscribe(s -> log.info("Fetching order snapshot from OMS Core: limit={}, filter={}",
-                        limit, filterParams))
-                .doOnError(e -> log.error("Error fetching order snapshot from OMS Core", e));
-        return new OrderSnapshot(rows, matching);
-    }
-
-    private static long matchingOf(PagedOrderDto paged) {
-        if (paged.getPage() != null && paged.getPage().getTotalElements() != null) {
-            return paged.getPage().getTotalElements();
-        }
-        return paged.getContent() != null ? paged.getContent().size() : 0;
+        Search<OrderDto> search = new Search<>("/api/query/search", this::toOrderDto,
+                filter != null ? filter.toQueryParams() : Map.of(), Math.clamp(limit, 1, DEFAULT_PAGE_SIZE), bearerToken);
+        Mono<Page<OrderDto>> firstPage = fetchPage(search, null, 0).cache();
+        return new OrderSnapshot(newest(limit, search, firstPage), firstPage.map(Page::matching));
     }
 
     /**
@@ -130,9 +104,6 @@ public class OmsQueryClient {
      * the number of fills matching the filter, from the execution search (SPEC-0070).
      */
     public record ExecutionSnapshot(Flux<ExecutionDto> rows, Mono<Long> matching) {}
-
-    /** One page of the execution search. */
-    private record ExecutionPage(List<ExecutionDto> rows, long totalElements, int number, int totalPages) {}
 
     /**
      * Fetches the newest {@code limit} stored fills matching the filter from
@@ -142,63 +113,87 @@ public class OmsQueryClient {
      * Every page request carries {@code bearerToken}, the subscriber's access token (SPEC-0105).
      */
     public ExecutionSnapshot fetchExecutionSnapshot(StreamFilter filter, int limit, String bearerToken) {
-        Map<String, List<String>> filterParams = filter != null ? filter.toQueryParams() : Map.of();
-        int pageSize = Math.clamp(limit, 1, DEFAULT_PAGE_SIZE);
-        Mono<ExecutionPage> firstPage = fetchExecutionsPage(0, pageSize, filterParams, bearerToken).cache();
-        Mono<Long> matching = firstPage.map(ExecutionPage::totalElements);
+        Search<ExecutionDto> search = new Search<>("/api/query/executions/search", this::toStoredExecutionDto,
+                filter != null ? filter.toQueryParams() : Map.of(), Math.clamp(limit, 1, DEFAULT_PAGE_SIZE), bearerToken);
+        Mono<Page<ExecutionDto>> firstPage = fetchPage(search, null, 0).cache();
+        return new ExecutionSnapshot(newest(limit, search, firstPage), firstPage.map(Page::matching));
+    }
+
+    /** What every request of one snapshot has in common, and how a row of the answer is read. */
+    private record Search<T>(String path, Function<JsonNode, T> row, Map<String, List<String>> filterParams,
+            int pageSize, String bearerToken) {}
+
+    /**
+     * One page of a search: its rows, the ids of its first and last row, how many rows matched that request,
+     * and how many rows this page and those before it have.
+     */
+    private record Page<T>(List<T> rows, Long firstId, Long lastId, long matching, long readSoFar) {}
+
+    private <T> Flux<T> newest(int limit, Search<T> search, Mono<Page<T>> firstPage) {
         if (limit <= 0) {
-            return new ExecutionSnapshot(Flux.empty(), matching);
+            return Flux.empty();
         }
-        Flux<ExecutionDto> rows = firstPage
-                .expand(page -> {
-                    boolean morePages = page.number() < page.totalPages() - 1;
-                    boolean belowLimit = (long) (page.number() + 1) * pageSize < limit;
-                    return morePages && belowLimit
-                            ? fetchExecutionsPage(page.number() + 1, pageSize, filterParams, bearerToken)
-                            : Mono.empty();
-                })
-                .flatMapIterable(ExecutionPage::rows)
+        // Each page is asked for as the rows older than the last one read (SPEC-0173). A page number would count
+        // from the newest row, and that count shifts when rows enter or leave the result meanwhile.
+        return firstPage
+                .expand(page -> page.readSoFar() < limit && page.matching() > page.rows().size()
+                        ? pageAfter(page, search)
+                        : Mono.empty())
+                .flatMapIterable(Page::rows)
                 .take(limit)
-                .doOnSubscribe(s -> log.info("Fetching execution snapshot from OMS Core: limit={}, filter={}",
-                        limit, filterParams))
-                .doOnError(e -> log.error("Error fetching execution snapshot from OMS Core", e));
-        return new ExecutionSnapshot(rows, matching);
+                .doOnSubscribe(s -> log.info("Fetching snapshot from OMS Core {}: limit={}, filter={}",
+                        search.path(), limit, search.filterParams()))
+                .doOnError(e -> log.error("Error fetching snapshot from OMS Core {}", search.path(), e));
+    }
+
+    /** An oms-core that does not know the filter on the id answers with the newest rows again: an error, not an endless read. */
+    private <T> Mono<Page<T>> pageAfter(Page<T> read, Search<T> search) {
+        if (read.lastId() == null) {
+            return Mono.error(new IllegalStateException(NO_ID_FILTER));
+        }
+        return fetchPage(search, read.lastId(), read.readSoFar()).doOnNext(next -> {
+            if (!next.rows().isEmpty() && (next.firstId() == null || next.firstId() >= read.lastId())) {
+                throw new IllegalStateException(NO_ID_FILTER);
+            }
+        });
+    }
+
+    /** The newest page of a search, or of its rows older than {@code olderThan}, after {@code readBefore} rows. */
+    private <T> Mono<Page<T>> fetchPage(Search<T> search, Long olderThan, long readBefore) {
+        return webClient.get()
+                .uri(builder -> pageUri(builder, search, olderThan))
+                .accept(MediaType.APPLICATION_JSON)
+                .headers(headers -> headers.setBearerAuth(search.bearerToken()))
+                .retrieve()
+                .bodyToMono(JsonNode.class)
+                .timeout(Duration.ofMillis(readTimeoutMs))
+                .map(root -> {
+                    JsonNode content = root.path("content");
+                    List<T> rows = new ArrayList<>();
+                    content.forEach(node -> rows.add(search.row().apply(node)));
+                    Long total = getLong(root.path("page"), "totalElements");
+                    return new Page<>(rows, getLong(content.path(0), "id"), getLong(content.path(rows.size() - 1), "id"),
+                            total != null ? total : rows.size(), readBefore + rows.size());
+                })
+                .doOnNext(page -> log.debug("Fetched {} rows older than {} from {} (filters: {})",
+                        page.rows().size(), olderThan, search.path(), search.filterParams()));
     }
 
     /**
      * One page of a search, newest first. The filter's values are URI variables, so that a {@code +},
      * {@code %}, {@code &} or brace arrives as it was typed (SPEC-0170).
      */
-    private static URI pageUri(UriBuilder builder, String path, int page, int size,
-            Map<String, List<String>> filterParams) {
-        builder.path(path).queryParam("page", page).queryParam("size", size).queryParam("sort", "id,DESC");
+    private static URI pageUri(UriBuilder builder, Search<?> search, Long olderThan) {
+        builder.path(search.path()).queryParam("page", 0).queryParam("size", search.pageSize()).queryParam("sort", "id,DESC");
+        if (olderThan != null) {
+            builder.queryParam("id__lt", olderThan);
+        }
         List<String> values = new ArrayList<>();
-        filterParams.forEach((name, given) -> given.forEach(value -> {
+        search.filterParams().forEach((name, given) -> given.forEach(value -> {
             builder.queryParam(name, "{value" + values.size() + "}");
             values.add(value);
         }));
         return builder.build(values.toArray());
-    }
-
-    private Mono<ExecutionPage> fetchExecutionsPage(int page, int size, Map<String, List<String>> filterParams,
-            String bearerToken) {
-        return webClient.get()
-                .uri(builder -> pageUri(builder, "/api/query/executions/search", page, size, filterParams))
-                .accept(MediaType.APPLICATION_JSON)
-                .headers(headers -> headers.setBearerAuth(bearerToken))
-                .retrieve()
-                .bodyToMono(JsonNode.class)
-                .timeout(Duration.ofMillis(readTimeoutMs))
-                .map(root -> {
-                    List<ExecutionDto> rows = new ArrayList<>();
-                    root.path("content").forEach(node -> rows.add(toStoredExecutionDto(node)));
-                    JsonNode pageNode = root.path("page");
-                    Integer total = getInt(pageNode, "totalElements");
-                    Integer number = getInt(pageNode, "number");
-                    Integer totalPages = getInt(pageNode, "totalPages");
-                    return new ExecutionPage(rows, total != null ? total : rows.size(),
-                            number != null ? number : page, totalPages != null ? totalPages : 1);
-                });
     }
 
     /** One stored fill of the execution search as the streaming ExecutionDto: the execution's own fields. */
@@ -224,48 +219,6 @@ public class OmsQueryClient {
                 .orderVersion(orderVersion)
                 .sequenceNumber(orderVersion)
                 .eventTime(java.time.Instant.now())
-                .build();
-    }
-
-    /**
-     * Fetches a single page of orders with dynamic filter parameters.
-     */
-    private Mono<PagedOrderDto> fetchOrdersPage(int page, int size, Map<String, List<String>> filterParams,
-            String bearerToken) {
-        return webClient.get()
-                .uri(builder -> pageUri(builder, "/api/query/search", page, size, filterParams))
-                .accept(MediaType.APPLICATION_JSON)
-                .headers(headers -> headers.setBearerAuth(bearerToken))
-                .retrieve()
-                .bodyToMono(JsonNode.class)
-                .map(this::toPagedOrderDto)
-                .timeout(Duration.ofMillis(readTimeoutMs))
-                .doOnNext(result -> log.debug("Fetched page {} with {} orders (filters: {})", 
-                        page, result.getContent() != null ? result.getContent().size() : 0, filterParams))
-                .doOnError(e -> log.error("Error fetching orders page {}: {}", page, e.getMessage()));
-    }
-
-    private PagedOrderDto toPagedOrderDto(JsonNode root) {
-        List<OrderDto> content = new ArrayList<>();
-        JsonNode contentNode = root.path("content");
-        if (contentNode.isArray()) {
-            contentNode.forEach(orderNode -> content.add(toOrderDto(orderNode)));
-        }
-
-        JsonNode pageNode = root.path("page");
-        PageMetadata page = null;
-        if (pageNode != null && !pageNode.isMissingNode() && !pageNode.isNull()) {
-            page = PageMetadata.builder()
-                    .size(getInt(pageNode, "size"))
-                    .totalElements(getInt(pageNode, "totalElements"))
-                    .totalPages(getInt(pageNode, "totalPages"))
-                    .number(getInt(pageNode, "number"))
-                    .build();
-        }
-
-        return PagedOrderDto.builder()
-                .content(content)
-                .page(page)
                 .build();
     }
 
@@ -339,22 +292,6 @@ public class OmsQueryClient {
         }
     }
 
-    private Integer getInt(JsonNode node, String field) {
-        JsonNode valueNode = node.path(field);
-        if (valueNode.isMissingNode() || valueNode.isNull()) {
-            return null;
-        }
-        if (valueNode.isNumber()) {
-            return valueNode.intValue();
-        }
-        try {
-            return Integer.parseInt(valueNode.asText());
-        } catch (NumberFormatException e) {
-            log.debug("Invalid integer value for field {}: {}", field, valueNode.asText());
-            return null;
-        }
-    }
-
     private BigDecimal getBigDecimal(JsonNode node, String field) {
         JsonNode valueNode = node.path(field);
         if (valueNode.isMissingNode() || valueNode.isNull()) {
@@ -384,7 +321,7 @@ public class OmsQueryClient {
         }
     }
 
-    private <T> T parseEnum(java.util.function.Function<String, T> parser, String value, String field) {
+    private <T> T parseEnum(Function<String, T> parser, String value, String field) {
         if (value == null || value.isBlank()) {
             return null;
         }

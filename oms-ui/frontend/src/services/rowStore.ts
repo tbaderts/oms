@@ -12,6 +12,8 @@
  * - **Bulk snapshot.** Between `beginSnapshot()` and `endSnapshot()` rows are collected aside, at
  *   most the cap. The server sends them newest first, so the first `cap` are the newest; they are
  *   inserted oldest first, so the newest snapshot row counts as the most recently updated.
+ * - **A row never goes back** (SPEC-0173). `versionOf` reads a row's version; a held row is replaced
+ *   only by a newer one, whichever way it comes in. Rows without a version replace each other as they come.
  */
 export interface RowDelta<T> {
   add: T[];
@@ -30,7 +32,11 @@ export class RowStore<T> {
   /** What the last takeDelta changed in `grid`, so a refused transaction can be put back. */
   private lastTaken: { added: string[]; updated: string[]; removed: Array<[string, T]> } = { added: [], updated: [], removed: [] };
 
-  constructor(private cap: number, private maxEvictedKeys = 100_000) {}
+  constructor(
+    private cap: number,
+    private versionOf: (row: T) => number | undefined = () => undefined,
+    private maxEvictedKeys = 100_000,
+  ) {}
 
   /** The most rows held. */
   get capacity(): number {
@@ -76,11 +82,17 @@ export class RowStore<T> {
     this.evict();
   }
 
-  /** A live row: replaces any earlier state and becomes the most recently updated. */
+  /**
+   * A live row: replaces any earlier state and becomes the most recently updated. One that is not newer
+   * than the row held is a repeat or came late, and changes nothing.
+   */
   put(key: string, row: T): void {
     if (this.snapshot !== null) {
       // A live event before the marker (an older server): the snapshot is over.
       this.endSnapshot();
+    }
+    if (this.isNewerThanHeld(key, row) === false) {
+      return;
     }
     this.evictedKeys.delete(key);
     this.rows.delete(key);
@@ -162,11 +174,18 @@ export class RowStore<T> {
   /**
    * A snapshot row that arrives after the snapshot was shown (the quiet fallback fired while a slow
    * page was on its way). It is older than every row held, since the snapshot comes newest first:
-   * it takes a free slot at the oldest end, never evicts a newer row, and never replaces a held
-   * row, whose state is at least as new.
+   * it takes a free slot at the oldest end and never evicts a newer row. A row already held keeps its
+   * place, and its state unless this one is known to be newer (SPEC-0173).
    */
   putOldest(key: string, row: T): void {
-    if (this.rows.has(key) || this.rows.size >= this.cap) {
+    if (this.rows.has(key)) {
+      if (this.isNewerThanHeld(key, row) === true) {
+        this.rows.set(key, row);
+        this.dirty.add(key);
+      }
+      return;
+    }
+    if (this.rows.size >= this.cap) {
       return;
     }
     this.rows = new Map([[key, row], ...Array.from(this.rows)]);
@@ -191,6 +210,14 @@ export class RowStore<T> {
     } else {
       this.dirty.delete(key);
     }
+  }
+
+  /** Whether this row is newer than the one held; undefined when none is held or one has no version. */
+  private isNewerThanHeld(key: string, row: T): boolean | undefined {
+    const held = this.rows.get(key);
+    const heldVersion = held === undefined ? undefined : this.versionOf(held);
+    const version = this.versionOf(row);
+    return heldVersion === undefined || version === undefined ? undefined : version > heldVersion;
   }
 
   private evict(): void {

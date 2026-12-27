@@ -214,12 +214,85 @@ describe('RowStore remove', () => {
   });
 
   it('forgotEvicted says when too many rows were evicted to know them all', () => {
-    const store = new RowStore<Row>(1, 2);
+    const store = new RowStore<Row>(1, undefined, 2);
     ['A', 'B', 'C', 'D'].forEach(id => store.put(id, row(id)));
     expect(store.forgotEvicted).toBe(true);
     expect([store.wasEvicted('A'), store.wasEvicted('B'), store.wasEvicted('C')]).toEqual([false, true, true]);
 
     store.clear();
     expect(store.forgotEvicted).toBe(false);
+  });
+});
+
+// SPEC-0173 AC-4: whichever way a row comes in, it never replaces a newer version of itself.
+describe('RowStore versions', () => {
+  type Versioned = { id: string; version?: number; from: string };
+  const versioned = (version: number | undefined, from: string): Versioned => ({ id: 'A', version, from });
+  const storeWith = (held: Versioned) => {
+    const store = new RowStore<Versioned>(5, r => r.version);
+    store.put('A', held);
+    store.put('B', { id: 'B', version: 1, from: 'live' });
+    store.takeDelta();
+    return store;
+  };
+  const waysIn: Array<[string, (store: RowStore<Versioned>, r: Versioned) => void]> = [
+    ['live', (store, r) => store.put('A', r)],
+    ['snapshot', (store, r) => { store.beginSnapshot(); store.putSnapshot('A', r); store.endSnapshot(); }],
+    ['late snapshot row', (store, r) => store.putOldest('A', r)],
+  ];
+
+  it.each(waysIn)('a row never goes back to an older version: %s', (from, arrives) => {
+    const store = storeWith(versioned(5, 'held'));
+
+    arrives(store, versioned(4, from));
+    expect(store.takeDelta()).toEqual({ add: [], update: [], remove: [] });
+    expect(store.values().map(r => r.id)).toEqual(['A', 'B']); // nor does it count as updated
+
+    arrives(store, versioned(6, from));
+    expect(store.takeDelta()).toEqual({ add: [], update: [versioned(6, from)], remove: [] });
+  });
+
+  it.each(waysIn)('a row of the same version is ignored: %s', (from, arrives) => {
+    const store = storeWith(versioned(5, 'held'));
+    arrives(store, versioned(5, from));
+    expect(store.takeDelta()).toEqual({ add: [], update: [], remove: [] });
+  });
+
+  it.each(waysIn.slice(0, 2))('a row without a version is replaced, and replaces: %s', (from, arrives) => {
+    const store = storeWith(versioned(undefined, 'held'));
+    arrives(store, versioned(1, from));
+    expect(store.takeDelta().update).toEqual([versioned(1, from)]);
+    arrives(store, versioned(undefined, from));
+    expect(store.takeDelta().update).toEqual([versioned(undefined, from)]);
+  });
+
+  it('a late snapshot row without a version replaces nothing', () => {
+    const store = storeWith(versioned(5, 'held'));
+    store.putOldest('A', versioned(undefined, 'late'));
+    expect(store.takeDelta()).toEqual({ add: [], update: [], remove: [] });
+  });
+
+  it('a newer late snapshot row keeps its place', () => {
+    const store = storeWith(versioned(5, 'held'));
+    store.put('A', versioned(6, 'live')); // now the most recently updated
+    store.putOldest('B', { id: 'B', version: 2, from: 'late' });
+    expect(store.values().map(r => [r.id, r.version])).toEqual([['B', 2], ['A', 6]]);
+  });
+
+  it('a row read twice in one snapshot ends in its newer version, whichever came first', () => {
+    for (const versions of [[4, 5], [5, 4]]) {
+      const store = new RowStore<Versioned>(5, r => r.version);
+      store.beginSnapshot();
+      versions.forEach(version => store.putSnapshot('A', versioned(version, 'snapshot')));
+      store.endSnapshot();
+      expect(store.values()).toEqual([versioned(5, 'snapshot')]);
+    }
+  });
+
+  it('a row that was taken out comes back with any version', () => {
+    const store = storeWith(versioned(5, 'held'));
+    store.remove('A');
+    store.put('A', versioned(4, 'live'));
+    expect(store.takeDelta().update).toEqual([versioned(4, 'live')]);
   });
 });

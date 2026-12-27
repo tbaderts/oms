@@ -6,8 +6,11 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.NavigableSet;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
 import java.util.stream.LongStream;
 
@@ -25,6 +28,7 @@ import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import reactor.core.publisher.Mono;
+import reactor.test.StepVerifier;
 
 /**
  * SPEC-0057 AC-3: the order snapshot is bounded to the client's limit, newest first, and reports how
@@ -56,8 +60,8 @@ class OmsQueryClientTest {
         assertEquals(8300L, matching);
         assertEquals(8300L % 7 + 1, rows.get(0).getEventVersion(),
                 "each order's event version, which live events are deduplicated against (SPEC-0018)");
-        assertEquals(List.of("0,500,id,DESC", "1,500,id,DESC", "2,500,id,DESC", "3,500,id,DESC"), calls,
-                "the first page is fetched once, and no page past the limit");
+        assertEquals(List.of("0,500,id,DESC", "0,500,id,DESC,<7801", "0,500,id,DESC,<7301", "0,500,id,DESC,<6801"), calls,
+                "the first page is fetched once, each other one reads on from the last row, and none past the limit");
     }
 
     @Test
@@ -79,6 +83,98 @@ class OmsQueryClientTest {
 
         assertEquals(0, snapshot.rows().collectList().block().size());
         assertEquals(8300L, snapshot.matching().block());
+    }
+
+    /** SPEC-0173 AC-1: by page number, the row after the first page would be missed. */
+    @Test
+    void aRowThatLeavesBetweenPagesMovesNoOther() {
+        OmsQueryClient client = clientOver(1200);
+        afterFirstPage = () -> stored.remove(900L); // one of the first page's 1200 to 701
+
+        List<Long> ids = client.fetchOrderSnapshot(null, 2000, TOKEN).rows().map(OrderDto::getId).collectList().block();
+
+        assertEquals(newestFirst(1200, 1), ids, "each of the others once; 900 was read before it left");
+    }
+
+    /** SPEC-0173 AC-2: by page number, as many rows as were created would be read again. */
+    @Test
+    void rowsCreatedMeanwhileAreNotReadTwice() {
+        OmsQueryClient client = clientOver(1200);
+        afterFirstPage = () -> LongStream.rangeClosed(1201, 1230).forEach(stored::add);
+
+        OmsQueryClient.OrderSnapshot snapshot = client.fetchOrderSnapshot(null, 2000, TOKEN);
+
+        assertEquals(newestFirst(1200, 1), snapshot.rows().map(OrderDto::getId).collectList().block());
+        assertEquals(1200L, snapshot.matching().block(), "the number that matched the first request");
+    }
+
+    /** SPEC-0173 AC-5 */
+    @Test
+    void fillsStoredMeanwhileMoveNoPage() {
+        OmsQueryClient client = clientOver(1200);
+        afterFirstPage = () -> LongStream.rangeClosed(1201, 1230).forEach(stored::add);
+
+        List<String> execIds = client.fetchExecutionSnapshot(null, 2000, TOKEN).rows()
+                .map(org.example.streaming.model.ExecutionDto::getExecId).collectList().block();
+
+        assertEquals(newestFirst(1200, 1).stream().map(id -> "E-" + id).toList(), execIds);
+    }
+
+    /** SPEC-0173 AC-6 */
+    @Test
+    void aLimitWithinASecondPageAsksTwice() {
+        OmsQueryClient client = clientOver(1200);
+
+        OmsQueryClient.OrderSnapshot snapshot = client.fetchOrderSnapshot(null, 700, TOKEN);
+
+        assertEquals(newestFirst(1200, 501), snapshot.rows().map(OrderDto::getId).collectList().block());
+        assertEquals(1200L, snapshot.matching().block());
+        assertEquals(List.of("0,500,id,DESC", "0,500,id,DESC,<701"), calls);
+    }
+
+    /** SPEC-0173, design D3: a full last page is not followed by an empty request. */
+    @Test
+    void aFullLastPageIsTheEnd() {
+        OmsQueryClient client = clientOver(1000);
+
+        assertEquals(1000, client.fetchOrderSnapshot(null, 2000, TOKEN).rows().collectList().block().size());
+        assertEquals(2, calls.size(), calls.toString());
+    }
+
+    /** SPEC-0173 AC-7: an older oms-core ignores the bound on the id and would answer the first page for ever. */
+    @Test
+    void anOmsCoreWithoutTheFilterEndsTheSnapshot() {
+        OmsQueryClient client = clientOver(1200);
+        knowsTheIdFilter = false;
+
+        StepVerifier.create(client.fetchOrderSnapshot(null, 100_000, TOKEN).rows())
+                .expectNextCount(500)
+                .expectErrorMessage(OmsQueryClient.NO_ID_FILTER)
+                .verify(Duration.ofSeconds(10));
+        assertEquals(2, calls.size(), calls.toString());
+
+        calls.clear();
+        StepVerifier.create(client.fetchExecutionSnapshot(null, 100_000, TOKEN).rows())
+                .expectNextCount(500)
+                .expectErrorMessage(OmsQueryClient.NO_ID_FILTER)
+                .verify(Duration.ofSeconds(10));
+        assertEquals(2, calls.size(), calls.toString());
+    }
+
+    /** SPEC-0173 AC-7: rows without an id cannot be read on from. */
+    @Test
+    void aPageWithoutIdsEndsTheSnapshot() {
+        OmsQueryClient client = clientAnswering("{\"content\":[{\"orderId\":\"ORD-1\"}],"
+                + "\"page\":{\"size\":500,\"number\":0,\"totalElements\":2,\"totalPages\":2}}");
+
+        StepVerifier.create(client.fetchOrderSnapshot(null, 100_000, TOKEN).rows())
+                .expectNextCount(1)
+                .expectErrorMessage(OmsQueryClient.NO_ID_FILTER)
+                .verify(Duration.ofSeconds(10));
+    }
+
+    private static List<Long> newestFirst(long newest, long oldest) {
+        return LongStream.iterate(newest, id -> id >= oldest, id -> id - 1).boxed().toList();
     }
 
     /** SPEC-0170 AC-5: a snapshot order carries its cash quantity like a live one. */
@@ -176,7 +272,7 @@ class OmsQueryClientTest {
 
         assertEquals(600, snapshot.rows().collectList().block().size());
         assertEquals(1200L, snapshot.matching().block());
-        assertEquals(List.of("0,500,id,DESC", "1,500,id,DESC"), calls, "the first page once, none past the limit");
+        assertEquals(List.of("0,500,id,DESC", "0,500,id,DESC,<701"), calls, "the first page once, none past the limit");
         assertTrue(paths.stream().allMatch(path -> path.equals("/api/query/executions/search")), paths.toString());
         assertTrue(queries.stream().allMatch(q -> q.contains("symbol=AAPL")), queries.toString());
     }
@@ -199,26 +295,38 @@ class OmsQueryClientTest {
     }
 
     /** A client over a Query API stub holding {@code total} orders with ids 1..total. */
-    @SuppressWarnings("unchecked")
     private OmsQueryClient clientOver(int total) {
+        LongStream.rangeClosed(1, total).forEach(stored::add);
+        return clientOverStored();
+    }
+
+    /** The ids of the rows that match now. A test changes them in {@link #afterFirstPage}. */
+    private final TreeSet<Long> stored = new TreeSet<>();
+    private Runnable afterFirstPage = () -> { };
+    private boolean knowsTheIdFilter = true;
+
+    /** A client over a Query API stub that answers each request from {@link #stored} as it is at that moment. */
+    @SuppressWarnings("unchecked")
+    private OmsQueryClient clientOverStored() {
         WebClient.Builder builder = WebClient.builder().exchangeFunction(request -> {
             var params = UriComponentsBuilder.fromUri(request.url()).build().getQueryParams();
             int page = Integer.parseInt(params.getFirst("page"));
             int size = Integer.parseInt(params.getFirst("size"));
-            calls.add(page + "," + size + "," + params.getFirst("sort"));
+            String olderThan = params.getFirst("id__lt");
+            calls.add(page + "," + size + "," + params.getFirst("sort") + (olderThan == null ? "" : ",<" + olderThan));
             paths.add(request.url().getPath());
             queries.add(request.url().getQuery());
             rawQueries.add(request.url().getRawQuery());
+            String body = pageJson(olderThan == null || !knowsTheIdFilter ? stored : stored.headSet(Long.valueOf(olderThan), false), page, size);
+            if (calls.size() == 1) {
+                afterFirstPage.run();
+            }
             return Mono.just(ClientResponse.create(HttpStatus.OK)
                     .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                    .body(pageJson(total, page, size))
+                    .body(body)
                     .build());
         });
-        ObjectProvider<WebClient.Builder> provider = mock(ObjectProvider.class);
-        when(provider.getIfAvailable(any())).thenReturn(builder);
-        OmsQueryClient client = new OmsQueryClient(provider, "http://oms-core", 16);
-        ReflectionTestUtils.setField(client, "readTimeoutMs", 5000);
-        return client;
+        return clientWith(builder);
     }
 
 
@@ -232,11 +340,11 @@ class OmsQueryClientTest {
         WebClient.Builder builder = WebClient.builder().exchangeFunction(request -> {
             seen.add(request.url().getPath() + " " + request.headers().getFirst(HttpHeaders.AUTHORIZATION));
             var params = UriComponentsBuilder.fromUri(request.url()).build().getQueryParams();
-            int page = Integer.parseInt(params.getFirst("page"));
-            int size = Integer.parseInt(params.getFirst("size"));
+            String olderThan = params.getFirst("id__lt");
             return Mono.just(ClientResponse.create(HttpStatus.OK)
                     .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                    .body(pageJson(1200, page, size))
+                    .body(pageJson(idsUpTo(olderThan == null ? 1200 : Long.parseLong(olderThan) - 1),
+                            Integer.parseInt(params.getFirst("page")), Integer.parseInt(params.getFirst("size"))))
                     .build());
         });
         OmsQueryClient client = clientWith(builder);
@@ -260,15 +368,19 @@ class OmsQueryClientTest {
     }
 
     /** One page of the Query API, newest (highest id) first, as {@code sort=id,DESC} returns it. */
-    private static String pageJson(int total, int page, int size) {
-        long from = (long) total - (long) page * size;
-        String content = LongStream.iterate(from, id -> id - 1)
-                .limit(Math.max(0, Math.min(size, from)))
-                .mapToObj(id -> "{\"id\":" + id + ",\"orderId\":\"O-" + id + "\",\"eventVersion\":" + (id % 7 + 1) + "}")
+    private static String pageJson(NavigableSet<Long> matching, int page, int size) {
+        String content = matching.descendingSet().stream()
+                .skip((long) page * size).limit(size)
+                .map(id -> "{\"id\":" + id + ",\"orderId\":\"O-" + id + "\",\"execId\":\"E-" + id + "\",\"eventVersion\":" + (id % 7 + 1) + "}")
                 .collect(Collectors.joining(","));
+        int total = matching.size();
         int totalPages = (total + size - 1) / size;
         return "{\"content\":[" + content + "],\"page\":{\"size\":" + size + ",\"number\":" + page
                 + ",\"totalElements\":" + total + ",\"totalPages\":" + totalPages + "}}";
+    }
+
+    private static NavigableSet<Long> idsUpTo(long last) {
+        return LongStream.rangeClosed(1, last).boxed().collect(Collectors.toCollection(TreeSet::new));
     }
 
     private static boolean isDescending(List<OrderDto> rows) {

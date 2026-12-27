@@ -5,7 +5,7 @@ title: "Streaming Service"
 description: "Spring Boot service that streams orders and executions to the UI over RSocket."
 tags: [component, rsocket, streaming]
 status: draft
-updated: "2026-12-27T12:00:00Z"
+updated: "2026-12-27T15:21:27Z"
 component: "streaming-service"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -47,14 +47,21 @@ now goes only to the subscribers connected when it arrives.
   without its order's fields.
 - **Both:** at most the client's snapshot limit, then `SNAPSHOT_END` with the matching count (the
   search's `totalElements`).
+  - **Read on by id (SPEC-0173).** After a page the service asks for the rows with a lower id than the last one
+    (`id__lt`), not for the next page number. So orders that enter or leave the result meanwhile move no other row to
+    another page, and none is missed or read twice. See
+    [what a snapshot contains](../../capabilities/real-time-streaming.md#what-a-snapshot-contains-when-orders-change-meanwhile-spec-0173).
+  - **Deploy oms-core first.** An oms-core before query API 3.6.0 ignores `id__lt` and would answer with the first
+    page again. The service notices, logs an error, and ends the subscription with "oms-core does not support reading
+    on by id; deploy it first". Snapshots of one page (500 rows) are not affected.
   - **Live attached first (SPEC-0092).** The live part is subscribed when the subscription starts,
     before the snapshot is read (`Flux.mergeSequential`). Events arriving during the read are held
     and follow `SNAPSHOT_END`, in arrival order, however many there are, within the per-subscriber
     bound (`streaming.subscriber.max-pending`).
   - Live events at or below the version the snapshot showed for that order or fill are dropped for
     that subscription, including those held during the read; they are judged after `SNAPSHOT_END`.
-  - A Kafka redelivery between snapshots is not filtered on the server; oms-ui upserts the row by
-    key and does not count it as new. A subscription with a filter does drop a repeated fill.
+  - A Kafka redelivery between snapshots is not filtered on the server; oms-ui ignores a
+    version it already shows and does not count it as new. A subscription with a filter does drop a repeated fill.
   - **With a filter (SPEC-0169)** the service remembers, for each subscription, the key and version of the rows it
     sent (`FilteredRows`), and sends a `LEAVE` event when one stops matching. See
     [Rows that leave a filter](../../capabilities/real-time-streaming.md#rows-that-leave-a-filter-spec-0169).

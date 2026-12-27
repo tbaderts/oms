@@ -2,6 +2,11 @@
 
 ## 2026-12-27
 
+A large snapshot misses no order when others change while it is read (SPEC-0173): the streaming service reads on from the
+last row's id, a new filter of both searches (query API 3.6.0), instead of by page number. The blotter never replaces a
+row by an older version of it. Deploy oms-core before the streaming service. See
+[Real-time Streaming](capabilities/real-time-streaming.md#what-a-snapshot-contains-when-orders-change-meanwhile-spec-0173).
+
 The instructions for AI agents are in one place, a shorter `CLAUDE.md`; the GitHub Copilot instructions and the `@oms`
 agent are gone. [AI-Augmented Development](delivery/ai-augmented-development.md) is rewritten around Claude Code,
 the spec workflow and the MCP servers in use.

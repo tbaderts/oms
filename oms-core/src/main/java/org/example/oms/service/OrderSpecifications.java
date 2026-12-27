@@ -58,7 +58,7 @@ public final class OrderSpecifications {
                                         "symbol",
                                         "securityId" ->
                                 specs.add((root, query, cb) -> FilterPredicates.text(root, field, op, v, cb));
-                        case "price", "orderQty", "cashOrderQty" ->
+                        case "id", "price", "orderQty", "cashOrderQty" ->
                                 specs.add((root, query, cb) -> FilterPredicates.number(root, field, op, v, cb));
                         case "sendingTime",
                                         "transactTime",

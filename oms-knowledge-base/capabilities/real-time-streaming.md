@@ -4,7 +4,7 @@ title: "Real-time Streaming"
 description: "Pushing live orders and executions to the trade blotter over RSocket, after an initial snapshot."
 tags: [streaming, rsocket, trade-blotter]
 status: draft
-updated: "2026-12-27T15:04:00Z"
+updated: "2026-12-27T15:21:27Z"
 maturity: "implemented"
 commands: []
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
@@ -86,8 +86,8 @@ A snapshot order carries the same fields as a live one where both sources have t
 - **The client says how many snapshot rows it keeps.** `StreamFilter.snapshotLimit` is optional.
   Without it, the snapshot is unbounded, as before. It is kept within 0 and 100,000.
 - **Orders:**
-  - `OmsQueryClient.fetchOrderSnapshot` pages the Query API newest first (`sort=id,DESC`) and
-    stops at the limit.
+  - `OmsQueryClient.fetchOrderSnapshot` reads the Query API newest first (`sort=id,DESC`), each
+    page on from the last id of the one before (SPEC-0173), and stops at the limit.
   - The first page's `totalElements` is the matching count.
   - If oms-core is down, the subscription ends with an error (since SPEC-0071; before, cached
     orders were sent).
@@ -109,6 +109,21 @@ A snapshot order carries the same fields as a live one where both sources have t
   its stream ends with an error, which the blotter shows with Retry. The merge of snapshot and live
   prefetches up to 32 further events, so the effective bound is `max-pending` + 32.
 - Each overflow is logged at WARN and counted in `oms_streaming_subscriber_overflow{route}`.
+
+### What a snapshot contains when orders change meanwhile (SPEC-0173)
+
+A large snapshot takes several requests, and orders go on changing between them.
+- **Each matching row is in at most one page.** The service reads on from the last row's id, not by page number, so a row
+  that enters or leaves the result moves no other. Before, an order that left the filter pushed another one out of sight,
+  which then stayed missing until its next change.
+- **A row has the state it had when its page was read.** A change before that is in the page, and its live event is
+  dropped; a later one follows as a live event after `SNAPSHOT_END`.
+- **A row created meanwhile** arrives as a live event, held until `SNAPSHOT_END`. If a page has it too, the live event is
+  dropped by its version. That can happen with two oms-core instances: each takes ids in blocks of 50, so the newer row
+  can have the lower id.
+- **`snapshotTotal`** is the matching count when the first page was read.
+- **oms-ui never goes back.** The blotter compares versions itself: a row that is not newer than the one it shows
+  changes nothing ([Admin UI](../ui/admin-ui.md)).
 
 ### Rows that leave a filter (SPEC-0169)
 

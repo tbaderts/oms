@@ -15,3 +15,14 @@ export function rowIdOf(domainObject: DomainObjectType, row: any): string {
   }
   return row.orderId ?? String(row.id);
 }
+
+/**
+ * The version of a streamed row (SPEC-0173): of two states of one row, the higher is the newer. Undefined
+ * when the row says none.
+ *
+ * - Order: `eventId`, the version of the order's last event.
+ * - Execution: `orderVersion`, the version of the order event that applied the fill or took it off.
+ */
+export function rowVersionOf(domainObject: DomainObjectType, row: any): number | undefined {
+  return (domainObject === 'Execution' ? row.orderVersion : row.eventId) ?? undefined;
+}

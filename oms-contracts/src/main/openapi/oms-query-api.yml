@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Digital Assets OMS Query API
-  version: 3.5.0
+  version: 3.6.0
   description: |
     Query (read-only) API for searching Orders with dynamic filtering, pagination, and sorting.
     
@@ -19,7 +19,7 @@ info:
     
     Filterable fields:
       - String: orderId, rootOrderId, parentOrderId, clOrdId, account, symbol, securityId
-      - Numeric: price, orderQty, cashOrderQty
+      - Numeric: id, price, orderQty, cashOrderQty
       - DateTime (Instant): sendingTime, transactTime, expireTime,
         orderReceivedTime, ackTime, marketSendTime, marketAckTime
       - Enum: side, ordType, state, cancelState
@@ -34,14 +34,20 @@ info:
       - `page` (0-based, default 0)
       - `size` (default 50, max 500)
     
+    Reading a large result (SPEC-0173):
+      - Pages by number shift when rows enter or leave the result between two requests. To read every
+        row once, keep `sort=id,DESC` and `page=0`, and ask for the rows after the last one read with
+        `id__lt=<its id>`. `totalElements` then counts the rows still to come.
+    
     Responses return paged lists of orders with metadata.
 
     Execution search:
       - `/executions/search` searches stored fills (the executions table) with the same filters,
         pagination and sorting as `/search` for orders; newest stored fill first by default.
       - Filterable: String execId, orderId, rootOrderId, symbol, securityId, execType, lastMkt,
-        lastCapacity; Numeric lastQty, lastPx, cumQty, leavesQty, avgPx, orderVersion;
+        lastCapacity; Numeric id, lastQty, lastPx, cumQty, leavesQty, avgPx, orderVersion;
         DateTime transactTime; Enum status, securityIdSource.
+      - Read a large result as described above, with the fill's `id`.
       - `/executions` is a different read model: each fill with its order, for booking and
         downstream systems.
 

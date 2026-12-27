@@ -5,7 +5,7 @@ title: "User Interface Specification: OMS Admin Tool"
 description: "React and AG Grid admin tool for viewing and managing orders, executions, quotes and quote requests."
 tags: [ui, react, ag-grid]
 status: draft
-updated: "2026-12-27T15:45:00Z"
+updated: "2026-12-27T15:21:27Z"
 ---
 # User Interface Specification: OMS Admin Tool
 
@@ -298,6 +298,11 @@ of the most recent objects in memory:
   - When it is back, every blotter whose stream died re-subscribes, with a fresh snapshot.
   - Disconnect stays disconnected until Connect. Concurrent connects share one connection.
   - Before, the status kept showing `connected` over a dead stream, and nothing reconnected.
+- **A row never goes back (SPEC-0173).** The blotter replaces a row only by a newer version of it, whether it comes live, in
+  the snapshot or late: an order by `eventId`, a fill by `orderVersion` (`rowVersionOf` in `services/rowId.ts`). The same
+  version again changes nothing, so a repeated event of a fill does not undo its bust. A row without a version replaces
+  as it comes. A row that was dropped for lack of room is not remembered, so an old event can show it again until its
+  next change.
 - **Updates are batched per frame (SPEC-0057).**
   - The rows live outside React state, in `services/rowStore.ts`, so an event costs O(1) and
     renders nothing.
@@ -382,7 +387,7 @@ of the most recent objects in memory:
     against its DTOs.
   - A saved column the stream does not carry stays in the saved choice for paging mode. It is not
     shown live, and a note reads "History only: …". The live column selector does not offer it.
-    Examples: `id` and `status` on executions, `txNr` and the SLA timestamps on orders.
+    Examples: `id` on executions, `txNr` and the SLA timestamps on orders.
   - Every default column is streamed, so the default columns are the same in both modes.
 
 **History (REST paging) mode.** The blotter fetches from the query API page by page, so all data stays

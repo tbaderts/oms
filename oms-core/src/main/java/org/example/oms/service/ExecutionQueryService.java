@@ -11,6 +11,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import lombok.RequiredArgsConstructor;
@@ -35,8 +36,10 @@ public class ExecutionQueryService {
 
     /**
      * Only fills of orders whose account the reader is entitled to match, in the query itself, so the
-     * page and its total count hold entitled fills only (SPEC-0105).
+     * page and its total count hold entitled fills only (SPEC-0105). Rows and count see the same data, as in
+     * {@link OrderQueryService#search}.
      */
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public Page<Execution> search(Map<String, List<String>> filters, Integer page, Integer size, String sort,
             AccountEntitlement entitlement) {
         log.info("Searching executions with filters: {}, page: {}, size: {}, sort: {}", filters, page, size, sort);

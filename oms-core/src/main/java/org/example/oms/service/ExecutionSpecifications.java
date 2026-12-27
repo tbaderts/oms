@@ -49,7 +49,7 @@ public final class ExecutionSpecifications {
                 "lastCapacity")) {
             fields.put(f, Kind.STRING);
         }
-        for (String f : List.of("lastQty", "lastPx", "cumQty", "leavesQty", "avgPx", "orderVersion")) {
+        for (String f : List.of("id", "lastQty", "lastPx", "cumQty", "leavesQty", "avgPx", "orderVersion")) {
             fields.put(f, Kind.NUMBER);
         }
         fields.put("transactTime", Kind.TIME);

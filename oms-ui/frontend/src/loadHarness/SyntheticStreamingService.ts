@@ -111,7 +111,7 @@ export class SyntheticStreamingService implements StreamingServiceLike {
     return JSON.stringify({
       eventType: 'UPDATE',
       orderId,
-      eventId: i < this.params.keys ? 1 : 2,
+      eventId: 1 + Math.floor(i / this.params.keys), // the blotter ignores a version it has (SPEC-0173)
       timestamp: transactTime,
       order: {
         orderId, clOrdId: `C-${key}`, symbol: SYMBOLS[key % SYMBOLS.length], side: key % 2 ? 'SELL' : 'BUY',

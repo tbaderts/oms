@@ -100,6 +100,28 @@ class ExecutionSearchIntegrationTest extends AbstractFillFlowIntegrationTest {
                 byPrice.stream().map(p -> new BigDecimal(p).stripTrailingZeros().toPlainString()).toList());
     }
 
+    /** SPEC-0173 AC-8: reading on from the last row gives every fill once, also when one is stored meanwhile. */
+    @Test
+    void olderThanAnId() throws Exception {
+        String root = root();
+        String orderId = liveOrder(root, "AAPL", null);
+        for (int i = 0; i < 5; i++) {
+            fill(orderId, "K" + i, "10", "170", null);
+        }
+        String scope = "?rootOrderId=" + root + "&size=2";
+
+        JsonNode first = search(scope);
+        assertEquals(List.of(orderId + "-K4", orderId + "-K3"), execIds(first));
+        fill(orderId, "K5", "10", "170", null);
+
+        JsonNode second = search(scope + "&id__lt=" + first.get("content").get(1).get("id").asLong());
+        assertEquals(List.of(orderId + "-K2", orderId + "-K1"), execIds(second));
+        assertEquals(3, second.get("page").get("totalElements").asInt(), "the rows still to come");
+        JsonNode third = search(scope + "&id__lt=" + second.get("content").get(1).get("id").asLong());
+        assertEquals(List.of(orderId + "-K0"), execIds(third));
+        assertEquals(1, third.get("page").get("totalElements").asInt());
+    }
+
     /** AC-4 */
     @Test
     void rejectsOversizedPageAndUnknownSort() throws Exception {

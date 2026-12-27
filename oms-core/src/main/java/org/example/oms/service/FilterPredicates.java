@@ -40,7 +40,7 @@ final class FilterPredicates {
                 : cb.equal(attribute, value);
     }
 
-    /** Numbers compare by value, in the attribute's own type: BigDecimal, or Long for versions. */
+    /** Numbers compare by value, in the attribute's own type: BigDecimal, or Long for versions and ids. */
     static Predicate number(Root<?> root, String field, String op, String value, CriteriaBuilder cb) {
         return Long.class.equals(root.get(field).getJavaType())
                 ? compare(root.<Long>get(field), field, op, value, Long::valueOf, cb)

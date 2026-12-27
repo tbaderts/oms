@@ -58,7 +58,7 @@ class ExecutionSpecificationsTest {
     void knowsEveryResponseField() {
         assertEquals(
                 List.of("execId", "orderId", "rootOrderId", "symbol", "securityId", "execType", "lastMkt",
-                        "lastCapacity", "lastQty", "lastPx", "cumQty", "leavesQty", "avgPx", "orderVersion",
+                        "lastCapacity", "id", "lastQty", "lastPx", "cumQty", "leavesQty", "avgPx", "orderVersion",
                         "transactTime", "status", "securityIdSource"),
                 List.copyOf(ExecutionSpecifications.FILTERABLE.keySet()));
     }

@@ -4,7 +4,7 @@ title: "Query Engine"
 description: "How oms-core answers queries: dynamic filters translated into JPA Specifications on the orders table, paging and sorting, the read services behind the Query API, and the rules a new query follows."
 tags: [query, cqrs, jpa, specification, framework]
 status: draft
-updated: "2026-12-27T12:30:00Z"
+updated: "2026-12-27T15:21:27Z"
 sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/OrderQueryService.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/OrderSpecifications.java"
@@ -41,7 +41,7 @@ answered.
   | Field kind | Fields (examples) | Operations |
   |---|---|---|
   | Text | `orderId`, `clOrdId`, `symbol`, `account`, … | `eq` (default, exact), `like` (contains, ignoring case) |
-  | Number | `price`, `orderQty`, `cashOrderQty` | `eq`, `gt`, `gte`, `lt`, `lte`, `between` (`a,b`, `a,` or `,b`) |
+  | Number | `id`, `price`, `orderQty`, `cashOrderQty` | `eq`, `gt`, `gte`, `lt`, `lte`, `between` (`a,b`, `a,` or `,b`) |
   | Time | `sendingTime`, `transactTime`, … | `eq`, `gt`, `gte`, `lt`, `lte`, `between` |
   | Enum | `side`, `ordType`, `state`, `cancelState` | `eq` |
 
@@ -62,6 +62,12 @@ answered.
   and their operators. `FilterCasesIntegrationTest` runs them on PostgreSQL and `FilterCasesTest` in the
   streaming service. A change of what a condition means starts there.
 - **Paging.** `page` (from 0) and `size` (1 to 500, default 50).
+- **Reading a large result (SPEC-0173).** Pages by number shift when a row enters or leaves the result between two
+  requests, so a row can be missed or read twice. To read every row once, keep `sort=id,DESC` and `page=0`, and ask
+  for the rows after the last one read with `id__lt=<its id>`. `totalElements` then counts the rows still to come. Both
+  searches know the filter `id` (numeric), within the reader's entitlement; the stream does not.
+  A search reads its rows and its count in one transaction at repeatable read, so a row that leaves between the two
+  statements does not make a full page look like the last one (`SearchConsistencyIntegrationTest`).
 - **Sorting.** `sort=field,dir;field,dir`. Without it, newest first by database id.
 - **Version.** Each result carries `eventVersion`, the order's `txNr`, read in the same row as the
   state. A client that needs to see its own change waits until search returns the order at the

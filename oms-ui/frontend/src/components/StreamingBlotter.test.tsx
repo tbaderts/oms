@@ -775,6 +775,46 @@ describe('StreamingBlotter rolling window (SPEC-0054)', () => {
     await waitFor(() => expect(rowIds()).toEqual(['O-2|E-1']));
   });
 
+  // SPEC-0173 AC-3: the order changed between two pages, and both had it.
+  it('an order read twice shows its newer version', async () => {
+    await renderOrders();
+    act(() => {
+      mockOrderCallbacks.onNext(orderEvent('A', 4, 'SNAPSHOT'));
+      mockOrderCallbacks.onNext(orderEvent('B', 1, 'SNAPSHOT'));
+      mockOrderCallbacks.onNext(orderEvent('A', 5, 'SNAPSHOT'));
+      mockOrderCallbacks.onNext({ eventType: 'SNAPSHOT_END', snapshotTotal: 2 });
+    });
+    await waitFor(() => expect(orderIds().sort()).toEqual(['A', 'B']));
+    expect(gridRows().find((r: any) => r.orderId === 'A').eventId).toBe(5);
+
+    act(() => mockOrderCallbacks.onNext(orderEvent('A', 6)));
+    await waitFor(() => expect(gridRows().find((r: any) => r.orderId === 'A').eventId).toBe(6));
+  });
+
+  // SPEC-0173 AC-4
+  it('a repeated older event changes nothing in the grid', async () => {
+    const { unmount } = await renderOrders();
+    act(() => mockOrderCallbacks.onNext(orderEvent('A', 5)));
+    await waitFor(() => expect(orderIds()).toEqual(['A']));
+    act(() => mockOrderCallbacks.onNext(orderEvent('A', 4)));
+    await settle();
+    expect(gridRows()[0].eventId).toBe(5);
+    unmount();
+
+    await renderAndSubscribe();
+    const version = (orderVersion: number, status: string) => {
+      const event = fill('O-1', 'E-1');
+      return { ...event, execution: { ...event.execution, orderVersion, status } };
+    };
+    act(() => mockExecutionCallbacks.onNext(version(5, 'BUSTED')));
+    await waitFor(() => expect(gridRows()).toHaveLength(1));
+    act(() => mockExecutionCallbacks.onNext(version(4, 'APPLIED'))); // the original fill, delivered again
+    await settle();
+    expect(gridRows()[0].status).toBe('BUSTED');
+    act(() => mockExecutionCallbacks.onNext(version(6, 'CORRECTED')));
+    await waitFor(() => expect(gridRows()[0].status).toBe('CORRECTED'));
+  });
+
   it('a paused or hidden blotter drops the row when it is released', async () => {
     const { rerender } = await renderOrders();
     act(() => {

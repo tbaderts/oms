@@ -23,7 +23,7 @@ import { ColumnConfigService } from '../services/ColumnConfigService';
 import { BlotterStateService } from '../services/BlotterStateService';
 import { MetamodelService } from '../services/MetamodelService';
 import { sameFilters } from '../services/filterUtils';
-import { rowIdOf } from '../services/rowId';
+import { rowIdOf, rowVersionOf } from '../services/rowId';
 import FilterBuilder from './FilterBuilder';
 import ColumnSelector from './ColumnSelector';
 import { mergeLiveSelection, splitColumns, streamedFieldsOf } from '../services/streamedFields';
@@ -115,7 +115,7 @@ const StreamingBlotter: React.FC<StreamingBlotterProps> = ({
 }) => {
   // The rows live outside React state (SPEC-0057): an event costs O(1) and renders nothing; once per
   // frame the grid gets what changed as one transaction and the counters are rendered once.
-  const storeRef = useRef(new RowStore<any>(DEFAULT_MAX_STREAMING_ROWS));
+  const storeRef = useRef(new RowStore<any>(DEFAULT_MAX_STREAMING_ROWS, row => rowVersionOf(domainObject, row)));
   const eventCountRef = useRef(0);
   const lastEventTimeRef = useRef<number | null>(null);
   const framePendingRef = useRef(false);
