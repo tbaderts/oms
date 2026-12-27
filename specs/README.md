@@ -390,6 +390,27 @@ You choose how much autonomy to give in `specs/config.json`:
 | PreToolUse | blocks the edits `config.json` → `hooks.deny` lists (in oms: `build/generated*` (P-03), stray `src/main/{openapi,avro}` outside oms-contracts (P-01)); blocks edits to `ticket.md`, `evidence/` and a ticket's `.autopilot.json`; blocks `spec approve`, `spec request-changes` and `spec withdraw` from the agent | for the owning session: blocks the `early` rules of `hooks.deny` before the plan gate passes, only inside that ticket's module folders (its name and `cwd`), or everywhere while it has no modules (in oms: code in the ticket's `oms-*` modules; SPEC-0112); for every session: blocks edits to policies, templates, tools and config |
 | Stop | — | refuses to let the owning session stop before the ticket is done, awaiting approval or blocked |
 
+### What the PreToolUse hook reads
+
+The hook sees a shell line before it runs, and reads enough of bash and PowerShell to tell whether the line
+runs the spec CLI or only mentions it (SPEC-0165):
+
+- **Denied:** `spec approve`, `spec request-changes` and `spec withdraw` as a command, anywhere in the line and
+  in any quoting: after `&&`, `;` or `|`, in `$( )`, in a loop or a function, in the text for a shell
+  (`bash -c "…"`, `eval`, `cmd /c`, `… | bash`), or with a variable in front that may stand for the CLI.
+- **Allowed:** text that mentions such a command where the program only takes text: a `git commit` message, the
+  pattern of `grep` or `rg`, `echo`, a here-document that `cat` writes to a file, the text of `spec note`.
+- **In doubt it denies.** A line the hook cannot read (an open quote) and a program it does not know (a Python
+  script in a here-document, `ssh`) are denied when they name the CLI and then such a command. So is text that
+  the line hands to something that may run it: a shell, `xargs`, any program behind its pipe that is not a known
+  filter (`head`, `sort`), or a script that the line writes and then starts. What `grep`, `rg`, `git` or `gh`
+  found is denied only behind a shell, `xargs`, `source` or `ssh`. `sed` and `awk` can run commands: they are
+  denied when their arguments hold the command, or when they get it as input and may run it. The way out is the
+  Write or Edit tool, `git commit -F <file>`, or two separate calls.
+
+The rules for `ticket.md`, `evidence/`, `.autopilot.json` and, on autopilot, for policies, templates, tools and
+config hold whatever the case of the path's letters, as on the file systems of Windows and macOS.
+
 ### Which session a ticket holds
 
 Several Claude Code sessions can work in one checkout, so a ticket on autopilot has an **owning
@@ -413,9 +434,9 @@ its stops count no strike against the ticket.
 - The owner is kept in the ticket's `.autopilot.json`, which is local to the checkout, ignored by
   git and not editable by agents. `spec install` adds the line that ignores it.
 - The binding goes through the PreToolUse hook, which sees the agent's `autopilot <id> on` command
-  and notes the session for the command that follows. The note is valid for two minutes. A command
-  the hook cannot read (the id or the CLI path in a shell variable) switches autopilot on without
-  an owner; `spec status` shows that.
+  and notes the session for the command that follows. The note is valid for two minutes. It takes the
+  command in its plain form, alone or after `cd <dir> &&`: one in `bash -c "…"` or `$( )`, or with the id
+  or the CLI path in a shell variable, switches autopilot on without an owner; `spec status` shows that.
 - The block on policies, templates, tools and config is not bound to a session: it holds everyone
   while any ticket is on autopilot.
 
@@ -427,8 +448,9 @@ session gets them. Claude Code reads hook settings when a session starts, so a s
 already running may need a review in `/hooks` or a restart. `specs/tools/settings-hooks.json` is the
 reference copy of that registration. It also allows `node specs/tools/spec.mjs` without permission
 prompts. Keep the two files in step (`spec install` merges the hooks into another repository's settings).
-In oms, `node --test tools/spec-hooks/check-hooks.test.mjs` fails if they differ. It also runs the registered commands through Git Bash to check that they deny and allow
-as described above.
+In oms, `node --test tools/spec-hooks/check-hooks.test.mjs` fails if they differ. It also runs the registered
+commands through bash (Git Bash on Windows) to check that they deny and allow as described above. It is part
+of spec-tooling's verify and of the CI build.
 
 ## Policies
 

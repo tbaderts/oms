@@ -135,6 +135,12 @@ test('pre-tool denies spec approve and spec withdraw', () => {
   assert.match(withdraw.stderr, /Withdrawing a ticket is the requester's decision/);
 });
 
+test('pre-tool denies spec request-changes', () => {
+  const r = runHook('PreToolUse', ROOT, bash('node specs/tools/spec.mjs request-changes SPEC-0081 x'));
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /Requesting changes is the requester's action/);
+});
+
 test('pre-tool allows an unguarded edit', () => {
   const r = runHook('PreToolUse', ROOT, edit(path.join(ROOT, 'README.md')));
   assert.equal(r.status, 0);

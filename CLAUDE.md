@@ -104,7 +104,7 @@ Non-trivial changes go through spec tickets in `specs/` (process: `specs/README.
 proposal → design → plan → implement → verify, each with a gate run by `node specs/tools/spec.mjs`.
 Use the `spec-*` skills (`/spec-new`, `/spec-run`, …). Architecture rules that designs and
 verifications are judged against are in `specs/policies/architecture-policies.md`. Never run
-`spec approve`; approvals are for humans.
+`spec approve`, `spec request-changes` or `spec withdraw`; they are for humans.
 
 ## Code Generation
 

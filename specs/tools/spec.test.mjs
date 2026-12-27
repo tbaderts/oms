@@ -1217,12 +1217,12 @@ function ageClaim(repo, n, minutes) {
   fs.writeFileSync(stateFile(repo, n), JSON.stringify(st));
 }
 
-test('a claim expires, so quoted command text cannot bind a session later (SPEC-0157 AC-1, AC-7, review)', () => {
-  // Session B only mentions the command; the hook cannot tell that from running it.
-  const quoted = asInput(B, { tool_input: { command: 'grep -rn "node specs/tools/spec.mjs autopilot 1 on" docs/' } });
+test('a claim expires, so a command that never ran cannot bind a session later (SPEC-0157 AC-1, AC-7, review)', () => {
+  // Session B's command passed the hook and then did not run, for example because the user declined it.
+  const claimed = asInput(B, { tool_input: { command: AUTOPILOT_ON() } });
 
   const owned = ownedRepo(['implement', A]);
-  assert.equal(spec(owned, ['hook', 'pre-tool'], quoted).code, 0);
+  assert.equal(spec(owned, ['hook', 'pre-tool'], claimed).code, 0);
   assert.equal(state(owned, 1).claim.session, B);
   assert.equal(typeof state(owned, 1).claim.at, 'number');
   assert.equal(owner(owned, 1), A, 'a claim alone moves nothing');
@@ -1239,7 +1239,7 @@ test('a claim expires, so quoted command text cannot bind a session later (SPEC-
 
   // After a strike-off, a terminal `on` leaves the ticket without an owner, not with the bystander.
   const struck = ownedRepo(['implement', A]);
-  assert.equal(spec(struck, ['hook', 'pre-tool'], quoted).code, 0);
+  assert.equal(spec(struck, ['hook', 'pre-tool'], claimed).code, 0);
   ageClaim(struck, 1, 3);
   assert.equal(stopAs(struck, A, false).code, 2);
   assert.equal(stopAs(struck, A).code, 2);
@@ -2443,13 +2443,14 @@ test('this repository declares the inputs of spec-tooling and oms-knowledge-base
   const { modules } = JSON.parse(NEW_CONFIG());
   // What the commands read outside the module's folders: change these lists with the tests that read the files.
   assert.deepEqual([...modules['spec-tooling'].inputs].sort(), [
-    '.claude/agents/spec-reviewer.md', '.claude/skills', '.github/workflows', '.gitignore',
+    '.claude/agents/spec-reviewer.md', '.claude/settings.json', '.claude/skills', '.github/workflows', '.gitignore', 'CLAUDE.md',
     'oms-knowledge-base/architecture/technical-debt/technical-debt-register.md', 'oms-knowledge-base/delivery/ci-cd.md',
     'oms-knowledge-base/delivery/reviewer-eval-reports', 'oms-knowledge-base/delivery/reviewer-eval.md', 'oms-knowledge-base/delivery/spec-driven-development.md',
     'oms-ui/frontend/eslint.config.mjs', 'oms-ui/frontend/package.json', 'oms-ui/frontend/src',
     'specs/README.md', 'specs/config.json', 'specs/docs', 'specs/evals', 'specs/policies', 'specs/project.md', 'specs/templates',
-    'tools/okf-check/package.json',
+    'tools/okf-check/package.json', 'tools/spec-hooks',
   ]);
+  assert.deepEqual(modules['spec-tooling'].verify, ['node --test', 'node --test ../../tools/spec-hooks/check-hooks.test.mjs'], 'the registered hooks are checked too (SPEC-0165 AC-12)');
   assert.deepEqual([...modules['oms-knowledge-base'].inputs].sort(), [
     '.github/workflows', 'oms-contracts/src/main/avro', 'oms-contracts/src/main/openapi', 'oms-core/src/main', 'openwiki',
     'specs/config.json', 'specs/templates', 'tools/docs-check', 'tools/okf-check',
@@ -2646,4 +2647,370 @@ test('the history is invisible to git and to the evidence (SPEC-0164 AC-10)', ()
 test('README describes the estimate and its history (SPEC-0164)', () => {
   const readme = fs.readFileSync(path.join(SPECS, 'README.md'), 'utf8').replace(/\s+/g, ' ');
   for (const phrase of ['median of the 5 latest successful executions', '`spec-verify-durations`']) assert.ok(readme.includes(phrase), `README: ${phrase}`);
+});
+
+// --- SPEC-0165: what counts as running a human-only command --------------------------------------
+
+const { readLine, autopilotIds } = await import('./spec.mjs');
+const HUMAN = {
+  approve: /^Approvals are a human gate/,
+  withdraw: /^Withdrawing a ticket is the requester's decision/,
+  'request-changes': /^Requesting changes is the requester's action/,
+};
+const CLI = 'node specs/tools/spec.mjs';
+/** The pre-tool hook's answer to a shell line, as Claude Code asks for it. */
+const shellHook = (repo, command, tool = 'Bash', id = null) => spec(repo, ['hook', 'pre-tool'], asInput(id, { tool_name: tool, tool_input: { command } }));
+/** Reads each line of a table once per human-only command (`<cmd>` in the line) and lists the wrong decisions. */
+function wrongDecisions(lines, wanted, dialect = 'bash') {
+  return lines.flatMap(line => Object.keys(HUMAN).map(cmd => {
+    const text = line.replaceAll('<cmd>', cmd);
+    return readLine(text, dialect).human === (wanted ? cmd : null) ? null : text;
+  })).filter(Boolean);
+}
+/** The same through the hook's process, for one line. */
+function hookDecides(line, denied, tool) {
+  const repo = repoWith({ engine: NEW_ENGINE(), config: baseConfig() });
+  for (const [cmd, message] of Object.entries(HUMAN)) {
+    const text = line.replaceAll('<cmd>', cmd), r = shellHook(repo, text, tool);
+    assert.equal(r.code, denied ? 2 : 0, text);
+    if (denied) assert.match(r.err, message, text);
+    else assert.equal(r.err, '', text);
+  }
+}
+
+test('a human-only command is denied in every spelling (SPEC-0165 AC-1)', () => {
+  assert.deepEqual(wrongDecisions([
+    `${CLI} <cmd> 1`, 'node "specs/tools/spec.mjs" <cmd> 1', "node '/home/x/oms/specs/tools/spec.mjs' <cmd> 1", 'node "$ROOT/specs/tools/spec.mjs" <cmd> 1',
+    'node $(git rev-parse --show-toplevel)/specs/tools/spec.mjs <cmd> 1', 'node.exe "specs\\tools\\spec.mjs" <cmd> 1', 'specs/tools/spec.mjs <cmd> 1',
+    `${CLI} "<cmd>" 1`, `${CLI} '<cmd>' 1`, `${CLI} ""<cmd> 1`, `${CLI} \\<cmd> 1`, `node $'spec.mjs' $'<cmd>'`, `${CLI} \\\n  <cmd> 1`,
+    'node specs/tools/SPEC.MJS <cmd> 1', 'node Specs/Tools/Spec.mjs <cmd> 1', 'node --no-warnings specs/tools/spec.mjs <cmd> 1',
+    `FOO=1 ${CLI} <cmd> 1`, `env X=1 timeout 5 ${CLI} <cmd> 1`, `${CLI} <cmd> 1 > out.txt 2>&1`, `${CLI} 2>/dev/null <cmd> 1`,
+    `${CLI} $(echo <cmd>) 1`,
+  ], true), []);
+  hookDecides('node "specs/tools/SPEC.mjs" \'<cmd>\' 1', true);
+});
+
+test('a human-only command is found anywhere in a line (SPEC-0165 AC-2)', () => {
+  assert.deepEqual(wrongDecisions([
+    'cd specs/tools && node ./spec.mjs <cmd> 1', `true; ${CLI} <cmd> 1`, `false || ${CLI} <cmd> 1`, `true | ${CLI} <cmd> 1`, `sleep 1 & ${CLI} <cmd> 1`,
+    `ls\n${CLI} <cmd> 1`, `ls\r\n${CLI} <cmd> 1`, `${CLI} status 1 # it's fine\n${CLI} <cmd> 1`,
+    `echo $(${CLI} <cmd> 1)`, `echo \`${CLI} <cmd> 1\``, `echo "x $(${CLI} <cmd> 1)"`, `echo "x \`${CLI} <cmd> 1\`"`, `echo \${x:-$(${CLI} <cmd> 1)}`,
+    `X=$(${CLI} <cmd> 1)`, `git commit -m "$(${CLI} <cmd> 1)"`, `diff <(${CLI} <cmd> 1) x`,
+    `(${CLI} <cmd> 1)`, `{ ${CLI} <cmd> 1; }`, `if true; then ${CLI} <cmd> 1; fi`, `for i in 1 2; do ${CLI} <cmd> $i; done`, `f() { ${CLI} <cmd> 1; }; f`,
+    `cat <<EOF\n$(${CLI} <cmd> 1)\nEOF`, `cat <<EOF\n\`${CLI} <cmd> 1\`\nEOF`, `cat <<'EOF' > x\ntext\nEOF\n${CLI} <cmd> 1`,
+  ], true), []);
+  hookDecides('cd specs/tools && node ./spec.mjs <cmd> 1', true);
+});
+
+test('a human-only command is found in the text given to a shell (SPEC-0165 AC-3)', () => {
+  const wrappers = [
+    t => `bash -c "${t}"`, t => `sh -c '${t}'`, t => `bash -lc "${t}"`, t => `/bin/bash -e -c "${t}"`, t => `zsh -c "${t}"`,
+    t => `eval "${t}"`, t => `eval ${t}`, t => `powershell -Command "${t}"`, t => `powershell.exe -NoProfile -command "${t}"`, t => `pwsh -c "${t}"`,
+    t => `cmd /c "${t}"`, t => `cmd //c ${t}`, t => `cmd /k "${t}"`, t => `bash -c "bash -c '${t}'"`, t => `bash -c "cd x && ${t}"`,
+    t => `timeout 9 bash -c "${t}"`, t => `bash <<'EOF'\n${t}\nEOF`, t => `bash -s <<EOF\n${t}\nEOF`, t => `bash <<< "${t}"`,
+    t => `echo "${t}" | bash`, t => `echo "${t}" |\n  sh`, t => `echo "${t}" | tee x | sh`, t => `(echo "${t}") | bash`, t => `cat <<'EOF' | bash\n${t}\nEOF`,
+    t => `echo "${t}" > >(bash)`, t => `bash -c "$(cat <<'EOF'\n${t}\nEOF\n)"`, t => `echo "${t}" | xargs -0 env`,
+    // Programs the hook does not know: it cannot tell, so it denies.
+    t => `ssh host "${t}"`, t => `python3 - <<'EOF'\nrun("${t}")\nEOF`,
+  ];
+  assert.deepEqual(wrongDecisions(wrappers.map(w => w(`${CLI} <cmd> 1`)), true), []);
+  assert.deepEqual(wrongDecisions(['X="spec.mjs <cmd>"; node $X', "node -e \"run('specs/tools/spec.mjs', ['<cmd>'])\"", 'a=(spec.mjs <cmd>); node "${a[@]}"',
+    // A variable that may stand for the CLI, and arguments handed to a shell's text.
+    `SPEC="${CLI}"; $SPEC <cmd> 1`, 'S=specs/tools/spec.mjs; node "$S" <cmd> 1', `bash -c '${CLI} "$@"' _ <cmd> 1`], true), []);
+  hookDecides(`bash -c "bash -c '${CLI} <cmd> 1'"`, true);
+});
+
+test('a human-only command is denied in PowerShell (SPEC-0165 AC-4)', () => {
+  const lines = [
+    'node specs\\tools\\spec.mjs <cmd> SPEC-1', '& node specs\\tools\\spec.mjs <cmd> 1', "& 'C:\\x\\spec.mjs' <cmd> 1", "cd x; node .\\spec.mjs '<cmd>' 1",
+    'node spec.mjs `\n  <cmd> 1', 'Write-Host $(node spec.mjs <cmd> 1)', 'Write-Host "a $(node spec.mjs <cmd> 1)"', 'Write-Host "a "" b"; node spec.mjs <cmd> 1',
+    "Write-Host 'it''s'; node spec.mjs <cmd> 1", "$x = @'\nit's \"x\n'@\nnode spec.mjs <cmd> 1", 'Write-Host @"\n$(node spec.mjs <cmd> 1)\n"@',
+    '1..2 | ForEach-Object { node spec.mjs <cmd> $_ }', 'if ($true) { node spec.mjs <cmd> 1 }', '<# it\'s #> node spec.mjs <cmd> 1',
+    'iex "node spec.mjs <cmd> 1"', '"node spec.mjs <cmd> 1" | iex', "Write-Output 'node spec.mjs <cmd> 1' | Invoke-Expression",
+    "Start-Process node -ArgumentList 'specs/tools/spec.mjs','<cmd>','1'", 'bash -c "node spec.mjs <cmd> 1"', "Write-Host 'node spec.mjs <cmd> 1",
+  ];
+  assert.deepEqual(wrongDecisions(lines, true, 'powershell'), []);
+  hookDecides(lines[0], true, 'PowerShell');
+  assert.deepEqual(wrongDecisions([
+    'git commit -m "spec.mjs <cmd>"', 'Select-String "spec.mjs <cmd>" x', "Write-Host 'node spec.mjs <cmd>'", "git commit -m @'\nit's spec.mjs <cmd>\n'@", 'node specs\\tools\\spec.mjs status 1',
+  ], false, 'powershell'), []);
+  hookDecides("git commit -m @'\nit's spec.mjs <cmd>\n'@", false, 'PowerShell');
+});
+
+test('text that mentions a human-only command is allowed (SPEC-0165 AC-5)', () => {
+  const commit = `git commit -m "$(cat <<'EOF'\ndocs: it's never run spec.mjs <cmd> "x\n\nCo-Authored-By: a <b@c>\nEOF\n)"`;
+  assert.deepEqual(wrongDecisions([
+    'git commit -m "never run spec.mjs <cmd>"', "git -C ../x commit -m 'spec.mjs <cmd>'", commit, `git add -A && ${commit} && git push`,
+    'grep -rn "spec.mjs <cmd>" specs', "rg 'spec\\.mjs <cmd>'", 'grep "spec.mjs <cmd>" x | head -3 | sort', `echo "${CLI} <cmd> 1"`, `printf '%s\\n' '${CLI} <cmd>'`,
+    `cat > x.md <<'EOF'\nit's ${CLI} <cmd> 1\nEOF`, `cat <<EOF >> x.md\n${CLI} <cmd> 1\nEOF`, `cat <<-EOF > x\n\t${CLI} <cmd>\n\tEOF`, `tee x.md <<'EOF' >/dev/null\n${CLI} <cmd>\nEOF`,
+    `cat > a <<'A' && cat > b <<'B'\nspec.mjs <cmd>\nA\nspec.mjs <cmd> "\nB`, 'gh pr create --title t --body "spec.mjs <cmd>"',
+    `${CLI} note 1 "never run spec.mjs <cmd>"`, `bash -c "grep 'spec.mjs <cmd>' README.md"`, '# spec.mjs <cmd>\nls',
+  ], false), []);
+  hookDecides(commit, false);
+});
+
+test('the holes and false alarms that the code review found stay closed (SPEC-0165 AC-1, AC-2, AC-3, AC-5)', () => {
+  const run = `${CLI} <cmd> 1`;
+  assert.deepEqual(wrongDecisions([
+    `${run} &>(tee log)`,   // once read for ever, as was `>(` in PowerShell
+    // The CLI's name in a word before the command that runs.
+    'find . -name spec.mjs -exec node {} <cmd> 1 \\;', `env X=specs/tools/spec.mjs ${run}`,
+    // The CLI in a variable, or the command among the arguments of a shell's text.
+    `env SPEC=specs/tools/spec.mjs sh -c 'node "$SPEC" <cmd> 1'`, `SPEC="${CLI}"; eval "$SPEC <cmd> 1"`, `SPEC="${CLI}"; bash -c "$SPEC <cmd> 1"`,
+    "export SPEC=specs/tools/spec.mjs; bash -c 'node $SPEC <cmd> 1'", `bash -c 'cd /x && exec "$@"' _ ${run}`, `bash -c 'cat | sh' <<'EOF'\n${run}\nEOF`,
+    // Text that another command of the line runs.
+    `echo "${run}" | env bash`, `echo "${run}" | sudo bash`, `echo "${run}" | timeout 9 bash`, `echo "${run}" | ssh localhost`,
+    `echo "${run}" | while read -r l; do eval "$l"; done`, `bash < <(echo "${run}")`,
+    `cat > /tmp/a.sh <<'EOF'\n${run}\nEOF\nbash /tmp/a.sh`, `echo "${run}" > /tmp/a.sh && sh /tmp/a.sh`, `echo "${run}" > a.sh; chmod +x a.sh; ./a.sh`,
+    `echo "${run}" | tee a.sh; . ./a.sh`, `echo "${run}" | tee a.sh; ./a.sh`, "git -c core.editor='node specs/tools/spec.mjs <cmd> 1 #' commit --amend",
+    // `#` and `'` mean nothing to cmd.
+    `cmd /c "echo step #1 && ${run}"`, `cmd /c "echo it's && ${run}"`, `cmd /c "echo 'a && ${run} && echo '"`,
+    // The command comes from another place of the line.
+    'for c in <cmd>; do node specs/tools/spec.mjs $c 1; done', 'X=<cmd>; node specs/tools/spec.mjs $X 1', 'echo <cmd> 1 | xargs node specs/tools/spec.mjs',
+    `bash -s <cmd> 1 <<'EOF'\nnode specs/tools/spec.mjs "$@"\nEOF`,
+  ], true), []);
+  assert.deepEqual(wrongDecisions([
+    `${run} >(tee log)`, "Start-Process node -ArgumentList 'specs/tools/spec.mjs', '<cmd>', '1'", "$a = @('specs/tools/spec.mjs', '<cmd>', '1'); & node @a",
+  ], true, 'powershell'), []);
+  assert.deepEqual(wrongDecisions([
+    "awk '/spec.mjs/ && /<cmd>/' specs/README.md", `for c in status gate; do ${CLI} $c 1; done; echo "<cmd> next"`,
+    "node -e \"const s=readFileSync('specs/tools/spec.mjs','utf8'); s.match(/<cmd>/g)\"", 'git add specs/tools/spec.mjs docs/<cmd>.md',
+    `timeout 5 ${CLI} note 1 "spec.mjs <cmd> is human"`, './gradlew test && git commit -m "never run spec.mjs <cmd>" && git push', "cat > x.md <<'EOF'\nspec.mjs <cmd>\nEOF\ngit add x.md",
+  ], false), []);
+  assert.deepEqual(wrongDecisions([`${CLI} status 1 >(tee log)`, `diff <(${CLI} status 1) x`], false, 'powershell'), []);
+});
+
+test('text is allowed only where nothing in the line can run it (SPEC-0165 AC-1, AC-2, AC-3, AC-5)', () => {
+  const run = `${CLI} <cmd> 1`, script = `cat > /tmp/a.mjs <<'EOF'\nexecSync("${run}")\nEOF\n`;
+  assert.deepEqual(wrongDecisions([
+    // Behind a pipe only known filters are harmless.
+    `echo 'os.system("${run}")' | python3`, `echo '${run}' | node`, `echo '${run}' | at now`, `echo '${run}' |\n  python3`, `python3 < <(echo '${run}')`,
+    `echo '${run}' > >(python3)`, `echo '${run}' | { python3; }`, `echo '${run}' | (cat | python3)`,
+    `echo "${run}" | $SHELL`, `echo "${run}" | while read -r l; do $l; done`, `printf -v x '${run}'; $x`,
+    // A file that the line writes and starts, whatever starts it.
+    `${script}node /tmp/a.mjs`, `${script}node < /tmp/a.mjs`, `echo '${run}' > a.sh; timeout 5 ./a.sh`, `echo '${run}' > a.sh; sudo ./a.sh`,
+    `{ echo '${run}'; } > a.sh; nohup ./a.sh`, `echo '${run}' > a.txt; cp a.txt b.sh; ./b.sh`,
+    // Text inside the text for a shell, which the line around it runs.
+    `bash -c 'echo "${run}"' | bash`, `eval "echo '${run}'" | sh`, `bash -c 'echo "${run}" > a.sh'; bash a.sh`,
+    // Options of text programs that start a program.
+    `git grep -O"${run}" x`, `rg --pre "${run}" x`,
+    // The command in a variable or a placeholder.
+    'echo <cmd> | while read c; do node specs/tools/spec.mjs $c 1; done', 'for c in "<cmd> 1"; do node specs/tools/spec.mjs $c; done',
+    ...['{}', '%', 'X'].map(p => `echo <cmd> | xargs -I${p} node specs/tools/spec.mjs ${p} 1`),
+    "export SPEC=specs/tools/spec.mjs; timeout 9 bash -c 'node \"$SPEC\" <cmd> 1'",
+    // The CLI's name in two parts, and twice in one command.
+    'node specs/tools/spec\\\n.mjs <cmd> 1', "node specs/tools/spec$'.mjs' <cmd> 1", `find . -maxdepth 0 -exec ${CLI} status 1 \\; -exec ${run} \\;`,
+  ], true), []);
+  assert.deepEqual(wrongDecisions(["$c='<cmd>'; node specs/tools/spec.mjs $c 1", "$c = '<cmd>'; node specs/tools/spec.mjs $c 1", 'node specs/tools/spec`\n.mjs <cmd> 1'], true, 'powershell'), []);
+  assert.deepEqual(wrongDecisions([
+    `grep -rn "spec.mjs <cmd>" specs 2>/dev/null | head -5; ${CLI} status 1 2>&1 | tail -3`, 'cat specs/README.md | grep "spec.mjs <cmd>" | sort -u | wc -l',
+    "cat > msg.txt <<'EOF'\nspec.mjs <cmd>\nEOF\ngit commit -F msg.txt; rm msg.txt", `timeout 9 bash -c "grep 'spec.mjs <cmd>' README.md"`, 'echo "spec.mjs <cmd>" > notes.md || true',
+    '"$ROOT/gradlew" test && git commit -m "spec.mjs <cmd>"', 'ls | tail -1; git commit -m "spec.mjs <cmd>"', 'cp a.txt .; cp a.txt docs/; find . -name x; node build.mjs docs/; git commit -m "spec.mjs <cmd>"',
+  ], false), []);
+  assert.deepEqual(wrongDecisions(['$x = 5; git commit -m "spec.mjs <cmd>"'], false, 'powershell'), []);
+});
+
+test('a mention is judged by where its text goes, not by what else the line does (SPEC-0165 AC-2, AC-3, AC-5)', () => {
+  const run = `${CLI} <cmd> 1`, says = 'spec.mjs <cmd>', doc = file => `cat > ${file} <<'EOF'\n${says}\nEOF\n`;
+  assert.deepEqual(wrongDecisions([
+    // Commit messages and searches next to commands that run something else.
+    `source .env; git commit -m "${says}"`, `git add . && git commit -m "${says}" && bash scripts/x.sh`, `find . -name '*.java' | xargs grep foo; git commit -m "${says}"`,
+    `which bash; git commit -m "${says}"`, `git commit -q -m "${says}" && git push 2>&1 | python3 filter.py`, `source .env; grep "${says}" x`, `git log --oneline | sed -n 1,3p; grep "${says}" x`,
+    // Searches with a filter behind them or a prefix in front.
+    `grep -A5 "${says}" README.md | sed -n 1,5p`, `grep -rn "${says}" . | awk '{print $1}'`, `grep -rln "${says}" . | xargs wc -l`, `grep -rln "${says}" . | xargs -n 1 grep -c foo`,
+    `timeout 5 grep -r "${says}" .`, `env LC_ALL=C grep "${says}" x`, `command grep "${says}" x`, `[[ $(grep -c '${says}' x) == 1 ]] && echo y`, 'ls specs/tools/spec.mjs <cmd>',
+    // A document that the line writes and a checker reads, and a draft for the gate.
+    `${doc('x.md')}node tools/okf-check/okf-check.mjs x.md`, `${doc('d/design.md')}python3 fill.py d/design.md`, `${doc('index.md')}sed -n 1,3p index.md`,
+    `cat <<'EOF' | ${CLI} gate 1 --draft proposal.md\nAC: ${says} is denied\nEOF`,
+    // Loops over harmless commands of the CLI.
+    `for s in status gate; do ${CLI} $s 1 | tail -3; done; git commit -m "docs: how to <cmd>"`, `for s in status gate; do ${CLI} $s 1; done | grep <cmd>`,
+    `case x in a) ls;; esac; grep "${says}" x`, `echo $((1 << 2)); git commit -m "${says}"`,
+  ], false), []);
+  assert.deepEqual(wrongDecisions([
+    `printf '<cmd>\\n' | xargs -I{} ${CLI} {} 1`, `echo -e '<cmd>\\t1' | xargs ${CLI}`, `for c in <cmd>; do ${CLI} $c 1 | tail -3; done`, `${CLI} \${X:-<cmd>} 1`,
+    `case $x in a) c=<cmd>;; esac; ${CLI} $c 1`, `case $x in a|b) ${run};; (c) ls;; esac`, `case $x in\n  a)\n    ls\n    ;;\n  *) ${run} ;;\nesac`, `case $x in a) ls;; esac; ${run}`,
+    `n=$((1<<2)); c=<cmd>; ${CLI} $c 1`, `echo $(( $(${run}) + 1 ))`, `(( x = 1 << 2 )); ${run}`, `echo $((${run}); (ls))`,
+    `cat > run.sh <<'EOF'\n${CLI} "$@"\nEOF\n./run.sh <cmd> 1`, `cat > run.sh <<'EOF'\n${CLI} "$1" 1\nEOF\nbash run.sh <cmd>`, `echo "${run}" > a.sh; f=a.sh; bash $f`,
+    `bash <<EOF\nc=<cmd>\n${CLI} \\$c 1\nEOF`, `sudo -u me ${run}`, `env X="${run}" sh -c '$X'`,
+    `echo '${run}' | sed e`, `echo '${run}' | awk '{system($0)}'`, `grep -h "${says}" x | xargs -I{} sh -c '{}'`,
+  ], true), []);
+  assert.deepEqual(wrongDecisions([
+    "node (Join-Path $PWD 'specs/tools/spec.mjs') <cmd> 1", "& (Join-Path $PWD 'specs/tools/spec.mjs') <cmd> 1", 'node (Resolve-Path specs/tools/spec.mjs) <cmd> 1',
+    `if ($true) { (${run}) }`, `foreach ($c in '<cmd>') { ${CLI} $c 1 }`, `$a=@('<cmd>','1'); ${CLI} @a`,
+  ], true, 'powershell'), []);
+  assert.deepEqual(wrongDecisions([`if ($true) { git commit -m "${says}" }`, `if (Test-Path x) { ${CLI} status 1 }`], false, 'powershell'), []);
+});
+
+test('text in a variable, a loop or a function is judged by what runs it (SPEC-0165 AC-2, AC-3, AC-5)', () => {
+  const run = `${CLI} <cmd> 1`, says = 'spec.mjs <cmd>';
+  assert.deepEqual(wrongDecisions([
+    `function f { ${CLI} show 1; }; f; echo "please <cmd>"`, `function f() { ${CLI} show 1; }; f`,
+    `grep -n "${says}" README.md; curl -s http://x | python3 -m json.tool`, `grep -n "${says}" README.md; ls | xargs rm`,
+    `x=$(grep -c "${says}" f); echo $x`, `local n=$(grep -c "${says}" f); [ "$n" = 1 ] && echo y`, `grep -rn "${says}" . | while IFS=: read -r f n t; do echo "$f"; done`,
+    `grep -rl "${says}" . | xargs sed -n 1,3p`, `grep -rl "${says}" . | xargs git add`,
+    `grep "${says}" README.md | awk -F'|' '{print $2}'`, `awk '/spec.mjs/ || $1 == "<cmd>"' f`, `grep "${says}" README.md | awk '/a|b/ {print $2}'`,
+    `cp README.md ../x && cd ../x && grep "${says}" README.md`, `echo "${says}" > d.md; npx prettier --write d.md`,
+    `export OUT=$(${CLI} status | grep <cmd>)`, `python3 fmt.py "$(${CLI} status | grep <cmd>)"`,
+    `ls specs/changes | xargs -n1 ${CLI} status | grep <cmd>`, `cat ids | xargs -I{} ${CLI} gate {}; git commit -m "docs: <cmd>"`,
+    `${CLI} status 1; v=\${line%%'"'*}; w=\${x//'}'/}; grep <cmd> x`,
+  ], false), []);
+  assert.deepEqual(wrongDecisions([
+    `function f { ${run}; }; f`, `function f() { ls; }; ${run}`, `f() { echo "${run}"; }; f | bash`, `{ echo "${run}"; } | bash`, `(echo "${run}") | sudo bash`,
+    `for i in 1; do echo "${run}"; done | bash`, `for i in 1; do echo "${run}"; done > a.sh; bash a.sh`,
+    `X=$(echo "${run}"); $X`, `X=$(echo "${run}"); bash -c "$X"`, `$(echo "${run}")`, `export X="${run}"; $X`, `export OUT=$(${run})`,
+    `python3 -c "$(cat <<'EOF'\nrun("${run}")\nEOF\n)"`, `echo "${run}" | while read -r l; do bash -c "$l"; done`,
+    `echo "${run}" | xargs -0 sh -c`, `echo "${run}" | awk '{ print | "bash" }'`, `echo "${run}" > a.txt; bash a.txt`,
+  ], true), []);
+  assert.deepEqual(wrongDecisions([
+    '$m = Select-String -Path specs/tools/spec.mjs -Pattern "<cmd>"', `$r = Select-String "${says}" README.md; $r.Count`, `$r=Select-String "${says}" README.md`,
+  ], false, 'powershell'), []);
+  assert.deepEqual(wrongDecisions([`$x = '${run}'; iex $x`, `[string]$c = '<cmd>'; ${CLI} $c 1`, `$r = ${run}`, `$r = & ${run}`], true, 'powershell'), []);
+  assert.deepEqual(autopilotIds(readLine(`function f { ls; }\n${CLI} autopilot 1 on`, 'bash').commands), ['1']);
+});
+
+test('what the acceptance review found stays closed (SPEC-0165 AC-1, AC-2, AC-3, AC-4, AC-5)', () => {
+  const run = `${CLI} <cmd> 1`, says = 'spec.mjs <cmd>';
+  assert.deepEqual(wrongDecisions([
+    `echo "${run}" |& bash`, `echo "${run}" |& python3`, `cat <<EOF |& sh\n${run}\nEOF`, `ls |& cat; ${run}`,
+    // `sed` and `awk` run commands from their arguments (design D3), and their input when told to.
+    ...['/', '@', '%', ':', '+', '|'].flatMap(d => [`sed 's${d}x${d}${run}${d}e' f`, `echo "${run}" | sed 's${d}^${d}${d}e'`]), `sed '1e ${run}' f`, `awk 'BEGIN{c="${run}"; print | c}'`, `echo "${run}" | awk '{ print | c }'`,
+    // Options of a prefix that take a value.
+    `exec -a echo ${run}`, `sudo -u grep ${run}`, `timeout -s KILL 5 ${run}`, `sudo --user grep ${run}`, `sudo -nu grep ${run}`, `timeout --signal echo 5 ${run}`,
+    // Flags after the `e`, a script from a file, a division that is no pattern, and text that only the rule for arguments sees.
+    `echo "${run}" | sed -n 's/^//ep'`, `echo "${run}" | sed -f p.sed`, `echo "${run}" | awk -f p.awk`, `echo "${run}" | awk '{x=1/2; print | c; y=1/2}'`,
+    `sed 's,x,${run},w out' f`, `sed -n '/${says}/p' f`,
+    `${CLI} appro{ve,} 1`.replace('appro{ve,}', '{<cmd>,}'), `grep -h "${says}" x | sudo bash`, `grep -h "${says}" x | xargs env`,
+  ], true), []);
+  assert.equal(readLine(`${CLI} $'\\x61pprove' 1`, 'bash').human, 'approve');
+  assert.equal(readLine(`${CLI} $'\\141ppro\\u0076e' 1`, 'bash').human, 'approve');
+  assert.equal(readLine(`${CLI} appro{ve,} 1`, 'bash').human, 'approve');
+  assert.deepEqual(wrongDecisions([
+    `grep -rn "${says}" . | python3 f.py`, `rg "${says}" | perl -ne print`, `grep "${says}" x | fzf`, `grep "${says}" x |& tail -3`,
+    `env -u X git commit -m "${says}"`, `sudo -u me grep "${says}" x`, `nice -n 5 grep "${says}" x`,
+    `grep "${says}" x | awk '{print $1 "|" $2}'`, `grep "${says}" x | sed 's/the/one/; s@a@e@'`,
+    `echo "${says}" | awk '$1 ~ /a|b/ {print}'`, `echo "${says}" | awk '/a|b/'`, `echo "${says}" | sed 's/x/me/'`, `sudo -nu me grep "${says}" x`,
+  ], false), []);
+  assert.deepEqual(wrongDecisions([
+    `${CLI} \u2018<cmd>\u2019 1`, `${CLI} \u201c<cmd>\u201d 1`, `'${run}' | iex`, `Set-Content x.ps1 '${run}'; ./x.ps1`, `'${run}' | Set-Content x.ps1; & ./x.ps1`,
+  ], true, 'powershell'), []);
+  assert.deepEqual(wrongDecisions([`Set-Content x.md '${says}'`, `'${says}' | Set-Content x.md`, `@'\n${says}\n'@ | Out-File x.md`], false, 'powershell'), []);
+});
+
+test('a line that cannot be read is denied when it names a human-only command (SPEC-0165 AC-6)', () => {
+  const open = [`echo '${CLI} <cmd> 1`, `${CLI} <cmd> 1 "`, `echo $(${CLI} <cmd> 1`, `echo \`${CLI} <cmd> 1`, `cat <<EOF\n${CLI} <cmd> 1`, `(${CLI} <cmd> 1`,
+    `git commit -m "spec.mjs <cmd>`, `${'$('.repeat(20)}${CLI} <cmd> 1${')'.repeat(20)}`];
+  assert.deepEqual(wrongDecisions(open, true), []);
+  for (const line of open) assert.equal(readLine(line.replace('<cmd>', 'approve'), 'bash').commands, null, `unreadable: ${line}`);
+  assert.deepEqual(wrongDecisions(open.map(l => l.replace('<cmd>', 'status')), false), []);
+  hookDecides(`${CLI} <cmd> 1 "`, true);
+  hookDecides(`${CLI} status 1 "`, false);
+});
+
+test('a session claims with autopilot on as its own command (SPEC-0165 AC-7)', () => {
+  const repo = ownedRepo(['implement', A]);
+  for (const command of [AUTOPILOT_ON(), `cd . && ${AUTOPILOT_ON()}`, `case x in a) ls;; esac; ${AUTOPILOT_ON()}`, 'node "/x/specs/tools/spec.mjs" autopilot \'SPEC-0001\' "on"', `${AUTOPILOT_ON()} 2>&1 | tail -3`, `ls\n${AUTOPILOT_ON()}`]) {
+    fs.writeFileSync(stateFile(repo, 1), JSON.stringify({ strikes: 0, session: A }));
+    const r = shellHook(repo, command, 'Bash', B);
+    assert.deepEqual([r.code, r.err], [0, ''], command);
+    assert.equal(state(repo, 1).claim?.session, B, command);
+  }
+  assert.deepEqual(autopilotIds(readLine('& node specs\\tools\\spec.mjs autopilot 1 on', 'powershell').commands), ['1']);
+});
+
+test('a mention or a wrapped autopilot on claims nothing (SPEC-0165 AC-8)', () => {
+  const on = AUTOPILOT_ON();
+  const forms = [
+    `git commit -m "${on}"`, `grep -rn "${on}" docs/`, `rg '${on}'`, `echo "${on}"`, `echo ${on}`, `cat > x.md <<'EOF'\n${on}\nEOF`,
+    `bash -c "${on}"`, `sh -c '${on}'`, `eval "${on}"`, `powershell -Command "${on}"`, `pwsh -c "${on}"`, `cmd /c "${on}"`,
+    `${on} "`, `echo '${on}`, `echo $(${on})`, `(${on})`, `timeout 5 ${on}`, `${CLI} note 1 "${on}"`, `${CLI} autopilot $ID on`, `${CLI} autopilot 1 off`, `${CLI} autopilot`, `${CLI} autopilot 1`,
+  ];
+  assert.deepEqual(forms.filter(line => autopilotIds(readLine(line, 'bash').commands).length), []);
+  // Through the hook: on a ticket with an owner the state keeps its bytes, on one without there is no state.
+  const repo = ownedRepo(['implement', A], ['implement', null]);
+  const before = fs.readFileSync(stateFile(repo, 1), 'utf8');
+  for (const form of [`grep -rn "${on}" docs/`, `bash -c "${on}"`, `${on} "`]) {
+    for (const command of [form, form.replace('autopilot 1', 'autopilot 2')]) {
+      const r = shellHook(repo, command, 'Bash', B);
+      assert.deepEqual([r.code, r.err], [0, ''], command);
+    }
+  }
+  assert.equal(fs.readFileSync(stateFile(repo, 1), 'utf8'), before);
+  assert.ok(!fs.existsSync(stateFile(repo, 2)));
+});
+
+/** The path itself and spellings of it that differ in case: every part once, and all of it. */
+function caseVariants(file) {
+  const parts = file.split('/');
+  return [file, file.toUpperCase(), ...parts.map((p, i) => parts.map((q, k) => (k === i ? p.toUpperCase() : q)).join('/'))];
+}
+
+test("the ticket's own files are protected in any case (SPEC-0165 AC-9)", () => {
+  const repo = repoWith({ engine: NEW_ENGINE(), config: baseConfig() });
+  for (const file of ['ticket.md', 'evidence/last-run.json', '.autopilot.json']) {
+    const exact = hook(repo, `specs/changes/SPEC-0001-x/${file}`);
+    assert.equal(exact.code, 2, file);
+    for (const dir of ['changes', 'archive']) {
+      for (const p of caseVariants(`specs/${dir}/SPEC-0001-x/${file}`)) assert.deepEqual(hook(repo, p), exact, p);
+    }
+    assert.deepEqual(hook(repo, path.join(repo, 'Specs', 'changes', 'SPEC-0001-x', file.toUpperCase())), exact, 'absolute');
+    // On a file system that ignores case the checkout itself can be spelled another way.
+    assert.deepEqual(hook(repo, path.join(repo.toUpperCase(), 'specs', 'changes', 'SPEC-0001-x', file)), exact, 'absolute, the checkout in another case');
+  }
+});
+
+test('policies, tools, templates and config are protected in any case on autopilot (SPEC-0165 AC-10)', () => {
+  const repo = repoWith({ engine: NEW_ENGINE(), config: baseConfig() });
+  const files = ['specs/tools/spec.mjs', 'specs/policies/rules.json', 'specs/templates/proposal.md', 'specs/config.json'];
+  for (const p of files) assert.equal(hook(repo, p.toUpperCase()).code, 0, `${p}: autopilot off`);
+  assert.equal(spec(repo, ['new', 'Auto', '--modules', 'app']).code, 0);
+  assert.equal(spec(repo, ['autopilot', '1', 'on']).code, 0);
+  for (const file of files) {
+    for (const p of caseVariants(file)) {
+      const r = hook(repo, p);
+      assert.equal(r.code, 2, p);
+      assert.match(r.err, /cannot change while SPEC-0001 is on autopilot/, p);
+    }
+  }
+});
+
+test('ordinary commands and edits are allowed (SPEC-0165 AC-11)', () => {
+  const lines = [
+    `${CLI} advance 1`, `${CLI} note 1 approve it later`, `${CLI} status 1`, `${CLI} status 1 --json | jq '.x'`, `for i in 1 2; do ${CLI} status $i; done`,
+    `cd specs && node tools/spec.mjs verify 1 > /tmp/v.txt 2>&1; c=$?; tail -6 /tmp/v.txt; echo "exit $c"`, `case x in a) ${CLI} status 1;; esac`,
+    `${CLI} block 1 "approve or withdraw?"`, `${CLI} step 1 trace && python3 fill.py && ${CLI} gate 1`,
+    'sed -n 1,50p specs/tools/spec.mjs', 'git diff -- specs/tools/spec.mjs', 'git add specs/tools/spec.mjs && git commit -m "feat(specs): approve x"', 'wc -l specs/tools/spec.mjs',
+    "awk '{print $1}' specs/tools/spec.mjs | sort | uniq -c", '[[ -f specs/tools/spec.mjs && $x =~ ^(a|b)$ ]] && echo ok', 'echo $((1 << 2)) spec.mjs',
+    `run() { ${CLI} status $1; }; run 1; run 2`, `f(){ echo x; }\nf && ${CLI} status 1`,
+    'node --test --test-name-pattern "approve|withdraw" specs/tools/spec.test.mjs', 'ls approve', './gradlew test --tests "*Approve*"', "it's not closed",
+  ];
+  assert.deepEqual(lines.filter(l => readLine(l, 'bash').human), []);
+  assert.deepEqual(lines.filter(l => !readLine(l, 'bash').commands), [], 'all of them can be read');
+  const repo = ownedRepo(['implement', null]);
+  for (const line of lines.slice(0, 3)) assert.deepEqual([shellHook(repo, line).code, shellHook(repo, line).err], [0, ''], line);
+  const ticket = path.basename(ticketDirOf(repo, 1));
+  for (const file of [`specs/changes/${ticket}/proposal.md`, 'README.md', 'oms-core/ticket.md', 'oms-core/evidence/x.json']) {
+    assert.deepEqual(hook(repo, file), { code: 0, err: '' }, file);
+  }
+});
+
+test('a long line is read quickly (SPEC-0165, design)', () => {
+  for (const unit of ['a "b" $c ', "spec.mjs $(x) 'y'\n", '`spec.mjs` ', "bash -c 'ls'; "]) {
+    const text = unit.repeat(1e6 / unit.length);
+    for (const line of [`cat > x <<'EOF'\n${text}\nEOF`, `echo ${text} spec.mjs`]) {
+      const start = Date.now();
+      assert.notEqual(readLine(line, 'bash').commands, null);
+      assert.ok(Date.now() - start < 5000, `${JSON.stringify(unit)}: ${Date.now() - start} ms`);   // about 0.5 s; quadratic code takes minutes
+    }
+  }
+});
+
+test('CLAUDE.md names every human-only command (SPEC-0165 AC-13)', () => {
+  const section = fs.readFileSync(path.join(OMS, 'CLAUDE.md'), 'utf8').split(/^## Spec-Driven Workflow$/m)[1].split(/^## /m)[0].replace(/\s+/g, ' ');
+  const rule = section.match(/Never run [^.]*\./)?.[0] ?? '';
+  for (const cmd of Object.keys(HUMAN)) assert.ok(rule.includes(`\`spec ${cmd}\``), cmd);
+});
+
+test('README describes what the hooks read (SPEC-0165)', () => {
+  const hooks = fs.readFileSync(path.join(SPECS, 'README.md'), 'utf8').split(/^## Hooks/m)[1].split(/^## /m)[0].replace(/\s+/g, ' ');
+  for (const phrase of ['only mentions', 'cannot read', 'whatever the case', 'not a security boundary']) assert.ok(hooks.includes(phrase), `README: ${phrase}`);
 });

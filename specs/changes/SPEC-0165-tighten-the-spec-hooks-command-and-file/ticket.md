@@ -2,11 +2,11 @@
 id: SPEC-0165
 title: Tighten the spec hooks' command and file matching
 type: fix
-status: design
+status: done
 awaiting:
 autopilot: false
 modules: [spec-tooling, oms-knowledge-base]
-approvals: [proposal]
+approvals: [proposal, design]
 owner: Toni Badertscher
 created: 2026-12-19
 blocked_from:
@@ -28,3 +28,10 @@ The hooks match human-only commands and the autopilot claim anywhere in a shell 
 - 2026-12-19 17:21 — proposal gate passed; awaiting human approval
 - 2026-12-20 06:30 — proposal approved by Toni Badertscher
 - 2026-12-20 06:30 — proposal → design
+- 2026-12-26 18:22 — design gate passed; awaiting human approval
+- 2026-12-26 18:28 — design approved by Toni Badertscher
+- 2026-12-26 18:28 — design → plan
+- 2026-12-27 07:37 — plan → implement
+- 2026-12-27 07:50 — implement → verify
+- 2026-12-27 09:05 — verify run: pass
+- 2026-12-27 09:05 — verify → done

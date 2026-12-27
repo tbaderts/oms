@@ -134,7 +134,8 @@
     "spec-tooling": {
       "cwd": "specs/tools",
       "verify": [
-        "node --test"
+        "node --test",
+        "node --test ../../tools/spec-hooks/check-hooks.test.mjs"
       ],
       "inputs": [
         "specs/config.json",
@@ -144,11 +145,14 @@
         "specs/templates",
         "specs/policies",
         "specs/evals",
+        ".claude/settings.json",
         ".claude/skills",
         ".claude/agents/spec-reviewer.md",
         ".github/workflows",
         ".gitignore",
+        "CLAUDE.md",
         "tools/okf-check/package.json",
+        "tools/spec-hooks",
         "oms-knowledge-base/architecture/technical-debt/technical-debt-register.md",
         "oms-knowledge-base/delivery/ci-cd.md",
         "oms-knowledge-base/delivery/spec-driven-development.md",

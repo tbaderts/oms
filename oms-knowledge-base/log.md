@@ -1,5 +1,12 @@
 # Knowledge Base Log
 
+## 2026-12-27
+
+The PreToolUse hook reads a shell line instead of searching it (SPEC-0165): it finds the spec commands that only a human
+may run in any quoting, after `&&`, in `$( )` and in `bash -c`, and no longer refuses a commit message or a search
+that mentions them. Its file rules ignore the case of a path. The check of the registered hooks is part of the build. See
+[CI/CD](delivery/ci-cd.md).
+
 ## 2026-12-26
 
 `spec verify` estimates a command's time from its 5 latest successful executions, kept in the repository's git

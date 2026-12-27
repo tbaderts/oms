@@ -2161,6 +2161,510 @@ function deny(msg) {
   process.exit(2);
 }
 
+// --- hooks: what a shell line runs (SPEC-0165) ---------------------------------------------------
+// Whether a line runs `spec.mjs approve` or only mentions it depends on its quotes, here-documents and
+// programs. This reads just enough of bash and PowerShell to tell; it runs and expands nothing. What it
+// cannot read it says so, and a line that names a human-only command is then denied.
+
+const HUMAN_COMMANDS = ['approve', 'withdraw', 'request-changes'];
+const ANY_HUMAN = new RegExp(HUMAN_COMMANDS.join('|'));
+// As a word of its own: not a part of a path, a file name or a /pattern/.
+const HUMAN_ONLY = new RegExp(`(?<![\\w/-])(${HUMAN_COMMANDS.join('|')})(?![\\w/-]|\\.\\w)`);
+const ADJACENT = new RegExp(`spec\\.mjs["']?\\s+["']?(${HUMAN_COMMANDS.join('|')})\\b`, 'i');
+const SHELLS = new Set(['bash', 'sh', 'zsh', 'dash', 'ksh', 'eval', 'powershell', 'pwsh', 'cmd', 'iex', 'invoke-expression']);
+// Programs whose arguments and input are text and never commands. `sed`, `awk` and `xargs` are, too, unless told to run some.
+const TEXT_PROGRAMS = new Set(['echo', 'printf', 'grep', 'egrep', 'fgrep', 'rg', 'cat', 'tee', 'head', 'tail', 'sort', 'uniq', 'wc', 'cut', 'tr', 'jq', 'nl', 'column',
+  'diff', 'cmp', 'less', 'ls', 'stat', 'test', '[', '[[', 'write-output', 'write-host', 'select-string', 'select-object', 'set-content', 'add-content', 'out-file']);
+// Programs that write the files in their arguments.
+const WRITERS = new Set(['tee', 'cp', 'mv', 'ln', 'set-content', 'add-content', 'out-file']);
+// Programs that do not run the files they are given.
+const FILE_PROGRAMS = new Set(['cd', 'pushd', 'git', 'gh', 'chmod', 'rm', 'mv', 'cp', 'ln', 'mkdir', 'touch']);
+// Words in front of a command or an assignment, which is read as if it stood alone; with their options that take a value.
+const PREFIXES = new Map([['timeout', 'ks'], ['env', 'uC'], ['command', ''], ['nohup', ''], ['sudo', 'ughpCDRTU'], ['nice', 'n'], ['stdbuf', 'ioe'], ['exec', 'a'],
+  ['export', ''], ['local', ''], ['declare', ''], ['readonly', '']]);
+const LONG_WITH_VALUE = /^--(user|group|host|prompt|chdir|chroot|role|type|other-user|command-timeout|close-from|signal|kill-after|unset|adjustment|input|output|error)$/;
+// Programs whose output is what they found, and not a text of the line. It counts only where a shell or `xargs` gets it.
+const SEARCHES = new Set(['grep', 'egrep', 'fgrep', 'rg', 'select-string', 'git', 'gh']);
+const DOCUMENT = /\.(md|txt|json|ya?ml|csv|html|log)$/;
+const TEXT_SUBCOMMANDS = { git: ['commit', 'tag', 'notes', 'log', 'grep', 'show', 'diff'], gh: ['pr', 'issue', 'release'] };
+const SHELL_KEYWORDS = new Set(['if', 'then', 'elif', 'else', 'while', 'until', 'do', 'time', '!']);
+const MAX_NESTING = 8;
+
+const unquoted = text => text.replace(/[\\`]\r?\n|\$(?=['"])|["'`\\^]/g, '');
+/** The human-only command a text names after `spec.mjs`, or null. */
+function namedCommand(text) {
+  for (const s of [text, unquoted(text)]) {
+    const at = s.search(/spec\.mjs/i);
+    const found = at >= 0 && HUMAN_ONLY.exec(s.slice(at));
+    if (found) return found[1];
+  }
+  return null;
+}
+const lastPart = word => word.text.split(/[\\/]/).at(-1).toLowerCase();
+const isCli = word => lastPart(word) === 'spec.mjs';
+/** The text of a word without the source of its substitutions, whose commands are listed on their own. */
+const literal = ({ text, sources = [] }) => sources.reduce((t, source) => t.replace(source, () => ' '), text);
+const programName = word => lastPart(word).replace(/\.exe$/, '');
+const programOf = cmd => (cmd.words.length ? programName(cmd.words[0]) : '');
+
+/**
+ * The simple commands of a line: { words: [{ text, expands }], values, docs, writes, reads, piped, pipes, top }.
+ * A substitution stays in the text of its word as it was written, and its commands are listed on their own.
+ * `values` are the assignments in front, `docs` the here-documents, `writes` and `reads` the files of redirections,
+ * `piped` and `pipes` whether a pipe leads to it and from it, `nested` whether it stands in a group, a substitution
+ * or the text for a shell, `top` whether it stands in the line itself and without a prefix such as `timeout 5`.
+ * Dialects: bash, powershell, and cmd for the text of `cmd /c`. With `asText` only the substitutions of the text
+ * count. Throws when a quote, bracket or here-document does not end.
+ */
+function readShell(text, dialect, depth = 0, asText = false) {
+  const ps = dialect !== 'bash', dos = dialect === 'cmd', escape = ps ? '`' : '\\';
+  const commands = [], docsToCome = [];
+  if (ps && !dos) text = text.replace(/[\u2018-\u201b]/g, "'").replace(/[\u201c-\u201e]/g, '"');   // typographic quotes are quotes there
+  let i = 0;
+  const unreadable = what => { throw new Error(`unreadable: ${what}`); };
+  const nest = read => {
+    if (++depth > MAX_NESTING) unreadable('nesting');
+    const r = read();
+    depth--;
+    return r;
+  };
+  const nestedLine = line => nest(() => commands.push(...readShell(line, dialect, depth).map(c => ({ ...c, top: false, nested: true }))));
+  const isSpace = c => c === ' ' || c === '\t' || c === '\r';
+
+  // --- parts of a word; each starts at its first character and adds to `w` ---
+  const addSource = (w, start) => { const source = text.slice(start, i); w.text += source; w.expands = true; (w.sources ??= []).push(source); };
+  const substitution = (w, start) => { nest(() => list(')', text[start] === '>')); addSource(w, start); };
+  function dollar(w, quoted) {
+    const start = i, next = text[i + 1];
+    const sum = next === '(' && arithmetic(i + 1);
+    if (next === '(' && !sum) { i += 2; substitution(w, start); return; }
+    if (sum) i = sum;
+    else if (next === '{') {
+      for (i += 2; text[i] !== '}';) {
+        if (i >= text.length) unreadable('${');
+        if (text[i] === escape) i += 2;
+        else if (text[i] === '"') { i++; doubleQuoted({ text: '' }); }
+        else if (text[i] === "'" && !ps && !quoted) { i++; singleQuoted({ text: '' }); }
+        else if (text[i] === '$') dollar({ text: '' }, true);
+        else if (text[i] === '`') backticks({ text: '' });
+        else i++;
+      }
+      i++;
+    } else if (!ps && !quoted && next === "'") { i += 2; ansiQuoted(w); return; }
+    else if (!ps && !quoted && next === '"') { i++; return; }
+    else i += 1 + (/^(\w+|[#?$!@*-])/.exec(text.slice(i + 1, i + 200))?.[0].length ?? 0);
+    w.text += text.slice(start, i);
+    if (i > start + 1) w.expands = true;
+  }
+  /** The end of `((…))` at `from`, whose commands it lists, or 0 when it is none, such as a subshell in a subshell. */
+  function arithmetic(from) {
+    if (ps || !text.startsWith('((', from)) return 0;
+    let open = 2, k = from + 2;
+    for (; open > 1; k++) {
+      if (k >= text.length || text[k] === '\n') return 0;
+      if (text[k] === '(') open++;
+      else if (text[k] === ')') open--;
+    }
+    if (text[k] !== ')') return 0;
+    textWithCommands(text.slice(from + 2, k - 1));
+    return k + 1;
+  }
+  function backticks(w) {
+    const start = i++;
+    let inner = '';
+    for (; text[i] !== '`'; i++) {
+      if (i >= text.length) unreadable('`');
+      if (text[i] === '\\' && /[\\`$]/.test(text[i + 1] ?? '')) i++;
+      inner += text[i];
+    }
+    i++;
+    nestedLine(inner);
+    addSource(w, start);
+  }
+  function doubleQuoted(w) {
+    for (;;) {
+      const c = text[i];
+      if (c === undefined) unreadable('"');
+      if (c === '"') {
+        i++;
+        if (!ps || text[i] !== '"') return;
+        w.text += '"'; i++;
+      } else if (c === escape) {
+        const next = text[i + 1] ?? '';
+        if (next !== '\n') w.text += ps || /["\\$`]/.test(next) ? next : c + next;
+        i += 2;
+      } else if (c === '$') dollar(w, true);
+      else if (c === '`') backticks(w);
+      else { w.text += c; i++; }
+    }
+  }
+  function singleQuoted(w) {
+    for (;;) {
+      const end = text.indexOf("'", i);
+      if (end < 0) unreadable("'");
+      w.text += text.slice(i, end);
+      i = end + 1;
+      if (!ps || text[i] !== "'") return;
+      w.text += "'"; i++;
+    }
+  }
+  function ansiQuoted(w) {   // $'…'
+    for (; text[i] !== "'"; i++) {
+      if (i >= text.length) unreadable("$'");
+      if (text[i] !== '\\') { w.text += text[i]; continue; }
+      const [, hex, octal] = /^\\(?:(?:x|u|U)([\da-fA-F]{1,8})|([0-7]{1,3}))/.exec(text.slice(i, i + 10)) ?? [];
+      const code = hex ? parseInt(text[i + 1] === 'x' ? hex.slice(0, 2) : text[i + 1] === 'u' ? hex.slice(0, 4) : hex, 16) : octal ? parseInt(octal, 8) : 0;
+      if (code > 0 && code <= 0x10ffff) {
+        w.text += String.fromCodePoint(code);
+        i += octal ? octal.length : 1 + Math.min(hex.length, { x: 2, u: 4, U: 8 }[text[i + 1]]);
+      } else { i++; if (!/[\\'"]/.test(text[i] ?? '')) w.expands = true; w.text += text[i] ?? ''; }
+    }
+    i++;
+  }
+  /** @'…'@ and @"…"@: the text between the line breaks. False when it is none. */
+  function hereString(w) {
+    const open = /^@(['"])[ \t]*\r?\n/.exec(text.slice(i, i + 200));
+    if (!open) return false;
+    const end = text.indexOf(`\n${open[1]}@`, i + open[0].length - 1);
+    if (end < 0) unreadable('@' + open[1]);
+    const body = text.slice(i + open[0].length, end);
+    if (open[1] === '"') textWithCommands(body);
+    w.text += body;
+    i = end + 3;
+    return true;
+  }
+  /** Lists the commands that run inside a text, such as an unquoted here-document. */
+  const textWithCommands = body => nest(() => commands.push(...readShell(body, dialect, depth, true)));
+  function word() {
+    const w = { text: '', expands: false, bare: true };
+    for (; i < text.length;) {
+      const c = text[i];
+      if (isSpace(c) || c === '\n' || ';&|()'.includes(c) || (ps && '{},'.includes(c))) break;
+      if (c === '<' || c === '>') {
+        if (ps || text[i + 1] !== '(') break;
+        const start = i;
+        i += 2;
+        substitution(w, start);
+      } else if (c === escape) {
+        if (text[i + 1] === '\n') { i += 2; continue; }
+        w.text += text[i + 1] ?? ''; w.bare = false; i += 2;
+      } else if (c === '"') { i++; w.bare = false; doubleQuoted(w); }
+      else if (c === "'" && !dos) { i++; w.bare = false; singleQuoted(w); }
+      else if (c === '$') dollar(w, false);
+      else if (c === '`') backticks(w);
+      else if (ps && c === '@' && hereString(w)) w.bare = false;
+      else { if (c === '{' || (ps && c === '@' && !w.text)) w.expands = true; w.text += c; i++; }
+    }
+    return w;
+  }
+  function takeDocs() {   // `i` is at the start of a line
+    for (const { cmd, end, quoted, tabs } of docsToCome.splice(0)) {
+      const start = i;
+      for (;;) {
+        if (i >= text.length) unreadable('<<');
+        const eol = text.indexOf('\n', i), stop = eol < 0 ? text.length : eol;
+        const line = text.slice(i, stop).replace(/\r$/, '');
+        const at = i;
+        i = Math.min(stop + 1, text.length);
+        if ((tabs ? line.replace(/^\t+/, '') : line) !== end) { if (eol < 0) unreadable('<<'); continue; }
+        const body = text.slice(start, at);
+        cmd.docs.push(quoted ? body : body.replace(/\\([$`\\])/g, '$1'));
+        if (!quoted) textWithCommands(body);
+        break;
+      }
+    }
+  }
+
+  /** Skips the pattern in front of a branch of `case`; `esac` is left to be read as a word. */
+  function casePattern() {
+    for (;;) {
+      if (isSpace(text[i]) || text[i] === '\n') i++;
+      else if (text[i] === '#') { const eol = text.indexOf('\n', i); i = eol < 0 ? text.length : eol; }
+      else break;
+    }
+    if (/^esac(?!\w)/.test(text.slice(i, i + 5))) return;
+    if (text[i] === '(') i++;
+    for (; text[i] !== ')';) {
+      if (isSpace(text[i]) || text[i] === '|') { i++; continue; }
+      const start = i;
+      word();
+      if (i === start) unreadable('case');
+    }
+    i++;
+  }
+  /** Takes `timeout 5`, `env X=1` and the like, and PowerShell's `$x =`, off the front of a command. */
+  function withoutPrefix(cmd) {
+    const set = ps && /^(?:\[[\w.]+\])?\$[\w:]+(?:\+?=([^]*))?$/.exec(cmd.words[0]?.text ?? '');
+    if (set && (set[1] !== undefined || cmd.words[1]?.text === '=')) {
+      cmd.words.splice(0, set[1] === undefined ? 2 : 1, ...(set[1] ? [{ ...cmd.words[0], text: set[1], expands: false }] : []));
+      cmd.sets = true;
+    }
+    let k = 0;
+    while (!ps && k < cmd.words.length && PREFIXES.has(programName(cmd.words[k]))) {
+      const withValue = PREFIXES.get(programName(cmd.words[k]));
+      for (k++; /^(-|\d|\w+=)/.test(cmd.words[k]?.text ?? ''); k++) {
+        const t = cmd.words[k].text;
+        if (/^\w+=/.test(t)) cmd.values.push(cmd.words[k]);
+        else if (/^-\w+$/.test(t) && [...t].findIndex((o, n) => n && withValue.includes(o)) === t.length - 1) k++;
+        else if (LONG_WITH_VALUE.test(t)) k++;
+      }
+    }
+    if (k) Object.assign(cmd, { words: cmd.words.slice(k), top: false });
+    return cmd;
+  }
+
+  /** Reads commands up to `close`, the end of the text without one; `piped` tells of the first command. */
+  function list(close, piped = false) {
+    const top = !close && depth === 0;
+    let cmd;
+    const fresh = () => { cmd = { words: [], values: [], docs: [], writes: [], reads: [], piped, pipes: false, top, nested: !top }; piped = false; };
+    const isEmpty = () => !cmd.words.length && !cmd.values.length;
+    const endCommand = () => { if (!isEmpty() || cmd.writes.length) commands.push(withoutPrefix(cmd)); fresh(); };
+    const group = end => { i++; nest(() => list(end, cmd.piped)); };
+    fresh();
+    for (;;) {
+      const c = text[i];
+      if (c === undefined) {
+        if (close || docsToCome.length) unreadable(close ?? '<<');
+        endCommand();
+        return;
+      }
+      if (isSpace(c) || (ps && c === ',')) { i++; continue; }
+      if (c === escape && /^\r?\n/.test(text.slice(i + 1, i + 3))) { i = text.indexOf('\n', i) + 1; continue; }
+      if (c === '\n') {
+        i++;
+        takeDocs();
+        piped = cmd.piped && isEmpty();   // `a |` goes on in the next line
+        endCommand();
+        continue;
+      }
+      if (c === '#' && !dos) { const eol = text.indexOf('\n', i); i = eol < 0 ? text.length : eol; continue; }
+      if (ps && !dos && text.startsWith('<#', i)) { const end = text.indexOf('#>', i); if (end < 0) unreadable('<#'); i = end + 2; continue; }
+      if (c === ')' || (c === '}' && (ps || (isEmpty() && /^\}(?![^\s;&|)<>])/.test(text.slice(i, i + 2)))))) {
+        if (c !== close) unreadable(c);
+        i++;
+        endCommand();
+        return;
+      }
+      const parameters = !ps && c === '(' && cmd.words.length === 1 && /^\(\s*\)/.exec(text.slice(i, i + 20));
+      if (parameters) { i += parameters[0].length; fresh(); continue; }   // `f() { … }`: its body is read like any command
+      const sum = isEmpty() && c === '(' && arithmetic(i);
+      if (sum) { i = sum; continue; }
+      if (ps && c === '(') {   // `node (Join-Path $PWD 'x') …`: a word that is computed
+        const w = { text: '', expands: true, bare: true }, start = i++;
+        substitution(w, start);
+        cmd.words.push(w);
+        continue;
+      }
+      if (c === '(') { group(')'); continue; }
+      if (c === '{' && (ps || (isEmpty() && /\s/.test(text[i + 1] ?? '')))) { group('}'); continue; }
+      if (!ps && c === ';' && /^;[;&]/.test(text.slice(i, i + 2))) { i += text.startsWith(';;&', i) ? 3 : 2; endCommand(); casePattern(); continue; }
+      if (c === ';' || c === '|' || (c === '&' && (ps || text[i + 1] !== '>'))) {
+        const pipe = c === '|' && text[i + 1] !== '|';
+        i += pipe ? (!ps && text[i + 1] === '&' ? 2 : 1) : text[i + 1] === c ? 2 : 1;
+        cmd.pipes = piped = pipe;
+        endCommand();
+        continue;
+      }
+      const redirection = /[<>&*\d]/.test(c) && /^(?:\d*|&|\*)(<<<|<<-?|<>|<&|>&|>>|>\||<(?!\()|>(?!\())/.exec(text.slice(i, i + 20));
+      if (redirection) {
+        const op = redirection[1];
+        i += redirection[0].length;
+        while (isSpace(text[i])) i++;
+        const start = i, target = word();
+        if (op === '<<<') cmd.words.push(target);
+        else if (op.startsWith('<<') && !ps) docsToCome.push({ cmd, end: target.text, quoted: !target.bare, tabs: op === '<<-' });
+        else (op.startsWith('<') ? cmd.reads : cmd.writes).push(target);
+        if (i === start && i < text.length && !'\n&'.includes(text[i])) unreadable(op);
+        continue;
+      }
+      const start = i, w = word();
+      if (i === start) unreadable(c);   // an operator that is none here, such as `>(` in PowerShell
+      if (!ps && w.text === 'in' && cmd.words[0]?.text === 'case') { fresh(); casePattern(); continue; }
+      if (!ps && isEmpty() && w.bare && w.text === 'function') {   // `function f { … }`
+        while (isSpace(text[i])) i++;
+        word();
+        i += /^\s*(\(\s*\))?\s*/.exec(text.slice(i, i + 50))[0].length;
+        continue;
+      }
+      if (!isEmpty()) {
+        if (!cmd.words.length && !ps && w.bare && /^\w+\+?=/.test(w.text)) cmd.values.push(w);
+        else cmd.words.push(w);
+      } else if (!ps && /^[A-Za-z_]\w*(\[[^\]]*\])?\+?=/.test(w.text)) cmd.values.push(w);
+      else if (!(w.bare && SHELL_KEYWORDS.has(w.text))) cmd.words.push(w);
+    }
+  }
+  if (depth > MAX_NESTING) unreadable('nesting');
+  if (!asText) list(null);
+  else {
+    while (i < text.length) {
+      if (text[i] === escape) i += 2;
+      else if (text[i] === '$') dollar({ text: '' }, true);
+      else if (text[i] === '`') backticks({ text: '' });
+      else i++;
+    }
+  }
+  return commands;
+}
+
+/** What a shell gets to run: the text, the dialect to read it in, and its other words. Null when it is no such text. */
+function shellText(cmd) {
+  const program = programOf(cmd), rest = cmd.words.slice(1).map(w => w.text);
+  if (program === 'eval') return { text: rest.join(' '), dialect: 'bash', others: [] };
+  if (program === 'iex' || program === 'invoke-expression') return { text: rest.join(' '), dialect: 'powershell', others: [] };
+  const isPowershell = program === 'powershell' || program === 'pwsh';
+  const flag = program === 'cmd' ? /^\/{1,2}[ck]$/i : isPowershell ? /^-c(o(m(m(a(nd?)?)?)?)?)?$/i : /^-[a-z]*c[a-z]*$/i;
+  const at = rest.findIndex(w => flag.test(w));
+  if (at < 0) return cmd.docs.length ? { text: cmd.docs.join('\n'), dialect: 'bash', others: rest } : null;
+  const after = rest.slice(at + 1);
+  if (program === 'cmd') return { text: after.join(' ').replaceAll('^', ''), dialect: 'cmd', others: [] };
+  if (isPowershell) return { text: after.join(' '), dialect: 'powershell', others: [] };
+  const k = after.findIndex(w => !w.startsWith('-'));
+  return { text: after[k] ?? '', dialect: 'bash', others: [...after.slice(k + 1), ...cmd.docs] };
+}
+function onlyTakesText({ words, pipes }) {
+  const program = programOf({ words });
+  // `rg --pre <command>` and `git grep -O<pager>` run the value.
+  if (words.some(w => /^(-O|--open-files-in-pager|--pre$|--pre=)/.test(w.text))) return false;
+  if (TEXT_PROGRAMS.has(program)) return true;
+  if (pipes && words.length === 1 && !words[0].bare && !words[0].expands && /\s/.test(words[0].text)) return true;   // PowerShell's `'text' | …`
+  if ((program === 'sed' || program === 'awk') && ADJACENT.test(words.map(w => w.text).join(' '))) return false;
+  // A script in a file may do anything.
+  if ((program === 'sed' || program === 'awk') && words.some(w => /^(-[a-zA-Z]*f|--file(=|$))/.test(w.text))) return false;
+  if (program === 'sed') return !words.some(w => /(^|[^a-zA-Z_])[gpiImM\d]*e[gpiImMw\d]*(\s|;|\}|$)/.test(w.text));   // `s/a/b/e` and `1e ls` run commands
+  if (program === 'awk') {   // `print | "sh"`, but not `"a|b"`, `/a|b/`, `||` and `-F'|'`; in `1/2` no pattern starts
+    const code = words.filter((w, k) => k > 0 && !w.text.startsWith('-F') && words[k - 1].text !== '-F').map(w => w.text.replace(/"[^"]*"|(?<![\w)\]]\s*)\/[^/\n]*\/|\|\|/g, ''));
+    return !code.some(t => /system|getline|\|/.test(t));
+  }
+  if (program === 'xargs') {
+    const at = words.findIndex((w, k) => k > 0 && !w.text.startsWith('-') && !/^-[a-zA-Z]*[InPdLsE]$/.test(words[k - 1].text));
+    return at < 0 || FILE_PROGRAMS.has(programName(words[at])) || onlyTakesText({ words: words.slice(at) });
+  }
+  if (!Object.hasOwn(TEXT_SUBCOMMANDS, program)) return false;
+  let k = 1;
+  while (words[k]?.text.startsWith('-')) k += /^-[Cc]$/.test(words[k].text) ? 2 : 1;
+  // `git -c core.editor='…' commit` runs the value.
+  return TEXT_SUBCOMMANDS[program].includes(words[k]?.text) && !words.slice(1, k).some(w => namedCommand(w.text));
+}
+/** Is the word at `k` the script that the command runs: its program, or the first argument of `node`? */
+const isScript = ({ words }, k) => k === 0 || (() => {
+  let j = k - 1;
+  while (j > 0 && words[j].text.startsWith('-')) j--;
+  return programName(words[j]) === 'node';
+})();
+/**
+ * The human-only command that one simple command of a line runs or may run, or null. The first rule that fits
+ * decides. `line` tells of the whole line: `stays(cmd)`, whether the output of a command goes nowhere; `runsText()`,
+ * whether something in it may run what a command writes; `startsWritten(cmd)`, whether it starts a file that the
+ * line writes; `feeds()`, a human-only command in what can reach a variable; `anywhere()`, one in any place.
+ */
+function humanCommandOf(cmd, line, depth) {
+  const { words, docs, values } = cmd, texts = words.map(w => w.text);
+  const assigned = values.map(w => namedCommand(literal(w))).find(Boolean);
+  if (assigned) return assigned;
+  if (onlyTakesText(cmd)) return !line.stays(cmd) && line.runsText(null, SEARCHES.has(programOf(cmd))) ? namedCommand([...texts, ...docs].join(' ')) : null;
+  if (line.startsWritten(cmd) && texts.some(t => HUMAN_COMMANDS.includes(t))) return texts.find(t => HUMAN_COMMANDS.includes(t));
+  const shell = words.findIndex(w => SHELLS.has(programName(w)));   // `find . -exec bash -c "…"` too
+  const run = shell >= 0 && shellText({ words: words.slice(shell), docs });
+  if (run) {
+    const outer = { ...line, runsText: (_, isSearch) => line.runsText(cmd, isSearch) };
+    return readLine(run.text, run.dialect, depth + 1, outer).human ?? namedCommand([...texts.slice(0, shell), ...run.others].join(' '));
+  }
+  let isOther = false;
+  for (let k = words.findIndex(isCli); k >= 0 && k < words.length; k++) {
+    if (!isCli(words[k])) continue;
+    const next = words[k + 1];
+    if (HUMAN_COMMANDS.includes(next?.text)) return next.text;
+    const isFilledIn = !next || next.expands || next.text === '{}' || texts.includes(`-I${next.text}`) || texts[texts.indexOf('-I') + 1] === next.text;
+    if (texts.includes('xargs') && isFilledIn) return line.anywhere();
+    if (next?.expands) return (ANY_HUMAN.exec(next.text) ?? ANY_HUMAN.exec(next.text.replace(/[{},]/g, '')))?.[0] ?? line.feeds();   // `appro{ve,}`
+    if (isScript(cmd, k)) isOther = true;   // another command of the CLI; what follows is its text
+    if (isOther && (k === 0 || programOf(cmd) === 'node')) break;   // `find` can run a second one
+  }
+  if (isOther) return null;
+  // `$SPEC approve 1`: the line holds the CLI's name somewhere, so the variable may stand for it.
+  const afterVariable = words.find((w, k) => k > 0 && words[k - 1].expands && HUMAN_COMMANDS.includes(w.text));
+  // In the source of a substitution only the command right behind the CLI counts: its commands are judged on their own.
+  return afterVariable?.text ?? namedCommand([...words.map(literal), ...docs].join(' ')) ?? ADJACENT.exec(texts.join(' '))?.[1] ?? null;
+}
+/** What the rules ask about a line with these commands; `outer` is the line whose text this one is. */
+function lineFacts(text, commands, outer) {
+  const writes = c => [...c.writes, ...(WRITERS.has(programOf(c)) ? c.words.slice(1) : [])];
+  const written = new Set(commands.flatMap(writes).map(lastPart).filter(f => !/^(\d+|-|null|\.*)$/.test(f)));
+  /** Does it start one of the files that the line writes? In `node check.mjs x.md` only the first file is started. */
+  const startsWritten = (c, files = written) => {
+    if (!files.size || onlyTakesText(c) || FILE_PROGRAMS.has(programOf(c))) return false;
+    const isShell = SHELLS.has(programOf(c)) || ['source', '.'].includes(programOf(c)), isWritten = w => files.has(lastPart(w));
+    const args = c.words.filter(w => !w.text.startsWith('-')), k = args.findIndex(w => isWritten(w) && (isShell || !DOCUMENT.test(lastPart(w))));
+    return c.reads.some(isWritten) || (k >= 0 && !args.slice(1, k).some(w => /\.\w+$/.test(w.text))) || (isShell && c.words.some(w => w.expands));
+  };
+  const reads = c => ['read', 'mapfile', 'readarray'].includes(programOf(c));
+  const getsText = c => c.piped || [...c.words, ...c.reads].some(w => w.text.startsWith('<('));
+  const runsInput = c => getsText(c) && !onlyTakesText(c) && !reads(c) && !c.words.some((w, k) => isCli(w) && isScript(c, k));
+  // A variable that gets text can be run: `$x`, `eval "$x"`, `ssh host "$x"`.
+  const setsVariable = commands.some(c => c.sets || reads(c) || c.values.some(v => v.sources) || (programOf(c) === 'printf' && c.words[1]?.text === '-v'));
+  const takesCode = w => SHELLS.has(programName(w)) || programName(w) === 'ssh';
+  const runsVariable = c => c.words[0]?.sources || (setsVariable && (c.words[0]?.expands || (c.words.some(w => w.expands) && c.words.some(takesCode))));
+  const runners = commands.filter(c => runsInput(c) || startsWritten(c) || runsVariable(c));
+  const searchRunners = runners.filter(c => startsWritten(c) || runsVariable(c) || ['source', '.'].includes(programOf(c)) || c.words.some(w => takesCode(w) || programName(w) === 'xargs'));
+  const loopSends = commands.some(c => ['done', 'fi', 'esac'].includes(programOf(c)) && (c.pipes || c.writes.length));
+  const once = find => { let found; return () => (found === undefined ? (found = find() ?? null) : found); };
+  // What can reach a variable: assignments, the words of `for`, and text that is piped into `read` or `xargs`.
+  const reaches = c => (onlyTakesText(c) ? c.pipes && (runners.length > 0 || setsVariable) : !c.words.some(isCli));
+  const reaching = c => [...(reaches(c) ? [...c.words.map(w => w.text), ...c.docs] : []), ...c.values.map(w => w.text)];
+  const fed = once(() => commands.flatMap(reaching).map(t => HUMAN_ONLY.exec(t)?.[1]).find(Boolean));
+  const named = once(() => (HUMAN_ONLY.exec(text) ?? HUMAN_ONLY.exec(unquoted(text)))?.[1]);
+  return {
+    startsWritten,
+    // A commit's text goes nowhere even where its output does, unless that is piped on.
+    stays: c => !c.pipes && (Object.hasOwn(TEXT_SUBCOMMANDS, programOf(c))
+      || !(c.nested || c.writes.length || loopSends || WRITERS.has(programOf(c)) || c.words[1]?.text === '-v')),
+    starts: files => commands.some(c => startsWritten(c, files)) || (outer?.starts(files) ?? false),
+    runsText: (except, isSearch) => (isSearch ? searchRunners : runners).some(c => c !== except)
+      || (outer !== null && (outer.runsText(null, isSearch) || (written.size > 0 && outer.starts(written)))),
+    feeds: () => fed() ?? outer?.feeds() ?? null,
+    anywhere: () => named() ?? outer?.anywhere() ?? null,
+  };
+}
+/** What a line runs: `human`, a human-only command or null, and its `commands`, null when it cannot be read. */
+export function readLine(line, dialect, depth = 0, outer = null) {
+  // The text for a shell is always read: a variable of the outer line may stand for the CLI there.
+  if (!outer && !/spec\.mjs/i.test(unquoted(line))) return { human: null, commands: [] };
+  try {
+    const commands = readShell(line, dialect, depth), facts = lineFacts(line, commands, outer);
+    for (const c of commands) {
+      const human = humanCommandOf(c, facts, depth);
+      if (human) return { human, commands };
+    }
+    return { human: null, commands };
+  } catch {
+    return { human: outer ? outer.anywhere() : namedCommand(line), commands: null };
+  }
+}
+/** The ids that a readable line switches to autopilot with a plain command of its own. */
+export function autopilotIds(commands) {
+  return (commands ?? []).filter(c => c.top).flatMap(cmd => {
+    const at = cmd.words.findIndex(isCli);
+    if (at < 0 || !isScript(cmd, at) || (at > 0 && programOf(cmd) !== 'node')) return [];
+    const [name, id, on] = cmd.words.slice(at + 1);
+    return name?.text === 'autopilot' && on?.text === 'on' && ![name, id, on].some(w => w.expands) ? [id.text] : [];
+  });
+}
+
+/** The rules that protect the workflow's own files in every repository. */
+function applyProcessRules(rel, autopilot) {
+  if (/^specs\/(changes|archive)\/[^/]+\/ticket\.md$/i.test(rel)) {
+    deny(`ticket.md belongs to the requester and the spec CLI. Use \`${CLI} set|note|block|reopen …\` to change ticket state.`);
+  }
+  if (/^specs\/(changes|archive)\/[^/]+\/evidence\//i.test(rel)) deny('evidence/ is written only by the spec CLI (`spec verify`, and `spec step` for the progress).');
+  if (/^specs\/(changes|archive)\/[^/]+\/\.autopilot\.json$/i.test(rel)) {
+    deny(`.autopilot.json is the hooks' own state. Use \`${CLI} autopilot <id> on|off\` to change which session a ticket holds.`);
+  }
+  if (autopilot.length && /^specs\/(policies|tools|templates)\/|^specs\/config\.json$/i.test(rel)) {
+    deny(`Policies, templates, tooling and gate config cannot change while ${autopilot[0].id} is on autopilot. If a policy is wrong, block the ticket and explain why.`);
+  }
+}
+
 async function hookPreTool() {
   const input = await stdinJson();
   const ti = input.tool_input || {};
@@ -2168,18 +2672,18 @@ async function hookPreTool() {
   const autopilot = activeTickets().filter(t => t.meta.autopilot && !['done', 'blocked'].includes(t.meta.status));
 
   if (typeof ti.command === 'string') {
-    const human = ti.command.match(/spec\.mjs["']?\s+(approve|withdraw|request-changes)\b/);
+    const { human, commands } = readLine(ti.command, input.tool_name === 'PowerShell' ? 'powershell' : 'bash');
     if (human) {
       deny({
         approve: 'Approvals are a human gate. Do not run `spec approve`; ask the requester to review and run it in their own terminal.',
         withdraw: "Withdrawing a ticket is the requester's decision. Do not run `spec withdraw`; block the ticket with the reason and ask the requester.",
         'request-changes': "Requesting changes is the requester's action. Do not run `spec request-changes`; to rework a document that awaits approval, edit it and run `spec advance` again.",
-      }[human[1]]);
+      }[human]);
     }
     // `autopilot <id> on` from an agent: note the session, so that the command binds the ticket to
     // it (SPEC-0157). An input without a session id cannot claim, and clears an older claim.
-    for (const m of ti.command.matchAll(/spec\.mjs["']?\s+autopilot\s+["']?([^\s"']+)["']?\s+["']?on\b/g)) {
-      const hits = findTickets(m[1], activeTickets());
+    for (const id of autopilotIds(commands)) {
+      const hits = findTickets(id, activeTickets());
       if (hits.length !== 1) continue;
       const state = autopilotState(hits[0]);
       if (sid) state.claim = { session: sid, at: Date.now() }; else delete state.claim;
@@ -2189,8 +2693,14 @@ async function hookPreTool() {
   }
   const fp = ti.file_path || ti.notebook_path;
   if (!fp) return;
-  const rel = path.relative(ROOT, path.resolve(ROOT, fp)).replace(/\\/g, '/');
-  if (rel.startsWith('..') || path.isAbsolute(rel)) return;
+  const full = path.resolve(ROOT, fp);
+  const rel = path.relative(ROOT, full).replace(/\\/g, '/');
+  const outside = p => p.startsWith('..') || path.isAbsolute(p);
+  // The process rules ignore case, as the file systems of Windows and macOS do; there the checkout itself
+  // can be spelled another way too (SPEC-0165).
+  const own = outside(rel) ? path.relative(ROOT.toLowerCase(), full.toLowerCase()).replace(/\\/g, '/') : rel;
+  if (!outside(own)) applyProcessRules(own, autopilot);
+  if (outside(rel)) return;
 
   // `early` rules apply only while an autopilot ticket is before its plan gate, and only inside that
   // ticket's module folders (SPEC-0112), so parallel tickets in other modules are not blocked. A
@@ -2212,17 +2722,6 @@ async function hookPreTool() {
   };
   applyRules(projectRules.filter(r => !r.early));
 
-  // The process rules hold in every repository.
-  if (/^specs\/(changes|archive)\/[^/]+\/ticket\.md$/.test(rel)) {
-    deny(`ticket.md belongs to the requester and the spec CLI. Use \`${CLI} set|note|block|reopen …\` to change ticket state.`);
-  }
-  if (/^specs\/(changes|archive)\/[^/]+\/evidence\//.test(rel)) deny('evidence/ is written only by the spec CLI (`spec verify`, and `spec step` for the progress).');
-  if (/^specs\/(changes|archive)\/[^/]+\/\.autopilot\.json$/.test(rel)) {
-    deny(`.autopilot.json is the hooks' own state. Use \`${CLI} autopilot <id> on|off\` to change which session a ticket holds.`);
-  }
-  if (autopilot.length && /^specs\/(policies|tools|templates)\/|^specs\/config\.json$/.test(rel)) {
-    deny(`Policies, templates, tooling and gate config cannot change while ${autopilot[0].id} is on autopilot. If a policy is wrong, block the ticket and explain why.`);
-  }
   if (early) applyRules(projectRules.filter(r => r.early));
 }
 
@@ -2346,4 +2845,5 @@ async function main() {
   }
 }
 
-await main();
+// The tests import the functions above without running a command.
+if (process.argv[1] && fs.realpathSync.native(process.argv[1]) === fs.realpathSync.native(fileURLToPath(import.meta.url))) await main();
