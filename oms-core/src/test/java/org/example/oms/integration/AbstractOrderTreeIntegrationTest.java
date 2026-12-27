@@ -1,5 +1,8 @@
 package org.example.oms.integration;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
@@ -246,5 +249,16 @@ abstract class AbstractOrderTreeIntegrationTest extends AbstractFillFlowIntegrat
             }
         }
         throw new AssertionError("No matching OrderMessage for " + orderId + " within " + TIMEOUT);
+    }
+
+    /** The {@code stored} values of a taken-off execution's record are those of its row (SPEC-0170). */
+    static void assertStoredValues(org.example.common.model.Execution row, org.example.common.model.msg.Execution record) {
+        var stored = record.getStored();
+        assertNotNull(stored, "the record has no stored values");
+        assertEquals(row.getExecType(), stored.getExecType());
+        assertEquals(row.getCumQty(), stored.getCumQty());
+        assertEquals(row.getLeavesQty(), stored.getLeavesQty());
+        assertEquals(row.getAvgPx(), stored.getAvgPx());
+        assertNotEquals(record.getExecType() + record.getCumQty(), stored.getExecType() + stored.getCumQty());
     }
 }

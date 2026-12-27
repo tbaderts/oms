@@ -72,6 +72,8 @@ dependencies {
     
     // Testing
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    // The filter cases shared with oms-core's search (SPEC-0170)
+    testImplementation testFixtures('org.example.oms:oms-contracts')
     testImplementation 'io.projectreactor:reactor-test'
     testImplementation 'org.springframework.security:spring-security-test'
     testImplementation 'org.springframework.kafka:spring-kafka-test'

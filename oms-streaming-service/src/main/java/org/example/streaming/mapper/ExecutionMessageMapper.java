@@ -2,6 +2,7 @@ package org.example.streaming.mapper;
 
 import java.time.Instant;
 import org.example.common.model.msg.Execution;
+import org.example.common.model.msg.StoredExecutionValues;
 import org.example.streaming.model.ExecutionDto;
 import org.springframework.stereotype.Component;
 
@@ -31,6 +32,11 @@ public class ExecutionMessageMapper {
         };
     }
 
+    private static ExecutionDto.Stored storedValues(StoredExecutionValues stored) {
+        return stored == null ? null : new ExecutionDto.Stored(
+                stored.getExecType(), stored.getCumQty(), stored.getLeavesQty(), stored.getAvgPx());
+    }
+
     public ExecutionDto toExecutionDto(Execution fill) {
         if (fill == null) {
             return null;
@@ -53,6 +59,7 @@ public class ExecutionMessageMapper {
                 .transactTime(fill.getTransactTime())
                 .orderVersion(fill.getOrderVersion())
                 .account(fill.getAccount())
+                .stored(storedValues(fill.getStored()))
                 .sequenceNumber(fill.getOrderVersion())
                 .eventTime(Instant.now())
                 .build();

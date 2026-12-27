@@ -5,12 +5,14 @@ import org.example.streaming.model.OrderEvent;
 import org.example.streaming.model.StreamFilter;
 import org.example.streaming.security.AccountEntitlement;
 import org.example.streaming.service.EventStreamProvider;
+import org.example.streaming.service.FilterRefusedException;
 import org.example.streaming.service.Subscriber;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.context.ReactiveSecurityContextHolder;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.messaging.handler.annotation.MessageExceptionHandler;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Controller;
@@ -109,7 +111,7 @@ public class TradeBlotterController {
         return eventStreamProvider.getOrderEventStream(effectiveFilter, subscriber)
                 .doOnSubscribe(sub -> log.debug("Orders stream subscription started"))
                 .doOnCancel(() -> log.debug("Orders stream subscription cancelled"))
-                .doOnError(error -> log.error("Error in orders stream", error));
+                .doOnError(error -> logFailure("orders", jwt, error));
     }
 
     /**
@@ -134,7 +136,25 @@ public class TradeBlotterController {
         return eventStreamProvider.getExecutionEventStream(effectiveFilter, subscriber)
                 .doOnSubscribe(sub -> log.debug("Executions stream subscription started"))
                 .doOnCancel(() -> log.debug("Executions stream subscription cancelled"))
-                .doOnError(error -> log.error("Error in executions stream", error));
+                .doOnError(error -> logFailure("executions", jwt, error));
+    }
+
+    /** A refused filter is the client's mistake, one line that names it and the subscriber (SPEC-0170). */
+    private static void logFailure(String stream, Jwt jwt, Throwable error) {
+        if (error instanceof FilterRefusedException) {
+            log.warn("Refused {} stream: principal={}: {}", stream, principal(jwt), error.getMessage());
+        } else {
+            log.error("Error in {} stream", stream, error);
+        }
+    }
+
+    /**
+     * Passes a refusal on to the client as it is. Without a handler, Spring would log it a second time, as
+     * an error with its stack trace (SPEC-0170).
+     */
+    @MessageExceptionHandler
+    public Mono<String> refused(FilterRefusedException error) {
+        return Mono.error(error);
     }
 
     /**

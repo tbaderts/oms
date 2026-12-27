@@ -2,6 +2,13 @@
 // Blotter and the StreamingBlotter so state round-trips identically.
 import { FilterCondition } from '../types/types';
 
+const isGiven = (value: unknown): boolean => value !== undefined && value !== null && value !== '';
+
+/** Whether a condition is complete enough to apply (SPEC-0170): a range needs only one of its bounds. */
+export function hasValue(operation: string, value: unknown, value2?: unknown): boolean {
+  return isGiven(value) || (operation === '__between' && isGiven(value2));
+}
+
 /**
  * Convert a list of filter conditions to the flat key/value map persisted in
  * BlotterStateSnapshot. Keys are `field + operation` (e.g. `symbol__like`).

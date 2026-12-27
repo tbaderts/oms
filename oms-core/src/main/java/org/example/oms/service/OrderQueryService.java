@@ -50,7 +50,7 @@ public class OrderQueryService {
      * entitlement (SPEC-0105).
      */
     @Transactional(readOnly = true)
-    public OrderSearchResult search(Map<String, String> params, Integer page, Integer size, String sort,
+    public OrderSearchResult search(Map<String, List<String>> params, Integer page, Integer size, String sort,
             AccountEntitlement entitlement) {
         log.info(
                 "Searching orders with params: {}, page: {}, size: {}, sort: {}",

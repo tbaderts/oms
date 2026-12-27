@@ -1,6 +1,7 @@
 package org.example.oms.integration;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
@@ -67,6 +68,21 @@ class ExecutionCorrectionIntegrationTest extends AbstractOrderTreeIntegrationTes
         assertEquals("G", onOrderExecutions.getExecType());
         assertEquals(s + "-E1", onOrderExecutions.getExecRefId());
         assertEquals(0, new BigDecimal("450").compareTo(onOrderExecutions.getCumQty()));
+    }
+
+    /** SPEC-0170 AC-6: the correcting execution's record equals its stored row, the corrected one's does not. */
+    @Test
+    void onlyTheCorrectedFillNamesStoredValues() throws Exception {
+        String s = ack(createDefaultOrder("1000"));
+        fillMarket(s + "-E1", s, "300", "170");
+
+        assertEquals(200, postCommand(correctJson(s, s + "-E1", s + "-E1-C", "250", "171")).getStatus());
+
+        assertStoredValues(execution(s, s + "-E1"), awaitRecord("oms_executions",
+                org.example.common.model.msg.Execution.class,
+                r -> (s + "-E1").equals(r.getExecId()) && "G".equals(r.getExecType())));
+        assertNull(awaitRecord("oms_executions", org.example.common.model.msg.Execution.class,
+                r -> (s + "-E1-C").equals(r.getExecId())).getStored());
     }
 
     /** SPEC-0143 AC-4. */

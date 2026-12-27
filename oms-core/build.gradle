@@ -68,6 +68,8 @@ dependencies {
 	annotationProcessor 'org.projectlombok:lombok'
 	annotationProcessor 'org.mapstruct:mapstruct-processor:1.6.3'
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
+	// The filter cases shared with the streaming service (SPEC-0170)
+	testImplementation testFixtures('org.example.oms:oms-contracts')
 	testImplementation 'org.springframework.kafka:spring-kafka-test'
 	testImplementation 'org.springframework.security:spring-security-test'
 	// On the runtime classpath through the OpenTelemetry starter; SdkTracing builds a tracer with it (SPEC-0148)

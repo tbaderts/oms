@@ -81,6 +81,28 @@ describe('OMSApiService', () => {
       });
     });
 
+    // SPEC-0170 AC-3, AC-4: every condition reaches the search, and a range says which bound is missing.
+    it('sends both conditions with the same field and operator, and ranges with one bound', async () => {
+      mockGet.mockResolvedValue({ content: [], page: { totalElements: 0, totalPages: 0, size: 0, number: 0 } });
+
+      await apiService.getOrders([
+        { field: 'symbol', operation: '__like', value: 'A' },
+        { field: 'symbol', operation: '__like', value: 'B' },
+        { field: 'price', operation: '__between', value: '30', value2: '' },
+        { field: 'orderQty', operation: '__between', value: '', value2: '50' },
+        { field: 'cashOrderQty', operation: '__between', value: '30', value2: '50' },
+        { field: 'sendingTime', operation: '__between', value: '', value2: undefined },
+      ]);
+
+      expect(mockGet.mock.calls[0][1].params).toEqual({
+        page: 0, size: 100,
+        symbol__like: ['A', 'B'],
+        price__between: '30,',
+        orderQty__between: ',50',
+        cashOrderQty__between: '30,50',
+      });
+    });
+
     // SPEC-0132 AC-5, AC-6: the Filter Builder's Today goes out as that local day's two midnights,
     // worked out from the clock when the request is sent; the relative operator never leaves the UI.
     describe('a Today filter', () => {

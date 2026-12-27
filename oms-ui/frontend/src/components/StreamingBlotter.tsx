@@ -461,6 +461,7 @@ const StreamingBlotter: React.FC<StreamingBlotterProps> = ({
       }
 
       setLoading(true);
+      setError(null); // the last subscription's, such as a refused filter (SPEC-0170)
       resetRows();
 
       try {

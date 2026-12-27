@@ -1,5 +1,7 @@
 package org.example.streaming.model;
 
+import java.util.Locale;
+
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 import lombok.AllArgsConstructor;
@@ -107,17 +109,32 @@ public class FilterCondition {
         if (operator == null || operator == Operator.EQ) {
             return field;
         }
-        return field + "__" + operator.name().toLowerCase();
+        return field + "__" + operator.name().toLowerCase(Locale.ROOT);
     }
     
     /**
-     * Gets the value in Query API format.
-     * For BETWEEN, returns "value,value2".
+     * Gets the value in Query API format. For BETWEEN, returns "value,value2", with nothing on the side
+     * of a bound that is not set.
      */
     public String toQueryValue() {
-        if (operator == Operator.BETWEEN && value2 != null) {
-            return value + "," + value2;
+        if (operator == Operator.BETWEEN) {
+            String[] bounds = bounds();
+            return bounds[0] + "," + bounds[1];
         }
         return value;
+    }
+
+    /**
+     * The lower and upper bound of a BETWEEN, empty when not set. Both may also come as "a,b" in
+     * {@code value}, as the Query API writes them.
+     */
+    public String[] bounds() {
+        if (value2 == null && value != null) {
+            String[] parts = value.split(",", -1);
+            if (parts.length == 2) {
+                return parts;
+            }
+        }
+        return new String[] {value == null ? "" : value, value2 == null ? "" : value2};
     }
 }

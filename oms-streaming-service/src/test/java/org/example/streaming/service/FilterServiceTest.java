@@ -35,9 +35,10 @@ class FilterServiceTest {
     void filtersExecutionsOnRootOrderId() {
         org.example.streaming.model.ExecutionDto fill = org.example.streaming.model.ExecutionDto.builder()
                 .execId("F1").orderId("ORD-1-C1").rootOrderId("ORD-1").build();
+        var event = org.example.streaming.model.ExecutionEvent.builder().eventType("NEW").execution(fill).build();
 
-        assertTrue(filterService.createExecutionPredicate(StreamFilter.eq("rootOrderId", "ORD-1")).test(fill));
-        assertFalse(filterService.createExecutionPredicate(StreamFilter.eq("rootOrderId", "ORD-2")).test(fill));
+        assertTrue(filterService.createExecutionEventPredicate(StreamFilter.eq("rootOrderId", "ORD-1")).test(event));
+        assertFalse(filterService.createExecutionEventPredicate(StreamFilter.eq("rootOrderId", "ORD-2")).test(event));
     }
 
     @Test
@@ -224,21 +225,77 @@ class FilterServiceTest {
         assertFalse(predicate.test(createOrderEvent("MSFT", "BUY", "LIVE", BigDecimal.valueOf(100))));
     }
 
+    /** SPEC-0170 AC-7: the search has no OR, so a snapshot could not be answered alike. */
     @Test
-    void testOrLogicalOperator() {
-        StreamFilter filter = StreamFilter.builder()
-                .logicalOperator(StreamFilter.LogicalOperator.OR)
-                .filters(List.of(
-                        FilterCondition.eq("symbol", "AAPL"),
-                        FilterCondition.eq("symbol", "MSFT")
-                ))
-                .build();
-        
-        Predicate<OrderEvent> predicate = filterService.createOrderEventPredicate(filter);
-        
-        assertTrue(predicate.test(createOrderEvent("AAPL", "BUY", "LIVE", BigDecimal.valueOf(100))));
-        assertTrue(predicate.test(createOrderEvent("MSFT", "BUY", "LIVE", BigDecimal.valueOf(100))));
-        assertFalse(predicate.test(createOrderEvent("GOOGL", "BUY", "LIVE", BigDecimal.valueOf(100))));
+    void refusesOrOverSeveralConditions() {
+        StreamFilter one = StreamFilter.eq("symbol", "AAPL");
+        one.setLogicalOperator(StreamFilter.LogicalOperator.OR);
+        StreamFilter two = StreamFilter.and(FilterCondition.eq("symbol", "AAPL"), FilterCondition.eq("symbol", "MSFT"));
+        two.setLogicalOperator(StreamFilter.LogicalOperator.OR);
+
+        assertTrue(filterService.createOrderEventPredicate(one)
+                .test(createOrderEvent("AAPL", "BUY", "LIVE", BigDecimal.TEN)), "one condition: OR means nothing");
+        assertRefused(two, "Filter not accepted: OR: conditions can only be combined with AND");
+    }
+
+    @Test
+    void refusesAFieldThatCannotBeFiltered() {
+        // unknown; known to the stream only; not named
+        assertRefused(StreamFilter.eq("colour", "red"),
+                "Filter not accepted: colour EQ \"red\": not a field that can be filtered");
+        assertRefused(StreamFilter.eq("text", "note"),
+                "Filter not accepted: text EQ \"note\": not a field that can be filtered");
+        assertRefused(StreamFilter.eq(null, "x"), "Filter not accepted:  EQ \"x\": not a field that can be filtered");
+        assertRefused(StreamFilter.builder().filters(java.util.Arrays.asList((FilterCondition) null)).build(),
+                "Filter not accepted: an empty condition: not a field that can be filtered");
+        // A bust publishes a new version while the stored fill keeps its own
+        FilterRefusedException refused = assertThrows(FilterRefusedException.class,
+                () -> filterService.createExecutionEventPredicate(StreamFilter.eq("orderVersion", "3")));
+        assertEquals("Filter not accepted: orderVersion EQ \"3\": not a field that can be filtered", refused.getMessage());
+    }
+
+    @Test
+    void refusesAnOperatorTheFieldDoesNotHave() {
+        assertRefused(StreamFilter.and(FilterCondition.like("orderQty", "10")),
+                "Filter not accepted: orderQty LIKE \"10\": operator not available for this field");
+        assertRefused(StreamFilter.and(FilterCondition.like("transactTime", "2026")),
+                "Filter not accepted: transactTime LIKE \"2026\": operator not available for this field");
+        assertRefused(StreamFilter.and(FilterCondition.like("side", "B")),
+                "Filter not accepted: side LIKE \"B\": operator not available for this field");
+        assertRefused(StreamFilter.and(FilterCondition.between("symbol", "A", "B")),
+                "Filter not accepted: symbol BETWEEN \"A\" and \"B\": operator not available for this field");
+    }
+
+    @Test
+    void refusesAnUnreadableValue() {
+        assertRefused(StreamFilter.eq("orderQty", "ten"), "Filter not accepted: orderQty EQ \"ten\": not a number");
+        assertRefused(StreamFilter.and(FilterCondition.between("price", "1", "x")),
+                "Filter not accepted: price BETWEEN \"1\" and \"x\": not a number");
+        assertRefused(StreamFilter.eq("transactTime", "today"), "Filter not accepted: transactTime EQ \"today\": not a time");
+        assertRefused(StreamFilter.eq("side", "buy"),
+                "Filter not accepted: side EQ \"buy\": not one of BUY, SELL, SELL_SHORT, SUBSCRIBE, REDEEM");
+    }
+
+    @Test
+    void refusesAMissingValue() {
+        assertRefused(StreamFilter.eq("symbol", null), "Filter not accepted: symbol EQ \"\": no value");
+        assertRefused(StreamFilter.eq("symbol", " "), "Filter not accepted: symbol EQ \" \": no value");
+        assertRefused(StreamFilter.eq("side", ""), "Filter not accepted: side EQ \"\": no value");
+        assertRefused(StreamFilter.eq("orderQty", ""), "Filter not accepted: orderQty EQ \"\": no value");
+        assertRefused(StreamFilter.and(FilterCondition.between("price", "", null)),
+                "Filter not accepted: price BETWEEN \"\": no value");
+    }
+
+    /** The message goes to the client and into the log: one line, and not as long as the client likes. */
+    @Test
+    void aRefusalShowsLongAndMultiLineValuesShortened() {
+        assertRefused(StreamFilter.eq("orderQty", "a\nb" + "x".repeat(200)),
+                "Filter not accepted: orderQty EQ \"a b" + "x".repeat(47) + "…\": not a number");
+    }
+
+    private void assertRefused(StreamFilter filter, String message) {
+        assertEquals(message, assertThrows(FilterRefusedException.class,
+                () -> filterService.createOrderEventPredicate(filter)).getMessage());
     }
 
     @Test
@@ -291,24 +348,6 @@ class FilterServiceTest {
         // Event with sendingTime = 2 hours ago should NOT match
         OrderEvent oldEvent = createOrderEventWithTime("AAPL", "BUY", "LIVE", BigDecimal.valueOf(100), twoHoursAgo);
         assertFalse(predicate.test(oldEvent));
-    }
-
-    @Test
-    void testToQueryParams() {
-        StreamFilter filter = StreamFilter.and(
-                FilterCondition.eq("symbol", "AAPL"),
-                FilterCondition.builder()
-                        .field("price")
-                        .operator(Operator.BETWEEN)
-                        .value("100")
-                        .value2("200")
-                        .build()
-        );
-        
-        var queryParams = filter.toQueryParams();
-        
-        assertEquals("AAPL", queryParams.get("symbol"));
-        assertEquals("100,200", queryParams.get("price__between"));
     }
 
     private OrderEvent createOrderEvent(String symbol, String side, String state, BigDecimal orderQty) {

@@ -1,348 +1,180 @@
 package org.example.streaming.service;
 
 import java.math.BigDecimal;
+import java.time.DateTimeException;
 import java.time.Instant;
-import java.time.OffsetDateTime;
-import java.time.format.DateTimeParseException;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
+import org.example.streaming.model.ExecutionDto;
+import org.example.streaming.model.ExecutionEvent;
 import org.example.streaming.model.FilterCondition;
 import org.example.streaming.model.FilterCondition.Operator;
 import org.example.streaming.model.OrderDto;
 import org.example.streaming.model.OrderEvent;
-import org.example.streaming.model.ExecutionDto;
-import org.example.streaming.model.ExecutionEvent;
 import org.example.streaming.model.StreamFilter;
 import org.springframework.stereotype.Service;
 
-import lombok.extern.slf4j.Slf4j;
-
 /**
- * Service for applying filters to streaming data.
- * 
- * <p>Converts StreamFilter specifications into Java predicates that can
- * be applied to reactive streams. Supports the same operators as the OMS Query API:
+ * Turns a subscription's filter into a predicate for live orders and fills.
+ *
+ * <p>A condition means what it means in oms-core's search, which answers the snapshot (SPEC-0170); the two
+ * are tested with the same cases, {@code filters/filter-cases.json} in oms-contracts:
  * <ul>
- *   <li>EQ - equality</li>
- *   <li>LIKE - substring match (case-insensitive)</li>
- *   <li>GT, GTE, LT, LTE - numeric/date comparisons</li>
- *   <li>BETWEEN - inclusive range</li>
+ *   <li>EQ on a text is exact; LIKE is contains, ignores case and takes its text literally, except that one
+ *       {@code %} at each end is dropped;
+ *   <li>numbers compare by value and times in milliseconds;
+ *   <li>BETWEEN includes both bounds and may have only one;
+ *   <li>all conditions apply, and a row without a value matches none on it.
  * </ul>
- * 
- * <p>Security: Filter criteria are validated to prevent injection attacks.
+ *
+ * <p>The filter is checked and its values are read once, here. One that cannot be answered like the search
+ * does is refused with a {@link FilterRefusedException}.
  */
 @Service
-@Slf4j
 public class FilterService {
 
-    // Static accessor maps — compile-time safe field resolution, no reflection needed
-    private static final Map<String, Function<OrderDto, Object>> ORDER_ACCESSORS = Map.ofEntries(
-            Map.entry("eventId", o -> o.getEventId()),
-            Map.entry("orderId", o -> o.getOrderId()),
-            Map.entry("parentOrderId", o -> o.getParentOrderId()),
-            Map.entry("rootOrderId", o -> o.getRootOrderId()),
-            Map.entry("clOrdId", o -> o.getClOrdId()),
-            Map.entry("account", o -> o.getAccount()),
-            Map.entry("symbol", o -> o.getSymbol()),
-            Map.entry("side", o -> o.getSide()),
-            Map.entry("ordType", o -> o.getOrdType()),
-            Map.entry("state", o -> o.getState()),
-            Map.entry("cancelState", o -> o.getCancelState()),
-            Map.entry("orderQty", o -> o.getOrderQty()),
-            Map.entry("cumQty", o -> o.getCumQty()),
-            Map.entry("leavesQty", o -> o.getLeavesQty()),
-            Map.entry("price", o -> o.getPrice()),
-            Map.entry("avgPx", o -> o.getAvgPx()),
-            Map.entry("stopPx", o -> o.getStopPx()),
-            Map.entry("timeInForce", o -> o.getTimeInForce()),
-            Map.entry("securityId", o -> o.getSecurityId()),
-            Map.entry("securityType", o -> o.getSecurityType()),
-            Map.entry("exDestination", o -> o.getExDestination()),
-            Map.entry("text", o -> o.getText()),
-            Map.entry("sendingTime", o -> o.getSendingTime()),
-            Map.entry("transactTime", o -> o.getTransactTime()),
-            Map.entry("expireTime", o -> o.getExpireTime()),
-            Map.entry("sequenceNumber", o -> o.getSequenceNumber()),
-            Map.entry("eventTime", o -> o.getEventTime())
-    );
+    private static final int SHOWN_LENGTH = 50;
 
-    private static final Map<String, Function<ExecutionDto, Object>> EXECUTION_ACCESSORS = Map.ofEntries(
-            Map.entry("execId", e -> e.getExecId()),
-            Map.entry("orderId", e -> e.getOrderId()),
-            // An order's detail follows its whole tree's fills (SPEC-0128)
-            Map.entry("rootOrderId", e -> e.getRootOrderId()),
-            // The fill's instrument and status, filterable in the snapshot's search too (SPEC-0071)
-            Map.entry("symbol", e -> e.getSymbol()),
-            Map.entry("securityId", e -> e.getSecurityId()),
-            Map.entry("status", e -> e.getStatus()),
-            Map.entry("orderVersion", e -> e.getOrderVersion()),
-            Map.entry("lastQty", e -> e.getLastQty()),
-            Map.entry("lastPx", e -> e.getLastPx()),
-            Map.entry("cumQty", e -> e.getCumQty()),
-            Map.entry("avgPx", e -> e.getAvgPx()),
-            Map.entry("leavesQty", e -> e.getLeavesQty()),
-            Map.entry("execType", e -> e.getExecType()),
-            Map.entry("lastMkt", e -> e.getLastMkt()),
-            Map.entry("lastCapacity", e -> e.getLastCapacity()),
-            Map.entry("transactTime", e -> e.getTransactTime()),
-            Map.entry("creationDate", e -> e.getCreationDate()),
-            Map.entry("sequenceNumber", e -> e.getSequenceNumber()),
-            Map.entry("eventTime", e -> e.getEventTime())
-    );
-
-    /**
-     * Creates a predicate for filtering OrderEvents based on StreamFilter criteria.
-     */
+    /** @throws FilterRefusedException if the filter cannot be applied as the search applies it */
     public Predicate<OrderEvent> createOrderEventPredicate(StreamFilter filter) {
         if (filter == null || filter.isEmpty()) {
             return event -> true;
         }
-        
-        return event -> {
-            if (event.getOrder() == null) {
-                return false;
-            }
-            return matchesFilter(event.getOrder(), filter);
-        };
+        Predicate<OrderDto> matches = compile(filter, FilterFields.ORDERS);
+        return event -> event.getOrder() != null && matches.test(event.getOrder());
     }
 
-    /**
-     * Creates a predicate for filtering ExecutionEvents.
-     */
+    /** @throws FilterRefusedException if the filter cannot be applied as the search applies it */
     public Predicate<ExecutionEvent> createExecutionEventPredicate(StreamFilter filter) {
         if (filter == null || filter.isEmpty()) {
             return event -> true;
         }
-        
-        return event -> {
-            if (event.getExecution() == null) {
-                return false;
-            }
-            return matchesFilter(event.getExecution(), filter);
+        Predicate<ExecutionDto> matches = compile(filter, FilterFields.EXECUTIONS);
+        return event -> event.getExecution() != null && matches.test(event.getExecution());
+    }
+
+    private static <T> Predicate<T> compile(StreamFilter filter, Map<String, FilterFields.Field<T>> fields) {
+        List<FilterCondition> conditions = filter.getFilters();
+        if (filter.getLogicalOperator() == StreamFilter.LogicalOperator.OR && conditions.size() > 1) {
+            throw new FilterRefusedException("OR", "conditions can only be combined with AND");
+        }
+        return conditions.stream().map(condition -> compile(condition, fields)).reduce(row -> true, Predicate::and);
+    }
+
+    private static <T> Predicate<T> compile(FilterCondition condition, Map<String, FilterFields.Field<T>> fields) {
+        if (condition == null || condition.getField() == null || !fields.containsKey(condition.getField())) {
+            throw refused(condition, "not a field that can be filtered");
+        }
+        FilterFields.Field<T> field = fields.get(condition.getField());
+        Operator operator = operatorOf(condition);
+        if (!field.kind().operators().contains(operator)) {
+            throw refused(condition, "operator not available for this field");
+        }
+        return switch (field.kind()) {
+            case TEXT -> on(field.read(), text(condition, operator));
+            case ENUM -> on(field.read(), oneOf(condition, field.values()));
+            case NUMBER -> on(field.read(),
+                    FilterService.<BigDecimal>compare(condition, operator, BigDecimal::new, "not a number"));
+            case TIME -> on(field.read().andThen(FilterService::toMillis),
+                    FilterService.<Instant>compare(condition, operator, raw -> toMillis(Instant.parse(raw)), "not a time"));
         };
     }
 
-    /**
-     * Creates a predicate for filtering OrderDto objects directly.
-     */
-    public Predicate<OrderDto> createOrderPredicate(StreamFilter filter) {
-        if (filter == null || filter.isEmpty()) {
-            return order -> true;
-        }
-        
-        return order -> matchesFilter(order, filter);
+    /** The value's predicate as one of the row; a row without the value does not match. */
+    @SuppressWarnings("unchecked") // FilterFields pairs each kind with a reader of its type
+    private static <T, V> Predicate<T> on(Function<T, ?> read, Predicate<V> matches) {
+        return row -> {
+            V value = (V) read.apply(row);
+            return value != null && matches.test(value);
+        };
     }
 
-    /**
-     * Creates a predicate for filtering ExecutionDto objects directly.
-     */
-    public Predicate<ExecutionDto> createExecutionPredicate(StreamFilter filter) {
-        if (filter == null || filter.isEmpty()) {
-            return exec -> true;
+    private static Predicate<String> text(FilterCondition condition, Operator operator) {
+        String value = given(condition, condition.getValue());
+        if (operator == Operator.EQ) {
+            return value::equals;
         }
-        
-        return exec -> matchesFilter(exec, filter);
+        String text = value.startsWith("%") ? value.substring(1) : value;
+        String part = (text.endsWith("%") ? text.substring(0, text.length() - 1) : text).toLowerCase(Locale.ROOT);
+        return shown -> shown.toLowerCase(Locale.ROOT).contains(part);
     }
 
-    /**
-     * Checks if an object matches the given filter criteria using static accessor maps.
-     */
-    @SuppressWarnings("unchecked")
-    private <T> boolean matchesFilter(T obj, StreamFilter filter) {
-        List<FilterCondition> conditions = filter.getFilters();
-        if (conditions == null || conditions.isEmpty()) {
-            return true;
+    private static Predicate<String> oneOf(FilterCondition condition, List<String> values) {
+        String value = given(condition, condition.getValue());
+        if (!values.contains(value)) {
+            throw refused(condition, "not one of " + String.join(", ", values));
         }
-
-        Map<String, Function<T, Object>> accessors;
-        if (obj instanceof OrderDto) {
-            accessors = (Map<String, Function<T, Object>>) (Map<String, ?>) ORDER_ACCESSORS;
-        } else if (obj instanceof ExecutionDto) {
-            accessors = (Map<String, Function<T, Object>>) (Map<String, ?>) EXECUTION_ACCESSORS;
-        } else {
-            log.warn("Unsupported object type for filtering: {}", obj.getClass().getSimpleName());
-            return true;
-        }
-
-        StreamFilter.LogicalOperator logicalOp = filter.getLogicalOperator();
-        if (logicalOp == null) {
-            logicalOp = StreamFilter.LogicalOperator.AND;
-        }
-
-        if (logicalOp == StreamFilter.LogicalOperator.AND) {
-            return conditions.stream().allMatch(cond -> matchesCondition(obj, cond, accessors));
-        } else {
-            return conditions.stream().anyMatch(cond -> matchesCondition(obj, cond, accessors));
-        }
+        return value::equals;
     }
 
-    /**
-     * Checks if an object matches a single filter condition using typed accessors.
-     */
-    private <T> boolean matchesCondition(T obj, FilterCondition condition, Map<String, Function<T, Object>> accessors) {
-        try {
-            String fieldName = sanitizeFieldName(condition.getField());
-            Function<T, Object> accessor = accessors.get(fieldName);
-            if (accessor == null) {
-                log.warn("Unknown filter field '{}'. Valid fields: {}", fieldName, accessors.keySet());
-                return false;
-            }
-            Object fieldValue = accessor.apply(obj);
-
-            if (fieldValue == null) {
-                // Null field only matches EQ with null/empty value
-                return condition.getOperator() == Operator.EQ
-                       && (condition.getValue() == null || condition.getValue().isEmpty());
-            }
-
-            String filterValue = condition.getValue();
-            Operator operator = condition.getOperator() != null ? condition.getOperator() : Operator.EQ;
-
-            return evaluateOperator(fieldValue, filterValue, condition.getValue2(), operator);
-
-        } catch (Exception e) {
-            log.warn("Error evaluating filter condition: field={}, error={}",
-                    condition.getField(), e.getMessage());
-            return false;
-        }
-    }
-
-    /**
-     * Evaluates the comparison between field value and filter value.
-     */
-    private boolean evaluateOperator(Object fieldValue, String filterValue, String filterValue2,
-                                     Operator operator) {
-        String stringValue = String.valueOf(fieldValue);
-        
-        switch (operator) {
-            case EQ:
-                return stringValue.equalsIgnoreCase(filterValue);
-                
-            case LIKE:
-                return stringValue.toLowerCase().contains(filterValue.toLowerCase());
-                
-            case GT:
-                return compareValues(fieldValue, filterValue) > 0;
-                
-            case GTE:
-                return compareValues(fieldValue, filterValue) >= 0;
-                
-            case LT:
-                return compareValues(fieldValue, filterValue) < 0;
-                
-            case LTE:
-                return compareValues(fieldValue, filterValue) <= 0;
-                
-            case BETWEEN:
-                return evaluateBetween(fieldValue, filterValue, filterValue2);
-                
-            default:
-                log.warn("Unknown operator: {}", operator);
-                return false;
-        }
-    }
-
-    /**
-     * Compares two values (supports numeric and date comparisons).
-     * 
-     * @return negative if fieldValue < filterValue, 0 if equal, positive if greater
-     */
-    private int compareValues(Object fieldValue, String filterValue) {
-        // Try numeric comparison first
-        try {
-            BigDecimal numericField = toBigDecimal(fieldValue);
-            BigDecimal numericFilter = new BigDecimal(filterValue);
-            return numericField.compareTo(numericFilter);
-        } catch (NumberFormatException e) {
-            // Not numeric, try date comparison
-        }
-        
-        // Try date comparison
-        if (fieldValue instanceof Instant instant) {
+    private static <V extends Comparable<? super V>> Predicate<V> compare(
+            FilterCondition condition, Operator operator, Function<String, V> parse, String unreadable) {
+        Function<String, V> read = raw -> {
             try {
-                Instant filterInstant = parseDateTime(filterValue);
-                return instant.compareTo(filterInstant);
-            } catch (DateTimeParseException e) {
-                log.warn("Cannot parse date value: {}", filterValue);
+                return parse.apply(raw.trim());
+            } catch (NumberFormatException | DateTimeException e) {
+                throw refused(condition, unreadable);
             }
-        }
-        
-        // Fall back to string comparison
-        return String.valueOf(fieldValue).compareToIgnoreCase(filterValue);
-    }
-
-    /**
-     * Evaluates BETWEEN operator.
-     */
-    private boolean evaluateBetween(Object fieldValue, String minValue, String maxValue) {
-        // Handle case where value2 is null but values are comma-separated in value
-        if (maxValue == null && minValue != null && minValue.contains(",")) {
-            String[] parts = minValue.split(",", 2);
-            minValue = parts[0].trim();
-            maxValue = parts[1].trim();
-        }
-        
-        if (minValue == null && maxValue == null) {
-            return true; // No bounds = match all
-        }
-        
-        // Check lower bound if specified
-        if (minValue != null && !minValue.isEmpty()) {
-            if (compareValues(fieldValue, minValue) < 0) {
-                return false;
+        };
+        if (operator == Operator.BETWEEN) {
+            String[] bounds = condition.bounds();
+            V from = isGiven(bounds[0]) ? read.apply(bounds[0]) : null;
+            V to = isGiven(bounds[1]) ? read.apply(bounds[1]) : null;
+            if (from == null && to == null) {
+                throw refused(condition, "no value");
             }
+            return shown -> (from == null || shown.compareTo(from) >= 0) && (to == null || shown.compareTo(to) <= 0);
         }
-        
-        // Check upper bound if specified
-        if (maxValue != null && !maxValue.isEmpty()) {
-            if (compareValues(fieldValue, maxValue) > 0) {
-                return false;
-            }
-        }
-        
-        return true;
+        V value = read.apply(given(condition, condition.getValue()));
+        return switch (operator) {
+            case GT -> shown -> shown.compareTo(value) > 0;
+            case GTE -> shown -> shown.compareTo(value) >= 0;
+            case LT -> shown -> shown.compareTo(value) < 0;
+            case LTE -> shown -> shown.compareTo(value) <= 0;
+            default -> shown -> shown.compareTo(value) == 0;
+        };
     }
 
-    /**
-     * Parses datetime string to Instant.
-     */
-    private Instant parseDateTime(String value) {
-        try {
-            // Try ISO-8601 instant format
-            return Instant.parse(value);
-        } catch (DateTimeParseException e) {
-            // Try with offset
-            return OffsetDateTime.parse(value).toInstant();
-        }
+    /** The messages carry milliseconds, the tables more: both sides are compared in milliseconds. */
+    private static Instant toMillis(Object time) {
+        return time == null ? null : ((Instant) time).truncatedTo(ChronoUnit.MILLIS);
     }
 
-    /**
-     * Converts value to BigDecimal for numeric comparisons.
-     */
-    private BigDecimal toBigDecimal(Object value) {
-        if (value instanceof BigDecimal bd) {
-            return bd;
-        } else if (value instanceof Number num) {
-            return BigDecimal.valueOf(num.doubleValue());
-        } else {
-            return new BigDecimal(String.valueOf(value));
-        }
+    private static Operator operatorOf(FilterCondition condition) {
+        return condition.getOperator() != null ? condition.getOperator() : Operator.EQ;
     }
 
-    /**
-     * Sanitizes field name to prevent injection attacks.
-     */
-    private String sanitizeFieldName(String fieldName) {
-        if (fieldName == null || fieldName.isEmpty()) {
-            throw new IllegalArgumentException("Field name cannot be null or empty");
+    private static boolean isGiven(String value) {
+        return value != null && !value.isBlank();
+    }
+
+    private static String given(FilterCondition condition, String value) {
+        if (!isGiven(value)) {
+            throw refused(condition, "no value");
         }
-        // Only allow alphanumeric characters and underscores
-        if (!fieldName.matches("^[a-zA-Z][a-zA-Z0-9_]*$")) {
-            throw new IllegalArgumentException("Invalid field name: " + fieldName);
+        return value;
+    }
+
+    private static FilterRefusedException refused(FilterCondition condition, String reason) {
+        if (condition == null) {
+            return new FilterRefusedException("an empty condition", reason);
         }
-        return fieldName;
+        String shown = shown(condition.getField()) + " " + operatorOf(condition) + " \"" + shown(condition.getValue()) + "\"";
+        return new FilterRefusedException(
+                condition.getValue2() == null ? shown : shown + " and \"" + shown(condition.getValue2()) + "\"", reason);
+    }
+
+    /** A part of the client's condition for a message and the log: one line, and not too long. */
+    private static String shown(String text) {
+        if (text == null) {
+            return "";
+        }
+        String line = text.replaceAll("\\p{Cntrl}", " ");
+        return line.length() <= SHOWN_LENGTH ? line : line.substring(0, SHOWN_LENGTH) + "…";
     }
 }

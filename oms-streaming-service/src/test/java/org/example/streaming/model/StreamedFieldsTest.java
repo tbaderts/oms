@@ -69,6 +69,7 @@ class StreamedFieldsTest {
         m.setState(State.LIVE);
         m.setCancelState(CancelState.PCXL);
         m.setOrderQty(new BigDecimal("100.00000000"));
+        m.setCashOrderQty(new BigDecimal("17000.00000000"));
         m.setCumQty(new BigDecimal("40.00000000"));
         m.setLeavesQty(new BigDecimal("60.00000000"));
         m.setPrice(new BigDecimal("170.00000000"));

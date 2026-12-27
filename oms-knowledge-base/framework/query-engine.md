@@ -4,10 +4,14 @@ title: "Query Engine"
 description: "How oms-core answers queries: dynamic filters translated into JPA Specifications on the orders table, paging and sorting, the read services behind the Query API, and the rules a new query follows."
 tags: [query, cqrs, jpa, specification, framework]
 status: draft
-updated: "2026-12-14T13:00:00Z"
+updated: "2026-12-27T12:30:00Z"
 sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/OrderQueryService.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/OrderSpecifications.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/service/FilterPredicates.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/api/SearchFilters.java"
+  - resource: "repo:oms-contracts/src/testFixtures/resources/filters/filter-cases.json"
+  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/FilterCasesIntegrationTest.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/api/QueryController.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/api/OrderQueryController.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/api/ExecutionViewController.java"
@@ -36,13 +40,27 @@ answered.
 
   | Field kind | Fields (examples) | Operations |
   |---|---|---|
-  | Text | `orderId`, `clOrdId`, `symbol`, `account`, … | `eq` (default), `like` (case-insensitive contains) |
-  | Number | `price`, `orderQty`, `cashOrderQty` | `eq`, `gt`, `gte`, `lt`, `lte`, `between` (`a,b`) |
+  | Text | `orderId`, `clOrdId`, `symbol`, `account`, … | `eq` (default, exact), `like` (contains, ignoring case) |
+  | Number | `price`, `orderQty`, `cashOrderQty` | `eq`, `gt`, `gte`, `lt`, `lte`, `between` (`a,b`, `a,` or `,b`) |
   | Time | `sendingTime`, `transactTime`, … | `eq`, `gt`, `gte`, `lt`, `lte`, `between` |
   | Enum | `side`, `ordType`, `state`, `cancelState` | `eq` |
 
-  An unknown field is logged and ignored. An unparseable number is ignored rather than failing
-  the query.
+  An unknown field is logged and ignored. An unparseable number or time is ignored rather than
+  failing the query.
+- **What a condition means (SPEC-0170)** is in `FilterPredicates`, for orders and executions alike:
+  - A repeated parameter is several conditions: `symbol__like=A&symbol__like=B` finds the symbols that
+    contain both (`SearchFilters` reads every value).
+  - `like` takes its text literally: `%` and `_` in it are characters, except one `%` at each end,
+    which is dropped.
+  - Times compare in **milliseconds**, which is what the Kafka messages carry, while the tables hold
+    microseconds. `eq` finds the whole millisecond and `gt` starts after it. The predicate is a range on
+    the column, so an index still serves it.
+  - A row without a value never matches a condition on that field.
+- **The live filter answers alike.** oms-streaming-service applies a subscription's filter to each live
+  event ([Real-time Streaming](../capabilities/real-time-streaming.md#what-a-stream-filters-on-spec-0170)).
+  `filters/filter-cases.json`, a test fixture of oms-contracts, holds the cases, the filterable fields
+  and their operators. `FilterCasesIntegrationTest` runs them on PostgreSQL and `FilterCasesTest` in the
+  streaming service. A change of what a condition means starts there.
 - **Paging.** `page` (from 0) and `size` (1 to 500, default 50).
 - **Sorting.** `sort=field,dir;field,dir`. Without it, newest first by database id.
 - **Version.** Each result carries `eventVersion`, the order's `txNr`, read in the same row as the

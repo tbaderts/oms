@@ -4,13 +4,14 @@ title: "Real-time Streaming"
 description: "Pushing live orders and executions to the trade blotter over RSocket, after an initial snapshot."
 tags: [streaming, rsocket, trade-blotter]
 status: draft
-updated: "2026-12-27T12:00:00Z"
+updated: "2026-12-27T12:30:00Z"
 maturity: "implemented"
 commands: []
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
   - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/controller/TradeBlotterController.java"
   - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/service/KafkaEventStreamProvider.java"
+  - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/service/FilterFields.java"
   - resource: "repo:oms-streaming-service/src/main/resources/application.yml"
   - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/security/RSocketSecurityConfig.java"
   - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/security/AccountEntitlement.java"
@@ -130,6 +131,28 @@ showing a filled order as `LIVE`:
   such a subscription holds at most twice that number for a short time.
 - A subscription **without** a filter gets every change as before and never a leave event.
 
+### What a stream filters on (SPEC-0170)
+
+A condition means the same in the snapshot, which oms-core's search answers, and for a live event, which `FilterService`
+judges. The rules are in [FR-025](functional-requirements/FR-025-filter-streams.md); the same test cases run on both.
+
+| | Orders | Executions |
+|---|---|---|
+| Text: equals, contains | `orderId`, `rootOrderId`, `parentOrderId`, `clOrdId`, `account`, `symbol`, `securityId` | `execId`, `orderId`, `rootOrderId`, `symbol`, `securityId`, `execType`, `lastMkt` |
+| Number: equals, comparisons, between | `price`, `orderQty`, `cashOrderQty` | `lastQty`, `lastPx`, `cumQty`, `leavesQty`, `avgPx` |
+| Time: equals, comparisons, between | `sendingTime`, `transactTime`, `expireTime` | `transactTime` |
+| Enum: equals | `side`, `ordType`, `state`, `cancelState` | `status` |
+
+- **Any other filter is refused** when the client subscribes, before oms-core is asked for anything: the stream ends
+  with an RSocket `APPLICATION_ERROR` whose message starts with `Filter not accepted:` and names the condition and the
+  reason. The service logs one warning with the subscriber. The blotter shows the message until a new filter is applied.
+- **A fill's `orderVersion` is not filterable**, although the search knows it: a bust publishes a newer version while the
+  stored fill keeps its own.
+- **A fill taken off** (busted, whacked or corrected) is published with ExecType H or G and the order's new quantities,
+  but stays stored as it was. Its message carries the stored `execType`, `cumQty`, `leavesQty` and `avgPx` as `stored`
+  ([Kafka Topics](../domain/interfaces/message-api.md)), and a filter on one of these reads that. So a fill shown for
+  `execType = FILL` stays in the blotter after its bust, as it does in a new snapshot.
+
 ## Use cases
 
 - [UC-010 Watch orders live on the blotter](use-cases/UC-010-watch-blotter.md)
@@ -158,6 +181,6 @@ showing a filled order as `LIVE`:
 
 ## Verification
 
-`FilterServiceTest`, `FilteredRowsTest`, `OrderMessageMapperTest`, `MetadataServiceTest`, `KafkaEventStreamProviderTest`,
+`FilterServiceTest`, `FilterCasesTest`, `FilterFieldsTest`, `FilteredRowsTest`, `OrderMessageMapperTest`, `MetadataServiceTest`, `KafkaEventStreamProviderTest`,
 `OmsQueryClientTest`, `StreamFilterTest`, `AccountEntitlementTest`, `RSocketAuthenticationIntegrationTest`,
 `EntitledStreamIntegrationTest`. Conventions: [Testing Patterns](../delivery/testing.md).

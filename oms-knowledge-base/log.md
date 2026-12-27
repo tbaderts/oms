@@ -2,6 +2,13 @@
 
 ## 2026-12-27
 
+A filter gives the same answer in the live stream as in the search (SPEC-0170): numbers by value, times in milliseconds,
+equals with upper and lower case, every condition applied, also two on one field. Cash quantity can be filtered live,
+a busted fill is judged by its stored values, and a filter that the stream cannot answer like the search is refused
+with the reason instead of showing nothing. OR is gone; the search never had it. See
+[Real-time Streaming](capabilities/real-time-streaming.md#what-a-stream-filters-on-spec-0170) and
+[Query Engine](framework/query-engine.md).
+
 A live blotter with a filter drops a row that no longer matches it (SPEC-0169): the streaming service sends a `LEAVE`
 event for a row it had sent, and "Showing N of M" follows rows that enter and leave. Before, a filled order stayed in a
 blotter filtered on `LIVE`. See [Real-time Streaming](capabilities/real-time-streaming.md#rows-that-leave-a-filter-spec-0169).

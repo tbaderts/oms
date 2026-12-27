@@ -5,7 +5,7 @@ title: "User Interface Specification: OMS Admin Tool"
 description: "React and AG Grid admin tool for viewing and managing orders, executions, quotes and quote requests."
 tags: [ui, react, ag-grid]
 status: draft
-updated: "2026-12-27T12:00:00Z"
+updated: "2026-12-27T14:00:00Z"
 ---
 # User Interface Specification: OMS Admin Tool
 
@@ -66,7 +66,8 @@ Built with modern React patterns using functional components and hooks:
   for executions, SPEC-0070)
 - Supports dynamic filtering with multiple operators
 - Server-side pagination and sorting
-- Filter operators: `equals`, `like`, `gt`, `gte`, `lt`, `lte`, `between`, `in`, `starts`, `ends`, `contains`
+- Filter operators: equals, `like` (contains), `gt`, `gte`, `lt`, `lte` and `between`; which ones a field has depends on
+  its type (see [Query Engine](../framework/query-engine.md))
 
 ## Key Features
 
@@ -180,11 +181,13 @@ Advanced filter UI for constructing complex queries:
 - **Field Selection**: Dropdown of all filterable fields
 - **Operator Selection**: Dynamic operators based on field type
 - **Value Inputs**: Type-appropriate input controls (text, number, date, enum)
-- **Range Support**: Special handling for `between` operator with two value inputs
+- **Range Support**: Special handling for `between` operator with two value inputs. One of the two is enough
+  (SPEC-0170): the range is then open on the other side
 - **Date Handling**: Automatic UTC/local time conversion for date filters
 - **Today** (date fields only, SPEC-0132): no value input; the rule counts as active and is saved as
   `__today`, resolved to the local day's midnights when the filters are sent (see Dynamic Filtering)
-- **Apply/Clear Actions**: Apply filters to grid or clear all filters
+- **Apply/Clear Actions**: Apply filters to grid or clear all filters. When the live stream refuses a filter, the
+  blotter shows the reason, and the next filter applied starts afresh (SPEC-0170)
 
 **Filter Rule Structure**:
 

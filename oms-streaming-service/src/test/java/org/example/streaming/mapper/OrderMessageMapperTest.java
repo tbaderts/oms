@@ -48,6 +48,16 @@ class OrderMessageMapperTest {
         }
     }
 
+    /** SPEC-0170 AC-5 */
+    @Test
+    void carriesTheCashQuantity() {
+        OrderMessage message = new OrderMessage();
+        message.setOrderId("ORD-1");
+        message.setCashOrderQty(new BigDecimal("2500.25000000"));
+
+        assertEquals(new BigDecimal("2500.25000000"), mapper.toOrderDto(message).getCashOrderQty());
+    }
+
     @Test
     void mapsRejectReason() {
         OrderMessage message = new OrderMessage();

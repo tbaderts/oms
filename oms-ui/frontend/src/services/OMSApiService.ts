@@ -3,6 +3,7 @@ import { ApiClient } from './ApiClient';
 import { ConfigService } from './ConfigService';
 import { UserEntitlements } from './entitlements';
 import { resolveRelativeFilters } from './dateFilter';
+import { hasValue } from './filterUtils';
 import {
   FilterCondition, PageResponse, Order, Execution, OrderEventEntry, CommandLogEntry,
   OutboxState, OutboxSummary, OutboxMessagePage, OutboxMessageDetail, DeadLetterTopic, DeadLetterRecord,
@@ -293,12 +294,14 @@ export class OMSApiService {
       // A relative Today becomes this local day's midnights, from the clock now (SPEC-0132)
       resolveRelativeFilters(filters).forEach(filter => {
         const paramKey = `${filter.field}${filter.operation}`;
-        
-        if (filter.operation === '__between' && filter.value2) {
-          params[paramKey] = `${filter.value},${filter.value2}`;
-        } else {
-          params[paramKey] = filter.value;
+        let value = filter.value;
+        if (filter.operation === '__between') {
+          if (!hasValue(filter.operation, filter.value, filter.value2)) return;
+          // A bound that is not set leaves its side empty (SPEC-0170)
+          value = `${filter.value ?? ''},${filter.value2 ?? ''}`;
         }
+        // Two conditions with the same field and operator are two values of one parameter: both apply
+        params[paramKey] = paramKey in params ? [params[paramKey], value].flat() : value;
       });
     }
 

@@ -7,6 +7,7 @@
     "sendingTime",
     "account",
     "orderQty",
+    "cashOrderQty",
     "cumQty",
     "leavesQty",
     "ordType",

@@ -1,13 +1,19 @@
 openapi: 3.0.3
 info:
   title: Digital Assets OMS Query API
-  version: 3.4.0
+  version: 3.5.0
   description: |
     Query (read-only) API for searching Orders with dynamic filtering, pagination, and sorting.
     
     Filtering:
       - Supports equality, substring (like), numeric/date comparisons, and inclusive ranges.
-      - Date-time values must be ISO-8601 instants (e.g. `2025-08-29T12:34:56Z`).
+      - A filter parameter given more than once applies every value (AND):
+        `symbol__like=A&symbol__like=B` finds symbols that contain both (SPEC-0170).
+      - `like` ignores case and takes its text literally; one `%` at the start and one at the end are
+        dropped. Equality on text is exact, case included.
+      - `between` takes `a,b`, includes both bounds, and either may be empty (`100,` or `,200`).
+      - Date-time values must be ISO-8601 instants (e.g. `2025-08-29T12:34:56Z`). They are compared in
+        milliseconds; finer digits are ignored on both sides.
       - Enum fields only support equality: side, ordType, state, cancelState.
       - Unknown or malformed filters are ignored.
     
@@ -80,7 +86,8 @@ paths:
         Search orders with dynamic filters, pagination, and sorting.
         
         All query parameters except 'page', 'size', and 'sort' are treated as dynamic filters.
-        Filter parameters follow the naming conventions described in the API description above.
+        Filter parameters follow the naming conventions described in the API description above; one
+        given more than once applies every value.
         
         Examples:
           - ?symbol=BTCUSD&side=BUY
@@ -375,8 +382,8 @@ paths:
       description: |
         Search the executions table with dynamic filters, pagination and sorting, like /search for
         orders (SPEC-0070). All query parameters except page, size and sort are filters: `field`
-        (equals), `field__like`, `field__gt|gte|lt|lte`, `field__between=a,b`. Unknown filter
-        fields are ignored. Newest stored fill first unless `sort` says otherwise; sorting by a
+        (equals), `field__like`, `field__gt|gte|lt|lte`, `field__between=a,b`. A filter given more
+        than once applies every value (SPEC-0170). Unknown filter fields are ignored. Newest stored fill first unless `sort` says otherwise; sorting by a
         field an execution does not have is a 400. Only fills of orders whose account the reader is
         entitled to are returned, and `totalElements` counts only those (SPEC-0105).
       tags:

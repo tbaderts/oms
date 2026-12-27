@@ -78,6 +78,25 @@ class ExecutionBustIntegrationTest extends AbstractOrderTreeIntegrationTest {
         awaitOrderRecord(s.id(), m -> m.getCumQty() != null && m.getCumQty().compareTo(new BigDecimal("200")) == 0);
     }
 
+    /** SPEC-0170 AC-6: a filter of a live stream can judge the fill as the execution search does. */
+    @Test
+    void theBustRecordNamesTheStoredValues() throws Exception {
+        S s = standalone();
+        Execution before = execution(s.id(), s.e1());
+
+        assertEquals(200, postCommand(bustJson("ExecutionBustCmd", s.id(), s.e1(), null)).getStatus());
+
+        org.example.common.model.msg.Execution bust = awaitRecord("oms_executions",
+                org.example.common.model.msg.Execution.class,
+                r -> s.id().equals(r.getOrderId()) && "H".equals(r.getExecType()));
+        assertStoredValues(before, bust);
+        assertStoredValues(execution(s.id(), s.e1()), bust);
+        org.example.common.model.msg.Execution fill = awaitRecord("oms_executions",
+                org.example.common.model.msg.Execution.class,
+                r -> s.e1().equals(r.getExecId()) && !"H".equals(r.getExecType()));
+        assertNull(fill.getStored(), "a fill's record equals its stored row");
+    }
+
     /** SPEC-0143 AC-3. */
     @Test
     void bustTakesTheFillsNotionalOff() throws Exception {

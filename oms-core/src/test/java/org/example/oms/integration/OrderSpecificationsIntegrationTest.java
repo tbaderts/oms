@@ -3,6 +3,7 @@ package org.example.oms.integration;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Map;
 
 import org.example.common.model.Order;
@@ -38,7 +39,7 @@ class OrderSpecificationsIntegrationTest extends AbstractKafkaOffIntegrationTest
 
     @Test
     void dynamic_withLikeFilter_filtersBySymbol() {
-        var spec = OrderSpecifications.dynamic(Map.of("symbol__like", "AAP"));
+        var spec = OrderSpecifications.dynamic(Map.of("symbol__like", List.of("AAP")));
         var results = orderRepository.findAll(spec);
         assertEquals(1, results.size());
         assertEquals("ORD-A", results.get(0).getOrderId());
@@ -46,7 +47,7 @@ class OrderSpecificationsIntegrationTest extends AbstractKafkaOffIntegrationTest
 
     @Test
     void dynamic_withInvalidNumericValue_ignoresFilterGracefully() {
-        var spec = OrderSpecifications.dynamic(Map.of("price__gt", "not-a-number"));
+        var spec = OrderSpecifications.dynamic(Map.of("price__gt", List.of("not-a-number")));
         var results = orderRepository.findAll(spec);
         assertEquals(2, results.size());
     }

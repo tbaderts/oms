@@ -4,6 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
+import java.util.List;
+import java.util.Map;
+
 import org.junit.jupiter.api.Test;
 
 import tools.jackson.databind.json.JsonMapper;
@@ -54,5 +57,28 @@ class StreamFilterTest {
         assertEquals(42L, executions.getSnapshotTotal());
         assertNull(executions.getExecution());
         assertEquals(8300, json.readTree(json.writeValueAsString(orders)).get("snapshotTotal").asInt());
+    }
+
+    /** SPEC-0170 AC-3 */
+    @Test
+    void twoConditionsWithTheSameFieldAndOperatorAreBothSent() {
+        StreamFilter filter = StreamFilter.and(FilterCondition.like("symbol", "A"), FilterCondition.like("symbol", "B"),
+                FilterCondition.eq("side", "BUY"));
+
+        assertEquals(Map.of("symbol__like", List.of("A", "B"), "side", List.of("BUY")), filter.toQueryParams());
+    }
+
+    /** SPEC-0170 AC-4: a range always has its comma, so the search reads a single bound. */
+    @Test
+    void aRangeMayHaveOnlyOneBound() {
+        assertEquals(List.of("30,50"), range("30", "50"));
+        assertEquals(List.of("30,"), range("30", null));
+        assertEquals(List.of(",50"), range(null, "50"));
+        assertEquals(List.of("30,50"), range("30,50", null));
+        assertEquals(Map.of(), StreamFilter.withSnapshot().toQueryParams());
+    }
+
+    private static List<String> range(String from, String to) {
+        return StreamFilter.and(FilterCondition.between("price", from, to)).toQueryParams().get("price__between");
     }
 }

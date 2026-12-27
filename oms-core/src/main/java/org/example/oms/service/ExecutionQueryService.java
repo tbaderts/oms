@@ -1,5 +1,6 @@
 package org.example.oms.service;
 
+import java.util.List;
 import java.util.Map;
 import org.example.common.model.Execution;
 import org.example.oms.repository.ExecutionRepository;
@@ -36,7 +37,7 @@ public class ExecutionQueryService {
      * Only fills of orders whose account the reader is entitled to match, in the query itself, so the
      * page and its total count hold entitled fills only (SPEC-0105).
      */
-    public Page<Execution> search(Map<String, String> filters, Integer page, Integer size, String sort,
+    public Page<Execution> search(Map<String, List<String>> filters, Integer page, Integer size, String sort,
             AccountEntitlement entitlement) {
         log.info("Searching executions with filters: {}, page: {}, size: {}, sort: {}", filters, page, size, sort);
         return repository.findAll(

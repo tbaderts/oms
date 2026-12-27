@@ -12,6 +12,7 @@ vi.mock('../services/MetamodelService', () => {
         name: 'side', displayName: 'Side', type: 'enum', required: false, filterable: true, sortable: true,
         enumValues: [{ value: 'BUY', label: 'Buy' }, { value: 'SELL', label: 'Sell' }],
       },
+      { name: 'price', displayName: 'Price', type: 'number', required: false, filterable: true, sortable: true },
       { name: 'transactTime', displayName: 'Transact Time', type: 'date', required: false, filterable: true, sortable: true },
     ],
   };
@@ -85,5 +86,39 @@ describe('FilterBuilder Today (SPEC-0132)', () => {
     expect(operator.selectedOptions[0].textContent).toBe('Today');
     expect(screen.queryByLabelText('Value')).toBeNull();
     expect(screen.getByText('1 active')).not.toBeNull();
+  });
+});
+
+// SPEC-0170 AC-4: a range may be open on either side.
+describe('FilterBuilder ranges (SPEC-0170)', () => {
+  const applied = (field: string, label: string, value: string) => {
+    const onApply = vi.fn();
+    const { unmount } = render(<FilterBuilder domainObject="Order" currentFilters={[]} onApply={onApply} onClose={() => undefined} />);
+    fireEvent.change(screen.getByLabelText('Field'), { target: { value: field } });
+    fireEvent.change(screen.getByLabelText('Operator'), { target: { value: '__between' } });
+    expect(screen.getByText('0 active')).not.toBeNull();
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    expect(screen.getByText('1 active')).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Apply Filters' }));
+    unmount();
+    return onApply.mock.calls[0][0];
+  };
+  const range = (field: string, value: string, value2: string | undefined) => [{ field, operation: '__between', value, value2 }];
+
+  it('applies a range with only one bound', () => {
+    const local = '2026-12-27T09:30';
+    const instant = new Date(2026, 11, 27, 9, 30).toISOString();
+
+    expect(applied('price', 'Value', '30')).toEqual(range('price', '30', undefined));
+    expect(applied('price', 'Value 2', '50')).toEqual(range('price', '', '50'));
+    expect(applied('transactTime', 'Value', local)).toEqual(range('transactTime', instant, undefined));
+    expect(applied('transactTime', 'Value 2', local)).toEqual(range('transactTime', '', instant));
+  });
+
+  it('an upper bound left over from Between does not make another operator active', () => {
+    render(<FilterBuilder domainObject="Order" currentFilters={range('price', '', '50')} onApply={() => undefined} onClose={() => undefined} />);
+    expect(screen.getByText('1 active')).not.toBeNull();
+    fireEvent.change(screen.getByLabelText('Operator'), { target: { value: '__gte' } });
+    expect(screen.getByText('0 active')).not.toBeNull();
   });
 });

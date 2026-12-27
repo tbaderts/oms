@@ -61,4 +61,15 @@ public class ExecutionDto {
      */
     @JsonIgnore
     private String account;
+
+    /**
+     * What the execution search answers with where this record shows something else: the values the fill
+     * was stored with, on the record of its bust or correction (SPEC-0170). The filter reads them, so that
+     * it judges the fill like the search does. Not sent to the UI. Null when the record equals the row.
+     */
+    @JsonIgnore
+    private Stored stored;
+
+    /** The stored values that a bust or correction shows differently. */
+    public record Stored(String execType, BigDecimal cumQty, BigDecimal leavesQty, BigDecimal avgPx) {}
 }

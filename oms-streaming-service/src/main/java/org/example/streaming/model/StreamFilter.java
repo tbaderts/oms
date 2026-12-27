@@ -1,9 +1,9 @@
 package org.example.streaming.model;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
@@ -16,7 +16,8 @@ import lombok.NoArgsConstructor;
  * Filter criteria for Trade Blotter streams.
  * 
  * <p>Filter format matches the OMS Query API specification. Filters are represented
- * as a list of conditions that are combined with a logical operator (AND/OR).
+ * as a list of conditions that all apply. The search knows no OR, so a filter that asks for one over
+ * several conditions is refused (SPEC-0170).
  * 
  * <p>Example JSON from UI:
  * <pre>
@@ -84,23 +85,21 @@ public class StreamFilter {
     }
     
     /**
-     * Converts filters to Query API parameter map.
-     * 
-     * <p>Example: [symbol=INTC, price__between=30,50]
-     * 
-     * @return Map of query parameter name to value
+     * The conditions as Query API parameters, all of them (SPEC-0170): two conditions with the same field
+     * and operator are two values of one parameter, and the search applies both.
+     *
+     * <p>Example: {symbol=[INTC], price__between=[30,50]}
+     *
+     * @return the values of each query parameter, in the order of the conditions
      */
-    public Map<String, String> toQueryParams() {
-        if (isEmpty()) {
-            return Map.of();
+    public Map<String, List<String>> toQueryParams() {
+        Map<String, List<String>> params = new LinkedHashMap<>();
+        if (!isEmpty()) {
+            for (FilterCondition condition : filters) {
+                params.computeIfAbsent(condition.toQueryParam(), name -> new ArrayList<>()).add(condition.toQueryValue());
+            }
         }
-        return filters.stream()
-                .filter(f -> f.getField() != null && f.getValue() != null)
-                .collect(Collectors.toMap(
-                        FilterCondition::toQueryParam,
-                        FilterCondition::toQueryValue,
-                        (v1, v2) -> v2  // In case of duplicate keys, use the later one
-                ));
+        return params;
     }
     
     /**

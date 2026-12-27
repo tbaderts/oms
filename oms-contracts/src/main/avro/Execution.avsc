@@ -157,6 +157,65 @@
       "type": ["null", "string"],
       "doc": "Account of the order this execution filled (FIX Account, 1), as of the fill; lets consumers filter fills by account without reading orders (SPEC-0105). Null on records written before SPEC-0105.",
       "default": null
+    },
+    {
+      "name": "stored",
+      "type": [
+        "null",
+        {
+          "type": "record",
+          "name": "StoredExecutionValues",
+          "doc": "What the execution's stored row holds where this record differs from it.",
+          "fields": [
+            {
+              "name": "execType",
+              "type": ["null", "string"],
+              "default": null
+            },
+            {
+              "name": "cumQty",
+              "type": [
+                "null",
+                {
+                  "type": "bytes",
+                  "logicalType": "decimal",
+                  "precision": 18,
+                  "scale": 8
+                }
+              ],
+              "default": null
+            },
+            {
+              "name": "leavesQty",
+              "type": [
+                "null",
+                {
+                  "type": "bytes",
+                  "logicalType": "decimal",
+                  "precision": 18,
+                  "scale": 8
+                }
+              ],
+              "default": null
+            },
+            {
+              "name": "avgPx",
+              "type": [
+                "null",
+                {
+                  "type": "bytes",
+                  "logicalType": "decimal",
+                  "precision": 18,
+                  "scale": 8
+                }
+              ],
+              "default": null
+            }
+          ]
+        }
+      ],
+      "doc": "Set only on the record of an execution taken off by a bust or a correction (execRefId = execId): the values it was stored with, which the execution search still answers with. Null: the record equals the stored row (SPEC-0170).",
+      "default": null
     }
   ]
 }

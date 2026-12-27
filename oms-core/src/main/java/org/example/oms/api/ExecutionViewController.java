@@ -2,9 +2,6 @@ package org.example.oms.api;
 
 import java.time.OffsetDateTime;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 import org.example.common.api.ExecutionsApi;
 import org.example.common.model.query.ExecutionViewDto;
@@ -37,7 +34,6 @@ import lombok.RequiredArgsConstructor;
 public class ExecutionViewController implements ExecutionsApi {
 
     private static final int DEFAULT_LIMIT = 1000;
-    private static final Set<String> CONTROL_PARAMS = Set.of("page", "size", "sort");
 
     private final OrderExecutionProjectionQueryService queryService;
     private final ExecutionViewDtoMapper mapper;
@@ -69,14 +65,8 @@ public class ExecutionViewController implements ExecutionsApi {
     /** Every query parameter except page, size and sort is a filter, as in the order search. */
     @Override
     public ResponseEntity<PagedExecutionDto> searchExecutions(Integer page, Integer size, String sort) {
-        HttpServletRequest request = requestProvider.getIfAvailable();
-        Map<String, String> filters = request == null
-                ? Map.of()
-                : request.getParameterMap().entrySet().stream()
-                        .filter(e -> !CONTROL_PARAMS.contains(e.getKey()))
-                        .filter(e -> e.getValue() != null && e.getValue().length > 0)
-                        .collect(Collectors.toMap(Map.Entry::getKey, e -> e.getValue()[0]));
         return ResponseEntity.ok(
-                executionMapper.toPagedExecutionDto(executionQueryService.search(filters, page, size, sort, entitlements.current())));
+                executionMapper.toPagedExecutionDto(executionQueryService.search(
+                        SearchFilters.of(requestProvider.getIfAvailable()), page, size, sort, entitlements.current())));
     }
 }

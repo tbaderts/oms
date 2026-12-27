@@ -12,6 +12,7 @@ import java.util.stream.Collectors;
 import java.util.stream.LongStream;
 
 import org.example.common.model.query.OrderDto;
+import org.example.streaming.model.FilterCondition;
 import org.example.streaming.model.StreamFilter;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
@@ -38,6 +39,7 @@ class OmsQueryClientTest {
     private final List<String> calls = new ArrayList<>();
     private final List<String> paths = new ArrayList<>();
     private final List<String> queries = new ArrayList<>();
+    private final List<String> rawQueries = new ArrayList<>();
 
     @Test
     void fetchOrderSnapshot_stopsAtLimitAndReportsMatching() {
@@ -77,6 +79,37 @@ class OmsQueryClientTest {
 
         assertEquals(0, snapshot.rows().collectList().block().size());
         assertEquals(8300L, snapshot.matching().block());
+    }
+
+    /** SPEC-0170 AC-5: a snapshot order carries its cash quantity like a live one. */
+    @Test
+    void snapshotOrdersCarryTheCashQuantity() {
+        OmsQueryClient client = clientAnswering("{\"content\":[{\"id\":1,\"orderId\":\"ORD-1\",\"cashOrderQty\":2500.25}],"
+                + "\"page\":{\"size\":500,\"number\":0,\"totalElements\":1,\"totalPages\":1}}");
+
+        assertEquals(new java.math.BigDecimal("2500.25"),
+                client.fetchOrderSnapshot(null, 10, TOKEN).rows().blockFirst().getCashOrderQty());
+    }
+
+    /** SPEC-0170 AC-3: every condition is sent, with the characters the user typed. */
+    @Test
+    void valuesArriveAsTyped() {
+        List<String> typed = List.of("A+B", "50%", "R&D", "{x}", "é 1", "a=b#c", "%2B");
+        StreamFilter filter = StreamFilter.and(typed.stream()
+                .map(value -> FilterCondition.like("symbol", value)).toArray(FilterCondition[]::new));
+        OmsQueryClient client = clientOver(1);
+
+        client.fetchOrderSnapshot(filter, 10, TOKEN).rows().blockLast();
+        client.fetchExecutionSnapshot(filter, 10, TOKEN).rows().blockLast();
+
+        assertEquals(2, rawQueries.size());
+        for (String query : rawQueries) {
+            assertEquals(typed, java.util.Arrays.stream(query.split("&"))
+                    .filter(param -> param.startsWith("symbol__like="))
+                    .map(param -> java.net.URLDecoder.decode(param.substring("symbol__like=".length()),
+                            java.nio.charset.StandardCharsets.UTF_8))
+                    .toList(), query);
+        }
     }
 
     /** One stored fill as GET /api/query/executions/search returns it (SPEC-0070). */
@@ -175,6 +208,7 @@ class OmsQueryClientTest {
             calls.add(page + "," + size + "," + params.getFirst("sort"));
             paths.add(request.url().getPath());
             queries.add(request.url().getQuery());
+            rawQueries.add(request.url().getRawQuery());
             return Mono.just(ClientResponse.create(HttpStatus.OK)
                     .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
                     .body(pageJson(total, page, size))

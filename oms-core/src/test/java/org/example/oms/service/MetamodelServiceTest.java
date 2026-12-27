@@ -4,13 +4,20 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.example.oms.api.metamodel.EntityMetadataDto;
 import org.example.oms.api.metamodel.FieldMetadataDto;
 import org.junit.jupiter.api.Test;
+
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 /** The oms-ui blotters build their column selector from this metamodel. */
 class MetamodelServiceTest {
@@ -175,6 +182,43 @@ class MetamodelServiceTest {
         assertEquals("ETF", label(order, "securityType", "ETF"));
         assertEquals("OK To Cross", label(order, "execInst", "OK_TO_CROSS"));
         assertEquals("Order Qty", field(order, "orderQty").getDisplayName(), "field names are unchanged");
+    }
+
+    /**
+     * SPEC-0170 AC-9: the fields and operations offered are those of the shared filter cases, which
+     * oms-streaming-service's FilterFieldsTest compares with what the live filter accepts.
+     */
+    @Test
+    void theFilterableFieldsAreThoseOfTheSharedCases() throws IOException {
+        MetamodelService service = new MetamodelService();
+        service.initialize();
+        JsonNode cases;
+        try (InputStream in = getClass().getResourceAsStream("/filters/filter-cases.json")) {
+            cases = JsonMapper.builder().build().readTree(in);
+        }
+
+        assertEquals(shared(cases.path("orders")), offered(service.getEntityMetadata("Order")));
+        assertEquals(shared(cases.path("executions")), offered(service.getEntityMetadata("Execution")));
+    }
+
+    private static Map<String, Set<String>> offered(EntityMetadataDto entity) {
+        return entity.getFields().stream()
+                .filter(FieldMetadataDto::getFilterable)
+                .collect(Collectors.toMap(FieldMetadataDto::getName, f -> Set.copyOf(f.getFilterOperations())));
+    }
+
+    private static Map<String, Set<String>> shared(JsonNode section) {
+        Map<String, Set<String>> fields = new HashMap<>();
+        for (JsonNode field : section.path("fields")) {
+            if (field.path("offered").asBoolean(true)) {
+                fields.put(field.path("name").asString(), switch (field.path("kind").asString()) {
+                    case "text" -> Set.of("eq", "like");
+                    case "enum" -> Set.of("eq");
+                    default -> Set.of("eq", "gt", "gte", "lt", "lte", "between");
+                });
+            }
+        }
+        return fields;
     }
 
     private static FieldMetadataDto field(EntityMetadataDto entity, String name) {

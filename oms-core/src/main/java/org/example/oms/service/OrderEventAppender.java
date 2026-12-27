@@ -327,7 +327,8 @@ public class OrderEventAppender {
 
         // The execution taken off, as consumers of oms_executions see it: ExecType H (busted) or G
         // (corrected), naming itself in execRefId, with the order's quantities after the change. A copy:
-        // the stored execution keeps what the venue reported, so a pointer to it would publish that.
+        // the stored execution keeps what the venue reported, so a pointer to it would publish that. The
+        // message names the stored values next to them, for filters on the stream (SPEC-0170).
         Execution takenOff = execution.toBuilder()
                 .execType(effect.getExecType())
                 .execRefId(execId)
@@ -336,7 +337,7 @@ public class OrderEventAppender {
                 .avgPx(order.getAvgPx())
                 .build();
         stageMessage(new StagedMessage(executionTopic, partitionKey(order), order.getOrderId(), version,
-                executionMessageMapper.toExecutionMessage(takenOff, order, version)));
+                executionMessageMapper.toTakenOffMessage(takenOff, execution, order, version)));
 
         Execution record = takenOff;
         if (correcting != null) {

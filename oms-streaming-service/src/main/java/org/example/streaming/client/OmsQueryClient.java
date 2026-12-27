@@ -1,5 +1,6 @@
 package org.example.streaming.client;
 
+import java.net.URI;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeParseException;
@@ -88,7 +89,7 @@ public class OmsQueryClient {
      * @param bearerToken the subscriber's access token, sent on every page request (SPEC-0105)
      */
     public OrderSnapshot fetchOrderSnapshot(StreamFilter filter, int limit, String bearerToken) {
-        Map<String, String> filterParams = filter != null ? filter.toQueryParams() : Map.of();
+        Map<String, List<String>> filterParams = filter != null ? filter.toQueryParams() : Map.of();
         int pageSize = Math.clamp(limit, 1, DEFAULT_PAGE_SIZE);
         Mono<PagedOrderDto> firstPage = fetchOrdersPage(0, pageSize, filterParams, bearerToken).cache();
         Mono<Long> matching = firstPage.map(OmsQueryClient::matchingOf);
@@ -139,7 +140,7 @@ public class OmsQueryClient {
      * Every page request carries {@code bearerToken}, the subscriber's access token (SPEC-0105).
      */
     public ExecutionSnapshot fetchExecutionSnapshot(StreamFilter filter, int limit, String bearerToken) {
-        Map<String, String> filterParams = filter != null ? filter.toQueryParams() : Map.of();
+        Map<String, List<String>> filterParams = filter != null ? filter.toQueryParams() : Map.of();
         int pageSize = Math.clamp(limit, 1, DEFAULT_PAGE_SIZE);
         Mono<ExecutionPage> firstPage = fetchExecutionsPage(0, pageSize, filterParams, bearerToken).cache();
         Mono<Long> matching = firstPage.map(ExecutionPage::totalElements);
@@ -162,18 +163,25 @@ public class OmsQueryClient {
         return new ExecutionSnapshot(rows, matching);
     }
 
-    private Mono<ExecutionPage> fetchExecutionsPage(int page, int size, Map<String, String> filterParams,
+    /**
+     * One page of a search, newest first. The filter's values are URI variables, so that a {@code +},
+     * {@code %}, {@code &} or brace arrives as it was typed (SPEC-0170).
+     */
+    private static URI pageUri(UriBuilder builder, String path, int page, int size,
+            Map<String, List<String>> filterParams) {
+        builder.path(path).queryParam("page", page).queryParam("size", size).queryParam("sort", "id,DESC");
+        List<String> values = new ArrayList<>();
+        filterParams.forEach((name, given) -> given.forEach(value -> {
+            builder.queryParam(name, "{value" + values.size() + "}");
+            values.add(value);
+        }));
+        return builder.build(values.toArray());
+    }
+
+    private Mono<ExecutionPage> fetchExecutionsPage(int page, int size, Map<String, List<String>> filterParams,
             String bearerToken) {
         return webClient.get()
-                .uri(uriBuilder -> {
-                    UriBuilder builder = uriBuilder
-                            .path("/api/query/executions/search")
-                            .queryParam("page", page)
-                            .queryParam("size", size)
-                            .queryParam("sort", "id,DESC");
-                    filterParams.forEach(builder::queryParam);
-                    return builder.build();
-                })
+                .uri(builder -> pageUri(builder, "/api/query/executions/search", page, size, filterParams))
                 .accept(MediaType.APPLICATION_JSON)
                 .headers(headers -> headers.setBearerAuth(bearerToken))
                 .retrieve()
@@ -220,21 +228,10 @@ public class OmsQueryClient {
     /**
      * Fetches a single page of orders with dynamic filter parameters.
      */
-    private Mono<PagedOrderDto> fetchOrdersPage(int page, int size, Map<String, String> filterParams,
+    private Mono<PagedOrderDto> fetchOrdersPage(int page, int size, Map<String, List<String>> filterParams,
             String bearerToken) {
         return webClient.get()
-                .uri(uriBuilder -> {
-                    UriBuilder builder = uriBuilder
-                            .path("/api/query/search")
-                            .queryParam("page", page)
-                            .queryParam("size", size)
-                            .queryParam("sort", "id,DESC");
-                    
-                    // Add dynamic filter parameters
-                    filterParams.forEach(builder::queryParam);
-                    
-                    return builder.build();
-                })
+                .uri(builder -> pageUri(builder, "/api/query/search", page, size, filterParams))
                 .accept(MediaType.APPLICATION_JSON)
                 .headers(headers -> headers.setBearerAuth(bearerToken))
                 .retrieve()
@@ -287,6 +284,7 @@ public class OmsQueryClient {
                 .state(parseEnum(State::fromValue, getText(node, "state"), "state"))
                 .cancelState(parseEnum(CancelState::fromValue, getText(node, "cancelState"), "cancelState"))
                 .orderQty(getBigDecimal(node, "orderQty"))
+                .cashOrderQty(getBigDecimal(node, "cashOrderQty"))
                 .cumQty(getBigDecimal(node, "cumQty"))
                 .leavesQty(getBigDecimal(node, "leavesQty"))
                 .price(getBigDecimal(node, "price"))

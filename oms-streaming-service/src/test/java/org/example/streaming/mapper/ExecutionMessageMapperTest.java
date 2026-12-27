@@ -1,6 +1,8 @@
 package org.example.streaming.mapper;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
@@ -8,6 +10,7 @@ import java.time.Instant;
 import java.util.List;
 import org.example.common.model.msg.Execution;
 import org.example.common.model.msg.SecurityIDSource;
+import org.example.common.model.msg.StoredExecutionValues;
 import org.example.streaming.model.ExecutionDto;
 import org.junit.jupiter.api.Test;
 
@@ -66,6 +69,27 @@ class ExecutionMessageMapperTest {
         assertEquals("APPLIED", mapper.toExecutionDto(trade).getStatus(), "the correcting execution");
         trade.setExecRefId(null);
         assertEquals("CORRECTED", mapper.toExecutionDto(trade).getStatus(), "G without execRefId, from before SPEC-0030");
+    }
+
+    /**
+     * SPEC-0170 AC-6: a bust shows H and the order's new quantities; the values its row was stored with
+     * are kept for the filter and not sent to the UI.
+     */
+    @Test
+    void keepsTheStoredValuesOfABustForTheFilter() {
+        Execution bust = fill();
+        bust.setExecType("H");
+        bust.setExecRefId(bust.getExecId());
+        bust.setCumQty(new BigDecimal("40.00000000"));
+        bust.setStored(new StoredExecutionValues("F", new BigDecimal("100.00000000"), new BigDecimal("0E-8"), null));
+
+        ExecutionDto dto = mapper.toExecutionDto(bust);
+
+        assertEquals("H", dto.getExecType());
+        assertEquals(new BigDecimal("40.00000000"), dto.getCumQty());
+        assertEquals(new ExecutionDto.Stored("F", new BigDecimal("100.00000000"), new BigDecimal("0E-8"), null), dto.getStored());
+        assertNull(mapper.toExecutionDto(fill()).getStored());
+        assertFalse(JsonMapper.builder().build().valueToTree(dto).has("stored"));
     }
 
     /**

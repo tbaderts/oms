@@ -21,6 +21,8 @@ export class ApiClient {
       headers: {
         'Content-Type': 'application/json',
       },
+      // A list is a repeated parameter, a=1&a=2, as the query API reads it (SPEC-0170)
+      paramsSerializer: { indexes: null },
     });
 
     // Request interceptor - the access token oms-core requires (SPEC-0097)

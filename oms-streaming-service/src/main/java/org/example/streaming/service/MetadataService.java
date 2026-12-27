@@ -1,6 +1,7 @@
 package org.example.streaming.service;
 
 import java.util.List;
+import java.util.Map;
 
 import org.example.streaming.model.ObjectMetadata;
 import org.example.streaming.model.ObjectMetadata.FieldMetadata;
@@ -22,32 +23,33 @@ public class MetadataService {
         return ObjectMetadata.builder()
                 .objectType("Order")
                 .fields(List.of(
-                        field("orderId", "String", "Unique order identifier", true, true),
-                        field("clOrdId", "String", "Client Order ID (FIX Tag 11)", true, true),
-                        field("parentOrderId", "String", "Parent order ID for child orders", true, true),
-                        field("rootOrderId", "String", "Root order ID for order hierarchy", true, true),
-                        field("account", "String", "Trading account", true, true),
-                        field("symbol", "String", "Security symbol", true, true),
-                        field("side", "Enum", "Order side: BUY, SELL, SELL_SHORT", true, true),
-                        field("ordType", "Enum", "Order type: MARKET, LIMIT, STOP", true, true),
-                        field("state", "Enum", "Order state: NEW, LIVE, FILLED, CXL, REJ", true, true),
-                        field("cancelState", "Enum", "Cancel state: CXL, PCXL, PMOD, REJ", true, true),
-                        field("orderQty", "Decimal", "Order quantity", true, true),
-                        field("cumQty", "Decimal", "Cumulative filled quantity", true, true),
-                        field("leavesQty", "Decimal", "Remaining quantity", true, true),
-                        field("price", "Decimal", "Limit price", true, true),
-                        field("avgPx", "Decimal", "Average execution price", true, true),
-                        field("stopPx", "Decimal", "Stop price", true, true),
-                        field("timeInForce", "Enum", "Time in force: DAY, GTC, IOC, FOK", true, true),
-                        field("securityId", "String", "Security identifier", true, true),
-                        field("securityType", "Enum", "Security type: CS, OPT, FUT", true, true),
-                        field("exDestination", "String", "Execution destination", true, true),
-                        field("text", "String", "Free text field", true, false),
-                        field("rejectReason", "String", "Latest reason the venue refused the order or a cancel request", true, false),
-                        field("notices", "Notices", "What the OMS recorded about the order: expiries and refusals (SPEC-0094)", false, false),
-                        field("sendingTime", "Timestamp", "Order sending time", true, true),
-                        field("transactTime", "Timestamp", "Last transaction time", true, true),
-                        field("expireTime", "Timestamp", "Order expiration time", true, true)
+                        field(FilterFields.ORDERS, "orderId", "String", "Unique order identifier", true),
+                        field(FilterFields.ORDERS, "clOrdId", "String", "Client Order ID (FIX Tag 11)", true),
+                        field(FilterFields.ORDERS, "parentOrderId", "String", "Parent order ID for child orders", true),
+                        field(FilterFields.ORDERS, "rootOrderId", "String", "Root order ID for order hierarchy", true),
+                        field(FilterFields.ORDERS, "account", "String", "Trading account", true),
+                        field(FilterFields.ORDERS, "symbol", "String", "Security symbol", true),
+                        field(FilterFields.ORDERS, "side", "Enum", "Order side: BUY, SELL, SELL_SHORT", true),
+                        field(FilterFields.ORDERS, "ordType", "Enum", "Order type: MARKET, LIMIT, STOP", true),
+                        field(FilterFields.ORDERS, "state", "Enum", "Order state: NEW, LIVE, FILLED, CXL, REJ", true),
+                        field(FilterFields.ORDERS, "cancelState", "Enum", "Cancel state: CXL, PCXL, PMOD, REJ", true),
+                        field(FilterFields.ORDERS, "orderQty", "Decimal", "Order quantity", true),
+                        field(FilterFields.ORDERS, "cashOrderQty", "Decimal", "Cash quantity ordered", true),
+                        field(FilterFields.ORDERS, "cumQty", "Decimal", "Cumulative filled quantity", true),
+                        field(FilterFields.ORDERS, "leavesQty", "Decimal", "Remaining quantity", true),
+                        field(FilterFields.ORDERS, "price", "Decimal", "Limit price", true),
+                        field(FilterFields.ORDERS, "avgPx", "Decimal", "Average execution price", true),
+                        field(FilterFields.ORDERS, "stopPx", "Decimal", "Stop price", true),
+                        field(FilterFields.ORDERS, "timeInForce", "Enum", "Time in force: DAY, GTC, IOC, FOK", true),
+                        field(FilterFields.ORDERS, "securityId", "String", "Security identifier", true),
+                        field(FilterFields.ORDERS, "securityType", "Enum", "Security type: CS, OPT, FUT", true),
+                        field(FilterFields.ORDERS, "exDestination", "String", "Execution destination", true),
+                        field(FilterFields.ORDERS, "text", "String", "Free text field", false),
+                        field(FilterFields.ORDERS, "rejectReason", "String", "Latest reason the venue refused the order or a cancel request", false),
+                        field(FilterFields.ORDERS, "notices", "Notices", "What the OMS recorded about the order: expiries and refusals (SPEC-0094)", false),
+                        field(FilterFields.ORDERS, "sendingTime", "Timestamp", "Order sending time", true),
+                        field(FilterFields.ORDERS, "transactTime", "Timestamp", "Last transaction time", true),
+                        field(FilterFields.ORDERS, "expireTime", "Timestamp", "Order expiration time", true)
                 ))
                 .build();
     }
@@ -59,19 +61,22 @@ public class MetadataService {
         return ObjectMetadata.builder()
                 .objectType("Execution")
                 .fields(List.of(
-                        field("execId", "String", "Execution ID", true, true),
-                        field("orderId", "String", "Associated order ID", true, true),
-                        field("rootOrderId", "String", "Root order ID for order hierarchy", true, true),
-                        field("execType", "Enum", "Execution type: NEW, FILL, PARTIAL", true, true),
-                        field("lastQty", "Decimal", "Last fill quantity", true, true),
-                        field("lastPx", "Decimal", "Last fill price", true, true),
-                        field("cumQty", "Decimal", "Cumulative quantity", true, true),
-                        field("avgPx", "Decimal", "Average price", true, true),
-                        field("leavesQty", "Decimal", "Remaining quantity", true, true),
-                        field("lastMkt", "String", "Last market", true, true),
-                        field("lastCapacity", "String", "Last capacity", true, false),
-                        field("transactTime", "Timestamp", "Transaction time", true, true),
-                        field("creationDate", "Timestamp", "Creation date", true, true)
+                        field(FilterFields.EXECUTIONS, "execId", "String", "Execution ID", true),
+                        field(FilterFields.EXECUTIONS, "orderId", "String", "Associated order ID", true),
+                        field(FilterFields.EXECUTIONS, "rootOrderId", "String", "Root order ID for order hierarchy", true),
+                        field(FilterFields.EXECUTIONS, "symbol", "String", "Security symbol", true),
+                        field(FilterFields.EXECUTIONS, "securityId", "String", "Security identifier", true),
+                        field(FilterFields.EXECUTIONS, "status", "Enum", "Whether the fill counts: APPLIED, BUSTED, CORRECTED", true),
+                        field(FilterFields.EXECUTIONS, "execType", "Enum", "Execution type: NEW, FILL, PARTIAL", true),
+                        field(FilterFields.EXECUTIONS, "lastQty", "Decimal", "Last fill quantity", true),
+                        field(FilterFields.EXECUTIONS, "lastPx", "Decimal", "Last fill price", true),
+                        field(FilterFields.EXECUTIONS, "cumQty", "Decimal", "Cumulative quantity", true),
+                        field(FilterFields.EXECUTIONS, "avgPx", "Decimal", "Average price", true),
+                        field(FilterFields.EXECUTIONS, "leavesQty", "Decimal", "Remaining quantity", true),
+                        field(FilterFields.EXECUTIONS, "lastMkt", "String", "Last market", true),
+                        field(FilterFields.EXECUTIONS, "lastCapacity", "String", "Last capacity", false),
+                        field(FilterFields.EXECUTIONS, "transactTime", "Timestamp", "Transaction time", true),
+                        field(FilterFields.EXECUTIONS, "creationDate", "Timestamp", "Creation date", true)
                 ))
                 .build();
     }
@@ -83,13 +88,14 @@ public class MetadataService {
         return List.of(getOrderMetadata(), getExecutionMetadata());
     }
 
-    private FieldMetadata field(String name, String dataType, String description, 
-                                boolean filterable, boolean sortable) {
+    /** A field is filterable when a subscription can be filtered on it (SPEC-0170). */
+    private static FieldMetadata field(Map<String, ?> filterFields, String name, String dataType, String description,
+                                boolean sortable) {
         return FieldMetadata.builder()
                 .name(name)
                 .dataType(dataType)
                 .description(description)
-                .filterable(filterable)
+                .filterable(filterFields.containsKey(name))
                 .sortable(sortable)
                 .build();
     }

@@ -40,6 +40,7 @@ public class OrderDto {
     private String cancelState;
     
     private BigDecimal orderQty;
+    private BigDecimal cashOrderQty;
     private BigDecimal cumQty;
     private BigDecimal leavesQty;
     private BigDecimal price;

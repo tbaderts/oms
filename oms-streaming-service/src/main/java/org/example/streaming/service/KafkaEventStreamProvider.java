@@ -6,6 +6,7 @@ import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 import org.example.common.model.msg.Execution;
 import org.example.common.model.msg.OrderMessage;
@@ -53,6 +54,8 @@ import reactor.kafka.receiver.KafkaReceiver;
  *       at or below them is already shown.
  *   <li><b>Rows that leave a filter (SPEC-0169):</b> a subscription with a filter gets a {@code LEAVE}
  *       event, the key and the version only, when a row it was sent stops matching ({@link FilteredRows}).
+ *   <li><b>Refused filters (SPEC-0170):</b> a filter that the live side cannot answer as the snapshot's
+ *       search does ends the stream with a {@link FilterRefusedException} before anything is sent or read.
  *   <li><b>Late versions (SPEC-0149):</b> an order message at or below the last version sent for its
  *       order, a redelivery or a late send, goes to no subscriber ({@link LateVersionFilter}). A
  *       redelivered fill is dropped on a subscription with a filter only; otherwise the client upserts
@@ -208,8 +211,14 @@ public class KafkaEventStreamProvider implements EventStreamProvider {
         boolean withSnapshot = filter != null && filter.isIncludeSnapshot();
 
         if (filter != null && !filter.isEmpty()) {
+            Predicate<OrderEvent> matches;
+            try {
+                matches = filterService.createOrderEventPredicate(filter);
+            } catch (FilterRefusedException refused) {
+                return Flux.error(refused); // before oms-core is asked for anything (SPEC-0170)
+            }
             FilteredRows<OrderEvent> rows = new FilteredRows<>(OrderEvent::getOrderId, OrderEvent::getEventId,
-                    filterService.createOrderEventPredicate(filter),
+                    matches,
                     event -> OrderEvent.leave(event.getOrderId(), event.getEventId()),
                     MAX_FILTERED_ROWS, maxPendingPerSubscriber);
             return filteredStream(withSnapshot ? orderSnapshot(filter, subscriber) : Flux.empty(), liveStream, rows,
@@ -287,9 +296,15 @@ public class KafkaEventStreamProvider implements EventStreamProvider {
 
         // The filter is applied here, not by the caller, so that it never drops the marker (SPEC-0057).
         if (filter != null && !filter.isEmpty()) {
+            Predicate<ExecutionEvent> matches;
+            try {
+                matches = filterService.createExecutionEventPredicate(filter);
+            } catch (FilterRefusedException refused) {
+                return Flux.error(refused); // before oms-core is asked for anything (SPEC-0170)
+            }
             FilteredRows<ExecutionEvent> rows = new FilteredRows<>(
                     KafkaEventStreamProvider::executionKey, KafkaEventStreamProvider::orderVersion,
-                    filterService.createExecutionEventPredicate(filter),
+                    matches,
                     event -> ExecutionEvent.leave(event.getOrderId(), event.getExecId(), orderVersion(event)),
                     MAX_FILTERED_ROWS, maxPendingPerSubscriber);
             return filteredStream(withSnapshot ? executionSnapshot(filter, subscriber) : Flux.empty(), liveStream, rows,
@@ -371,6 +386,7 @@ public class KafkaEventStreamProvider implements EventStreamProvider {
                 .state(queryDto.getState() != null ? queryDto.getState().getValue() : null)
                 .cancelState(queryDto.getCancelState() != null ? queryDto.getCancelState().getValue() : null)
                 .orderQty(queryDto.getOrderQty())
+                .cashOrderQty(queryDto.getCashOrderQty())
                 .cumQty(queryDto.getCumQty())
                 .leavesQty(queryDto.getLeavesQty())
                 .price(queryDto.getPrice())

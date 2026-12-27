@@ -33,19 +33,32 @@ describe('RSocketStreamingService.convertToStreamFilter', () => {
     ]);
   });
 
-  it('strips wrapping % wildcards from LIKE values', () => {
-    const uiFilters: FilterCondition[] = [
+  // SPEC-0170: the service drops a % at either end, as the search does; the UI sends what was typed.
+  it('sends LIKE values as they are', () => {
+    const streamFilter = service.convertToStreamFilter([
       { field: 'symbol', operation: '__like', value: '%BTC%' },
-    ];
+      { field: 'symbol', operation: '__like', value: '50%' },
+    ], false);
 
-    const streamFilter = service.convertToStreamFilter(uiFilters, false);
-
-    expect(streamFilter.filters[0]).toEqual({
-      field: 'symbol',
-      operator: 'LIKE',
-      value: 'BTC',
-    });
+    expect(streamFilter.filters).toEqual([
+      { field: 'symbol', operator: 'LIKE', value: '%BTC%' },
+      { field: 'symbol', operator: 'LIKE', value: '50%' },
+    ]);
     expect(streamFilter.includeSnapshot).toBe(false);
+  });
+
+  // SPEC-0170 AC-4
+  it('keeps a range with only one bound, and drops one with none', () => {
+    const streamFilter = service.convertToStreamFilter([
+      { field: 'price', operation: '__between', value: '30', value2: '' },
+      { field: 'price', operation: '__between', value: '', value2: '50' },
+      { field: 'price', operation: '__between', value: '', value2: '' },
+    ], true);
+
+    expect(streamFilter.filters).toEqual([
+      { field: 'price', operator: 'BETWEEN', value: '30', value2: '' },
+      { field: 'price', operator: 'BETWEEN', value: '', value2: '50' },
+    ]);
   });
 
   it('drops filters with empty field or value', () => {
@@ -163,6 +176,23 @@ describe('RSocketStreamingService stream demand (SPEC-0057)', () => {
     expect(Math.max(...requests)).toBeLessThan(2147483647);
     // Never more than one batch outstanding: requested minus processed stays within it.
     expect(requests.reduce((a, b) => a + b, 0) - processed).toBeLessThanOrEqual(STREAM_BATCH);
+  });
+
+  // SPEC-0170 AC-8: the client library wraps the server's text in one for developers.
+  it("reports the server's own message when a stream ends with an error", async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const errors: string[] = [];
+    service.subscribeToOrders(service.convertToStreamFilter([], true), {
+      onNext: () => undefined, onError: (error: Error) => errors.push(error.message), onComplete: () => undefined,
+    });
+    await flush();
+    const reason = 'Filter not accepted: orderQty LIKE "10": operator not available for this field';
+    subscriber.onError(Object.assign(
+      new Error(`RSocket error 0x201 (APPLICATION_ERROR): ${reason}. See error \`source\` property for details.`),
+      { source: { code: 0x201, explanation: 'APPLICATION_ERROR', message: reason } }));
+    subscriber.onError(new Error('The connection was closed'));
+
+    expect(errors).toEqual([reason, 'The connection was closed']);
   });
 
   it('sends the snapshot limit with the filter', async () => {

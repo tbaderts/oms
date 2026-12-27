@@ -1,19 +1,14 @@
 package org.example.oms.service;
 
-import java.math.BigDecimal;
-import java.time.Instant;
-import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
 import org.example.common.model.Execution;
 import org.springframework.data.jpa.domain.Specification;
 
 import jakarta.persistence.criteria.CriteriaBuilder;
-import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import lombok.extern.slf4j.Slf4j;
@@ -22,8 +17,8 @@ import lombok.extern.slf4j.Slf4j;
  * Dynamic filters for the execution search (SPEC-0070), in the order search's language
  * ({@link OrderSpecifications}): a parameter {@code field} means equals, {@code field__op} applies
  * {@code like}, {@code gt}, {@code gte}, {@code lt}, {@code lte} or {@code between} ({@code a,b},
- * either side may be empty). Strings compare by equals or a case-insensitive {@code like}; numbers
- * and {@code transactTime} by comparison; enums by equals only. Unknown fields and blank values are
+ * either side may be empty). A parameter may have several values; each is a condition, and all apply. What a
+ * condition on a text, number or time means is in {@link FilterPredicates}; enums compare by equals only. Unknown fields and blank values are
  * ignored, as in the order search. A malformed number or time is ignored too; an enum value that
  * does not exist matches nothing.
  *
@@ -63,10 +58,10 @@ public final class ExecutionSpecifications {
         return Collections.unmodifiableMap(fields);
     }
 
-    /** The filters in {@code params}, in their order, skipping unknown fields and blank values. */
-    public static List<Filter> parse(Map<String, String> params) {
+    /** The filters in {@code params}, one for each value, in their order, skipping unknown fields and blank values. */
+    public static List<Filter> parse(Map<String, List<String>> params) {
         List<Filter> filters = new ArrayList<>();
-        params.forEach((key, value) -> {
+        params.forEach((key, values) -> values.forEach(value -> {
             if (value == null || value.isBlank()) {
                 return;
             }
@@ -80,12 +75,12 @@ public final class ExecutionSpecifications {
                 return;
             }
             filters.add(new Filter(field, op, value, kind));
-        });
+        }));
         return filters;
     }
 
     /** All filters in {@code params}, combined with AND. */
-    public static Specification<Execution> dynamic(Map<String, String> params) {
+    public static Specification<Execution> dynamic(Map<String, List<String>> params) {
         return (root, query, cb) -> cb.and(parse(params).stream()
                 .map(f -> predicate(f, root, cb))
                 .toArray(Predicate[]::new));
@@ -93,52 +88,11 @@ public final class ExecutionSpecifications {
 
     private static Predicate predicate(Filter f, Root<Execution> root, CriteriaBuilder cb) {
         return switch (f.kind()) {
-            case STRING -> "like".equals(f.op())
-                    ? cb.like(cb.lower(root.get(f.field())), "%" + f.value().toLowerCase().replace("%", "") + "%")
-                    : cb.equal(root.get(f.field()), f.value());
-            case NUMBER -> compare(f, root.get(f.field()), cb, raw -> number(root.get(f.field()).getJavaType(), raw));
-            case TIME -> compare(f, root.get(f.field()), cb, Instant::parse);
+            case STRING -> FilterPredicates.text(root, f.field(), f.op(), f.value(), cb);
+            case NUMBER -> FilterPredicates.number(root, f.field(), f.op(), f.value(), cb);
+            case TIME -> FilterPredicates.time(root, f.field(), f.op(), f.value(), cb);
             case ENUM -> enumEquals(f, root, cb);
         };
-    }
-
-    /** Numbers are compared in the attribute's own type: BigDecimal for quantities, Long for versions. */
-    private static Comparable<?> number(Class<?> type, String raw) {
-        return Long.class.equals(type) ? Long.valueOf(raw.trim()) : new BigDecimal(raw.trim());
-    }
-
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    private static Predicate compare(
-            Filter f, Expression attribute, CriteriaBuilder cb, Function<String, Comparable<?>> parse) {
-        try {
-            if ("between".equals(f.op())) {
-                String[] parts = f.value().split(",", -1);
-                if (parts.length != 2) {
-                    return cb.conjunction();
-                }
-                String left = parts[0].trim();
-                String right = parts[1].trim();
-                List<Predicate> bounds = new ArrayList<>();
-                if (!left.isEmpty()) {
-                    bounds.add(cb.greaterThanOrEqualTo(attribute, (Comparable) parse.apply(left)));
-                }
-                if (!right.isEmpty()) {
-                    bounds.add(cb.lessThanOrEqualTo(attribute, (Comparable) parse.apply(right)));
-                }
-                return cb.and(bounds.toArray(Predicate[]::new));
-            }
-            Comparable value = parse.apply(f.value());
-            return switch (f.op()) {
-                case "gt" -> cb.greaterThan(attribute, value);
-                case "gte" -> cb.greaterThanOrEqualTo(attribute, value);
-                case "lt" -> cb.lessThan(attribute, value);
-                case "lte" -> cb.lessThanOrEqualTo(attribute, value);
-                default -> cb.equal(attribute, value);
-            };
-        } catch (NumberFormatException | DateTimeParseException e) {
-            log.warn("Invalid execution filter value ignored: {}={}", f.field(), f.value());
-            return cb.conjunction();
-        }
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})

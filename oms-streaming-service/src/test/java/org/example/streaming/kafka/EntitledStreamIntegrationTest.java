@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -34,6 +35,7 @@ import org.example.common.model.query.OrderDto;
 import org.example.streaming.client.OmsQueryClient;
 import org.example.streaming.model.ExecutionDto;
 import org.example.streaming.model.ExecutionEvent;
+import org.example.streaming.model.FilterCondition;
 import org.example.streaming.model.OrderEvent;
 import org.example.streaming.model.StreamFilter;
 import org.example.streaming.security.AccountEntitlement;
@@ -44,10 +46,13 @@ import org.example.streaming.service.Subscriber;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.core.ParameterizedTypeReference;
@@ -64,10 +69,12 @@ import org.testcontainers.kafka.ConfluentKafkaContainer;
 import org.testcontainers.utility.DockerImageName;
 
 import io.confluent.kafka.serializers.KafkaAvroSerializer;
+import io.rsocket.exceptions.ApplicationErrorException;
 import io.rsocket.metadata.WellKnownMimeType;
 import reactor.core.Disposable;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+import reactor.test.StepVerifier;
 
 /**
  * SPEC-0105 AC-7, end to end in the streaming service: over the real RSocket server, with real Kafka
@@ -85,6 +92,7 @@ import reactor.core.publisher.Mono;
     "spring.rsocket.server.port=0",
     "server.port=0"
 })
+@ExtendWith(OutputCaptureExtension.class)
 class EntitledStreamIntegrationTest {
 
     static final String ORDERS = "orders-entitled";
@@ -234,6 +242,30 @@ class EntitledStreamIntegrationTest {
         assertThat(present(fills.getLast())).containsOnlyKeys("eventType", "orderId", "execId", "sequenceNumber", "timestamp")
                 .containsEntry("eventType", "LEAVE").containsEntry("orderId", o1)
                 .containsEntry("execId", o1 + "-F0").containsEntry("sequenceNumber", 5);
+    }
+
+    /**
+     * SPEC-0170 AC-7, end to end: the client is told which condition was refused and why, nothing was asked
+     * of oms-core, and the log has one warning with the subscriber instead of an error.
+     */
+    @Test
+    void aRefusedFilterEndsTheStreamWithItsReason(CapturedOutput output) {
+        String token = TestTokens.token("refused-" + run, List.of("A1"));
+        String reason = "Filter not accepted: orderQty LIKE \"10\": operator not available for this field";
+
+        StepVerifier.create(requester.route("orders.stream")
+                        .metadata(new BearerTokenMetadata(token),
+                                MimeTypeUtils.parseMimeType(WellKnownMimeType.MESSAGE_RSOCKET_AUTHENTICATION.getString()))
+                        .data(StreamFilter.and(FilterCondition.like("orderQty", "10")))
+                        .retrieveFlux(OrderEvent.class))
+                .expectErrorSatisfies(error -> assertThat(error)
+                        .isInstanceOf(ApplicationErrorException.class).hasMessage(reason))
+                .verify(Duration.ofSeconds(10));
+
+        verify(omsQueryClient, never()).fetchOrderSnapshot(any(), anyInt(), eq(token));
+        assertThat(output.toString().lines().filter(line -> line.contains("Filter not accepted")))
+                .singleElement().asString().contains("WARN").contains("refused-" + run).contains(reason);
+        assertThat(output.toString()).doesNotContain("Error in orders stream");
     }
 
     private static final ParameterizedTypeReference<Map<String, Object>> JSON = new ParameterizedTypeReference<>() {

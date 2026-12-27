@@ -2,6 +2,7 @@ package org.example.oms.mapper;
 
 import org.example.common.model.Execution;
 import org.example.common.model.Order;
+import org.example.common.model.msg.StoredExecutionValues;
 import org.springframework.stereotype.Component;
 
 /**
@@ -35,6 +36,26 @@ public class ExecutionMessageMapper {
                 order != null ? OrderMessageMapper.rootOrderIdOf(order) : execution.getOrderId(),
                 order != null ? order.getAccount() : null,
                 orderVersion);
+    }
+
+    /**
+     * Maps an execution taken off by a bust or a correction (SPEC-0170). Its record shows the ExecType and
+     * the order's quantities after the change; {@code stored} adds the values its row keeps, which the
+     * execution search still answers with, so that a filter on the stream can judge it alike.
+     *
+     * @param takenOff the execution as consumers see it
+     * @param stored the execution's row
+     */
+    public org.example.common.model.msg.Execution toTakenOffMessage(
+            Execution takenOff, Execution stored, Order order, long orderVersion) {
+        org.example.common.model.msg.Execution message = toExecutionMessage(takenOff, order, orderVersion);
+        message.setStored(StoredExecutionValues.newBuilder()
+                .setExecType(stored.getExecType())
+                .setCumQty(stored.getCumQty())
+                .setLeavesQty(stored.getLeavesQty())
+                .setAvgPx(stored.getAvgPx())
+                .build());
+        return message;
     }
 
     /**

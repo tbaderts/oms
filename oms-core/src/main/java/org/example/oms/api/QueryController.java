@@ -1,8 +1,5 @@
 package org.example.oms.api;
 
-import java.util.Map;
-import java.util.stream.Collectors;
-
 import org.example.common.api.SearchApi;
 import org.example.common.model.query.PagedOrderDto;
 import org.example.oms.mapper.QueryOrderDtoMapper;
@@ -35,23 +32,8 @@ public class QueryController implements SearchApi {
             @Nullable Integer page,
             @Nullable Integer size,
             @Nullable String sort) {
-
-        HttpServletRequest request = requestProvider.getIfAvailable();
-        Map<String, String> allParams = request == null
-                ? Map.of()
-                : request.getParameterMap().entrySet().stream()
-                        .filter(e -> e.getValue() != null && e.getValue().length > 0)
-                        .collect(Collectors.toMap(Map.Entry::getKey, e -> e.getValue()[0]));
-
-        // Remove control params so they are not interpreted as filters
-        Map<String, String> filterParams = allParams.entrySet().stream()
-                .filter(
-                        e -> !e.getKey().equals("page")
-                                && !e.getKey().equals("size")
-                                && !e.getKey().equals("sort"))
-                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
-
-        OrderSearchResult result = service.search(filterParams, page, size, sort, entitlements.current());
+        OrderSearchResult result = service.search(
+                SearchFilters.of(requestProvider.getIfAvailable()), page, size, sort, entitlements.current());
         PagedOrderDto pagedDto = mapper.toPagedOrderDto(result);
         return ResponseEntity.ok(pagedDto);
     }

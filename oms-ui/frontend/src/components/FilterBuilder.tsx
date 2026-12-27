@@ -5,6 +5,7 @@ import { DomainObjectType, FilterCondition, FilterRule } from '../types/types';
 import { MetamodelService } from '../services/MetamodelService';
 import { dateTimeService } from '../services/DateTimeService';
 import { TODAY_OPERATION, TODAY_VALUE } from '../services/dateFilter';
+import { hasValue } from '../services/filterUtils';
 import './FilterBuilder.scss';
 import Icon from './icons/Icon';
 
@@ -14,6 +15,9 @@ interface FilterBuilderProps {
   onApply: (filters: FilterCondition[]) => void;
   onClose: () => void;
 }
+
+/** Whether a rule filters: it has a field and a value, or for a range either bound (SPEC-0170). */
+const isActive = (rule: FilterRule): boolean => rule.field !== '' && hasValue(rule.operator, rule.value, rule.value2);
 
 const FilterBuilder: React.FC<FilterBuilderProps> = ({
   domainObject,
@@ -83,7 +87,7 @@ const FilterBuilder: React.FC<FilterBuilderProps> = ({
 
   const handleApply = () => {
     const filters: FilterCondition[] = rules
-      .filter(r => r.field && r.value)
+      .filter(isActive)
       .map(r => {
         const field = filterableFields.find(f => f.name === r.field);
         let value = r.value;
@@ -91,7 +95,9 @@ const FilterBuilder: React.FC<FilterBuilderProps> = ({
         
         // Convert date values from datetime-local input to ISO-8601 instant format for backend
         if (field?.type === 'date' && r.operator !== TODAY_OPERATION) {
-          value = dateTimeService.localInputToInstant(r.value) || r.value;
+          if (r.value) {
+            value = dateTimeService.localInputToInstant(r.value) || r.value;
+          }
           if (r.value2) {
             value2 = dateTimeService.localInputToInstant(r.value2) || r.value2;
           }
@@ -123,7 +129,7 @@ const FilterBuilder: React.FC<FilterBuilderProps> = ({
           <div className="filter-rules">
             <div className="filter-rules-header">
               <h3>Filter Rules</h3>
-              <span className="rule-count">{rules.filter(r => r.field && r.value).length} active</span>
+              <span className="rule-count">{rules.filter(isActive).length} active</span>
             </div>
             {rules.map(rule => {
               const field = filterableFields.find(f => f.name === rule.field);

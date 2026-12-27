@@ -51,6 +51,22 @@ describe('ApiClient (SPEC-0097)', () => {
     expect(seen[0].Authorization).toBeUndefined();
   });
 
+  // SPEC-0170 AC-3: the query API reads a repeated parameter, not axios' `name[]`.
+  it('sendsAListAsARepeatedParameter', async () => {
+    const client = new ApiClient({ baseURL: 'http://oms-core' });
+    const instance = (client as unknown as { axiosInstance: ReturnType<typeof axios.create> }).axiosInstance;
+    let url = '';
+    instance.defaults.adapter = async config => {
+      url = axios.getUri(config);
+      return { data: null, status: 200, statusText: 'OK', headers: {}, config };
+    };
+
+    await client.get('/api/query/search', { params: { symbol__like: ['A+B', '50%'], page: 0 } });
+
+    expect(new URL(url).searchParams.getAll('symbol__like')).toEqual(['A+B', '50%']);
+    expect(new URL(url).searchParams.get('page')).toBe('0');
+  });
+
   it('signsInAgainOnce401', async () => {
     const seen: Array<Record<string, unknown>> = [];
     const client = clientAnswering(401, seen);

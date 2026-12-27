@@ -80,19 +80,25 @@ A subscription carries a `StreamFilter` as its data:
 
 | Operator | Meaning |
 | --- | --- |
-| `EQ` | Equal (case-insensitive) |
-| `LIKE` | Contains (case-insensitive) |
-| `GT`, `GTE`, `LT`, `LTE` | Numeric and date comparisons |
-| `BETWEEN` | Inclusive range from `value` to `value2` |
+| `EQ` | Equal; a text exactly, upper and lower case included |
+| `LIKE` | Contains, ignoring case; for text fields |
+| `GT`, `GTE`, `LT`, `LTE` | Comparisons; for numbers and times |
+| `BETWEEN` | From `value` to `value2`, both included; for numbers and times. Either may be empty |
 
-`logicalOperator` is `AND` (the default: every condition must hold) or `OR` (at least one must).
-The fields you can filter on:
+All conditions must hold; there is no `OR`. A condition means exactly what it means in oms-core's search, which
+answers the snapshot: `FilterCasesTest` runs the same cases as oms-core, from oms-contracts.
 
-- **Text:** `orderId`, `parentOrderId`, `rootOrderId`, `clOrdId`, `account`, `symbol`, `securityId`,
-  `securityType`, `exDestination`, `text`, `timeInForce`.
-- **Enums:** `side`, `ordType`, `state`, `cancelState`.
-- **Numbers:** `price`, `stopPx`, `orderQty`, `cumQty`, `leavesQty`, `avgPx`, `cashOrderQty`.
-- **Times:** `sendingTime`, `transactTime`, `expireTime`, `eventTime`.
+The fields you can filter on (`FilterFields`):
+
+| | Orders | Executions |
+| --- | --- | --- |
+| Text | `orderId`, `rootOrderId`, `parentOrderId`, `clOrdId`, `account`, `symbol`, `securityId` | `execId`, `orderId`, `rootOrderId`, `symbol`, `securityId`, `execType`, `lastMkt` |
+| Number | `price`, `orderQty`, `cashOrderQty` | `lastQty`, `lastPx`, `cumQty`, `leavesQty`, `avgPx` |
+| Time (ISO-8601) | `sendingTime`, `transactTime`, `expireTime` | `transactTime` |
+| Enum | `side`, `ordType`, `state`, `cancelState` | `status` |
+
+Any other filter is refused: the stream ends with an error such as
+`Filter not accepted: orderQty LIKE "10": operator not available for this field`.
 
 ## Run
 

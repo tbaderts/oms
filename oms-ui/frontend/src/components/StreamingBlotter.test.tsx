@@ -226,6 +226,34 @@ describe('StreamingBlotter filters (SPEC-0132)', () => {
       { field: 'orderId', operation: '__like', value: 'O-1', value2: undefined },
     ]));
   });
+
+  // SPEC-0170 AC-8
+  it('shows why a filter was refused, and loads the next one', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    mockFilterableFields = [{ name: 'orderId', displayName: 'Order Id', type: 'string', required: false }];
+    const reason = 'Filter not accepted: orderQty LIKE "10": operator not available for this field';
+    render(<StreamingBlotter domainObject="Execution" />);
+    await waitFor(() => expect(mockSubscribeCalls).toBe(1));
+
+    act(() => mockExecutionCallbacks.onError(new Error(reason)));
+    expect(screen.getByText(reason)).not.toBeNull();
+    expect(screen.queryByText('Loading snapshot...')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: /^Filters/ }));
+    fireEvent.change(screen.getByLabelText('Field'), { target: { value: 'orderId' } });
+    fireEvent.change(screen.getByLabelText('Value'), { target: { value: 'O-1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Apply Filters' }));
+    await waitFor(() => expect(mockSubscribeCalls).toBe(2));
+    expect(screen.queryByText(reason)).toBeNull();
+
+    act(() => {
+      mockExecutionCallbacks.onNext({ ...fill('O-1', 'E-1'), eventType: 'SNAPSHOT' });
+      mockExecutionCallbacks.onNext({ eventType: 'SNAPSHOT_END', snapshotTotal: 1 });
+    });
+    act(() => runFrames());
+    await waitFor(() => expect(document.querySelector('.showing-count')?.textContent).toBe('Showing 1 of 1'));
+    expect(screen.queryByText(reason)).toBeNull();
+  });
 });
 
 // SPEC-0056 AC-5 and AC-6: live mode shows the columns it can fill; the rest stay saved for History.

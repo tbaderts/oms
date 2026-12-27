@@ -20,12 +20,14 @@ import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.example.common.model.msg.Execution;
 import org.example.common.model.msg.OrderMessage;
 import org.example.common.model.msg.State;
+import org.example.common.model.msg.StoredExecutionValues;
 import org.example.common.model.query.OrderDto;
 import org.example.streaming.client.OmsQueryClient;
 import org.example.streaming.mapper.ExecutionMessageMapper;
 import org.example.streaming.mapper.OrderMessageMapper;
 import org.example.streaming.model.ExecutionDto;
 import org.example.streaming.model.ExecutionEvent;
+import org.example.streaming.model.FilterCondition;
 import org.example.streaming.model.OrderEvent;
 import org.example.streaming.model.StreamFilter;
 import org.junit.jupiter.api.AfterEach;
@@ -1039,6 +1041,126 @@ class KafkaEventStreamProviderTest {
                 .verify(Duration.ofSeconds(5));
     }
 
+    /**
+     * SPEC-0170 AC-2. A message has eight decimals and milliseconds; the user types 100 and picks a time in
+     * the blotter's format.
+     */
+    @Test
+    void aLiveUpdateWithTheSameQuantityAndTimeIsSent() {
+        provider = startProvider(mock(OmsQueryClient.class));
+        StreamFilter filter = StreamFilter.and(FilterCondition.eq("orderQty", "100"),
+                FilterCondition.eq("transactTime", "2026-12-27T09:30:00.000Z"));
+        filter.setIncludeSnapshot(false);
+
+        StepVerifier.create(provider.getOrderEventStream(filter, ALL_ACCOUNTS).map(KafkaEventStreamProviderTest::describe))
+                .then(() -> {
+                    emitQuantity("A", new BigDecimal("100.00000000"), null, "2026-12-27T09:30:00Z");
+                    emitQuantity("B", new BigDecimal("100.00000001"), null, "2026-12-27T09:30:00Z");
+                    emitQuantity("C", new BigDecimal("100.00000000"), null, "2026-12-27T09:30:00.001Z");
+                    emitQuantity("D", new BigDecimal("100.00000000"), null, "2026-12-27T09:30:00Z");
+                })
+                .expectNext("UPDATE A 1", "UPDATE D 1")
+                .thenCancel()
+                .verify(Duration.ofSeconds(5));
+    }
+
+    /** SPEC-0170 AC-5. The update passes a filter on the cash quantity and carries it. */
+    @Test
+    void anOrderWithACashQuantityPassesItsFilter() {
+        provider = startProvider(mock(OmsQueryClient.class));
+        StreamFilter filter = StreamFilter.and(FilterCondition.between("cashOrderQty", "1000", null));
+        filter.setIncludeSnapshot(false);
+
+        StepVerifier.create(provider.getOrderEventStream(filter, ALL_ACCOUNTS))
+                .then(() -> {
+                    emitQuantity("NONE", BigDecimal.TEN, null, null);
+                    emitQuantity("LESS", null, new BigDecimal("999.99000000"), null);
+                    emitQuantity("CASH", null, new BigDecimal("2500.00000000"), null);
+                })
+                .assertNext(event -> {
+                    assertEquals("UPDATE CASH 1", describe(event));
+                    assertEquals(new BigDecimal("2500.00000000"), event.getOrder().getCashOrderQty());
+                })
+                .thenCancel()
+                .verify(Duration.ofSeconds(5));
+    }
+
+    /**
+     * SPEC-0170 AC-6. A bust is published as H with the order's new quantities, while the fill stays stored
+     * as it was: a filter that shows it in the snapshot keeps it, as the row with what the message says.
+     */
+    @Test
+    void aBustedFillStillMatchesItsStoredType() {
+        for (FilterCondition condition : java.util.List.of(
+                FilterCondition.eq("execType", "FILL"), FilterCondition.eq("cumQty", "10"))) {
+            OmsQueryClient queryClient = mock(OmsQueryClient.class);
+            when(queryClient.fetchExecutionSnapshot(any(), anyInt(), any()))
+                    .thenReturn(executionSnapshot(1, stored("A", "E1", 3L)));
+            Sinks.Many<ReceiverRecord<String, byte[]>> records = Sinks.many().unicast().onBackpressureBuffer();
+            KafkaEventStreamProvider own = startProvider(queryClient, new LateVersionFilter(100), records);
+
+            StepVerifier.create(own.getExecutionEventStream(StreamFilter.and(condition), ALL_ACCOUNTS))
+                    .expectNextCount(2) // the row and SNAPSHOT_END
+                    .then(() -> records.tryEmitNext(bustRecord("A", "E1", 4L)))
+                    .assertNext(event -> {
+                        assertEquals("H", event.getEventType(), "the row, not LEAVE, for " + condition);
+                        assertEquals("H", event.getExecution().getExecType());
+                        assertEquals(0, BigDecimal.ZERO.compareTo(event.getExecution().getCumQty()));
+                    })
+                    .thenCancel()
+                    .verify(Duration.ofSeconds(5));
+            own.shutdown();
+        }
+    }
+
+    /** SPEC-0170 AC-7. The stream ends with the reason before any row, and oms-core is not asked. */
+    @Test
+    void aRefusedFilterSendsAndRequestsNothing() {
+        OmsQueryClient queryClient = mock(OmsQueryClient.class);
+        provider = startProvider(queryClient);
+
+        StepVerifier.create(provider.getOrderEventStream(StreamFilter.and(FilterCondition.like("orderQty", "10")), ALL_ACCOUNTS))
+                .expectErrorSatisfies(error -> {
+                    assertEquals(FilterRefusedException.class, error.getClass());
+                    assertEquals("Filter not accepted: orderQty LIKE \"10\": operator not available for this field",
+                            error.getMessage());
+                })
+                .verify(Duration.ofSeconds(5));
+        StepVerifier.create(provider.getExecutionEventStream(StreamFilter.eq("orderVersion", "3"), ALL_ACCOUNTS))
+                .expectErrorMessage("Filter not accepted: orderVersion EQ \"3\": not a field that can be filtered")
+                .verify(Duration.ofSeconds(5));
+        verifyNoInteractions(queryClient);
+    }
+
+    /** A live order message with these quantities and this time (SPEC-0170). */
+    private void emitQuantity(String orderId, BigDecimal orderQty, BigDecimal cashOrderQty, String transactTime) {
+        OrderMessage message = new OrderMessage();
+        message.setOrderId(orderId);
+        message.setRootOrderId(orderId);
+        message.setEventId(1L);
+        message.setOrderQty(orderQty);
+        message.setCashOrderQty(cashOrderQty);
+        message.setTransactTime(transactTime == null ? null : java.time.Instant.parse(transactTime));
+        orderRecords.tryEmitNext(new ReceiverRecord<>(
+                new ConsumerRecord<>("oms_orders", 0, 1L, orderId, decoder.encode(message)), mock(ReceiverOffset.class)));
+    }
+
+    /** The bust of a fill of 10, the order's only one: nothing filled any more (SPEC-0170). */
+    private ReceiverRecord<String, byte[]> bustRecord(String orderId, String execId, long orderVersion) {
+        Execution bust = new Execution();
+        bust.setOrderId(orderId);
+        bust.setRootOrderId(orderId);
+        bust.setExecId(execId);
+        bust.setExecRefId(execId);
+        bust.setExecType("H");
+        bust.setCumQty(BigDecimal.ZERO);
+        bust.setLeavesQty(BigDecimal.TEN);
+        bust.setOrderVersion(orderVersion);
+        bust.setStored(new StoredExecutionValues("FILL", BigDecimal.TEN, BigDecimal.ZERO, new BigDecimal("50")));
+        return new ReceiverRecord<>(new ConsumerRecord<>("oms_executions", 0, orderVersion, orderId, decoder.encode(bust)),
+                mock(ReceiverOffset.class));
+    }
+
     /** An order snapshot whose rows are read only once {@code read} completes: a read in progress. */
     private static OmsQueryClient.OrderSnapshot heldOrderSnapshot(Sinks.Empty<Void> read, OrderDto... rows) {
         return new OmsQueryClient.OrderSnapshot(Flux.just(rows).delaySubscription(read.asMono()),
@@ -1056,12 +1178,17 @@ class KafkaEventStreamProviderTest {
     }
 
     private KafkaEventStreamProvider startProvider(OmsQueryClient queryClient, LateVersionFilter lateVersions) {
+        return startProvider(queryClient, lateVersions, fillRecords);
+    }
+
+    private KafkaEventStreamProvider startProvider(OmsQueryClient queryClient, LateVersionFilter lateVersions,
+            Sinks.Many<ReceiverRecord<String, byte[]>> fills) {
         @SuppressWarnings("unchecked")
         KafkaReceiver<String, byte[]> orderReceiver = mock(KafkaReceiver.class);
         @SuppressWarnings("unchecked")
         KafkaReceiver<String, byte[]> executionReceiver = mock(KafkaReceiver.class);
         when(orderReceiver.receive()).thenReturn(orderRecords.asFlux());
-        when(executionReceiver.receive()).thenReturn(fillRecords.asFlux());
+        when(executionReceiver.receive()).thenReturn(fills.asFlux());
 
         KafkaEventStreamProvider started = new KafkaEventStreamProvider(
                 orderReceiver,

@@ -5,7 +5,7 @@ title: "Message API"
 description: "The asynchronous interface of the OMS: the Kafka topics it consumes and publishes, and the catalogue of Avro schemas on them, with keys, ordering, registration and evolution rules."
 tags: [kafka, topics, events, avro, schemas, contracts]
 status: draft
-updated: "2026-12-26T09:16:00Z"
+updated: "2026-12-27T12:30:00Z"
 covers: ["kafka:oms_orders", "kafka:oms_executions", "kafka:oms_order_executions", "kafka:commands", "avro:CommandHeader", "avro:CommandResult", "avro:CommandStatus", "avro:OrderCreateCmd", "avro:OrderAcceptCmd", "avro:OrderRejectCmd", "avro:OrderCancelCmd", "avro:OrderCancelRequestCmd", "avro:OrderCancelRejectCmd", "avro:OrderExpireCmd", "avro:OrderCloseCmd", "avro:OrderPlaceCmd", "avro:OrderReplaceRequestCmd", "avro:OrderReplaceCmd", "avro:ExecutionCreateCmd", "avro:ExecutionBustCmd", "avro:ExecutionWhackCmd", "avro:ExecutionCorrectCmd", "avro:QuoteCreateCmd", "avro:QuoteRequestCreateCmd", "avro:Order", "avro:OrderMessage", "avro:OrderNotice", "avro:NoticeSeverity", "avro:Execution", "avro:OrderExecution", "avro:Quote", "avro:QuoteRequest", "avro:State", "avro:CancelState", "avro:Side", "avro:OrdType", "avro:TimeInForce", "avro:PriceType", "avro:ExecInst", "avro:HandlInst", "avro:PositionEffect", "avro:SecurityIDSource"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T10:00:00Z" }
 sources:
@@ -212,6 +212,10 @@ outbox stops publishing and the simulator cannot send.
   one). The rule: `execRefId` equal to the record's own `execId` marks an execution taken off (H busted,
   G corrected); `execRefId` naming another execution marks the correcting execution, which counts. A
   consumer that keys on `(orderId, execId)` sees a bust or correction as an update of the fill's row.
+- `Execution` carries an optional `stored` (SPEC-0170) on the record of an execution **taken off**: the `execType`,
+  `cumQty`, `leavesQty` and `avgPx` its row in the `executions` table keeps, because the record itself shows ExecType
+  H or G and the order's quantities after the change. A value the row does not have is null. Every other record, and one
+  written before SPEC-0170, has no `stored`. The streaming service filters by it.
 - `OrderExecution`: one fill with the order as of that fill, published on `oms_order_executions`
   (SPEC-0019). The fill (`execId`, `lastQty`, `lastPx`, `execType`, `lastCapacity`, `lastMkt`,
   `transactTime`); the order's identity (`orderId`, `rootOrderId`, `parentOrderId`, `leg`,

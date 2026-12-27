@@ -25,6 +25,7 @@ import {
 } from '../types/streaming';
 import { FilterCondition } from '../types/types';
 import { resolveRelativeFilters } from './dateFilter';
+import { hasValue } from './filterUtils';
 
 // Import Buffer for browser environment
 import { Buffer } from 'buffer';
@@ -274,7 +275,7 @@ export class RSocketStreamingService {
   ): StreamFilter {
     // A relative Today becomes this local day's midnights, from the clock at subscribe (SPEC-0132)
     const conditions: StreamFilterCondition[] = resolveRelativeFilters(uiFilters)
-      .filter(f => f.field && f.value)
+      .filter(f => f.field && hasValue(f.operation, f.value, f.value2))
       .map(f => this.convertFilterCondition(f));
 
     return {
@@ -300,23 +301,16 @@ export class RSocketStreamingService {
 
     const operator = operatorMap[filter.operation] || 'EQ';
     
-    // Convert value to string format expected by streaming service
-    let value = String(filter.value);
-    
-    // Handle LIKE pattern - remove wrapping % as streaming service handles this differently
-    if (operator === 'LIKE' && value.startsWith('%') && value.endsWith('%')) {
-      value = value.slice(1, -1);
-    }
-
+    // As typed: the service reads a value as the query API does, a % at either end included (SPEC-0170)
     const condition: StreamFilterCondition = {
       field: filter.field,
       operator,
-      value,
+      value: String(filter.value ?? ''),
     };
 
-    // Add value2 for BETWEEN operator
-    if (operator === 'BETWEEN' && filter.value2) {
-      condition.value2 = String(filter.value2);
+    // A bound that is not set is sent empty
+    if (operator === 'BETWEEN') {
+      condition.value2 = String(filter.value2 ?? '');
     }
 
     return condition;
@@ -371,7 +365,9 @@ export class RSocketStreamingService {
         onError: (error: Error) => {
           console.error(`[RSocketStreamingService] ${label} stream error:`, error);
           active = false;
-          callbacks.onError(error);
+          // The library wraps the server's message in a text for developers and keeps it in `source`
+          const reason = (error as { source?: { message?: string } }).source?.message;
+          callbacks.onError(reason ? new Error(reason) : error);
         },
         onNext: (payload: any) => {
           try {
