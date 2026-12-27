@@ -56,8 +56,8 @@ to the backend appears in the blotter without a UI change.
 - **Resilience.**
   - An `ErrorBoundary` wraps the app.
   - The RSocket client reconnects with capped exponential backoff and shows the connection state.
-  - A stream that ends because the client fell behind offers Retry, which starts again from a fresh
-    snapshot.
+  - A blotter whose stream ends, for example because the client fell behind, keeps its rows, marked as
+    not live, and subscribes again by itself.
 
 ## Core features
 

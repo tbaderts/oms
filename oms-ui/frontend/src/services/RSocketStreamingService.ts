@@ -21,11 +21,13 @@ import {
   StreamingCallbacks,
   StreamSubscription,
   DEFAULT_STREAMING_CONFIG,
+  StreamError,
   StreamingOrderDto,
 } from '../types/streaming';
 import { FilterCondition } from '../types/types';
 import { resolveRelativeFilters } from './dateFilter';
 import { hasValue } from './filterUtils';
+import { backoffDelay } from './backoff';
 
 // Import Buffer for browser environment
 import { Buffer } from 'buffer';
@@ -230,7 +232,7 @@ export class RSocketStreamingService {
 
     this.clearReconnectTimer();
     this.reconnectAttempts++;
-    const delay = this.config.reconnectDelayMs * Math.pow(2, Math.min(this.reconnectAttempts - 1, 4));
+    const delay = backoffDelay(this.reconnectAttempts, this.config.reconnectDelayMs);
     console.warn(`[RSocketStreamingService] Scheduling reconnect attempt ${this.reconnectAttempts} in ${delay}ms`);
 
     this.setConnectionState('reconnecting');
@@ -366,8 +368,8 @@ export class RSocketStreamingService {
           console.error(`[RSocketStreamingService] ${label} stream error:`, error);
           active = false;
           // The library wraps the server's message in a text for developers and keeps it in `source`
-          const reason = (error as { source?: { message?: string } }).source?.message;
-          callbacks.onError(reason ? new Error(reason) : error);
+          const source = (error as { source?: { message?: string; code?: number } }).source;
+          callbacks.onError(source ? new StreamError(source.message || error.message, source.code) : error);
         },
         onNext: (payload: any) => {
           try {
@@ -382,6 +384,7 @@ export class RSocketStreamingService {
         onSubscribe: (sub: any) => {
           subscription = sub;
           demand = boundedDemand(sub);
+          callbacks.onOpen?.();
         },
       });
     };

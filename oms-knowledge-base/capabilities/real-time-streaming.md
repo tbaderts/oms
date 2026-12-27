@@ -4,7 +4,7 @@ title: "Real-time Streaming"
 description: "Pushing live orders and executions to the trade blotter over RSocket, after an initial snapshot."
 tags: [streaming, rsocket, trade-blotter]
 status: draft
-updated: "2026-12-27T15:21:27Z"
+updated: "2026-12-27T16:35:40Z"
 maturity: "implemented"
 commands: []
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
@@ -106,9 +106,17 @@ A snapshot order carries the same fields as a live one where both sources have t
 - On the server, the live part of each stream holds at most `streaming.subscriber.max-pending`
   (default 10,000, env `SUBSCRIBER_MAX_PENDING`) unrequested events for one subscriber, counted
   from subscription time, so events held during the snapshot read count too (SPEC-0092). Past that,
-  its stream ends with an error, which the blotter shows with Retry. The merge of snapshot and live
+  its stream ends with an error, and the blotter subscribes again by itself (below). The merge of snapshot and live
   prefetches up to 32 further events, so the effective bound is `max-pending` + 32.
 - Each overflow is logged at WARN and counted in `oms_streaming_subscriber_overflow{route}`.
+
+### When a stream ends (SPEC-0174)
+
+- **The blotter subscribes again by itself** after 3, 6, 12, 24, then every 48 s, with a token fetched for each try. It
+  shows its old rows meanwhile, marked as not live, and swaps them when the new snapshot is in
+  ([Admin UI](../ui/admin-ui.md#blotter-data-modes)).
+- **A refused filter is the exception.** The server ends that stream with the RSocket error code `0x301`, every other one with
+  `0x201` (APPLICATION_ERROR). A client can so tell that the same subscription would be refused again.
 
 ### What a snapshot contains when orders change meanwhile (SPEC-0173)
 
@@ -163,8 +171,8 @@ judges. The rules are in [FR-025](functional-requirements/FR-025-filter-streams.
 | Time: equals, comparisons, between | `sendingTime`, `transactTime`, `expireTime` | `transactTime` |
 | Enum: equals | `side`, `ordType`, `state`, `cancelState` | `status` |
 
-- **Any other filter is refused** when the client subscribes, before oms-core is asked for anything: the stream ends
-  with an RSocket `APPLICATION_ERROR` whose message starts with `Filter not accepted:` and names the condition and the
+- **Any other filter is refused** (code `0x301`) when the client subscribes, before oms-core is asked for anything: the stream ends
+  with an RSocket error whose message starts with `Filter not accepted:` and names the condition and the
   reason. The service logs one warning with the subscriber. The blotter shows the message until a new filter is applied.
 - **A fill's `orderVersion` is not filterable**, although the search knows it: a bust publishes a newer version while the
   stored fill keeps its own.

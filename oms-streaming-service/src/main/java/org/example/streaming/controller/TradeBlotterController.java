@@ -17,6 +17,7 @@ import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Controller;
 
+import io.rsocket.exceptions.CustomRSocketException;
 import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -55,6 +56,9 @@ public class TradeBlotterController {
     static final String NO_PROVIDER = "oms-streaming-service needs Kafka: KAFKA_ENABLED "
             + "(streaming.kafka.enabled) is false, so there is no stream provider. There is no mock mode. "
             + "Set KAFKA_ENABLED=true, or leave it unset.";
+
+    /** The RSocket error code of a refused filter; codes from {@code 0x301} are for applications. */
+    static final int REFUSED_FILTER = 0x301;
 
     private final EventStreamProvider eventStreamProvider;
     private final String accountsClaim;
@@ -149,12 +153,13 @@ public class TradeBlotterController {
     }
 
     /**
-     * Passes a refusal on to the client as it is. Without a handler, Spring would log it a second time, as
+     * Passes a refusal on to the client: its text, and a code of its own, so that a client can tell it from a
+     * failure that is worth another try (SPEC-0174). Without a handler, Spring would log it a second time, as
      * an error with its stack trace (SPEC-0170).
      */
     @MessageExceptionHandler
     public Mono<String> refused(FilterRefusedException error) {
-        return Mono.error(error);
+        return Mono.error(new CustomRSocketException(REFUSED_FILTER, error.getMessage()));
     }
 
     /**

@@ -11,7 +11,8 @@
  *   twice the cap, however long the grid is held back (paused, hidden, a background tab).
  * - **Bulk snapshot.** Between `beginSnapshot()` and `endSnapshot()` rows are collected aside, at
  *   most the cap. The server sends them newest first, so the first `cap` are the newest; they are
- *   inserted oldest first, so the newest snapshot row counts as the most recently updated.
+ *   inserted oldest first, so the newest snapshot row counts as the most recently updated. With
+ *   `replace` they take the place of every row held, in one delta (SPEC-0174).
  * - **A row never goes back** (SPEC-0173). `versionOf` reads a row's version; a held row is replaced
  *   only by a newer one, whichever way it comes in. Rows without a version replace each other as they come.
  */
@@ -26,6 +27,7 @@ export class RowStore<T> {
   private grid = new Map<string, T>();
   private dirty = new Set<string>();
   private snapshot: Array<[string, T]> | null = null;
+  private snapshotReplaces = false;
   /** Rows that went for lack of room and are still not held, the oldest forgotten beyond `maxEvictedKeys`. */
   private evictedKeys = new Set<string>();
   private evictedForgotten = false;
@@ -102,8 +104,15 @@ export class RowStore<T> {
     this.evict();
   }
 
-  beginSnapshot(): void {
+  /** `replace`: the rows held stay until the snapshot ends, and then give way to its rows. */
+  beginSnapshot({ replace = false } = {}): void {
     this.snapshot = [];
+    this.snapshotReplaces = replace;
+  }
+
+  /** The stream ended within its snapshot: what was collected is dropped, and nothing else changes. */
+  abandonSnapshot(): void {
+    this.snapshot = null;
   }
 
   /** A snapshot row, newest first; rows beyond the cap are older than those kept and are dropped. */
@@ -120,6 +129,9 @@ export class RowStore<T> {
     this.snapshot = null;
     if (collected === null) {
       return;
+    }
+    if (this.snapshotReplaces) {
+      this.clear();
     }
     for (let i = collected.length - 1; i >= 0; i--) {
       this.put(collected[i][0], collected[i][1]);

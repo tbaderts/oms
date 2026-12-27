@@ -2,6 +2,12 @@
 
 ## 2026-12-27
 
+A live blotter whose stream ends recovers by itself (SPEC-0174). It says that its rows are not live, keeps them on screen,
+subscribes again after 3 to 48 s and swaps the rows when the new snapshot is in. Before, it read `connected` over rows that
+no longer moved until the user pressed Retry, which also cut every other blotter's stream. A refused filter has an error code of its
+own and is not tried again. Deploy the streaming service before oms-ui; the other way round, a refused filter is tried again
+every 48 s until the service follows. See [Admin UI](ui/admin-ui.md#blotter-data-modes).
+
 A large snapshot misses no order when others change while it is read (SPEC-0173): the streaming service reads on from the
 last row's id, a new filter of both searches (query API 3.6.0), instead of by page number. The blotter never replaces a
 row by an older version of it. Deploy oms-core before the streaming service. See

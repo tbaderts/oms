@@ -69,7 +69,7 @@ import org.testcontainers.kafka.ConfluentKafkaContainer;
 import org.testcontainers.utility.DockerImageName;
 
 import io.confluent.kafka.serializers.KafkaAvroSerializer;
-import io.rsocket.exceptions.ApplicationErrorException;
+import io.rsocket.exceptions.CustomRSocketException;
 import io.rsocket.metadata.WellKnownMimeType;
 import reactor.core.Disposable;
 import reactor.core.publisher.Flux;
@@ -258,8 +258,11 @@ class EntitledStreamIntegrationTest {
                                 MimeTypeUtils.parseMimeType(WellKnownMimeType.MESSAGE_RSOCKET_AUTHENTICATION.getString()))
                         .data(StreamFilter.and(FilterCondition.like("orderQty", "10")))
                         .retrieveFlux(OrderEvent.class))
+                // SPEC-0174: a code of its own, so that a client does not try the same filter again
                 .expectErrorSatisfies(error -> assertThat(error)
-                        .isInstanceOf(ApplicationErrorException.class).hasMessage(reason))
+                        .isInstanceOfSatisfying(CustomRSocketException.class,
+                                refused -> assertThat(refused.errorCode()).isEqualTo(0x301))
+                        .hasMessage(reason))
                 .verify(Duration.ofSeconds(10));
 
         verify(omsQueryClient, never()).fetchOrderSnapshot(any(), anyInt(), eq(token));

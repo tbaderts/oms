@@ -5,7 +5,7 @@ title: "Streaming Service"
 description: "Spring Boot service that streams orders and executions to the UI over RSocket."
 tags: [component, rsocket, streaming]
 status: draft
-updated: "2026-12-27T15:21:27Z"
+updated: "2026-12-27T16:35:40Z"
 component: "streaming-service"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -68,7 +68,7 @@ now goes only to the subscribers connected when it arrives.
     A change is judged when it arrives, so only what the subscriber gets takes room in its pending events.
   - A blotter left open while the tables are cleaned keeps its rows until it reloads.
 - **oms-core unreachable:** a subscription that asks for a snapshot ends with an error (the blotter
-  shows it and reconnects); a live-only subscription is unaffected. There is no cached fallback.
+  says that its rows are not live and subscribes again, SPEC-0174); a live-only subscription is unaffected. There is no cached fallback.
 - **Kafka:** one consumer group; both receivers start at `latest` when the group has no offset on
   their topic (executions since SPEC-0071, orders since SPEC-0092), since history comes from the
   snapshot.

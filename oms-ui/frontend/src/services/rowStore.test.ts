@@ -296,3 +296,61 @@ describe('RowStore versions', () => {
     expect(store.takeDelta().update).toEqual([versioned(4, 'live')]);
   });
 });
+
+// SPEC-0174: a new subscription for the same rows replaces them when its snapshot is in, not before.
+describe('RowStore replacement', () => {
+  const ids = (rows: Row[]) => rows.map(r => r.id).sort();
+  const shown = () => {
+    const store = new RowStore<Row>(5, r => r.v);
+    store.put('A', row('A', 5));
+    store.put('B', row('B', 5));
+    store.takeDelta();
+    return store;
+  };
+
+  it('a replacement keeps the rows until it ends', () => {
+    const store = shown();
+    store.beginSnapshot({ replace: true });
+    store.putSnapshot('C', row('C', 1));
+    store.putSnapshot('A', row('A', 4)); // what the server has now counts, whatever was shown
+    expect(ids(store.values())).toEqual(['A', 'B']);
+    expect(store.takeDelta()).toEqual({ add: [], update: [], remove: [] });
+
+    store.endSnapshot();
+    expect(ids(store.values())).toEqual(['A', 'C']);
+    expect(store.takeDelta()).toEqual({ add: [row('C', 1)], update: [row('A', 4)], remove: [row('B', 5)] });
+  });
+
+  it('an empty replacement removes every row', () => {
+    const store = shown();
+    store.beginSnapshot({ replace: true });
+    store.endSnapshot();
+    expect(ids(store.takeDelta().remove)).toEqual(['A', 'B']);
+    expect(store.size).toBe(0);
+  });
+
+  it('an abandoned replacement changes nothing', () => {
+    const store = shown();
+    store.beginSnapshot({ replace: true });
+    store.putSnapshot('C', row('C', 1));
+    store.abandonSnapshot();
+    expect(store.inSnapshot).toBe(false);
+    expect(ids(store.values())).toEqual(['A', 'B']);
+    expect(store.takeDelta()).toEqual({ add: [], update: [], remove: [] });
+    // Nor does it make the next snapshot a replacement.
+    store.beginSnapshot();
+    store.putSnapshot('D', row('D', 1));
+    store.endSnapshot();
+    expect(ids(store.values())).toEqual(['A', 'B', 'D']);
+  });
+
+  it('a replacement forgets which rows were evicted', () => {
+    const store = new RowStore<Row>(1, r => r.v);
+    store.put('A', row('A', 1));
+    store.put('B', row('B', 1));
+    expect(store.wasEvicted('A')).toBe(true);
+    store.beginSnapshot({ replace: true });
+    store.endSnapshot();
+    expect(store.wasEvicted('A')).toBe(false);
+  });
+});

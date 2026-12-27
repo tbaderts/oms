@@ -167,13 +167,30 @@ export const DEFAULT_STREAMING_CONFIG: StreamingConfig = {
   heartbeatIntervalMs: 30000,
 };
 
+/** Why a stream ended (SPEC-0174): the server's text and, when the server ended it, its RSocket error code. */
+export class StreamError extends Error {
+  constructor(message: string, public readonly code?: number) {
+    super(message);
+  }
+}
+
+/** The code oms-streaming-service ends a stream with when it refuses the filter (`TradeBlotterController`). */
+const REFUSED_FILTER = 0x301;
+
+/** Whether the server refused the filter: the same filter would be refused again. */
+export function isRefusedFilter(error: { code?: number }): boolean {
+  return error.code === REFUSED_FILTER;
+}
+
 /**
  * Callback types for streaming subscriptions
  */
 export interface StreamingCallbacks<T> {
   onNext: (event: T) => void;
-  onError: (error: Error) => void;
+  onError: (error: Error & { code?: number }) => void;
   onComplete: () => void;
+  /** The request has gone out, after its token was fetched. It says nothing about the server's answer. */
+  onOpen?: () => void;
   onConnectionStateChange?: (state: StreamingConnectionState) => void;
 }
 

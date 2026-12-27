@@ -1,6 +1,7 @@
 import React from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { fakeLiveStream } from '../testing/fakeLiveStream';
+import { StreamError } from '../types/streaming';
 import StreamingBlotter from './StreamingBlotter';
 
 // AG Grid is stubbed by a fake grid that applies the blotter's transactions (SPEC-0057), keyed with
@@ -235,8 +236,8 @@ describe('StreamingBlotter filters (SPEC-0132)', () => {
     render(<StreamingBlotter domainObject="Execution" />);
     await waitFor(() => expect(mockSubscribeCalls).toBe(1));
 
-    act(() => mockExecutionCallbacks.onError(new Error(reason)));
-    expect(screen.getByText(reason)).not.toBeNull();
+    act(() => mockExecutionCallbacks.onError(new StreamError(reason, 0x301)));
+    expect(screen.getByRole('alert').textContent).toBe(`${reason}. Change the filter to continue.`);
     expect(screen.queryByText('Loading snapshot...')).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: /^Filters/ }));
@@ -244,7 +245,7 @@ describe('StreamingBlotter filters (SPEC-0132)', () => {
     fireEvent.change(screen.getByLabelText('Value'), { target: { value: 'O-1' } });
     fireEvent.click(screen.getByRole('button', { name: 'Apply Filters' }));
     await waitFor(() => expect(mockSubscribeCalls).toBe(2));
-    expect(screen.queryByText(reason)).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
 
     act(() => {
       mockExecutionCallbacks.onNext({ ...fill('O-1', 'E-1'), eventType: 'SNAPSHOT' });
@@ -252,7 +253,7 @@ describe('StreamingBlotter filters (SPEC-0132)', () => {
     });
     act(() => runFrames());
     await waitFor(() => expect(document.querySelector('.showing-count')?.textContent).toBe('Showing 1 of 1'));
-    expect(screen.queryByText(reason)).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });
 
@@ -1096,9 +1097,15 @@ describe('StreamingBlotter rolling window (SPEC-0054)', () => {
 
     // The stream re-subscribes after the reconnect
     await waitFor(() => expect(mockSubscribeCalls).toBe(subscribeCallsBefore + 1));
-    // The window and event counter were reset
-    await waitFor(() => expect(gridRows()).toHaveLength(0));
-    expect(screen.getByText('Events: 0')).toBeInTheDocument();
+    // The rows stay until the new snapshot is in (SPEC-0174); then the window and the event counter are its own
+    await settle();
+    expect(gridRows()).toHaveLength(5);
+    act(() => {
+      mockExecutionCallbacks.onNext({ ...fill('O-9', 'E-9'), eventType: 'SNAPSHOT' });
+      mockExecutionCallbacks.onNext({ eventType: 'SNAPSHOT_END', snapshotTotal: 1 });
+    });
+    await waitFor(() => expect(gridRows()).toHaveLength(1));
+    expect(screen.getByText('Events: 1')).toBeInTheDocument();
   });
 
   // AC-3
@@ -1284,5 +1291,389 @@ describe('StreamingBlotter ergonomics (SPEC-0059)', () => {
     expect(screen.getByText('Include Snapshot')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Refresh/ })).toBeNull();
     expect(screen.queryByText('Auto-refresh')).toBeNull();
+  });
+});
+
+/**
+ * SPEC-0174: a live blotter whose stream ends says so, keeps its rows, and subscribes again by itself.
+ * The streams here are real enough to count: each is open until it is ended or unsubscribed.
+ */
+describe('StreamingBlotter recovery (SPEC-0174)', () => {
+  type Stream = { callbacks: any; open: boolean; at: number; domain: string };
+
+  const fakeService = () => {
+    const listeners = new Set<(state: string) => void>();
+    const service = {
+      state: 'connected',
+      streams: [] as Stream[],
+      mostOpen: 0,
+      /** False: the token for a stream is still being fetched, so its request is not sent. */
+      opens: true,
+      disconnects: 0,
+      filters: [] as any[],
+      setState: (state: string) => { service.state = state; listeners.forEach(listener => listener(state)); },
+      addConnectionStateListener: (listener: any) => { listeners.add(listener); },
+      removeConnectionStateListener: (listener: any) => { listeners.delete(listener); },
+      getConnectionState: () => service.state,
+      connect: async () => { service.setState('connected'); },
+      disconnect: () => { service.disconnects++; service.setState('disconnected'); },
+      convertToStreamFilter: (filters: any, includeSnapshot: boolean) => {
+        service.filters.push(filters);
+        return { filters: [], includeSnapshot };
+      },
+      subscribe: (domain: string, callbacks: any) => {
+        const stream: Stream = { callbacks, open: true, at: Date.now(), domain };
+        service.streams.push(stream);
+        service.mostOpen = Math.max(service.mostOpen, service.streams.filter(s => s.open && s.domain === domain).length);
+        if (service.opens) callbacks.onOpen?.();
+        return { unsubscribe: () => { stream.open = false; }, isActive: () => stream.open };
+      },
+      subscribeToOrders: (_filter: any, callbacks: any) => service.subscribe('Order', callbacks),
+      subscribeToExecutions: (_filter: any, callbacks: any) => service.subscribe('Execution', callbacks),
+    };
+    return service;
+  };
+
+  let service: ReturnType<typeof fakeService>;
+  const last = (domain = 'Order') => service.streams.filter(s => s.domain === domain).slice(-1)[0];
+  const tries = () => service.streams.length;
+  const advance = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+  const end = async (reason = 'Too slow', code?: number, stream = last()) => {
+    await act(async () => {
+      stream.open = false;
+      stream.callbacks.onError(new StreamError(reason, code));
+    });
+    await advance(5);
+  };
+  const order = (id: string, eventId: number, eventType: string) =>
+    ({ eventType, orderId: id, eventId, order: { orderId: id, eventId } });
+  const deliver = async (ids: string[], total = ids.length, eventId = 1) => {
+    act(() => {
+      ids.forEach(id => last().callbacks.onNext(order(id, eventId, 'SNAPSHOT')));
+      last().callbacks.onNext({ eventType: 'SNAPSHOT_END', snapshotTotal: total });
+    });
+    await advance(5);
+  };
+  const send = async (id: string, eventId: number) => {
+    act(() => last().callbacks.onNext(order(id, eventId, 'UPDATE')));
+    await advance(5);
+  };
+  const status = () => document.querySelector('.streaming-status')?.textContent;
+  const note = () => screen.queryByRole('alert')?.textContent ?? null;
+  const shownIds = () => gridRows().map((r: any) => r.orderId).sort();
+  const showing = () => document.querySelector('.showing-count')?.textContent;
+
+  const mount = async (props: any = {}) => {
+    const view = render(<StreamingBlotter domainObject="Order" streamingService={service as any} persistState={false} {...props} />);
+    await advance(20);
+    return view;
+  };
+  const applyFilter = async (orderId: string) => {
+    fireEvent.click(screen.getByRole('button', { name: /^Filters/ }));
+    fireEvent.change(screen.getByLabelText('Field'), { target: { value: 'orderId' } });
+    fireEvent.change(screen.getByLabelText('Value'), { target: { value: orderId } });
+    fireEvent.click(screen.getByRole('button', { name: 'Apply Filters' }));
+    await advance(20);
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    service = fakeService();
+    mockSavedState = null;
+    mockMaxStreamingRows = 2000;
+    mockFilterableFields = [{ name: 'orderId', displayName: 'Order Id', type: 'string', required: false }];
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** AC-1, AC-9: from one end to the next try, whatever way the stream ends. */
+  const waitsBetweenTries = async (endStream: () => Promise<void>) => {
+    const waits: number[] = [];
+    for (let i = 0; i < 6; i++) {
+      const before = tries();
+      const ended = Date.now();
+      await endStream();
+      while (tries() === before && Date.now() - ended < 60_000) {
+        await advance(100);
+      }
+      waits.push(Math.floor((last().at - ended) / 1000));
+    }
+    return waits;
+  };
+
+  it('subscribes again after 3, 6, 12, 24, 48 and 48 s', async () => {
+    await mount();
+    await deliver(['A']);
+    expect(await waitsBetweenTries(() => end())).toEqual([3, 6, 12, 24, 48, 48]);
+    expect(service.mostOpen).toBe(1);
+    expect(service.disconnects).toBe(0);
+  });
+
+  // AC-2
+  it('says that its rows are not live and keeps them, also after failed tries', async () => {
+    await mount();
+    await deliver(['A', 'B'], 7);
+    expect([status(), note()]).toEqual(['connected', null]);
+
+    for (const reason of ['Too slow', 'oms-core is away', 'Too slow']) {
+      await end(reason);
+      const expectNotLive = () => {
+        expect(status()).toBe('not live');
+        expect(note()).toContain(`These rows are not live: ${reason}. Trying again.`);
+        expect(shownIds()).toEqual(['A', 'B']);
+        expect(showing()).toBe('Showing 2 of 7');
+        expect(screen.getByText('Events: 2')).toBeInTheDocument();
+      };
+      expectNotLive();
+      const before = tries();
+      while (tries() === before) await advance(500);
+      expectNotLive(); // subscribed again, but nothing has arrived
+      act(() => last().callbacks.onNext(order('C', 1, 'SNAPSHOT'))); // half a snapshot
+      await advance(1500);
+      expectNotLive();
+    }
+  });
+
+  // AC-3
+  it('a recovery replaces the rows in one step', async () => {
+    await mount();
+    await deliver(['A', 'B', 'C'], 3, 5);
+    await send('D', 6);
+    await end();
+    await end('Too slow'); // a second report of the same end changes nothing
+    await advance(3000);
+    expect(tries()).toBe(2);
+    mockGrid!.transactions.length = 0;
+
+    await deliver(['B', 'E'], 4, 5);
+
+    const changes = mockGrid!.transactions.filter(t => t.add.length + t.update.length + t.remove.length > 0);
+    expect(changes).toHaveLength(1);
+    expect(shownIds()).toEqual(['B', 'E']);
+    expect([status(), note(), showing()]).toEqual(['connected', null, 'Showing 2 of 4']);
+    expect(screen.getByText('Events: 2')).toBeInTheDocument();
+
+    await send('F', 1);
+    expect(showing()).toBe('Showing 3 of 5');
+    await end();
+    await advance(2900);
+    expect(tries()).toBe(2);
+    await advance(200);
+    expect(tries()).toBe(3); // 3 s again
+  });
+
+  it('without a snapshot a recovery starts empty', async () => {
+    await mount();
+    fireEvent.click(screen.getByLabelText('Include Snapshot'));
+    await advance(20);
+    await send('A', 1);
+    expect(shownIds()).toEqual(['A']);
+
+    await end();
+    await advance(3000);
+    expect([status(), shownIds()]).toEqual(['not live', ['A']]);
+    await send('B', 1); // its first event
+    expect([status(), note(), shownIds()]).toEqual(['connected', null, ['B']]);
+    expect(screen.getByText('Events: 1')).toBeInTheDocument();
+
+    await end();
+    await advance(3100);
+    expect([status(), shownIds()]).toEqual(['not live', ['B']]);
+    await advance(3100); // or a quiet market
+    expect([status(), note(), shownIds()]).toEqual(['connected', null, []]);
+
+    await end();
+    await advance(3100);
+    await end('Too slow'); // a try that ends before that has not worked
+    await advance(3100);
+    expect(status()).toBe('not live');
+  });
+
+  it('without a snapshot, waiting for a token does not count as a stream that works', async () => {
+    await mount();
+    await deliver(['A']);
+    fireEvent.click(screen.getByLabelText('Include Snapshot'));
+    await advance(3100);
+    act(() => last().callbacks.onNext(order('B', 1, 'UPDATE')));
+    await advance(5);
+    await end();
+
+    service.opens = false;
+    await advance(3100);
+    await advance(10_000);
+    expect(status()).toBe('not live');
+    expect(shownIds()).toEqual(['B']);
+
+    act(() => last().callbacks.onOpen());
+    await advance(3100);
+    expect([status(), note(), shownIds()]).toEqual(['connected', null, []]);
+  });
+
+  it('Disconnect while a snapshot loads ends the loading, and the rows stay', async () => {
+    await mount();
+    await deliver(['A']);
+    await end();
+    await advance(3100);
+    act(() => last().callbacks.onNext(order('B', 1, 'SNAPSHOT'))); // half a snapshot
+    await advance(5);
+    expect(screen.getByText(/Loading snapshot/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }));
+    await advance(1500);
+    expect(screen.queryByText(/Loading snapshot/)).toBeNull();
+    expect(status()).toBe('disconnected');
+    expect(shownIds()).toEqual(['A']);
+  });
+
+  // AC-4
+  it('another filter that works clears the error', async () => {
+    await mount();
+    await deliver(['A']);
+    await end();
+    expect(note()).not.toBeNull();
+
+    await applyFilter('B');
+    expect(tries()).toBe(2);
+    expect([status(), note(), shownIds()]).toEqual(['not live', null, []]);
+    await deliver(['B']);
+    expect([status(), note(), shownIds()]).toEqual(['connected', null, ['B']]);
+    expect(service.disconnects).toBe(0);
+    await advance(60_000);
+    expect(tries()).toBe(2);
+  });
+
+  // AC-5
+  it('Retry subscribes only this blotter', async () => {
+    await mount();
+    await deliver(['A']);
+    render(<StreamingBlotter domainObject="Execution" streamingService={service as any} persistState={false} />);
+    await advance(20);
+    const other = last('Execution');
+    const [orders] = service.streams;
+
+    await end('Too slow', undefined, orders);
+    await advance(3000);
+    await end('Too slow');
+    expect(service.streams.filter(s => s.domain === 'Order')).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await advance(20);
+
+    expect(service.streams.filter(s => s.domain === 'Order')).toHaveLength(3);
+    expect(service.disconnects).toBe(0);
+    expect(service.streams.filter(s => s.domain === 'Execution')).toEqual([other]);
+    expect(other.open).toBe(true);
+    await end('Too slow');
+    await advance(3100); // and the wait starts from 3 s again
+    expect(service.streams.filter(s => s.domain === 'Order')).toHaveLength(4);
+  });
+
+  // AC-6
+  it('a refused filter is not tried again until it changes', async () => {
+    await mount();
+    await end('Filter not accepted: no such field', 0x301);
+    expect(status()).toBe('not live');
+    expect(document.querySelector('.streaming-status')).toHaveClass('status-error');
+    expect(note()).toBe('Filter not accepted: no such field. Change the filter to continue.');
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
+
+    await advance(600_000);
+    act(() => { service.setState('reconnecting'); });
+    act(() => { service.setState('connected'); });
+    await advance(20);
+    expect(tries()).toBe(1);
+
+    await applyFilter('B');
+    expect(tries()).toBe(2);
+    await deliver(['B']);
+    expect([status(), note()]).toEqual(['connected', null]);
+  });
+
+  // AC-7
+  it('a pending try is cancelled by Disconnect, a filter change and unmounting', async () => {
+    const { unmount } = await mount();
+    await deliver(['A']);
+    await end();
+    await advance(1000);
+    await applyFilter('B');
+    expect(tries()).toBe(2);
+    await advance(60_000);
+    expect(tries()).toBe(2);
+
+    await end();
+    fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }));
+    await advance(60_000);
+    expect(tries()).toBe(2);
+    expect(status()).toBe('disconnected');
+    expect(note()).toContain('These rows are not live: Too slow.');
+    expect(note()).not.toContain('Trying again');
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Connect' })[0]);
+    await advance(20);
+    expect(tries()).toBe(3);
+    await deliver(['B']);
+    expect([status(), note()]).toEqual(['connected', null]);
+
+    await end();
+    unmount();
+    await advance(60_000);
+    expect(tries()).toBe(3);
+    expect(service.mostOpen).toBe(1);
+  });
+
+  // AC-9
+  it('a stream that completes is treated like one that fails', async () => {
+    await mount();
+    await deliver(['A']);
+    const complete = async () => {
+      await act(async () => { last().open = false; last().callbacks.onComplete(); });
+      await advance(5);
+      expect(status()).toBe('not live');
+      expect(note()).toContain('These rows are not live: The server ended the stream. Trying again.');
+      expect(shownIds()).toEqual(['A']);
+    };
+    expect(await waitsBetweenTries(complete)).toEqual([3, 6, 12, 24, 48, 48]);
+  });
+
+  // D4: the connection went and came back; the reconnecting itself is as before.
+  it('keeps the rows, marked as not live, while the connection is away', async () => {
+    await mount();
+    await deliver(['A']);
+    await end('The connection was closed');
+    act(() => service.setState('reconnecting'));
+    expect([status(), shownIds()]).toEqual(['reconnecting', ['A']]);
+    await advance(10_000);
+    expect(tries()).toBe(1); // the try is left to the connection
+
+    act(() => service.setState('connected'));
+    await advance(20);
+    expect(tries()).toBe(2);
+    expect([status(), shownIds()]).toEqual(['not live', ['A']]);
+    await deliver(['A', 'B']);
+    expect([status(), shownIds()]).toEqual(['connected', ['A', 'B']]);
+  });
+
+  it('recovers while paused or hidden, and shows the new rows when released', async () => {
+    const { rerender } = await mount({ active: true });
+    await deliver(['A']);
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
+    await end();
+    await advance(3100);
+    await deliver(['B']);
+    expect(status()).toBe('connected');
+    expect(shownIds()).toEqual(['A']);
+    expect(document.querySelector('.paused-note')?.textContent).toBe('Paused — 1 updates pending');
+    fireEvent.click(screen.getByRole('button', { name: 'Resume' }));
+    await advance(20);
+    expect(shownIds()).toEqual(['B']);
+
+    rerender(<StreamingBlotter domainObject="Order" streamingService={service as any} persistState={false} active={false} />);
+    await end();
+    await advance(3100);
+    await deliver(['C']);
+    rerender(<StreamingBlotter domainObject="Order" streamingService={service as any} persistState={false} active />);
+    await advance(20);
+    expect(shownIds()).toEqual(['C']);
   });
 });

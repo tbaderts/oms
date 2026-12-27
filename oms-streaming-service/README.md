@@ -45,7 +45,7 @@ fresh, so the service can be restarted or scaled without migrating any data.
   Fills are compared by `orderVersion` per `orderId` and `execId` in the same way.
 - **Backpressure.** Live events a subscriber has not yet requested wait in a buffer of at most
   10,000 per subscriber (`SUBSCRIBER_MAX_PENDING`). Past that the stream ends with an error, and
-  the blotter's Retry starts again from a fresh snapshot.
+  the blotter subscribes again by itself, from a fresh snapshot.
 - **Kafka consumers** decode Avro through the Schema Registry and use the shared
   [Kafka error policy](../oms-kafka-errors/). Retryable failures back off; anything else goes to
   `<topic>.oms-streaming-service.DLT`.
@@ -98,7 +98,7 @@ The fields you can filter on (`FilterFields`):
 | Time (ISO-8601) | `sendingTime`, `transactTime`, `expireTime` | `transactTime` |
 | Enum | `side`, `ordType`, `state`, `cancelState` | `status` |
 
-Any other filter is refused: the stream ends with an error such as
+Any other filter is refused: the stream ends with the RSocket error code `0x301` (other failures: `0x201`) and a text such as
 `Filter not accepted: orderQty LIKE "10": operator not available for this field`.
 
 ## Run

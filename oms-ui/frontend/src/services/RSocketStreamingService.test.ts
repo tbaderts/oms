@@ -5,6 +5,7 @@ import { RSocketStreamingService, STREAM_BATCH } from './RSocketStreamingService
 
 /** Lets the stream request go out: it waits for the access token first (SPEC-0105). */
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+import { isRefusedFilter } from '../types/streaming';
 import { FilterCondition } from '../types/types';
 
 describe('RSocketStreamingService.convertToStreamFilter', () => {
@@ -195,6 +196,26 @@ describe('RSocketStreamingService stream demand (SPEC-0057)', () => {
     expect(errors).toEqual([reason, 'The connection was closed']);
   });
 
+  // SPEC-0174 AC-6
+  it('passes on the code of a refusal', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const errors: any[] = [];
+    service.subscribeToOrders(service.convertToStreamFilter([], true), {
+      onNext: () => undefined, onError: error => errors.push(error), onComplete: () => undefined,
+    });
+    await flush();
+    const wrapped = (code: number, message: string) => Object.assign(new Error(`RSocket error ${code}`), { source: { code, message } });
+    subscriber.onError(wrapped(0x301, 'Filter not accepted: no such field'));
+    subscriber.onError(wrapped(0x201, 'Too slow'));
+    subscriber.onError(new Error('The connection was closed'));
+
+    expect(errors.map(e => [e.message, e.code, isRefusedFilter(e)])).toEqual([
+      ['Filter not accepted: no such field', 0x301, true],
+      ['Too slow', 0x201, false],
+      ['The connection was closed', undefined, false],
+    ]);
+  });
+
   it('sends the snapshot limit with the filter', async () => {
     service.subscribeToOrders(service.convertToStreamFilter([], true, 2000), {
       onNext: () => undefined, onError: () => undefined, onComplete: () => undefined,
@@ -247,6 +268,48 @@ describe('RSocketStreamingService stream authentication (SPEC-0105)', () => {
       expect(auth.type.string).toBe('bearer');
       expect(auth.payload.toString()).toBe(`token-${i + 1}`);
     });
+  });
+
+  // SPEC-0174 AC-8: a token that expired during a stream is not sent again with the next try.
+  it('every subscription carries a token fetched for it', async () => {
+    let current = 'before-expiry';
+    (RSocketStreamingService as any).instance = null;
+    const service = RSocketStreamingService.getInstance(undefined, async () => current);
+    const tokens: string[] = [];
+    let subscriber: any = null;
+    (service as any).socket = {
+      requestStream: (payload: any) => {
+        tokens.push(decodeAuthMetadata(entries(payload.metadata)['message/x.rsocket.authentication.v0']).payload.toString());
+        return { subscribe: (s: any) => { subscriber = s; s.onSubscribe({ request: () => undefined, cancel: () => undefined }); } };
+      },
+    };
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    service.subscribeToOrders(service.convertToStreamFilter([], true), noop);
+    await flush();
+    subscriber.onError(new Error('Too slow'));
+    current = 'after-expiry';
+    service.subscribeToOrders(service.convertToStreamFilter([], true), noop);
+    await flush();
+
+    expect(tokens).toEqual(['before-expiry', 'after-expiry']);
+  });
+
+  it('reports a stream as open only when its request is sent, not while the token is fetched', async () => {
+    let giveToken: (token: string) => void = () => undefined;
+    (RSocketStreamingService as any).instance = null;
+    const service = RSocketStreamingService.getInstance(undefined, () => new Promise(resolve => { giveToken = resolve; }));
+    (service as any).socket = {
+      requestStream: () => ({ subscribe: (s: any) => s.onSubscribe({ request: () => undefined, cancel: () => undefined }) }),
+    };
+    let opened = 0;
+
+    service.subscribeToOrders(service.convertToStreamFilter([], false), { ...noop, onOpen: () => { opened++; } });
+    await flush();
+    expect(opened).toBe(0);
+    giveToken('slow-token');
+    await flush();
+    expect(opened).toBe(1);
   });
 
   it('sends no request once unsubscribed while the token is fetched', async () => {

@@ -5,7 +5,7 @@ title: "User Interface Specification: OMS Admin Tool"
 description: "React and AG Grid admin tool for viewing and managing orders, executions, quotes and quote requests."
 tags: [ui, react, ag-grid]
 status: draft
-updated: "2026-12-27T15:21:27Z"
+updated: "2026-12-27T16:35:40Z"
 ---
 # User Interface Specification: OMS Admin Tool
 
@@ -286,7 +286,8 @@ of the most recent objects in memory:
 - When the window is full, the row that has gone **longest without an update** is evicted
   (SPEC-0057; before, the first to arrive). An update moves a row to the newest end, so a busy order
   that keeps getting fills stays. The toolbar record count never exceeds the limit.
-- On reconnect after a connection error, the window and the event counter are reset.
+- When a blotter subscribes again for the same filter and snapshot option, its rows stay until the new snapshot is in
+  (SPEC-0174). Then the window and the counters are the new subscription's.
 - **Rows are sorted by `transactTime`, newest on top,** for orders and executions, including rows
   that arrive or change later. It is the grid's initial sort, so clicking a header sorts otherwise.
   When Transact Time is not a chosen column, a hidden one carries the sort. Times compare as
@@ -298,6 +299,17 @@ of the most recent objects in memory:
   - When it is back, every blotter whose stream died re-subscribes, with a fresh snapshot.
   - Disconnect stays disconnected until Connect. Concurrent connects share one connection.
   - Before, the status kept showing `connected` over a dead stream, and nothing reconnected.
+- **A stream that ends is subscribed again on its own (SPEC-0174),** while the connection is up: after an error, such as
+  a blotter that was too slow or an oms-core that did not answer, and when the server completes it.
+  - It waits 3, 6, 12, 24, then every 48 s (`services/backoff.ts`, as the connection does), and from 3 s again once a
+    subscription has delivered its snapshot. Without a snapshot, its first event or 3 s without an error count.
+  - Until then the status reads `not live`, and a note says "These rows are not live: <reason>. Trying again." The rows
+    stay on screen and are replaced in one step by the new snapshot, also when a try fails halfway.
+  - **Retry**, in the note, subscribes this blotter at once and leaves the shared connection alone. While the connection
+    is down there is **Connect** instead, which opens it for every blotter.
+  - A filter that the server refuses is not tried again. The note gives the reason and "Change the filter to continue."
+  - Disconnect, another filter and leaving the page cancel the next try. A blotter has one stream at most.
+  - The order detail dialog does not do this; it keeps the data it has.
 - **A row never goes back (SPEC-0173).** The blotter replaces a row only by a newer version of it, whether it comes live, in
   the snapshot or late: an order by `eventId`, a fill by `orderVersion` (`rowVersionOf` in `services/rowId.ts`). The same
   version again changes nothing, so a repeated event of a fill does not undo its bust. A row without a version replaces

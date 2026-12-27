@@ -14,7 +14,10 @@ import {
   ExecutionEvent,
   StreamingConnectionState,
   StreamSubscription,
+  DEFAULT_STREAMING_CONFIG,
+  isRefusedFilter,
 } from '../types/streaming';
+import { backoffDelay } from '../services/backoff';
 import { RSocketStreamingService } from '../services/RSocketStreamingService';
 import { ConfigService, DEFAULT_STREAMING_URL, DEFAULT_MAX_STREAMING_ROWS, getMaxStreamingRows } from '../services/ConfigService';
 import { RowStore } from '../services/rowStore';
@@ -76,6 +79,12 @@ const NO_ROWS: any[] = [];
  * row has arrived for this long (SPEC-0057).
  */
 const SNAPSHOT_QUIET_MS = 1000;
+
+/**
+ * The wait before the first try after a stream has ended (SPEC-0174), as for a lost connection. A
+ * subscription without a snapshot counts as working when it has been open for this long.
+ */
+const RETRY_BASE_MS = DEFAULT_STREAMING_CONFIG.reconnectDelayMs;
 
 /** The most snapshot rows the server sends, whatever the client asks for (`StreamFilter.MAX_SNAPSHOT_LIMIT`). */
 const SERVER_SNAPSHOT_LIMIT = 100_000;
@@ -148,7 +157,14 @@ const StreamingBlotter: React.FC<StreamingBlotterProps> = ({
   const heldRef = useRef(false);
   const eventCountAtHoldRef = useRef(0);
   const [loading, setLoading] = useState(false);
+  /** What is not about a stream: the metadata or the connection. */
   const [error, setError] = useState<string | null>(null);
+  /**
+   * The rows on screen are not live (SPEC-0174): the stream ended for `reason`, and no later one has
+   * delivered yet. Without a reason the next one was asked for by the user. `refused`: the server does
+   * not accept the filter, so it is not tried again until it changes. Null while live.
+   */
+  const [notLive, setNotLive] = useState<{ reason: string | null; refused: boolean } | null>(null);
   const [filters, setFilters] = useState<FilterCondition[]>([]);
   const [visibleColumns, setVisibleColumns] = useState<string[]>([]);
   const [showFilterBuilder, setShowFilterBuilder] = useState(false);
@@ -173,6 +189,18 @@ const StreamingBlotter: React.FC<StreamingBlotterProps> = ({
   const lastConnectionStateRef = useRef<StreamingConnectionState | undefined>(undefined);
   const needsResubscribeRef = useRef(false);
   const reconnectingRef = useRef(false);
+  // SPEC-0174: recovery from a stream that ended. What the rows on screen were asked for with; tries
+  // since a subscription last delivered; the timer of the next one, and of one without a snapshot.
+  const rowsForRef = useRef<{ filters: FilterCondition[]; includeSnapshot: boolean } | null>(null);
+  const attemptRef = useRef(0);
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const openTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const deliveredRef = useRef(false);
+  const refusedRef = useRef(false);
+  // The rows and counters on screen are an earlier subscription's, until this one delivers; its events
+  // are counted here meanwhile.
+  const replacingRef = useRef(false);
+  const arrivedRef = useRef({ events: 0, lastEventTime: null as number | null });
   const streamingServiceRef = useRef<StreamingServiceLike | null>(null);
   const onFlushRef = useRef(onFlush);
   onFlushRef.current = onFlush;
@@ -245,49 +273,86 @@ const StreamingBlotter: React.FC<StreamingBlotterProps> = ({
     }
   }, [flush]);
 
-  /** A new subscription starts from no rows and no events. */
-  const resetRows = useCallback(() => {
-    storeRef.current.clear();
+  const clearQuietTimer = useCallback(() => {
+    if (snapshotQuietTimerRef.current !== null) {
+      clearTimeout(snapshotQuietTimerRef.current);
+      snapshotQuietTimerRef.current = null;
+    }
+  }, []);
+
+  /** Neither a next try nor a subscription waiting to count as working (SPEC-0174). */
+  const clearRecoveryTimers = useCallback(() => {
+    [retryTimerRef, openTimerRef].forEach(timer => {
+      if (timer.current !== null) {
+        clearTimeout(timer.current);
+        timer.current = null;
+      }
+    });
+  }, []);
+
+  const resetCounters = useCallback(() => {
     eventCountRef.current = 0;
+    eventCountAtHoldRef.current = 0;
     lastEventTimeRef.current = null;
     snapshotTotalRef.current = null;
     enteredLessLeftRef.current = 0;
     snapshotCompleteRef.current = false;
     notInTotalRef.current.clear();
+  }, []);
+
+  /** A subscription for something else starts from no rows and no events. */
+  const resetRows = useCallback(() => {
+    storeRef.current.clear();
+    resetCounters();
     snapshotShownPendingRef.current = false;
-    snapshotShownEarlyRef.current = false;
-    if (snapshotQuietTimerRef.current !== null) {
-      clearTimeout(snapshotQuietTimerRef.current);
-      snapshotQuietTimerRef.current = null;
-    }
     requestFlush();
-  }, [requestFlush]);
+  }, [requestFlush, resetCounters]);
+
+  /** The counters of an earlier subscription give way to this one's, and so do its rows (SPEC-0174). */
+  const takeOver = useCallback(() => {
+    if (!replacingRef.current) return;
+    replacingRef.current = false;
+    resetCounters();
+    eventCountRef.current = arrivedRef.current.events;
+    lastEventTimeRef.current = arrivedRef.current.lastEventTime;
+    // With a snapshot the store swaps the rows itself, when the snapshot ends.
+    if (!storeRef.current.inSnapshot) {
+      storeRef.current.clear();
+    }
+  }, [resetCounters]);
+
+  /** This subscription works: its rows are live, and a later end waits from the first delay again. */
+  const delivered = useCallback(() => {
+    if (deliveredRef.current) return;
+    deliveredRef.current = true;
+    attemptRef.current = 0;
+    clearRecoveryTimers();
+    takeOver();
+    setNotLive(null);
+    requestFlush();
+  }, [clearRecoveryTimers, takeOver, requestFlush]);
 
   /**
    * The snapshot is over: its end marker arrived (with the server's matching count), or a live event
    * did, from a server without the marker. Its rows reach the grid in one transaction (AC-5).
    */
   const endSnapshot = useCallback((matching?: number) => {
-    if (snapshotQuietTimerRef.current !== null) {
-      clearTimeout(snapshotQuietTimerRef.current);
-      snapshotQuietTimerRef.current = null;
-    }
-    // The marker's count is always taken, even after the quiet fallback already showed the snapshot.
-    if (matching !== undefined) {
-      snapshotTotalRef.current = matching;
-    }
+    clearQuietTimer();
     const store = storeRef.current;
     if (store.inSnapshot) {
+      takeOver();
       store.endSnapshot();
       snapshotShownPendingRef.current = true;
       setLoading(false);
     }
+    // The marker's count is always taken, even after the quiet fallback already showed the snapshot.
     if (matching !== undefined) {
+      snapshotTotalRef.current = matching;
       // By the limit, not by the rows held: a row may slip between two pages of the snapshot.
       snapshotCompleteRef.current = matching <= Math.min(store.capacity, SERVER_SNAPSHOT_LIMIT);
     }
     requestFlush();
-  }, [requestFlush]);
+  }, [requestFlush, clearQuietTimer, takeOver]);
 
   // Get row ID for AG Grid (enables efficient updates): the row's business key
   const getRowId = useCallback((params: GetRowIdParams) => {
@@ -336,7 +401,7 @@ const StreamingBlotter: React.FC<StreamingBlotterProps> = ({
         const subscription = subscriptionRef.current;
         const streamDead = (subscription !== null && !subscription.isActive()) || needsResubscribeRef.current;
         if (state === 'connected' && previous !== undefined && previous !== 'connected' && streamDead
-            && !reconnectingRef.current) {
+            && !reconnectingRef.current && !refusedRef.current) {
           needsResubscribeRef.current = false;
           setReconnectTick(t => t + 1);
         }
@@ -446,20 +511,70 @@ const StreamingBlotter: React.FC<StreamingBlotterProps> = ({
     // This run subscribes, so a connect it makes is not "the connection came back" (SPEC-0056);
     // a run superseded while awaiting the connection does not subscribe at all.
     needsResubscribeRef.current = false;
+    refusedRef.current = false;
+    deliveredRef.current = false;
+    const store = storeRef.current;
     let cancelled = false;
+    let ended = false;
+
+    /** The stream ended, with an error or without (SPEC-0174): the rows stay, marked as not live. */
+    const streamEnded = (reason: string, refused: boolean) => {
+      if (cancelled || ended) return;
+      ended = true;
+      clearQuietTimer();
+      clearRecoveryTimers();
+      store.abandonSnapshot();
+      replacingRef.current = false;
+      setLoading(false);
+      setNotLive({ reason, refused });
+      refusedRef.current = refused;
+      if (refused) return;
+      attemptRef.current++;
+      retryTimerRef.current = setTimeout(() => {
+        retryTimerRef.current = null;
+        // Without the connection, its return subscribes (see handleConnectionStateChange).
+        if (streamingServiceRef.current?.getConnectionState() === 'connected') {
+          setReconnectTick(t => t + 1);
+        }
+      }, backoffDelay(attemptRef.current, RETRY_BASE_MS));
+      needsResubscribeRef.current = true;
+    };
+    const callbacks = {
+      onError: (err: Error & { code?: number }) => {
+        console.error('[StreamingBlotter] Stream error:', err);
+        streamEnded(err.message, isRefusedFilter(err));
+      },
+      onComplete: () => streamEnded('The server ended the stream', false),
+      onOpen: () => {
+        // Without a snapshot, a quiet market sends nothing, so a stream that stays open counts as working.
+        if (cancelled || ended || includeSnapshot) return;
+        openTimerRef.current = setTimeout(delivered, RETRY_BASE_MS);
+      },
+      onConnectionStateChange: setConnectionState,
+    };
 
     const connectAndSubscribe = async () => {
       const service = streamingServiceRef.current!;
-      
-      // Disconnect existing subscription
-      if (subscriptionRef.current) {
-        subscriptionRef.current.unsubscribe();
-        subscriptionRef.current = null;
-      }
 
       setLoading(true);
-      setError(null); // the last subscription's, such as a refused filter (SPEC-0170)
-      resetRows();
+      setError(null);
+      const rowsFor = rowsForRef.current;
+      const sameRows = rowsFor !== null && rowsFor.includeSnapshot === includeSnapshot
+        && sameFilters(rowsFor.filters, filters);
+      rowsForRef.current = { filters, includeSnapshot };
+      snapshotShownEarlyRef.current = false;
+      if (sameRows) {
+        // The rows on screen stay until this subscription delivers; they are not live before that.
+        replacingRef.current = store.size > 0;
+        arrivedRef.current = { events: 0, lastEventTime: null };
+        setNotLive(was => was ?? { reason: null, refused: false });
+      } else {
+        attemptRef.current = 0;
+        setNotLive(was => was && { reason: null, refused: false });
+      }
+      if (!replacingRef.current) {
+        resetRows();
+      }
 
       try {
         // Connect if not connected
@@ -471,9 +586,9 @@ const StreamingBlotter: React.FC<StreamingBlotterProps> = ({
         // Create filter from UI filters. The server sends at most as many snapshot rows as the
         // blotter keeps, the newest (SPEC-0057).
         const streamFilter: StreamFilter = service.convertToStreamFilter(
-          filters, includeSnapshot, storeRef.current.capacity);
+          filters, includeSnapshot, store.capacity);
         if (includeSnapshot) {
-          storeRef.current.beginSnapshot();
+          store.beginSnapshot({ replace: replacingRef.current });
           subscribeStartRef.current = performance.now();
           markPerformance(`oms:subscribe:${domainObject}`);
         }
@@ -481,17 +596,11 @@ const StreamingBlotter: React.FC<StreamingBlotterProps> = ({
         // Subscribe to order events
         if (domainObject === 'Order') {
           subscriptionRef.current = service.subscribeToOrders(streamFilter, {
-            onNext: handleOrderEvent,
-            onError: handleStreamError,
-            onComplete: handleStreamComplete,
-            onConnectionStateChange: setConnectionState,
+            ...callbacks, onNext: event => { if (!cancelled) handleOrderEvent(event); },
           });
         } else if (domainObject === 'Execution') {
           subscriptionRef.current = service.subscribeToExecutions(streamFilter, {
-            onNext: handleExecutionEvent,
-            onError: handleStreamError,
-            onComplete: handleStreamComplete,
-            onConnectionStateChange: setConnectionState,
+            ...callbacks, onNext: event => { if (!cancelled) handleExecutionEvent(event); },
           });
         }
 
@@ -512,6 +621,10 @@ const StreamingBlotter: React.FC<StreamingBlotterProps> = ({
 
     return () => {
       cancelled = true;
+      clearRecoveryTimers();
+      clearQuietTimer();
+      store.abandonSnapshot();
+      replacingRef.current = false;
       if (subscriptionRef.current) {
         subscriptionRef.current.unsubscribe();
         subscriptionRef.current = null;
@@ -528,6 +641,24 @@ const StreamingBlotter: React.FC<StreamingBlotterProps> = ({
     }
   }, []);
 
+  /** Counts an event. A live one says that the snapshot, if there was one, is over and the stream works. */
+  const countEvent = useCallback((isSnapshot: boolean) => {
+    if (!isSnapshot) {
+      if (storeRef.current.inSnapshot) {
+        endSnapshot(); // from a server without the marker
+      }
+      delivered();
+    }
+    const now = Date.now();
+    if (replacingRef.current) {
+      arrivedRef.current.events++;
+      arrivedRef.current.lastEventTime = now;
+    } else {
+      eventCountRef.current++;
+      lastEventTimeRef.current = now;
+    }
+  }, [endSnapshot, delivered]);
+
   /**
    * One row from the stream: a snapshot row is held back until the snapshot ends (SPEC-0057). A live
    * row that came to match since the snapshot adds to M in "Showing N of M": one created on the server
@@ -535,8 +666,7 @@ const StreamingBlotter: React.FC<StreamingBlotterProps> = ({
    */
   const takeRow = useCallback((isSnapshot: boolean, key: string, row: any, isNewRow: boolean) => {
     const store = storeRef.current;
-    eventCountRef.current++;
-    lastEventTimeRef.current = Date.now();
+    countEvent(isSnapshot);
     if (isSnapshot && !store.inSnapshot && snapshotShownEarlyRef.current) {
       // A late snapshot row (see RowStore.putOldest): older than everything shown.
       store.putOldest(key, row);
@@ -546,18 +676,17 @@ const StreamingBlotter: React.FC<StreamingBlotterProps> = ({
     if (isSnapshot && store.inSnapshot) {
       store.putSnapshot(key, row);
       // A server without the SNAPSHOT_END marker, in a quiet market, would leave the snapshot
-      // unshown until the next live event: show it once no snapshot row has come for a while.
-      if (snapshotQuietTimerRef.current !== null) {
-        clearTimeout(snapshotQuietTimerRef.current);
+      // unshown until the next live event: show it once no snapshot row has come for a while. A
+      // recovery has rows to show meanwhile, and half a snapshot must not replace them (SPEC-0174).
+      clearQuietTimer();
+      if (replacingRef.current) {
+        return;
       }
       snapshotQuietTimerRef.current = setTimeout(() => {
         snapshotShownEarlyRef.current = true;
         endSnapshot();
       }, SNAPSHOT_QUIET_MS);
       return;
-    }
-    if (store.inSnapshot) {
-      endSnapshot();
     }
     // A row already held is an update (a Kafka redelivery, say), not a new one: the server no longer
     // drops redeliveries between snapshots (SPEC-0071).
@@ -573,16 +702,12 @@ const StreamingBlotter: React.FC<StreamingBlotterProps> = ({
     }
     store.put(key, row);
     requestFlush();
-  }, [requestFlush, endSnapshot, noteNotInTotal]);
+  }, [requestFlush, endSnapshot, noteNotInTotal, countEvent, clearQuietTimer]);
 
   /** The server says this row no longer matches the filter (SPEC-0169): it goes with the next flush. */
   const dropRow = useCallback((key: string) => {
     const store = storeRef.current;
-    eventCountRef.current++;
-    lastEventTimeRef.current = Date.now();
-    if (store.inSnapshot) {
-      endSnapshot();
-    }
+    countEvent(false);
     store.remove(key);
     // The server sends this only for a row it sent, so it is in M unless noted otherwise.
     if (!notInTotalRef.current.delete(key)) {
@@ -590,11 +715,17 @@ const StreamingBlotter: React.FC<StreamingBlotterProps> = ({
       noteNotInTotal(key, 'left');
     }
     requestFlush();
-  }, [requestFlush, endSnapshot, noteNotInTotal]);
+  }, [requestFlush, noteNotInTotal, countEvent]);
+
+  /** The end marker: the snapshot is complete, and what follows is live. */
+  const handleSnapshotEnd = useCallback((matching?: number) => {
+    endSnapshot(matching);
+    delivered();
+  }, [endSnapshot, delivered]);
 
   const handleOrderEvent = useCallback((event: OrderEvent) => {
     if (event.eventType === 'SNAPSHOT_END') {
-      endSnapshot(event.snapshotTotal);
+      handleSnapshotEnd(event.snapshotTotal);
       return;
     }
     if (event.eventType === 'LEAVE') {
@@ -613,13 +744,13 @@ const StreamingBlotter: React.FC<StreamingBlotterProps> = ({
     // the update, so there is no per-event flash.
     // An order's first event version is its creation (`OrderEventAppender`: version = txNr + 1).
     takeRow(event.eventType === 'SNAPSHOT', orderId, order, event.eventId === 1);
-  }, [takeRow, dropRow, endSnapshot]);
+  }, [takeRow, dropRow, handleSnapshotEnd]);
 
   const handleExecutionEvent = useCallback((event: ExecutionEvent) => {
     const execution = event.execution;
 
     if (event.eventType === 'SNAPSHOT_END') {
-      endSnapshot(event.snapshotTotal);
+      handleSnapshotEnd(event.snapshotTotal);
       return;
     }
     if (event.eventType === 'LEAVE') {
@@ -637,17 +768,7 @@ const StreamingBlotter: React.FC<StreamingBlotterProps> = ({
     // changes a fill that existed before (SPEC-0169).
     const isNewFill = execution.status !== 'BUSTED' && execution.status !== 'CORRECTED';
     takeRow(event.eventType === 'SNAPSHOT', rowIdOf('Execution', execution), execution, isNewFill);
-  }, [takeRow, dropRow, endSnapshot]);
-
-  const handleStreamError = useCallback((error: Error) => {
-    console.error('[StreamingBlotter] Stream error:', error);
-    setError(error.message);
-    setLoading(false);
-  }, []);
-
-  const handleStreamComplete = useCallback(() => {
-    setLoading(false);
-  }, []);
+  }, [takeRow, dropRow, handleSnapshotEnd]);
 
   const onGridReady = useCallback((params: GridReadyEvent) => {
     gridApiRef.current = params.api;
@@ -691,7 +812,6 @@ const StreamingBlotter: React.FC<StreamingBlotterProps> = ({
     if (streamingServiceRef.current) {
       reconnectingRef.current = true;
       streamingServiceRef.current.disconnect();
-      resetRows();
       try {
         await streamingServiceRef.current.connect();
         // Re-subscribe: the subscribe effect re-runs on the tick change
@@ -705,7 +825,20 @@ const StreamingBlotter: React.FC<StreamingBlotterProps> = ({
     }
   };
 
+  /** This blotter only; the shared connection is up (SPEC-0174). */
+  const handleRetry = () => {
+    attemptRef.current = 0;
+    setReconnectTick(t => t + 1);
+  };
+
   const handleDisconnect = () => {
+    clearRecoveryTimers();
+    // A snapshot that was loading will not end any more; unsubscribing reports nothing.
+    clearQuietTimer();
+    storeRef.current.abandonSnapshot();
+    replacingRef.current = false;
+    setLoading(false);
+    setNotLive(was => was ?? { reason: null, refused: false });
     if (subscriptionRef.current) {
       subscriptionRef.current.unsubscribe();
       subscriptionRef.current = null;
@@ -724,7 +857,7 @@ const StreamingBlotter: React.FC<StreamingBlotterProps> = ({
 
   const getConnectionStatusClass = (): string => {
     switch (connectionState) {
-      case 'connected': return 'status-connected';
+      case 'connected': return !notLive ? 'status-connected' : notLive.refused ? 'status-error' : 'status-connecting';
       case 'connecting': 
       case 'reconnecting': return 'status-connecting';
       case 'error': return 'status-error';
@@ -778,6 +911,9 @@ const StreamingBlotter: React.FC<StreamingBlotterProps> = ({
   // and are named in a note (SPEC-0056).
   const { live: liveColumns, historyOnly } = splitColumns(domainObject, visibleColumns);
   const metadata = metamodelService.getMetamodel(domainObject);
+  const connected = connectionState === 'connected';
+  // While the connection is down its state says what goes on; the user may have closed it.
+  const trying = connected || connectionState === 'connecting' || connectionState === 'reconnecting';
   const historyOnlyNames = historyOnly.map(name => metadata.fields.find(f => f.name === name)?.displayName ?? name);
 
   return (
@@ -793,7 +929,7 @@ const StreamingBlotter: React.FC<StreamingBlotterProps> = ({
         status={
           <span className={`streaming-status ${getConnectionStatusClass()}`}>
             <span className="status-dot" aria-hidden="true" />
-            {connectionState}
+            {connected && notLive ? 'not live' : connectionState}
           </span>
         }
         actions={
@@ -808,7 +944,7 @@ const StreamingBlotter: React.FC<StreamingBlotterProps> = ({
               <Icon name={paused ? 'play' : 'pause'} />
               {paused ? 'Resume' : 'Pause'}
             </button>
-            {connectionState === 'connected' ? (
+            {connected ? (
               <button onClick={handleDisconnect} className="disconnect-button">
                 <Icon name="disconnect" />
                 Disconnect
@@ -856,7 +992,22 @@ const StreamingBlotter: React.FC<StreamingBlotterProps> = ({
       {error && (
         <div className="error-message">
           {error}
-          <button onClick={handleReconnect} className="retry-button">Retry</button>
+          <button onClick={handleReconnect} className="retry-button">Connect</button>
+        </div>
+      )}
+
+      {/* The stream ended, and no later one has delivered yet (SPEC-0174) */}
+      {notLive?.reason && (
+        <div className="error-message not-live-note" role="alert">
+          {notLive.refused
+            ? `${notLive.reason}. Change the filter to continue.`
+            : `These rows are not live: ${notLive.reason}.${trying ? ' Trying again.' : ''}`}
+          {!notLive.refused && connected && (
+            <button onClick={handleRetry} className="retry-button">Retry</button>
+          )}
+          {!notLive.refused && !connected && !error && (
+            <button onClick={handleReconnect} className="retry-button">Connect</button>
+          )}
         </div>
       )}
 
