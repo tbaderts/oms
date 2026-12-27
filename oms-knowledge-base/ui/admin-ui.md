@@ -5,7 +5,7 @@ title: "User Interface Specification: OMS Admin Tool"
 description: "React and AG Grid admin tool for viewing and managing orders, executions, quotes and quote requests."
 tags: [ui, react, ag-grid]
 status: draft
-updated: "2026-12-25T13:00:00Z"
+updated: "2026-12-27T12:00:00Z"
 ---
 # User Interface Specification: OMS Admin Tool
 
@@ -319,9 +319,20 @@ of the most recent objects in memory:
   - Resume applies each row's latest state in one transaction.
   - A hidden view behaves as paused, and catches up when shown. A background browser tab, where
     frames stop, catches up the same way.
+- **Rows that leave the filter (SPEC-0169).** With a filter, the server sends a `LEAVE` event when a shown order or
+  fill no longer matches, and the row is removed with the next update of the grid. While the blotter is paused or
+  hidden the row stays, and goes on Resume or when the view is shown. It comes back when it matches again. Open
+  detail dialogs follow their object by id and ignore the event.
 - **"Showing N of M" (SPEC-0057).** N is the rows held.
-  - M is the server's count of matching rows at the snapshot (from `SNAPSHOT_END`), plus rows
-    created since: orders whose live event is their first version, and every live fill.
+  - M is the server's count of matching rows at the snapshot (from `SNAPSHOT_END`), plus the rows that came to
+    match since, less those that left the filter (SPEC-0169). It is never smaller than N.
+  - A live row that is not held counts as new when it was created since (an order's first version, a fill that is
+    not a bust or a correction), when it was seen leaving before, or when the snapshot held every matching row. A
+    row that was only dropped for lack of room is not new.
+  - After a snapshot cut at the limit, or once more than 100,000 rows were dropped for lack of room, M is an
+    estimate: an older order that enters the filter by a change looks the same as one that was already counted.
+    Such a row is neither added nor, when it leaves, subtracted, so M does not drift while orders pass through
+    the filter.
   - Rows deleted on the server are not subtracted.
   - Without a snapshot it reads "Showing N".
 - **Load harness (SPEC-0057).** `/?loadHarness&domain=Order&rate=2000&duration=60&keys=10000&maxRows=2000`

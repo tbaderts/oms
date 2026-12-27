@@ -5,13 +5,14 @@ title: "Streaming Service"
 description: "Spring Boot service that streams orders and executions to the UI over RSocket."
 tags: [component, rsocket, streaming]
 status: draft
-updated: "2026-12-15T12:00:00Z"
+updated: "2026-12-27T12:00:00Z"
 component: "streaming-service"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
   - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/StreamingServiceApplication.java"
   - resource: "repo:oms-streaming-service/src/main/resources/application.yml"
   - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/service/KafkaEventStreamProvider.java"
+  - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/service/FilteredRows.java"
   - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/client/OmsQueryClient.java"
   - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/config/KafkaConfig.java"
   - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/kafka/errors/RecordErrorPolicy.java"
@@ -53,7 +54,11 @@ now goes only to the subscribers connected when it arrives.
   - Live events at or below the version the snapshot showed for that order or fill are dropped for
     that subscription, including those held during the read; they are judged after `SNAPSHOT_END`.
   - A Kafka redelivery between snapshots is not filtered on the server; oms-ui upserts the row by
-    key and does not count it as new.
+    key and does not count it as new. A subscription with a filter does drop a repeated fill.
+  - **With a filter (SPEC-0169)** the service remembers, for each subscription, the key and version of the rows it
+    sent (`FilteredRows`), and sends a `LEAVE` event when one stops matching. See
+    [Rows that leave a filter](../../capabilities/real-time-streaming.md#rows-that-leave-a-filter-spec-0169).
+    A change is judged when it arrives, so only what the subscriber gets takes room in its pending events.
   - A blotter left open while the tables are cleaned keeps its rows until it reloads.
 - **oms-core unreachable:** a subscription that asks for a snapshot ends with an error (the blotter
   shows it and reconnects); a live-only subscription is unaffected. There is no cached fallback.

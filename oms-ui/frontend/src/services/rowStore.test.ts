@@ -156,3 +156,70 @@ describe('RowStore refused delta', () => {
     expect(store.takeDelta()).toEqual(delta);
   });
 });
+
+// SPEC-0169: a row that no longer matches the server's filter is taken out by its key.
+describe('RowStore remove', () => {
+  it('remove takes the row out of the grid with the next delta', () => {
+    const store = new RowStore<Row>(10);
+    store.put('A', row('A'));
+    store.put('B', row('B'));
+    store.takeDelta();
+
+    store.put('A', row('A', 2)); // changed, and gone before the grid saw the change
+    store.remove('A');
+
+    expect(store.has('A')).toBe(false);
+    expect(store.size).toBe(1);
+    expect(store.takeDelta()).toEqual({ add: [], update: [], remove: [row('A')] });
+  });
+
+  it('remove says nothing about a row the grid never had, or one not held', () => {
+    const store = new RowStore<Row>(10);
+    store.put('A', row('A'));
+
+    store.remove('A');
+    store.remove('unknown');
+
+    expect(store.pendingKeys).toBe(0);
+    expect(store.takeDelta()).toEqual({ add: [], update: [], remove: [] });
+  });
+
+  it('remove and a later put before the flush update the row in place', () => {
+    const store = new RowStore<Row>(10);
+    store.put('A', row('A'));
+    store.takeDelta();
+
+    store.remove('A');
+    store.put('A', row('A', 3));
+
+    expect(store.takeDelta()).toEqual({ add: [], update: [row('A', 3)], remove: [] });
+  });
+
+  it('wasEvicted tells a row that went for lack of room, until it is held again, removed or cleared', () => {
+    const store = new RowStore<Row>(2);
+    store.put('A', row('A'));
+    store.put('B', row('B'));
+    store.put('C', row('C'));
+    store.put('D', row('D'));
+    expect([store.wasEvicted('A'), store.wasEvicted('B'), store.wasEvicted('D'), store.wasEvicted('X')])
+      .toEqual([true, true, false, false]);
+
+    store.put('A', row('A', 2));
+    store.remove('B');
+    expect([store.wasEvicted('A'), store.wasEvicted('B'), store.wasEvicted('C')]).toEqual([false, false, true]);
+    expect(store.forgotEvicted).toBe(false);
+
+    store.clear();
+    expect(store.wasEvicted('C')).toBe(false);
+  });
+
+  it('forgotEvicted says when too many rows were evicted to know them all', () => {
+    const store = new RowStore<Row>(1, 2);
+    ['A', 'B', 'C', 'D'].forEach(id => store.put(id, row(id)));
+    expect(store.forgotEvicted).toBe(true);
+    expect([store.wasEvicted('A'), store.wasEvicted('B'), store.wasEvicted('C')]).toEqual([false, true, true]);
+
+    store.clear();
+    expect(store.forgotEvicted).toBe(false);
+  });
+});

@@ -5,14 +5,13 @@ import org.example.streaming.kafka.errors.RecordErrorPolicy;
 import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Predicate;
+import java.util.function.Function;
 
 import org.example.common.model.msg.Execution;
 import org.example.common.model.msg.OrderMessage;
 import org.example.streaming.client.OmsQueryClient;
 import org.example.streaming.mapper.ExecutionMessageMapper;
 import org.example.streaming.mapper.OrderMessageMapper;
-import org.example.streaming.model.ExecutionDto;
 import org.example.streaming.model.ExecutionEvent;
 import org.example.streaming.model.OrderDto;
 import org.example.streaming.model.OrderEvent;
@@ -26,6 +25,7 @@ import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
 import io.micrometer.core.instrument.MeterRegistry;
 import reactor.core.Disposable;
+import reactor.core.Exceptions;
 import reactor.core.publisher.BufferOverflowStrategy;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Sinks;
@@ -51,9 +51,12 @@ import reactor.kafka.receiver.KafkaReceiver;
  *       without an account reaches all-accounts subscribers only.
  *   <li><b>Deduplication:</b> per subscription, against the versions its snapshot saw: a live event
  *       at or below them is already shown.
+ *   <li><b>Rows that leave a filter (SPEC-0169):</b> a subscription with a filter gets a {@code LEAVE}
+ *       event, the key and the version only, when a row it was sent stops matching ({@link FilteredRows}).
  *   <li><b>Late versions (SPEC-0149):</b> an order message at or below the last version sent for its
  *       order, a redelivery or a late send, goes to no subscriber ({@link LateVersionFilter}). A
- *       redelivered fill is not filtered; the client upserts rows by key.
+ *       redelivered fill is dropped on a subscription with a filter only; otherwise the client upserts
+ *       rows by key.
  * </ul>
  */
 @Service
@@ -63,6 +66,16 @@ public class KafkaEventStreamProvider implements EventStreamProvider {
 
     /** The event type of a snapshot row. */
     private static final String SNAPSHOT = "SNAPSHOT";
+
+    private static final String ORDERS_ROUTE = "orders.stream";
+    private static final String EXECUTIONS_ROUTE = "executions.stream";
+
+    /**
+     * The most shown rows remembered for one subscription with a filter (SPEC-0169): twice the largest
+     * snapshot a client can limit itself to. Such a client keeps the rows it was sent last, at most that
+     * limit, so it no longer holds a row forgotten here.
+     */
+    private static final int MAX_FILTERED_ROWS = 2 * StreamFilter.MAX_SNAPSHOT_LIMIT;
 
     private final KafkaReceiver<String, byte[]> orderMessageReceiver;
     private final KafkaReceiver<String, byte[]> executionReceiver;
@@ -121,11 +134,14 @@ public class KafkaEventStreamProvider implements EventStreamProvider {
      * Past that its stream ends with an error; the snapshot part is pulled on demand and not buffered.
      */
     private <T> Flux<T> boundedForSubscriber(Flux<T> live, String route) {
-        return live.onBackpressureBuffer(maxPendingPerSubscriber, overflowing -> {
-            log.warn("Subscriber on {} is not keeping up: more than {} events pending, ending its stream",
-                    route, maxPendingPerSubscriber);
-            meterRegistry.counter("oms.streaming.subscriber.overflow", "route", route).increment();
-        }, BufferOverflowStrategy.ERROR);
+        return live.onBackpressureBuffer(maxPendingPerSubscriber, overflowing -> subscriberOverflowed(route),
+                BufferOverflowStrategy.ERROR);
+    }
+
+    private void subscriberOverflowed(String route) {
+        log.warn("Subscriber on {} is not keeping up: more than {} events pending, ending its stream",
+                route, maxPendingPerSubscriber);
+        meterRegistry.counter("oms.streaming.subscriber.overflow", "route", route).increment();
     }
 
     @PostConstruct
@@ -186,38 +202,34 @@ public class KafkaEventStreamProvider implements EventStreamProvider {
     @Override
     public Flux<OrderEvent> getOrderEventStream(StreamFilter filter, Subscriber subscriber) {
         log.info("Creating order event stream with filter: {}", filter);
-        Predicate<OrderEvent> filterPredicate = filter != null && !filter.isEmpty()
-                ? filterService.createOrderEventPredicate(filter)
-                : event -> true;
         // Live events only: the snapshot is already entitled by oms-core, and SNAPSHOT_END is not live.
-        Predicate<OrderEvent> entitled = event -> subscriber.entitlement().permits(
-                event.getOrder() != null ? event.getOrder().getAccount() : null);
-        Flux<OrderEvent> liveStream = orderEventSink.asFlux().filter(filterPredicate.and(entitled));
+        Flux<OrderEvent> liveStream = orderEventSink.asFlux().filter(event -> subscriber.entitlement().permits(
+                event.getOrder() != null ? event.getOrder().getAccount() : null));
+        boolean withSnapshot = filter != null && filter.isIncludeSnapshot();
 
-        if (filter == null || !filter.isIncludeSnapshot()) {
-            return boundedForSubscriber(liveStream, "orders.stream");
+        if (filter != null && !filter.isEmpty()) {
+            FilteredRows<OrderEvent> rows = new FilteredRows<>(OrderEvent::getOrderId, OrderEvent::getEventId,
+                    filterService.createOrderEventPredicate(filter),
+                    event -> OrderEvent.leave(event.getOrderId(), event.getEventId()),
+                    MAX_FILTERED_ROWS, maxPendingPerSubscriber);
+            return filteredStream(withSnapshot ? orderSnapshot(filter, subscriber) : Flux.empty(), liveStream, rows,
+                    OrderEvent::getEventType, ORDERS_ROUTE);
+        }
+        if (!withSnapshot) {
+            return boundedForSubscriber(liveStream, ORDERS_ROUTE);
         }
 
         // Each order's event version in the snapshot. eventId is a per-order sequence: a live event at
         // or below the snapshot's version is already reflected in it, or older (SPEC-0018).
         Map<String, Long> snapshotVersions = new ConcurrentHashMap<>();
-        int limit = filter.effectiveSnapshotLimit();
-        OmsQueryClient.OrderSnapshot snapshot = omsQueryClient.fetchOrderSnapshot(filter, limit, subscriber.bearerToken());
-        Flux<OrderEvent> snapshotStream = snapshot.rows()
-                .map(this::convertQueryDtoToOrderDto)
-                .doOnNext(order -> {
-                    if (order.getEventId() != null) {
-                        snapshotVersions.put(order.getOrderId(), order.getEventId());
-                    }
-                })
-                .map(order -> OrderEvent.fromOrder(order, SNAPSHOT))
-                .concatWith(snapshot.matching().map(matching -> {
-                    log.info("Order snapshot sent: limit={}, matching={}", limit, matching);
-                    return OrderEvent.snapshotEnd(matching);
-                }));
+        Flux<OrderEvent> snapshotStream = orderSnapshot(filter, subscriber).doOnNext(event -> {
+            if (event.getEventId() != null) {
+                snapshotVersions.put(event.getOrderId(), event.getEventId());
+            }
+        });
         // Live is attached now, before the snapshot is read, and its events are held until the snapshot
         // has ended (SPEC-0092). They are judged only then, once every snapshot version is recorded.
-        return Flux.mergeSequential(snapshotStream, boundedForSubscriber(liveStream, "orders.stream"))
+        return Flux.mergeSequential(snapshotStream, boundedForSubscriber(liveStream, ORDERS_ROUTE))
                 .filter(event -> {
                     if (isSnapshotEvent(event.getEventType())) {
                         return true;
@@ -227,42 +239,96 @@ public class KafkaEventStreamProvider implements EventStreamProvider {
                 });
     }
 
+    /** The orders oms-core holds now that match the filter, newest first, then {@code SNAPSHOT_END}. */
+    private Flux<OrderEvent> orderSnapshot(StreamFilter filter, Subscriber subscriber) {
+        int limit = filter.effectiveSnapshotLimit();
+        OmsQueryClient.OrderSnapshot snapshot = omsQueryClient.fetchOrderSnapshot(filter, limit, subscriber.bearerToken());
+        return snapshot.rows()
+                .map(this::convertQueryDtoToOrderDto)
+                .map(order -> OrderEvent.fromOrder(order, SNAPSHOT))
+                .concatWith(snapshot.matching().map(matching -> {
+                    log.info("Order snapshot sent: limit={}, matching={}", limit, matching);
+                    return OrderEvent.snapshotEnd(matching);
+                }));
+    }
+
+    /**
+     * The stream of a subscription with a filter (SPEC-0169): the snapshot, then what changed while it was
+     * read, then the live events that match and a leave event for each sent row that stops matching. As
+     * without a filter, live is attached before the snapshot is read, and what waits for the subscriber is
+     * bounded. An empty snapshot, without its marker, is a live-only subscription.
+     *
+     * @param live the live events the subscriber is entitled to, matching or not
+     */
+    private <E> Flux<E> filteredStream(Flux<E> snapshot, Flux<E> live, FilteredRows<E> rows,
+            Function<E, String> eventType, String route) {
+        Flux<E> snapshotThenChanged = snapshot
+                .doOnNext(event -> {
+                    if (SNAPSHOT.equals(eventType.apply(event))) {
+                        rows.sentInSnapshot(event);
+                    }
+                })
+                .concatWith(Flux.defer(() -> Flux.fromIterable(rows.endSnapshot())));
+        Flux<E> liveForSubscriber = live.mapNotNull(rows::arrived)
+                .doOnError(Exceptions::isOverflow, overflow -> subscriberOverflowed(route));
+        return Flux.mergeSequential(snapshotThenChanged, boundedForSubscriber(liveForSubscriber, route))
+                .doOnNext(event -> {
+                    if (OrderEvent.LEAVE.equals(eventType.apply(event))) {
+                        log.debug("A row left the filter on {}: {}", route, event);
+                    }
+                });
+    }
+
     @Override
     public Flux<ExecutionEvent> getExecutionEventStream(StreamFilter filter, Subscriber subscriber) {
-        // The filter is applied here, not by the caller, so that it never drops the marker (SPEC-0057).
-        Predicate<ExecutionEvent> filterPredicate = filterService.createExecutionEventPredicate(filter);
-        Predicate<ExecutionEvent> entitled = event -> subscriber.entitlement().permits(
-                event.getExecution() != null ? event.getExecution().getAccount() : null);
-        Flux<ExecutionEvent> liveStream = executionEventSink.asFlux().filter(filterPredicate.and(entitled));
+        Flux<ExecutionEvent> liveStream = executionEventSink.asFlux().filter(event -> subscriber.entitlement().permits(
+                event.getExecution() != null ? event.getExecution().getAccount() : null));
+        boolean withSnapshot = filter != null && filter.isIncludeSnapshot();
 
-        if (filter == null || !filter.isIncludeSnapshot()) {
-            return boundedForSubscriber(liveStream, "executions.stream");
+        // The filter is applied here, not by the caller, so that it never drops the marker (SPEC-0057).
+        if (filter != null && !filter.isEmpty()) {
+            FilteredRows<ExecutionEvent> rows = new FilteredRows<>(
+                    KafkaEventStreamProvider::executionKey, KafkaEventStreamProvider::orderVersion,
+                    filterService.createExecutionEventPredicate(filter),
+                    event -> ExecutionEvent.leave(event.getOrderId(), event.getExecId(), orderVersion(event)),
+                    MAX_FILTERED_ROWS, maxPendingPerSubscriber);
+            return filteredStream(withSnapshot ? executionSnapshot(filter, subscriber) : Flux.empty(), liveStream, rows,
+                    ExecutionEvent::getEventType, EXECUTIONS_ROUTE);
+        }
+        if (!withSnapshot) {
+            return boundedForSubscriber(liveStream, EXECUTIONS_ROUTE);
         }
 
         // The version of every fill the snapshot showed: a live event at or below it is not new
         // (SPEC-0057 AC-8). The newest matching fills come from the execution search (SPEC-0071).
         Map<String, Long> snapshotVersions = new ConcurrentHashMap<>();
+        Flux<ExecutionEvent> snapshotStream = executionSnapshot(filter, subscriber).doOnNext(event -> {
+            if (event.getExecution() != null) {
+                snapshotVersions.put(executionKey(event), orderVersion(event));
+            }
+        });
+        // As for orders: live attached first, held until SNAPSHOT_END, judged after it (SPEC-0092).
+        return Flux.mergeSequential(snapshotStream, boundedForSubscriber(liveStream, EXECUTIONS_ROUTE))
+                .filter(event -> {
+                    if (isSnapshotEvent(event.getEventType())) {
+                        return true;
+                    }
+                    Long seen = snapshotVersions.get(executionKey(event));
+                    Long version = orderVersion(event);
+                    return seen == null || (version != null && version > seen);
+                });
+    }
+
+    /** The executions oms-core holds now that match the filter, newest first, then {@code SNAPSHOT_END}. */
+    private Flux<ExecutionEvent> executionSnapshot(StreamFilter filter, Subscriber subscriber) {
         int limit = filter.effectiveSnapshotLimit();
         OmsQueryClient.ExecutionSnapshot snapshot = omsQueryClient.fetchExecutionSnapshot(filter, limit, subscriber.bearerToken());
-        Flux<ExecutionEvent> snapshotStream = snapshot.rows()
-                .doOnNext(exec -> snapshotVersions.put(executionKey(exec),
-                        exec.getOrderVersion() != null ? exec.getOrderVersion() : Long.MAX_VALUE))
+        return snapshot.rows()
                 .map(exec -> ExecutionEvent.fromExecution(exec, SNAPSHOT))
                 .concatWith(snapshot.matching().map(matching -> {
                     log.info("Execution snapshot sent: limit={}, matching={}", limit, matching);
                     return ExecutionEvent.snapshotEnd(matching);
                 }));
-        // As for orders: live attached first, held until SNAPSHOT_END, judged after it (SPEC-0092).
-        return Flux.mergeSequential(snapshotStream, boundedForSubscriber(liveStream, "executions.stream"))
-                .filter(event -> {
-                    if (isSnapshotEvent(event.getEventType())) {
-                        return true;
-                    }
-                    ExecutionDto execution = event.getExecution();
-                    Long seen = execution != null ? snapshotVersions.get(executionKey(execution)) : null;
-                    Long version = execution != null ? execution.getOrderVersion() : null;
-                    return seen == null || (version != null && version > seen);
-                });
     }
 
     /** The snapshot branch's own events, which the version check never drops. */
@@ -271,8 +337,18 @@ public class KafkaEventStreamProvider implements EventStreamProvider {
     }
 
     /** execId is unique per order only, so a fill is identified by both. */
-    private static String executionKey(ExecutionDto execution) {
-        return execution.getOrderId() + "/" + execution.getExecId();
+    private static String executionKey(ExecutionEvent event) {
+        return event.getOrderId() + "/" + event.getExecId();
+    }
+
+    /**
+     * The order event that a live record publishes; it orders the changes of one fill. A stored fill has the
+     * event that applied it, also after a bust, whose record is newer. One without a version (an old row)
+     * counts as the newest: no live event replaces it.
+     */
+    private static Long orderVersion(ExecutionEvent event) {
+        Long version = event.getExecution() != null ? event.getExecution().getOrderVersion() : null;
+        return version == null && SNAPSHOT.equals(event.getEventType()) ? Long.valueOf(Long.MAX_VALUE) : version;
     }
 
     /**

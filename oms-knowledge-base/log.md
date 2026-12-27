@@ -2,6 +2,10 @@
 
 ## 2026-12-27
 
+A live blotter with a filter drops a row that no longer matches it (SPEC-0169): the streaming service sends a `LEAVE`
+event for a row it had sent, and "Showing N of M" follows rows that enter and leave. Before, a filled order stayed in a
+blotter filtered on `LIVE`. See [Real-time Streaming](capabilities/real-time-streaming.md#rows-that-leave-a-filter-spec-0169).
+
 The PreToolUse hook refuses a shell line that ticks a box in `tasks.md` and runs `spec advance` (SPEC-0177), so that
 the task progress of a ticket can be followed while the work goes on. See
 [Spec-Driven Development](delivery/spec-driven-development.md).

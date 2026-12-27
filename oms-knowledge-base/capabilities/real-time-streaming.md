@@ -4,7 +4,7 @@ title: "Real-time Streaming"
 description: "Pushing live orders and executions to the trade blotter over RSocket, after an initial snapshot."
 tags: [streaming, rsocket, trade-blotter]
 status: draft
-updated: "2026-12-09T12:00:00Z"
+updated: "2026-12-27T12:00:00Z"
 maturity: "implemented"
 commands: []
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
@@ -104,6 +104,32 @@ equals its `eventId`, as on live orders, so the `SNAPSHOT` event carries it too.
   prefetches up to 32 further events, so the effective bound is `max-pending` + 32.
 - Each overflow is logged at WARN and counted in `oms_streaming_subscriber_overflow_total{route}`.
 
+### Rows that leave a filter (SPEC-0169)
+
+A live change that does not match a subscription's filter is not sent. When the change takes away a row the
+subscription **was sent**, in the snapshot or live, it gets a leave event instead, so the blotter does not go on
+showing a filled order as `LIVE`:
+
+```json
+{"eventType": "LEAVE", "orderId": "O-1", "eventId": 4, "sequenceNumber": 4, "timestamp": "…", "order": null}
+{"eventType": "LEAVE", "orderId": "O-1", "execId": "E-1", "sequenceNumber": 7, "timestamp": "…", "execution": null}
+```
+
+- It names the row and the version of the change, and nothing else of the order or fill: what they look like now
+  is outside the filter.
+- Nothing is sent about a row the subscription never got: one that never matched, one beyond the snapshot limit,
+  or one of an account the subscriber may not see.
+- Changes during the snapshot read are taken into account: after `SNAPSHOT_END` the subscription gets the newest
+  change of each row, as the row or as its leave event.
+- A row that left comes back as an ordinary event when a newer version matches again. For one row, the versions a
+  subscription with a filter receives only rise, also for fills: a repeated or older version is not sent.
+- `FilteredRows` holds the keys and versions, in memory for the time of the subscription: at most 200,000 shown
+  rows, twice the largest snapshot limit, and as many that left, the ones used longest ago forgotten first.
+- Changes are judged when they arrive, so only events the subscription gets count toward `max-pending`. The matching
+  rows held during the snapshot read are bounded by `max-pending` as well, apart from the live events after it, so
+  such a subscription holds at most twice that number for a short time.
+- A subscription **without** a filter gets every change as before and never a leave event.
+
 ## Use cases
 
 - [UC-010 Watch orders live on the blotter](use-cases/UC-010-watch-blotter.md)
@@ -132,6 +158,6 @@ equals its `eventId`, as on live orders, so the `SNAPSHOT` event carries it too.
 
 ## Verification
 
-`FilterServiceTest`, `OrderMessageMapperTest`, `MetadataServiceTest`, `KafkaEventStreamProviderTest`,
+`FilterServiceTest`, `FilteredRowsTest`, `OrderMessageMapperTest`, `MetadataServiceTest`, `KafkaEventStreamProviderTest`,
 `OmsQueryClientTest`, `StreamFilterTest`, `AccountEntitlementTest`, `RSocketAuthenticationIntegrationTest`,
 `EntitledStreamIntegrationTest`. Conventions: [Testing Patterns](../delivery/testing.md).

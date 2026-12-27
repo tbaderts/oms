@@ -22,7 +22,7 @@ import lombok.NoArgsConstructor;
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class ExecutionEvent {
 
-    private String eventType;     // NEW, CORRECT, BUST, etc.
+    private String eventType;     // NEW, CORRECT, BUST, SNAPSHOT, LEAVE, etc.
     private String execId;
     private String orderId;
     private ExecutionDto execution;
@@ -39,6 +39,20 @@ public class ExecutionEvent {
         return ExecutionEvent.builder()
                 .eventType(OrderEvent.SNAPSHOT_END)
                 .snapshotTotal(matching)
+                .timestamp(Instant.now())
+                .build();
+    }
+
+    /**
+     * Tells a client to remove an execution that no longer matches its filter (SPEC-0169); see
+     * {@link OrderEvent#leave(String, Long)}.
+     */
+    public static ExecutionEvent leave(String orderId, String execId, Long version) {
+        return ExecutionEvent.builder()
+                .eventType(OrderEvent.LEAVE)
+                .orderId(orderId)
+                .execId(execId)
+                .sequenceNumber(version)
                 .timestamp(Instant.now())
                 .build();
     }

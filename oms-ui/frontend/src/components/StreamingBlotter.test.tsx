@@ -702,6 +702,225 @@ describe('StreamingBlotter rolling window (SPEC-0054)', () => {
     await waitFor(() => expect(showing()).toBe('Showing 5 of 8,303'));
   });
 
+  // SPEC-0169: the server says when a row stops matching the filter; the blotter takes it out.
+  const orderEvent = (orderId: string, eventId: number, eventType = 'UPDATE') =>
+    ({ eventType, orderId, eventId, order: { orderId, eventId, symbol: 'AAPL' } });
+  const orderLeaves = (orderId: string, eventId: number) =>
+    ({ eventType: 'LEAVE', orderId, eventId, sequenceNumber: eventId, timestamp: '2026-12-27T10:00:00Z', order: null });
+  const fillLeaves = (orderId: string, execId: string) =>
+    ({ eventType: 'LEAVE', orderId, execId, sequenceNumber: 9, timestamp: '2026-12-27T10:00:00Z', execution: null });
+  const orderIds = () => gridRows().map((r: any) => r.orderId);
+  const showing = () => document.querySelector('.showing-count')?.textContent;
+  const renderOrders = async () => {
+    const view = render(<StreamingBlotter domainObject="Order" />);
+    await waitFor(() => expect(mockOrderCallbacks).not.toBeNull());
+    return view;
+  };
+
+  it('a row that leaves the filter goes, and comes back when it matches again', async () => {
+    await renderOrders();
+    act(() => {
+      mockOrderCallbacks.onNext(orderEvent('A', 3, 'SNAPSHOT'));
+      mockOrderCallbacks.onNext(orderEvent('B', 1, 'SNAPSHOT'));
+      mockOrderCallbacks.onNext({ eventType: 'SNAPSHOT_END', snapshotTotal: 2 });
+    });
+    await waitFor(() => expect(orderIds().sort()).toEqual(['A', 'B']));
+
+    act(() => mockOrderCallbacks.onNext(orderLeaves('A', 4)));
+    await waitFor(() => expect(orderIds()).toEqual(['B']));
+    expect(screen.getByText('Events: 3')).toBeInTheDocument();
+
+    act(() => mockOrderCallbacks.onNext(orderEvent('A', 5)));
+    await waitFor(() => expect(orderIds()).toEqual(['B', 'A']));
+    expect(gridRows()[1].eventId).toBe(5);
+  });
+
+  it('a fill that leaves the filter goes; the same execId on another order stays', async () => {
+    await renderAndSubscribe();
+    act(() => {
+      mockExecutionCallbacks.onNext(fill('O-1', 'E-1'));
+      mockExecutionCallbacks.onNext(fill('O-2', 'E-1'));
+    });
+    await waitFor(() => expect(gridRows()).toHaveLength(2));
+
+    act(() => mockExecutionCallbacks.onNext(fillLeaves('O-1', 'E-1')));
+    await waitFor(() => expect(rowIds()).toEqual(['O-2|E-1']));
+  });
+
+  it('a paused or hidden blotter drops the row when it is released', async () => {
+    const { rerender } = await renderOrders();
+    act(() => {
+      mockOrderCallbacks.onNext(orderEvent('A', 1));
+      mockOrderCallbacks.onNext(orderEvent('B', 1));
+    });
+    await waitFor(() => expect(orderIds()).toEqual(['A', 'B']));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
+    act(() => mockOrderCallbacks.onNext(orderLeaves('A', 2)));
+    await waitFor(() => expect(document.querySelector('.paused-note')?.textContent).toBe('Paused — 1 updates pending'));
+    await settle();
+    expect(orderIds()).toEqual(['A', 'B']);
+    fireEvent.click(screen.getByRole('button', { name: 'Resume' }));
+    await waitFor(() => expect(orderIds()).toEqual(['B']));
+
+    rerender(<StreamingBlotter domainObject="Order" active={false} />);
+    act(() => mockOrderCallbacks.onNext(orderLeaves('B', 2)));
+    await settle();
+    expect(orderIds()).toEqual(['B']);
+    rerender(<StreamingBlotter domainObject="Order" active />);
+    await waitFor(() => expect(orderIds()).toEqual([]));
+  });
+
+  // AC-7: the snapshot held every match, so a row that is not held was not counted.
+  it('N of M follows rows that enter and leave', async () => {
+    await renderOrders();
+    act(() => {
+      mockOrderCallbacks.onNext(orderEvent('A', 3, 'SNAPSHOT'));
+      mockOrderCallbacks.onNext({ eventType: 'SNAPSHOT_END', snapshotTotal: 1 });
+    });
+    await waitFor(() => expect(showing()).toBe('Showing 1 of 1'));
+
+    act(() => mockOrderCallbacks.onNext(orderEvent('B', 4))); // an older order, by a state change
+    await waitFor(() => expect(showing()).toBe('Showing 2 of 2'));
+    act(() => mockOrderCallbacks.onNext(orderEvent('B', 5)));
+    act(() => mockOrderCallbacks.onNext(orderLeaves('A', 4)));
+    await waitFor(() => expect(showing()).toBe('Showing 1 of 1'));
+    act(() => mockOrderCallbacks.onNext(orderEvent('A', 5)));
+    await waitFor(() => expect(showing()).toBe('Showing 2 of 2'));
+  });
+
+  it('N of M follows fills that enter and leave', async () => {
+    await renderAndSubscribe();
+    const withStatus = (event: any, status: string) => ({ ...event, execution: { ...event.execution, status } });
+    act(() => {
+      mockExecutionCallbacks.onNext({ ...fill('O-1', 'E-1'), eventType: 'SNAPSHOT' });
+      mockExecutionCallbacks.onNext({ eventType: 'SNAPSHOT_END', snapshotTotal: 1 });
+    });
+    await waitFor(() => expect(showing()).toBe('Showing 1 of 1'));
+
+    act(() => mockExecutionCallbacks.onNext(withStatus(fill('O-1', 'E-2'), 'BUSTED')));
+    await waitFor(() => expect(showing()).toBe('Showing 2 of 2'));
+    act(() => mockExecutionCallbacks.onNext(fillLeaves('O-1', 'E-1')));
+    await waitFor(() => expect(showing()).toBe('Showing 1 of 1'));
+  });
+
+  // AC-8: beyond the limit the client cannot tell a row that enters from one that was counted.
+  it('M is never smaller than N after a cut snapshot', async () => {
+    mockMaxStreamingRows = 2;
+    await renderOrders();
+    act(() => {
+      mockOrderCallbacks.onNext(orderEvent('A', 3, 'SNAPSHOT'));
+      mockOrderCallbacks.onNext(orderEvent('B', 3, 'SNAPSHOT'));
+      mockOrderCallbacks.onNext({ eventType: 'SNAPSHOT_END', snapshotTotal: 3 });
+    });
+    await waitFor(() => expect(showing()).toBe('Showing 2 of 3'));
+
+    act(() => mockOrderCallbacks.onNext(orderEvent('C', 7))); // may be the third one, or enters now
+    await settle();
+    expect(showing()).toBe('Showing 2 of 3');
+    act(() => {
+      mockOrderCallbacks.onNext(orderLeaves('A', 4));
+      mockOrderCallbacks.onNext(orderEvent('D', 7));
+      mockOrderCallbacks.onNext(orderLeaves('D', 8));
+      mockOrderCallbacks.onNext(orderEvent('E', 7));
+      mockOrderCallbacks.onNext(orderEvent('F', 7));
+    });
+    await waitFor(() => expect(orderIds()).toEqual(['E', 'F']));
+    await waitFor(() => expect(showing()).toBe('Showing 2 of 2'));
+  });
+
+  // A row seen leaving was subtracted, so it counts again when it comes back, cut or not: an order that
+  // goes in and out of the filter does not wear M down.
+  it('M does not drift when a row leaves a cut snapshot and comes back', async () => {
+    mockMaxStreamingRows = 2;
+    await renderOrders();
+    act(() => {
+      mockOrderCallbacks.onNext(orderEvent('A', 1, 'SNAPSHOT'));
+      mockOrderCallbacks.onNext(orderEvent('B', 1, 'SNAPSHOT'));
+      mockOrderCallbacks.onNext({ eventType: 'SNAPSHOT_END', snapshotTotal: 50 });
+    });
+    for (let version = 2; version <= 9; version += 2) {
+      act(() => mockOrderCallbacks.onNext(orderLeaves('A', version)));
+      await waitFor(() => expect(showing()).toBe('Showing 1 of 49'));
+      act(() => mockOrderCallbacks.onNext(orderEvent('A', version + 1)));
+      await waitFor(() => expect(showing()).toBe('Showing 2 of 50'));
+    }
+  });
+
+  // (review) An order enters state = LIVE by a change, so it is not counted when the snapshot was cut; it must
+  // not be subtracted either when it leaves, or M falls to N although as many rows match as before.
+  it('M does not drift when uncounted rows enter a cut snapshot and leave', async () => {
+    mockMaxStreamingRows = 2;
+    await renderOrders();
+    act(() => {
+      mockOrderCallbacks.onNext(orderEvent('A', 1, 'SNAPSHOT'));
+      mockOrderCallbacks.onNext(orderEvent('B', 1, 'SNAPSHOT'));
+      mockOrderCallbacks.onNext({ eventType: 'SNAPSHOT_END', snapshotTotal: 50 });
+    });
+    act(() => {
+      for (let i = 1; i <= 40; i++) {
+        mockOrderCallbacks.onNext(orderEvent(`O-${i}`, 2));
+        mockOrderCallbacks.onNext(orderLeaves(`O-${i}`, 3));
+      }
+    });
+    await waitFor(() => expect(screen.getByText('Events: 82')).toBeInTheDocument());
+    expect(showing()).toBe('Showing 1 of 50');
+
+    act(() => mockOrderCallbacks.onNext(orderEvent('O-40', 4))); // back, still not counted
+    act(() => mockOrderCallbacks.onNext(orderLeaves('O-40', 5)));
+    act(() => mockOrderCallbacks.onNext(orderLeaves('B', 2))); // B was in the count
+    await waitFor(() => expect(screen.getByText('Events: 85')).toBeInTheDocument());
+    expect(showing()).toMatch(/^Showing \d of 49$/);
+  });
+
+  // (review) A counted row that made room for others stays counted: updated, it is not a new one, and when it
+  // leaves it is subtracted. A row never seen still is new, since the snapshot held every match.
+  it('M stays right for a counted row that was evicted, updated and leaves', async () => {
+    mockMaxStreamingRows = 2;
+    await renderOrders();
+    act(() => {
+      mockOrderCallbacks.onNext(orderEvent('A', 3, 'SNAPSHOT'));
+      mockOrderCallbacks.onNext(orderEvent('B', 3, 'SNAPSHOT'));
+      mockOrderCallbacks.onNext({ eventType: 'SNAPSHOT_END', snapshotTotal: 2 });
+    });
+    await waitFor(() => expect(showing()).toBe('Showing 2 of 2'));
+
+    act(() => mockOrderCallbacks.onNext(orderEvent('C', 5))); // evicts B, the older of the two
+    await waitFor(() => expect(showing()).toBe('Showing 2 of 3'));
+    act(() => mockOrderCallbacks.onNext(orderEvent('B', 4))); // still matches, evicts A
+    await waitFor(() => expect(orderIds().sort()).toEqual(['B', 'C']));
+    expect(showing()).toBe('Showing 2 of 3');
+    act(() => mockOrderCallbacks.onNext(orderEvent('D', 5))); // evicts C
+    await waitFor(() => expect(showing()).toBe('Showing 2 of 4'));
+    act(() => mockOrderCallbacks.onNext(orderLeaves('B', 5)));
+    await waitFor(() => expect(showing()).toBe('Showing 1 of 3'));
+    act(() => mockOrderCallbacks.onNext(orderLeaves('A', 4))); // not held any more
+    await waitFor(() => expect(showing()).toBe('Showing 1 of 2'));
+  });
+
+  // (review) A row can slip between two pages of the snapshot; within the limit it still was not cut.
+  it('a snapshot within the limit counts rows that enter, also when a row of it is missing', async () => {
+    await renderOrders();
+    act(() => {
+      mockOrderCallbacks.onNext(orderEvent('A', 3, 'SNAPSHOT'));
+      mockOrderCallbacks.onNext({ eventType: 'SNAPSHOT_END', snapshotTotal: 2 });
+    });
+    act(() => mockOrderCallbacks.onNext(orderEvent('C', 5)));
+    await waitFor(() => expect(showing()).toBe('Showing 2 of 3'));
+  });
+
+  // (review) The server sends at most 100,000 snapshot rows, whatever window is configured.
+  it('a snapshot cut at the server limit is not taken as complete', async () => {
+    mockMaxStreamingRows = 150_000;
+    await renderOrders();
+    act(() => {
+      mockOrderCallbacks.onNext(orderEvent('A', 3, 'SNAPSHOT'));
+      mockOrderCallbacks.onNext({ eventType: 'SNAPSHOT_END', snapshotTotal: 120_000 });
+    });
+    act(() => mockOrderCallbacks.onNext(orderEvent('C', 5))); // may be one of the 120,000
+    await waitFor(() => expect(showing()).toBe('Showing 2 of 120,000'));
+  });
+
   it('shows only N without a snapshot', async () => {
     await renderAndSubscribe();
     fireEvent.click(screen.getByLabelText('Include Snapshot'));

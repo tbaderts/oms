@@ -17,6 +17,7 @@ import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
+import java.util.stream.Collectors;
 
 import org.apache.kafka.clients.admin.Admin;
 import org.apache.kafka.clients.admin.AdminClientConfig;
@@ -49,6 +50,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.messaging.rsocket.RSocketRequester;
 import org.springframework.messaging.rsocket.RSocketStrategies;
 import org.springframework.security.oauth2.jwt.ReactiveJwtDecoder;
@@ -203,12 +205,56 @@ class EntitledStreamIntegrationTest {
         verify(omsQueryClient, atLeastOnce()).fetchExecutionSnapshot(any(), anyInt(), eq(r1Token));
     }
 
+    /**
+     * SPEC-0169 AC-1, end to end: an order and a fill that stop matching the subscriber's filter arrive as
+     * leave events that name the row and its version and nothing else of it. The A2 order that stops
+     * matching as well was never sent to R1, so R1 hears nothing about it.
+     */
+    @Test
+    void aLeaveEventReachesTheClient() throws Exception {
+        String o1 = "L1-" + run;
+        String o2 = "L2-" + run;
+        when(omsQueryClient.fetchOrderSnapshot(any(), anyInt(), eq(r1Token))).thenReturn(orderSnapshot(order(o1, "A1")));
+        when(omsQueryClient.fetchExecutionSnapshot(any(), anyInt(), eq(r1Token))).thenReturn(executionSnapshot(stored(o1)));
+        List<Map<String, Object>> orders = subscribe("orders.stream", r1Token, StreamFilter.eq("state", "LIVE"), JSON);
+        List<Map<String, Object>> fills = subscribe("executions.stream", r1Token, StreamFilter.eq("status", "APPLIED"), JSON);
+        await(() -> orders.size() == 2 && fills.size() == 2, "both snapshots sent");
+
+        sendOrder(o2, "A2", State.LIVE, 1L);
+        sendOrder(o2, "A2", State.FILLED, 2L);
+        sendOrder(o1, "A1", State.FILLED, 4L);
+        sendFill(o1, o1 + "-F0", "A1", "H", 5L);
+        await(() -> orders.size() > 2 && fills.size() > 2, "both leave events");
+        Thread.sleep(500);
+
+        assertThat(orders).hasSize(3);
+        assertThat(present(orders.getLast())).containsOnlyKeys("eventType", "orderId", "eventId", "sequenceNumber", "timestamp")
+                .containsEntry("eventType", "LEAVE").containsEntry("orderId", o1).containsEntry("eventId", 4);
+        assertThat(fills).hasSize(3);
+        assertThat(present(fills.getLast())).containsOnlyKeys("eventType", "orderId", "execId", "sequenceNumber", "timestamp")
+                .containsEntry("eventType", "LEAVE").containsEntry("orderId", o1)
+                .containsEntry("execId", o1 + "-F0").containsEntry("sequenceNumber", 5);
+    }
+
+    private static final ParameterizedTypeReference<Map<String, Object>> JSON = new ParameterizedTypeReference<>() {
+    };
+
+    /** The fields of an event as the client reads them, without the ones that are null. */
+    private static Map<String, Object> present(Map<String, Object> event) {
+        return event.entrySet().stream().filter(field -> field.getValue() != null)
+                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+    }
+
     private <T> List<T> subscribe(String route, String token, Class<T> type) {
+        return subscribe(route, token, StreamFilter.withSnapshot(), ParameterizedTypeReference.forType(type));
+    }
+
+    private <T> List<T> subscribe(String route, String token, StreamFilter filter, ParameterizedTypeReference<T> type) {
         List<T> received = new CopyOnWriteArrayList<>();
         subscriptions.add(requester.route(route)
                 .metadata(new BearerTokenMetadata(token),
                         MimeTypeUtils.parseMimeType(WellKnownMimeType.MESSAGE_RSOCKET_AUTHENTICATION.getString()))
-                .data(StreamFilter.withSnapshot())
+                .data(filter)
                 .retrieveFlux(type)
                 .subscribe(received::add));
         return received;
@@ -239,19 +285,27 @@ class EntitledStreamIntegrationTest {
     }
 
     private void sendOrder(String orderId, String account) throws Exception {
+        sendOrder(orderId, account, State.LIVE, 1L);
+    }
+
+    private void sendOrder(String orderId, String account, State state, long eventId) throws Exception {
         OrderMessage message = new OrderMessage();
         message.setOrderId(orderId);
         message.setRootOrderId(orderId);
         message.setAccount(account);
         message.setSymbol("AAPL");
-        message.setState(State.LIVE);
-        message.setEventId(1L);
+        message.setState(state);
+        message.setEventId(eventId);
         raw.send(new ProducerRecord<>(ORDERS, orderId, serializer.serialize(ORDERS, message))).get(10, TimeUnit.SECONDS);
     }
 
     private void sendFill(String orderId, String account) throws Exception {
-        Execution fill = Execution.newBuilder().setExecId(orderId + "-F1").setOrderId(orderId).setSymbol("AAPL")
-                .setLastQty(BigDecimal.TEN.setScale(8)).setExecType("F").setOrderVersion(2L).setAccount(account).build();
+        sendFill(orderId, orderId + "-F1", account, "F", 2L);
+    }
+
+    private void sendFill(String orderId, String execId, String account, String execType, long orderVersion) throws Exception {
+        Execution fill = Execution.newBuilder().setExecId(execId).setOrderId(orderId).setSymbol("AAPL")
+                .setLastQty(BigDecimal.TEN.setScale(8)).setExecType(execType).setOrderVersion(orderVersion).setAccount(account).build();
         raw.send(new ProducerRecord<>(EXECUTIONS, orderId, serializer.serialize(EXECUTIONS, fill))).get(10, TimeUnit.SECONDS);
     }
 

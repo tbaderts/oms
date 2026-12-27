@@ -232,6 +232,20 @@ describe('OrderExecutions live (SPEC-0128)', () => {
     expect(screen.queryByText('No executions for this order')).toBeNull();
   });
 
+  // SPEC-0169 AC-9: the tab follows its order's fills by id, so a leave event changes nothing here
+  it('ignores a leave event', async () => {
+    mockGetOrderExecutions.mockResolvedValue(page([rootFill(1)]));
+    render(<OrderExecutions order={root} />);
+    await act(async () => undefined);
+    await subscribed();
+
+    act(() => fakeLiveStream.emit('executions', {
+      eventType: 'LEAVE', orderId: 'R1', execId: 'E-1', sequenceNumber: 9, timestamp: '', execution: null as any,
+    }));
+
+    expect(mockGridProps.rowData.map((r: any) => r.execId)).toEqual(['E-1']);
+  });
+
   // AC-4
   it('a streamed correction or bust updates its row in place', async () => {
     mockGetOrderExecutions.mockResolvedValue(page([rootFill(1), rootFill(2)]));

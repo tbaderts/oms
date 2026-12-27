@@ -22,7 +22,7 @@ import lombok.NoArgsConstructor;
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class OrderEvent {
 
-    private String eventType;     // CREATE, UPDATE, CANCEL, FILL, SNAPSHOT, etc.
+    private String eventType;     // CREATE, UPDATE, CANCEL, FILL, SNAPSHOT, LEAVE, etc.
     private String orderId;
     private OrderDto order;
     private Long eventId;         // The order's event-log version (OrderMessage.eventId, its txNr), for deduplication
@@ -33,6 +33,23 @@ public class OrderEvent {
 
     /** Event type of the marker that ends the snapshot (SPEC-0057). */
     public static final String SNAPSHOT_END = "SNAPSHOT_END";
+
+    /** Event type of a row that stopped matching the subscription's filter (SPEC-0169). */
+    public static final String LEAVE = "LEAVE";
+
+    /**
+     * Tells a client to remove an order that no longer matches its filter (SPEC-0169). It names the order
+     * and its version only: what the order looks like now is outside the filter.
+     */
+    public static OrderEvent leave(String orderId, Long version) {
+        return OrderEvent.builder()
+                .eventType(LEAVE)
+                .orderId(orderId)
+                .eventId(version)
+                .sequenceNumber(version)
+                .timestamp(Instant.now())
+                .build();
+    }
 
     /**
      * The marker sent after the last snapshot order: the client loads the snapshot then, and shows

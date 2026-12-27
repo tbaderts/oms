@@ -24,10 +24,13 @@ export class RowStore<T> {
   private grid = new Map<string, T>();
   private dirty = new Set<string>();
   private snapshot: Array<[string, T]> | null = null;
+  /** Rows that went for lack of room and are still not held, the oldest forgotten beyond `maxEvictedKeys`. */
+  private evictedKeys = new Set<string>();
+  private evictedForgotten = false;
   /** What the last takeDelta changed in `grid`, so a refused transaction can be put back. */
   private lastTaken: { added: string[]; updated: string[]; removed: Array<[string, T]> } = { added: [], updated: [], removed: [] };
 
-  constructor(private cap: number) {}
+  constructor(private cap: number, private maxEvictedKeys = 100_000) {}
 
   /** The most rows held. */
   get capacity(): number {
@@ -42,6 +45,16 @@ export class RowStore<T> {
   /** Keys the next delta will carry; bounded by twice the cap. */
   get pendingKeys(): number {
     return this.dirty.size;
+  }
+
+  /** Whether this row was held and went for lack of room (SPEC-0169). */
+  wasEvicted(key: string): boolean {
+    return this.evictedKeys.has(key);
+  }
+
+  /** Too many rows were evicted since `clear()` to know them all: `wasEvicted` may miss one. */
+  get forgotEvicted(): boolean {
+    return this.evictedForgotten;
   }
 
   get inSnapshot(): boolean {
@@ -69,6 +82,7 @@ export class RowStore<T> {
       // A live event before the marker (an older server): the snapshot is over.
       this.endSnapshot();
     }
+    this.evictedKeys.delete(key);
     this.rows.delete(key);
     this.rows.set(key, row);
     this.dirty.delete(key);
@@ -163,17 +177,30 @@ export class RowStore<T> {
   clear(): void {
     this.rows.clear();
     this.snapshot = null;
+    this.evictedKeys.clear();
+    this.evictedForgotten = false;
     this.dirty = new Set(this.grid.keys());
+  }
+
+  /** Takes a row out (SPEC-0169); the next delta removes it from the grid if the grid has it. */
+  remove(key: string): void {
+    this.evictedKeys.delete(key);
+    this.rows.delete(key);
+    if (this.grid.has(key)) {
+      this.dirty.add(key);
+    } else {
+      this.dirty.delete(key);
+    }
   }
 
   private evict(): void {
     while (this.rows.size > this.cap) {
       const oldest = this.rows.keys().next().value as string;
-      this.rows.delete(oldest);
-      if (this.grid.has(oldest)) {
-        this.dirty.add(oldest);
-      } else {
-        this.dirty.delete(oldest);
+      this.remove(oldest);
+      this.evictedKeys.add(oldest);
+      if (this.evictedKeys.size > this.maxEvictedKeys) {
+        this.evictedKeys.delete(this.evictedKeys.keys().next().value as string);
+        this.evictedForgotten = true;
       }
     }
   }

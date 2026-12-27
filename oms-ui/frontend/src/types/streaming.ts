@@ -37,8 +37,10 @@ export interface StreamFilter {
 /**
  * Event types from the streaming service
  */
-export type OrderEventType = 'SNAPSHOT' | 'SNAPSHOT_END' | 'UPDATE' | 'CREATE' | 'CACHE';
-export type ExecutionEventType = 'NEW' | 'CORRECT' | 'BUST' | 'SNAPSHOT' | 'SNAPSHOT_END';
+// LEAVE (SPEC-0169): the row no longer matches the subscription's filter. The event names the row and its
+// version only: `order` and `execution` are null.
+export type OrderEventType = 'SNAPSHOT' | 'SNAPSHOT_END' | 'UPDATE' | 'CREATE' | 'CACHE' | 'LEAVE';
+export type ExecutionEventType = 'NEW' | 'CORRECT' | 'BUST' | 'SNAPSHOT' | 'SNAPSHOT_END' | 'LEAVE';
 
 /**
  * Order event wrapper from streaming service

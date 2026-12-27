@@ -36,7 +36,9 @@ fresh, so the service can be restarted or scaled without migrating any data.
     oms-core returns only rows that subscriber may see;
   - it then sends a `SNAPSHOT_END` marker carrying the number of rows that matched the filter;
   - after that it passes on the live Kafka events that match the filter and fall in the accounts of
-    the token's `oms_accounts` claim (`*` means every account).
+    the token's `oms_accounts` claim (`*` means every account);
+  - when a row it sent stops matching the filter, it sends a `LEAVE` event with the row's id and version only.
+    `FilteredRows` remembers which rows were sent. Without a filter there is no such event.
 - **Deduplication.** Order events carry a version sequenced per order (`eventId`). A live event at
   or below the version the snapshot showed is dropped, because the snapshot already reflects it.
   Fills are compared by `orderVersion` per `orderId` and `execId` in the same way.

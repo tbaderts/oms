@@ -41,6 +41,28 @@ describe('useLiveObject (SPEC-0128)', () => {
     expect(result.current).toMatchObject({ execType: 'F', status: 'BUSTED' });
   });
 
+  // SPEC-0169 AC-9: an object followed by its id never leaves; if the server says so, the dialog keeps it
+  it('ignores a leave event', async () => {
+    const order = { orderId: 'O-1', eventId: 3, state: 'LIVE' };
+    const { result: orderResult } = renderHook(() => useLiveObject('Order', order));
+    const execution = { orderId: 'O-1', execId: 'E-1', orderVersion: 3, status: 'APPLIED' };
+    const { result: executionResult } = renderHook(() => useLiveObject('Execution', execution));
+    await waitFor(() => expect(fakeLiveStream.open('orders')).toHaveLength(1));
+    await waitFor(() => expect(fakeLiveStream.open('executions')).toHaveLength(1));
+
+    act(() => {
+      fakeLiveStream.emit('orders', {
+        eventType: 'LEAVE', orderId: 'O-1', eventId: 4, sequenceNumber: 4, timestamp: '', order: null as any,
+      });
+      fakeLiveStream.emit('executions', {
+        eventType: 'LEAVE', orderId: 'O-1', execId: 'E-1', sequenceNumber: 4, timestamp: '', execution: null as any,
+      });
+    });
+
+    expect(orderResult.current).toEqual(order);
+    expect(executionResult.current).toEqual(execution);
+  });
+
   it('other domain objects are returned as given, with no subscription', async () => {
     const data = { id: 'Q-1' };
     const { result } = renderHook(() => useLiveObject('Quote', data));

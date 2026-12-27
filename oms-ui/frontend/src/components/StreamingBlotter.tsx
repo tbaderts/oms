@@ -77,6 +77,12 @@ const NO_ROWS: any[] = [];
  */
 const SNAPSHOT_QUIET_MS = 1000;
 
+/** The most snapshot rows the server sends, whatever the client asks for (`StreamFilter.MAX_SNAPSHOT_LIMIT`). */
+const SERVER_SNAPSHOT_LIMIT = 100_000;
+
+/** The most keys kept to tell which rows "Showing N of M" does not count (SPEC-0169). */
+const MAX_ROWS_NOT_IN_TOTAL = 100_000;
+
 /** A performance mark, where the browser supports them (SPEC-0057 AC-11). */
 function markPerformance(name: string): void {
   try {
@@ -116,8 +122,14 @@ const StreamingBlotter: React.FC<StreamingBlotterProps> = ({
   // The snapshot (SPEC-0057): the server's matching count from its end marker, and when this
   // subscription started, for the time until the snapshot is shown (AC-11).
   const snapshotTotalRef = useRef<number | null>(null);
-  // Rows created on the server since the snapshot, for "Showing N of M" (AC-8).
-  const newSinceSnapshotRef = useRef(0);
+  // For M in "Showing N of M": how many rows came to match the filter since the snapshot, less those
+  // that stopped matching (SPEC-0169).
+  const enteredLessLeftRef = useRef(0);
+  // The snapshot held every matching row, so a live row that was never held was not counted.
+  const snapshotCompleteRef = useRef(false);
+  // Rows known not to be in M: 'left' it, and count again when they come back, or 'uncounted' when they
+  // came, because M may hold them already; those are not subtracted when they leave.
+  const notInTotalRef = useRef(new Map<string, 'left' | 'uncounted'>());
   const subscribeStartRef = useRef(0);
   const snapshotShownPendingRef = useRef(false);
   const snapshotQuietTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -126,8 +138,10 @@ const StreamingBlotter: React.FC<StreamingBlotterProps> = ({
   const [view, setView] = useState({
     rowCount: 0, eventCount: 0, lastEventTime: null as number | null, pending: 0, total: null as number | null,
   });
-  /** M in "Showing N of M": matching on the server at the snapshot, plus rows created since. */
-  const matchingTotal = () => snapshotTotalRef.current === null ? null : snapshotTotalRef.current + newSinceSnapshotRef.current;
+  /** M in "Showing N of M": matching on the server at the snapshot, plus rows that entered since, less
+   *  those that left. Never below N: beyond the snapshot limit not every entry can be told (SPEC-0169). */
+  const matchingTotal = () => snapshotTotalRef.current === null ? null
+    : Math.max(storeRef.current.size, snapshotTotalRef.current + enteredLessLeftRef.current);
   // Held: the grid is not updated while the user paused it, or while its view is hidden (SPEC-0056).
   // Events keep going into the bounded store; on release one transaction catches up (SPEC-0057).
   const [paused, setPaused] = useState(false);
@@ -237,7 +251,9 @@ const StreamingBlotter: React.FC<StreamingBlotterProps> = ({
     eventCountRef.current = 0;
     lastEventTimeRef.current = null;
     snapshotTotalRef.current = null;
-    newSinceSnapshotRef.current = 0;
+    enteredLessLeftRef.current = 0;
+    snapshotCompleteRef.current = false;
+    notInTotalRef.current.clear();
     snapshotShownPendingRef.current = false;
     snapshotShownEarlyRef.current = false;
     if (snapshotQuietTimerRef.current !== null) {
@@ -261,13 +277,15 @@ const StreamingBlotter: React.FC<StreamingBlotterProps> = ({
       snapshotTotalRef.current = matching;
     }
     const store = storeRef.current;
-    if (!store.inSnapshot) {
-      requestFlush();
-      return;
+    if (store.inSnapshot) {
+      store.endSnapshot();
+      snapshotShownPendingRef.current = true;
+      setLoading(false);
     }
-    store.endSnapshot();
-    snapshotShownPendingRef.current = true;
-    setLoading(false);
+    if (matching !== undefined) {
+      // By the limit, not by the rows held: a row may slip between two pages of the snapshot.
+      snapshotCompleteRef.current = matching <= Math.min(store.capacity, SERVER_SNAPSHOT_LIMIT);
+    }
     requestFlush();
   }, [requestFlush]);
 
@@ -503,9 +521,19 @@ const StreamingBlotter: React.FC<StreamingBlotterProps> = ({
     };
   }, [initialized, serviceReady, filters, includeSnapshot, domainObject, reconnectTick, resetRows]);
 
+  /** Remembers why a row is not in M, the oldest forgotten first. */
+  const noteNotInTotal = useCallback((key: string, reason: 'left' | 'uncounted') => {
+    const notInTotal = notInTotalRef.current;
+    notInTotal.set(key, reason);
+    if (notInTotal.size > MAX_ROWS_NOT_IN_TOTAL) {
+      notInTotal.delete(notInTotal.keys().next().value as string);
+    }
+  }, []);
+
   /**
    * One row from the stream: a snapshot row is held back until the snapshot ends (SPEC-0057). A live
-   * row created on the server since the snapshot (`isNewRow`) adds to M in "Showing N of M".
+   * row that came to match since the snapshot adds to M in "Showing N of M": one created on the server
+   * since (`isNewRow`), one seen leaving, or any row not held when every match is known (SPEC-0169).
    */
   const takeRow = useCallback((isSnapshot: boolean, key: string, row: any, isNewRow: boolean) => {
     const store = storeRef.current;
@@ -535,16 +563,44 @@ const StreamingBlotter: React.FC<StreamingBlotterProps> = ({
     }
     // A row already held is an update (a Kafka redelivery, say), not a new one: the server no longer
     // drops redeliveries between snapshots (SPEC-0071).
-    if (isNewRow && !isSnapshot && !store.has(key)) {
-      newSinceSnapshotRef.current++;
+    // One that only made room for others is as counted, or not, as it was.
+    if (!isSnapshot && !store.has(key) && !store.wasEvicted(key)) {
+      const isLeft = notInTotalRef.current.get(key) === 'left';
+      if (isNewRow || isLeft || (snapshotCompleteRef.current && !store.forgotEvicted)) {
+        enteredLessLeftRef.current++;
+        notInTotalRef.current.delete(key);
+      } else {
+        noteNotInTotal(key, 'uncounted');
+      }
     }
     store.put(key, row);
     requestFlush();
-  }, [requestFlush, endSnapshot]);
+  }, [requestFlush, endSnapshot, noteNotInTotal]);
+
+  /** The server says this row no longer matches the filter (SPEC-0169): it goes with the next flush. */
+  const dropRow = useCallback((key: string) => {
+    const store = storeRef.current;
+    eventCountRef.current++;
+    lastEventTimeRef.current = Date.now();
+    if (store.inSnapshot) {
+      endSnapshot();
+    }
+    store.remove(key);
+    // The server sends this only for a row it sent, so it is in M unless noted otherwise.
+    if (!notInTotalRef.current.delete(key)) {
+      enteredLessLeftRef.current--;
+      noteNotInTotal(key, 'left');
+    }
+    requestFlush();
+  }, [requestFlush, endSnapshot, noteNotInTotal]);
 
   const handleOrderEvent = useCallback((event: OrderEvent) => {
     if (event.eventType === 'SNAPSHOT_END') {
       endSnapshot(event.snapshotTotal);
+      return;
+    }
+    if (event.eventType === 'LEAVE') {
+      dropRow(event.orderId);
       return;
     }
     const order = RSocketStreamingService.normalizeOrderEvent(event);
@@ -559,13 +615,17 @@ const StreamingBlotter: React.FC<StreamingBlotterProps> = ({
     // the update, so there is no per-event flash.
     // An order's first event version is its creation (`OrderEventAppender`: version = txNr + 1).
     takeRow(event.eventType === 'SNAPSHOT', orderId, order, event.eventId === 1);
-  }, [takeRow, endSnapshot]);
+  }, [takeRow, dropRow, endSnapshot]);
 
   const handleExecutionEvent = useCallback((event: ExecutionEvent) => {
     const execution = event.execution;
 
     if (event.eventType === 'SNAPSHOT_END') {
       endSnapshot(event.snapshotTotal);
+      return;
+    }
+    if (event.eventType === 'LEAVE') {
+      dropRow(rowIdOf('Execution', event));
       return;
     }
     if (!execution || !execution.execId || !execution.orderId) {
@@ -575,9 +635,11 @@ const StreamingBlotter: React.FC<StreamingBlotterProps> = ({
 
     // Keyed like the grid rows: execId is unique per order only
     // A live fill is a new row unless it is already shown: the server drops what the snapshot showed
-    // (SPEC-0057), takeRow skips keys already held (a redelivery, SPEC-0071).
-    takeRow(event.eventType === 'SNAPSHOT', rowIdOf('Execution', execution), execution, true);
-  }, [takeRow, endSnapshot]);
+    // (SPEC-0057), takeRow skips keys already held (a redelivery, SPEC-0071). A bust or a correction
+    // changes a fill that existed before (SPEC-0169).
+    const isNewFill = execution.status !== 'BUSTED' && execution.status !== 'CORRECTED';
+    takeRow(event.eventType === 'SNAPSHOT', rowIdOf('Execution', execution), execution, isNewFill);
+  }, [takeRow, dropRow, endSnapshot]);
 
   const handleStreamError = useCallback((error: Error) => {
     console.error('[StreamingBlotter] Stream error:', error);

@@ -1,6 +1,7 @@
 package org.example.streaming.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -18,6 +19,7 @@ import java.util.ArrayList;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.example.common.model.msg.Execution;
 import org.example.common.model.msg.OrderMessage;
+import org.example.common.model.msg.State;
 import org.example.common.model.query.OrderDto;
 import org.example.streaming.client.OmsQueryClient;
 import org.example.streaming.mapper.ExecutionMessageMapper;
@@ -744,6 +746,299 @@ class KafkaEventStreamProviderTest {
         assertEquals(1.0, meters.counter("oms.streaming.subscriber.overflow", "route", "orders.stream").count());
     }
 
+    /** SPEC-0169 AC-1. A change that takes a sent order out of the filter is a leave event: id and version, no order. */
+    @Test
+    void aRowThatStopsMatchingLeaves() {
+        OmsQueryClient queryClient = mock(OmsQueryClient.class);
+        when(queryClient.fetchOrderSnapshot(any(), anyInt(), any()))
+                .thenReturn(orderSnapshot(1, snapshotOrder("A", 3L)));
+        provider = startProvider(queryClient);
+
+        StepVerifier.create(provider.getOrderEventStream(StreamFilter.eq("state", "LIVE"), ALL_ACCOUNTS))
+                .expectNextCount(2) // the row and SNAPSHOT_END
+                .then(() -> emitState("A", 4, State.FILLED))
+                .assertNext(event -> {
+                    assertEquals("LEAVE A 4", describe(event));
+                    assertEquals(4L, event.getSequenceNumber());
+                    assertNull(event.getOrder());
+                    assertNotNull(event.getTimestamp());
+                })
+                .then(() -> {
+                    emitState("A", 5, State.CLOSED);
+                    emitState("B", 1, State.LIVE);
+                })
+                .assertNext(event -> assertEquals("UPDATE B 1", describe(event))) // so the leave came once
+                .thenCancel()
+                .verify(Duration.ofSeconds(5));
+    }
+
+    /** SPEC-0169 AC-1. The same on a live-only subscription: the row was sent by a live event. */
+    @Test
+    void aRowSentLiveLeavesWithoutASnapshot() {
+        provider = startProvider(mock(OmsQueryClient.class));
+
+        StepVerifier.create(provider.getOrderEventStream(liveOnly("state", "LIVE"), ALL_ACCOUNTS)
+                        .map(KafkaEventStreamProviderTest::describe))
+                .then(() -> {
+                    emitState("A", 1, State.LIVE);
+                    emitState("A", 2, State.FILLED);
+                })
+                .expectNext("UPDATE A 1", "LEAVE A 2")
+                .expectNoEvent(Duration.ofMillis(300))
+                .thenCancel()
+                .verify(Duration.ofSeconds(5));
+    }
+
+    /**
+     * SPEC-0169 AC-3. No event for an order that never matched, for one that matched but was beyond the
+     * snapshot limit, or for one of an account the subscriber may not see.
+     */
+    @Test
+    void nothingIsSaidAboutRowsNeverSent() {
+        OmsQueryClient queryClient = mock(OmsQueryClient.class);
+        when(queryClient.fetchOrderSnapshot(any(), anyInt(), any()))
+                .thenReturn(orderSnapshot(2, snapshotOrder("A", 3L)));
+        provider = startProvider(queryClient);
+
+        StepVerifier.create(provider.getOrderEventStream(StreamFilter.eq("state", "LIVE"), A1_ONLY)
+                        .map(KafkaEventStreamProviderTest::describe))
+                .expectNext("SNAPSHOT A 3", "SNAPSHOT_END 2")
+                .then(() -> {
+                    emitState("NEVER-MATCHED", 1, State.NEW, "A1");
+                    emitState("BEYOND-LIMIT", 7, State.FILLED, "A1");
+                    emitState("OTHER-ACCOUNT", 1, State.LIVE, "A2");
+                    emitState("OTHER-ACCOUNT", 2, State.FILLED, "A2");
+                    emitState("A", 4, State.FILLED, "A1");
+                })
+                .expectNext("LEAVE A 4")
+                .expectNoEvent(Duration.ofMillis(300))
+                .thenCancel()
+                .verify(Duration.ofSeconds(5));
+    }
+
+    /**
+     * SPEC-0169 AC-4. A sent order that changes while the snapshot is read leaves after SNAPSHOT_END; one
+     * that left and came back meanwhile ends shown.
+     */
+    @Test
+    void aRowThatLeavesDuringTheSnapshotReadLeavesAfterIt() {
+        Sinks.Empty<Void> snapshotRead = Sinks.empty();
+        OmsQueryClient queryClient = mock(OmsQueryClient.class);
+        when(queryClient.fetchOrderSnapshot(any(), anyInt(), any()))
+                .thenReturn(heldOrderSnapshot(snapshotRead, snapshotOrder("A", 3L), snapshotOrder("B", 3L),
+                        snapshotOrder("C", 5L)));
+        provider = startProvider(queryClient);
+
+        StepVerifier.create(provider.getOrderEventStream(StreamFilter.eq("state", "LIVE"), ALL_ACCOUNTS)
+                        .map(KafkaEventStreamProviderTest::describe))
+                .expectSubscription()
+                .then(() -> {
+                    emitState("A", 4, State.FILLED);
+                    emitState("B", 4, State.UNACK);
+                    emitState("B", 5, State.LIVE);
+                    emitState("C", 5, State.FILLED); // the snapshot already knows this version
+                    emitState("D", 1, State.NEW); // never sent
+                    snapshotRead.tryEmitEmpty();
+                })
+                .expectNext("SNAPSHOT A 3", "SNAPSHOT B 3", "SNAPSHOT C 5", "SNAPSHOT_END 3",
+                        "LEAVE A 4", "UPDATE B 5")
+                .expectNoEvent(Duration.ofMillis(300))
+                .thenCancel()
+                .verify(Duration.ofSeconds(5));
+    }
+
+    /** SPEC-0169 AC-5. After a row left, a version older than the leave stays out and a newer one is sent. */
+    @Test
+    void anOlderVersionDoesNotBringARowBack() {
+        OmsQueryClient queryClient = mock(OmsQueryClient.class);
+        when(queryClient.fetchOrderSnapshot(any(), anyInt(), any()))
+                .thenReturn(orderSnapshot(1, snapshotOrder("A", 2L)));
+        // LateVersionFilter would drop version 3 before any subscriber sees it; one that forgets lets it pass.
+        provider = startProvider(queryClient, new LateVersionFilter(1));
+
+        StepVerifier.create(provider.getOrderEventStream(StreamFilter.eq("state", "LIVE"), ALL_ACCOUNTS)
+                        .map(KafkaEventStreamProviderTest::describe))
+                .expectNext("SNAPSHOT A 2", "SNAPSHOT_END 1")
+                .then(() -> {
+                    emitState("A", 4, State.FILLED);
+                    emitState("X", 1, State.NEW);
+                    emitState("A", 3, State.LIVE);
+                    emitState("X", 2, State.NEW);
+                    emitState("A", 5, State.LIVE);
+                })
+                .expectNext("LEAVE A 4", "UPDATE A 5")
+                .expectNoEvent(Duration.ofMillis(300))
+                .thenCancel()
+                .verify(Duration.ofSeconds(5));
+    }
+
+    /**
+     * SPEC-0169 AC-2. A bust takes a sent fill out of a filter on the applied ones: order id, exec id and
+     * version, no execution. A fill never sent (E2) is not mentioned, and a repeated bust says nothing more.
+     */
+    @Test
+    void aBustedFillLeavesAStatusFilter() {
+        OmsQueryClient queryClient = mock(OmsQueryClient.class);
+        when(queryClient.fetchExecutionSnapshot(any(), anyInt(), any()))
+                .thenReturn(executionSnapshot(1, stored("A", "E1", 3L)));
+        provider = startProvider(queryClient);
+
+        StepVerifier.create(provider.getExecutionEventStream(StreamFilter.eq("status", "APPLIED"), ALL_ACCOUNTS))
+                .expectNextCount(2) // the row and SNAPSHOT_END
+                .then(() -> {
+                    emitFillOfType("A", "E2", 5L, "H");
+                    emitFillOfType("A", "E1", 4L, "H");
+                    emitFillOfType("A", "E1", 4L, "H");
+                })
+                .assertNext(event -> {
+                    assertEquals("LEAVE", event.getEventType());
+                    assertEquals("A", event.getOrderId());
+                    assertEquals("E1", event.getExecId());
+                    assertEquals(4L, event.getSequenceNumber());
+                    assertNull(event.getExecution());
+                })
+                .expectNoEvent(Duration.ofMillis(300))
+                .thenCancel()
+                .verify(Duration.ofSeconds(5));
+    }
+
+    /**
+     * SPEC-0169 (review). A stored fill whose version is not known (an old row) is as new as can be, as
+     * without a filter: its first record, redelivered, does not take the busted fill out.
+     */
+    @Test
+    void aRedeliveredFillDoesNotRemoveOneWithoutAKnownVersion() {
+        OmsQueryClient queryClient = mock(OmsQueryClient.class);
+        when(queryClient.fetchExecutionSnapshot(any(), anyInt(), any())).thenReturn(executionSnapshot(1,
+                ExecutionDto.builder().orderId("A").execId("E1").symbol("AAPL").status("BUSTED").build()));
+        provider = startProvider(queryClient);
+
+        StepVerifier.create(provider.getExecutionEventStream(StreamFilter.eq("status", "BUSTED"), ALL_ACCOUNTS)
+                        .map(KafkaEventStreamProviderTest::describe))
+                .expectNext("SNAPSHOT A/E1 AAPL", "SNAPSHOT_END 1")
+                .then(() -> {
+                    emitFillOfType("A", "E1", 3L, "F");
+                    emitFillOfType("A", "E2", 4L, "H");
+                })
+                .expectNext("H A/E2 AAPL") // the next event, so nothing was sent about E1
+                .thenCancel()
+                .verify(Duration.ofSeconds(5));
+    }
+
+    /** SPEC-0169 AC-9. Without a filter a busted fill stays an event of its own. */
+    @Test
+    void withoutAFilterNoFillLeaves() {
+        provider = startProvider(mock(OmsQueryClient.class));
+
+        StepVerifier.create(provider.getExecutionEventStream(StreamFilter.liveOnly(), ALL_ACCOUNTS)
+                        .map(KafkaEventStreamProviderTest::describe))
+                .then(() -> {
+                    emitFillOfType("A", "E1", 3L, "F");
+                    emitFillOfType("A", "E1", 4L, "H");
+                })
+                .expectNext("F A/E1 AAPL", "H A/E1 AAPL")
+                .expectNoEvent(Duration.ofMillis(300))
+                .thenCancel()
+                .verify(Duration.ofSeconds(5));
+    }
+
+    /** SPEC-0169. Changes that do not match take no room in the subscriber's buffer while the snapshot is read. */
+    @Test
+    void changesOutsideTheFilterDoNotOverflowTheSubscriber() {
+        Sinks.Empty<Void> snapshotRead = Sinks.empty();
+        OmsQueryClient queryClient = mock(OmsQueryClient.class);
+        when(queryClient.fetchOrderSnapshot(any(), anyInt(), any()))
+                .thenReturn(heldOrderSnapshot(snapshotRead, snapshotOrder("A", 1L)));
+        provider = startProvider(queryClient);
+        ReflectionTestUtils.setField(provider, "maxPendingPerSubscriber", 5);
+
+        StepVerifier.create(provider.getOrderEventStream(StreamFilter.eq("state", "LIVE"), ALL_ACCOUNTS)
+                        .map(KafkaEventStreamProviderTest::describe), 0)
+                .expectSubscription()
+                .then(() -> {
+                    for (int i = 1; i <= 100; i++) {
+                        emitState("O-" + i, 1, State.NEW);
+                    }
+                    snapshotRead.tryEmitEmpty();
+                })
+                .thenAwait(Duration.ofMillis(200))
+                .thenRequest(Long.MAX_VALUE)
+                .expectNext("SNAPSHOT A 1", "SNAPSHOT_END 1")
+                .expectNoEvent(Duration.ofMillis(300))
+                .thenCancel()
+                .verify(Duration.ofSeconds(5));
+    }
+
+    /**
+     * SPEC-0169 (review). Of the later changes of an order that left, none waits for the subscriber: a slow
+     * one with a narrow filter gets the rows and their leave events, and its stream goes on.
+     */
+    @Test
+    void laterChangesOfARowThatLeftDoNotOverflowTheSubscriber() {
+        provider = startProvider(mock(OmsQueryClient.class));
+        ReflectionTestUtils.setField(provider, "maxPendingPerSubscriber", 10);
+
+        StepVerifier.create(provider.getOrderEventStream(liveOnly("state", "NEW"), ALL_ACCOUNTS)
+                        .map(KafkaEventStreamProviderTest::describe), 0)
+                .expectSubscription()
+                .then(() -> {
+                    for (int i = 1; i <= 5; i++) {
+                        emitState("O-" + i, 1, State.NEW);
+                        for (int version = 2; version <= 10; version++) {
+                            emitState("O-" + i, version, State.LIVE);
+                        }
+                    }
+                })
+                .thenRequest(Long.MAX_VALUE)
+                .expectNext("UPDATE O-1 1", "LEAVE O-1 2", "UPDATE O-2 1", "LEAVE O-2 2", "UPDATE O-3 1", "LEAVE O-3 2",
+                        "UPDATE O-4 1", "LEAVE O-4 2", "UPDATE O-5 1", "LEAVE O-5 2")
+                .expectNoEvent(Duration.ofMillis(300))
+                .thenCancel()
+                .verify(Duration.ofSeconds(5));
+    }
+
+    /** SPEC-0169, SPEC-0092 AC-7. With a filter too, the matching rows held during the read are bounded and counted. */
+    @Test
+    void overflowDuringTheSnapshotReadEndsAFilteredStream() {
+        OmsQueryClient queryClient = mock(OmsQueryClient.class);
+        when(queryClient.fetchOrderSnapshot(any(), anyInt(), any()))
+                .thenReturn(heldOrderSnapshot(Sinks.empty(), snapshotOrder("A", 1L)));
+        provider = startProvider(queryClient);
+        ReflectionTestUtils.setField(provider, "maxPendingPerSubscriber", 5);
+
+        StepVerifier.create(provider.getOrderEventStream(StreamFilter.eq("state", "LIVE"), ALL_ACCOUNTS))
+                .expectSubscription()
+                .then(() -> {
+                    for (int i = 1; i <= 6; i++) {
+                        emitState("O-" + i, 1, State.LIVE);
+                    }
+                })
+                .expectError(IllegalStateException.class)
+                .verify(Duration.ofSeconds(5));
+        assertEquals(1.0, meters.counter("oms.streaming.subscriber.overflow", "route", "orders.stream").count());
+    }
+
+    /** SPEC-0169 AC-9. Without a filter every change is an update, whatever its state. */
+    @Test
+    void withoutAFilterNoRowLeaves() {
+        OmsQueryClient queryClient = mock(OmsQueryClient.class);
+        when(queryClient.fetchOrderSnapshot(any(), anyInt(), any()))
+                .thenReturn(orderSnapshot(1, snapshotOrder("A", 3L)));
+        provider = startProvider(queryClient);
+
+        StepVerifier.create(provider.getOrderEventStream(StreamFilter.withSnapshot(), ALL_ACCOUNTS)
+                        .map(KafkaEventStreamProviderTest::describe))
+                .expectNext("SNAPSHOT A 3", "SNAPSHOT_END 1")
+                .then(() -> {
+                    emitState("A", 4, State.FILLED);
+                    emitState("A", 5, State.CLOSED);
+                })
+                .expectNext("UPDATE A 4", "UPDATE A 5")
+                .expectNoEvent(Duration.ofMillis(300))
+                .thenCancel()
+                .verify(Duration.ofSeconds(5));
+    }
+
     /** An order snapshot whose rows are read only once {@code read} completes: a read in progress. */
     private static OmsQueryClient.OrderSnapshot heldOrderSnapshot(Sinks.Empty<Void> read, OrderDto... rows) {
         return new OmsQueryClient.OrderSnapshot(Flux.just(rows).delaySubscription(read.asMono()),
@@ -757,6 +1052,10 @@ class KafkaEventStreamProviderTest {
     }
 
     private KafkaEventStreamProvider startProvider(OmsQueryClient queryClient) {
+        return startProvider(queryClient, new LateVersionFilter(100));
+    }
+
+    private KafkaEventStreamProvider startProvider(OmsQueryClient queryClient, LateVersionFilter lateVersions) {
         @SuppressWarnings("unchecked")
         KafkaReceiver<String, byte[]> orderReceiver = mock(KafkaReceiver.class);
         @SuppressWarnings("unchecked")
@@ -777,7 +1076,7 @@ class KafkaEventStreamProviderTest {
                 new ExecutionMessageMapper(),
                 new FilterService(),
                 meters,
-                new LateVersionFilter(100));
+                lateVersions);
         started.startConsuming();
         return started;
     }
@@ -798,6 +1097,45 @@ class KafkaEventStreamProviderTest {
         fillRecords.tryEmitNext(new ReceiverRecord<>(
                 new ConsumerRecord<>("oms_executions", 0, orderVersion, orderId, decoder.encode(fill)),
                 mock(ReceiverOffset.class)));
+    }
+
+    /** A live execution message of this FIX ExecType: F a fill, H its bust (SPEC-0169). */
+    private void emitFillOfType(String orderId, String execId, long orderVersion, String execType) {
+        Execution fill = new Execution();
+        fill.setOrderId(orderId);
+        fill.setRootOrderId(orderId);
+        fill.setExecId(execId);
+        fill.setSymbol("AAPL");
+        fill.setLastQty(BigDecimal.TEN);
+        fill.setExecType(execType);
+        fill.setOrderVersion(orderVersion);
+        fillRecords.tryEmitNext(new ReceiverRecord<>(
+                new ConsumerRecord<>("oms_executions", 0, orderVersion, orderId, decoder.encode(fill)),
+                mock(ReceiverOffset.class)));
+    }
+
+    /** A live order message in this state (SPEC-0169). */
+    private void emitState(String orderId, long eventId, State state) {
+        emitState(orderId, eventId, state, null);
+    }
+
+    private void emitState(String orderId, long eventId, State state, String account) {
+        OrderMessage message = new OrderMessage();
+        message.setOrderId(orderId);
+        message.setRootOrderId(orderId);
+        message.setEventId(eventId);
+        message.setState(state);
+        message.setAccount(account);
+        orderRecords.tryEmitNext(new ReceiverRecord<>(
+                new ConsumerRecord<>("oms_orders", 0, eventId, orderId, decoder.encode(message)),
+                mock(ReceiverOffset.class)));
+    }
+
+    /** A filter on one field, without a snapshot. */
+    private static StreamFilter liveOnly(String field, String value) {
+        return StreamFilter.builder().includeSnapshot(false)
+                .filters(java.util.List.of(org.example.streaming.model.FilterCondition.eq(field, value)))
+                .build();
     }
 
     /** A live order message of this account (SPEC-0105). */
@@ -858,8 +1196,8 @@ class KafkaEventStreamProviderTest {
         if (OrderEvent.SNAPSHOT_END.equals(event.getEventType())) {
             return event.getEventType() + " " + event.getSnapshotTotal();
         }
-        return event.getEventType() + " " + event.getOrderId() + "/" + event.getExecId() + " "
-                + event.getExecution().getSymbol();
+        return event.getEventType() + " " + event.getOrderId() + "/" + event.getExecId()
+                + (event.getExecution() != null ? " " + event.getExecution().getSymbol() : "");
     }
 
     private static OmsQueryClient.OrderSnapshot orderSnapshot(long matching, OrderDto... newestFirst) {
