@@ -180,8 +180,8 @@ commands, and then the agent traces the acceptance criteria, reviews the policie
 
 - **Step 4** is the `spec verify` run: the policy check, then each command with its position, the
   time it has been running and how long it usually takes. The log it names can be followed with any
-  tool. *About* is the median of the newest successful runs of the same command in the same module,
-  from the tickets' `evidence/last-run.json`; a command that never ran before has no estimate.
+  tool. *About* is the median of the 5 latest successful executions of the same command in the same
+  module, whichever ticket they were for (SPEC-0164); a command that never ran before has no estimate.
 - **The other steps** are the agent's. Before the run: `code-review`, `security-review` (the command also
   prints whether it is required) and `acceptance-review` (`review` is its former name and still
   works). After it: `trace` (acceptance criteria), `policy` (policy review) and `write-up`
@@ -201,6 +201,10 @@ commands, and then the agent traces the acceptance criteria, reviews the policie
   git (`spec install` adds the line to a repository's `.gitignore`), written only by the spec CLI (`spec verify` and `spec step`, and `spec advance` and
   `spec reopen` when they end the agent's step), never part of the evidence fingerprint, and removed
   when the ticket is archived.
+- The durations behind *About* are in the folder `spec-verify-durations` in the repository's git directory:
+  every execution of a verify command, also a failed one, the 50 latest per command. It is local to the
+  machine and can be deleted at any time; without it the estimate comes from the tickets'
+  `evidence/last-run.json`.
 
 ## Re-running a verification
 

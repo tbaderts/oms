@@ -2,6 +2,10 @@
 
 ## 2026-12-26
 
+`spec verify` estimates a command's time from its 5 latest successful executions, kept in the repository's git
+directory (SPEC-0164). Before, it took the last run of each ticket, so a command that had become slower showed an
+old, short time. See [Spec-Driven Development](delivery/spec-driven-development.md).
+
 `node specs/tools/reviewer-eval.mjs` measures how many seeded defects the `spec-reviewer` agent reports
 (SPEC-0161). The baseline: 6 of 8 caught. See [Reviewer Eval](delivery/reviewer-eval.md).
 

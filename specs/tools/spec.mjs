@@ -325,20 +325,63 @@ function median(xs) {
   const s = [...xs].sort((a, b) => a - b), mid = Math.floor(s.length / 2);
   return s.length % 2 ? s[mid] : Math.round((s[mid - 1] + s[mid]) / 2);
 }
-/** Median seconds of the newest successful runs of each module command, from the tickets' last-run.json files. */
-function expectedDurations() {
+/** A folder that every checkout of this repository shares and git does not see. */
+function sharedDir(name) {
+  const common = (git(['rev-parse', '--git-common-dir'], { allowFail: true }) || '').trim();
+  return common ? path.join(path.resolve(ROOT, common), name) : path.join(os.tmpdir(), `${name}-${sha(ROOT)}`);
+}
+// How long each verify command took (SPEC-0164): a folder per command, a file per execution, so that two
+// runs never write the same file. The names sort by end time.
+const HISTORY_KEEP = 50;
+const HISTORY_USED = 5;
+const historyDir = (module, command) => path.join(sharedDir('spec-verify-durations'), sha(`${module}\0${command}`));
+const historyFiles = dir => fs.readdirSync(dir).filter(f => f.endsWith('.json')).sort().reverse();   // newest first
+/** Best effort, like the progress: the history must never fail a verification. */
+function recordDuration({ module, command, seconds, exitCode }) {
+  try {
+    const dir = historyDir(module, command), at = new Date();
+    fs.mkdirSync(dir, { recursive: true });
+    const name = `${at.getTime()}-${process.pid}-${crypto.randomBytes(4).toString('hex')}.json`;
+    fs.writeFileSync(path.join(dir, name), JSON.stringify({ module, command, seconds, exitCode, endedAt: at.toISOString() }) + '\n');
+    for (const f of historyFiles(dir).slice(HISTORY_KEEP)) fs.rmSync(path.join(dir, f), { recursive: true, force: true });
+  } catch { /* no estimate from this run */ }
+}
+/** Did this recorded execution pass, with a time that can be used? */
+const isSample = c => c && typeof c === 'object' && c.exitCode === 0 && Number.isFinite(c.seconds) && c.seconds >= 0;
+/** Seconds of the latest successful executions of a command, newest first. */
+function latestDurations(module, command) {
+  const found = [];
+  try {
+    const dir = historyDir(module, command);
+    for (const f of historyFiles(dir)) {
+      const e = readJsonSafe(path.join(dir, f));
+      if (isSample(e) && found.push(e.seconds) === HISTORY_USED) break;
+    }
+  } catch { /* no history */ }
+  return found;
+}
+/** The same from the tickets' last-run.json files, for a command without history. A reused entry repeats an earlier run. */
+function ticketDurations() {
   const runs = ticketDirs(true).map(d => readJsonSafe(path.join(d, 'evidence', 'last-run.json'))).filter(r => r && Array.isArray(r.commands))
     .sort((a, b) => String(b.ranAt).localeCompare(String(a.ranAt)));
   const samples = new Map();   // "module\0command" → seconds, newest first
   for (const run of runs) {
     for (const c of run.commands) {
-      if (!c || typeof c !== 'object' || c.exitCode !== 0 || !Number.isFinite(c.seconds)) continue;
+      if (!isSample(c) || c.reused === true) continue;
       const key = `${c.module}\0${c.command}`;
       if (!samples.has(key)) samples.set(key, []);
       if (samples.get(key).length < 20) samples.get(key).push(c.seconds);
     }
   }
-  return (module, command) => median(samples.get(`${module}\0${command}`));
+  return (module, command) => samples.get(`${module}\0${command}`);
+}
+/** How long a command is expected to take: the median of its latest successful executions, or null. */
+function expectedDurations() {
+  let fromTickets;
+  return (module, command) => {
+    const latest = latestDurations(module, command);
+    return median(latest.length ? latest : (fromTickets ??= ticketDurations())(module, command));
+  };
 }
 function fmtDuration(s) {
   if (!Number.isFinite(s)) return '?';
@@ -1487,10 +1530,6 @@ const STOP_MS = 6000;                            // what a killed run's build ge
 const NO_WAIT_MS = 3000;                         // how long `--no-wait` looks at an entry it cannot judge yet
 const EXIT_WOULD_WAIT = 4;
 
-function queueDir() {
-  const common = (git(['rev-parse', '--git-common-dir'], { allowFail: true }) || '').trim();
-  return common ? path.join(path.resolve(ROOT, common), 'spec-verify-queue') : path.join(os.tmpdir(), `spec-verify-queue-${sha(ROOT)}`);
-}
 /** One spelling per checkout: Windows starts processes in `c:\…` and `C:\…` alike. */
 function checkoutRoot() {
   const root = fs.realpathSync.native(ROOT);
@@ -1567,7 +1606,7 @@ async function takeNumber(q) {
   await writeEntrySurely(q);
 }
 async function enqueue(t, modules, noWait) {
-  const dir = queueDir();
+  const dir = sharedDir('spec-verify-queue');
   fs.mkdirSync(dir, { recursive: true });
   const at = new Date();
   const q = {
@@ -1759,6 +1798,7 @@ async function cmdVerify(ticket, opts) {
       fs.closeSync(fd);
     }
     const seconds = Math.round((Date.now() - start) / 1000);
+    recordDuration({ module: m, command: cmd, seconds, exitCode });
     Object.assign(step, { exitCode, seconds });
     progress.running = progress.running.filter(x => x !== step.index);
     setRunning();

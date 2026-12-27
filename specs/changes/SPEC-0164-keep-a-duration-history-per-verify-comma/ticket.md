@@ -2,11 +2,11 @@
 id: SPEC-0164
 title: Keep a duration history per verify command
 type: feature
-status: design
+status: done
 awaiting:
 autopilot: false
 modules: [spec-tooling, oms-knowledge-base]
-approvals: [proposal]
+approvals: [proposal, design]
 owner: Toni Badertscher
 created: 2026-12-19
 blocked_from:
@@ -28,3 +28,11 @@ Only each ticket's latest last-run.json is kept, so the expected time spec statu
 - 2026-12-19 17:19 — proposal gate passed; awaiting human approval
 - 2026-12-20 06:30 — proposal approved by Toni Badertscher
 - 2026-12-20 06:30 — proposal → design
+- 2026-12-26 18:22 — design gate passed; awaiting human approval
+- 2026-12-26 18:27 — design approved by Toni Badertscher
+- 2026-12-26 18:27 — design → plan
+- 2026-12-26 18:56 — plan → implement
+- 2026-12-26 19:06 — implement → verify
+- 2026-12-27 07:35 — verify run: pass
+- 2026-12-27 07:36 — verify run: pass
+- 2026-12-27 07:36 — verify → done

@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -2473,3 +2474,176 @@ for (const name of ['developer-cockpit', 'knowledge-server']) {
     assert.ok(fs.readFileSync(path.join(repo, 'specs/tools/spec.mjs'), 'utf8').includes('moduleInputs'));
   });
 }
+
+// --- SPEC-0164: a duration history per verify command --------------------------------------------
+
+const historyRoot = repo => path.join(path.resolve(repo, git(repo, 'rev-parse', '--git-common-dir').trim()), 'spec-verify-durations');
+const historyOf = (repo, command, module = 'app') => path.join(historyRoot(repo), sha16(`${module}\0${command}`));
+const sha16 = text => crypto.createHash('sha256').update(text).digest('hex').slice(0, 16);
+/** The recorded executions of a command, oldest first. */
+function historyEntries(repo, command, module) {
+  const dir = historyOf(repo, command, module);
+  return fs.existsSync(dir) ? fs.readdirSync(dir).sort().map(f => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'))) : [];
+}
+/** Writes executions of [seconds, exitCode?] into the history, oldest first, one per minute since 2026-12-01. */
+function seedHistory(repo, command, runs, module = 'app') {
+  const dir = historyOf(repo, command, module);
+  fs.mkdirSync(dir, { recursive: true });
+  runs.forEach(([seconds, exitCode = 0], i) => {
+    const at = Date.parse('2026-12-01T00:00:00.000Z') + i * 60000;
+    fs.writeFileSync(path.join(dir, `${at}-1-seed${i}.json`), JSON.stringify({ module, command, seconds, exitCode, endedAt: new Date(at).toISOString() }));
+  });
+}
+/** Verifies ticket 1 completely and returns what the run expected of each command. */
+function expectedOf(repo) {
+  const r = spec(repo, ['verify', '1', '--all']);
+  assert.equal(r.code, 0, r.out + r.err);
+  return verifyOf(repo).commands.map(c => c.expectedSeconds);
+}
+
+test('the expected time follows the latest executions (SPEC-0164 AC-1)', () => {
+  const repo = verifyRepo([ZERO]);
+  seedHistory(repo, ZERO, [30, 31, 30, 150, 152, 155, 154, 153].map(s => [s]));
+  assert.deepEqual(expectedOf(repo), [153]);
+});
+
+test('every executed command is added to the history (SPEC-0164 AC-2)', () => {
+  const repo = modulesRepo({ a: { verify: [ZERO, 'node -e "1"'] }, b: { verify: [ZERO] } });
+  for (let i = 0; i < 3; i++) assert.equal(verifyRun(repo, '--all').code, 0);
+  for (const [module, command] of [['a', ZERO], ['a', 'node -e "1"'], ['b', ZERO]]) {
+    const entries = historyEntries(repo, command, module);
+    assert.equal(entries.length, 3, `${module}: ${command}`);
+    for (const e of entries) {
+      assert.deepEqual(Object.keys(e), ['module', 'command', 'seconds', 'exitCode', 'endedAt']);
+      assert.deepEqual([e.module, e.command, e.exitCode], [module, command, 0]);
+      assert.ok(Number.isInteger(e.seconds) && e.seconds >= 0, String(e.seconds));
+      assert.match(e.endedAt, ISO);
+    }
+    assert.deepEqual(entries.map(e => e.endedAt), entries.map(e => e.endedAt).sort(), 'the file names sort by end time');
+    // The process id and the random part keep two runs apart that end in the same millisecond (review).
+    for (const f of fs.readdirSync(historyOf(repo, command, module))) assert.match(f, /^\d{13}-\d+-[0-9a-f]{8}\.json$/);
+  }
+});
+
+test('the history holds the measured time and the next run expects it (SPEC-0164 AC-1, AC-2, review)', () => {
+  const slow = 'node -e "setTimeout(() => {}, 1100)"';
+  const repo = verifyRepo([slow]);
+  assert.deepEqual(expectedOf(repo), [null]);
+  const { seconds } = lastRun(repo).commands[0];
+  assert.ok(seconds >= 1, String(seconds));
+  assert.deepEqual(historyEntries(repo, slow).map(e => e.seconds), [seconds]);
+  assert.deepEqual(expectedOf(repo), [seconds]);
+});
+
+test('a reused module adds no history (SPEC-0164 AC-3)', () => {
+  const repo = modulesRepo({ a: { verify: [ZERO] }, b: { verify: [ZERO] } });
+  assert.equal(verifyRun(repo).code, 0);
+  touch(repo, 'b');
+  const r = verifyRun(repo);
+  assert.equal(r.code, 0, r.out + r.err);
+  assert.match(r.out, /\[a\] reused/);
+  assert.deepEqual(['a', 'b'].map(m => historyEntries(repo, ZERO, m).length), [1, 2]);
+});
+
+test('failed executions are recorded and not used (SPEC-0164 AC-4)', () => {
+  const failing = 'node -e "process.exit(3)"';
+  const repo = verifyRepo([ZERO, failing]);
+  seedHistory(repo, ZERO, [[40], [40], [900, 1], [901, 1]]);   // with the failures the median would be 470
+  assert.equal(spec(repo, ['verify', '1']).code, 1);
+  assert.equal(verifyOf(repo).commands[0].expectedSeconds, 40);
+  assert.deepEqual(historyEntries(repo, failing).map(e => e.exitCode), [3]);
+});
+
+test('without history the estimate comes from the tickets, without reused entries (SPEC-0164 AC-5)', () => {
+  const repo = verifyRepo([ZERO]);
+  seedRun(repo, '2026-12-01T00:00:00.000Z', [[ZERO, 10]]);
+  seedRun(repo, '2026-12-02T00:00:00.000Z', [[ZERO, 20]]);
+  seedRun(repo, '2026-12-03T00:00:00.000Z', [[ZERO, 60]]);
+  const file = path.join(ticketDirOf(repo, 2), 'evidence', 'last-run.json');
+  const run = JSON.parse(fs.readFileSync(file, 'utf8'));
+  run.commands[0].reused = true;
+  fs.writeFileSync(file, JSON.stringify(run));
+  assert.deepEqual(expectedOf(repo), [40]);
+  assert.notDeepEqual(expectedOf(repo), [40], 'the second run estimates from the first');
+});
+
+test('a first run has no estimate (SPEC-0164 AC-6)', { timeout: 90000 }, async () => {
+  const repo = verifyRepo([ZERO, 'node wait.mjs']);
+  const run = startVerify(repo);
+  try {
+    assert.equal((await onCommand(repo, 2)).command.expectedSeconds, null);
+    assert.match(verifyLines(repo)[0], /no earlier run to estimate from/);
+  } finally {
+    await release(repo);
+  }
+  assert.equal(await run.done, 0);
+});
+
+test('the history keeps the 50 latest executions of a command (SPEC-0164 AC-7)', () => {
+  const repo = verifyRepo([ZERO]);
+  seedHistory(repo, ZERO, Array.from({ length: 1000 }, (_, i) => [i]));
+  assert.deepEqual(expectedOf(repo), [997]);
+  const seconds = historyEntries(repo, ZERO).map(e => e.seconds);
+  assert.equal(seconds.length, 50);
+  assert.deepEqual(seconds.slice(0, 49), Array.from({ length: 49 }, (_, i) => 951 + i), 'the newest stay');
+  assert.ok(seconds[49] < 900, 'the new execution is the last one');
+});
+
+test('two runs that end together both reach the history (SPEC-0164 AC-8)', { timeout: 180000 }, async () => {
+  const repo = verifyRepo(['node -e "setTimeout(() => {}, 300)"']);
+  assert.equal(spec(repo, ['new', 'U', '--modules', 'app', '--goal', 'g']).code, 0);
+  git(repo, 'add', '-A');
+  git(repo, 'commit', '-qm', 'tickets');
+  const other = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'spec-history-')), 'other');
+  git(repo, 'worktree', 'add', '-q', '-b', 'other', other);
+  for (let round = 1; round <= 5; round++) {
+    for (const [dir, n] of [[repo, 1], [other, 2]]) fs.writeFileSync(path.join(dir, 'round.txt'), `${round} ${n}\n`);   // nothing is reused
+    assert.deepEqual(await Promise.all([startVerify(repo, 1).done, startVerify(other, 2).done]), [0, 0]);
+    assert.equal(historyEntries(repo, 'node -e "setTimeout(() => {}, 300)"').length, 2 * round);
+  }
+});
+
+test('a damaged history does not stop a run (SPEC-0164 AC-9)', () => {
+  const good = JSON.stringify({ module: 'app', command: ZERO, seconds: 7, exitCode: 0, endedAt: '2026-12-01T00:00:00.000Z' });
+  const damage = {
+    'a missing folder': () => {},
+    'an empty entry': dir => fs.writeFileSync(path.join(dir, '1700000000000-1-a.json'), ''),
+    'garbage': dir => fs.writeFileSync(path.join(dir, '1700000000000-1-a.json'), good.slice(0, 40)),
+    'other shapes': dir => ['null', '[]', '"x"', '{"seconds":"7","exitCode":0}', '{"seconds":-1,"exitCode":0}', '{"exitCode":0}']
+      .forEach((text, i) => fs.writeFileSync(path.join(dir, `170000000000${i}-1-a.json`), text)),
+    'a folder as an entry': dir => fs.mkdirSync(path.join(dir, '1700000000000-1-a.json')),
+  };
+  for (const [what, harm] of Object.entries(damage)) {
+    const repo = verifyRepo([ZERO]);
+    seedRun(repo, '2026-12-02T00:00:00.000Z', [[ZERO, 20]]);
+    const dir = historyOf(repo, ZERO);
+    if (what !== 'a missing folder') fs.mkdirSync(dir, { recursive: true });
+    harm(dir);
+    const before = fs.existsSync(dir) ? fs.readdirSync(dir).length : 0;
+    assert.deepEqual(expectedOf(repo), [20], `${what}: the tickets' evidence is used`);
+    assert.equal(spec(repo, ['status', '1']).code, 0, what);
+    assert.equal(fs.readdirSync(dir).length, before + 1, `${what}: the run is recorded`);
+  }
+  const repo = verifyRepo([ZERO]);
+  seedRun(repo, '2026-12-02T00:00:00.000Z', [[ZERO, 20]]);
+  fs.writeFileSync(historyRoot(repo), 'a file where the folder belongs');
+  assert.deepEqual(expectedOf(repo), [20]);
+  assert.equal(spec(repo, ['status', '1']).code, 0);
+});
+
+test('the history is invisible to git and to the evidence (SPEC-0164 AC-10)', () => {
+  const repo = modulesRepo({ a: { verify: [ZERO] }, b: { verify: [ZERO] } });
+  git(repo, 'add', '-A');
+  git(repo, 'commit', '-qm', 'ticket');
+  assert.equal(verifyRun(repo).code, 0);
+  assert.equal(historyEntries(repo, ZERO, 'a').length, 1, 'there is a history');
+  assert.doesNotMatch(git(repo, 'status', '--porcelain', '--untracked-files=all', '--ignored'), /durations/);
+  const again = verifyRun(repo);
+  assert.match(again.out, /\[a\] reused/);
+  assert.match(again.out, /\[b\] reused/);
+});
+
+test('README describes the estimate and its history (SPEC-0164)', () => {
+  const readme = fs.readFileSync(path.join(SPECS, 'README.md'), 'utf8').replace(/\s+/g, ' ');
+  for (const phrase of ['median of the 5 latest successful executions', '`spec-verify-durations`']) assert.ok(readme.includes(phrase), `README: ${phrase}`);
+});
