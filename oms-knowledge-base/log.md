@@ -2,6 +2,10 @@
 
 ## 2026-12-27
 
+The instructions for AI agents are in one place, a shorter `CLAUDE.md`; the GitHub Copilot instructions and the `@oms`
+agent are gone. [AI-Augmented Development](delivery/ai-augmented-development.md) is rewritten around Claude Code,
+the spec workflow and the MCP servers in use.
+
 An order in the blotter's snapshot carries its reject reason and its notices (SPEC-0172), as a live one does. The streaming
 service did not read them from the search response, so both were empty until the next live update. A test now checks every
 field that the blotter shows, from the response to the event. See

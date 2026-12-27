@@ -4,7 +4,7 @@ title: "Spec-Driven Development"
 description: "How a change goes from intent to verified result in the OMS: spec tickets with proposal, design, plan, implement and verify stages, gates run by specs/tools/spec.mjs, human approvals, autopilot, and where the developer cockpit fits."
 tags: [process, spec-driven, workflow, gates, agents]
 status: stable
-updated: "2026-12-27T09:12:15Z"
+updated: "2026-12-27T15:00:00Z"
 sources:
   - resource: "repo:specs/README.md"
   - resource: "repo:specs/config.json"
@@ -37,7 +37,7 @@ reason does the full `spec verify` run follow, so a finding no longer costs a se
 `node specs/tools/spec.mjs` runs the gates (`advance`, `verify`, `check`). A verification takes a
 while, and a running one can be followed with `spec status`: it shows the step, the command that is
 running, its elapsed and its usual time, and the review step the agent is on (SPEC-0154). The
-developer cockpit will show the same once DC-0012 ships. Evidence is kept per module, so a second
+developer cockpit shows the same. Evidence is kept per module, so a second
 `spec verify` after a review fix re-runs only the modules that changed and their consumers, and
 runs independent modules side by side; the Gradle modules take turns (SPEC-0155). Several sessions can
 start `spec verify` at any time: a run waits in a queue for a module that another run is using in the same

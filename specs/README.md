@@ -195,8 +195,8 @@ commands, and then the agent traces the acceptance criteria, reviews the policie
   `interrupted`, `passed`, `failed`, `none`), the step with its index and start time, the running
   `command` with `elapsedSeconds` and `expectedSeconds` (and `running`, every command running at
   that moment, when modules run side by side), the modules whose earlier result the run reuses
-  (`reusedModules`), and every command of the run. That is where
-  the developer cockpit can read it once DC-0012 ships; until then, follow it with `spec status`.
+  (`reusedModules`), and every command of the run. The
+  developer cockpit reads it there.
 - The facts live in the ticket's `evidence/progress.json`. It is local working state: ignored by
   git (`spec install` adds the line to a repository's `.gitignore`), written only by the spec CLI (`spec verify` and `spec step`, and `spec advance` and
   `spec reopen` when they end the agent's step), never part of the evidence fingerprint, and removed

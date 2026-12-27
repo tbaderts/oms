@@ -15,8 +15,8 @@ machine evidence and traceability.
 ## 1. Review the finished diff
 
 The reviews come before the full run, so that a confirmed finding does not cost a second one. Announce
-each step when you start it, so that `spec status` shows where the verification is (the developer
-cockpit will too, with DC-0012). They need no verify run.
+each step when you start it, so that `spec status` and the developer cockpit show where the
+verification is. They need no verify run.
 
 1. **`spec step <id> code-review`** — run the `code-review` skill at level `medium` on the current diff.
    It looks for correctness bugs. The costlier levels are the user's choice. Where the skill is not

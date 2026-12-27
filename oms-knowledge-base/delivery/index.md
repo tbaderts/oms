@@ -6,7 +6,7 @@ Back to the [knowledge base index](../index.md).
 
 ## Documents
 
-- [AI-Augmented Development with MCP, Agents & Skills](ai-augmented-development.md) — Using MCP servers, Copilot agents and chat modes, and external AI agents in OMS development.
+- [AI-Augmented Development](ai-augmented-development.md) — How AI agents are used in OMS development: Claude Code driven by spec tickets, the knowledge and grafana MCP servers, the skills, hooks and reviewer agent, which file configures what, and the practices that keep the results right.
 - [Continuous Integration and Delivery](ci-cd.md) — What runs automatically when the OMS changes: the spec-gates and OpenWiki GitHub workflows, the per-module verify commands the spec gates run, and what does not exist yet (build and test CI, image publishing, deployment).
 - [OMS Development Team Manifesto: Core Values & Principles](manifesto.md) — Core values and principles of the OMS development team.
 - [Release and Deploy](release-and-deploy.md) — How the OMS is built and run today (locally, with the root docker-compose.yml, images built from each module's Dockerfile), how versions are handled, and what a release process would add; Kubernetes via Cozystack is planned.

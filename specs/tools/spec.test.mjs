@@ -1657,11 +1657,11 @@ test('README, skill and knowledge base describe following a verification (SPEC-0
   for (const step of ['code-review', 'security-review', 'acceptance-review', 'trace', 'policy', 'write-up']) assert.ok(skill.includes(`spec step <id> ${step}`), `skill: ${step}`);
   const kb = fs.readFileSync(path.join(OMS, 'oms-knowledge-base', 'delivery', 'spec-driven-development.md'), 'utf8');
   assert.match(kb, /followed with `spec status`/);
-  // The cockpit does not show the progress yet (DC-0012); no document may say it does (review).
-  for (const [name, text] of [['README', readme], ['skill', skill], ['knowledge base', kb]]) {
-    assert.ok(!/or in the developer cockpit|and the developer cockpit show|The developer\s+cockpit reads it there/.test(text), name);
-    assert.match(text, /DC-0012/, `${name}: names the cockpit ticket that will show it`);
-  }
+  // The cockpit shows the progress since DC-0012; no document may call that a plan.
+  assert.match(readme, /The\s+developer cockpit reads it there/);
+  assert.match(skill, /`spec status` and the developer cockpit show/);
+  assert.match(kb, /The\s+developer cockpit shows the same/);
+  for (const [name, text] of [['README', readme], ['skill', skill], ['knowledge base', kb]]) assert.ok(!text.includes('DC-0012'), name);
   assert.ok(!readme.includes('written only by `spec verify` and `spec step`'), 'README: who writes the file');
 });
 

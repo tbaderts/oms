@@ -47,9 +47,7 @@
     "*/docs/*.md",
     "CLAUDE.md",
     "AGENTS.md",
-    "specs/project.md",
-    ".github/copilot-instructions.md",
-    ".github/agents/*.md"
+    "specs/project.md"
   ],
   "retiredTerms": [
     "oms-mcp-server",
