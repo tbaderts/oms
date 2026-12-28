@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import App from './App';
 
 // The shell renders the real blotters. Their start-up reads the config and the metamodel; served by
@@ -27,10 +27,15 @@ vi.mock('./services/MetamodelService', () => ({
   },
 }));
 
-test('renders OMS UI navigation', () => {
+// SPEC-0179 AC-1: the header carries the project's own brand, and nothing is left of the old one.
+test('the header shows the OMSLab logo and no other brand', () => {
   render(<App />);
-  const logoElement = screen.getByLabelText(/Acme Capital Logo/i);
-  expect(logoElement).toBeInTheDocument();
+  const header = document.querySelector('.oms-header');
+  expect(within(header).getByRole('img', { name: 'OMSLab logo' })).toBeInTheDocument();
+  expect(document.body.textContent).not.toMatch(/acme/i);
+  const names = [...document.querySelectorAll('[aria-label], [alt], [title]')]
+    .flatMap((e) => ['aria-label', 'alt', 'title'].map((a) => e.getAttribute(a) ?? ''));
+  expect(names.join('|')).not.toMatch(/acme/i);
 });
 
 // AC-6 (SPEC-0054): the app shell is the public face — no emoji glyphs in the chrome.

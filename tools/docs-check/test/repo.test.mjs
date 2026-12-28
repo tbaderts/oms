@@ -74,3 +74,37 @@ test('every package.json declares MIT', () => {
     assert.equal(JSON.parse(readFileSync(at(f), 'utf8')).license, 'MIT', `${f} does not declare MIT`);
   }
 });
+
+// ---- The project's brand (SPEC-0179) ----
+
+test('the README presents OMSLab', () => {
+  const readme = readFileSync(at('README.md'), 'utf8');
+  const banner = readme.match(/<img src="([^"]+)" alt="([^"]+)"/);
+  assert.equal(banner?.[1], '.github/readme/omslab-banner.svg');
+  assert.match(banner[2], /OMSLab/);
+  const first = readme.split(/^## Overview\r?\n/m)[1].trim().split(/\r?\n\r?\n/)[0].replace(/\s+/g, ' ');
+  for (const words of ['OMSLab', 'open-source order management system', 'AI-augmented development']) {
+    assert.ok(first.includes(words), `the first paragraph does not say "${words}"`);
+  }
+});
+
+test('the logo is the same drawing everywhere', () => {
+  const flask = ['M23 8H41M26 8V20.97A19 19 0 1 0 38 20.97V8', 'M20.46 46H26V40H37V34H44.54A13.5 13.5 0 0 1 20.46 46Z'];
+  const files = [
+    'oms-ui/frontend/src/components/OmsLabLogo.tsx', 'oms-ui/frontend/public/favicon.svg',
+    '.github/readme/omslab-banner.svg', '.github/readme/omslab-logo-dark.svg', '.github/readme/omslab-logo-light.svg',
+  ];
+  for (const f of files) {
+    const drawn = [...readFileSync(at(f), 'utf8').matchAll(/<path\s[^>]*?\bd="([^"]+)"/g)].map((m) => m[1]);
+    assert.deepEqual(drawn, flask, `${f} draws another logo`);
+  }
+});
+
+test('nothing of the old brand is left', () => {
+  // Joined here, so that this file does not match. Untracked files count, so a leftover shows before the commit.
+  const old = [['Acme', 'Capital'].join(' '), ['Acme', 'Logo'].join('')];
+  const found = spawnSync('git', ['grep', '--untracked', '-liF', ...old.flatMap((o) => ['-e', o]), '--', '.',
+    ':!specs', ':!openwiki', ':!oms-knowledge-base/log.md'], { cwd: REPO, encoding: 'utf8' });
+  assert.ok(found.status === 0 || found.status === 1, found.stderr); // 1: no match
+  assert.deepEqual(found.stdout.split('\n').filter(Boolean), []);
+});

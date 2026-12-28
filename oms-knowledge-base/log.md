@@ -2,6 +2,10 @@
 
 ## 2026-12-28
 
+The project is called OMSLab (SPEC-0179): an open-source order management system and a platform for AI-augmented development. The
+admin tool, its browser tab and the README carry the name and a new logo, a lab flask that fills in steps, in place of the
+invented company Acme Capital. Modules, containers and APIs keep their names. See [Design System](ui/design-system.md).
+
 **Breaking:** a market order can no longer go to the venue at a price worse for the client than the client order's limit
 (SPEC-0178). `OrderPlaceCmd` with such a price, or with a type that has no limit (MARKET, MARKET_ON_CLOSE, STOP) for a LIMIT or
 STOP_LIMIT client order, is refused with `placement-refused`; so is a replace that moves a placed market order's price beyond

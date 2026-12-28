@@ -3,7 +3,8 @@ okf_version: "0.2"
 ---
 # OMS Knowledge Base
 
-Domain knowledge, requirements, architecture and ways of working of the Order Management System.
+Domain knowledge, requirements, architecture and ways of working of OMSLab, an open-source Order
+Management System (OMS) and a platform for AI-augmented development.
 This folder is an Open Knowledge Format bundle; see [Knowledge Base Conventions](okf-conventions.md)
 for the format and how to contribute.
 

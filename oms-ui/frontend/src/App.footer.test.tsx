@@ -27,7 +27,7 @@ describe('footer (SPEC-0058)', () => {
     render(<App />);
 
     const footer = document.querySelector('.oms-footer') as HTMLElement;
-    await waitFor(() => expect(footer.textContent).toBe('© 2031 Acme Capital · OMS Admin Tool'));
+    await waitFor(() => expect(footer.textContent).toBe('© 2031 OMSLab · OMS Admin Tool'));
     expect(screen.queryByText(/2025/)).toBeNull();
   });
 });

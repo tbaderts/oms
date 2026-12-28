@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 232 64" role="img" aria-label="OMSLab" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif">
+  <title>OMSLab</title>
+  <path d="M23 8H41M26 8V20.97A19 19 0 1 0 38 20.97V8" fill="none" stroke="#f2f5f8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M20.46 46H26V40H37V34H44.54A13.5 13.5 0 0 1 20.46 46Z" fill="#22c55e"/>
+  <text x="66" y="44" font-size="38" font-weight="600" fill="#f2f5f8">OMSLab</text>
+</svg>

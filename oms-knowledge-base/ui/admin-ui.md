@@ -5,7 +5,7 @@ title: "User Interface Specification: OMS Admin Tool"
 description: "React and AG Grid admin tool for viewing and managing orders, executions, quotes and quote requests."
 tags: [ui, react, ag-grid]
 status: draft
-updated: "2026-12-27T17:09:27Z"
+updated: "2026-12-28T11:36:44Z"
 ---
 # User Interface Specification: OMS Admin Tool
 
@@ -105,7 +105,7 @@ Built with modern React patterns using functional components and hooks:
 
 The main application component provides:
 
-- **Header**: Acme Capital logo, application title (dynamically configured), and OAuth authorization button
+- **Header**: OMSLab logo, application title (dynamically configured), and OAuth authorization button
 - **Tab Navigation**: Orders, Executions, **Order Entry** for placing a new order ([Order Entry](order-entry.md), SPEC-0072), the operator tabs Outbox and Dead letters, and Quotes and Quote Requests when their flags are on. Only the tabs oms-core says the user is entitled to are shown (see Tabs by role)
 - **Feature Flags**: tab visibility and the streaming mode come from `GET /api/config`, so no rebuild is needed
 - **Signed-in User**: the user's name and a Sign out button (SPEC-0097)
@@ -1058,7 +1058,7 @@ Header (Fixed, 56px)
   - Slate neutrals: `--oms-bg` (page), `--oms-surface` (panels, header, footer),
     `--oms-surface-raised` (inputs, grid header), `--oms-surface-overlay` (modals).
   - Text: `--oms-text`, `--oms-text-muted`, `--oms-text-strong`.
-  - The brand accent is the Acme Capital logo's green, `--oms-accent`: primary buttons, the active
+  - The brand accent is the OMSLab logo's green, `--oms-accent`: primary buttons, the active
     tab, the current page. Text on it uses `--oms-text-on-accent`.
   - Tones, each with a `-bg` tint, for status and badges: `success`, `warning`, `danger`, `info`,
     `neutral`, `violet`, `orange`, `teal`.
@@ -1087,7 +1087,7 @@ Header (Fixed, 56px)
   Live | History segmented control, the signed-in user's name and a quiet green-tinted Sign out
   button. The tabs sit below, on the page background, with a green
   underline for the active tab.
-- **Footer.** A quiet 28 px bar on the surface colour: "© <current year> Acme Capital · <app name>".
+- **Footer.** A quiet 28 px bar on the surface colour: "© <current year> OMSLab · <app name>".
 - **Grid sizing.** Both blotters fit their columns to the grid's width (`theme/gridSizing.ts`:
   AG Grid's `fitGridWidth` strategy, minimum 110 px).
   - They fit again when the grid resizes or gets a new column set.
@@ -1102,7 +1102,7 @@ Header (Fixed, 56px)
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │                          HEADER / BANNER SECTION                            │
 │  ┌──────────────┐                                                           │
-│  │  Acme Capital│  OMS Admin Tool                        trader-1  Sign out │
+│  │  OMSLab      │  OMS Admin Tool                        trader-1  Sign out │
 │  └──────────────┘                                             [Button]      │
 └─────────────────────────────────────────────────────────────────────────────┘
 ┌─────────────────────────────────────────────────────────────────────────────┐
@@ -1139,7 +1139,7 @@ Header (Fixed, 56px)
 └─────────────────────────────────────────────────────────────────────────────┘
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │                          FOOTER SECTION                                     │
-│  © <current year> Acme Capital · OMS Admin Tool                             │
+│  © <current year> OMSLab · OMS Admin Tool                                   │
 └─────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -1152,7 +1152,7 @@ Header (Fixed, 56px)
 
 | Element | Description | Alignment |
 |---------|-------------|-----------|
-| Acme Capital Logo | Small Acme Capital branding image | Left |
+| OMSLab logo | The flask and the name (SPEC-0179) | Left |
 | App Title | "OMS Admin Tool" heading (H1) | Left (next to logo) |
 | Signed-in user and Sign out | The user's name and a Sign out button | Right |
 
@@ -1232,7 +1232,7 @@ Header (Fixed, 56px)
 
 | Element | Description |
 |---------|-------------|
-| Copyright Text | "© <current year> Acme Capital · <app name>", muted text on the surface colour (SPEC-0058) |
+| Copyright Text | "© <current year> OMSLab · <app name>", muted text on the surface colour (SPEC-0058) |
 
 ### Interactive Elements
 

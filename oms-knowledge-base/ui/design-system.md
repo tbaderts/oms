@@ -4,7 +4,7 @@ title: "Design System"
 description: "The visual language of the OMS UI: design tokens in theme/_tokens.scss (surfaces, text, brand accent, status tones, borders, spacing, shape, type), their TypeScript mirror for AG Grid, and the tests that enforce token use and contrast."
 tags: [ui, design-system, tokens, accessibility, ag-grid]
 status: draft
-updated: "2026-12-15T16:00:00Z"
+updated: "2026-12-28T11:36:44Z"
 sources:
   - resource: "repo:oms-ui/frontend/src/theme/_tokens.scss"
   - resource: "repo:oms-ui/frontend/src/theme/tokens.ts"
@@ -13,11 +13,11 @@ sources:
   - resource: "repo:oms-ui/frontend/src/theme/contrast.test.ts"
   - resource: "repo:oms-ui/frontend/src/theme/gridModules.ts"
   - resource: "repo:oms-ui/frontend/src/theme/gridModules.test.tsx"
-  - resource: "repo:oms-ui/frontend/src/components/AcmeLogo.tsx"
+  - resource: "repo:oms-ui/frontend/src/components/OmsLabLogo.tsx"
 ---
 # Design System
 
-The OMS UI is a dark, dense trading interface: slate neutrals, the Acme Capital green as the one
+The OMS UI is a dark, dense trading interface: slate neutrals, the OMSLab green as the one
 brand accent, and colour reserved for meaning (status, side, warnings). It was introduced in
 SPEC-0058; SPEC-0060 finished the remaining tokens (grid font sizes, the logo) and trimmed the AG Grid modules. Screens
 and behaviour are specified in [Admin UI](admin-ui.md) and [Order State Indicator](order-state-indicator.md).
@@ -46,9 +46,12 @@ The grids use AG Grid's Theming API: `agGridTheme.ts` builds `omsGridTheme` (Qua
 scale: cells use `--oms-font-size-sm` and headers use `--oms-font-size-xs`. A token change
 therefore reaches the grid without editing the theme.
 
-The Acme Capital logo (`AcmeLogo.tsx`) also takes its colours from tokens:
-- text and outline use `currentColor`;
-- the chart line uses `--oms-accent`, the brand green.
+The OMSLab logo (`OmsLabLogo.tsx`), a lab flask that fills in steps, also takes its colours from tokens:
+- the name and the glass use `currentColor`;
+- the contents use `--oms-accent`, the brand green.
+
+The favicon, the README banner and the two logo files in `.github/readme/` (for dark and for light
+backgrounds) repeat the drawing with fixed colours. A test in `tools/docs-check` compares them (SPEC-0179).
 
 ### Modules
 
@@ -88,7 +91,7 @@ to add.
     `none`, `currentColor`, `transparent`, `inherit`, `url(#…)` and `var(--oms-…)` are allowed;
   - no literal `fontSize:`.
 
-  SVG geometry such as the logo's `fontSize="42"` (viewBox units) is not a CSS font size;
+  SVG geometry such as the logo's `fontSize="38"` (viewBox units) is not a CSS font size;
 - `tokens.ts` mirrors `_tokens.scss` exactly;
 - badges are not uppercased or letter-spaced;
 - every stylesheet is imported, and no rule targets a class nothing renders.

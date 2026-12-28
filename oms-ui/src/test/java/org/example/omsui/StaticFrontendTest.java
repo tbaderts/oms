@@ -27,6 +27,14 @@ class StaticFrontendTest {
     private static final Pattern STYLESHEET_HREF =
             Pattern.compile("<link\\b(?=[^>]*\\brel=\"stylesheet\")[^>]*\\bhref=\"([^\"]+)\"");
 
+    private static final Pattern ICON_HREF =
+            Pattern.compile("<link\\b(?=[^>]*\\brel=\"icon\")[^>]*\\bhref=\"([^\"]+)\"");
+
+    /** The two paths of the OMSLab flask: the glass and the contents (SPEC-0179). */
+    private static final List<String> FLASK = List.of(
+            "M23 8H41M26 8V20.97A19 19 0 1 0 38 20.97V8",
+            "M20.46 46H26V40H37V34H44.54A13.5 13.5 0 0 1 20.46 46Z");
+
     @LocalServerPort
     private int port;
 
@@ -49,6 +57,22 @@ class StaticFrontendTest {
         for (String asset : concat(scripts, stylesheets)) {
             assertThat(get(asset).statusCode()).as("GET %s", asset).isEqualTo(200);
         }
+    }
+
+    /** SPEC-0179 AC-3: the browser tab shows OMSLab and the flask. */
+    @Test
+    void theTabIsOmsLab() throws Exception {
+        String html = get("/").body();
+        assertThat(html).contains("<title>OMSLab</title>");
+        assertThat(html).containsPattern("<meta\\s+name=\"description\"\\s+content=\"[^\"]*OMSLab");
+
+        List<String> icons = all(ICON_HREF, html);
+        assertThat(icons).as("icons linked by index.html").hasSize(1);
+        HttpResponse<String> icon = get(icons.getFirst());
+        assertThat(icon.statusCode()).isEqualTo(200);
+        assertThat(icon.headers().firstValue("Content-Type")).hasValueSatisfying(
+                type -> assertThat(type).startsWith("image/svg+xml"));
+        assertThat(icon.body()).contains(FLASK);
     }
 
     private HttpResponse<String> get(String path) throws Exception {

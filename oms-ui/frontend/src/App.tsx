@@ -11,7 +11,7 @@ import OutboxView from './components/OutboxView';
 import DeadLetterView from './components/DeadLetterView';
 import { Feature, isEntitled, NO_ENTITLEMENTS, UserEntitlements } from './services/entitlements';
 import { OMSApiService } from './services/OMSApiService';
-import AcmeLogo from './components/AcmeLogo';
+import OmsLabLogo from './components/OmsLabLogo';
 import Icon from './components/icons/Icon';
 import './App.scss';
 
@@ -131,7 +131,7 @@ const OmsApp: React.FC = () => {
       {/* Header */}
       <header className="oms-header">
         <div className="header-left">
-          <AcmeLogo width={168} height={42} color="currentColor" className="header-logo" />
+          <OmsLabLogo width={168} height={42} color="currentColor" className="header-logo" />
           <span className="header-divider" aria-hidden="true" />
           <h1>{appName}</h1>
         </div>
@@ -272,7 +272,7 @@ const OmsApp: React.FC = () => {
 
       {/* Footer */}
       <footer className="oms-footer">
-        <span className="footer-text">© {new Date().getFullYear()} Acme Capital · {appName}</span>
+        <span className="footer-text">© {new Date().getFullYear()} OMSLab · {appName}</span>
       </footer>
     </div>
   );

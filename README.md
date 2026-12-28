@@ -1,5 +1,5 @@
 <p align="center">
-  <img src=".github/readme/oms-banner.svg" alt="OMS: Order Management System" width="100%">
+  <img src=".github/readme/omslab-banner.svg" alt="OMSLab: an open-source order management system for AI-augmented development" width="100%">
 </p>
 
 <p align="center">
@@ -14,11 +14,12 @@
 
 ## Overview
 
-OMS is an order management system for securities trading. It is built as a set of Spring Boot
-services around one event-sourced core. Every order change is a command. It runs through a state
-machine and a task pipeline, and it commits the new state, an event and an outbox row in one
-database transaction. Everything downstream reads those events: the venue, the live blotter, the
-dashboards.
+OMSLab is an open-source order management system for securities trading, and a platform for
+AI-augmented development: a place to find out what frontier models can do on a serious codebase. It
+is built as a set of Spring Boot services around one event-sourced core. Every order change is a
+command. It runs through a state machine and a task pipeline, and it commits the new state, an event
+and an outbox row in one database transaction. Everything downstream reads those events: the venue,
+the live blotter, the dashboards.
 
 **What it does today**
 
