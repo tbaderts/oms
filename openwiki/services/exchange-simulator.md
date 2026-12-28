@@ -1,31 +1,37 @@
 ---
 type: service
 title: Exchange Simulator
-description: oms-exchange-simulator plays a FIX-style trading venue for development and demos. It reads OMS orders from Kafka, prices them against reference prices from the price service, and answers with accept, fill, reject, cancel and cancel-reject commands on the commands topic. Covers its rules, configuration and failure behaviour.
+description: oms-exchange-simulator plays a FIX-style trading venue for development and demos. It reads OMS orders from Kafka, prices them against reference prices from the price service, and answers with accept, fill, reject, cancel and cancel-reject commands on the commands topic. Covers its rules, fill models, configuration and failure behaviour.
 tags: [exchange-simulator, venue, kafka, fix, market-data, testing]
 sources:
+  - id: openwiki-source-b79fbbd921df689b4bbdc82f
+    resource: repo://docker-compose.yml
   - id: openwiki-source-54c14dd8084d641f0557db65
     resource: repo://oms-exchange-simulator/README.md
-  - id: openwiki-source-dee0ae916468fa8f3abb6614
-    resource: repo://oms-exchange-simulator/src/main/java/org/example/simulator/engine/ExchangeEngine.java
-  - id: openwiki-source-8a831beadffb18612b6b31ac
-    resource: repo://oms-exchange-simulator/src/main/java/org/example/simulator/engine/FillSlicer.java
-  - id: openwiki-source-0eed9710ba972e6bb1f6abd6
-    resource: repo://oms-exchange-simulator/src/main/java/org/example/simulator/engine/LimitPriceRules.java
-  - id: openwiki-source-c15a9fdc4cf2483563008eeb
-    resource: repo://oms-exchange-simulator/src/main/java/org/example/simulator/engine/OrderEvaluator.java
-  - id: openwiki-source-fc999a98d88f3179f8f963f4
-    resource: repo://oms-exchange-simulator/src/main/java/org/example/simulator/kafka/CommandGateway.java
-  - id: openwiki-source-265f5843b096de1e5e6bdc6f
-    resource: repo://oms-exchange-simulator/src/main/java/org/example/simulator/kafka/CommandHeaders.java
-  - id: openwiki-source-cc62e32222c84e2ec41b7fdf
-    resource: repo://oms-exchange-simulator/src/main/java/org/example/simulator/marketdata/ReferencePriceService.java
+  - id: openwiki-source-c89360f2d78d84a4d4f66239
+    resource: repo://oms-exchange-simulator/src/main/java/org/omslab/simulator/engine/CommandSink.java
+  - id: openwiki-source-0503bbf4f4801c811d909df4
+    resource: repo://oms-exchange-simulator/src/main/java/org/omslab/simulator/engine/ExchangeEngine.java
+  - id: openwiki-source-486487454940cbf77afd4e05
+    resource: repo://oms-exchange-simulator/src/main/java/org/omslab/simulator/engine/FillSlicer.java
+  - id: openwiki-source-f54895991feb9fb4c30d93fb
+    resource: repo://oms-exchange-simulator/src/main/java/org/omslab/simulator/engine/LimitPriceRules.java
+  - id: openwiki-source-3136cc7e8650ded8c0feb262
+    resource: repo://oms-exchange-simulator/src/main/java/org/omslab/simulator/engine/OrderEvaluator.java
+  - id: openwiki-source-66e0b112396f15ac142b108e
+    resource: repo://oms-exchange-simulator/src/main/java/org/omslab/simulator/engine/RandomFillPlanner.java
+  - id: openwiki-source-f2e412539b3a770d1170a76a
+    resource: repo://oms-exchange-simulator/src/main/java/org/omslab/simulator/kafka/CommandGateway.java
+  - id: openwiki-source-053eb7609d94d7c198399b14
+    resource: repo://oms-exchange-simulator/src/main/java/org/omslab/simulator/kafka/CommandHeaders.java
+  - id: openwiki-source-5b4d11b870fb3199987ffdd6
+    resource: repo://oms-exchange-simulator/src/main/java/org/omslab/simulator/marketdata/ReferencePriceService.java
   - id: openwiki-source-cde645e1b3ca03e65aab196c
     resource: repo://oms-exchange-simulator/src/main/resources/application.yml
-generated: { by: "claude-code", at: "2026-12-01T19:08:32.613Z" }
+generated: { by: "claude-code", at: "2026-12-28T18:47:55.067Z" }
 verified:
-  - by: openwiki/0.5.1
-    at: 2026-12-01T19:08:32.613Z
+  - by: openwiki/0.11.0
+    at: 2026-12-28T18:47:55.067Z
 ---
 
 # Exchange Simulator
@@ -50,7 +56,7 @@ flowchart LR
   subgraph app["Engine (one thread)"]
     eng["ExchangeEngine in-memory SimOrder map"]
     eval["OrderEvaluator LimitPriceRules"]
-    slice["FillSlicer"]
+    slice["FillPlanner fixed or random"]
     ref["ReferencePriceService"]
   end
   subgraph out["Messaging out"]
@@ -120,7 +126,8 @@ because a real venue answers every order.
 - **MARKET** orders are always marketable.
 - **LIMIT** buy orders are marketable at or above the reference price. Sell orders are marketable
   at or below it.
-- Marketable quantity **fills at the reference price**, which gives price improvement for limits.
+- Marketable quantity **fills at the reference price**, or a few ticks around it in the random fill
+  model, and never through a limit. A limit better than the reference therefore gets price improvement.
 - **Tick size (Reg NMS Rule 612).** A limit of 1.00 or more must be in whole cents. Below 1.00, steps
   of 0.0001 are allowed. Off-tick prices are rejected.
 - **Price collar** (after NYSE Limit Order Price Protection). A buy more than the tier's percentage
@@ -131,10 +138,22 @@ because a real venue answers every order.
 
 The tick and collar rules are pure functions in `LimitPriceRules`.
 
-**Fills.** `FillSlicer` splits the quantity into `simulator.fill-slices` executions. The first slices
-get `floor(qty/n)` whole units and the last takes the remainder, so 100 in three slices is 33, 33, 34.
-There is never a zero slice. Quantities are given scale 8. Slices after the first are spaced by
-`simulator.fill-delay`. A fill scheduled for an order that was cancelled in the meantime is not sent.
+## Fills
+
+`FillPlanner` decides how a marketable order is split into executions (SPEC-0124). `SIMULATOR_FILL_MODEL`
+selects the plan:
+
+| Model | Executions | Used for |
+|---|---|---|
+| `fixed` (default of the service) | `SIMULATOR_FILL_SLICES` equal slices at the reference price, `SIMULATOR_FILL_DELAY` apart | Tests and load runs, which need an exact number of fills |
+| `random` (default in compose) | 1 to 6 executions in round lots of 100, 50 to 500 ms apart, up to 2 ticks either side of the reference | Demos, because it looks like an exchange |
+
+- In the fixed model, `FillSlicer` gives the first slices `floor(qty/n)` whole units and the last one the
+  remainder, so 100 in three slices is 33, 33, 34. There is never a zero slice.
+- In the random model, an order smaller than one round lot fills at once. `SIMULATOR_MAX_FILLS`,
+  `SIMULATOR_ROUND_LOT`, `SIMULATOR_FILL_DELAY_MIN`, `SIMULATOR_FILL_DELAY_MAX` and
+  `SIMULATOR_PRICE_TICKS` change the spread. `SIMULATOR_FILL_SEED` repeats a run exactly.
+- Quantities have scale 8. Filling stops as soon as the order is cancelled or finished.
 
 ## Reference prices
 
@@ -165,11 +184,12 @@ See [Price Service](price-service.md).
 
 - **Correlation:** the root order id, or the order id if the order has no root.
 - **Causation:** `orderId:eventId`.
-- **commandId:** set only on rejects, cancels, cancel rejects and replaces, as
-  `<orderId>-<kind>-<eventId>` (kind `REJ`, `CXL`, `CXLREJ` or `REPL`).
-  It is stable across replays and simulator restarts, so oms-core's duplicate detection catches
-  re-sends. Accepts and fills carry **no** commandId. oms-core still makes them idempotent: an accept
-  is only valid from UNACK, and a fill is unique on `(orderId, execId)`.
+- **commandId:** on every answer (SPEC-0151). A fill has `FILL-<execId>`. Every other answer has
+  `<orderId>-<kind>-<eventId>` (kind `ACK`, `REJ`, `CXL`, `CXLREJ` or `REPL`). The ids are stable across
+  replays and simulator restarts, so oms-core's duplicate detection catches re-sends. A fill is also
+  unique on `(orderId, execId)` in oms-core.
+- **execId:** built by `ExecIds` from the order id, the time of the new-order message and the number of
+  the fill, so a redelivered order gets the same ids again (SPEC-0087).
 
 Records are **keyed by orderId**, so one order's commands share a partition and the ack always
 precedes the fills. For a market order placed from a client order that is the market order's id,
@@ -204,8 +224,9 @@ KAFKA_AUTO_REGISTER_SCHEMAS=true ./gradlew bootRun      # standalone against loc
 ./gradlew check                                         # unit + Kafka integration tests (Docker)
 ```
 
-`ExchangeEngineLegTest` pins the MKT-only rule and `ExchangeEngineReplaceTest` the replace protocol.
+`ExchangeEngineLegTest` pins the MKT-only rule, `ExchangeEngineReplaceTest` the replace protocol, and
+`FixedFillPlannerTest` and `RandomFillPlannerTest` the two fill models.
 
-In compose, `SIMULATOR_FILL_SLICES` and `SIMULATOR_FILL_DELAY` can be set from the shell to make
-fills more realistic for demos and load runs. See
+In compose, set `SIMULATOR_FILL_MODEL=fixed` from the shell before a load run, and choose the number of
+fills with `SIMULATOR_FILL_SLICES`. See
 [Mission Control and Developer Tools](../tools/mission-control-and-dev-tools.md).

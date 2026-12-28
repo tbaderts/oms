@@ -1,0 +1,126 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:ccb3b4bf97d2be47219437384adcc653ea57cc64f7a37196545b983e1b0276eb",
+  "claims": [
+    {
+      "id": "claim_577bca23eabe4899bb37c5f6b07c22e6",
+      "statement": "oms-core validates JWT bearer tokens locally against the issuer's keys (issuer, audience, expiry); health, info and the OpenAPI pages are open, /api/** needs a token, and the admin paths and all other actuator endpoints need the role oms-ops.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/config/SecurityConfig.java#L33-L133",
+          "version": "repo-lines-v1:sha256:f706efdc1fb6ab976d728349bb72ff270bbf8154ea0fc791c0176c5e374770d7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAxLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIwNGI2MzZjZjM2MTllMDZkNDFhMmU5MWIyNzc5Mzk3YmJiYTE1ZTZhNDI0ODkyNDUxMzE0MTcwMmZhOWRhMjM3IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJhNTk0NzhhZjU0MzIzNDEwN2RiZDA1Y2FiZDM1ZTYwZWZkNzgwMWVkYzhkODcxYWQxZDJhYWE2NzBkNTQ0ZmM0IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI5NmU3M2I3ODNmN2I2ZjdjMmY4MmVmZWY1YTJkNzdkZTIyMTUzM2I5Yjc4NTBkMmUyMDJhMDI1ZGNkNGM0ZDBmIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI4YzJhMzAwN2VkNDg1MjgwZmI1ZmMyY2MzODU2Y2FhNzc1ZDk4NGIyYmQxOGEyZDJmNDUxYmQ1YWFiY2Q5NDhhIn0"
+        },
+        {
+          "resource": "repo://oms-core/src/main/resources/application.yml#L29-L45",
+          "version": "repo-lines-v1:sha256:ab2e0a76eed3866016585d9ebbfb337bd6e5bb14b8852e8d3a07e1b0019b2a46:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk2NDJjMWRiZmM2MGFkNGYxNTYzYmI4ZDc1MmEyODg1OWMxZTVjYzE2YWI0ZDVkNzRhNDMxZWJjNjJkMjAyNGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMxOTc0NzhmZTljZWZkMmE4YmIxNjMzNDlmYmRlMGM1NjliZTM5NjFkNzNkN2Q5YzIwYTU4ZjEwZGQ1N2FjMGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcwMTg0NzFkZDYzZThmOTM0MDIzMDI0Njk2NmM2ZTMzOWUwNGUxZDNiNjNhMzA1MTA1NTExY2NkMGVjYTk2MTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBhMGE0ZWZhZjFjOTAxOWQxYWQ3NzJhM2JiMWMxNWU5OWZmNDI5ZTNmZjZjYmNmY2M5MjAwYzUzYzI5NDgzMDUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_281c4af60c004c2a889d163aff407ad7",
+      "statement": "The signing keys are cached without expiry and fetched again for an unknown key id at most every 30 seconds.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/config/SecurityConfig.java#L121-L143",
+          "version": "repo-lines-v1:sha256:bf9985ae047347a160cb79e310a4b6a415414469508a22933ddba99c6633b254:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4NDZmOWNlYTFkMzhiNTNmYjcxMjRhOWZlOTgxNTYzZGM2OTY0ZWUwMDkwYWEzZDEzZjk4ZmQ0M2RmNTM1ODYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVlMmI5ZTIxZmRjODZmYzJjMmVlNDQ3MjE4NWQ2NzY0NjdiZGQxY2JmMmUyNGI0ZGM2NDRhYjFhYmIzMzI1NDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/config/SecurityConfig.java#L76-L77",
+          "version": "repo-lines-v1:sha256:841dc570c746120471bf93086484202b14d93bfa857fd0b89e909ca7435def9d:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjJjYWUwNGJjZTk2OTg2NmQ1MWE0YzAyYzM5NzhkZWM4ZTZiYTlmMmNmNzA2NmMyZmYxNDNmYjk3ZjMzZThlMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDQwMTk2NDU0N2NlNDY2OWVlYTNlNzZkZGUxZTJjNjg4NjNkMTMzMjE0MDlkNGYzMjdhNWM3MzIxYzdmMzgzOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODQ1YWJjOTQ2ZjRmMTllN2Q2Yzk3ZWJhOWYyYWE3NDEwOWFjZGE4YjMzMTc3ZTBjN2UzZDJjOGVkZWJhZDRkMSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_068b03d43d604ef3b5ad3548e39c3790",
+      "statement": "oms-core refuses to start when the issuer, the key URI or the audience is blank.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/config/SecurityPropertiesGuard.java#L11-L50",
+          "version": "repo-lines-v1:sha256:014d15e0eabf74d0887469336a3cae1cc5941d461322bfe6c6bc4eadef461dca:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5Njc0OWYwMzgwNmJhMzUzZWI2YjVkMDAyNWI4ZGYyZWE0ODY1OTg2YmIzNzBmZjUwOTA4MDhlZmQ2NjM0MzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY4ZmIzYzk5ZjU4MTc2MzVkY2JiYjBiMjBkMzVkMDBiMWIwNDgzN2I4MDhjNWM4MTUzNjdmZWI2MTJkMTU0MzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ff049413fc9c411cadca773ce596c427",
+      "statement": "CommandAuthorizer allows a REST command only when the caller holds one of the roles on the command type's registry entry, denies by default, and is not used for Kafka and scheduler commands.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/security/CommandAuthorizer.java#L23-L83",
+          "version": "repo-lines-v1:sha256:4b1eba32c5fce19c2232993d8f5d0465b7fef3284437e09d74b33154376f3efc:eyJzZWxlY3RlZExpbmVDb3VudCI6NjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlMTRlMjk4MThiNDdkYWJhMjUwMjc5MjBmNjdlMzAzZmFlOTZjOWQ0ZmM4ODlmOGYyOTY1M2U0MmY0ZDI5MWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4Mjk4NjEzYjk3MWZlYjgwOWI2ODZhZTg1NjQ5NzNjNzlmNDM3NDUzY2EwOTUxZWZiMGE0NThkOTcwNmQ1M2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRjYmZmNTliOWE4MDI5NmMzY2Q3Yzk5ODc1MWRiMzRkNmUyNDhkNTdkZjQ0OWM2YmU4ZjFjN2E1Njc5OTZjNmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU0NTU0YTI2NDgxZWI2ZTI1NjI2ZTJiMTc3MmVmNTYwYTQyMDE0YjVjMTM0MGM4N2M3NmE2OTlkMmY0NjMxNWUifQ"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/command/CommandRegistrations.java#L80-L210",
+          "version": "repo-lines-v1:sha256:765cfdc99449e0d51e4922810316545222a22dffd9173279a33ab4e5a7a1ac20:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMxLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJkNGNlNDNhZjgxNThhY2FkNDJmZTA1NGI2MmZjZDJjNWU0ZmJlMDQwZDQyNDNjMTlkYzkxNzFiZGNkNjJkNTA2IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0ODkzZjQwZTM3ODFlYjg5NmM4MmQwNDZhMDgwNjdhMTFlMzVjZGYyZjFkZmFmMjZmZWE5MGI4ZGI2Njc2NDEzIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlMmViOGNlMjFhZDBiZGFhYmZkODc5YjIzYTZiZjFiNTk5ZWQ4NzM4MjMzMWQzZjAxNGM1Mzk3NGEwMjNmMGU4IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJmMjE1MjUwZTliOWM2ZDM1ZTNiYjg4YmE4ZDc3ZjNjZjI2NjIyNTVkNTIwY2E2MTdlMDE5MTljNjhhOTJmZmU3In0"
+        }
+      ]
+    },
+    {
+      "id": "claim_4d920b0483524ced839a632792723a55",
+      "statement": "The four OMS roles are oms-client, oms-trader, oms-venue and oms-ops.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/security/OmsRole.java#L1-L34",
+          "version": "repo-lines-v1:sha256:d51c7a01433d181cfb09be2394cf82ab934603b3cc7e563cbc12e64f2f386e95:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUwYWNkYzRiNDdmNWNmNDc2ODAwYzIyZDhkZTFkOWY3Mzc0MGU1ZmYzZTFmOGExZDNhODAyMjk3OWQ2MzZjZGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_fe589994bf624d3285d4ce1ab4b1efd5",
+      "statement": "AccountEntitlementResolver reads the accounts from the token's oms_accounts claim: a list or one string, * for every account, and nothing when the claim is missing or empty.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/security/AccountEntitlementResolver.java#L17-L76",
+          "version": "repo-lines-v1:sha256:9937265d92ba76f5335d4226da941c42db094db1a44303bed5f8b7fa6aa9be11:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1OGJlNmY2YTg4YmI3NWE1OTQyNzhlNGI2Y2Y4MDY0NTg0NTllYjU1NjU4NmMyOTJlMWJiYzE1YmM2N2VhMzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRjYmZmNTliOWE4MDI5NmMzY2Q3Yzk5ODc1MWRiMzRkNmUyNDhkNTdkZjQ0OWM2YmU4ZjFjN2E1Njc5OTZjNmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_3c52491a053b4add95551b82e4263140",
+      "statement": "Entitlements are applied as query predicates, so pages and counts hold only entitled rows, and executions follow their order's account.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/security/AccountEntitlementSpecifications.java#L15-L63",
+          "version": "repo-lines-v1:sha256:648349935fcf3c041dba5f76c19c6f4c7437d7b5f539b14005fa5d136379ef1b:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3MmE0MjkzODJiMmUxNDcxOGUwZTM3YjA1NzBhOGExNzAyOTkxZmNkODQ5OGNkODQwNjBhOGJmNGYwNTAxN2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQzZjEyMTZjYmY2YzFmNzQ1ZWFiMTYwOGQxMTc5Y2E2MzQ5NjlhM2E2MGU2MTU0MWFiN2IyMTMxNGU5ZjJlYTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_7e45ea9710014a1eb5304e00a59fec83",
+      "statement": "The streaming service requires a valid bearer token on orders.stream and executions.stream requests and leaves its HTTP port open.",
+      "evidence": [
+        {
+          "resource": "repo://oms-streaming-service/src/main/java/org/omslab/streaming/security/AccountEntitlement.java#L11-L56",
+          "version": "repo-lines-v1:sha256:c97ecd32b5db3e88521adfc7e2134a5b9052140fd6824432e3697e43242dddd5:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkxYTQwZTdhMmZjYWFkMWQ1Nzk1ZWYzMjRlYTJiZDE1YWRmYTQyODU3MzgxN2IyYTdlZWFkMjVkMWRkYjYyYWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkOGI1ZTVlM2Q1ZjA1ODRlZmMyYmIxMDI1ZDlhYjY5OTUzNjZjYjU3Njk1NzNkNjI3MTkwNDA1ZDBmMmMxYWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI0MzY5Y2UwZDE4NGViMDhmMzQ1NjAxY2ZmNjBlZDhmMDBkOGEwY2M2ODMwYmUwOTllOWEyZDc3OThmNDEwMDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIwNWUyYWIwOTlhMzU2ZDY5ZGI3YWIyY2M4ZGQ4NTA2NGJiNGJmYTg4NjBmOTA4ZjYxYzc2MjkzN2UyMTMyZTYifQ"
+        },
+        {
+          "resource": "repo://oms-streaming-service/src/main/java/org/omslab/streaming/security/RSocketSecurityConfig.java#L14-L53",
+          "version": "repo-lines-v1:sha256:09f49cf1f5a0dd77f8bd5ae1968f299cf6cc2b42c81852869f949300b0beb538:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhZTBmYWFmZDk1NzliY2ZmMjE0MGNmZWViNGRmZjMyYjhhZjA1Y2U0NDQ3NDUwMTNiMjAwMDNmZmEyNzYxNDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJhZWJmZWFjMTMzYTczODUzZWJiNTZlNTZlNjBiNzcwY2E0ODQwNGQyMWFkMmU1ZGQ2MDFiZTViNjE4N2E4OGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f0669dcc192741018a13ec795d889ce4",
+      "statement": "GET /api/query/me returns the caller's allowed command types and admin access, derived from the rules oms-core enforces.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/api/UserQueryController.java#L15-L35",
+          "version": "repo-lines-v1:sha256:11e9aa5a3fc2d4a64e074eddd6b521e29f5aa58c4031be4590a891f869172a85:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4MTY1OGY5ZTc3ODc5NzA2NTUxZDA5NWMzMjEyZGZmZTQ4ZTAyOTg5N2ZlNjA1MzdmMDk5YzE3NDRjYTU3ZGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI5ZTA5YmMwMGJkNTcwOTgwMGM1MmNhNmU1YTBlYTQ4MDAzMzQ0MmM2OTc5N2YyZDA1MmU4MDZlMDMyODRmYmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_261508c113854e35900e9a6a05c1e195",
+      "statement": "The development realm imports the roles, the clients and the users trader-1 and ops-1, with access tokens of 300 seconds.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/keycloak/oms-realm.json#L1-L120",
+          "version": "repo-lines-v1:sha256:e0b1ae2410ae98d3fd610f161b5cc3bfa25ad2059e1c6d2214c4be8e3d3884ee:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIwLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJhNmZiMDhmZGExYWNiOTU3YjYxMTZiZDM3ODExYTFmZTQxYTAxNjExYzA2MzFlZGJmNzg2ZDY4ODlhMjdhNTVjIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIzNzI0ZGRhMWI3YjQyODFiYTAyMmU0MGRiZTQ3MGI0NDc1NDU4YWZkZDEyNTcyODg2ZDg0NmE4Y2MyYTUzYzg0IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MCwicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIxYTM3YzljZDQyMWRkNDA1YzAwY2JiMDE1NDExMTg0NzUwZTAzNDNiZTNmOTg0M2IzNDlmODJkNTMyZmRlNzQzIn0"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-28T18:47:55.067Z"
+  }
+}

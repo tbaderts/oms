@@ -1,39 +1,43 @@
 ---
 type: system
 title: Query API, Metamodel and Projections
-description: The read side of oms-core. Covers dynamic order and execution search through JPA specifications and a field__op filter syntax, the order event and command history endpoints, the execution view backed by the order-execution projection, the metamodel API that drives UI filters, and how projections are maintained and rebuilt.
+description: The read side of oms-core. Covers account entitlements on every read, dynamic order and execution search through JPA specifications and a field__op filter syntax, the order event and command history endpoints, the execution view backed by the order-execution projection, the metamodel API that drives UI filters, and how projections are maintained and rebuilt.
 tags: [oms-core, query, cqrs, jpa-specifications, metamodel, projections, read-model]
 sources:
-  - id: openwiki-source-3be3c58ab6e59899766dd889
-    resource: repo://oms-core/src/main/java/org/example/oms/api/ExecutionViewController.java
-  - id: openwiki-source-ba506599c842979e16a55e41
-    resource: repo://oms-core/src/main/java/org/example/oms/api/MetamodelController.java
-  - id: openwiki-source-d30cf3b24baa7b2af3f8abc2
-    resource: repo://oms-core/src/main/java/org/example/oms/api/OrderQueryController.java
-  - id: openwiki-source-071813a97676678ce40af6f4
-    resource: repo://oms-core/src/main/java/org/example/oms/api/QueryController.java
-  - id: openwiki-source-57c4c3868478ba3183ea39da
-    resource: repo://oms-core/src/main/java/org/example/oms/projection/OrderExecutionProjection.java
-  - id: openwiki-source-4448d1180dba8ac566dd9c59
-    resource: repo://oms-core/src/main/java/org/example/oms/projection/Projection.java
-  - id: openwiki-source-9a43060b609166f03cc0698b
-    resource: repo://oms-core/src/main/java/org/example/oms/projection/ProjectionRebuilder.java
-  - id: openwiki-source-e8684e328b03e679ee157b77
-    resource: repo://oms-core/src/main/java/org/example/oms/projection/ProjectionsEndpoint.java
-  - id: openwiki-source-369346f3a46799fa7f5905ed
-    resource: repo://oms-core/src/main/java/org/example/oms/service/execution/tasks/ProjectTask.java
-  - id: openwiki-source-161df76ae2d5be91baf3bcab
-    resource: repo://oms-core/src/main/java/org/example/oms/service/ExecutionSpecifications.java
-  - id: openwiki-source-f7cfd3c42555176bd21ad958
-    resource: repo://oms-core/src/main/java/org/example/oms/service/MetamodelService.java
-  - id: openwiki-source-1a00610ef14d6d67f4e0a14d
-    resource: repo://oms-core/src/main/java/org/example/oms/service/OrderQueryService.java
-  - id: openwiki-source-077eb427cd6798dceec4bf1a
-    resource: repo://oms-core/src/main/java/org/example/oms/service/OrderSpecifications.java
-generated: { by: "claude-code", at: "2026-12-01T19:08:32.613Z" }
+  - id: openwiki-source-14f24104bec7d07f6ba3dc95
+    resource: repo://oms-core/src/main/java/org/omslab/core/api/ExecutionViewController.java
+  - id: openwiki-source-0e1f41030828e2170d9b08e3
+    resource: repo://oms-core/src/main/java/org/omslab/core/api/MetamodelController.java
+  - id: openwiki-source-768cb4b7a8e3841a0cbbc429
+    resource: repo://oms-core/src/main/java/org/omslab/core/api/OrderQueryController.java
+  - id: openwiki-source-aebc3c698e4040130875d21b
+    resource: repo://oms-core/src/main/java/org/omslab/core/api/QueryController.java
+  - id: openwiki-source-6fd71fe4e8345b615ad2d643
+    resource: repo://oms-core/src/main/java/org/omslab/core/api/SearchFilters.java
+  - id: openwiki-source-09f8053248fc2cd57295dc38
+    resource: repo://oms-core/src/main/java/org/omslab/core/projection/OrderExecutionProjection.java
+  - id: openwiki-source-87ba62bd7e5846a041623413
+    resource: repo://oms-core/src/main/java/org/omslab/core/projection/Projection.java
+  - id: openwiki-source-1781b3462696616f691670bf
+    resource: repo://oms-core/src/main/java/org/omslab/core/projection/ProjectionRebuilder.java
+  - id: openwiki-source-2e80da47db6d4866d7b45907
+    resource: repo://oms-core/src/main/java/org/omslab/core/projection/ProjectionsEndpoint.java
+  - id: openwiki-source-23bbd93e9f048d98f8b0eb9f
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/execution/tasks/ProjectTask.java
+  - id: openwiki-source-07dcf8910063377035322489
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/ExecutionSpecifications.java
+  - id: openwiki-source-96b1c34aac80ddfa93feb052
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/FilterPredicates.java
+  - id: openwiki-source-ca04b028e00f4639a62c62f7
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/MetamodelService.java
+  - id: openwiki-source-5478d9a311d218eda1193992
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/OrderQueryService.java
+  - id: openwiki-source-6e2b48d2a712b14df023cb71
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/OrderSpecifications.java
+generated: { by: "claude-code", at: "2026-12-28T18:47:55.067Z" }
 verified:
-  - by: openwiki/0.5.1
-    at: 2026-12-01T19:08:32.613Z
+  - by: openwiki/0.11.0
+    at: 2026-12-28T18:47:55.067Z
 ---
 
 # Query API, Metamodel and Projections
@@ -50,8 +54,13 @@ oms-ui, the streaming service and the load tools still call oms-core on 8090; th
 there for anyone who can live with replication lag.
 
 Response DTOs are generated from `oms-contracts/src/main/openapi/oms-query-api.yml` into
-`org.example.common.model.query`. oms-core implements the generated `SearchApi`, `ExecutionsApi`,
+`org.omslab.common.model.query`. oms-core implements the generated `SearchApi`, `ExecutionsApi`,
 order/event and `AdminApi` interfaces under the base path **`/api/query`**.
+
+Every read needs a token and answers only for the accounts it names (SPEC-0105). Another account's
+order answers 404, exactly like an unknown one, and another account's rows are left out of searches,
+trees and execution views. A token without the account claim sees no order. See
+[Security and Entitlements](security-and-entitlements.md).
 
 ## Endpoints
 
@@ -64,7 +73,9 @@ order/event and `AdminApi` interfaces under the base path **`/api/query`**.
 | `GET /api/query/orders/{orderId}/commands` | `OrderQueryController` | The order's command log |
 | `GET /api/query/executions` | `ExecutionViewController` | Fills with the order as of each fill, from the projection (for booking and downstream systems) |
 | `GET /api/query/executions/search` | `ExecutionViewController` | Stored fills, searched like orders (SPEC-0070) |
-| `GET /api/query/admin/...` | `AdminController` | Outbox and dead-letter inspection, not on the query service. See [Kafka Error Policy and Dead Letters](../integrations/kafka-error-policy-and-dead-letters.md) |
+| `GET /api/query/instruments?symbols=` | `InstrumentQueryController` | Which of the given symbols oms-core accepts on a new order (SPEC-0123). No entitlement needed |
+| `GET /api/query/me` | `UserQueryController` | What the caller may do: the command types and admin access its roles give (SPEC-0130) |
+| `GET /api/query/admin/...` | `AdminController` | Outbox and dead-letter inspection, for the role `oms-ops`. Not on the query service. See [Kafka Error Policy and Dead Letters](../integrations/kafka-error-policy-and-dead-letters.md) |
 | `GET /api/v1/metamodel`, `/api/v1/metamodel/{entity}`, `/api/v1/metamodel/entities` | `MetamodelController` | Field metadata for UI filter builders |
 
 The old hidden `OrderController` (`/api/orders/**`) was removed in SPEC-0021; use
@@ -76,24 +87,36 @@ The old hidden `OrderController` (`/api/orders/**`) was removed in SPEC-0021; us
 `ExecutionSpecifications`. Every query parameter except `page`, `size` and `sort` is a filter.
 
 - `field=value` means **equals**.
-- `field__op=value` applies `op`, one of `like`, `gt`, `gte`, `lt`, `lte` or `between`. `between`
-  takes `a,b`, and either side may be empty.
+- `field__op=value` applies `op`, one of `like`, `gt`, `gte`, `lt`, `lte`, `between` or `in`.
+  `between` takes `a,b`, and either side may be empty. `in` takes a list and matches any of its values
+  (SPEC-0175).
+- A parameter given several times is several conditions, and all of them apply (SPEC-0170).
 
 Each field type supports a fixed set of operations:
 
 | Field type | Order fields | Operations |
 |---|---|---|
 | String | `orderId`, `rootOrderId`, `parentOrderId`, `clOrdId`, `account`, `symbol`, `securityId` | eq, like (case-insensitive) |
-| Numeric | `price`, `orderQty`, `cashOrderQty` | eq, gt, gte, lt, lte, between |
+| Numeric | `id`, `price`, `orderQty`, `cashOrderQty` | eq, gt, gte, lt, lte, between |
 | Date-time | `sendingTime`, `transactTime`, `expireTime`, and the SLA stamps `orderReceivedTime`, `ackTime`, `marketSendTime`, `marketAckTime` | eq, gt, gte, lt, lte, between |
-| Enum | `side`, `ordType`, `state`, `cancelState` | eq |
+| Enum | `side`, `ordType`, `state`, `cancelState` | eq, in |
+
+`FilterPredicates` defines what a condition means, for both searches (SPEC-0170):
+
+- `like` ignores case and takes its text literally, so `_` and an inner `%` are ordinary characters.
+- Times compare in whole milliseconds, which is what the Kafka messages carry.
+- A row without a value never matches.
+
+The live filter of the [streaming service](../services/streaming-service.md) means the same.
+`filters/filter-cases.json` in oms-contracts holds the cases that both are tested with.
 
 Some inputs are ignored rather than rejected:
 
 - **Unknown fields** are ignored, with a WARN log.
 - **Blank values** are ignored.
-- On executions, a malformed number or time is ignored too. An enum value that does not exist
-  matches nothing.
+- **Malformed numbers and times** are ignored, with a WARN log.
+
+An enum value in a list that does not exist matches no row; the other values still apply.
 
 Paging uses a default `size` of 50 and a maximum of 500. Larger or invalid sizes fall back to 50.
 `sort` is `field[,asc|desc]`. Separate several sort fields with `;`. Without `sort`, results are
@@ -141,7 +164,7 @@ The UI builds its blotter columns and filter controls from this, instead of hard
 A **projection** (`projection/Projection`, SPEC-0020) is a read model derived **inside the command
 transaction**. It is therefore consistent with the order by construction.
 
-- `ProjectTask` (order 700) runs after the event is recorded in the fill pipeline and the
+- `ProjectTask` runs after the event is recorded in the fill pipeline and the
   bust/whack/correction pipeline. It runs every projection bean with a `ProjectionContext`: the order
   after the change, the execution record, the event version, the command, and the staging time. A
   projection failure fails the pipeline, so the whole command rolls back.
@@ -177,7 +200,8 @@ event's order snapshot and the matching `executions` row:
 - Rows are upserted in place, keeping their ids, so the archive replica receives updates rather than
   deletes and inserts.
 - Rows that no fill reproduced are deleted.
-- It runs in one transaction that **locks the projection table**, so concurrent fills wait.
+- It runs in one transaction that **locks the projection table**, so concurrent fills wait. The
+  statement time limit does not apply to that transaction.
 - It publishes nothing: the projection's messages are discarded.
 
 Trigger it with the actuator endpoint:
@@ -186,16 +210,17 @@ Trigger it with the actuator endpoint:
 POST /actuator/projections/order_execution/rebuild
 ```
 
-Management endpoints have no authentication today. That was accepted at proposal approval.
+The endpoint needs a token with the role `oms-ops` (SPEC-0098).
 
 ## Tests
 
-In `oms-core/src/test/java/org/example/oms/integration`:
+In `oms-core/src/test/java/org/omslab/core/integration`:
 
 - Single order and tree: `OrderTreeQueryIntegrationTest`; the query profile: the
   `QueryProfile*` and `QueryService*` tests.
-- Search: `OrderSpecificationsIntegrationTest`, `QuerySearchVersionIntegrationTest`,
-  `ExecutionSearchIntegrationTest`.
+- Search: `SearchConsistencyIntegrationTest`, `QuerySearchVersionIntegrationTest`,
+  `ExecutionSearchIntegrationTest`, `FilterCasesIntegrationTest`.
+- Entitlements: `QueryEntitlementIntegrationTest`.
 - Execution views: `ExecutionViewQueryIntegrationTest`, `ExecutionBlotterIntegrationTest`.
 - History endpoints: `OrderEventQueryIntegrationTest`.
 - Projections: `ProjectionIntegrationTest`, `ProjectionRebuildIntegrationTest`,

@@ -4,28 +4,28 @@ title: Persistence, Partitioning and Archiving
 description: oms-core's PostgreSQL storage. Covers the Liquibase-managed tables and entities, pooled sequences, row locks and the event-version optimistic lock, the monthly order_events partitions, the logical archive replica, closed-order retention, and the advisory-lock leadership that keeps singleton jobs on one instance.
 tags: [oms-core, postgresql, liquibase, jpa, partitioning, replication, retention, leadership]
 sources:
-  - id: openwiki-source-b721c4e893a31b1ad4f4f53e
-    resource: repo://oms-core/src/main/java/org/example/common/model/Order.java
-  - id: openwiki-source-8a9a29ce4b036393184c1ce4
-    resource: repo://oms-core/src/main/java/org/example/oms/archive/PartitionMaintenance.java
-  - id: openwiki-source-f7cf96bd013a5dbb1dc1428b
-    resource: repo://oms-core/src/main/java/org/example/oms/archive/ReplicaSchema.java
-  - id: openwiki-source-5c7fcd2f89ebc20299c8210f
-    resource: repo://oms-core/src/main/java/org/example/oms/archive/ReplicationHeartbeat.java
-  - id: openwiki-source-ad7f04380ad5c522f089a03d
-    resource: repo://oms-core/src/main/java/org/example/oms/archive/ReplicaVerifier.java
-  - id: openwiki-source-05c4dbd9f252d5df76b37042
-    resource: repo://oms-core/src/main/java/org/example/oms/archive/RetentionJob.java
-  - id: openwiki-source-079b1caf5501a952bf6aa6ef
-    resource: repo://oms-core/src/main/java/org/example/oms/health/ReplicationHealthIndicator.java
-  - id: openwiki-source-e2f50338589e66528ea4749b
-    resource: repo://oms-core/src/main/java/org/example/oms/health/ReplicationLagMetrics.java
-  - id: openwiki-source-8b3657f28c74baa8b5ba1b6e
-    resource: repo://oms-core/src/main/java/org/example/oms/repository/OrderRepository.java
-  - id: openwiki-source-f3d85abc9638366d7aa9c91f
-    resource: repo://oms-core/src/main/java/org/example/oms/service/leadership/Leadership.java
-  - id: openwiki-source-73616db01d3534f5ba268cb8
-    resource: repo://oms-core/src/main/java/org/example/oms/service/leadership/Role.java
+  - id: openwiki-source-4157c336a599e91881431178
+    resource: repo://oms-core/src/main/java/org/omslab/common/model/Order.java
+  - id: openwiki-source-6fe60507390c29ae21ff4336
+    resource: repo://oms-core/src/main/java/org/omslab/core/archive/PartitionMaintenance.java
+  - id: openwiki-source-603d151269abad2d3117a187
+    resource: repo://oms-core/src/main/java/org/omslab/core/archive/ReplicaSchema.java
+  - id: openwiki-source-6c62bc0057c2fd7d647e8e52
+    resource: repo://oms-core/src/main/java/org/omslab/core/archive/ReplicationHeartbeat.java
+  - id: openwiki-source-b2f6d20a55efaf58ace33726
+    resource: repo://oms-core/src/main/java/org/omslab/core/archive/ReplicaVerifier.java
+  - id: openwiki-source-7acef126ae03bb591c130620
+    resource: repo://oms-core/src/main/java/org/omslab/core/archive/RetentionJob.java
+  - id: openwiki-source-9a1c8f5ae6462340180111e9
+    resource: repo://oms-core/src/main/java/org/omslab/core/health/ReplicationHealthIndicator.java
+  - id: openwiki-source-7d67d13ecf8c9b2b0bf826fd
+    resource: repo://oms-core/src/main/java/org/omslab/core/health/ReplicationLagMetrics.java
+  - id: openwiki-source-b348d91d4f816ec0fea870d3
+    resource: repo://oms-core/src/main/java/org/omslab/core/repository/OrderRepository.java
+  - id: openwiki-source-86cfd1b3456c050a3290e300
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/leadership/Leadership.java
+  - id: openwiki-source-72f69bb7f35c67b8ded1d575
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/leadership/Role.java
   - id: openwiki-source-68bac3d0aa89ffc2500e4774
     resource: repo://oms-core/src/main/resources/application-query.yml
   - id: openwiki-source-d39741f92723b09cca47f09a
@@ -38,12 +38,14 @@ sources:
     resource: repo://oms-core/src/main/resources/db/changelog/018-replica-relaxed-keys.yaml
   - id: openwiki-source-39e97b2b6913b9a855eb7d17
     resource: repo://oms-core/src/main/resources/db/changelog/022-replication-heartbeat.yaml
+  - id: openwiki-source-c06033dc160d15eac5428745
+    resource: repo://oms-core/src/main/resources/db/changelog/031-order-notional.yaml
   - id: openwiki-source-80b381c4325f3e0bfdfa3866
     resource: repo://oms-core/src/main/resources/db/changelog/db.changelog-master.yaml
-generated: { by: "claude-code", at: "2026-12-01T19:08:32.613Z" }
+generated: { by: "claude-code", at: "2026-12-28T18:47:55.067Z" }
 verified:
-  - by: openwiki/0.5.1
-    at: 2026-12-01T19:08:32.613Z
+  - by: openwiki/0.11.0
+    at: 2026-12-28T18:47:55.067Z
 ---
 
 # Persistence, Partitioning and Archiving
@@ -88,20 +90,25 @@ so its age on the replica is the lag `oms-query` reports.
 
 | Table | Entity | Purpose |
 |---|---|---|
-| `orders` | `org.example.common.model.Order` | Current order state. `txNr` = version of the latest event |
-| `executions` | `org.example.common.model.Execution` | Venue fills, unique on `(order_id, exec_id)`. Each carries the order's resulting `cumQty`/`leavesQty`/`avgPx`, its `status` (APPLIED, busted…), the applying event version and its Kafka key |
+| `orders` | `org.omslab.common.model.Order` | Current order state. `txNr` = version of the latest event |
+| `executions` | `org.omslab.common.model.Execution` | Venue fills, unique on `(order_id, exec_id)`. Each carries the order's resulting `cumQty`/`leavesQty`/`avgPx`, its `status` (APPLIED, busted…), the applying event version and its Kafka key |
 | `order_events` | `oms.model.OrderEvent` | Append-only event log, partitioned monthly. See [Event Log, Versioning and Replay](event-log-and-versioning.md) |
 | `order_event_keys` | — (trigger-maintained) | The event log's unique keys `(order_id, version)` and `(order_id, command_id)` |
 | `outbox` | `oms.model.OutboxMessage` | Rows staged for Kafka. See [Transactional Outbox](outbox-and-kafka-publishing.md) |
 | `command_log` | `oms.model.CommandLogEntry` | Every command attempt and its outcome. See [Command Intake and Dispatch](command-processing.md) |
 | `order_execution_projection` | `oms.model.OrderExecutionProjectionRow` | Read model of fills joined with their order. See [Query API, Metamodel and Projections](query-api-and-projections.md) |
+| `held_command_keys` | — | Order trees held behind a dead-lettered command (changelog 035, SPEC-0149). See [Kafka Error Policy and Dead Letters](../integrations/kafka-error-policy-and-dead-letters.md) |
+| `instrument`, `account`, `account_limit` | — | Reference data and per-account pre-trade limits (changelogs 027 to 029, SPEC-0103). See [Validation, Limits and Calendar](validation-limits-and-calendar.md) |
 | `replication_heartbeat` | — (`ReplicationHeartbeat`, plain JDBC) | One row whose `beat_at` the primary sets every second; replicated so the query service can measure lag (changelog 022, SPEC-0021) |
 
 Order trees (SPEC-0022, SPEC-0023) added `leg`, `place_qty`, `avg_px`, `pending_order_qty` and
 `pending_price` to `orders`, and `root_order_id`, `caused_by_order_id` and `caused_by_version` to
 `order_events` (changelogs 023 and 024).
 
-Every quantity and price column is `decimal(18,8)` (changelog 008, SPEC-0039).
+Every quantity and price column is `decimal(18,8)` (changelog 008, SPEC-0039). `orders.notional`, the
+running sum behind `avgPx`, is `NUMERIC(38,16)`, so that a product of two such values is exact
+(changelog 031, SPEC-0143). `orders.notices` holds the order's notices as JSON (changelog 026,
+SPEC-0094).
 
 ### Concurrency on the order row
 
@@ -114,6 +121,21 @@ Every quantity and price column is `decimal(18,8)` (changelog 008, SPEC-0039).
   i.e. `SELECT … FOR UPDATE`). Concurrent commands on one tree then queue behind each other instead
   of losing the version race, and the fixed lock order rules out deadlocks. A queued redelivery sees
   the first copy's committed event and is refused as a duplicate. See [Order Trees](order-trees.md).
+
+### Limits on every wait
+
+No pooled session waits without a bound (SPEC-0136). The connection options set the limits, and
+`DatabaseTimeoutGuard` checks them at start-up:
+
+| Limit | Default | When it runs out |
+|---|---|---|
+| `lock_timeout` (`DB_LOCK_TIMEOUT_MS`) | 3 s | A Kafka command is retried as a concurrency failure; REST answers a retryable 409 |
+| `statement_timeout` (`DB_STATEMENT_TIMEOUT_MS`) | 30 s | The statement fails |
+| `idle_in_transaction_session_timeout` (`DB_IDLE_IN_TRANSACTION_TIMEOUT_MS`) | 60 s | PostgreSQL ends the session and releases its locks |
+| Connection from the pool (`DB_CONNECTION_TIMEOUT_MS`) | 5 s | The caller gets an error instead of waiting |
+
+The idle limit must stay above the outbox relay's drain timeout, because the relay awaits the broker
+inside its transaction. Liquibase migrates on a connection of its own that keeps only the lock limit.
 
 ### Ids
 
@@ -214,7 +236,7 @@ of them using a **session-level PostgreSQL advisory lock**:
 | Role | Lock key | Guards |
 |---|---|---|
 | `OUTBOX_RELAY` | `0x4F4D5301` | Draining the outbox, which keeps per-aggregate order |
-| `SCHEDULER` | `0x4F4D5302` | End of day and GTD expiry, event-log reconciler, partition maintenance, retention |
+| `SCHEDULER` | `0x4F4D5302` | End of day and order expiry, event-log reconciler, partition maintenance, retention, the gauge of orders by state |
 
 How it works:
 
@@ -224,6 +246,8 @@ How it works:
 - `holds(role)` answers from what this instance holds, after checking the session is still alive.
   If it does not hold the role, it tries to take the lock. An instance therefore never acts on a lock
   it has lost.
+- `heldAtLastCheck(role)` answers from the last check without a lock or I/O. Only gauges use it
+  (SPEC-0139).
 - If the leader stops or its session dies, PostgreSQL releases the lock and another instance takes
   the role on its next attempt.
 - On graceful shutdown the roles are released after the relay has stopped. See the relay's lifecycle
@@ -236,7 +260,7 @@ How it works:
 
 | Property | Default | Effect |
 |---|---|---|
-| `DB_URL`, `DB_USER`, `DB_PASSWORD` | localhost:5432/postgres | Primary database |
+| `DB_URL`, `DB_USER`, `DB_PASSWORD` | localhost:5432/postgres | Primary database. The URL may not set `options`: the time limits above use it |
 | `REPLICA_ENABLED` | false | Archive replica and retention |
 | `REPLICA_DB_URL` / `_USER` / `_PASSWORD` / `REPLICA_PRIMARY_CONNINFO` / `REPLICA_SUBSCRIPTION` | — | Replica connection and subscription |
 | `OMS_QUERY_MAX_REPLICATION_LAG`, `OMS_QUERY_STREAM_SILENCE_LIMIT` | PT30S, PT2M | Query service health thresholds |
@@ -245,7 +269,7 @@ How it works:
 
 ## Tests
 
-In `oms-core/src/test/java/org/example/oms/integration`:
+In `oms-core/src/test/java/org/omslab/core/integration`:
 
 - Migrations: `LiquibaseMigrationIntegrationTest` and the `*MigrationIntegrationTest` classes.
 - Partitions: `PartitionMigrationIntegrationTest`, `PartitionMaintenanceIntegrationTest`,

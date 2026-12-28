@@ -1,42 +1,38 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:cb9205c8b413f6c04507da81dd6a6c9171586f6abc1107343c9f12529a41c942",
+  "pageVersion": "sha256:b6f40e412f6bf439e3d68bedbbcb98fe137ac304d45c15527e18cddddb74f0dd",
   "claims": [
     {
       "id": "claim_45ea45a1b55449dc80189f622e073d07",
       "statement": "OrderPlaceCommandProcessor places a market order for part of a client order in one transaction: lock the client root-first, deduplicate, check expected version, validate, build the market order, create it as UNACK with NEW_ORDER, and record the client's placeQty increase with a PLACE event; a refusal rolls everything back.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/place/OrderPlaceCommandProcessor.java",
-          "version": "repo-file-v1:sha256:af1478c988b2a9447bb6066f2c7d78d5428ef9794d64377b5e2bd924868e92a9"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/place/OrderPlaceCommandProcessor.java#L98-L110",
+          "version": "repo-lines-v1:sha256:324c3f24ef9cc3560e08da7dd6a6cf008710b9c298e07a231f739ae1da6ba61d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjZTdhOWU1ZDk1MzQ5YTVhM2EyMDczMGQwY2M1NGYwNTFjNDE5YTVmOGFmYjc0NTgwNzRkNmExYjgwODE2MTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNiOTQ0ZGMzNTk2ODg1ODUzODcxMDJkY2FjMjA3YWM2MGUzYTlhYjg3Mzg2ZDk1NDE1MTQ1YTZjY2I5N2JlYjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/place/tasks/RecordPlacementTask.java",
-          "version": "repo-file-v1:sha256:30fdcf862701a9bd72bac3df3b962dbf077806ad0ee0dbe3f4c3079941e0aae9"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/place/tasks/RecordPlacementTask.java#L20-L53",
+          "version": "repo-lines-v1:sha256:036ebbaad4b58efac77ccf04bdbec11e6464bba711225cd2b2d06c11adf1d71a:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMwZTNmOTQxZDMzYjJkMDQ2MDFiY2FhZjcwOGUwYjY4MmIwMTVjMTE3YjU3ZTgxMDg5NjZhYzFhMjM5Y2U1Y2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNiODg1ZTg4NDNkN2ZhMTk3NDA4ODA0ZGUxNGU4NmEyYjk5ZWQ0ZTc1YmJmZWYxMDRlMmZiYzJlM2EwZmZiZTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
     {
       "id": "claim_feaad2c3ae304281bc2fbdb521d1b8e9",
-      "statement": "A placement is refused unless the target is a LIVE client order and the quantity is positive and at most the unplaced quantity (orderQty - placeQty), checked under the tree's root lock.",
+      "statement": "A placement is refused unless the target is a LIVE client order with no pending cancel or replace and the quantity is positive and at most the unplaced quantity (orderQty - placeQty, less pending increases), checked under the tree's root lock.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/place/tasks/PlaceOrderTask.java",
-          "version": "repo-file-v1:sha256:3927468447b384b1d4f539f01413b07472f331b75a98f123869d93ca23db4fc7"
-        },
-        {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/place/tasks/ValidatePlacementTask.java",
-          "version": "repo-file-v1:sha256:48f424b060b3988666da36ff4d1a82d6070c9086506a9edfc6d45327cbef3fd6"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/place/tasks/ValidatePlacementTask.java#L21-L83",
+          "version": "repo-lines-v1:sha256:2ff84e1e689ff6a79568a664301b42af3b220df33b498b53705ca18f1cb82377:eyJzZWxlY3RlZExpbmVDb3VudCI6NjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhMjdlNzY2ODVlM2MwNGJkMmMyZjBiYjBjODAzZmYxNjEyNzJmYmQ5YzAzZmQ4OWIzOTVkNGU2NzMyM2I5NzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA5MTBlYzk2ZTY0MTY0ZmQ5NmI3ZGQ3MzJhZjg4NjU0NzE2NmI1MjY2YzkzZjEyMGQ0NjRjY2UyMWEyMGY1NzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRjYmZmNTliOWE4MDI5NmMzY2Q3Yzk5ODc1MWRiMzRkNmUyNDhkNTdkZjQ0OWM2YmU4ZjFjN2E1Njc5OTZjNmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY0ZGQ1ZTI2MzA1NTdlNDIwODc2ZDk0NWM2MzQ4NGUxMzVlN2EyMDYxYjQ3ZmI0OGJmN2VmNDlkODM0YmVjOGQifQ"
         }
       ]
     },
     {
       "id": "claim_decaffbd1c834aca869cdbbb9a2aa322",
-      "statement": "A placed market order copies its client's side, instrument, account and session, takes type, price, time in force and venue from the command or the client, and gets the client's clOrdId suffixed with a child number.",
+      "statement": "A placed market order copies its client's side, instrument, account and session, takes type, price, time in force and venue from the command or the client, never expires later than its client, and gets the client's clOrdId suffixed with a child number.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/place/tasks/BuildMarketOrderTask.java",
-          "version": "repo-file-v1:sha256:4d25e16931d3c06792ad6f812870c3c5f4167043ddd4d9f33ef02ee32d7ba8ed"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/place/tasks/BuildMarketOrderTask.java#L23-L123",
+          "version": "repo-lines-v1:sha256:d7019e7c462c223d5affadc625168b64b1a6b9e110bd371a319ebfd798772e91:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAxLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI2Zjc0OTE0MTM2ZDcwNjQwMjY2YmMwOWU3OWYyOGNhZGU5N2RiNTE2ZTg1ZWE1ZjI4MDE5OGMyYzg4ODI4MTRjIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI0Y2JmZjU5YjlhODAyOTZjM2NkN2M5OTg3NTFkYjM0ZDZlMjQ4ZDU3ZGY0NDljNmJlOGYxYzdhNTY3OTk2YzZjIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
         }
       ]
     },
@@ -45,12 +41,12 @@
       "statement": "RippleToParentTask runs last in the lifecycle, fill and execution lifecycle pipelines and applies ParentEffects to the client order: fills add to cumQty and avgPx, rejects, cancels and expiries reduce placeQty by the open quantity, refusals and replaces are recorded as CHILD_* events, and busts or corrections move executed quantity, average price and state.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/tree/ParentEffects.java",
-          "version": "repo-file-v1:sha256:21be167325753017fa80c5a1e523f898f50b250482560490227b6adc45a8fbd4"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/tree/ParentEffects.java#L11-L110",
+          "version": "repo-lines-v1:sha256:048576d38f91477a81d0c522c697421efbf83d85971e715baaf6475c0f9ab900:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAwLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJjZTliNjk3YjljMzQ2ZDM3NjVhYmUzNmI3NzA1NzNhZmI2NGZkMjM1MzEyZjQ0ZDk5MjNhMjZiMmE3ZGVmNjBkIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI0NmY0NGRhMTIxZDg5MzJkMWU3ODFlMDE1YjdhNjgyNmQwMWFmYjIwMjMxNGQyMTJmMWE5YTFlY2NlZmE1MjdkIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
         },
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/tree/RippleToParentTask.java",
-          "version": "repo-file-v1:sha256:27a9fa2739c8dee92abbbd51e098d44edf02f052e0bb50bba5ecb51798fa7d95"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/tree/RippleToParentTask.java#L25-L140",
+          "version": "repo-lines-v1:sha256:9683ea6f267ed9a4a9863afaef84b5cde9a15abb4687abed7c4e041964f2693f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTE2LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI3M2NkZTc2YzllZDE0MWEwNjk5MjU3NDA2ZDA4Zjg1MzhhMzJiYTVjNGY1NzgwYmY1ZDRiYzhkMDU3ODQ2NTZlIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI3ODUyZTNjMjczZjliZWU1ZWYwZjBiYTJiMzI5ODAyYmE3NGU0ZTIyM2I3NWU2MzBjODAyZTIyZjBmYTUwZTM3IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlMjY2MDlkNDBiNzg3MWE1MzQ2YzVmMGExOWFiMjQ3NjRhMzJiZTc3NmRlYzZiMzFmNDRlY2Y3ZDM3NDI5MWU2IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI3OTQ1ODAwNmJiZDJiMjE4ZjMwYjYyMjI0Y2UzZmI5MzQ4NzZhNmZjZDc4ZmY3OWYxODQyOTBjODdlMWEzYTY3In0"
         }
       ]
     },
@@ -59,8 +55,8 @@
       "statement": "FanOutToChildrenTask carries a client order's cancel request, or the price of its replace request, to each open market order in the same transaction, putting each in PCXL or PMOD with the client's request as cause.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/tree/FanOutToChildrenTask.java",
-          "version": "repo-file-v1:sha256:d96bdd4149c49e0509ed99110e8cb95e8afe860ef4db559bc974537d0aaec031"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/tree/FanOutToChildrenTask.java#L29-L98",
+          "version": "repo-lines-v1:sha256:12d6f1b52fa8e3d6aad598010fd780e7bb44c86e341d6f5014c93e77ef0007ec:eyJzZWxlY3RlZExpbmVDb3VudCI6NzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg3MzdlNzZmZmQyNGFkYzExNzNlY2E1NTM5YjMxYzJmMzAyYmZmZDcyNWM1MDFjY2ZiZmJmM2Q3NTZmZjg4ZWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRjYmZmNTliOWE4MDI5NmMzY2Q3Yzk5ODc1MWRiMzRkNmUyNDhkNTdkZjQ0OWM2YmU4ZjFjN2E1Njc5OTZjNmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -69,8 +65,8 @@
       "statement": "PendingRequestResolver resolves a client order's pending cancel or replace in the transaction of the answer that leaves no market order pending: a cancel becomes CXL if no market order is open, else cancelState REJ; a replace applies the pending price unless a working market order refused.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/tree/PendingRequestResolver.java",
-          "version": "repo-file-v1:sha256:053c694d6d3334d13f9e472e1232b8086b0069b2296b4eee356c5a5b68b48c60"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/tree/PendingRequestResolver.java#L28-L114",
+          "version": "repo-lines-v1:sha256:ac68440a9013cc6739492c62234ec165b7876aae6c89a467fe571d4d4bc2e7e3:eyJzZWxlY3RlZExpbmVDb3VudCI6ODcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmZTNlOTRiZDkyY2EyNTM3NTM5NDEzNDIxZGI4NTllNjJiMjg5MGExYTgxMmY3NzlkZTk0NDUxMTkwYjVkNjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRjYmZmNTliOWE4MDI5NmMzY2Q3Yzk5ODc1MWRiMzRkNmUyNDhkNTdkZjQ0OWM2YmU4ZjFjN2E1Njc5OTZjNmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -79,24 +75,42 @@
       "statement": "A cancel request on a client order with no open market order cancels it at once; with open market orders it fans out; while a cancel or replace is pending on a client order, new requests on it and on its market orders are refused.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/lifecycle/tasks/ValidateLifecycleActionTask.java#L59-L140",
-          "version": "repo-lines-v1:sha256:be5b888a1757e2ea2f0e49d1cb216efb4f3d368ee5f3e2bf5154f5d7cd00bbca:eyJzZWxlY3RlZExpbmVDb3VudCI6ODIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExMzYyZTVkMGZkZDIzZjM4ZDU4YmU0YzczYzVkMjE3NTcwMzE5Y2I2ZjM2YzczMzZhNDUyNzIxOGIyNDY1ODkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFmODY2MzU0YTM5MTQ4Njk4YmIwYTk4ZTE1ODlhMGY5Njg4NDRkYmE3MWJmODhkYjY2YWFlZDE5NzgzNzE0MWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJlZTVkOTY0NTIxN2UzMGVkYjc3NWZhYmI3ZmU4M2FmNTlhYzQ4NDYwNDBlNjYwMGY4ZjMyYjYzZTY2NjNmN2YifQ"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/lifecycle/tasks/ValidateLifecycleActionTask.java#L61-L143",
+          "version": "repo-lines-v1:sha256:9f49a871e99d01e0a7efa10965d6d9859a56962fb09166738dc3a97ba612bd3e:eyJzZWxlY3RlZExpbmVDb3VudCI6ODMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExMzYyZTVkMGZkZDIzZjM4ZDU4YmU0YzczYzVkMjE3NTcwMzE5Y2I2ZjM2YzczMzZhNDUyNzIxOGIyNDY1ODkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFmODY2MzU0YTM5MTQ4Njk4YmIwYTk4ZTE1ODlhMGY5Njg4NDRkYmE3MWJmODhkYjY2YWFlZDE5NzgzNzE0MWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRiMDIyMjdjNjc5Zjg2NzVkZjFhMjQyYjQxMGU2ZDc2MzE2Y2I3NTBkM2Q4OWI0OGFhNWM4YTZlMGI3ZDBmMzAifQ"
         }
       ]
     },
     {
       "id": "claim_0e05f07df287431fabee2c905cb7f05e",
-      "statement": "A client order replace that lowers orderQty below the placed quantity is refused, as is one below the executed quantity.",
+      "statement": "A client order replace that lowers orderQty below the placed quantity plus its market orders' pending increases is refused, as is one below the executed quantity.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/lifecycle/tasks/ValidateLifecycleActionTask.java#L195-L232",
-          "version": "repo-lines-v1:sha256:839448a6bc3de81d42d33711e26178ea851319dd4e2906102617df1420ec6c66:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkMWUxZTI2MGJkYTc3MmZhYTk4MTU1ZDM4MDhmMDk1YzhiZDJhN2U5YTUzNmNiNzdiOWE0N2M3MTQ0NjE2NzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImExMjQ3ZTM0NzQ2M2Y4MTRiNzhjZTIzNTJjYWI5YWY3NGI4ZDllYWRlNjZiYzE3ZTYxMmYyMDZmMTU3NmIyZTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRjMDY1OWFiM2U2ZWMzOWJjMGJmNGQ5MGE4NTczZGFjOTY5YjVhNzUwMmQ2ZGM5Y2VkZDhlNTI0NTdhMDZmODMifQ"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/lifecycle/tasks/ValidateLifecycleActionTask.java#L217-L237",
+          "version": "repo-lines-v1:sha256:3550d592e3f281c2363830dd58763b03456f7c42e1948bd4dc22850acf04040a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlMWJlYmE2OTg4NTYyZTg2NWVhNDcyZTYxN2EwZDQwYmZjMWU1ODQyYWY1Mzc3YmE4ZDY3NjI2Mjg1MDM2NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY3NzA0MzUyY2RmMjc4ZmJjNDNjNjUwYzM3YzhjY2MxMmMyODNiYzgzNTc4Y2EzZjliMWQ5MmJiMzBkMDY2MzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg2ODE3NDZmYjk1NGQ3YzNhNDBiOGRmOWY4ODQ4YjI3ZDIzMTE0YzI4ZmNjNTg3MTY5NTQ2NTViZjAyZTVlZDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI1Y2ZmZmJhMDY4YWZmNDhiMjczZjhkNWI4ZjkxNzNlZDViODZmNWFlMGRiNWEzNDhlNzU2MDc3ZGFiZTFjNDAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_8ea288cb10c549518d3d51861a15891d",
+      "statement": "A LIMIT or STOP_LIMIT client order with a price limits its market orders: a worse price or a type without a limit price is refused on placement, and a worse changed price on replace; DISCOUNT, SPREAD and YIELD prices are not compared.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/lifecycle/tasks/ValidateLifecycleActionTask.java#L250-L252",
+          "version": "repo-lines-v1:sha256:cbae50becb0f5b508621a7face917ccd087b5f9e2b7c0ff4a269f16e155074f7:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDc3OTczNmUxOWYzMjFmNWVjYWI5MzZmYjAxYzA0ZmNlOTU1MDIzMjFkYWE0NGY5ZmIxYjE2MzY1NDkxMThkMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZiMDQ0OTE0Njk3MjJlODM2M2E5NGU0MDQ0NTM4ZTAxM2EyYTIxN2UzNmIxZTU2OGJhNjBhY2I3YjRjOGYyZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzJmZTk2MzE2NWQ0ZDdhYjQxNDJlOTc5NDFiNzkyOTJkNjIyODFkY2JhMzI2MDk4ODljNDE1OWU5NjM0NmUyMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjk2NjcwOWYyODBiMmRkYTMzOTc0NDA4YzM4M2JmMzA4YjJlNzE4YzdhNzZiZWNjZjgyOGM2NTFiNmU1ZjFmOSJ9"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/place/tasks/ValidatePlacementTask.java#L74-L86",
+          "version": "repo-lines-v1:sha256:256a6a582b645a50864c45e6b96e201e270530497438a3b6dc9deedc90a192f6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwZjIzYjRhOTFiNjdkMDgzMDdmYWRkN2U0Mjc1MzNmZWUwN2M0OTFlMWZjM2MzODE0ZTU4NTMyZDNjNjQ4ZjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYyOWY3ZjhmYmVkYjliYzQ1ODM5OTMyYWRhOGU0MDJjYzhjM2FiMDdmNmJlNGRhZmZkMjE5MjI5OTY4ODk5YzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc2YjRiNDBmMWZlYTc5NDgzNGRmZmVmMTRlNzIxMWViNGM4M2RmMWNjMTZkZTZiMjk4YTQ1YzI4OWUxOTllYjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQyYmY5ODQ3ZDgwNDRmMmQ4YjM3MDdmYTcwMWFkNDE4MWMzMTMwMjdmMzYxNjVlNjc1YjQ1MWMwMjViNzBiNjMifQ"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/tree/ClientLimit.java#L12-L73",
+          "version": "repo-lines-v1:sha256:c799047226354ebf7b74f8ec069c21a49d604e306692f879df9717c3fa521460:eyJzZWxlY3RlZExpbmVDb3VudCI6NjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1NjAzN2U3MjQyNzQwYTEwODMwMDFkMjI2Y2Q1MjE3M2E4N2Q3NDAwODgyYzZiNTgyNmQwY2FhN2MxMzk4ZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI2YmE1MGY1OTVlYWM3M2Y3ZmI0M2Y4NmQxNzFkZDQxZDEwYWU1MDYwNzlkNTJkOTY4YjU2ZmZjNDAyYmYxNDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     }
   ],
   "verification": {
-    "by": "openwiki/0.5.1",
-    "at": "2026-12-01T19:08:32.613Z"
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-28T18:47:55.067Z"
   }
 }

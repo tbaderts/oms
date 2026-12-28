@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:015966dd7cb02d26f565e97330ee227be80dfa0c215680d9739e6cdfe2f7a7d0",
+  "pageVersion": "sha256:2d6fa71b9b1b69e7e2b6b584943e457b5b6b22004d55dad3fffa26b1a7c86a7d",
   "claims": [
     {
       "id": "claim_56e358de1a50416ab51dbf7d1c05f0ff",
       "statement": "OrderEventAppender is the single place order changes are recorded: it appends an order_events row and stages the corresponding outbox row in the caller's transaction for order changes, fills, and execution busts/corrections/whacks.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/OrderEventAppender.java#L110-L244",
-          "version": "repo-lines-v1:sha256:c366856529e217efc939f5e61fd014a9cf3049dac47b78680d3d75b908e62927:eyJzZWxlY3RlZExpbmVDb3VudCI6MTM1LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIzOWNiYmM2NTQ2OWRiMWNhMjg0MmVmZDk3ZGY3ZWUyY2U2Y2MxNTcxNDgyZDAxYTE4Yjc5MGExMGM3YzUxMGYzIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0ODkzZjQwZTM3ODFlYjg5NmM4MmQwNDZhMDgwNjdhMTFlMzVjZGYyZjFkZmFmMjZmZWE5MGI4ZGI2Njc2NDEzIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI1ZjdlNDhiNzMwOTM1YjFiM2MyNjE3M2FkOTAzNjIxMGMzNmJmNTJmNjczYmRhZWRmNDU1NDc3YThhN2MyY2U1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJkZTU5NTU5NjdjMDc3YTllZDhhNmVmYjljMDhmMWY0ZTkxZmI1YmM3OWFiMjI1OGNkMTFjNjA4MjRiMDE1YmI3In0"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/OrderEventAppender.java#L118-L253",
+          "version": "repo-lines-v1:sha256:74a05441ef3416cc15169f6504c6e258d30c92f34f905ff6883c3722ca6fada6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTM2LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIzOWNiYmM2NTQ2OWRiMWNhMjg0MmVmZDk3ZGY3ZWUyY2U2Y2MxNTcxNDgyZDAxYTE4Yjc5MGExMGM3YzUxMGYzIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0ODkzZjQwZTM3ODFlYjg5NmM4MmQwNDZhMDgwNjdhMTFlMzVjZGYyZjFkZmFmMjZmZWE5MGI4ZGI2Njc2NDEzIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI1ZjdlNDhiNzMwOTM1YjFiM2MyNjE3M2FkOTAzNjIxMGMzNmJmNTJmNjczYmRhZWRmNDU1NDc3YThhN2MyY2U1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJkZTU5NTU5NjdjMDc3YTllZDhhNmVmYjljMDhmMWY0ZTkxZmI1YmM3OWFiMjI1OGNkMTFjNjA4MjRiMDE1YmI3In0"
         },
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/OrderEventAppender.java#L266-L362",
-          "version": "repo-lines-v1:sha256:e62e053ebd611150885f8f20a5be0f6ccecb892177f59ce93fb64da0018c083f:eyJzZWxlY3RlZExpbmVDb3VudCI6OTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5Y2JiYzY1NDY5ZGIxY2EyODQyZWZkOTdkZjdlZTJjZTZjYzE1NzE0ODJkMDFhMThiNzkwYTEwYzdjNTEwZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVlMzViMTJkNzJjNTdlOTNhNzdhYjAzY2E5NjhlNjIzOWI5ZTcwOWE3NzM1NTVkZjJlODk5MWJkMjM4ZDgzMjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ0MTBlMWJjM2NlYmZmZmExZWI0ZWJjY2UxNTUzODc5MjI2Y2YzZjIyMzViOGMyYzcwZTljMDA0ZGM5NzIwOWEifQ"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/OrderEventAppender.java#L276-L373",
+          "version": "repo-lines-v1:sha256:e5ab513a5f163971ea726724e1ad39e38b1ecc420c7ff1c39ad002785edccd4e:eyJzZWxlY3RlZExpbmVDb3VudCI6OTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5Y2JiYzY1NDY5ZGIxY2EyODQyZWZkOTdkZjdlZTJjZTZjYzE1NzE0ODJkMDFhMThiNzkwYTEwYzdjNTEwZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVlMzViMTJkNzJjNTdlOTNhNzdhYjAzY2E5NjhlNjIzOWI5ZTcwOWE3NzM1NTVkZjJlODk5MWJkMjM4ZDgzMjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ0MTBlMWJjM2NlYmZmZmExZWI0ZWJjY2UxNTUzODc5MjI2Y2YzZjIyMzViOGMyYzcwZTljMDA0ZGM5NzIwOWEifQ"
         }
       ]
     },
@@ -21,12 +21,12 @@
       "statement": "Each event row stores the causing command, command/correlation/causation ids, exec id, resulting state, a full order snapshot, a JSON diff of changed fields, the command's principal and source, a schema version, the tree's root order id and, for a client order's event caused by a market order, that market order's id and event version.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/model/OrderEvent.java",
-          "version": "repo-file-v1:sha256:34eda4c860c45d2d82c88291ed7d98ad5ad8d63f021a606f2cd31c1c770e0a3a"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/model/OrderEvent.java#L48-L173",
+          "version": "repo-lines-v1:sha256:1a89f256f2c3417b2e118d21abb6847d09818dff36640284830c6edb53680d46:eyJzZWxlY3RlZExpbmVDb3VudCI6MTI2LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI1ZDZjMzEzMDVkYWQ5MWY2MmYzZmIwMmJlZTZjNzRiZTg0MWU0ZDYxMjExMGJmNTEwMzA2YjM1NmIyOTQzODQ3IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIwMWJhNDcxOWM4MGI2ZmU5MTFiMDkxYTdjMDUxMjRiNjRlZWVjZTk2NGUwOWMwNThlZjhmOTgwNWRhY2E1NDZiIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJhNjgzNWM0MWM0MTgzZGUzZTQzYjc2ZThlODIyNDUzZDYyZTM4MTBiOGViZmNkN2E0MjI4NjlmMzJiMzdlMDllIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIzM2MzODAzMmI5Mzk0NjQyMjRjNjJhMGFkYTdkZGEwYzRkOWViMTBjZGM0YzBmNmRlYWZjMzFlMDIwOWNkOGNlIn0"
         },
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/OrderEventAppender.java#L157-L178",
-          "version": "repo-lines-v1:sha256:717a1b82a61f61fe433cfd8fe955b302addee01e95fbedd2b24dd006cc3a835e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZjYWVjYTg3MTM2ODJhNWFhNDQyYjM1MWM3ODM1NTgwN2RmZGRjOTdjMjQ5OTc1MmRlN2JjYjYwNGI5MGZiNmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM5ZDlmZTRkZDgwZTE1OWZlYzNmODA5M2FjNjE3ZTlhZmExYTk4OTBmZTAzNjM5YjdmYTcxYTM0Y2UwNjM3MTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE3Y2I0OGRmODcyZWU0NjNlN2UzZDAwNjU2YWViMGZiZmMxMTk5YzgxOWFjN2ZlMTdhZDljZjY0OThmMmE5N2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZkZDZiNzNiMDg5MTczN2Y5YjZkODY5Nzk1NGRmZmRiNGFmODdkOTZiODFmNDM2OThhMjljMjYzNjAwY2RlYTcifQ"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/OrderEventAppender.java#L174-L194",
+          "version": "repo-lines-v1:sha256:bc2aa40fd350c2cfb25ae5c26f1151ccb4e6fb1f9b0e22595e915daee6d456f4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgxY2FlMjA0MGU4YTI4NjhlNzVmYzE2ZGQ0NjYyMmJhODRmMmZlMmFhMTdiY2JiYThiYjIzNmI3NzBjMWNiNWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlMmZiZWEyYTM0OTgzNTU0N2VlNzgxYzJhOTVlNGNiM2EyZDAwYTk1N2ZkZDhhYWIzMTcyMTVmZTUxZTNkNzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBmYzA1YWY0MzczZjY0YzhlYTliNWEwNjU2NWJlM2QzNGUxMWU0MGJkMzIyNDgwNWNkM2M1OWY2ZDFmOTBjZGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdhYTQyODk1NmM3ZjQyZGM1NmViMzQxZTk4ODNhMTdlOWJmM2QzMjllMzVlMjEzNWM3YTA1MGI2YzczOTc3MGEifQ"
         }
       ]
     },
@@ -35,7 +35,7 @@
       "statement": "An order's version is the version of its latest event: the appender assigns txNr + 1 and writes it back onto the order, so the row, the snapshot and the published message carry the same number.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/OrderEventAppender.java#L143-L147",
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/OrderEventAppender.java#L151-L155",
           "version": "repo-lines-v1:sha256:bc4770dd8f028a9d8fa57fd8350262bc5be3ffff9bb2bf1fb45ba992070acaba:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDczNGVjOTU0ZWNiNzVkNTdiMGE3NzFmMDRlNjU2NWIwMWZhYmEyNzg1MmFjMTk3NjU4MjljOTRhZWMyYWQwYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWExZGJhOTkyNjJhMzdmMWZmOGY4OWJjNjI1YmM2NTllMTFhMzdiYTg4NzkzYTkxNTk2YjJiMGUxYTIwNDk1YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTkxMWM0MjQxMGZmNTkwNGQ2MTYyODRjOGZhN2E0ZjVmMDI2NGQ1ZDcyYzFiNzRkYWM1NmRmNDc3YmUyYTBlOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2YzMTgyMDI3ZTJjYjk1ZjZjMWYzODNlZjNkMWEyM2I0ZGM0NDEyN2UwZGNjNjcwYzY5OTE3OTJjNmVkMzM5YyJ9"
         }
       ]
@@ -45,12 +45,12 @@
       "statement": "A violation of uq_order_events_order_id_version is reported as an OptimisticLockingFailureException (concurrent modification), and a violation of uq_order_events_order_id_command_id as a DuplicateCommandException.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/OrderEventAppender.java#L159-L173",
-          "version": "repo-lines-v1:sha256:7369d3183902066fe5283133b9dbf11303a5cf1beac9a1a6625e5e2eac03a674:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4NzhhMDdmNWU3MGFhMjU1NTZlYTAwYWVkZmVhNGRmOWVmOTllZTg2ZDI3NDI3NWUwM2I3ZTk3YjRmY2FkNDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUxMmEyYWVhNTEyZDg4OWQ0YjI2Y2FlMmU2NTJjYzVjMjYzOGI4NzFmYjU5MjQ4YWFmYjdlODRkZWIyZjQ1ZDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkyZjA0NWU3Mjc3ZjEyZjBlNzM2YTY1NzIwMWJlMDA1ODk4ZDk4YWY5NThmNDFiM2U2MTFmZGFmMjVkNzE3NDIifQ"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/OrderEventAppender.java#L167-L181",
+          "version": "repo-lines-v1:sha256:35c0081074b7ae4b8cdf624d0db7757156d841730077ae48dfe08521be108357:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc2ODEyNDA4NzMxMDQ1NWUxNzcxM2MzZmY5YjE1ZjYwMmQ1NDlkMGE4MzMyYjRiYzJjZjFmOTU4OTFkN2Y4MDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmNGVmODExM2Q2YTcwMmUxMDIwODQ5YWFjYTEwZGI0YTlmMjFiMTlkMDUzOGVjOTA2MzI0YTkzNGUxNDM4MDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdlMTA5ZjVhZjk4YTQyOGRjNTZjM2QwMWQxNTk1NzRhMTI4MzM2MjQyYzJlYTE3ZmE0ZmE4ZDMyMDJjZmU3YTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEyMjhiOTUxNjVjMjI1NTllOGYzYjU0N2NiYjc4MDlmMWUyMGYxOTdmNTAzMjlmMmZjNGJiYTkzZTA1MDk1NGQifQ"
         },
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/OrderEventAppender.java#L323-L348",
-          "version": "repo-lines-v1:sha256:2161b92973944cff5cce8c9793b82fe40f1b6b7728f476afd2097a5f41beac6d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5Y2JiYzY1NDY5ZGIxY2EyODQyZWZkOTdkZjdlZTJjZTZjYzE1NzE0ODJkMDFhMThiNzkwYTEwYzdjNTEwZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlYjNjZjY1N2NkYjczYWFjMWNmOTkwNDVkYzUyMWUzNzZmMWQ1NmVlZGQ3NjM1NDRlMDczM2IxODI4MDQ4MjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc0YTMxMjc5ZjRmMGU1YjE2N2E0NmI1Y2QyMzYwOGFkZTdjNWU4YWJiYzY3ZGQ1OWM2NTFmMjk3NGY0MjkzM2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/OrderEventAppender.java#L334-L359",
+          "version": "repo-lines-v1:sha256:6e37d69bb06eb660a10bf5fad1ec6e583c8e2e64ab1b89f11f3ec824da62bd89:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEwNDM3YjkxZDMzYzU4NjQ3MjEwYmYxNmQyYmVlYWY3NjY1ZDJiYWU1Y2MzNzE0ODFmZTVjZmU5ZTJiNzI5ODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiMjQ5ZTRjMTViYjFiYWYyNzYwMjM4MjVjMzk4MTZlNzMwNjA1OGJkMTY3OTE0NDA5NjA2ZjBlOWI0N2M2YWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBjYTdjZGIyMDRjZDcxYmZkMzZkMjhhODU5N2E5NzZjM2VkMDc0Y2UxMWIyN2M1MWQ0OTFlNzdhOWJiNjA0ZjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI3NzAxM2RiODI2YTc0OTU5NjI3Y2Y3Y2NhNzdiZDIyNzA2MTE3NTUwZjAwMjY3YjYwNmQwZDk4YTViNGY2MDMifQ"
         }
       ]
     },
@@ -73,28 +73,28 @@
       "statement": "Event enum values are persisted by name, so new values may be added but existing ones must not be renamed.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/model/Event.java#L1-L12",
-          "version": "repo-lines-v1:sha256:0a0847da96d28bb859a8e8e41c0bde5b1c56e13acdbdac6aec03f22a3707dd04:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAwNzkzM2YxZGNkZDM3MzNlNWU0Zjc0ZDAyOWNmOWVmNmFjYzA3YTNmYjY4YTA0ZmEyNTlmODg3NjBiNGNmZGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg3OTRlZmY2OGY3MDEwYTRhODFkMmQ4MWE3MDdjNTA2ZjU3NjE1ZWNlMzc4MjM0MGZmZDM3YWRiOTNlN2EzODciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNmNDY1Y2FmYzU1NDE0N2ZlNGEzNDg4MWQxZGIwNzY3MTU1ZmQ1OTIxNGVkYTczYWY3NTkwN2U1ZGMzZWMwODAifQ"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/model/Event.java#L1-L12",
+          "version": "repo-lines-v1:sha256:2b094b607527d8e9582a91af01b4b6f0c930bbfab19d4ecfd5c0c472b5d3f33e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNiZTY2MGRhZTA1ZmUyMGQ4MGQ1MzM1N2JjZTU5Njc2ODhiNDczY2Y4ZjI0NTcxMWM5M2IzYTIyMTIwMWRiMmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg3OTRlZmY2OGY3MDEwYTRhODFkMmQ4MWE3MDdjNTA2ZjU3NjE1ZWNlMzc4MjM0MGZmZDM3YWRiOTNlN2EzODciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNmNDY1Y2FmYzU1NDE0N2ZlNGEzNDg4MWQxZGIwNzY3MTU1ZmQ1OTIxNGVkYTczYWY3NTkwN2U1ZGMzZWMwODAifQ"
         }
       ]
     },
     {
       "id": "claim_3e7913271163493fb8a35a7c3674d7fc",
-      "statement": "OrderReplayService reconstructs an order at any version from the stored snapshot of the latest event at or before it, returns executions in force at a version, and checks that versions are contiguous from 1.",
+      "statement": "OrderReplayService reconstructs an order at any version from the stored snapshot of the latest event at or before it, decoded through the upcasting codec, returns executions in force at a version, and checks that versions are contiguous from 1.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/OrderReplayService.java#L20-L82",
-          "version": "repo-lines-v1:sha256:af3d23e6f59a83e32704bc7cc217ca126b469ea37e7764b34c7617134bf4edb3:eyJzZWxlY3RlZExpbmVDb3VudCI6NjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRiYTBmZDE2YjVkMjU4MmYzNGNkMzhmN2RlNzIwZTQyOTY1NDAyY2M0N2MxOTRkMjBhZTdiMTgxYjE4MjE3NjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZiZDUwNDU0YjkzZjE2OTZiNTdiZDk5OWRmMzQyMmUxYjYwZDg1ZjMwZTMwN2YwYjFkYzg1ZmVmMGFhNDZmYWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/OrderReplayService.java#L21-L97",
+          "version": "repo-lines-v1:sha256:6e4d97d7b0e39a35974b23e307a60f835f05c47265fb66ed552f01c3cfec74f2:eyJzZWxlY3RlZExpbmVDb3VudCI6NzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRiYTBmZDE2YjVkMjU4MmYzNGNkMzhmN2RlNzIwZTQyOTY1NDAyY2M0N2MxOTRkMjBhZTdiMTgxYjE4MjE3NjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZiZDUwNDU0YjkzZjE2OTZiNTdiZDk5OWRmMzQyMmUxYjYwZDg1ZjMwZTMwN2YwYjFkYzg1ZmVmMGFhNDZmYWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
     {
       "id": "claim_00ff28f3d48c43d38228815976f531ec",
-      "statement": "EventLogReconciler runs on the scheduler leader every 5 minutes by default, samples the 50 most recently changed and 10 random orders, checks that the order row equals the latest snapshot and that versions have no gaps, reports via oms.event_log.inconsistent/gaps gauges and WARN logs, and never repairs.",
+      "statement": "EventLogReconciler runs on the scheduler leader every 5 minutes by default, checks the versions of every order that got an event since its last run, compares a sample of 50 recently changed and 10 random orders with their latest snapshot and running notional, reports through gauges and WARN logs, and never repairs.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/reconciliation/EventLogReconciler.java#L1-L90",
-          "version": "repo-lines-v1:sha256:b6311afc333ccb142441402f103b1e820394927bdc9628f3e75778c566de38cc:eyJzZWxlY3RlZExpbmVDb3VudCI6OTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkyMTA4NjdmNmU1YzAwZjViZGIzYTM1MGQxZjUwZDBlZDFmOWNmMzVhMThmODg3MDgwNDU2Y2RmMTFlMWNjOWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE2ZTNjMTkwNjk1YjExZDAyNWI0ZTc5YjMyNDNhNDg5YzUxODdmMGU3MmVmMzFhMTZjOTAxMDk1MWFmODJhYzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhlNDZjZmM0ODNiYWI0YzVhZDE0OTk0ZjE4ZjZlNGUzODQzN2FlOWFlNTQzOTMzYzIwMDVhY2ZlMDA5ZjA3MjMifQ"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/reconciliation/EventLogReconciler.java#L38-L64",
+          "version": "repo-lines-v1:sha256:df22c326ce36884017b3b58547504440b4052f56f55cc1463d79fb1170ebc07b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJkMWZjMWExMmI1YWI3MjA1NTM5NjRmNzIwMGEzZjBjYzg5ZTljNGU0Njc2Y2Q4OTE1ZDA1ZmFmMjI1YTQzYTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFhMWQ0MzNjZTE4ZGZmOTQ1MWIxODE0YzAxODc0MDZiNTJiMTUwNTRhNTI4M2MzNjgzOTg0OTliYzliODk4NWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJiOTIzM2JjYjI3MDdiNzAzMGM4Nzc5NDZmMWFjZDM2Zjg0MTgyZjM2YTdmMjA2YzljZTljMzA3NmZiNzBkYzQifQ"
         }
       ]
     },
@@ -103,12 +103,12 @@
       "statement": "WriterSchemaIds attaches Schema Registry ids to staged projection payloads without ever blocking a command: a miss yields null and the id is looked up on a background thread.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/OrderEventAppender.java#L94-L112",
-          "version": "repo-lines-v1:sha256:de8ce80fcff243b03a4d56261f243cc856366703a4b43b03b5f30d1b9177eb16:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI4MGRjMzlkOGY4ZmJhNWZlZDQzZTg4NTI0OWU5NTZjNjc5MGQ0NjVkZWUzNTM1OWE1ZjI3OWJhNGQxNTI3NDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMwMzBhMjEyMjBjZTcwYmUwYzEyYWY4MDk5OTM3ZDM5NGUzMjc5NzBmYmEzMGE3OTUyNDdjZTg2ZmFhNTMwNzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIzNmIwYTkwOWIwMzlhMDdmYThjYTQyNDNkZWJjZDFlNmYxODkxNjZiNTcyZWY3ZTBmOGI5NjRhMTc1YzViZjYifQ"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/OrderEventAppender.java#L101-L120",
+          "version": "repo-lines-v1:sha256:d2bb49b7561f0131a49a51d73894756d9650a09b7d405a70c0b7232f24bfdee1:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEwNDBjYjRhMTRjOGRkODU2ZDkwNzE5ZTdhYzYzMTJkNzM5NDJjNjNlODI2MjIzOWI0NjEwMzNiNjRmZWIyYjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk0NWEwM2JlMWY2YzlmNmZlYWJiM2UzNWNkY2RhNjY4YjFiYzAyNWJjNTIxZWYxMWMwYmZiNDdlNWUxODQ4MTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJlODhiOTRiOWI4ZTUwZDMwNWFlYzcwY2MzNjlhZTYwZmFiNDE5NWFiYzJlMzg0ZjQ2ZDRlM2UwZGM1MDFkZmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM0Y2I5ZjM3OWZiNDdkYTdhNGU0MmY2MmZjMjliNTY3NWViNWRiYTU3NTQ2YTE3YjEwNTZlMjI1YjkwYzliNDEifQ"
         },
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/WriterSchemaIds.java#L1-L45",
-          "version": "repo-lines-v1:sha256:44884e8a7ea3d2c2426eb2a86c45a13f4800e6a40a05cfc268c51261fd954670:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQwMTAxZjM3ZTRkNmZjNTE4M2IxNTBjZDE2YjY0OWUzNzY2ODczY2EzOGI3MTFmZDk0NzJkNmUwYzdjYTQyMDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0MmJkYjQwMmI4YTkzZTBmYzhiMjRmYWQ5ZGQ3ODVjNTcxMWIyZWIxMDcyYjY3NzZhMDAzNmExODEyNjQwOTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEwY2QwYzU1NjQ2MjUwMjIwMWRlMGUwODk0NzRkYzFhYWYwZmIzN2UyMDdhZmIwMzBkODJmOGVhMTFhYjRiZTYifQ"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/WriterSchemaIds.java#L1-L45",
+          "version": "repo-lines-v1:sha256:9b517159fc428df2089fcab63ae36193c874021114876d9910ef6f752242520a:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkZTZiMTlkYWNkYzRhZjcxZmFhZWNkOWFkOGUwMGUwYWE4NWQ5M2ZhNGMyY2RhYTczZTM1OWFjYTgwZTU5YzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0MmJkYjQwMmI4YTkzZTBmYzhiMjRmYWQ5ZGQ3ODVjNTcxMWIyZWIxMDcyYjY3NzZhMDAzNmExODEyNjQwOTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEwY2QwYzU1NjQ2MjUwMjIwMWRlMGUwODk0NzRkYzFhYWYwZmIzN2UyMDdhZmIwMzBkODJmOGVhMTFhYjRiZTYifQ"
         }
       ]
     },
@@ -117,8 +117,8 @@
       "statement": "The query API exposes an order's event log at /orders/{orderId}/events in ascending version, optionally filtered by execId.",
       "evidence": [
         {
-          "resource": "repo://oms-contracts/src/main/openapi/oms-query-api.yml#L100-L112",
-          "version": "repo-lines-v1:sha256:dcf58290a42a5a01a85d69f47fefdfe967eda970f641768d1b7b5c4db19cca92:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRhZmQxOWJmZDRiMDBlOWVlNjkxMWRiYTgyYzlkNjhlMGEzZTQ4OTVhMDJlNzNiZDU2ODBkYzU2YmU4Y2ZjMDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhNDEzN2JhNGVlZGZmNDg5ZjZjMDk1YWNhNzY5OTcyZDExNmMwYjY1OGU2YWUwY2RlZDZiZDYwMzI0OTU2ODciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMxMzRiZmIzY2RiM2Q4NzI1ZWEwNGQzNDM2YjBiYzNkNDlmNjBjODE4OTM3YzJkMjE5ZDU3NDE3MjU4NmNkM2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcyYmY4NzdjOGZiMThhN2RjOWQ4ZTAzMzhlNDY3ZWMyMDdlY2RlNDY2MWY2OGJmOTQzNzBiMTY2N2JhYjA2NmQifQ"
+          "resource": "repo://oms-contracts/src/main/openapi/oms-query-api.yml#L215-L261",
+          "version": "repo-lines-v1:sha256:85bf2e3ee9c62eeca363e818a87a88e76bd984ba41dbbdaf6e47f43f4da0138c:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRhZmQxOWJmZDRiMDBlOWVlNjkxMWRiYTgyYzlkNjhlMGEzZTQ4OTVhMDJlNzNiZDU2ODBkYzU2YmU4Y2ZjMDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJiODhkMjk0MDhjMzU3OWJiYzc0ZDBkNDE3MDNmMGQ2Yzk2NTVmYjIxNzNjZTMxODFhMjNlN2Y2YTIyNmY4N2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkxMzVhN2I3MTEzYzYxNWUyNjZhMzMyY2NlM2E4M2JiNjQ2ZTY0ZGIyZDgzOGEzODQ3ZTczNDA2YmExNWQ2Y2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY5MDg4NjdhNGRjMWU2ODc0Nzc5ZDMwMDE3YWM5NmNkZjU0NzFhNzY2NzhlMTQ2NzMyZTM4YmE4MmVlMWY0MWIifQ"
         }
       ]
     },
@@ -127,8 +127,8 @@
       "statement": "A bust or whack stages the reversed execution to oms_executions as ExecType H with execRefId naming itself and the order's quantities after the change; a correction stages ExecType G and also saves the correcting execution as APPLIED and publishes it through a pointer, while the OrderExecution record is left to the projection.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/OrderEventAppender.java#L266-L357",
-          "version": "repo-lines-v1:sha256:86d104e921d08e5572cb4f559c49b02105c10dce63371488cd0494773c06dc15:eyJzZWxlY3RlZExpbmVDb3VudCI6OTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5Y2JiYzY1NDY5ZGIxY2EyODQyZWZkOTdkZjdlZTJjZTZjYzE1NzE0ODJkMDFhMThiNzkwYTEwYzdjNTEwZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVlMzViMTJkNzJjNTdlOTNhNzdhYjAzY2E5NjhlNjIzOWI5ZTcwOWE3NzM1NTVkZjJlODk5MWJkMjM4ZDgzMjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjljZjQzOWY3N2Q2NGEwMThiNzM0M2EzZWUxNWQ0MTJlNDhhOTQyZDk0N2ZmMDgwYjJlZmFkY2JmZWNjNDk3MDUifQ"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/OrderEventAppender.java#L276-L368",
+          "version": "repo-lines-v1:sha256:24b14f7d6a27a66a7cd2e0c0403242ef2a252a1750da64db4df844f3c323f693:eyJzZWxlY3RlZExpbmVDb3VudCI6OTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5Y2JiYzY1NDY5ZGIxY2EyODQyZWZkOTdkZjdlZTJjZTZjYzE1NzE0ODJkMDFhMThiNzkwYTEwYzdjNTEwZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVlMzViMTJkNzJjNTdlOTNhNzdhYjAzY2E5NjhlNjIzOWI5ZTcwOWE3NzM1NTVkZjJlODk5MWJkMjM4ZDgzMjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjljZjQzOWY3N2Q2NGEwMThiNzM0M2EzZWUxNWQ0MTJlNDhhOTQyZDk0N2ZmMDgwYjJlZmFkY2JmZWNjNDk3MDUifQ"
         }
       ]
     },
@@ -137,7 +137,7 @@
       "statement": "appendFollowUpEvent records a second event of the same order from the same command without its command_id, so the (order_id, command_id) key held by the first event is not violated when a client order's pending cancel or replace resolves.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/OrderEventAppender.java#L129-L137",
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/OrderEventAppender.java#L137-L145",
           "version": "repo-lines-v1:sha256:d9da5aa9dc11e526767b1c985aec44fb48b2efb0c03a872ca66b481b33d36e63:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzljYmJjNjU0NjlkYjFjYTI4NDJlZmQ5N2RmN2VlMmNlNmNjMTU3MTQ4MmQwMWExOGI3OTBhMTBjN2M1MTBmMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2Q2MjE5ZDdlMmI0Y2QzZWI3ZTgwMTcwYTg5YmRiNzYyZDAyMTViY2JhYTUwN2IzYmM3ZGYwOTM2Y2VhZTQxZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTFkNTAxZDBmOGNiMzhmM2I3NGQ3ODBhMWY1Mjc0YTg1ZGJiYTdhMzJiMjQxMzExNGZmNWViOTcyYzlkN2VkNyJ9"
         }
       ]
@@ -161,14 +161,56 @@
       "statement": "The Event enum includes client-order events caused by market orders (PLACE, CHILD_REJ, CHILD_CXL, CHILD_EXP, CHILD_CXL_REJ, CHILD_REPLACE, CHILD_REPLACE_REJ, CHILD_EXEC_BUST, CHILD_EXEC_CORRECT) and replace events (REPLACE_REQUEST, REPLACE, REPLACE_REJ).",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/model/Event.java",
-          "version": "repo-file-v1:sha256:af42ba28e0373bafc6e6cf0f9664d021ebfa121539b200618127dd1287693b0a"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/model/Event.java#L9-L83",
+          "version": "repo-lines-v1:sha256:0882745b72ba466bbb0ce1827020fdce258b74fd0df9e3e6a99c230314bee81f:eyJzZWxlY3RlZExpbmVDb3VudCI6NzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3NTEwNjg1N2JmYjgxZTViMjVkY2NlNjI0ZjVkOTllYjZiZDBjZDg1MmUwYWE0MzkxMDg3NGMzNTA5NzE4MzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJjYmRhYTcyMWJmNDM1YmQ3ZDAwZTMyZTIyYjdiN2ZhZmUyMWM1MzJhMzdkZmQ3M2E0YmRiZTM1MmQ3Mzg5NjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_01c5bbd183ee464db1bfb1b18373771c",
+      "statement": "Stored order snapshots are never rewritten; OrderSnapshotCodec upcasts them on read from the row's schema_version to the current version 2 and refuses rows newer than the build reads.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/model/OrderEventSchemaVersion.java#L1-L21",
+          "version": "repo-lines-v1:sha256:3fd6f58102da9e5668bf568b6676ab55428600966064f0b6e0826e402ec1b82b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNiZTY2MGRhZTA1ZmUyMGQ4MGQ1MzM1N2JjZTU5Njc2ODhiNDczY2Y4ZjI0NTcxMWM5M2IzYTIyMTIwMWRiMmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/eventlog/OrderSnapshotCodec.java#L14-L26",
+          "version": "repo-lines-v1:sha256:c6a4f32314573839ecc0107e6d2a4ad486b6cfa0f73a3c18d76b4541a0214f26:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlZmYwYjczODcxNDE3N2ViZjZiNzNiNGU2M2FlMTVhMDU4OGU2OGUzMTgzNThlNzFiNWIyODNkMWE1ZWZjMGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVkNjllZWEwMTgwNzJiZTBjOGJhMzRkNjM2ZmU0ZjUyZDY4YTkwMTVjMzFkZDdiOTU4MjlmODhiNzI4ZTBiZWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFhMWQ0MzNjZTE4ZGZmOTQ1MWIxODE0YzAxODc0MDZiNTJiMTUwNTRhNTI4M2MzNjgzOTg0OTliYzliODk4NWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUwOWE5YjMzMDIwOTExOTE5YzMzYTFjN2ZjOGVmM2VhZGEzZjU2ODgyMDdlMGE0MTFhYTE5YWVhY2QzZmE4ODQifQ"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/eventlog/SnapshotUpcasters.java#L8-L20",
+          "version": "repo-lines-v1:sha256:d7e537fd4f5614eae27b9b3de4253d222ac0bf308efcc6b29f46cc099609e9cb:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUzY2RhNDlkMGRhNWMxYTMyODk2ZGM1OTlhNDVlYzdkNGU2YzcwZTgxZDQ3YTViMzk1NTI4NWQxNjlkMDhlYWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA1NmQxZjMzMmMyYTA1MjgwMzAxODAwZmYyODk4YWU3ZTFkNWZlYjUzYmQyYmRiMDg3OTQ3OTI0OWQyODZiNzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5e09118dc4b74ad5ad98e4f1c0cc1ae0",
+      "statement": "EventLogCoverageCheck finds changed orders through order_event_keys.recorded_at and checks that orders.tx_nr is the highest version and versions run from 1 without a gap, reading neither events nor snapshots.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/reconciliation/EventLogCoverageCheck.java#L19-L33",
+          "version": "repo-lines-v1:sha256:9c7e0514c6e20d2295a907fb5328c5a13e3f81955199db2042c59fea34ae3091:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIyMTg1ZGIzMDhmZDIyNzdiMjlkZmI4MmExNWZhZWE2MTdlYTA4NGRiNzNlMDg0ZWQxMDA3ZDc2ZjJhNGJiNzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljODQ3MjhjMjg4M2VhYjBmYzIwZDA3YThiMmYzYTRlZmIwNjg1NWVjMjIzYTg0NTAzNmNkNWUzZjdiZjQ1ZDUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc2MmExZTQ5NmJlOTFkOTJkNjE4N2VjMTE3MzU5MDQxYzY0OTA0MGQwODZjMzVkMDI3ZmJkMGQ5YjY1OTU1YmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ1NmQzMzljZDhlOTBmMjc4ZGM4ZjkxMTBiYmQ4ZDQ3ODA4NzljOGU0ZDQyNWMyNTAwZmIxNDk2ZGEyZWQ1OTgifQ"
+        },
+        {
+          "resource": "repo://oms-core/src/main/resources/db/changelog/033-order-event-keys-recorded-at.yaml#L1-L18",
+          "version": "repo-lines-v1:sha256:aa18062d94bcc8c916f5e4cc87789afe5f6ccbe1ebc93b49ff4e4f24dcf174a6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3MGRmNWUwNTRmZTIwOGEwYmYwMjE3MGFlNDMxMjM4Mjg2MjJhYzhiZjRiZTE4YzJhZDZhYjZlMDFlMGMwOTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1ZmUwYTU2NWVmODJmZDI1NjRmMzZhMjc5OTVmZTA2MThhNDE4NTFiMmI1MDYzZDY2ZjdiOTBjMjhjMmE4MjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkwMDY2YjYxNTA2ZjExNjFmZDY5ZTk5MTI1N2ZlN2JlOWRiZDM3MDQ5NDUzZWExODhiMmExMjc2MzljYzAwNjQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_acbff9ca81d546d892a369b4f6a295c8",
+      "statement": "orders.notional is the running sum of last_qty x last_px over applied fills, and avg_px is it divided by the cumulative quantity.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/resources/db/changelog/031-order-notional.yaml#L1-L10",
+          "version": "repo-lines-v1:sha256:caec61c7f64ae3265c10ee803823b3f9908e16ffbace93e85c481e0aaf2fc827:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3MGRmNWUwNTRmZTIwOGEwYmYwMjE3MGFlNDMxMjM4Mjg2MjJhYzhiZjRiZTE4YzJhZDZhYjZlMDFlMGMwOTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI5YzhmMzg1NzMwYzEwNDY5Yzc0NzZlMGViNmRiZjE3ZTNhYWZiNzNhMWY4ZmQ4YTgxNGZhZWZhYmQ3M2IyOTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ1OTI0YzhhMDY0ZWY2OTA4MGQzMGY2NzUwZjY3YTgyNjMyN2IyMDJmN2NlMDEwY2ExODIxYTRjNDVlMTY2ZjkifQ"
         }
       ]
     }
   ],
   "verification": {
-    "by": "openwiki/0.5.1",
-    "at": "2026-12-01T19:08:32.613Z"
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-28T18:47:55.067Z"
   }
 }

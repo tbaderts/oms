@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:b02b0c90d2a4adc951dcc8d3a13c9e6a2a4b337336afa0df4691fe610a913738",
+  "claims": [
+    {
+      "id": "claim_e9f16497d416435ba01638130ec39396",
+      "statement": "OrderRules lists the order rules in evaluation order and ValidateOrderTask refuses an order on the first rule that fails.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/command/tasks/ValidateOrderTask.java#L1-L69",
+          "version": "repo-lines-v1:sha256:7bdf5c3803d2f93e7dd9cb2d78f70598ab48b7f6d54a2d821fc0a756b2f2908d:eyJzZWxlY3RlZExpbmVDb3VudCI6NjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjllN2IyYWFkMzhjZTQzOGMyYjExNTFkODFkNzI5NjIxMTg3OGFjOWI5MTc4NjU2OTY5MTI4Y2Y3YTc2ZTMyOGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/command/validation/OrderRules.java#L27-L102",
+          "version": "repo-lines-v1:sha256:f96e01d7a046e05cc2b4b04701c2ad7bdf9c14b1e0f723b8e35b88b3293f1e44:eyJzZWxlY3RlZExpbmVDb3VudCI6NzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM1ZDg3ODFkMzRmOWNkNGFjZDcxZGQ1MmQ0MTNjYTEyOTllYzI4ZDRkMzZhMjU4OTUzNjA4NWVmMmZjZDA5ZjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ1Mjg1MzkyMzRkNTViYzkyNGVmMzU0NzQzNTU4YTYxMGJmYjkwZmM1OTgxZDY3ZDIxYTMyMWY5NDk4OWE1NGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY4ZmIzYzk5ZjU4MTc2MzVkY2JiYjBiMjBkMzVkMDBiMWIwNDgzN2I4MDhjNWM4MTUzNjdmZWI2MTJkMTU0MzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg1OGZhZjkwMTQ5NGIzODg1Yjg1NjExOTAxMDIxNzAwZmNlMmNhOGEyNGM5YzVmN2E5YmY3NWUzZjkwYmRhYjMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d66ccc9c0880405ea1771336b3789688",
+      "statement": "The six pre-trade limit rules come last and check that the account has limits, the currency, a reference price, the order quantity, the order notional and the open exposure.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/command/validation/OrderRules.java#L103-L151",
+          "version": "repo-lines-v1:sha256:337580ab2bb2924b8f0f83cd3d29fdbeb445ca2f853892f1b42ee38f6077e756:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNmNDQyZjY5NzY0MjI0ODVjZTA3ZTEyOWRmNDZkNDczYjZiZTFiYmYyNzk0NTcyMmVlZjAyYzIwYWZjM2IxOTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmZTg3MjFjZTljNTQzMTU4ZjUwZWVhMzA1MmQwNTYzYmViMDI1MGMwMjZjMjAzZGE4NWEwNzZlNjUyMzFhNjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNiNjk2ODkyYzRlNjNiOTI0ZDQwZWFiNmZhOGU3YTAxOTNjNmU3NjNiMGRmMmFmYmU2MjNiNDY4MzcyOWY4NjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQwY2RhNDdjNjg1MzYzOThjNjE5NzM5NWViNDEzZjQzZDhlYTdjMjE0ZmZhZWJmOTIwNTdjN2Y2NDA0NmI0ZmIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5b8fbc9ea68c486f92b11ac113c6970e",
+      "statement": "An order is valued at its price (LIMIT, STOP_LIMIT), its stop price (STOP) or the price service's last price (MARKET, MARKET_ON_CLOSE); the open-exposure check locks the account's limit row until the transaction ends.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/limits/PreTradeLimitService.java#L22-L152",
+          "version": "repo-lines-v1:sha256:1fb5dc775ef09a4a994df8a106778aa76d6933cf6a635b7b152600cadb0cbd46:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMxLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJmNTE2MjdkMGM4ZmNmNGJiZDM5NDAzMDgzMDFhOWQyODIwNmJhNTUyMjg1MDBjMWZiMTE1NjA0NzY5M2I2YzE0IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0ODkzZjQwZTM3ODFlYjg5NmM4MmQwNDZhMDgwNjdhMTFlMzVjZGYyZjFkZmFmMjZmZWE5MGI4ZGI2Njc2NDEzIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI0Y2JmZjU5YjlhODAyOTZjM2NkN2M5OTg3NTFkYjM0ZDZlMjQ4ZDU3ZGY0NDljNmJlOGYxYzdhNTY3OTk2YzZjIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MSwiZm9sbG93aW5nQ29udGV4dEhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIn0"
+        }
+      ]
+    },
+    {
+      "id": "claim_69acf2b121fb4b2a900c7a9af1c4d15e",
+      "statement": "Open exposure is the open quantity times the check price of the account's open orders, leaving out market orders placed from a client order.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/repository/OrderRepository.java#L132-L149",
+          "version": "repo-lines-v1:sha256:4ffa067be86d689bbf753897622c88ab68371afc6e882f091ae67425421dc790:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ5OGFlNjZlNDM1YmVkODRhZGU3ODEyMGQ3OGM2MjVmYWUwNGI0NGJiNDM0MWRiMjRjMThlMTBiZTA3NjVjM2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRjMDk3YTNjZDEyMDkyNjgxMTYzNmE0N2Y2ZTM1OTJmY2FlZjUzZjlhNjY4Nzc5NTlmMDQxYmFiNzA0MDA4MDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAzMGZkYWE4YmU1OWQ1OTdjNjNiYzU5NGY1YmM2NjY2OTA5ZTU2YWQ1YWNmMTE1OTljNzM3MzkwN2U1NmM4YzgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d3eaa2ce63bf43d38bab455b730b7f68",
+      "statement": "The reference price of an unpriced create is fetched before the command's transaction begins, and an exception counts as unavailable.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/limits/ReferencePricePrefetch.java#L13-L50",
+          "version": "repo-lines-v1:sha256:6f77928a4f2850afb4a7858281d444daff3d4a74a5a9836fac22bfefd0ee6144:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQwNWM5ZTViNTVlYjVlMzM3ZmE3M2Y5YmFhODNmZjVhYWVhMWI1YWEwNTYyYjgwZTdmZGI1MTIxNDU1NmI4Y2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRjYmZmNTliOWE4MDI5NmMzY2Q3Yzk5ODc1MWRiMzRkNmUyNDhkNTdkZjQ0OWM2YmU4ZjFjN2E1Njc5OTZjNmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_eb55e7fb5f18470789baf9b15f974d72",
+      "statement": "After 5 consecutive failures the price service circuit opens for 30 seconds, MARKET orders are refused at once, and one trial call then decides.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/limits/CircuitBreakingReferencePriceSource.java#L13-L73",
+          "version": "repo-lines-v1:sha256:755b9bd8867ec4fd094f08b8b541ed7f9ae2ec6dd06830f215e79aaa1adb24c4:eyJzZWxlY3RlZExpbmVDb3VudCI6NjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkOGNiNGJkZWZiOWZmYmRmMTNkNWIxYzY1MDM3YTVmNmMzZTk5YjZkYzQ5ODRmOTk0ZGZiMmQxOGI5YjM3YWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU3ZmQ5Y2I2YTIyNTQ3OTBmNTI4YzZiODNiZDJkNDgzZTk2MzIxNTE3NGYzZWQ3ZGRjOWZiNWQ0NGVkNjVlNzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRjYmZmNTliOWE4MDI5NmMzY2Q3Yzk5ODc1MWRiMzRkNmUyNDhkNTdkZjQ0OWM2YmU4ZjFjN2E1Njc5OTZjNmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE3NzY5MzBjOTg0MGJhMWVmMGY0MmE1OTBhZWQxNmVhYjAwNWNjY2Y2YjhkMDQ5ZWQ0YmI1NGJhODU2ZjJkZDEifQ"
+        },
+        {
+          "resource": "repo://oms-core/src/main/resources/application.yml#L237-L247",
+          "version": "repo-lines-v1:sha256:4b6af682069f1c65e94461fe4b1e80e7a150bafd01c8e024d9a6340069ad0ddc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdmM2NkNWJlNjVjYWZmYjFjOTE2OTlkNDM4YjcyMWQ3YTM4MzI5ZDNkZTNiNjhmNjI1OTZmZDUwYWIwZWRmM2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNhNjNhMjEzMDJiN2UwMThiYTE0N2NkODdmYzNiYzVjN2E4MGE2NTE2NjI2MzBjNTAxY2YyZjc5ZDAwOTUzNTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhmMjU1OWRhMzUwOWQzMzg2ZjliY2Q5NmM3YTYzNjRmOTdiZWM0ZDViMDIwOTdjNzcyNWMwYzcwNDcyODQ1ZjQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ba643038ae3a4563b5ccd70f544d2c5d",
+      "statement": "An order's venue is its exDestination, else its securityExchange, else the default venue, and a venue without a calendar falls back to the default with a warning and a counter.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/calendar/VenueResolver.java#L11-L56",
+          "version": "repo-lines-v1:sha256:78dc8bbd2bf6c253564ecdd2f8c94022ddd805e87b06da008727813cbc979979:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU0NzA3MjQwMjY4NTU4OGFhZmMxNWNjODJiMDA3NWVjMzYxZTc4YjNlNDgxZDBmMGNhOWU5NTM4YzVlZDkzOGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlNTIwNjM5YWM2ZmNiZDM0ODNlODgzN2IwMjlhZmU4MDAxMzBkMmNiNGMzM2I5YzA3NDRlN2U0ZDVkODE2MGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRjYmZmNTliOWE4MDI5NmMzY2Q3Yzk5ODc1MWRiMzRkNmUyNDhkNTdkZjQ0OWM2YmU4ZjFjN2E1Njc5OTZjNmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZlNjIwNTkxMTZmZjMzZGMzZjQxMTliMTQ4ZmFkMDViOTc4YTk3NTdkMTEyM2E2MTJjYzYyOGFkYmRjMzdiZTMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1f83aa7fbf274d7787501b280a2f23a5",
+      "statement": "DAY and session-bound orders expire at the end of the venue's first session at or after they were received; GOOD_TILL_DATE orders expire at the client's time and GOOD_TILL_CANCEL is not supported.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/calendar/TradingCalendar.java#L71-L86",
+          "version": "repo-lines-v1:sha256:b5afd5fe0059e71253e93372699a172efd36e4c398308d4e499b05b8ff9b1bac:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxZDkxNTIwOTM5MWI5MDIyZDQ3ODk3MDBiYmU0NmNkMjYwYThjMWFlNzE2ZWQ1MzAyNTIxODQxZWVjOWJlZTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyYTM0ZThjNDRlN2NhZWU2Y2JjMGViOWNmMzA5YTRkNTQyMDNkN2ZlMzQ4N2NlNzI2YjhmMGIxZGJjNjk4YmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVlMmI5ZTIxZmRjODZmYzJjMmVlNDQ3MjE4NWQ2NzY0NjdiZGQxY2JmMmUyNGI0ZGM2NDRhYjFhYmIzMzI1NDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJkNGFmYzUzNzRkM2ZjZGM3OTM1YWYyYjhkNzA5ZDEzMmMxZmEyYWVjMjk4YTkxOTA2MGVkMTg5ODJkZjk5ZTIifQ"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/endofday/ExpireTimePolicy.java#L18-L103",
+          "version": "repo-lines-v1:sha256:f1901740edbab827d5f7b3a5fddab6c8c66e4167f1ff679504d516e0120e4e55:eyJzZWxlY3RlZExpbmVDb3VudCI6ODYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1YzcxMDY2M2NlYmJmOTkxYzhlMjg2NTVhMTRjNDdmMzY5YzVmN2NiOWNkMjNlMjQ5YzUwNmUxNGY0YWFjNjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyYzRkNjBkMmZlZjBlZDE2OWM2YjE4NjdhOTIxM2ZjYTljYjY5MDU3OWE2ZDBkMTc5NWI1MTVmNjUzMzc1MDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEwOWFmMTdlMTU3MDE5NjI5MjgwMTg5MmZkYjM2OTU1NzY0M2RlMmMxMjNhMTlhNGI5NmFmZjUxNjA1NGUwNTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjViYTY0YjVmYmIzMjg1NzgxYTljOGVlZjdhYWJjNzc0NThlNWVjNDk2MmI0NDE4MzkyZThlNWY5YzMwZWE2MTgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2f6849688a9944dea5e0c05179466c47",
+      "statement": "The shipped calendar defines XNAS as the default venue with holidays covered until 2027-12-31.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/resources/trading-calendar.yml#L1-L49",
+          "version": "repo-lines-v1:sha256:43165d4bf2c43de9ebf866a3279f297429bc152f2e523e931a27f9e5d34f35d9:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNiZTY0YjE1ZjZmNjNhY2Q5YTFjNDRkOWI4NDJiNDcwMDlmNDdkYTBhY2QzNzc1MjMzYjJiYTBlOTYzY2RkZjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUxYmFkODZhNWY0MDIwYWFiOWQ1OWNmZDExNTdmZDQ5NTg4NGMwOWMzMTFlMjI0Yzk2NzE4ZDE1ZDhiMmE2NTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_fe544b760a1b4f6dae9d3faf120dbb96",
+      "statement": "The local stack configures XSIM as a venue that trades every day.",
+      "evidence": [
+        {
+          "resource": "repo://docker-compose.yml#L50-L60",
+          "version": "repo-lines-v1:sha256:90563f8109f2f4de91925dc58646c3dbc0e6f666de42b36465b801c75a858169:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE5ZDk5Njc5ZTEyN2QzZjMxNjZmNWE0NTk0ODQzMGMwZWQwNjAxZjBiNGZhMDI2ZTY2MjI4ZmI1MmMxZWQxMTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM5OWIwNWE1YTA1ZmVhYzQxZTc3ZmJiOGU1YTlmNWM3NjRkNWRhM2NmOTY3ZjYzMDY2OTZjYTAyYzAwZGUxMDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE2ZWNiZDJkOTM1MDBmMzVjZmVmZTgyY2JiNjQwNmFiMTlhNzgxMGE2NmJmMmNlMDZmNmNjYjY3YWEwNjE2YzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMzYWJhZjQ0YjU5YzNhODg3OWE3MjE0MDM2Y2ViNDQ0NGQ0NzM3NDczZTMxZTQyNmMyZDQ2OWMyZDc3NTU3ZmUifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-28T19:07:54.453Z"
+  }
+}

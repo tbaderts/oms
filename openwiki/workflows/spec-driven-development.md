@@ -6,6 +6,8 @@ tags: [workflow, spec-driven-development, policies, gates, claude-code, knowledg
 sources:
   - id: openwiki-source-1fe463fcf07912e5cdbb5a91
     resource: repo://.claude/settings.json
+  - id: openwiki-source-570844fc6f26ffecd0fdcb9a
+    resource: repo://.github/workflows/openwiki-wiki-publish.yml
   - id: openwiki-source-869419d728d2df2e5f02aac5
     resource: repo://.github/workflows/spec-gates.yml
   - id: openwiki-source-8ca78e5d4d9c6d1486ac7479
@@ -22,10 +24,10 @@ sources:
     resource: repo://specs/tools/settings-hooks.json
   - id: openwiki-source-f4789cae8e61ac7f6a84f98f
     resource: repo://specs/tools/spec.mjs
-generated: { by: "claude-code", at: "2026-12-01T19:08:32.613Z" }
+generated: { by: "claude-code", at: "2026-12-28T18:47:55.067Z" }
 verified:
-  - by: openwiki/0.5.1
-    at: 2026-12-01T19:08:32.613Z
+  - by: openwiki/0.11.0
+    at: 2026-12-28T18:47:55.067Z
 ---
 
 # Spec-Driven Development Workflow
@@ -37,17 +39,18 @@ by one dependency-free Node script, `specs/tools/spec.mjs`:
 flowchart LR
   t["ticket.md goal"] --> p["proposal.md why + ACs"]
   p --"gate + human approval" --> d["design.md how + every policy ruled"]
-  d --"gate" --> pl["tasks.md test-first tasks"]
+  d --"gate + human approval" --> pl["tasks.md test-first tasks"]
   pl --"gate" --> i["implement tasks ticked, policy check"]
-  i --"gate" --> v["verification.md evidence + reviewer"]
+  i --"gate" --> v["verification.md reviews + evidence"]
   v --"GOAL MET" --> done["done"] --> a["specs/archive/"]
 ```
 
-Only the proposal needs a person by default; every later gate is checked by the CLI from evidence in
-the ticket folder.
+Each arrow is a **gate** the CLI checks. By default a human approves the **proposal**, where *what*
+gets built is decided, and the **design**, where *how* is decided before any code exists (SPEC-0153).
+Everything after that is checked by evidence.
 
-Each arrow is a **gate** the CLI checks. By default a human approves only the **proposal**, which is
-where *what* gets built is decided. Everything after that is checked by evidence.
+While a stage awaits approval, the requester can also send it back with
+`spec request-changes <id> "<feedback>"`. The author revises the document and submits it again.
 
 ## Layout
 
@@ -58,9 +61,10 @@ where *what* gets built is decided. Everything after that is checked by evidence
 | `specs/templates/` | Document templates |
 | `specs/policies/architecture-policies.md` | Policies **P-01…P-19** |
 | `specs/policies/rules.json` | Machine-checkable rules behind the policies |
-| `specs/config.json` | Project name and id prefix, approvals, autopilot limits, git behaviour, per-module verify commands and contract impacts, and the hook deny rules (`hooks.deny`) |
+| `specs/config.json` | Project name and id prefix, approvals, autopilot limits, git behaviour, per-module verify commands, inputs and contract impacts, the paths that need a security review (`reviews.securityPaths`), and the hook deny rules (`hooks.deny`) |
 | `specs/project.md` | This repository's guide for the skills and the reviewer: what to read first and OMS-specific rules, kept out of the generic skills (SPEC-0086) |
-| `specs/tools/spec.test.mjs` | The CLI's own tests (`node --test`, module `spec-tooling`) |
+| `specs/tools/*.test.mjs` | The CLI's own tests (`node --test`, module `spec-tooling`) |
+| `specs/tools/reviewer-eval.mjs` | Measures how many seeded defects the reviewer agent finds (SPEC-0161). It gates nothing |
 | `.claude/skills/spec-*/SKILL.md` | The agent's playbook for each stage |
 | `.claude/agents/spec-reviewer.md` | Read-only independent reviewer used at verify |
 
@@ -77,24 +81,42 @@ something is the way it is. Archived tickets are in `specs/archive`, and older a
 | `design.md` | Every AC in the Test Strategy. **Every policy ruled** `comply`, `n/a` or `exception` with a justification |
 | `tasks.md` | Every task has a `verify:` line. Every AC is covered by a task |
 | implementation | All tasks ticked. The policy check on the diff passes |
-| `verification.md` | Every AC PASS with evidence, every policy reviewed, a fresh passing `evidence/last-run.json`, and `Verdict: GOAL MET` |
+| `verification.md` | Every AC PASS with evidence, every policy reviewed, a complete `## Reviews` record, a fresh passing `evidence/last-run.json`, and `Verdict: GOAL MET` |
 
 Any remaining `<!-- FILL … -->` marker fails every gate. A design that declares a policy
 `exception` **always** needs human approval.
 
 ### What "done" means
 
-Four independent pieces of evidence are required:
+Four kinds of evidence are required:
 
-1. **Machine evidence.** `spec verify` runs the policy rules plus the build and tests of every
+1. **Reviews of the finished diff**, before the full run, so that a confirmed finding does not cost
+   a second run (SPEC-0156):
+   - a code review, which looks for bugs;
+   - a security review, when the diff touches a path in `reviews.securityPaths`;
+   - an acceptance review by the `spec-reviewer` agent, which has fresh context, read-only tools, and
+     a brief to find reasons the ticket is *not* done.
+
+   Each finding is recorded in `verification.md` as fixed, or as rejected with a reason.
+2. **Machine evidence.** `spec verify` runs the policy rules plus the build and tests of every
    affected module. That includes consumers of a changed contract, from `impacts` in `config.json`;
    see [Testing Strategy](../testing/testing-strategy.md). The result is stored with a **content
-   fingerprint** of those modules, and any later change makes it stale.
-2. **Traceability.** Each AC is traced from proposal, to design test strategy, to task, to a cited
+   fingerprint** per module, and any later change to a module makes its result stale.
+3. **Traceability.** Each AC is traced from proposal, to design test strategy, to task, to a cited
    passing test.
-3. **Independent review** by the `spec-reviewer` agent, which has fresh context, read-only tools, and
-   a brief to find reasons the ticket is *not* done.
 4. **Goal assessment** against the requester's original words in `ticket.md`.
+
+### Running a verification
+
+- **Re-runs are partial** (SPEC-0155). A second `spec verify` runs only the modules whose files or
+  declared `inputs` changed, and their consumers. `--all` runs everything again.
+- **Modules run side by side**, two at a time by default. The Gradle modules share a lock and never
+  overlap.
+- **Runs queue** (SPEC-0158). A run waits for another run that uses the same module or lock. oms-core
+  is marked `heavy`, so only one run on the machine tests it at a time. `--no-wait` exits with code 4
+  instead of waiting.
+- **Progress is visible** (SPEC-0154). `spec status` shows the running command and its usual
+  duration. The agent announces its own steps, such as `code-review` or `write-up`, with `spec step`.
 
 ## CLI
 
@@ -109,8 +131,10 @@ node specs/tools/spec.mjs ci --base origin/main  # what CI runs
 ```
 
 Other commands are `new`, `advance`, `reopen`, `block`/`unblock`, `wait`, `autopilot`, `set`,
-`note`, `archive`, and the human-only `approve` and `withdraw`. **Agents never run `approve` or
-`withdraw`.** A withdrawn ticket keeps its stage and reason and moves to the archive at once.
+`note`, `step`, `stats`, `archive`, and the human-only `approve`, `request-changes` and `withdraw`.
+**Agents never run the human-only commands.** A withdrawn ticket keeps its stage and reason and moves
+to the archive at once. `stats` reports lead times, waits, reopens and command durations over all
+tickets (SPEC-0160).
 
 ## Policies
 
@@ -126,11 +150,11 @@ Other commands are `new`, `advance`, `reopen`, `block`/`unblock`, `wait`, `autop
 `rules.json` automates some of them with rule types `forbid-path`, `forbid-pattern` (added lines
 only), `immutable` (for example, applied changelogs), `warn-on-change` and `require-change`. For
 example, R01 forbids `*/src/main/{openapi,avro}` outside oms-contracts, and R02 forbids hand-written
-classes in the generated model packages.
+classes in the generated model packages. ArchUnit tests in oms-core check P-06, P-09, P-10 and P-11 in
+the build (SPEC-0109). See [Testing Strategy](../testing/testing-strategy.md).
 
 `spec check` only examines the diff from the base branch, so existing debt does not block a ticket.
-`spec check --all` audits everything. It reports the Jackson 2 `ObjectMapper` in `JsonHelper` and
-`ddl-auto: create-drop` in `application-dev.yml`.
+`spec check --all` audits everything.
 
 The wiki pages for each subsystem describe how these policies show up in code. Examples are the
 outbox for P-06, the event log for P-05 and P-08, and the pipelines for P-10.
@@ -142,18 +166,21 @@ outbox for P-06, the event log for P-05 and P-08, and the pipelines for P-10.
 - **Hooks.** Two hooks run `node specs/tools/spec.mjs hook pre-tool|stop`:
   - The PreToolUse hook always blocks the paths in `config.json` → `hooks.deny` (in oms: anything
     under `build/generated*`, P-03, and `src/main/{openapi,avro}` outside oms-contracts, P-01), edits
-    to `ticket.md` and `evidence/`, and agent `approve` and `withdraw`. On autopilot it also blocks the
-    rules marked `early` (code in `oms-*` modules) until the plan gate passes, and edits to policies,
-    templates, tools and config.
+    to `ticket.md` and `evidence/`, and an agent's `approve`, `request-changes` and `withdraw`. It also
+    refuses one command that both ticks a task and runs `spec advance` (SPEC-0177). On autopilot it
+    also blocks the rules marked `early` (code in the ticket's `oms-*` modules) until the plan gate
+    passes, and edits to policies, templates, tools and config.
   - The Stop hook keeps an autopilot agent working until the ticket is done, awaiting approval or
     blocked.
+  - A ticket on autopilot has an **owning session** (SPEC-0157). The Stop hook and the `early` rules
+    act on that session only, so other sessions in the same checkout are not held.
 
   They are registered in the committed **`.claude/settings.json`** (SPEC-0081), so every clone and
   session gets them. `specs/tools/settings-hooks.json` is the reference copy, and
   `tools/spec-hooks/check-hooks.test.mjs` fails if the two differ. The hooks are guardrails against
   drift, not a security boundary.
 - `config.json` sets `git.branchPerTicket: false` and `git.commitPerTask: false`. Work happens on
-  `main`, and commits happen only after the maintainer reviews the diff.
+  `main`. A finished ticket is committed and pushed before the next one starts, one ticket per commit.
 
 ## Tickets in several repositories (SPEC-0086)
 
@@ -176,10 +203,12 @@ stay in this archive as history.
 `.github/workflows/spec-gates.yml` runs `node specs/tools/spec.mjs ci --base origin/<base>`, which
 applies the policy rules to the diff and re-checks the gates active tickets have passed. It triggers
 **on pull requests only**. The repository currently works directly on `main` without PRs, so this
-job does not run on normal pushes.
+job does not run on normal pushes. `.github/workflows/build.yml` runs the builds and tests on every push
+to `main`; see [Testing Strategy](../testing/testing-strategy.md).
 
-`.github/workflows/openwiki-update.yml` is a separate scheduled job that refreshes this wiki. It is
-not part of the spec workflow.
+Two more workflows look after this wiki and are not part of the spec workflow.
+`openwiki-update.yml` regenerates it and opens a pull request. `openwiki-wiki-publish.yml` publishes it to the
+repository's GitHub wiki when `openwiki/` changes on `main` (SPEC-0152).
 
 ## The knowledge base
 
@@ -190,16 +219,18 @@ v0.2** bundle; start at `oms-knowledge-base/index.md`. Its sections are:
 - domain model and concepts;
 - core framework;
 - architecture: context, concepts, ADRs, patterns, technical debt;
-- infrastructure, UI, tools, and delivery (including the team manifesto).
+- infrastructure, UI, tools, and delivery (including the team manifesto);
+- the semantic layer, which says how the knowledge base is organised and checked.
 
-Policy P-19 and the `/spec-archive` skill require the knowledge base to be updated when behaviour
-changes. Conformance is checked with:
+Policy P-19 requires the knowledge base to be updated in the ticket that changes the behaviour.
+`spec verify` checks it as the module `oms-knowledge-base` (SPEC-0121). To check it by hand:
 
 ```bash
 node tools/okf-check/okf-check.mjs oms-knowledge-base
 ```
 
-A moved document keeps its old path in `aliases`. Superseded documents live in `archive/`.
+A moved document keeps its old path in `aliases`. Superseded documents are deleted, and git keeps
+their history.
 
 AI assistants read the knowledge base through the **knowledge server** (`kb-server`, MCP
 `http://localhost:8091/mcp`, registered as `knowledge` in `.mcp.json`), which lives in its own

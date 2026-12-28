@@ -1,35 +1,37 @@
 ---
 type: service
 title: Price Service
-description: oms-price-service is the only holder of the market-data provider key and the only caller of Alpha Vantage. It serves instrument search from a local list and quotes within a request budget with caching, and falls back to an end-of-day close store when no live price is available. It backs the exchange simulator and the UI's order entry.
+description: oms-price-service is the only holder of the market-data provider key and the only caller of Alpha Vantage. It serves instrument search from a local list and quotes within a request budget with caching, and falls back to an end-of-day close store when no live price is available. It backs oms-core's pre-trade limits, the exchange simulator and the UI's order entry.
 tags: [price-service, market-data, alpha-vantage, quotes, end-of-day, rate-limit]
 verified:
-  - by: openwiki/0.5.1
-    at: 2026-12-01T19:08:32.613Z
+  - by: openwiki/0.11.0
+    at: 2026-12-28T18:47:55.067Z
 sources:
   - id: openwiki-source-1d6a612d3cb9e543972db53a
     resource: repo://oms-contracts/src/main/openapi/oms-marketdata-api.yml
+  - id: openwiki-source-fee10405b052d96f371dea20
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/limits/PriceServiceReferencePriceSource.java
   - id: openwiki-source-6709039864b9669b5f092222
     resource: repo://oms-price-service/README.md
-  - id: openwiki-source-e6878aef2de1fd66df40fabe
-    resource: repo://oms-price-service/src/main/java/org/example/price/budget/RequestBudget.java
-  - id: openwiki-source-811c761b09cd4db5edab0ce0
-    resource: repo://oms-price-service/src/main/java/org/example/price/eod/EndOfDayStore.java
-  - id: openwiki-source-24124548971348539207a73f
-    resource: repo://oms-price-service/src/main/java/org/example/price/provider/AlphaVantageProvider.java
-  - id: openwiki-source-5f225f1696b1d3d8057bcae3
-    resource: repo://oms-price-service/src/main/java/org/example/price/reference/InstrumentCatalog.java
-  - id: openwiki-source-ccc5b17d674f7e7f77ae2f0e
-    resource: repo://oms-price-service/src/main/java/org/example/price/reference/ReferenceDataRefresher.java
-  - id: openwiki-source-8e29be7d57d9dd54650b583a
-    resource: repo://oms-price-service/src/main/java/org/example/price/service/PriceMetrics.java
-  - id: openwiki-source-98235725a2784019fec8d0bf
-    resource: repo://oms-price-service/src/main/java/org/example/price/service/PriceService.java
+  - id: openwiki-source-826694fb58453fe2d57f80fc
+    resource: repo://oms-price-service/src/main/java/org/omslab/price/budget/RequestBudget.java
+  - id: openwiki-source-8e474d5b3b4ff7f3dcdcb0a2
+    resource: repo://oms-price-service/src/main/java/org/omslab/price/eod/EndOfDayStore.java
+  - id: openwiki-source-ceb635625b4d63248a0223eb
+    resource: repo://oms-price-service/src/main/java/org/omslab/price/provider/AlphaVantageProvider.java
+  - id: openwiki-source-052f8e4ca8579061ea5b23b7
+    resource: repo://oms-price-service/src/main/java/org/omslab/price/reference/InstrumentCatalog.java
+  - id: openwiki-source-c7d9fa4a258ac2127610e31b
+    resource: repo://oms-price-service/src/main/java/org/omslab/price/reference/ReferenceDataRefresher.java
+  - id: openwiki-source-1432cab61e213c07837eaca5
+    resource: repo://oms-price-service/src/main/java/org/omslab/price/service/PriceMetrics.java
+  - id: openwiki-source-569b87ee6c185cb52400b778
+    resource: repo://oms-price-service/src/main/java/org/omslab/price/service/PriceService.java
   - id: openwiki-source-fb75b62b11c0b2bd3b3fdfc3
     resource: repo://oms-price-service/src/main/resources/application.yml
   - id: openwiki-source-0a4d97f265e69eca02b3196d
     resource: repo://tools/stooq-eod/README.md
-generated: { by: "claude-code", at: "2026-12-01T19:08:32.613Z" }
+generated: { by: "claude-code", at: "2026-12-28T18:47:55.067Z" }
 ---
 
 # Price Service
@@ -44,6 +46,7 @@ The container view is in the knowledge base's
 
 ```mermaid
 flowchart LR
+  core["oms-core"]:::container
   sim["oms-exchange-simulator"]:::container
   ui["oms-ui (Spring shell)"]:::container
   av["Alpha Vantage"]:::ext
@@ -61,7 +64,7 @@ flowchart LR
     eod["EndOfDayStore"]
     prov["AlphaVantageProvider"]
   end
-  sim --"REST GET /api/market-data/quotes/{symbol}" --> ctl
+  core & sim --"REST GET /api/market-data/quotes/{symbol}" --> ctl
   ui --"REST /api/market-data/instruments, /quotes" --> ctl
   ctl --> svc
   svc --> budget
@@ -83,6 +86,7 @@ failing them.
 
 | Consumer | Uses |
 |---|---|
+| [oms-core](../oms-core/validation-limits-and-calendar.md) | `GET /api/market-data/quotes/{symbol}` to value MARKET orders for the pre-trade limits (SPEC-0103). Without an answer it refuses them |
 | [Exchange Simulator](exchange-simulator.md) | `GET /api/market-data/quotes/{symbol}` as the venue's reference price |
 | [OMS UI](oms-ui.md) backend | Forwards order-entry instrument lookup and quotes |
 

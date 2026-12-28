@@ -1,32 +1,36 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:c75a9cb7d96045f041d9832cf194405db4fad941f9f09cd37af3b6808c8e72be",
+  "pageVersion": "sha256:03a0e5b7153d5eb9593e672ed18616960d100b64acd5764aba0f7b0affe9a2d7",
   "claims": [
     {
       "id": "claim_0631eadde28248afa27bb61748dbdc07",
-      "statement": "The streaming service holds no orders or executions: each subscription's snapshot is read from oms-core's /api/query/search or /api/query/executions/search, and if oms-core cannot answer the subscription ends with an error.",
+      "statement": "The streaming service holds no orders or executions: each subscription's snapshot is read from oms-core's /api/query/search or /api/query/executions/search with the subscriber's own token, page by page on from the last row's id, and if oms-core cannot answer the subscription ends with an error.",
       "evidence": [
         {
-          "resource": "repo://oms-streaming-service/src/main/java/org/example/streaming/client/OmsQueryClient.java",
-          "version": "repo-file-v1:sha256:167d7d22e91dfccef050d4e72895300f82447f8901c9423eaad00ebc56fa125b"
+          "resource": "repo://oms-streaming-service/src/main/java/org/omslab/streaming/client/OmsQueryClient.java#L25-L210",
+          "version": "repo-lines-v1:sha256:92bc209e88e1b37269fdcf9842e36712bf27743d04570b292348054533c91afd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTg2LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJmZTBmYzk2OTkwMmM5NTVlNDllNDAwY2Q2YmNiNzI3Mzc1ODQyNGYyNjgzYmU2MmE3YTFmYmE2M2Q3NDE3MDZhIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJmNWE4NTVmMWU1YjJlZjEwMjNkNzUzMjgyZTFkYWE2YTI4ODMyMzRlNjc4NzQwMjcyOWE3ZGQyMGY3NGFiMzZmIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIxY2JjNzZjNDU1ODFmZmUzOWMxM2QxZjI1OGNkNjliZmNhMjMyYWI5NzMwMmQ5M2YxMzQ3MzljNjU1MzZmOTY3IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIxZmI0OGMwOTBhZTgzZTQwNjJiY2JkOWE4MWU0NGRjYTkxZGUxNjgwMTJkMjMwMTk3MWVmYWViMWM4YTVlMTVjIn0"
         },
         {
-          "resource": "repo://oms-streaming-service/src/main/java/org/example/streaming/service/KafkaEventStreamProvider.java#L36-L58",
-          "version": "repo-lines-v1:sha256:9d414b8ad9067d3fc910e15d64921ff96b9a5cae1427b62298fac6fe578127ea:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyM2NiNGMxM2Q2Nzc1OWQ1NGY3NjcxZDQ0MDM0OTcyZDA5MDNhMzlkMDhhZmFlNzNiYjk4MWViOWFiMGRjZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkYjA4NzU1YTAwODEwNmEwZTE1NDU5NTg2ZTQwNmQwYTE2ODYyNzA0NTA5YjcyYjNjMjI2OTczZmNiNzdjN2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA0YzI5ODVjOTk0OThhZjJhOGEwNmRmZDYxN2E1MzlhMWEzYjc3MzAyZTFjNWQxNDFmNmZjMTRjN2JhZjc2NDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE2YzYyYjA5NDk4OGEzYTA4NDQ4OTNkOWZlOTY2Nzg3Y2Y5OGMwZThhZDk5NjYxZmY2MzY1YjE5YjkxMmY3NTYifQ"
+          "resource": "repo://oms-streaming-service/src/main/java/org/omslab/streaming/service/KafkaEventStreamProvider.java#L48-L78",
+          "version": "repo-lines-v1:sha256:4248293a591447c405e642c536c8bc52b676221686164b7210ff054133cd2db6:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI0MjNmZjczMTczMWYwNWRjOTc0MDQ4ZGVjNmQwMTFkZWQzMDY1MGVmN2NjZTk1MzRkMjkxZGI1Y2FlYzE1NGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjViN2NmYjAxNTNjZTMzNjk1ZDI5MGFhMDk0Mjg3MThlNDFmNjYxZWQzYTNhMWQzN2VjYTY3MWE3Y2U1Nzg5ZjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ4ZjEzNWM3NTI5ZTdiMDQxOTVmZDhmMDY5NDBhNTMwZjIzMTMzMDNmYjc0MDE3ZmVmMWY4MzMwY2UxZjRmMDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY1MjAxNDliOGYyYmYzYjRhNDBlOWNjYTMzZDJlODgwMmY4YTA1OWE4MjdiMTk3YWE0MzIxNmZiMzU2MWM4OGEifQ"
         }
       ]
     },
     {
       "id": "claim_55d049e2628a4aae8368ad30652af3c6",
-      "statement": "Live events come from oms_orders (OrderMessage) and oms_executions (Execution) through hot sinks that replay the last 100 events to new subscribers, covering events published during the snapshot read.",
+      "statement": "Live events come from oms_orders (OrderMessage) and oms_executions (Execution) through hot sinks that keep nothing for later subscribers; a subscription is attached before its snapshot is read and holds its events until the snapshot has ended.",
       "evidence": [
         {
-          "resource": "repo://oms-streaming-service/src/main/java/org/example/streaming/service/KafkaEventStreamProvider.java#L70-L74",
-          "version": "repo-lines-v1:sha256:60efa7cdcefed929ea5ce03365b7af36eaa6afa5f85137d6bf6dd24ee9670d90:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDM4ODI3ZTMwYjEzZWUyZGM2YWQyZWQ1NTNmYTE0ZmM0NDgwMzBlZDJjMzA4OGY0ZmUwNmRjMWUzZjQ5NjVhNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODQyZWJiNmIwZGI3NGFlN2YyY2ZjN2E5MGY1NTFlZDllZjU0YjQyMzI1NGRiZGQyNWRkMjVmZWZlNjBkZjg4NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWJlZTE2OWE0YjM5N2Q5NWY4MzMzYjY5NzJmMjY1OGU0YWNmMWYxNjU4NjNiMWJlOGE1MTBmMzY4MDAxMzQyYSJ9"
+          "resource": "repo://oms-streaming-service/src/main/java/org/omslab/streaming/service/KafkaEventStreamProvider.java#L258-L270",
+          "version": "repo-lines-v1:sha256:393973377540ce77ddc3cd6d703c19f255373eba42550e9e35983b7d6e9d1514:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwYTMyZjVkNmNiMTBiY2RlZjQyMzEwNWJhZGNkNjFiYzAwNTA3MzljOTk0ODkzY2FmNmMzMTM4MTAyZjdiNTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE4OTJiZGJlN2MwYWQ0MGM3ZTFjNjlmMDNmNWFlOGJhNTEyNzBhZWIzOGNmOWY5NjYzOWZiNTc5ZmMxZjQ2OWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI2MjdiZjExNjhmZGQ3OWRhNzMyNjg4MTEyNjk5NjZkOWRlM2NiNGEyZTVjZTY5ZTU1NjBiN2ZjZmMyODM3ZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJiMDM4NmZjZGE0YWE0ZjUzZTRhYmEzODQ2ZWE3YzcwYzg3MGFhZDVmY2JlYmZiMmVlZGI2MTc0YTY0OWY3ZjQifQ"
         },
         {
-          "resource": "repo://oms-streaming-service/src/main/resources/application.yml#L28-L33",
-          "version": "repo-lines-v1:sha256:781d3a18f367768635a9ac24024839f5a225d9f655185789b6003bcf04d19c9d:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDdlZjA1YTJlOGFiOGJlNjQxMzc2Y2UyZTRjMTFmODdlYjgxMTFmNTNkNGJlNTYyZTE0NzE5MWIyMjUzMDdmZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmZiZDViZjU4OTU0NjFjOTM4ZTFkMzAxZmE5YzFlMGEzZGJmNTJhZmE0MWZkNWQ0MmYwM2FiNjUyNTJhYjNmNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWNmZmQyYTI0ZmNhMWFkOTI1ZTU4OTQ0NmVhNjViOGE0Y2Q2YWYzMWUzZjgxNjhjZDRlYjc5NzQ2MzllNmUxNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDYwM2ExYmI2OWUwZWM5M2VmY2I1OWUyNDU1MTU0NDRkOWJkYWExYzgxOTMzMDc1MjNhYzM1YjAyYzJmNmNmMyJ9"
+          "resource": "repo://oms-streaming-service/src/main/java/org/omslab/streaming/service/KafkaEventStreamProvider.java#L48-L55",
+          "version": "repo-lines-v1:sha256:2b4ce82ef232ee9ad77d5d5bd91306b275b07d015284cf8abfac4c72893d6069:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjQyM2ZmNzMxNzMxZjA1ZGM5NzQwNDhkZWM2ZDAxMWRlZDMwNjUwZWY3Y2NlOTUzNGQyOTFkYjVjYWVjMTU0ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTY5MDg1MjU5YWQ4NzRjZWYyNDllMmRkYmMxMDNhNmQ5YTFjMTEyZTMzN2JiYjNkMTQwMzZlOWZkZGFjODU5MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDhmMTM1Yzc1MjllN2IwNDE5NWZkOGYwNjk0MGE1MzBmMjMxMzMwM2ZiNzQwMTdmZWYxZjgzMzBjZTFmNGYwNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTIyMDlhNTQwMzEyOTExZTBkYzAwYTc4MDJmOWE2MThjYjdkMWQ3MmYwZmU0MTE2NzhmOWI3NTY4NGNlOTAzYiJ9"
+        },
+        {
+          "resource": "repo://oms-streaming-service/src/main/resources/application.yml#L39-L49",
+          "version": "repo-lines-v1:sha256:87d686302e6ee399b1ccc416e7921bfc176b92f96cebeb6661c2ea174c9c1572:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliOTMzODE5ZGVlMmUxYWY0YWYwMGMxZTA4M2I5MGM3NjQ2MzBjMjA4NTU1MjJiNzQxZGVhNTIzYTdiYjlmMzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI0MzQ5MzRjMjAzZGJiZWY5YzExMGEzZTY1YjU0ZGUzNDQxNjRmOWJkYTEyY2I2ODI1YWQyNTk0MjcxNWY2NGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcwMDY1MzAzYWMyZTlkZDg0ZmNkZWZhNWNlZDAwOGUyYTM4YTBmYWNkNzg0MWFiYTg5MjYxOGFkNjNkNzk0ZmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhiNTEyYjVkNTkyYzRjOWQ5M2VhM2Q0MjU2NDQwZDRjMjVkMzc5NWIxZDU5Yzg0MmYzZTRlNzhhNmJlYmZkYjEifQ"
         }
       ]
     },
@@ -35,8 +39,8 @@
       "statement": "Per subscription, live order events at or below the version the snapshot showed for that order are dropped.",
       "evidence": [
         {
-          "resource": "repo://oms-streaming-service/src/main/java/org/example/streaming/service/KafkaEventStreamProvider.java#L170-L195",
-          "version": "repo-lines-v1:sha256:f0cac34dd0fbb77351772bb1dcc00e77829d9bf634795046f772d7c46c83ff53:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkZjFmMTdlNmQ2NzkwMzI5YTk4YjcyNGI0NTA5ZjBkNzNkNjdlZDE3NTMyM2E3MDYyM2E0NzAxMmQ0ZjUzNDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU0N2RlOTNhOGEzMWY5YjBiZThjYThhMzhlYmZmMzE5NDI2ZDY4NmZmZDY2MTRkN2U2MzdkYjRiMzFiNzQyZjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlmMDM0ODE0YjEyNDdmZWFhOTI3ZDk1YWQzYjk5NTU0ZDQxZmNlODQxNjcwMGYzMjc0ODAyNWRlMmVlYzMxNDgifQ"
+          "resource": "repo://oms-streaming-service/src/main/java/org/omslab/streaming/service/KafkaEventStreamProvider.java#L251-L273",
+          "version": "repo-lines-v1:sha256:52a82fbc7c85330fd90c64061580822ed8ba26c68aefa1196a53083150ba496d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFjOWUxZGJiNjdlMTU5MTIwM2JiOTBjNjYyMDJlNzFmOTk0Mzc2MDAxZWZkYmI0NWI4Nzg0MTczZmYzNjJhNmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhYTlhZmUwY2RhNjBiNmE0MzI5OTJjNTY4MTllNmZhYzgyNWI1MTQ3MDBlMjcwZmM1ZTNlNDcxMWI5N2E4Y2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA1YzA0YWNiNmU4N2Y4YjRmNDM1ZmZhZWY5NzQzYjc2NTAwYWI0OTU1NGJjN2NmNzc2ZWM1YWEzYjdjZjUyNmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE0YTBkNjAzMDYwMDQ2YWJhOGY0MTM2MmE2ODUwYmUxNGYyMjYzNWE0ODdjMjk4ZjExNjE4ZGY3MWIyMDk2MmQifQ"
         }
       ]
     },
@@ -45,8 +49,8 @@
       "statement": "A subscriber that stops requesting may have at most streaming.subscriber.max-pending (10000) events buffered, after which its stream ends with an error.",
       "evidence": [
         {
-          "resource": "repo://oms-streaming-service/src/main/java/org/example/streaming/service/KafkaEventStreamProvider.java#L64-L69",
-          "version": "repo-lines-v1:sha256:eb9783b1560f4e1ca3e672513f05f47ee14b2a3eed8669294ec472a879df6e15:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzljYmJjNjU0NjlkYjFjYTI4NDJlZmQ5N2RmN2VlMmNlNmNjMTU3MTQ4MmQwMWExOGI3OTBhMTBjN2M1MTBmMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTQ2YTgwYTUzOGY0MzUwY2Q3NDM2NDkzOTc5Y2JhYjk0OTRlYjljYTM0YmNlMmM0MTE0MzI1NWRiZTk4Yzg0NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzcwNTdjM2ZkODAzMmUyNGJhZjZkODhmNDQ3MzNkZjcyY2VhNmFlMDJjMjVmMDhkZjBkMzIxMDY1YmNmZmQ4OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTEyZDJjZGM1MWRmNDlmMTdlYzU4YjM2ZWY3ZDU1YmRlMTg1ZjQ2OTQxMGM2MzNiOWQ1YzQ0NjgxYmVhNGMxZCJ9"
+          "resource": "repo://oms-streaming-service/src/main/java/org/omslab/streaming/service/KafkaEventStreamProvider.java#L102-L107",
+          "version": "repo-lines-v1:sha256:eb9783b1560f4e1ca3e672513f05f47ee14b2a3eed8669294ec472a879df6e15:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzljYmJjNjU0NjlkYjFjYTI4NDJlZmQ5N2RmN2VlMmNlNmNjMTU3MTQ4MmQwMWExOGI3OTBhMTBjN2M1MTBmMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTQ2YTgwYTUzOGY0MzUwY2Q3NDM2NDkzOTc5Y2JhYjk0OTRlYjljYTM0YmNlMmM0MTE0MzI1NWRiZTk4Yzg0NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDg4NDM3NTBhMGIyNWQ5Mjk1YzBmOGFjMDE3NTNlMDY4YWFhMDIzOTZhZDUyZmQ4YzljNjQ4ZDQ3NzE4MDM3MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTYwNjkyMjA0MGNlMzcxNGQ5ZmVmZWUyNWZhOWVmN2UzMGVmYzE2N2YxYzliMDViYzA4NzA3NzgxYWQ2OWNhNCJ9"
         }
       ]
     },
@@ -55,22 +59,22 @@
       "statement": "The RSocket server runs over WebSocket on port 7000 at /trade-blotter/stream with request-stream routes orders.stream and executions.stream and a health route.",
       "evidence": [
         {
-          "resource": "repo://oms-streaming-service/src/main/java/org/example/streaming/controller/TradeBlotterController.java",
-          "version": "repo-file-v1:sha256:f1f113f3cdd01341c02aa7773b75f4d9594d8073140ae0fbc812563565089374"
+          "resource": "repo://oms-streaming-service/src/main/java/org/omslab/streaming/controller/TradeBlotterController.java#L20-L120",
+          "version": "repo-lines-v1:sha256:44349a2b5302c56aa3f63012dabb5c8b9901f16c702f61107b32749a3709a2e1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAxLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIwMWJhNDcxOWM4MGI2ZmU5MTFiMDkxYTdjMDUxMjRiNjRlZWVjZTk2NGUwOWMwNThlZjhmOTgwNWRhY2E1NDZiIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0ODkzZjQwZTM3ODFlYjg5NmM4MmQwNDZhMDgwNjdhMTFlMzVjZGYyZjFkZmFmMjZmZWE5MGI4ZGI2Njc2NDEzIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJmOGEwYmE0YjkzYWU4YWVjZjU1ZmQ2MmYzZTc5NDRjMWNkNGNiNTQ3OWY3MDQ4ZTg0OTdmMzE1ZDVmYWY4MDVhIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJmNDBiZThjM2M1NTJiYjc3ZjM4ZWRhYjk0NDI0OGI2NjhhZTllNTY4OWFkODE1ZTZiMTIxOTVjYjdkZWRkMDcwIn0"
         },
         {
           "resource": "repo://oms-streaming-service/src/main/resources/application.yml#L8-L12",
-          "version": "repo-lines-v1:sha256:3f8d40b37546afabc2bb3466a5eaf99a07351da46151564d408930a2ea92fa27:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTkxZmMyYTgyMTY0YjE2NDFlZGFlMTI1NzExYTFkOTMxZjE2NzU2MGViZDE1MjFlMTAyZDcyM2VlMDM2NTYyOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDYwMGMwYjM0Y2VhOGE1MjcxNTBkODU4ZWY1YjRiOGNjYzJkOTY0NGQyMGE3MmU5MjAwMTgzNDVjYTcwYWRkOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTE0MzNlNWMzMmY4YmZkNDFkZDJmYjRkNWYyMTUzNGU1MGU5MGYyYzk4OWE2OGIzNDUxZjJjNjA2MGI4OWE2NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGVlMWY5M2FjMGRmYTUzMzQ5YWVlMmIyZjg5MjUxNTZiZGI2MDk1ZDRjODBkMjE3OWE4ODc5MjY4NGM0NjliZSJ9"
+          "version": "repo-lines-v1:sha256:e605b7a3edbe025e089277923cedc5544c8a0959c2a53412573177096133386e:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmEwOGQzZjdhZjFiN2VhZGNmYjllNTBkOWM2NTJlNzkzMjc5MmY1ODgyMmYxNzYzMGE4YWNkNGY0ODJhMTE2YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDhhNjI0YjVjZWI3N2M5NTVlYjY4MTA0Mjc5YTAxNGM5N2NhNDQ2YzA3OGVkMTlmMmE2NzhhMmM1NTA1Njg4NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGE0ZTc4NzA4YTFmNGI5MzUzNTgzZWY3MGEwMGE3NWVlNTU4NDNhZWRkMDg4MDgwNWZjNzU1NWUzMDI0NGNjNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWY3ZDkxYmZiNmY5YzdjNzk0ODU0YTE5MWVhNDhjMmEwMjgwYmQ0MzgxNTAwYzU0NjlkNTJhYWU0ZWE3NDQwZSJ9"
         }
       ]
     },
     {
       "id": "claim_e86421156c524c7abc07b1d0b04a53b3",
-      "statement": "FilterService converts StreamFilter conditions into predicates supporting EQ, case-insensitive LIKE, GT, GTE, LT, LTE and inclusive BETWEEN.",
+      "statement": "FilterService turns StreamFilter conditions, which must all hold, into predicates supporting EQ, case-insensitive LIKE, GT, GTE, LT, LTE, inclusive BETWEEN and IN, with the same meaning as oms-core's search.",
       "evidence": [
         {
-          "resource": "repo://oms-streaming-service/src/main/java/org/example/streaming/service/FilterService.java",
-          "version": "repo-file-v1:sha256:939c455116636ae1073cfdaa3bae0fc5dcd81cb0a6326a0fcba30d090e9a9f7d"
+          "resource": "repo://oms-streaming-service/src/main/java/org/omslab/streaming/service/FilterService.java#L15-L170",
+          "version": "repo-lines-v1:sha256:ed6498d1bad7c778a4b6db6ad525867b33d9781896cecca735b4cb0f890519f6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTU2LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIwZmYzNDhlYjA4MmJiMDExMDcwNzg3ZGQ4ZjE2MGQ0MmE3NDIzMjYyNzAzODM5MGFmYTRhMjc1MzNmYWFlYWMyIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJhNTZhYmYyYTdmNDUxNWJmMjE2MzY4ZjEzOWIxMDBiNjY3M2E2NmRlZTUzYTQzYmU5ZGYyOWI2NTYxN2IxNTAyIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIzZDIxNGQyYzYyN2E0NzVmYWZiOTEzOTIzMWE3MDQwMGE1OWI1MmFlOGFkMzA4ZDI3NjlhNTA2ZWY4YTFjZGZmIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJmMGIwYzBmMzY0ZDViZDMwYjJkNzQzNjQwNGZiN2I1NmNhOTMzMmNhNDZlY2ZhMjQ4ZTdiOTczMjczMmU5ODVkIn0"
         }
       ]
     },
@@ -79,8 +83,8 @@
       "statement": "Snapshot size is capped by the filter's snapshotLimit, unlimited when absent and otherwise clamped to a maximum.",
       "evidence": [
         {
-          "resource": "repo://oms-streaming-service/src/main/java/org/example/streaming/model/StreamFilter.java#L70-L81",
-          "version": "repo-lines-v1:sha256:d74a5dbab2a86a7afcff8d72db4a7ddd27f2444524ea620e51a4d165493e81b6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlYjcwMjU3NTkzZGEwNmY2ODJhM2RkZGE1NGE5ZDI2MGQ0ZmM1MTRmNjQ1MjM3ZjVjYTc0YjA4ZjhkYTYxYTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlYjcwMjU3NTkzZGEwNmY2ODJhM2RkZGE1NGE5ZDI2MGQ0ZmM1MTRmNjQ1MjM3ZjVjYTc0YjA4ZjhkYTYxYTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU4MDdjNWEwNDkyM2YyNGNjNjI0MTlkZDAwN2EwNDQ5MThmMzY2OTEyM2Q1ZDExOTJkNjg4YmI2MmI5YWI2MDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhjMDY5ZTQ4OGU0NzJhODQ2ZGUzZjUzZTU3Y2VjYWE4NTQ1ZjljZDY1Mjg1YmJlYTkwYjc3OGUzOWE0M2M2NTMifQ"
+          "resource": "repo://oms-streaming-service/src/main/java/org/omslab/streaming/model/StreamFilter.java#L72-L81",
+          "version": "repo-lines-v1:sha256:435e711ceb77621c662513d947a9c1b659b5cfacf3dbceb09a0645f1708156d6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5Y2JiYzY1NDY5ZGIxY2EyODQyZWZkOTdkZjdlZTJjZTZjYzE1NzE0ODJkMDFhMThiNzkwYTEwYzdjNTEwZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNhYTFiNjM5N2Q0YzdmNTVlMDRjYmJiNmI2ZTk0ZWIxZWVjYmE5NTkyYmZlZWRiMGJiYzZhOTZmZDU3ZjQzZjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhhNGRkYWNjNjcwNzA2NjFmOGU1OGY4MTI1MDY4ZDA2OGUzY2ExNzdhZTE4ZDY4NzU0OTI4ODhmNGVkZjc5NjIifQ"
         }
       ]
     },
@@ -89,8 +93,8 @@
       "statement": "StreamedFieldsTest checks that every field the UI lists as streamable exists in the streaming DTOs.",
       "evidence": [
         {
-          "resource": "repo://oms-streaming-service/src/test/java/org/example/streaming/model/StreamedFieldsTest.java",
-          "version": "repo-file-v1:sha256:377173fa4e15df169a3a5b699dca653db4f73514841913a96ef09c78de09bcc3"
+          "resource": "repo://oms-streaming-service/src/test/java/org/omslab/streaming/model/StreamedFieldsTest.java#L1-L60",
+          "version": "repo-lines-v1:sha256:09186e78a51d0c613689901a1d20dc314dc18d81073ef32a6bc5f132c549818f:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU0MDkzM2NlN2VjNzg3M2IyOGRlNzEwYjMwNGJhYTcxNmNjYjFiZTYzM2NjNzY5OGUxMDY5ODc5MGQ1YzI4NWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE4NjBjNDE4ZDQwNmZkMGM1OWE4NjgxYjFiY2U2ZDAwYWM2NGQ5OTQ4ZTg3NmI4MzlkZjllNzc0ZmNhOWU5YTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNjMWEzMDAwZTRiNjZiNzNhNTAzMDU1ZTAxNGQ3NDliYThiNDdmODNiZWJlMTg1ZmEwZGU0NzA0OGFjNGE3NzgifQ"
         },
         {
           "resource": "repo://oms-ui/frontend/src/services/streamedFields.ts#L1-L5",
@@ -103,14 +107,52 @@
       "statement": "The streaming service maps a live execution naming another execution in execRefId to status APPLIED (a correcting execution), ExecType H to a bust and G to the corrected execution, matching the execution search.",
       "evidence": [
         {
-          "resource": "repo://oms-streaming-service/src/main/java/org/example/streaming/mapper/ExecutionMessageMapper.java#L15-L52",
-          "version": "repo-lines-v1:sha256:c7a7b1f59fb9d217ec3e2e99ebd6b03c28c97b0fbdbcbbc25eb17320e57cd595:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMzZTdlZjNlYTljOTg5ZWVlZjM4NTk3MTAzMzI0MzNhOGQ5ZjlhYjc5MGExMWY4YmFjZjkyMzI3MWY1ODlmOTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRlMjQ3YWQ2ZTA2N2IzNWFmMjNiZTEyNzhhZTljN2M0NGMwMTM2NTMyZjNjMzUzYTUxZGM3M2VhYWQ5YWRhMGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUwM2UyNTJhYTUzMjk4OTk2ZjcwNDY4MjViNGU5YjA5ZWM4YjkyZTgyMmZlZTY2M2E1YWFjYWI2NjI4NzM2OGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdkN2JjNmUxNDUxZTk1MTQxMzBjZWEwNzYzMTE2M2RlYWIxMDU5ZWNjMGQyMGJkMjgwZjQ1YmZiZTJlMzQ2YjIifQ"
+          "resource": "repo://oms-streaming-service/src/main/java/org/omslab/streaming/mapper/ExecutionMessageMapper.java#L16-L67",
+          "version": "repo-lines-v1:sha256:ecf7ebb23445da063a3cb579428859279ae7a273f4482650fa60629ce35371f9:eyJzZWxlY3RlZExpbmVDb3VudCI6NTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMzZTdlZjNlYTljOTg5ZWVlZjM4NTk3MTAzMzI0MzNhOGQ5ZjlhYjc5MGExMWY4YmFjZjkyMzI3MWY1ODlmOTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUwM2UyNTJhYTUzMjk4OTk2ZjcwNDY4MjViNGU5YjA5ZWM4YjkyZTgyMmZlZTY2M2E1YWFjYWI2NjI4NzM2OGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_cbe74a9b56644cd9b55105b7ec4528be",
+      "statement": "Every instance uses a consumer group of its own, made at each start, reads the topics from their end, and is ready only once it reads both.",
+      "evidence": [
+        {
+          "resource": "repo://oms-streaming-service/src/main/java/org/omslab/streaming/config/KafkaConfig.java#L42-L82",
+          "version": "repo-lines-v1:sha256:ec1a6efa73715d5ce78c2903999bd3549040b83c1f3c77a99847939a17250f97:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJlMDNmNDliMDQ5YzkwZDE1ZWJiYjA3NGYwZWI0Zjk5ZjIxODMxNDc1NTI2ZTk1Yzc2NGExMDNjN2U4MTkzNzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU4NmJjMGI2ZDAwY2ZlYzJiOWM0NjYwZjkyNDU0MTE2YzBmZmNiODMzYWY5YjJlNGQ3MzAzNTA4NGY0NWEyZGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJkOTQ0MjExZjMwNGUxZDU0ZmZkYmU4M2Y0MTg3ZjM1Mjg4MzI3OGNlYTRlZjc0ODY3NTg5MWNhZTMzZGIwNjEifQ"
+        },
+        {
+          "resource": "repo://oms-streaming-service/src/main/resources/application.yml#L100-L105",
+          "version": "repo-lines-v1:sha256:f25c14daf568a171e0257ac39f934a76ab11b40940a5485126d593d7c71ae48f:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjgzMDUxMDhlMjgzODJmMDhkYmNkN2YxZDEyYWQxZDJmZDk1NDJmMjE3MjA0Y2MyMzU4Njg2YjRhMGYwZThjMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODY3YzU2MGVjYjE5MDY4NjBlMTgxOTllYWI4ZjgzYzgwZjUxYTc0ZmZmOTRkMTFkYzUyZWIxMWEyNjJmOTRjZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGIyZDA0Nzg3M2I3NDA0ODc5N2FmOTc3N2Y4YmFiMWZlNTBiMWEwYzg1YTEzMmFiNzQ0MDFlOWRmZDRhMzMzMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDFiM2MwNzU5OGNlNWFmYzEzYmJkNDgyOWNlNjM5MDI2ZTFmZTY0OTI5OWY4OTZmOGJhYTg4NzJkZjBkYzk2MSJ9"
+        },
+        {
+          "resource": "repo://oms-streaming-service/src/main/resources/application.yml#L29-L33",
+          "version": "repo-lines-v1:sha256:051fd61ffd7af242c184b501517fb7a78a17762f24a78112c2afc054b6665afb:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDNmNzMxMWQ5NDVjNWVjMWE2NGU4N2JjYTIwZWQ1YjYyYWMzZTU3ZjVkYjczMDhmOWVmOTI4YjVhMjJhNDUxMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTAzYjA2Y2ViOTJkNjEyNTdmMTE5Y2JkN2Q2YmUwMTI2ZGNlNzQwYTI5NzQ3NjUxY2RmYmJjZmU0ZGU2MTcwMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWExOTBiZTYzZGRlN2MzOGM4ODA0NDcwZGI3ZTI0MzBhY2Y1YWQ5MWY0ODkzZjFlNThkNjQxNGIwMjdlYmMxZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODVhOTBmZjUzYjM4M2Q5YjE2YmRiMjM0Yzc3ZmFhYmY0M2IxYTBiYTA5ZTA0MzIyYjY4ZjlhNDg5NGZiN2FkYSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_ac66f395bc5e460e9e2b4c8e47cb0d47",
+      "statement": "A subscription with a filter gets a LEAVE event with the key and version only when a row it was sent stops matching.",
+      "evidence": [
+        {
+          "resource": "repo://oms-streaming-service/src/main/java/org/omslab/streaming/service/FilteredRows.java#L1-L60",
+          "version": "repo-lines-v1:sha256:96371dd6ef41e442db4df9adb76ca397b2079699ddc1618e3c11ece4a4a866d2:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNhNmM3Y2RkMDE2NTU3MjUzMTJjZmFhYTA4OTY4YjI5NDkzYTM3ZGYzOWI1YWY1MzI1NGMxNjI2ZGZhYWNmNzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAzMTk4OWQ3MDNjNDQ5YjU3MzA0ZDM5NTU4ZjYwNzcxYjZiZmJiY2ZmMTgxYjdkZGE2MWNkYmMyMGI3MmExOGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhkMWIxY2JhN2Y0MjdkMmZmYjRmY2RmYjY0ZjBhZjg3MWYyZDg0ZjkzMDZkOTExZTE5MjY3NDhmZTc0MzMyZjIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ff295c64de3d4b69b8a1bee2fb674b31",
+      "statement": "An order message at or below the last version sent for its order goes to no subscriber.",
+      "evidence": [
+        {
+          "resource": "repo://oms-streaming-service/src/main/java/org/omslab/streaming/service/LateVersionFilter.java#L1-L45",
+          "version": "repo-lines-v1:sha256:72587e97cd6d904b51c663d03d45c78589b263f5a0cc298a552d60a509a0eab6:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNhNmM3Y2RkMDE2NTU3MjUzMTJjZmFhYTA4OTY4YjI5NDkzYTM3ZGYzOWI1YWY1MzI1NGMxNjI2ZGZhYWNmNzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     }
   ],
   "verification": {
-    "by": "openwiki/0.5.1",
-    "at": "2026-12-01T19:08:32.613Z"
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-28T18:47:55.067Z"
   }
 }

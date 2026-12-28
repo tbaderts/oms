@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:59bcf72af00e1d91517a44c721b950a9dbec64d47a8d63701ae00002e822e5e2",
+  "pageVersion": "sha256:887632e3d99326bebb5a2c41ee9166ec0a566e5e81f0583be8410435e9224465",
   "claims": [
     {
       "id": "claim_10980bd0abc74684b6d163622bb945e6",
@@ -17,7 +17,7 @@
       "statement": "Alloy ships stdout of compose containers to Loki but drops oms-core, streaming-service and exchange-simulator because they send logs over OTLP; price-service, which also has OTLP enabled in compose, is not dropped.",
       "evidence": [
         {
-          "resource": "repo://docker-compose.yml#L129-L140",
+          "resource": "repo://docker-compose.yml#L240-L251",
           "version": "repo-lines-v1:sha256:95747a6ec3534162922b61ddeb2dc556e280a3f4bcd7be5a823e83d096ba60db:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk2ODg1MmE0YTM1OGU2ZGViZDdjOWU0MDVkMDE5ZjZkNzA4NDdiNmE5OTUzODQzNDQ1YzhiMGI1YTFiMWU1OGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjViMTM3NWEwYzZhNGE5NzI2MDZlYmJmZDQwMTU3OWYwZmY3ODRlOGE1YmY3YzgzZTNmN2MzYjU4ODQ3NzJjZGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMzYWJhZjQ0YjU5YzNhODg3OWE3MjE0MDM2Y2ViNDQ0NGQ0NzM3NDczZTMxZTQyNmMyZDQ2OWMyZDc3NTU3ZmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJiMjczMTI5YjVkZTkzY2IzMmVmZjM1ZDc5Njk5ZjI5MGU3YTQ3ODdjOWEzNjFkZDVkNWVjYjgxODZkOWQwYWIifQ"
         },
         {
@@ -28,11 +28,11 @@
     },
     {
       "id": "claim_c712f8b493384a2cb8b1e20710d2da13",
-      "statement": "oms-core exports traces, logs and metrics over OTLP only when OTLP_EXPORT_ENABLED is true, to OTLP_ENDPOINT, with service.name oms-core, a 15 s metric step and 10% default trace sampling.",
+      "statement": "oms-core exports traces, logs and metrics over OTLP only when OTLP_EXPORT_ENABLED is true, to OTLP_ENDPOINT, with service.name oms-core, a service.instance.id per instance, a 15 s metric step and 10% default trace sampling, and exposes no Prometheus endpoint.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/resources/application.yml#L162-L226",
-          "version": "repo-lines-v1:sha256:ba9e4b38db195170d933e2889d965adee0eca4e47a636326a7faaf0afa532d2b:eyJzZWxlY3RlZExpbmVDb3VudCI6NjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE0OTBkZmI4MWVhZGUxNmFhODJkYTZjYjA0NjJhNjA1ODUxNTA1M2YxYzlkNGMzZjJjZjZiMjE5Nzc4ODM2MDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzMTQwNTJhYzY4ZTEwNWMwMTZiNGFhNjQ4MzUyNmJmM2M1Yjc3MDhkMGQ5NzNmZWEzY2EwNTg5Yjc3MTkxNTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZjOGRlNTQ4NGNmOTJhYmYxNWViNGEzYjFlMGQwNDg0ZmRhODViZjEyZjBkZjkwNTM5ODUyODA2YzBjYjhiYTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhmYWRlOTlmZDg0OWI2ZmU5MzE0NGYzMDczNzg5ZDU0NWI3MjM4ZmIzMzk0ZjQxMGEwNzI5NGExNWYwZWVmZjMifQ"
+          "resource": "repo://oms-core/src/main/resources/application.yml#L261-L324",
+          "version": "repo-lines-v1:sha256:5e2b872091c4e8c5f10fa40744c1d419b2d5f8fa2791f6b5e83717d936612c16:eyJzZWxlY3RlZExpbmVDb3VudCI6NjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM1NWFiN2EyNWYxMDBlZGI5MTBkZDE4NDhiNGJlZmRhNWFiMmEwN2M2NDI3NTQ2YmNjYzFkYzA2ZjQ5YzNiOWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhiZjg4ZGE3MDM3ZDBhYzdlOTBhMGNhM2RhMGIzNzk3YmEzMmRiODFmNWU1NmM5Y2Y2ZDQ0YjMwYmViNTc4ZjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAxYjNjMDc1OThjZTVhZmMxM2JiZDQ4MjljZTYzOTAyNmUxZmU2NDkyOTlmODk2ZjhiYWE4ODcyZGYwZGM5NjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRjNzg0Y2FmODY3NDM1MzM3ZDNmYzYxNWQzMzBkNWIzMGU0NWY5ODUyZTQ1MDY1ZjIxNGI4NzAyYmE5OGQ2NzgifQ"
         }
       ]
     },
@@ -41,16 +41,16 @@
       "statement": "Logs go to the console and to an OpenTelemetry logback appender that exports records with MDC attributes, wired to Spring Boot's SDK by OpenTelemetryLogging; the console correlation block includes traceId, spanId, commandId and correlationId.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/config/OpenTelemetryLogging.java",
-          "version": "repo-file-v1:sha256:95ffd6dbff64e4626e3e83d4f84bac887d51a211d2421e173757079411076aac"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/config/OpenTelemetryLogging.java#L1-L25",
+          "version": "repo-lines-v1:sha256:37e017a7f02b499e5f6dc0edd4b0c3e7fda62fb4d6f69e168a9c6ff617bec272:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU1MjcxMjM2NzE0Yjk0N2RiZTBhMGIwMzRiOWQ4YmZlOWYyMzQ3YTliNWU3MDgwZWQ3M2JiNzhiZjU4ZjllMjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://oms-core/src/main/resources/application.yml#L208-L214",
-          "version": "repo-lines-v1:sha256:b6ab0be71ab6ef35536dceb970b1d757d4271fb750664237bcf2f36cd56cf8d9:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTJjMzZhYWNlNGYwOTQzNTRjYTE2YmFhN2NjOTJiOTUxYWVmZDcxY2EyMmM5NWEyYTY5YmZiZmQyY2Y5ZmFiZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGZhZGU5OWZkODQ5YjZmZTkzMTQ0ZjMwNzM3ODlkNTQ1YjcyMzhmYjMzOTRmNDEwYTA3Mjk0YTE1ZjBlZWZmMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjM4MjhlOTUxNjRjZDMyNTg5YTZkMjE0ZTBkZWMwNGRlMGNmMWIxNDdkOTA0MTJkMTdhZmUzODg1YjljZTVkNyJ9"
+          "resource": "repo://oms-core/src/main/resources/application.yml#L321-L329",
+          "version": "repo-lines-v1:sha256:72d3c24b1b3b8be18fb21d7fe78818389d3cf0e9a3385bd35e912822e284dcee:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjVkZGViMTg2ZTI1NGI5YmJmNWJhMTU5ZjhjMWU3NmExZmM0ZDM0MDY5NmM4MGE5MTZiZWVkZTkyNjE5ZGFhZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjY2ZTczNzZlMGU3MWFjNWVlODI5M2M2MWEwNzU5NDdkMGZiZDI4ZDFkYTYzOGIwOTM3ZjVjOGExMzUwZjczZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzU1OGUxZTM2MDQ3MGE3ZTNiYTQwNTBjMDg4OGIzZDQ5NTY5YWYyN2Y1OWQ4NzYzMzRhZDQyZDRiOThmZDI3NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGJlNTE1NzRiN2IxM2VjNDU4OTY5MWNmZjljZGM0OWJjN2Q5Y2I0ODk0YTVkNTNhYWU1MzllNTdiNDdjYzM5OCJ9"
         },
         {
-          "resource": "repo://oms-core/src/main/resources/logback-spring.xml",
-          "version": "repo-file-v1:sha256:54afe0b824269947b8e1ea0ff101c2343ba3db2d1cfe23036db4730c4273cee6"
+          "resource": "repo://oms-core/src/main/resources/logback-spring.xml#L1-L21",
+          "version": "repo-lines-v1:sha256:54afe0b824269947b8e1ea0ff101c2343ba3db2d1cfe23036db4730c4273cee6:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlYjY0MWRjY2YxMDYwY2Y4MjgzMTc3OGFiMDRiMjcwYjk3YjI0NzgwZDA4OTVkNWIwMGQ0ZWIyMTdmYzhhMWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExOWViYTE3N2NkZDYxMjMyNjIxNWIyOWYzOGU2NDAyMzVjZGEzNDE0M2MxNjIzYjhjMzZiN2JiZGFkYWIxYTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -73,28 +73,28 @@
       "statement": "GrafanaDashboardsTest verifies the dashboards are provisioned from the repository and that every OMS metric they query exists.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/test/java/org/example/oms/integration/GrafanaDashboardsTest.java#L34-L80",
-          "version": "repo-lines-v1:sha256:170298816d110607a85103ecb0bd7180c222bf5cae952bb27b473281122d122e:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxZjUyOWM1MTMzZjE5MTM0MzYzZTI4MzJhZjkzMDgxZjBiNWI1M2E5ZDAxNzY1NzU2MjlhMjI4OWU2NWQ4ZjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhZGM2MzJjM2Y1ZTEyNWEwNjQ0YTVjOWM2NjhmNjQ4YzZjNGQyOWE4NWYwMGIxMjgzNWQyNmIwZDVjNDU1NzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA3YWEwYTY3M2VlZDVkOGQxOWE5MGM3MThmYzgzZmMyZDAwNTQyZWM5Njk0NjU2MmI5Yjk0OTA4NDk2NDJhMGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRkMTY5MTQyMWJkZTIyYzllMWExMzJiNzRhMjA5ZmM3NTMyZDQyZDdmMTEwYzBmY2I5MzdkMWU4NjlmNTg3MzMifQ"
+          "resource": "repo://oms-core/src/test/java/org/omslab/core/integration/GrafanaDashboardsTest.java#L30-L130",
+          "version": "repo-lines-v1:sha256:e26041805fd450522c47584dabcee41f72c165d02241933ca8a80c31f872dd66:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAxLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI3Zjk5NWY0M2NjMmRkZGM5M2IxNWMzYjNlYjQ2MmQ0MTQyZDc2YTI0N2Q5MWI0NDg4MDUzYWJhMWNjZjc2ZGQ3IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI1NmFjM2YyODI0NTg5MWI5YTM1ZTkwYmRjYzZiNDY2NWYyOTI2ZjRlYjI0NTlhNjdmMTI2OTJiOTUzYTdmZmY0IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlMmJlZjM2YTAwOWQ1ZGZmNjBkMzI0MGU5M2E5NzMyYzkwMGIxNmVlZDM4Nzc5NGE4NmY5MTEzNGEyNzVhMTYyIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJmN2MzZjBlODExYTE5NDkzYzJiZGMxNTNhZjk4YzcwZjcyODkwNDRkNmZjNjQzNjFhYzc0NWRhZmQyZjgwYjNjIn0"
         }
       ]
     },
     {
       "id": "claim_d025eaf4579d4b97b4e23e497a8a501b",
-      "statement": "OrderFlowMetrics records oms.order.events by event, oms.orders.by_state by state and oms.executions.quantity by side after commit, with all series pre-registered at zero.",
+      "statement": "OrderFlowMetrics records oms.order.events by event and oms.executions.quantity by side after commit, pre-registered at zero, and reports oms.orders.by_state from one grouped query per refresh on the scheduler leader only.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/metrics/OrderFlowMetrics.java#L1-L40",
-          "version": "repo-lines-v1:sha256:334f8c69f613b2171c6966c92cca3d827cd3071c9a022a4a6ee3e42e57929cee:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhiMTcxMmYyMmNlN2IyOTMyYjM2NzE3Y2YzOGQ1NDM3ZmY1YmEzZWUwNDgzOWJjZWY1MmZmOGZmMjI1ZWZkNzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIwM2JhY2I4MTFlNjVlODQ3YmEwNmMzNGJhYzBiMDZiYWNhZTExNzRhNjg3ODQ1MTcxZmExMzI5Y2QwNDRmNzMifQ"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/metrics/OrderFlowMetrics.java#L26-L150",
+          "version": "repo-lines-v1:sha256:62e88479a3969d2175adb6849cb78dcbdd3bcfa1383d476e8fa42ede77458cd5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTI1LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIwMWJhNDcxOWM4MGI2ZmU5MTFiMDkxYTdjMDUxMjRiNjRlZWVjZTk2NGUwOWMwNThlZjhmOTgwNWRhY2E1NDZiIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJlNWFlM2UyMjc1YmVkYTIzNWM1ODUzMjkxYmRlYWU2NDYyMDQwYmMxZDA0ZTZmNWNjMjMwNmU2OWE1MTNmZDYxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIyMGQ5MDhiM2E2MjZjZTVmZmYwOWEzNzNiMDAxZTY1NmEwY2VmM2JhOWVlYzViOTc0MTEyNTVjNTc5ZDE5NDg5IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJhYzliMTY1MzkyNWVmYjQ1NmNjMzhiNmIwY2UwYzBjMDQzN2NjN2MzMThiYzgxZjExM2JhYzdmNmQ0ODQ0NTdmIn0"
         }
       ]
     },
     {
       "id": "claim_6d6b77842eaa4d1b9dda825417067279",
-      "statement": "OrderSlaRecorder stamps orderReceivedTime, ackTime, marketSendTime and marketAckTime and records time_to_ack, oms_processing_time, market_round_trip and time_to_market latencies between them.",
+      "statement": "OrderSlaRecorder stamps orderReceivedTime, ackTime, marketSendTime and marketAckTime and records its latencies only after commit: time_to_ack to the commit of the create, oms_processing_time to the broker's acknowledgement of the creation's publication, tagged by leg and resolved venue.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/sla/OrderSlaRecorder.java#L1-L120",
-          "version": "repo-lines-v1:sha256:5321f61c0a5c1beb82ded00180feaff9cd6f17e0b0684efca5f1ad965b9641e0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIwLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJlY2ViNTJiNTNiMDlmYWU3MDYwMTVjMGFhOTBlMGE3ZTdhMDE1NjE3MTAwNjFkZDcwYTViMWJmMDYxNjdjYTY4IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIzYjA1MTdjYjcwYWI5NjUzNjVlZGE3ZGEwOGVjNzk2MmMwNzdjMzM1MGFiZWYzOGJhOTk0MDZkZDVkMjBmNjljIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MCwicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI1ZTJiOWUyMWZkYzg2ZmMyYzJlZTQ0NzIxODVkNjc2NDY3YmRkMWNiZjJlMjRiNGRjNjQ0YWIxYWJiMzMyNTQ3In0"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/sla/OrderSlaRecorder.java#L20-L190",
+          "version": "repo-lines-v1:sha256:19edbc323553c2f8d5aae4272eacbc4ffc74642bf50839068765aad04c74561c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcxLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJkMWYxYTU3MzMzOTJiYjUyNDg2YjI1ZTJmMGRkNTg0M2JmNDZhYjhjZTNiMTQzY2QwNWQ0MGMxZTQwMzM5MjYxIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIwMWJhNDcxOWM4MGI2ZmU5MTFiMDkxYTdjMDUxMjRiNjRlZWVjZTk2NGUwOWMwNThlZjhmOTgwNWRhY2E1NDZiIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJmYjI0NzZjNjc1YzcwMjFjY2Y1MjNjYTM0NmRlODU5MjIyNGFhZmE1YjI1M2YyNGE0MGZjM2Y5ZWNkNWM3ZjE5IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJhYzMzODEwN2IwNDU5MGNmODkxNWM0ZjU0YzM4MmFhOTE0NjQ3ODFjMGRlYmNhZTM2YzQ3ODMwNGJmYzBkMGY5In0"
         }
       ]
     },
@@ -103,8 +103,8 @@
       "statement": "The LGTM smoke test script checks the stack and service telemetry acceptance criteria of SPEC-0032, SPEC-0033 and SPEC-0038 and reports PASS/FAIL per criterion.",
       "evidence": [
         {
-          "resource": "repo://oms-core/scripts/lgtm-smoke-test.ps1#L1-L10",
-          "version": "repo-lines-v1:sha256:d737db7bfd6b9c2e1a5b27ede26a066cb74eec25be33eb03021e905c4dc943aa:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk0MDY0MTM1NGI0NzY2YWE4YmQ4MjhjNTQxMjBkYjgxNWFkMGFhNjVhZTE5OGE1ZWNlYmEyZWUwMDI2ZWQ2NjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFjNzMyNWQ1ZDg3MWZlYjJjMmNlZGYzNDI2MjUwNTY0YWYxODAwYzkzZGYzYjMzZWFjODc4NTJiODZlY2M1MjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNiMTY2OGU3YTkzNGRhY2JlODE3Yjc3NjEzMmFkYjRhY2ZkMWNlMTUwZGZhY2U0NjdiYmQ2OWZkMDhiYTk1OGIifQ"
+          "resource": "repo://oms-core/scripts/lgtm-smoke-test.ps1#L1-L25",
+          "version": "repo-lines-v1:sha256:085f9349f60aec76c5ba2adefe3a0d2e2dc5230d5031a28471ed0882fb2affa7:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk0MDY0MTM1NGI0NzY2YWE4YmQ4MjhjNTQxMjBkYjgxNWFkMGFhNjVhZTE5OGE1ZWNlYmEyZWUwMDI2ZWQ2NjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM1MDAwZDE0ZmUwOWFmMmRiYWVkZDkwMDJiYzQ1MmM3MmQ1NDBlZmRkOGZkMzRlNDI5NzE5NWYzNTYyMTcxNTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYyMWY1OThlYjQxMzdmYmM5Zjk1NDZhYTZlMzUyNDVjNmViNWY5ZjlkYTE1N2NiYmI2M2RkY2E2M2FkNzYwYmMifQ"
         }
       ]
     },
@@ -113,8 +113,8 @@
       "statement": "The OMS Pipeline dashboard (uid oms-pipeline) shows command intake, pipeline runs, latency and failure ratio, task latency and failures, processor latency, outbox publishing and backlog, dead letters, database pool and repository latency, and Tempo tables of slow, failed and recent pipelines.",
       "evidence": [
         {
-          "resource": "repo://oms-core/grafana/dashboards/oms-pipeline.json",
-          "version": "repo-file-v1:sha256:77b5a81512bb5cea793d9815d2dfec7391ebb72c8a7d4cde744906ec55f0c7a4"
+          "resource": "repo://oms-core/grafana/dashboards/oms-pipeline.json#L1-L60",
+          "version": "repo-lines-v1:sha256:c08d023304b00ada153f4bd5113d225cf6bf92ba1c961e0fb309c807560c61a4:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2ZmIwOGZkYTFhY2I5NTdiNjExNmJkMzc4MTFhMWZlNDFhMDE2MTFjMDYzMWVkYmY3ODZkNjg4OWEyN2E1NWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkMjNjODYyMmJkZjMzMjMzMWNhODVkMGIwMDFmZjViMTBmNmQxN2Y2NDhkZTE3NGZlN2Q2ZmFlNmE5NDEyZTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRiZDFjNTJmMzk5YjkzOTUwYmEyNTgxOWY2ZTVjMjg2YzE1MjE4Yjc4YzEzNDVjNDBiOWI1YWYyZTAwODg0MDQifQ"
         }
       ]
     },
@@ -123,8 +123,8 @@
       "statement": "dashboard-panel-check.ps1 runs every panel query of the provisioned dashboards through Grafana and exits 1 on any failing query or on an empty panel not listed as legitimately empty.",
       "evidence": [
         {
-          "resource": "repo://oms-core/scripts/dashboard-panel-check.ps1#L1-L25",
-          "version": "repo-lines-v1:sha256:7d578a45e98ebdb0d67c445b483aa078de241b09d06a0675907c71a02091bfb4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVmYjEwYjhmMjRlYTI2MWRlM2FiZTFhOTVmMGJlMTkyOTdjMGE5MTAxZjc1MTdjNjFjYTgwNTlhNTc4ZWZjMjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5NWMxYmE4ZjYxZjFhMzAwMWFkYjIxZGUxNmJiYmMxYjdhZjI5M2EwYjcwNTZjYjQ3MTZlMDBmM2YxYzQ1YzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA4ODEwZGQ2ZjcyNDJlNWUwZDBkMDhmNjQzMTRmMmIyMDExMGZhMGMwNzRlN2ZmM2NkMjVmZjk1YTBhZmE0MTcifQ"
+          "resource": "repo://oms-core/scripts/dashboard-panel-check.ps1#L1-L45",
+          "version": "repo-lines-v1:sha256:90fc08e74424b9c9ce2ab1508bb1d0b038a8d5fee961eb194c875e4c6b16052c:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVmYjEwYjhmMjRlYTI2MWRlM2FiZTFhOTVmMGJlMTkyOTdjMGE5MTAxZjc1MTdjNjFjYTgwNTlhNTc4ZWZjMjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4ZWZhMjBiYWU5NjRmZWY1MWJmYzQ4MDhkMjBhMTMyNjFkZTRmOTQ3ZTM3NTM4Yjc3NWNhNjA1ZjBhOTM0Y2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQwNGI2ZGJjY2JhMmQzMDM1N2ZlMjRkZjcwOWJjNzY1YWZjODJjYmEzYWEzOWRkYjJiOTQzNWE3MjRmYjQ1ZjEifQ"
         }
       ]
     },
@@ -133,14 +133,46 @@
       "statement": "Alloy drops the Docker stdout of oms-core, streaming-service and exchange-simulator because those services send their logs over OTLP.",
       "evidence": [
         {
-          "resource": "repo://oms-core/alloy-config.alloy",
-          "version": "repo-file-v1:sha256:ac2746582c4d4d095720b33790055d5e650bfa783dfc1a11fccdf8a6d90899c1"
+          "resource": "repo://oms-core/alloy-config.alloy#L71-L83",
+          "version": "repo-lines-v1:sha256:4cfa52ae9eb8bc0d23d8059288f8c2fd5c778e425cf2ebae185f2c53092cdc75:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU3MmEwY2VjMjg4MGRiOWNlYzBjMmY0YTRlOTU0MTI5M2EwZTkyNGIyMjU3M2RkYjgzMDIwMjg0NTJlNjFmZTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3MzlhZWUzNDQxN2Q3ZGJiYzIwYzk0ZTQ5NjFkYzUwOTQ0ZWM3NWVjNmE4NGI0OTk5NTExYTBkNmIwNDgwMzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYyOTY0MDc5YzNjNWM4MTUyMGVmMzNhMmI5ZDJlMTVhMWI4NGQ3MjgwZGI4NTkwZGNkNjU3NDdlM2UwMTJhNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ3NDc0NGVlODFhZjkxZTAxOGNmM2E5NGYxZTEzY2U1MDg3OGYwODAzNGRhNmM3ZWQwNDExYmQzZTVkNGZlNzEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_7fd102e0253c4975bca350aedb41b619",
+      "statement": "Alloy scrapes kafka-exporter and both PostgreSQL databases every 15 seconds and writes the series to Mimir with service_name kafka, postgres and postgres-replica.",
+      "evidence": [
+        {
+          "resource": "repo://docker-compose.yml#L289-L301",
+          "version": "repo-lines-v1:sha256:959f63c6c1f93ff8cbe38c6d7a2405df0d4334b44428e00e2ab5968107454c95:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdiNmMzMDUyODdmZjJjYzAxZDUyYTQ3OTBkZjMxZTkyNDM5YjdiZTY4NWJjNDhiMTYxYTM1YzcyYzBkYTk0YTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc2NDg3NDgwMzEyOGMzN2Q2ZTY2MmM2NDMzY2FmYTM5ZWUyZjQzZDI4ZDdlNjA4NWUyOTc4NjhlNGRmZWM2YmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMzYWJhZjQ0YjU5YzNhODg3OWE3MjE0MDM2Y2ViNDQ0NGQ0NzM3NDczZTMxZTQyNmMyZDQ2OWMyZDc3NTU3ZmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE1NmE4OTJmZjE5ODIxNzhiZDc2ZTYyODE5MzY5YWVjNDRmMjgyYTIzMzAyOWIxMGYwYjkyMDBmNTA4NDQwY2MifQ"
+        },
+        {
+          "resource": "repo://oms-core/alloy-config.alloy#L111-L179",
+          "version": "repo-lines-v1:sha256:4c6fd4b15abea3b0f100881b5bbab0b18e501defc189d0d0a5222bbe308b5d3b:eyJzZWxlY3RlZExpbmVDb3VudCI6NjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdiMjU3MDg3ZjBlMDhlY2Q0NzY3ZTY4ZTllZjU0MDNlYjM0ZTU0Nzg5MjQwNWQxNTk4NWJhODc4MGE1MjZlOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYyOTY0MDc5YzNjNWM4MTUyMGVmMzNhMmI5ZDJlMTVhMWI4NGQ3MjgwZGI4NTkwZGNkNjU3NDdlM2UwMTJhNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b4ca7872a7a445419c48ef827df5d3bd",
+      "statement": "The Grafana alert rules are provisioned read-only, evaluated every 30 seconds and sent to a webhook contact point, the alert-sink container locally.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/grafana/provisioning/alerting/oms-contact-points.yml#L1-L16",
+          "version": "repo-lines-v1:sha256:5a0da30a8f6e5af00694afa92485003968ca8316b360822167ceeeb9c62e6e12:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRiZmM5MDNiMGFlNjg3ZWFiMmNkN2JkMzY0N2FhNzQ1MmY0NjRhODg3MTE4N2JiYjJhNDMxMzk3YjA3Y2FlNjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJjZGY1NjMwMjgxZDZhZWU3MTI5ZDc4MmQwN2ExMzNmN2RmMjkzYzFjMmY1ODEyZTM1ZDU5Zjk4MWNjYzQzMGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://oms-core/grafana/provisioning/alerting/oms-policies.yml#L1-L15",
+          "version": "repo-lines-v1:sha256:4b9130087d670785ae94993e08b0d39fb3145e9808701e0adc90ea84821d9d75:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxNTAxMzQ2YzEwNDY4ZTAwOTM0YmU4M2I1MjJmMWJlN2FmMmNiNzUxZDlkNzVmYzMyN2VkYjk3YTBjOTFmMTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhhY2RiMGMyMjNkZWMwOTc0OTU5NjMxMTBjMzVkYzMwYjhlNmM3NWQ2MzcxNjM4Yzk5Njk2YTEzNjcxYzY0YzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://oms-core/grafana/provisioning/alerting/oms-rules.yml#L1-L45",
+          "version": "repo-lines-v1:sha256:50d283785c952c116826418ca42fd122bf0d78c8a607c902def63a0df7f71770:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhOWQzNTIyNmNlYzdkNzMwMDk0NDQzZjdmYzc2MjNmZTMxODdmNmYyYjUxZjQzNjkzZjA0MmVhNjdiZTNkYWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyYzM4Y2E1NjE2NjUyYzJiNWJlZTk1NDAyNjMxYzA3ZGU2OWNjZTc3MTY0YWU3YmYwNjA3NzAyYThjYzZkYTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZkZjM1MWRhZWJmM2RhMjA0OTNiNzFhMjI0ZjNhODNkMGU5Zjg4NDk0YjI5M2M0MGFlNGRkYjc0ZWFmZjU0N2YifQ"
         }
       ]
     }
   ],
   "verification": {
-    "by": "openwiki/0.5.1",
-    "at": "2026-12-01T19:08:32.613Z"
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-28T18:47:55.067Z"
   }
 }

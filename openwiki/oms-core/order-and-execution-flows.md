@@ -4,48 +4,52 @@ title: Order Lifecycle and Execution Processing
 description: The business flows inside oms-core. Covers order creation, the table-driven lifecycle commands (accept, reject, cancel, cancel request and reject, expire, close), fill processing with quantity and average-price maths and state determination, execution busts, and the scheduled expiry and end-of-day close.
 tags: [oms-core, order-lifecycle, state-machine, executions, fills, end-of-day, fix]
 sources:
-  - id: openwiki-source-fa413dc8ff01c4286e05a039
-    resource: repo://oms-core/src/main/java/org/example/common/state/OrderStateMachineConfig.java
-  - id: openwiki-source-212caad889268b2652773fea
-    resource: repo://oms-core/src/main/java/org/example/common/state/OrderStateMachines.java
-  - id: openwiki-source-1bcb9e7d847c4fe66c524d74
-    resource: repo://oms-core/src/main/java/org/example/oms/service/command/OrderCreateCommandProcessor.java
-  - id: openwiki-source-5df7482cf26e6fc782192563
-    resource: repo://oms-core/src/main/java/org/example/oms/service/command/tasks/SetOrderStateTask.java
-  - id: openwiki-source-c10a600242b858cdba44f029
-    resource: repo://oms-core/src/main/java/org/example/oms/service/command/tasks/ValidateOrderTask.java
-  - id: openwiki-source-1bc2ecec688f73d15b61f6b3
-    resource: repo://oms-core/src/main/java/org/example/oms/service/endofday/EndOfDayScheduler.java
-  - id: openwiki-source-a3156a69c80144443c1c4db7
-    resource: repo://oms-core/src/main/java/org/example/oms/service/endofday/EndOfDayService.java
-  - id: openwiki-source-920f8b4ec33b29746528342b
-    resource: repo://oms-core/src/main/java/org/example/oms/service/endofday/OrderExpiryService.java
-  - id: openwiki-source-908912703312ebb7126706e8
-    resource: repo://oms-core/src/main/java/org/example/oms/service/execution/ExecutionCommandProcessor.java
-  - id: openwiki-source-972560eb1cd8e9ee0315d82f
-    resource: repo://oms-core/src/main/java/org/example/oms/service/execution/ExecutionLifecycleCommandProcessor.java
-  - id: openwiki-source-d2af9bd920702a470340ff07
-    resource: repo://oms-core/src/main/java/org/example/oms/service/execution/tasks/ApplyExecutionLifecycleTask.java
-  - id: openwiki-source-30396d77ea6bb445f785a849
-    resource: repo://oms-core/src/main/java/org/example/oms/service/execution/tasks/CalculateOrderQuantitiesTask.java
-  - id: openwiki-source-6cf8ea8259d287052b91ffa3
-    resource: repo://oms-core/src/main/java/org/example/oms/service/execution/tasks/DetermineOrderStateTask.java
-  - id: openwiki-source-832659457eaf0587c68b8089
-    resource: repo://oms-core/src/main/java/org/example/oms/service/execution/tasks/ValidateExecutionTask.java
-  - id: openwiki-source-27b893143713c25410bf167a
-    resource: repo://oms-core/src/main/java/org/example/oms/service/lifecycle/LifecycleAction.java
-  - id: openwiki-source-4d0d5e21ebbfcb329b4b9301
-    resource: repo://oms-core/src/main/java/org/example/oms/service/lifecycle/OrderLifecycleCommandProcessor.java
-  - id: openwiki-source-2d169af38e7f8ef1b6bcdfbb
-    resource: repo://oms-core/src/main/java/org/example/oms/service/lifecycle/tasks/LoadOrderTask.java
-  - id: openwiki-source-b09af75ded008fb5dc8dc754
-    resource: repo://oms-core/src/main/java/org/example/oms/service/lifecycle/tasks/ValidateLifecycleActionTask.java
-  - id: openwiki-source-d39741f92723b09cca47f09a
-    resource: repo://oms-core/src/main/resources/application.yml
-generated: { by: "claude-code", at: "2026-12-01T19:08:32.613Z" }
+  - id: openwiki-source-3842543ad098235394899337
+    resource: repo://oms-core/src/main/java/org/omslab/common/state/OrderStateMachineConfig.java
+  - id: openwiki-source-d7e3827f3d63dbd16f1e7c0c
+    resource: repo://oms-core/src/main/java/org/omslab/common/state/OrderStateMachines.java
+  - id: openwiki-source-ca683493d30712e7860111b7
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/command/OrderCreateCommandProcessor.java
+  - id: openwiki-source-dbf281964e71a4063c876db8
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/command/tasks/SetOrderStateTask.java
+  - id: openwiki-source-b9758d3a9a66d443e9785f6f
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/command/tasks/ValidateOrderTask.java
+  - id: openwiki-source-4b24805883e50309bd5897bf
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/endofday/EndOfDayScheduler.java
+  - id: openwiki-source-be58399445168467aded0f50
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/endofday/EndOfDayService.java
+  - id: openwiki-source-4a2bfc87863ba784f61e193a
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/endofday/JobCommandIds.java
+  - id: openwiki-source-d4dabec570a638103e98a27a
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/execution/ExecutionCommandProcessor.java
+  - id: openwiki-source-495046133dd998b5ee85a443
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/execution/ExecutionLifecycleCommandProcessor.java
+  - id: openwiki-source-35d9309c2fad00526457f923
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/execution/Notional.java
+  - id: openwiki-source-1e71272c680b20558043a469
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/execution/tasks/ApplyExecutionLifecycleTask.java
+  - id: openwiki-source-f9f4516274269df946337cc5
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/execution/tasks/CalculateOrderQuantitiesTask.java
+  - id: openwiki-source-caace780d6c0ba3f59b420f2
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/execution/tasks/DetermineOrderStateTask.java
+  - id: openwiki-source-02770675815052731d56c1fa
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/execution/tasks/ValidateExecutionTask.java
+  - id: openwiki-source-fbb775e22daaf1e20ef50e6c
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/lifecycle/LifecycleAction.java
+  - id: openwiki-source-c6a362327677b4d36ada6db6
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/lifecycle/OrderLifecycleCommandProcessor.java
+  - id: openwiki-source-a3b00f34a5e8c35dab485149
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/lifecycle/tasks/ApplyLifecycleActionTask.java
+  - id: openwiki-source-9e69b6165cdf080ed7578cc8
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/lifecycle/tasks/LoadOrderTask.java
+  - id: openwiki-source-ee9c6b66a65bbe2d84a0ca10
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/lifecycle/tasks/ValidateLifecycleActionTask.java
+  - id: openwiki-source-b66c12901c75bdcdef2d42cb
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/notice/OrderNotices.java
+generated: { by: "claude-code", at: "2026-12-28T18:47:55.067Z" }
 verified:
-  - by: openwiki/0.5.1
-    at: 2026-12-01T19:08:32.613Z
+  - by: openwiki/0.11.0
+    at: 2026-12-28T18:47:55.067Z
 ---
 
 # Order Lifecycle and Execution Processing
@@ -113,16 +117,17 @@ or CORRECTED, and CORRECTED → BUSTED.
 
 ## Create: `OrderCreateCommandProcessor`
 
-Pipeline `OrderCreationPipeline` (sorted by task order, stop on first failure):
+Pipeline `OrderCreationPipeline`, in the order that `pipeline()` declares; the first failure stops it:
 
-| Order | Task | What it does |
-|---|---|---|
-| 80 | `CheckExpectedVersionTask` | `expectedVersion`, if set, must be 0 |
-| 100 | `ValidateOrderTask` | Required: symbol, side, orderQty, ordType, account, **sessionId**, clOrdId. Quantity > 0. LIMIT needs a price, STOP needs a stopPx. A named parent may not be a client order: market orders for a client order are placed with `OrderPlaceCmd` |
-| 200 | `AssignOrderIdTask` | Generates the `orderId` |
-| 300 | `SetOrderStateTask` | Sets the leg (`MKT` when none) and makes a root its own `rootOrderId`. A market order goes NEW→**UNACK** with `transactTime`, `sendingTime` and the SLA checkpoints; a client order goes NEW→**LIVE** |
-| 400 | `PersistOrderTask` | `saveAndFlush`. Refuses a duplicate `(sessionId, clOrdId)` |
-| 500 | `PublishOrderEventTask` | Conditional on a persisted order. Appends `NEW_ORDER` and records the event version |
+| Task | What it does |
+|---|---|
+| `CheckExpectedVersionTask` | `expectedVersion`, if set, must be 0 |
+| `ValidateOrderTask` | Runs every rule of `OrderRules`: required fields, prices, time in force, known instrument and account, and the account's pre-trade limits. See [Validation, Limits and Trading Calendar](validation-limits-and-calendar.md). A named parent may not be a client order: market orders for a client order are placed with `OrderPlaceCmd` |
+| `AssignOrderIdTask` | Generates the `orderId`, a ULID (SPEC-0087) |
+| `AssignExpireTimeTask` | Sets `expireTime` from the time in force and the venue's calendar (SPEC-0089, SPEC-0104) |
+| `SetOrderStateTask` | Sets the leg (`MKT` when none) and makes a root its own `rootOrderId`. A market order goes NEW→**UNACK** with `transactTime`, `sendingTime` and the SLA checkpoints; a client order goes NEW→**LIVE** |
+| `PersistOrderTask` | `saveAndFlush`. Refuses a duplicate `(sessionId, clOrdId)` |
+| `PublishOrderEventTask` | Conditional on a persisted order. Appends `NEW_ORDER` and records the event version |
 
 A new market order is therefore published as **UNACK**: accepted by the OMS and released to the
 market, waiting for the venue's acknowledgement. If the pipeline fails, the processor marks the
@@ -156,16 +161,18 @@ Validation can swap the action for a variant (SPEC-0022, SPEC-0023):
   once with event `REPLACE`.
 
 The `text` field from the client is never touched. Only `rejectReason`, the venue's latest refusal,
-follows the rule in the last column.
+follows the rule in the last column. It holds one value, so a later request clears it. The order's
+**notices** (SPEC-0094) keep the history: `EXPIRY`, `VENUE_REJECT`, `CANCEL_REJECT` and
+`REPLACE_REJECT`, each with severity, text and time. They are only appended, at most 50 per order.
 
 Tasks and preconditions:
 
-- `LoadOrderTask` (50) locks the tree's root row and then the order's (`TreeLock`), so concurrent
+- `LoadOrderTask` locks the tree's root row and then the order's (`TreeLock`), so concurrent
   commands on one tree run one after the other instead of racing for the next version. It also
   remembers the loaded state for the event's `changes` diff.
-- `DeduplicateCommandTask` (75) and `CheckExpectedVersionTask` (80) are described in
+- `DeduplicateCommandTask` and `CheckExpectedVersionTask` are described in
   [Command Intake and Dispatch](command-processing.md).
-- `ValidateLifecycleActionTask` (100) checks:
+- `ValidateLifecycleActionTask` checks:
   - `ACCEPT` only from **UNACK**. FILLED→LIVE exists in the machine, but only for busts.
   - `REJECT`, `CANCEL`, `EXPIRE`, `CLOSE` and `CANCEL_CLIENT`: the state-machine transition must be
     valid.
@@ -179,13 +186,15 @@ Tasks and preconditions:
     no cancel either. A market order may still be cancelled while its replace is pending.
   - Venue answers (`ACCEPT`, `REJECT`, `CANCEL`, `CANCEL_REJECT`, `REPLACE`) on a **client order**
     are refused: they address its market orders.
+  - A replace may not move a placed market order's price beyond its client order's limit (SPEC-0178).
+    See [Order Trees](order-trees.md).
 
   Each precondition stops holding once its action has been applied. That is a second idempotency
   guard on top of `commandId`.
-- `ApplyLifecycleActionTask` (300) applies the action. For actions that close the open quantity it
+- `ApplyLifecycleActionTask` applies the action. For actions that close the open quantity it
   sets `leavesQty` to 0. For `ACCEPT` it stamps the market-ack SLA checkpoint. A replace applies the
   pending (or requested) `orderQty` and `price`, with `leavesQty = orderQty − cumQty`.
-- `SaveOrderTask` (400) saves the order, then the appender records the event.
+- `SaveOrderTask` saves the order, then the appender records the event.
 - `FanOutToChildrenTask` and `RippleToParentTask` carry the change down or up a tree. See
   [Order Trees](order-trees.md).
 
@@ -198,18 +207,19 @@ An `ExecutionCreateCmd` carries one venue execution (`execId`, `lastQty`, `lastP
 The processor locks the tree's root and then the order before the pipeline starts. A fill must name
 an existing order: an unknown `orderId` throws `IllegalArgumentException`.
 
-| Order | Task | What it does |
-|---|---|---|
-| 75 | `DeduplicateCommandTask` | Refuses a `commandId` already applied to the order |
-| 80 | `CheckExpectedVersionTask` | Optional version guard |
-| 100 | `ValidateExecutionTask` | orderId, execId, lastQty > 0, lastPx > 0. The instrument (symbol or securityId) must not contradict the order's (SPEC-0069). The order must be **LIVE** and not a client order |
-| 200 | `CalculateOrderQuantitiesTask` | Computes `cumQty`, `leavesQty` and `avgPx` (below) |
-| 300 | `DetermineOrderStateTask` | `leavesQty == 0` → FILLED, else stays LIVE |
-| 400 | `PersistExecutionTask` | Refuses a redelivered `(orderId, execId)`. Stores the resulting `cumQty`/`leavesQty` on the execution, as a FIX ExecutionReport carries them |
-| 500 | `UpdateOrderTask` | Writes the new quantities and state to the order |
-| 600 | `PublishExecutionEventTask` | `appendExecutionEvent` with `PARTIAL_FILL` or `FILL`. Stages the order and the execution |
-| 700 | `ProjectTask` | Runs projections, such as the order-execution projection that stages `OrderExecution` to `oms_order_executions`. See [Query API, Metamodel and Projections](query-api-and-projections.md) |
-| 1000 | `RippleToParentTask` | On a market order placed from a client order: the client's `cumQty`, `leavesQty`, `avgPx` and state follow, in the same transaction |
+| Task | What it does |
+|---|---|
+| `DeduplicateCommandTask` | Refuses a `commandId` already applied to the order |
+| `DeduplicateExecutionTask` | Refuses a fill whose `execId` the order already has, before anything else is checked (SPEC-0135) |
+| `CheckExpectedVersionTask` | Optional version guard |
+| `ValidateExecutionTask` | orderId, execId, lastQty > 0, lastPx > 0. The instrument (symbol or securityId) must not contradict the order's (SPEC-0069). The order must be **LIVE** and not a client order |
+| `CalculateOrderQuantitiesTask` | Computes `cumQty`, `leavesQty`, `notional` and `avgPx` (below) |
+| `DetermineOrderStateTask` | `leavesQty == 0` → FILLED, else stays LIVE |
+| `PersistExecutionTask` | Saves the execution. Stores the resulting `cumQty`/`leavesQty` on the execution, as a FIX ExecutionReport carries them |
+| `UpdateOrderTask` | Writes the new quantities and state to the order |
+| `PublishExecutionEventTask` | `appendExecutionEvent` with `PARTIAL_FILL` or `FILL`. Stages the order and the execution |
+| `ProjectTask` | Runs projections, such as the order-execution projection that stages `OrderExecution` to `oms_order_executions`. See [Query API, Metamodel and Projections](query-api-and-projections.md) |
+| `RippleToParentTask` | On a market order placed from a client order: the client's `cumQty`, `leavesQty`, `avgPx` and state follow, in the same transaction |
 
 ```mermaid
 sequenceDiagram
@@ -236,21 +246,25 @@ changes in the same transaction, so the client never shows a fill its market ord
 
 - `cumQty = previous cumQty + lastQty`. A fill that would make `cumQty > orderQty` is refused.
 - `leavesQty = orderQty − cumQty`.
-- `avgPx = (Σ stored fills' lastQty × lastPx + this fill's) / cumQty`. It is summed from stored fills
-  (`sumNotionalByOrderId`) rather than kept as a running average, so it stays exact.
+- `notional = previous notional + lastQty × lastPx`, kept on the order (SPEC-0143). No stored fill is
+  read, so a fill costs the same however many came before it.
+- `avgPx = notional / cumQty`. A running sum, unlike a running average, stays exact.
 
 Every quantity and price uses `decimal(18,8)` (SPEC-0039):
 
 - Quantities use `RoundingMode.UNNECESSARY`. Sums of inputs at that scale never need rounding, so
   any rounding would be a bug and fails loudly instead.
+- `notional` has 16 decimal places, so the product of a quantity and a price is exact.
 - `avgPx` is a quotient and uses `HALF_EVEN`.
 
 A partial fill leaves the order LIVE. LIVE→LIVE is deliberately not a transition, so
 `DetermineOrderStateTask` only consults the state machine when the state actually changes. An earlier
 version asked anyway, and partial fills were dropped as a result.
 
-If the pipeline fails, the transaction is rolled back. A concurrency failure is rethrown
-(`PipelineResults.rethrowConcurrencyFailure`), so Kafka retries it instead of acknowledging a refusal.
+If the pipeline fails, the transaction is rolled back. A concurrency failure or a fault is thrown on
+(`PipelineResults.rollBackAndRethrowFault`), so Kafka retries it instead of acknowledging a refusal.
+A fill that the rules refuse goes to the dead-letter topic, because the venue did execute it
+(SPEC-0135). See [Command Intake and Dispatch](command-processing.md).
 
 ## Cancel and replace on one order
 
@@ -292,16 +306,16 @@ SPEC-0030 takes one execution off an order again:
 - `ExecutionCorrectCmd`: a correcting execution with its own `execId`, `lastQty` and `lastPx`
   replaces it, naming the original in `execRefId` (ExecType G), event `EXEC_CORRECT`.
 
-| Order | Task | What it does |
-|---|---|---|
-| — | `TreeLock` | Root first, then the order, before the pipeline |
-| 75 | `DeduplicateCommandTask` | Refuses a command id the order already applied |
-| 80 | `CheckExpectedVersionTask` | The optional expected version |
-| 100 | `ValidateExecutionLifecycleTask` | The execution exists and is APPLIED; a correction's values and `execId` are sound and do not overfill the order or its client |
-| 200 | `ApplyExecutionLifecycleTask` | Recomputes the order without the execution (plus the correcting one): `cumQty`, `leavesQty`, `avgPx` from the executions still applied; FILLED ↔ LIVE; saves |
-| 500 | `RecordExecutionLifecycleTask` | `OrderEventAppender.recordExecutionLifecycle`: the event, the execution's new status and `busted_at_version`, the record on `oms_executions` |
-| 700 | `ProjectTask` | The `OrderExecution` with ExecType H or G and `execRefId` on `oms_order_executions` |
-| 1000 | `RippleToParentTask` | The client order: `CHILD_EXEC_BUST` or `CHILD_EXEC_CORRECT` |
+| Task | What it does |
+|---|---|
+| `TreeLock` | Root first, then the order, before the pipeline |
+| `DeduplicateCommandTask` | Refuses a command id the order already applied |
+| `CheckExpectedVersionTask` | The optional expected version |
+| `ValidateExecutionLifecycleTask` | The execution exists and is APPLIED; a correction's values and `execId` are sound and do not overfill the order or its client |
+| `ApplyExecutionLifecycleTask` | Takes the execution off the order's `cumQty` and `notional` (and adds the correcting one), derives `leavesQty` and `avgPx`; FILLED ↔ LIVE; saves |
+| `RecordExecutionLifecycleTask` | `OrderEventAppender.recordExecutionLifecycle`: the event, the execution's new status and `busted_at_version`, the record on `oms_executions` |
+| `ProjectTask` | The `OrderExecution` with ExecType H or G and `execRefId` on `oms_order_executions` |
+| `RippleToParentTask` | The client order: `CHILD_EXEC_BUST` or `CHILD_EXEC_CORRECT` |
 
 ```mermaid
 sequenceDiagram
@@ -336,24 +350,32 @@ would overfill) is a 400 `urn:oms:error:execution-refused` on REST and a refusal
 also drains the outbox. Only the instance holding the `SCHEDULER` leadership runs them (see
 [Persistence, Partitioning and Archiving](persistence-and-archiving.md)):
 
-- **GTD expiry**, every `oms.end-of-day.gtd-poll-interval-ms` (1 min). `OrderExpiryService` expires
-  GTD orders whose `expireTime` has passed.
-- **End of day**, daily at `oms.end-of-day.time` in `oms.end-of-day.zone` (default `17:00`
-  `America/New_York`). There is no trading calendar. `EndOfDayService.run(cutoff)` does two steps:
-  1. Expires the DAY orders still open, including orders with no time in force, which is the FIX
-     default.
+- **Expiry poll**, every `oms.end-of-day.gtd-poll-interval-ms` (1 min). `OrderExpiryService` expires
+  every open order whose `expireTime` has passed. The setting's name is from when only GTD orders
+  were polled; since SPEC-0089 every order carries an `expireTime`.
+- **End of day, per venue** (SPEC-0104), at the venue's end-of-day time in its zone. It is skipped on
+  the venue's non-trading days. `EndOfDayService.run(venue, cutoff)` does two steps for the orders of
+  that venue only:
+  1. Expires the open orders due by the cutoff.
   2. Closes every FILLED/CXL/REJ/EXP order whose last event is before the cutoff, plus those just
      expired. An order changed after the cutoff waits for the next end of day.
 
+The calendar is described in
+[Validation, Limits and Trading Calendar](validation-limits-and-calendar.md).
+
 Each expiry or close is an `OrderExpireCmd` or `OrderCloseCmd`, dispatched through `CommandDispatcher`
-with `CommandOrigin.scheduler(...)` and principal `oms-core:end-of-day`. The command id is derived
-from the order and the day, for example `EOD-<orderId>-<yyyyMMdd>`, so a rerun, or a run that overlaps
-a leadership change, is refused as a duplicate. One order's failure never stops the run.
+with `CommandOrigin.scheduler(...)` and principal `oms-core:expiry` or `oms-core:end-of-day`. The
+command id is derived from the step, the order and the UTC day (`JobCommandIds`), so a rerun, or a run
+that overlaps a leadership change, is refused as a duplicate. One order's failure never stops the run.
 
 Metrics:
 
 - `oms.end-of-day.orders{step=expire|close}` counts applied changes.
 - `oms.end-of-day.failures{step=…}` counts failures, which are retried on the next run.
+- `oms.end-of-day.skipped{step=…}` counts orders skipped because their tree is held behind a
+  dead-lettered command (SPEC-0149).
+
+All three carry the venue.
 
 Disable both jobs with `oms.end-of-day.enabled=false`.
 
@@ -363,12 +385,13 @@ In the local stack, the [Exchange Simulator](../services/exchange-simulator.md) 
 sends `OrderAcceptCmd`, `ExecutionCreateCmd`, `OrderRejectCmd`, `OrderCancelCmd`,
 `OrderCancelRejectCmd` and `OrderReplaceCmd` on the `commands` topic in reaction to each market
 order's `OrderMessage`. It does not send busts or corrections. Clients, such as the
-[OMS UI](../services/oms-ui.md), send `OrderCreateCmd`, `OrderPlaceCmd`, `OrderCancelRequestCmd` and
-`OrderReplaceRequestCmd` over REST; busts, whacks and corrections arrive over REST or Kafka.
+[OMS UI](../services/oms-ui.md), send `OrderCreateCmd` over REST; other API clients can also send
+`OrderPlaceCmd`, `OrderCancelRequestCmd` and `OrderReplaceRequestCmd`. Busts, whacks and corrections
+arrive over REST or Kafka.
 
 ## Tests
 
-In `oms-core/src/test/java/org/example/oms/integration`:
+In `oms-core/src/test/java/org/omslab/core/integration`:
 
 - `OrderLifecycleIntegrationTest`, `OrderCommandQueryIntegrationTest`.
 - `ExecutionLifecycleIntegrationTest`, `FillWriteSetIntegrationTest`.
@@ -377,6 +400,8 @@ In `oms-core/src/test/java/org/example/oms/integration`:
 - `MarketOrderReplaceIntegrationTest`.
 - `ExchangeWorkflowIntegrationTest`, `ExecutionInstrumentIntegrationTest`.
 - `DecimalPrecisionIntegrationTest`.
-- `OrderExpiryCloseIntegrationTest`, `EndOfDayIntegrationTest`.
+- `FillNotionalIntegrationTest`.
+- `OrderExpiryCloseIntegrationTest`, `EndOfDayIntegrationTest`, `PerVenueEndOfDayIntegrationTest`,
+  `OrderExpireTimeIntegrationTest`.
 
 State machines are covered in `common/state/*Test`.

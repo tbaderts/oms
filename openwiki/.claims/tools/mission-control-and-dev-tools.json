@@ -1,32 +1,28 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f56d4140fc77c33ee02e8ab1f6f3da03fa0816d632c4ff6eb6b34f8b97948f40",
+  "pageVersion": "sha256:b471e0015ab7bc45a4a323d4ecc335087f3265348be9638d4debc6a4cb3a0efb",
   "claims": [
     {
       "id": "claim_b0e12f4f71fe4086a870fc586abd0545",
       "statement": "Mission Control creates orders through oms-core's REST command API at a fixed rate (up to 200 orders/s for up to 600 s), follows them on oms_orders and oms_order_executions, and reports time to OMS ack, market, live, first fill and filled measured from each order's due time.",
       "evidence": [
         {
-          "resource": "repo://mission-control/README.md#L1-L45",
-          "version": "repo-lines-v1:sha256:c0ca0d3edf1388c9fdf8595b7c1e5e16d2badc0dca9dadfe6f81de6d21ac1cac:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI1MGExMjkzOTBlZWU2ZWY3MGEzODBjMTMwODVmNjRkYWMxYjdkMWRjMmY0NzgwNjY4ZTNjNzUzMzEwODFjNmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyMjUwZThkNzZjMmQzYWM0ZmVhMjM0MmIzYTAxNTE3NTQwZTNkNTdhZDUwMzI1MzU5MmQyMWI4YjU5YTYzY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVlNGI3ZGQ2NjIwYzBiNGNlNmIwZGQ4YTMzYWEzZTk2OTI4ZDAxZWU3Mzk5ODU5OTIyMzBmN2RlZWIwYmVkNDkifQ"
+          "resource": "repo://mission-control/README.md#L1-L52",
+          "version": "repo-lines-v1:sha256:9374b41c03b128f10b63ed212d2e78e6a8a71b6607e749f8b2cf4e9b2966de87:eyJzZWxlY3RlZExpbmVDb3VudCI6NTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI1MGExMjkzOTBlZWU2ZWY3MGEzODBjMTMwODVmNjRkYWMxYjdkMWRjMmY0NzgwNjY4ZTNjNzUzMzEwODFjNmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyMmMxZDM0ODk1OGIxOGQ1NjA3YWE5NzVkMTQ3NTE3NmZlNzcyMjM1OTM2MmZkYjU5OTNmM2Q4ZGZmMjk4YjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBkNjE0NTdkMGU1NGM0NDg2ODE2ODBmY2M2YmZjZGZmZjI0NTI0MDVhZGIzNTZkMDczNGI4OGQ0MGQ3NDM4NDAifQ"
         },
         {
-          "resource": "repo://mission-control/src/server/run/RunEngine.ts",
-          "version": "repo-file-v1:sha256:d92c1542975e53cbed93bff4d9cc7f63f33731ad82ed20e21fe9392440f92e60"
+          "resource": "repo://mission-control/src/server/run/RunEngine.ts#L1-L60",
+          "version": "repo-lines-v1:sha256:4c2cde3016d050645d1803a75565ee1e388b3e3aff1ee72e3c9295ee330064e8:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3NTUwOWM5YzcyNzliNDIzOTA2NjlkNTgyOGFiNTYxYTA2OTFkYjVjODRkZmE3ZTQ4ZWQwOTA4ZmI3NGE1OGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVlYzBmYzNkZjA0YTQyNTkwYTU1OTBjZGRiYzYxMTU5MjEwZDE0YjU0MGRmY2YzMzFlYWJmZDUxZTFiNTdhNGMifQ"
         }
       ]
     },
     {
       "id": "claim_3afd34dbef59491d980ff81dd0074caf",
-      "statement": "A run is preflighted: the target host must be allowlisted and oms-core, Kafka and the Schema Registry must answer before any order is sent.",
+      "statement": "A run is preflighted: every target host must be allowlisted and every oms-core target, Kafka and the Schema Registry must answer before any order is sent.",
       "evidence": [
         {
-          "resource": "repo://mission-control/README.md#L35-L45",
-          "version": "repo-lines-v1:sha256:a6a6f9e023fe5b6fb28c7470bd1459a8dc1a1cc6587e0b1af35997dd0500301f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyMjUwZThkNzZjMmQzYWM0ZmVhMjM0MmIzYTAxNTE3NTQwZTNkNTdhZDUwMzI1MzU5MmQyMWI4YjU5YTYzY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk0Y2M5ZGYwNTQwMDg3MjRiMTgwZWE3OTMyNTJjNTYxM2JlNmM4OWUyNmJlN2UwMzIxNGMyOGU0ZjZhNzU2NmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVlNGI3ZGQ2NjIwYzBiNGNlNmIwZGQ4YTMzYWEzZTk2OTI4ZDAxZWU3Mzk5ODU5OTIyMzBmN2RlZWIwYmVkNDkifQ"
-        },
-        {
-          "resource": "repo://mission-control/src/server/run/Preflight.ts",
-          "version": "repo-file-v1:sha256:0850ca07e9a746f210ea3dfdb3ed5750401e17d1911750fae7fdde7edf5ba14f"
+          "resource": "repo://mission-control/src/server/run/Preflight.ts#L19-L41",
+          "version": "repo-lines-v1:sha256:83c43098a282d6fac2b3d2d5f66e294ce7cd289d80a270a4dd490933bbf47652:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg2MjBiZjM3ZTFjZjNhZWI5ZDI2YmU1YjE0MzU4NzY1YTM1NjY3MmRhOWUwZjkxY2E4YjlmMmU2Zjk4OGRmNTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA2NTk1ZjRlZTVmZjYzZDUwOTUwNDE5ZGMzNDQxNDUxMzg1MWRjOTczNmZkMTdhNGY3YmZhOTMwYjI2MWI2ZjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM3OTI5ZTkxZTBmOTljM2U4MjVkZTY5YjQzNWZiNjQ4NGQxYjBhMWRmMmY0NjU2MWFiZjFhMjlmMDQxODhiODgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVjMmRmODg3NDAxYjEyMGVkNWMyZTg0OGFiNjU3NzhhOTYyNGNlMjJlZWNiMzczODgzMGY4ZjI0YzMyYmNlZDAifQ"
         }
       ]
     },
@@ -35,7 +31,7 @@
       "statement": "Runs below 95% of target rate or with p99 send lateness above 50 ms are flagged generator-limited.",
       "evidence": [
         {
-          "resource": "repo://mission-control/README.md#L95-L102",
+          "resource": "repo://mission-control/README.md#L107-L114",
           "version": "repo-lines-v1:sha256:bb780b8f9158f005562b7f5407e9c3a09057c92fb7ff88f54aa76cb16c651bfd:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjIyMzk5ZjgyNmIzN2FiMjI1YmMwZjk4N2FlZmIwN2Y1YzNiOTU0NjYyNWFiMTIwNjZiN2RjYjBhNzg1ZWQ3NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzUzZmMzY2RjZDYyZjJhNjM0NWZiMzAzY2ZiZGY3OGY4MzMzYTk0OThkMWVjZDRlNGZkY2Y5NDkzYTYyMGEyZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzUzN2YyNjRlNzhlMTQyYmZlZTY1NGUwNDA1MDg4NjllYTQ3Yzc0NTU3YWJhMDc5ZDVlZjk4YzY4NmFlY2Y2NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         }
       ]
@@ -45,7 +41,7 @@
       "statement": "The optional AI investigation uses run summary, slowest orders, oms-core order history and window-limited Mimir and Loki queries, capped at 20 steps, and is off without a provider key.",
       "evidence": [
         {
-          "resource": "repo://mission-control/README.md#L48-L62",
+          "resource": "repo://mission-control/README.md#L53-L67",
           "version": "repo-lines-v1:sha256:9632a738354abea4378da84a73e7c2e01cb0a8e88d4108e32bb76d73fe36ef79:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmYWQ1NDFlNWU2NjIwZDg0YzczOWRkOGI0YTk4NDgxZTA4MWVhMmY4ZWM4OGRlYTBjMWM1YmFmNTg3ZmViZjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhlYmEwMmI1YzUzYzQ1ZWNiZGI0OGE5N2IyOWEzM2VjN2E3NDRhYzdlM2M0OTBkOWRkODZiNjYwZDkwMjBhOWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA4NTYyNGEzMjYyYjZjMTZmZGNiNDA0ZGU4ZjA4ZDkyY2UzMGUzMDE0ODQ0YmYyNzRjYTM3MDZiMzI2NjY0M2YifQ"
         },
         {
@@ -56,15 +52,15 @@
     },
     {
       "id": "claim_768c4f66bd8041bc93777d439ec759a8",
-      "statement": "The Mission Control server binds to 127.0.0.1 on port 8097 by default and accepts POSTs only as JSON and, when an Origin is present, only from its own UI.",
+      "statement": "The Mission Control server binds to 127.0.0.1 on port 8099 by default and accepts POSTs only as JSON and, when an Origin is present, only from its own UI.",
       "evidence": [
         {
-          "resource": "repo://mission-control/README.md#L82-L82",
-          "version": "repo-lines-v1:sha256:4c9a3330d41a91b95b42e6c8236f5d7ef6ea35e374de8bf29a10d3978c875f13:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGM5YTMzMzBkNDFhOTFiOTViNDJlNmM4MjM2ZjVkN2VmNmVhMzVlMzc0ZGU4YmYyOWExMGQzOTc4Yzg3NWYxMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGM5YTMzMzBkNDFhOTFiOTViNDJlNmM4MjM2ZjVkN2VmNmVhMzVlMzc0ZGU4YmYyOWExMGQzOTc4Yzg3NWYxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDFhYTI0ODFkNzlmNjc3ZGQ3NjRkM2M4OWY3MzQ2ZTgxZjkxZGNkZWU5MzhmNDBhNTk4NTA3NWYyZTYxZDY2YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjc4MzliZDI0MGUwMzFiOThmNjMzNTIwN2UwYTliMjk4OWQ5NjE3OTcwNjVjYWM3M2ExNTkzOGU2OTg2OTkxMiJ9"
+          "resource": "repo://mission-control/README.md#L91-L91",
+          "version": "repo-lines-v1:sha256:4f95479f1afdefc3f82e33ceac7c948c76cb5fb7576f60739e94e3a1111c43de:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGY5NTQ3OWYxYWZkZWZjM2Y4MmUzM2NlYWM3Yzk0OGM3NmNiNWZiNzU3NmY2MDczOWU5NGUzYTExMTFjNDNkZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGY5NTQ3OWYxYWZkZWZjM2Y4MmUzM2NlYWM3Yzk0OGM3NmNiNWZiNzU3NmY2MDczOWU5NGUzYTExMTFjNDNkZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWQ1ODc0NDM5MjI5MWFmNzljYjI4ODhkYzlkNmYyNGQ3MTI2MzhkMDBlODhhZTJmMGU5NTRjNjlkMzFhYmQ2NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjc4MzliZDI0MGUwMzFiOThmNjMzNTIwN2UwYTliMjk4OWQ5NjE3OTcwNjVjYWM3M2ExNTkzOGU2OTg2OTkxMiJ9"
         },
         {
-          "resource": "repo://mission-control/src/server/config.ts#L1-L20",
-          "version": "repo-lines-v1:sha256:a77cdb17a5f48f32a7267aa2e75f5ce41a89a871cf4ec433ee476f57558f92d9:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFhYWM0Njg0MDE5ODE2MTM5YTdmZWI3Y2FjOWI2YTMzOTFhMWUzNDBjZGUxYWNiMWMxZWM1MjIyNjkzYjM1ZjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2ZjViNDBiMTU4NDU3ZDE3ODY0ZjIxNzkwNzg2ZGQ1YTJlY2RiNjRiNjZhNjUxZjc4OGQ0ZTI1Y2QzMzAzZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk0NDExYmIxNWRkOGQyYWI3M2U1NDc1OTQxOTAwMTNiMmRmNzZiMTJiZDg0ZDFmOTA2NmU0NTFhYzRmNjM4ZjAifQ"
+          "resource": "repo://mission-control/src/server/config.ts#L5-L11",
+          "version": "repo-lines-v1:sha256:714eabb77a49862c37c5cc0b1d22fab194517a3d135b0dc75b6ddc7b874879a5:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzRhN2M1OGM2YzBiZWMxY2I4Y2Y3OWIwMTNjZDkyNzI3YzA4M2JhMTg4YzJlMTliZTNmN2U1OTdjYTM0ZGZlYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTM4NjE4MjgyOTFhMDBiYmYyYzg0YjQzNDQ3N2ZlMDMxYWZhMjcyOTUxZGMxYWZlMjc4MTY1MGNiYWRmODY5MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDUxNzIxNzhiMzYyZDkzODZhYjhmOTY0MDlkZTQzYjEwM2EzOWFhYmFkMjc3YTI5ZWE5ZTA3NDViOTBkN2FmYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjQ2ODJmZmM4OWE3YjM1NGYzYTU1YTZmMTQyMTBiN2E3MTg3NjhkZTVmYTA1NjVkNmYyMjUzZWE5ZmQ0YmVmNyJ9"
         }
       ]
     },
@@ -100,15 +96,15 @@
     },
     {
       "id": "claim_981fc725f502480886e5e85a4422c3f8",
-      "statement": "The streaming service's RSocket mapping path is /trade-blotter/stream, while FILTERED_STREAMING.md examples still use ws://localhost:7000/rsocket.",
+      "statement": "The streaming service's RSocket mapping path is /trade-blotter/stream on port 7000, and its orders and executions streams need a bearer token.",
       "evidence": [
         {
-          "resource": "repo://oms-streaming-service/docs/FILTERED_STREAMING.md#L229-L238",
-          "version": "repo-lines-v1:sha256:299a4ceff82077500a424216ce1cc4bd816a330ea44abec31769ceb4a70ba8a2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFhOGY4MmFlNWZjMzYyZDgzZWYzZGIxODk0YTQ3YmJjMDVmY2VkNGUwZmJhMzcwZDg2M2VhN2ExYmNlOTYwOTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ2Y2VkODU3YWY2ODRjZGYyYjIyNjllM2I5MmY0YjE0MmVjMTg4NDVhMTIxOGZlNTA0ZmFhMzA2M2EyMmY2NGEifQ"
+          "resource": "repo://oms-streaming-service/README.md#L126-L153",
+          "version": "repo-lines-v1:sha256:a2fbb637893ae1b481bc1cbc0bcae3c71686ae6bfd881b23eb9e617823a7d1f3:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRmOTIzNWI4NWNhYmYwYTJlZWM1MzIxODg4YWJhNzU1MjkzYTBhYjIxZDRiMWEwNTY4MzNjNTA5ZjhjNTdkNGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0YmUzMDgwOTJiYmI3ZWNmMjM5OGE4NWRlYzA3ZWRjNjM3NGJiZTU0OGM3N2NiNjFmMjY1MTE2ZmZkZmM3OTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlhZDM3OWViMWEwODQ0M2YyZmZjN2I3N2E4N2UyODgxOGRiODUyZTFiZDEzZjE0MDZkNGIyODFkYjI4NmI2MWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU4ODJkODYwNGI0MDJkZmQ0M2I1YmZiNzQzMTVlZDFiNDNhOWRkZTM2ODA3N2JkNzU5NjcyMWY3YjU2MjVkY2IifQ"
         },
         {
-          "resource": "repo://oms-streaming-service/src/main/resources/application.yml#L8-L12",
-          "version": "repo-lines-v1:sha256:3f8d40b37546afabc2bb3466a5eaf99a07351da46151564d408930a2ea92fa27:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTkxZmMyYTgyMTY0YjE2NDFlZGFlMTI1NzExYTFkOTMxZjE2NzU2MGViZDE1MjFlMTAyZDcyM2VlMDM2NTYyOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDYwMGMwYjM0Y2VhOGE1MjcxNTBkODU4ZWY1YjRiOGNjYzJkOTY0NGQyMGE3MmU5MjAwMTgzNDVjYTcwYWRkOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTE0MzNlNWMzMmY4YmZkNDFkZDJmYjRkNWYyMTUzNGU1MGU5MGYyYzk4OWE2OGIzNDUxZjJjNjA2MGI4OWE2NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGVlMWY5M2FjMGRmYTUzMzQ5YWVlMmIyZjg5MjUxNTZiZGI2MDk1ZDRjODBkMjE3OWE4ODc5MjY4NGM0NjliZSJ9"
+          "resource": "repo://oms-streaming-service/src/main/resources/application.yml#L8-L25",
+          "version": "repo-lines-v1:sha256:f030de950a95539ab425c2d983b2a583d8a30a0e186e33e896c27873532dd9be:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZhMDhkM2Y3YWYxYjdlYWRjZmI5ZTUwZDljNjUyZTc5MzI3OTJmNTg4MjJmMTc2MzBhOGFjZDRmNDgyYTExNmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRjYTEzZWM0MmI4ODI1OWFmYzQ3YzBjNWJkMzY0MWY3MjQwYTVjMDg3MTZmOTFhNmVmZmFjY2I2YzdiODRkMzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRhNGU3ODcwOGExZjRiOTM1MzU4M2VmNzBhMDBhNzVlZTU1ODQzYWVkZDA4ODA4MDVmYzc1NTVlMzAyNDRjYzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVhMTkwYmU2M2RkZTdjMzhjODgwNDQ3MGRiN2UyNDMwYWNmNWFkOTFmNDg5M2YxZTU4ZDY0MTRiMDI3ZWJjMWUifQ"
         }
       ]
     },
@@ -127,12 +123,12 @@
       "statement": "The knowledge server MCP endpoint is registered as knowledge in the project's MCP configuration at http://localhost:8091/mcp.",
       "evidence": [
         {
-          "resource": "repo://.mcp.json",
-          "version": "repo-file-v1:sha256:434ccce5be1d5bbec303609e5c22a0de53b8505eeba8b7f3918d3f1cedb08507"
+          "resource": "repo://.mcp.json#L1-L7",
+          "version": "repo-lines-v1:sha256:f64b90206e5a8cb1117d29c77a5dcc2f243e6ae0289c11a8de42932f310bf508:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTZmYjA4ZmRhMWFjYjk1N2I2MTE2YmQzNzgxMWExZmU0MWEwMTYxMWMwNjMxZWRiZjc4NmQ2ODg5YTI3YTU1YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGU4NTIxNzdhOWUzYzI1ODViNjg3MjMxNzI5MWZkM2RiN2MyY2QyOWUzMDQ3NzlmNTU0Mzk5MGRkMWYxOTM5OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjkxYjRmMDJmOTE1MGIyZDM5NWUzN2E1NDFhNDIyOTMxMjE4ZmQwY2I4NDU0ZjFhYTNkZmYwMjAyZjE4NjkwZCJ9"
         },
         {
-          "resource": "repo://.vscode/mcp.json",
-          "version": "repo-file-v1:sha256:766fd05b72f70c635c1680b7e06e1c67511f44eb0676430164f9e5ddb17beae2"
+          "resource": "repo://.vscode/mcp.json#L1-L8",
+          "version": "repo-lines-v1:sha256:184ed71ce77c9127d7fa6231f96badac2ec828ed17863eaf3e3358aef0857427:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTZmYjA4ZmRhMWFjYjk1N2I2MTE2YmQzNzgxMWExZmU0MWEwMTYxMWMwNjMxZWRiZjc4NmQ2ODg5YTI3YTU1YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         }
       ]
     },
@@ -145,10 +141,60 @@
           "version": "repo-lines-v1:sha256:1a7383a4a93123255c7167dba7ae73dd1328218a2daa8419e67aaf4ae55b04c6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgxYTczOTIzNmE2MDQwNjk1YzExYTZkZGMzM2FmMDI0MGM3MmM2NGFjYTNiMGY4ODQyMjJlZGY4ODNkYjA5ZDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4YWE1NjA5OTU5ODFkMTZhOTk4MmExZTQ4ZDRhMTlmYmU0YWIyNTJjYzdmNGQ0MjMzMjBjMjdkY2YzZWNlYzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk0MDJhNGI2NGQ3MTAwOGNhN2ZkMDRhYTRkMDZhM2U1YWFmZTMyMWY2MmY5MTk5ODE2Yzg4NWQ2ODg3MDg1YzYifQ"
         }
       ]
+    },
+    {
+      "id": "claim_59ea6220248d4786ade10c8ad63b4dcf",
+      "statement": "After a run, Mission Control reads stack figures for the send window from Mimir, including relay publish rate, account lock wait, outbox dwell and command-topic lag, and reports a missing figure as null.",
+      "evidence": [
+        {
+          "resource": "repo://mission-control/src/server/run/StackFigures.ts#L22-L59",
+          "version": "repo-lines-v1:sha256:54e4f181f63467274959744bba7c1be27d0745d6b9653d126eb177eb84ce63d7:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM3NWMwZGZmOWQyY2ZjODFmYzU4NjZmYWY0ZmM2ZTY5Y2U0Njc2NjRhMTI0MWIwMDlmOGJkY2U0YjEyNmQzMDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVlYzdjMzNmZDE5NjI4NTAwZjc4YWJkMmQzYzM1ODcwMGM3ZDVhNGY5Y2NmYzZjNmI5MjA3MmM0MjczZDlhOTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ee53b6cb66b44394a7b7f40a9c0d6b86",
+      "statement": "docs-check validates the repository's human-facing documentation, including links, documented ports, embedded SVGs and knowledge-base coverage.",
+      "evidence": [
+        {
+          "resource": "repo://tools/docs-check/docs-check.mjs#L2-L25",
+          "version": "repo-lines-v1:sha256:f6d7aebc0531bddfa2715246f4b6ccd3499b3035e15dc646657894eede8cfefd:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmNzBmNDBjOWNlMzM2M2Q2MDIyMTAzNjg2YTEzYTE5M2E1YWQ3M2Y2MDU2NzQ2YjI5NTc2NTQyZjUzZDIwNGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoxLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE1OWM0Nzg3MmI3MWYxMjU4OTk0Mjg5MjQ2NGU3NjRjMGRiMzUwYzIwYjcyMjI4NjQ1NjE1Y2MzNmUwYTA3MjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU4ODE0MzE2NzQyODQxYTNmYTY3ZGY5ZWJmMDUyYTU4MDRhNDliZDQxNzYzMDgwM2NhMzI0YjNiZDAwMjkyY2YifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_101355a0ea4142de96a15ea3cb72b484",
+      "statement": "wiki-publish.mjs converts the generated openwiki folder into flat GitHub wiki pages.",
+      "evidence": [
+        {
+          "resource": "repo://tools/docs-check/wiki-publish.mjs#L1-L7",
+          "version": "repo-lines-v1:sha256:3c57e9e748175a65c87385725797c221b69699f8364df576dc985d1a875feb66:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTU5YzQ3ODcyYjcxZjEyNTg5OTQyODkyNDY0ZTc2NGMwZGIzNTBjMjBiNzIyMjg2NDU2MTVjYzM2ZTBhMDcyNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGJmMjgyMGY5OWE0YzMzZWE0ZDY3NjAwOGJmODczMDMzZmYwOTUyZDlhYWQ3YzFmYmQyMjE0MjNkNmI3MDY5NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTlkYjNmNzlkOGE0ZThlN2U1MzE4NTRjOTQzM2E0NjY0NDlmNDEwMjZiY2EyZWRlOThmMzdhNTdmM2Q5OGI4MSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_6047d64274f74c30b0ec6b320b727e96",
+      "statement": "The agent evaluation dataset lists knowledge-base questions with expected documents and facts, and is run by the harness in the knowledge-server repository.",
+      "evidence": [
+        {
+          "resource": "repo://tools/agent-evals/oms-kb-agent-evals.yaml#L1-L16",
+          "version": "repo-lines-v1:sha256:390f9a745498a845589c087e5aaf12588b234bba29052bc426b8a8f28fecc2d0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQzNjhkNDMyYzVhZjkyMzYwOGM4YTcwZDI5MDRlZjYzOTMwMTE4NTNiNTg2Y2RlZDBmYjg1Mzk5ZjIwYTRhZTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI3ZTM0MzU4MDI4YmE5NDU2MTJkZWRjZjNiODllYTgyN2ZjMjEwNzdkOTA4NTdkZWIxZjA0OTI1Yjg5MDI1ZWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI0ZjU1N2VkODg4MzdhZjg4M2Y3MzQ2MWVmOTlkOTdkNzk2YWY5ZmI1MWRlNTgzNTVjMGNhMDM4ODQzZDdjNGYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0a11fa49968745cba82fbcc95a327c2f",
+      "statement": "The rsc RSocket client jar is not in git, because .gitignore excludes tools/*.jar.",
+      "evidence": [
+        {
+          "resource": "repo://.gitignore#L55-L58",
+          "version": "repo-lines-v1:sha256:f0014fce93c37b8d4f4977bb52eef211a7c2b634de66fcd0d52b0b6d62b81b98:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzc5MmQ3MzVjMTFhNWQzZTNhMjFkMzQzYWY2Y2NkYTg1Y2UzZDA0NjU0YmJmZDhkNTY2YmZlZGQ3NzNhZjcxMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDBiNzcwZjIyNjhiYzcxYzZlMDdhNDVmMTA4MGZlZmY4N2I2NWE2MzE1OWZhY2MyMjFhY2VlZjc1MzUzNWMwNiJ9"
+        }
+      ]
     }
   ],
   "verification": {
-    "by": "openwiki/0.5.1",
-    "at": "2026-12-01T19:08:32.613Z"
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-28T19:06:54.350Z"
   }
 }

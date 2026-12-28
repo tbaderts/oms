@@ -1,12 +1,14 @@
 ---
 type: tooling
 title: Mission Control and Developer Tools
-description: The developer tooling in the repository. Mission Control runs paced load against oms-core, measures latency end to end through Kafka, and offers an optional AI investigation of runs. Also covered are REST request templates, the RSocket client jar, the Stooq end-of-day converter, the knowledge-base checker and the retrieval golden queries.
+description: The developer tooling in the repository. Mission Control runs paced load against oms-core, measures latency end to end through Kafka, and offers an optional AI investigation of runs. Also covered are REST request templates, the RSocket client, the Stooq end-of-day converter, the knowledge-base and documentation checkers, and the retrieval and agent evaluation datasets.
 tags: [tooling, mission-control, load-testing, latency, rest-client, knowledge-base, developer-experience]
 verified:
-  - by: openwiki/0.5.1
-    at: 2026-12-01T19:08:32.613Z
+  - by: openwiki/0.11.0
+    at: 2026-12-28T19:06:54.350Z
 sources:
+  - id: openwiki-source-ea70eb6c045047448e446296
+    resource: repo://.gitignore
   - id: openwiki-source-f5a489e5822d87c0b8fc66ef
     resource: repo://.mcp.json
   - id: openwiki-source-eb3821bb9aee7834a67f9434
@@ -23,19 +25,27 @@ sources:
     resource: repo://mission-control/src/server/run/Preflight.ts
   - id: openwiki-source-dcda5797226f42c5cbbfa963
     resource: repo://mission-control/src/server/run/RunEngine.ts
-  - id: openwiki-source-211382262a2264e07b262c52
-    resource: repo://oms-streaming-service/docs/FILTERED_STREAMING.md
+  - id: openwiki-source-ea6e583be17eee9cea92c949
+    resource: repo://mission-control/src/server/run/StackFigures.ts
+  - id: openwiki-source-41648b19a75724bf2893eecc
+    resource: repo://oms-streaming-service/README.md
   - id: openwiki-source-b15618877503b8f612b512d3
     resource: repo://oms-streaming-service/src/main/resources/application.yml
+  - id: openwiki-source-72d047d4229f23aab421e233
+    resource: repo://tools/agent-evals/oms-kb-agent-evals.yaml
   - id: openwiki-source-57f16db50ceb4d2ba72b670f
     resource: repo://tools/api-templates/orders.http
+  - id: openwiki-source-eaad4b29aea0e9d9e3b451e4
+    resource: repo://tools/docs-check/docs-check.mjs
+  - id: openwiki-source-9e939ffb8b3c78885a07c8e1
+    resource: repo://tools/docs-check/wiki-publish.mjs
   - id: openwiki-source-95fcd1e18fd8e34c4d9c086b
     resource: repo://tools/okf-check/README.md
   - id: openwiki-source-7c4a6d8e0f34d3747178cb50
     resource: repo://tools/retrieval-evals/oms-golden-queries.yaml
   - id: openwiki-source-e2e1748690417b5e95dfb7cc
     resource: repo://tools/spec-hooks/check-hooks.test.mjs
-generated: { by: "claude-code", at: "2026-12-01T19:08:32.613Z" }
+generated: { by: "claude-code", at: "2026-12-28T19:06:54.350Z" }
 ---
 
 # Mission Control and Developer Tools
@@ -47,10 +57,12 @@ runs a **paced load** against oms-core and reports how long each step of an orde
 
 ### How a run works
 
-1. **Preflight** (`run/Preflight`). The target host must be in `MC_ALLOWED_HOSTS`, and oms-core,
-   Kafka and the Schema Registry must answer. Nothing is sent otherwise.
+1. **Preflight** (`run/Preflight`). The host of every target must be in `MC_ALLOWED_HOSTS`, and every
+   target, Kafka and the Schema Registry must answer. Nothing is sent otherwise.
 2. **Load generator** (`run/LoadGenerator`). Creates orders through oms-core's REST command API at a
-   fixed rate, up to 200 orders/s for up to 600 s, from an order template.
+   fixed rate, up to 200 orders/s for up to 600 s, from an order template. A run can list several
+   oms-core targets and accounts, which take the orders in turn (SPEC-0144). Requests carry a
+   service-account token of the client `oms-dev-tools`, because oms-core's API needs one (SPEC-0097).
 3. **Tracking** (`kafka/EventConsumer`, `run/OrderTracker`). Follows each order on `oms_orders` and
    `oms_order_executions` until it is filled, rejected or cancelled.
 4. **Statistics** (`run/RunStats`). Exact percentiles over all samples, measured from the moment the
@@ -66,7 +78,11 @@ runs a **paced load** against oms-core and reports how long each step of an orde
 
    It also records oms-core's own SLA checkpoint deltas carried on `OrderMessage`. See
    [Observability](../operations/observability.md).
-5. **Storage.** Finished runs are kept in `MC_DATA_DIR` (`./data`) and listed under *Runs*.
+5. **Stack figures** (`run/StackFigures`, SPEC-0144). After the run, it reads figures for the send
+   window from Mimir: the relay's publish rate, database commits, the wait for the account's limit
+   row, outbox dwell time, executions applied, and the largest lag of the command topic. A figure
+   without data is empty, never 0.
+6. **Storage.** Finished runs are kept in `MC_DATA_DIR` (`./data`) and listed under *Runs*.
 
 A run that reaches under 95 % of the target rate, or whose p99 send lateness exceeds 50 ms, is
 flagged **generator-limited**. Its figures then describe Mission Control, not the OMS. The figures
@@ -89,27 +105,31 @@ It is capped at 20 steps. Without a key, everything else still works.
 ```bash
 cd mission-control
 npm install
-npm run dev               # API on http://127.0.0.1:8097, UI on http://localhost:5181
-npm run build && npm start
+npm run dev               # API on http://127.0.0.1:8099, UI on http://localhost:5181
+npm run build && npm start   # UI and API on http://127.0.0.1:8099
 npm run typecheck && npm test
 npm run e2e -- --rate 20 --duration 60 --out run.json   # against the live stack
 ```
 
 `e2e` exits 0 only if every order filled with one sample per figure and the generator kept the rate.
+`scripts/target-run.mjs` runs one run per rate and stops after the first rate that is not sustained.
+`scripts/write-cost-profile.mjs` and `scripts/write-cost-db.mjs` measure write cost.
 
 The server binds to **127.0.0.1** only. It accepts POSTs only with `Content-Type: application/json`,
 and only from its own UI origin when an `Origin` header is present, so a web page in your browser
 cannot start a run.
 
-Port **8097** is also the documented port of the knowledge server's `kb-explorer` UI. Do not run both
-with defaults. Change one with `MC_PORT`.
+The default port is **8099** (`MC_PORT`), because the knowledge server's `kb-explorer` UI uses 8097
+(SPEC-0118). Mission Control runs on the host and is not part of the compose stack.
 
 Configuration: `MC_PORT`, `MC_ALLOWED_HOSTS`, `MC_KAFKA_BROKERS`, `MC_SCHEMA_REGISTRY_URL`,
-`MC_ORDER_TOPIC`, `MC_ORDER_EXECUTION_TOPIC`, `MC_MIMIR_URL`, `MC_LOKI_URL`, `MC_DATA_DIR` and
-`MC_AI_*`, validated in `src/server/config.ts`.
+`MC_ORDER_TOPIC`, `MC_ORDER_EXECUTION_TOPIC`, `MC_MIMIR_URL`, `MC_LOKI_URL`, `MC_DATA_DIR`,
+`MC_FIGURES_SETTLE_MS`, `MC_DB_NAME`, `MC_COMMAND_GROUP` and `MC_AI_*`, validated in
+`src/server/config.ts`. The token settings are `OMS_TOKEN_URI`, `OMS_DEV_TOOLS_CLIENT_ID` and
+`OMS_DEV_TOOLS_CLIENT_SECRET`.
 
-For more realistic fills during a run, set `SIMULATOR_FILL_SLICES` and `SIMULATOR_FILL_DELAY` on
-the [Exchange Simulator](../services/exchange-simulator.md). For a scripted run inside the JUnit suite,
+To compare latency between runs, start the stack with `SIMULATOR_FILL_MODEL=fixed`. The compose
+default is `random`. See the [Exchange Simulator](../services/exchange-simulator.md). For a scripted run inside the JUnit suite,
 see the load suite in [Testing Strategy](../testing/testing-strategy.md).
 
 ## REST request templates
@@ -119,23 +139,31 @@ see the load suite in [Testing Strategy](../testing/testing-strategy.md).
 - `tools/api-templates/orders.http` and `lifecycle.http`: command templates for new orders and
   lifecycle commands. They use `{{$guid}}` for a fresh `clOrdId`, `{{$datetime iso8601}}`, and file
   variables (`@baseUrl = http://localhost:8090`, `@sessionId`, `@account`). Symbols and prices match
-  the simulator's reference prices, so LIMIT orders are accepted. The header comment still mentions
-  the developer cockpit, which now lives outside this repository.
+  the simulator's reference prices, so LIMIT orders are accepted.
+
+oms-core needs a bearer token. In the templates, send the request named `token` first: it signs in at
+the development identity provider as `oms-dev-tools`, and the other requests use its access token. A
+token lasts 5 minutes.
 
 ## RSocket debugging
 
-`tools/rsc-0.9.1.jar` is the `rsc` RSocket command-line client. Use it to subscribe to the streaming
-service by hand:
+[`rsc`](https://github.com/making/rsc) is a command-line RSocket client. Use it to subscribe to the
+streaming service by hand. Git ignores `tools/*.jar`, so download version 0.9.1 to
+`tools/rsc-0.9.1.jar` first. The script `oms-core/scripts/auth-smoke-test.ps1` looks for it there too. Every stream needs a
+bearer token (SPEC-0105):
 
 ```bash
-java -jar tools/rsc-0.9.1.jar --stream --route orders.stream --dataMimeType application/json \
+TOKEN=$(curl -s -u oms-dev-tools:dev-tools-secret -d grant_type=client_credentials \
+  http://localhost:8180/realms/oms/protocol/openid-connect/token | jq -r .access_token)
+
+java -jar tools/rsc-0.9.1.jar --stream --authBearer "$TOKEN" --route orders.stream \
+  --dataMimeType application/json \
   --data '{"filters":[{"field":"symbol","operator":"EQ","value":"INTC"}],"includeSnapshot":true}' \
   ws://localhost:7000/trade-blotter/stream
 ```
 
 The data above is the sample `StreamFilter` in `tools/filter-intc.json`.
-`oms-streaming-service/docs/FILTERED_STREAMING.md` has more examples. They still use the older URL
-`ws://localhost:7000/rsocket`, but the configured mapping path is `/trade-blotter/stream`. See
+`oms-streaming-service/README.md` has more examples. See
 [Streaming Service](../services/streaming-service.md).
 
 ## Stooq end-of-day converter
@@ -179,12 +207,26 @@ node tools/okf-check/okf-check.mjs oms-knowledge-base [--json] [--fix-indexes [-
 Exit codes: 0 means conformant, 1 means errors (warnings never fail), 2 means a usage error.
 `check-kb-refs.mjs` checks references into the knowledge base.
 
-## Retrieval golden queries
+## Documentation checker
+
+`tools/docs-check` (SPEC-0117) checks the READMEs and other documentation that people read: required
+sections, relative links, embedded SVGs, documented ports against the configured ones, retired terms,
+and knowledge-base coverage of every module. Run `npm ci --prefix tools/docs-check` once, then
+`node tools/docs-check/docs-check.mjs`.
+
+`wiki-publish.mjs`, in the same folder, turns this wiki into flat GitHub wiki pages (SPEC-0152). The
+workflow `openwiki-wiki-publish.yml` runs it when `openwiki/` changes on `main`.
+
+## Retrieval and agent evaluations
 
 `tools/retrieval-evals/oms-golden-queries.yaml` is the golden query set for the knowledge server's
 retrieval evaluation (moved here by SPEC-0080). It holds queries with expected documents, and
 baseline floors **recall@5 ≥ 0.90** and **MRR ≥ 0.80**. It runs from a `knowledge-server` checkout
 next to this repository with `./gradlew test --tests '*RetrievalEvalTest'`, pointing
-`-Pkb.eval.repository` and `-Pkb.eval.golden` here. See
+`-Pkb.eval.repository` and `-Pkb.eval.golden` here.
+
+`tools/agent-evals/oms-kb-agent-evals.yaml` holds questions with expected documents and facts. The
+harness, also in the `knowledge-server` checkout, lets an agent answer them with the knowledge
+server's tools and scores the answers. See
 [Spec-Driven Development Workflow](../workflows/spec-driven-development.md) for how the knowledge
 base is used.

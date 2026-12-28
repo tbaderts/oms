@@ -1,37 +1,41 @@
 ---
 type: architecture
 title: System Overview
-description: Runtime topology of the OMS. Covers oms-core, the streaming service, exchange simulator, price service and UI, the infrastructure they share, and how an order flows between them over REST, Kafka and RSocket.
+description: Runtime topology of the OMS. Covers oms-core, the streaming service, exchange simulator, price service and UI, the identity provider and infrastructure they share, and how an order flows between them over REST, Kafka and RSocket.
 tags: [architecture, topology, kafka, rsocket, docker-compose, order-flow]
 sources:
   - id: openwiki-source-b79fbbd921df689b4bbdc82f
     resource: repo://docker-compose.yml
   - id: openwiki-source-f4991365e0db5af567cfa6f4
     resource: repo://oms-core/README.md
-  - id: openwiki-source-f75ade6d757a1db684b830ac
-    resource: repo://oms-core/src/main/java/org/example/oms/config/CommandListener.java
-  - id: openwiki-source-6c1cadce0f1b66a4931d8afd
-    resource: repo://oms-core/src/main/java/org/example/oms/service/command/CommandDispatcher.java
-  - id: openwiki-source-1bc98a204bedc27f27f02214
-    resource: repo://oms-core/src/main/java/org/example/oms/service/tree/TreeLock.java
+  - id: openwiki-source-da9155150b360d9080bf9380
+    resource: repo://oms-core/src/main/java/org/omslab/core/config/CommandListener.java
+  - id: openwiki-source-7fbbf8d703cc1c0b13fa4293
+    resource: repo://oms-core/src/main/java/org/omslab/core/config/SecurityConfig.java
+  - id: openwiki-source-c235e27c86cfd836e2d81d85
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/command/CommandDispatcher.java
+  - id: openwiki-source-885445c340bae7408a9987f1
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/command/HeldKeys.java
+  - id: openwiki-source-9b34b954f9c01adf9d215554
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/tree/TreeLock.java
   - id: openwiki-source-d39741f92723b09cca47f09a
     resource: repo://oms-core/src/main/resources/application.yml
   - id: openwiki-source-54c14dd8084d641f0557db65
     resource: repo://oms-exchange-simulator/README.md
-  - id: openwiki-source-dee0ae916468fa8f3abb6614
-    resource: repo://oms-exchange-simulator/src/main/java/org/example/simulator/engine/ExchangeEngine.java
-  - id: openwiki-source-343f9dde46a61b70ecf001fe
-    resource: repo://oms-exchange-simulator/src/main/java/org/example/simulator/kafka/OrderMessageListener.java
+  - id: openwiki-source-0503bbf4f4801c811d909df4
+    resource: repo://oms-exchange-simulator/src/main/java/org/omslab/simulator/engine/ExchangeEngine.java
+  - id: openwiki-source-350c93f9314305377eb3440b
+    resource: repo://oms-exchange-simulator/src/main/java/org/omslab/simulator/kafka/OrderMessageListener.java
   - id: openwiki-source-cde645e1b3ca03e65aab196c
     resource: repo://oms-exchange-simulator/src/main/resources/application.yml
   - id: openwiki-source-41648b19a75724bf2893eecc
     resource: repo://oms-streaming-service/README.md
   - id: openwiki-source-b15618877503b8f612b512d3
     resource: repo://oms-streaming-service/src/main/resources/application.yml
-generated: { by: "claude-code", at: "2026-12-01T19:08:32.613Z" }
+generated: { by: "claude-code", at: "2026-12-28T18:47:55.067Z" }
 verified:
-  - by: openwiki/0.5.1
-    at: 2026-12-01T19:08:32.613Z
+  - by: openwiki/0.11.0
+    at: 2026-12-28T18:47:55.067Z
 ---
 
 # System Overview
@@ -52,18 +56,25 @@ what happens inside them. The component view of oms-core is in
 |---|---|---|
 | **oms-core** | 8090 | Command API, query API, event log, outbox relay to Kafka, end-of-day jobs, archiving |
 | **oms-query** | 8093 | The same oms-core image in profile `query`: the read-only query API on the archive replica (SPEC-0021) |
-| **oms-streaming-service** | 8092 HTTP, 7000 RSocket/WebSocket | Live blotter streams: a snapshot from oms-core's query API, then Kafka updates |
+| **oms-streaming-service** | 8092 HTTP, 7000 RSocket/WebSocket | Live blotter streams: a snapshot from oms-core's query API, then Kafka updates. Several instances may run on one Kafka (SPEC-0176) |
 | **oms-exchange-simulator** | 8094 | Simulated venue: consumes market orders, answers with accept/fill/reject/cancel/replace commands |
 | **oms-price-service** | 8098 | Only caller of the market data provider (Alpha Vantage); quotes, instruments, end-of-day closes |
 | **oms-ui** | 8080 | Serves the React admin SPA, its runtime config, and a market-data proxy to the price service |
 
 Infrastructure from the root `docker-compose.yml` on network `app-net`:
 
-- **Kafka**: Confluent `cp-kafka` broker on 9092, Schema Registry on 8081, Control Center on 9021.
+- **Identity**: Keycloak on 8180, realm `oms`. The UI signs in there, and oms-core, `oms-query` and
+  the streaming service check its tokens (SPEC-0097).
+- **Kafka**: Confluent `cp-kafka` broker on 9092, Schema Registry on 8081, Control Center on 9021,
+  and `kafka-exporter` for the broker's metrics.
 - **Databases**: PostgreSQL primary on 5432 and the `postgres-replica` archive replica on 5433, with
   pgAdmin alongside. `oms-query` reads the replica.
 - **Observability**: the LGTM stack. Alloy takes OTLP on 4317/4318, and Grafana runs on 3000 with
-  Loki, Mimir and Tempo behind it. A Grafana MCP server listens on 127.0.0.1:8096.
+  Loki, Mimir and Tempo behind it. Alerts go to `alert-sink` unless a webhook is set (SPEC-0100). A
+  Grafana MCP server listens on 127.0.0.1:8096.
+
+A second oms-core (`oms-core-2`, port 8095) starts only with the compose profile `two-instances`
+(SPEC-0144).
 
 See [Local Stack and Configuration](../operations/local-stack-and-configuration.md) and
 [Observability](../operations/observability.md).
@@ -80,7 +91,8 @@ sequenceDiagram
   participant Sim as oms-exchange-simulator
   participant Str as oms-streaming-service
 
-  UI->>Core: REST POST /api/command/execute (OrderCreateCmd)
+  UI->>Core: REST POST /api/command/execute (OrderCreateCmd, bearer token)
+  Note over Core: role check, order rules, pre-trade limits
   Core->>DB: JDBC, one tx: orders, order_events, outbox, command_log
   Core-->>UI: 201 CommandResult (id, eventVersion)
   Core->>K: OutboxRelay: oms_orders / OrderMessage (Avro)
@@ -96,7 +108,10 @@ sequenceDiagram
 The REST call returns as soon as the create commits. Everything after that is asynchronous and goes
 through Kafka, so the venue's answers reach oms-core on the same path as any other command.
 
-1. **Create.** The SPA (or any client) posts an `OrderCreateCmd` to oms-core's command API.
+1. **Create.** The SPA (or any client) posts an `OrderCreateCmd` to oms-core's command API with its
+   bearer token. The caller needs a role that may send the command
+   ([Security](../oms-core/security-and-entitlements.md)), and the order must pass the order rules
+   and the account's limits ([Validation and Limits](../oms-core/validation-limits-and-calendar.md)).
    `CommandDispatcher` runs the create pipeline in one transaction. That transaction writes the order
    row, appends an `order_events` entry, stages outbox rows and writes the command-log row. See
    [Command Intake and Dispatch](../oms-core/command-processing.md).
@@ -117,8 +132,9 @@ through Kafka, so the venue's answers reach oms-core on the same path as any oth
    [OMS UI](../services/oms-ui.md).
 
 A desk-worked order adds one level. A **client order** (leg `CLI`) never goes to the venue. The desk
-places **market orders** from it with `OrderPlaceCmd`, and their fills, rejects and cancels ripple up
-to the client order in the same transaction. See [Order Trees](../oms-core/order-trees.md).
+places **market orders** from it with `OrderPlaceCmd`, never at a price worse than the client's limit
+(SPEC-0178), and their fills, rejects and cancels ripple up to the client order in the same
+transaction. See [Order Trees](../oms-core/order-trees.md).
 
 ## Architectural properties
 
@@ -132,12 +148,15 @@ to the client order in the same transaction. See [Order Trees](../oms-core/order
   change is never lost and a rolled-back change is never published.
 - **One command path.** REST, Kafka and the scheduled jobs (expiry, end of day) all dispatch through
   `CommandDispatcher`. Every command gets a command-log row and the same duplicate detection.
+- **A dead letter holds its order tree.** After a command is dead-lettered, later commands for the
+  same tree are not applied until an operator has redriven it (SPEC-0149), so nothing overtakes it.
 - **One writer per order tree.** A command that changes an order locks the root of its tree first,
   then the order, so writes to one tree are serialised and different trees run in parallel.
 - **Contracts in one place.** OpenAPI specs and Avro schemas live in `oms-contracts`. See
   [Build and Shared Contracts](build-and-contracts.md).
 - **One Kafka error policy.** Every consumer and producer retries with the same back-off and
-  dead-letters to `<topic>.<service>.DLT`. See
+  dead-letters to `<topic>.<service>.DLT`. The policy is one library, `oms-kafka-errors` (SPEC-0107).
+  See
   [Kafka Error Policy and Dead Letters](../integrations/kafka-error-policy-and-dead-letters.md).
 - **Kafka is optional for oms-core.** With `KAFKA_ENABLED=false` (the host-native default), it still
   records events and stages outbox rows, but no relay or listener runs.

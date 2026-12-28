@@ -4,26 +4,30 @@ title: oms-core Components
 description: Component view of oms-core by layer (API, command processors, domain and state machines, persistence, messaging, archive and health), and what the default and read-only query profiles switch on and off.
 tags: [oms-core, architecture, components, profiles, query-service]
 verified:
-  - by: openwiki/0.5.1
-    at: 2026-12-01T19:08:32.613Z
+  - by: openwiki/0.11.0
+    at: 2026-12-28T18:47:55.067Z
 sources:
-  - id: openwiki-source-bc7760073b259db9bc6595c9
-    resource: repo://oms-core/src/main/java/org/example/oms/api/AdminController.java
-  - id: openwiki-source-a1901490b109353e65ba2ccc
-    resource: repo://oms-core/src/main/java/org/example/oms/api/CommandController.java
-  - id: openwiki-source-58de893ffb1c82e6dffc799e
-    resource: repo://oms-core/src/main/java/org/example/oms/config/QueryProfileGuard.java
-  - id: openwiki-source-f3180b60ecf6e09347c7f118
-    resource: repo://oms-core/src/main/java/org/example/oms/config/SchedulingConfig.java
-  - id: openwiki-source-e8684e328b03e679ee157b77
-    resource: repo://oms-core/src/main/java/org/example/oms/projection/ProjectionsEndpoint.java
-  - id: openwiki-source-f3d85abc9638366d7aa9c91f
-    resource: repo://oms-core/src/main/java/org/example/oms/service/leadership/Leadership.java
-  - id: openwiki-source-99641957c48c609157b831d6
-    resource: repo://oms-core/src/main/java/org/example/oms/service/OutboxRelay.java
+  - id: openwiki-source-6880b887275ddfcf2001aa8f
+    resource: repo://oms-core/src/main/java/org/omslab/core/admin/CommandRedriveService.java
+  - id: openwiki-source-5a2c65a6d07670043a5bf67b
+    resource: repo://oms-core/src/main/java/org/omslab/core/api/AdminController.java
+  - id: openwiki-source-559142d697eecef039eb2fc4
+    resource: repo://oms-core/src/main/java/org/omslab/core/api/CommandController.java
+  - id: openwiki-source-0ca447f30d818de53f70ad6d
+    resource: repo://oms-core/src/main/java/org/omslab/core/config/QueryProfileGuard.java
+  - id: openwiki-source-65177261e6945ef1af5f5d5b
+    resource: repo://oms-core/src/main/java/org/omslab/core/config/SchedulingConfig.java
+  - id: openwiki-source-2e80da47db6d4866d7b45907
+    resource: repo://oms-core/src/main/java/org/omslab/core/projection/ProjectionsEndpoint.java
+  - id: openwiki-source-c235e27c86cfd836e2d81d85
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/command/CommandDispatcher.java
+  - id: openwiki-source-86cfd1b3456c050a3290e300
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/leadership/Leadership.java
+  - id: openwiki-source-80fda66a33b920d5784a6ec2
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/OutboxRelay.java
   - id: openwiki-source-68bac3d0aa89ffc2500e4774
     resource: repo://oms-core/src/main/resources/application-query.yml
-generated: { by: "claude-code", at: "2026-12-01T19:08:32.613Z" }
+generated: { by: "claude-code", at: "2026-12-28T18:47:55.067Z" }
 ---
 
 # oms-core Components
@@ -40,19 +44,21 @@ is the level below.
 ```mermaid
 flowchart LR
   ui["oms-ui / REST clients"]:::ext
+  price["oms-price-service"]:::container
   sim["oms-exchange-simulator"]:::container
   kafka(["Kafka: commands, oms_orders, oms_executions, oms_order_executions"]):::topic
   pg[("PostgreSQL primary")]:::ext
   rep[("postgres-replica")]:::ext
 
   subgraph api["API"]
-    cc["CommandController /api/command/execute"]
+    sec["SecurityConfig, CommandAuthorizer"]
+    cc["CommandController, RedriveController"]
     qc["QueryController, OrderQueryController, ExecutionViewController"]
     ac["AdminController /api/query/admin"]
   end
   subgraph app["Application"]
     cl["CommandListener"]
-    disp["CommandDispatcher"]
+    disp["CommandDispatcher + CommandRegistry"]
     procs["Processors: create, place, execution, execution lifecycle, order lifecycle"]
     sched["EndOfDayScheduler, RetentionJob, EventLogReconciler"]
   end
@@ -70,14 +76,16 @@ flowchart LR
     dlt["DeadLetterSender, OutboxDeadLetterPublisher"]
   end
 
-  ui --"REST /api/command/execute" --> cc
-  ui --"REST /api/query/**" --> qc
+  ui --"REST + bearer token" --> sec
+  sec --"/api/command/**" --> cc
+  sec --"/api/query/**" --> qc
   sim --"Kafka commands" --> kafka
   kafka --"commands / Avro *Cmd" --> cl
   cc --> disp
   cl --> disp
   sched --> disp
   disp --> procs --> orch
+  disp --"REST quote, before the transaction" --> price
   orch --> sm & tree & app_ev
   app_ev --"order_events + outbox (same tx)" --> repo
   repo --"JDBC" --> pg
@@ -92,24 +100,31 @@ flowchart LR
 ```
 
 Every write enters through `CommandDispatcher`, whatever the entry point, and ends in one
-transaction that holds the order, its events and its outbox rows. Kafka is reached only by the
-relay, after commit.
+transaction that holds the order, its events and its outbox rows. Published messages reach Kafka only
+through the relay, after commit. The one direct write is an operator's redrive of a dead-lettered
+command.
 
 ## Layers and packages
 
 | Layer | Package(s) | What it holds |
 |---|---|---|
-| API | `oms.api` | `CommandController` (generated `ExecuteApi`), the query controllers (generated `SearchApi` operations), `AdminController` for outbox and dead letters, `MetamodelController`, `GlobalExceptionHandler` (RFC 7807) |
-| Intake and dispatch | `oms.config.CommandListener`, `oms.service.command` | Kafka decoding, `CommandDispatcher`, `CommandOrigin`/`CommandContext` |
-| Processors | `oms.service.command`, `.place`, `.execution`, `.lifecycle` | One processor per command family, each a task pipeline. See [Command Intake and Dispatch](command-processing.md) |
-| Orchestration and state | `org.example.common.orchestration`, `org.example.common.state` | `TaskOrchestrator`, `TaskPipeline`, the order, cancel and execution state machines. See [Task Pipelines and State Machines](task-pipelines-and-state-machines.md) |
-| Order trees | `oms.service.tree` | Root-first locking, upward ripple, downward fan-out, pending-request resolution. See [Order Trees](order-trees.md) |
-| Event log | `oms.service.OrderEventAppender`, `OrderReplayService`, `oms.service.reconciliation` | Appending events with versions, replay, runtime reconciliation. See [Event Log and Versioning](event-log-and-versioning.md) |
-| Projections | `oms.projection` | Write-path projections and their rebuild endpoint. See [Query API and Projections](query-api-and-projections.md) |
-| Messaging | `oms.service.OutboxRelay`, `MessagePublisher`, `oms.kafka.errors` | Outbox draining and the shared Kafka error policy. See [Outbox and Kafka Publishing](outbox-and-kafka-publishing.md) |
-| Archive and health | `oms.archive`, `oms.health` | Partition maintenance, retention, replica schema set-up, replication heartbeat and lag. See [Persistence and Archiving](persistence-and-archiving.md) |
-| Instance roles | `oms.service.leadership` | Advisory-lock roles so several instances can run side by side (SPEC-0048) |
-| Jobs | `oms.service.endofday` | GTD expiry and end-of-day close, dispatched as commands |
+| API | `core.api` | `CommandController` (generated `ExecuteApi`), the query controllers (generated `SearchApi` operations), `AdminController` and `RedriveController` for operators, `MetamodelController`, `GlobalExceptionHandler` (RFC 7807) |
+| Security | `core.security`, `core.config.SecurityConfig` | Bearer tokens, roles per command type, account entitlements. See [Security, Roles and Entitlements](security-and-entitlements.md) |
+| Intake and dispatch | `core.config.CommandListener`, `core.service.command` | Kafka decoding, `CommandRegistry`, `CommandDispatcher`, `HeldKeys`, `CommandOrigin`/`CommandContext` |
+| Processors | `core.service.command`, `.place`, `.execution`, `.lifecycle` | One processor per command family, each a task pipeline. See [Command Intake and Dispatch](command-processing.md) |
+| Rules and limits | `core.service.command.validation`, `core.service.limits`, `core.service.calendar` | Order rules, pre-trade limits, trading calendar. See [Validation, Limits and Trading Calendar](validation-limits-and-calendar.md) |
+| Orchestration and state | `org.omslab.common.orchestration`, `org.omslab.common.state` | `TaskOrchestrator`, `TaskPipeline`, the order, cancel and execution state machines. See [Task Pipelines and State Machines](task-pipelines-and-state-machines.md) |
+| Order trees | `core.service.tree` | Root-first locking, upward ripple, downward fan-out, pending-request resolution. See [Order Trees](order-trees.md) |
+| Event log | `core.service.OrderEventAppender`, `OrderReplayService`, `core.service.eventlog`, `core.service.reconciliation` | Appending events with versions, upcasting stored snapshots, replay, runtime reconciliation. See [Event Log and Versioning](event-log-and-versioning.md) |
+| Projections | `core.projection` | Write-path projections and their rebuild endpoint. See [Query API and Projections](query-api-and-projections.md) |
+| Messaging | `core.service.OutboxRelay`, `MessagePublisher`, `core.kafka.errors` | Outbox draining and the wiring of the shared Kafka error policy (`oms-kafka-errors`). See [Outbox and Kafka Publishing](outbox-and-kafka-publishing.md) |
+| Operations | `core.admin` | Outbox and dead-letter views, redrive and its audit. See [Kafka Error Policy](../integrations/kafka-error-policy-and-dead-letters.md) |
+| Archive and health | `core.archive`, `core.health` | Partition maintenance, retention, replica schema set-up, replication heartbeat and lag. See [Persistence and Archiving](persistence-and-archiving.md) |
+| Instance roles | `core.service.leadership` | Advisory-lock roles so several instances can run side by side (SPEC-0048) |
+| Jobs | `core.service.endofday` | Order expiry and end-of-day close per venue, dispatched as commands |
+
+Unless it says `org.omslab.common`, a package is under `org.omslab`, for example
+`org.omslab.core.api`.
 
 ## Instance roles
 

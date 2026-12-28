@@ -1,28 +1,36 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1cfffadb2b08ef2f72efb871d5b3622d8024f04e32748390e37b21edc12e1573",
+  "pageVersion": "sha256:a80050aa58c3585fdd1d6371faba58e98ae496696b49bd1db1ca6e0bb23dd848",
   "claims": [
     {
       "id": "claim_98d6fea2e89b4daf827ffd3a2fc254e5",
-      "statement": "The repository is a Gradle composite of oms-contracts, oms-core, oms-streaming-service, oms-exchange-simulator, oms-ui and oms-price-service, with root buildAll, testAll, cleanAll and bootJarAll tasks.",
+      "statement": "The repository is a Gradle composite of oms-contracts, oms-kafka-errors, oms-core, oms-streaming-service, oms-exchange-simulator, oms-ui and oms-price-service, where root buildAll runs the unit tests and checkAll runs every test.",
       "evidence": [
         {
-          "resource": "repo://build.gradle#L1-L52",
-          "version": "repo-lines-v1:sha256:19bac63940dfb46ebc6b55ea4970e6d0e8a604983c263368b056d13a6d6eb615:eyJzZWxlY3RlZExpbmVDb3VudCI6NTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0MDQwMTAzMTViZGJiMGZlYTBmZDZmZjAyMTRkOGJjOTIxY2UyODM2ZDFjYzZiY2I4ODQ5ZjM1NzZjZjVhNjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzYWM5ODVlZTZjMjkyMmExZDc2MzE2MDgxY2YxYmM3M2JiZGNjNDY1MmY5OGU1NDVjY2JhMGRhZjA0ZmZiNDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+          "resource": "repo://build.gradle#L1-L64",
+          "version": "repo-lines-v1:sha256:ce53f309ffbab00278a868a276dacca4459ce7d8b553f5b1b3be3f0b5c01edc9:eyJzZWxlY3RlZExpbmVDb3VudCI6NjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0MDQwMTAzMTViZGJiMGZlYTBmZDZmZjAyMTRkOGJjOTIxY2UyODM2ZDFjYzZiY2I4ODQ5ZjM1NzZjZjVhNjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzYWM5ODVlZTZjMjkyMmExZDc2MzE2MDgxY2YxYmM3M2JiZGNjNDY1MmY5OGU1NDVjY2JhMGRhZjA0ZmZiNDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
         },
         {
-          "resource": "repo://settings.gradle#L1-L11",
-          "version": "repo-lines-v1:sha256:cbde60c608a6640cf33e229fb51246b566b10552861f02d005be48f33a84c067:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRjMGQyOWQzMDgwNDU0MDUxNjNhZWEwNGQ0ZjQ2MWQ4MGFlZmM2N2U5MDdkMGNlZjM0YjQxNGY0NjQ2MWExMGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJhMWUxZmQwOTc1ZWJlMzkwMjY2NjU1MmFkZGYyZTc3ZTg3MDdmZGMwMGFkNmU1Y2IwNDZiZmJkNTQ2NTcxODUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://settings.gradle#L1-L15",
+          "version": "repo-lines-v1:sha256:ec00501c61ca09a5b3542c6cb42b74fd2d5d55c619e8d4318ff112f58286c725:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRjMGQyOWQzMDgwNDU0MDUxNjNhZWEwNGQ0ZjQ2MWQ4MGFlZmM2N2U5MDdkMGNlZjM0YjQxNGY0NjQ2MWExMGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJhMWUxZmQwOTc1ZWJlMzkwMjY2NjU1MmFkZGYyZTc3ZTg3MDdmZGMwMGFkNmU1Y2IwNDZiZmJkNTQ2NTcxODUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
     {
       "id": "claim_30cf6e0e074d471e9e2df34efb4063ea",
-      "statement": "A single root docker-compose.yml runs all services, including the read-only oms-query service, together with Kafka, Schema Registry, PostgreSQL primary and replica, and the LGTM observability stack.",
+      "statement": "A single root docker-compose.yml runs all services, including the read-only oms-query service, together with Kafka, Schema Registry, Keycloak, PostgreSQL primary and replica, and the LGTM observability stack.",
       "evidence": [
         {
-          "resource": "repo://docker-compose.yml",
-          "version": "repo-file-v1:sha256:bfbeb6491e9a10d51e45802bc455a581b5a47813acf52a3fa4c16757502d2e42"
+          "resource": "repo://docker-compose.yml#L210-L300",
+          "version": "repo-lines-v1:sha256:68d80c0a0920f80052735862faab68b0908fbcc1bb396095385cae9c8b522e47:eyJzZWxlY3RlZExpbmVDb3VudCI6OTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU0N2JhNjcyNTA3NDdhMDUxMjEzNDg5ZmVmZjE4Zjc2ZWFiN2MzNTRmZjRmNzRlOTdlYWQxNzA3NjMzZDhkMGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhiNzM1MmIwMTU2NmU4NmVjOTc5MmVjZTg2MGM2YmZhYTE4NjYwMmJlYWQwMTVkYTM0ODY4N2Y0NTM1MGQ2MTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJhYTQ5OGViN2YxNGUzYTc5ZWM4ZGIwZjRkM2M3MmQ1ZDg5NjcxNWEyYzcxYzkzNzZjOGUyNjhmY2E3YTBmNGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY2NTRhMDMzMDcyZWM0YTU0M2JmZjgzMWE1MzNlNDNiYjM4OWU3MmUzOWIzZTFmODBiZmVlMTI0ODE0NzE5ODMifQ"
+        },
+        {
+          "resource": "repo://docker-compose.yml#L339-L510",
+          "version": "repo-lines-v1:sha256:982724b47f9a9b967f3c33f4c9c066e1e4e94792f47399e88f22f771bf3ab664:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcyLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI4MGY4ZGM4M2E5ZDEwNzc0MWU1MzY0YWUwY2Y2ZjQ4NTk1NzAyMjA5MDMxMTIyMGFhZjkwMThiODc3MGZlMTY1IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIyZmM1ZThhMmExZmEwNTcyYWJhNmMzODUzMjI2ODIzNTJiMDRhNTc5NzVhYjcxOWNjN2U3Yjg0YWRlMWM1NDgwIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJjM2FiYWY0NGI1OWMzYTg4NzlhNzIxNDAzNmNlYjQ0NDRkNDczNzQ3M2UzMWU0MjZjMmQ0NjljMmQ3NzU1N2ZlIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJmYjEzMjE1MzVjZjhlOWQ3OWFkYWViZDk3ZGVmODMxNGZiMmU0ZTBkYWE5MDIxZDdiMTM0MGY0MzQwOTQ5Mjk0In0"
+        },
+        {
+          "resource": "repo://docker-compose.yml#L83-L125",
+          "version": "repo-lines-v1:sha256:cbfbc0abae9c570b790bb260bac10c672aed130088ed5babff3cc0ac5b8b3a3d:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA5YzcwYzdhOTkyZDYyZWU2YzNmZmY3OTc1YzYxOTQ3ODg4MzY1YTAwMDgwNjdjNWVmMDRjMGNjM2E3Y2I1MTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRhODIyNGMxZTE1ODE5ODQ3YmE3N2MxZDU4NmY1YWRmYThhYjgyOGEzMDYyYTIwYmVlNjVhOGNlYzdkMDNmNDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc2YjcxZGQxZDU0OWNmZmNjMWEzZDNkYjdmMTZkMzBmOWQ3OGZhNWU3NTM2NDE1OWM3MWVmYjc4MTIxMzBiYmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRhOTEyMDA1NWY4YTM4NWYzY2VkMTYwODcxOThkYWVlNjM2NzZjNDViNzdlYzNkNzJkOGEwNTI1OWNiMTZjYTYifQ"
         }
       ]
     },
@@ -31,22 +39,36 @@
       "statement": "A newly created order is persisted in state UNACK, recorded as event version 1 and staged in the outbox in one transaction, then accepted to LIVE and filled by commands from the exchange simulator.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/command/OrderCreateCommandProcessor.java#L29-L37",
-          "version": "repo-lines-v1:sha256:7c16490aad58617593cc9963ab39e3a2b4f885ae7400add82ea7532d509243c1:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjIzY2I0YzEzZDY3NzU5ZDU0Zjc2NzFkNDQwMzQ5NzJkMDkwM2EzOWQwOGFmYWU3M2JiOTgxZWI5YWIwZGNmMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjMzZDFiNzM4YzE1YjQ2MDY4ZTAyZDA3MGMwMzU0NzQwYzY3NzNkODI1MWIwYjU3MTg0MjA1ZWRlY2Q3NGM1ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODNjNzc5NTM1NmIxNDNkYmY4YjYxYzE2MWNmMWNlNzcxYTUwYTFlMGMwYTU3MmQzMDEwMGJiZWEyMjZkYjY2MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDdkZjUzMjY3NjkzNWY4Y2VjNGYwMjAzYjFhMDA2YWYzNTllMGQ2YTdiNDI0OTgxYjhkMzNhMDcwNGE0MzU0ZCJ9"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/command/OrderCreateCommandProcessor.java#L28-L42",
+          "version": "repo-lines-v1:sha256:ac1e093558f3d2cfb3a64624bd2afebbebb0b87db46fb957c7b2f65fc2c825bf:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyM2NiNGMxM2Q2Nzc1OWQ1NGY3NjcxZDQ0MDM0OTcyZDA5MDNhMzlkMDhhZmFlNzNiYjk4MWViOWFiMGRjZjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMyNTY4MjFlNzI0YWM2NmZiYjgwNWVhNDg1NDdiNmU3NzRiOGI2YjA1NjMwNTM4MmY2NDlhZDZjNTYxZjlkNDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM4ZDAwYTEwZjdlMzUyODFkZDI3NThmNjZkYWQzMDFkYWMyODFiNWNmYTNjZmM0YTQ2NGM2NmJjYzZkMzQyMmUifQ"
         },
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/lifecycle/LifecycleAction.java#L27-L32",
-          "version": "repo-lines-v1:sha256:f841fef2689c3bc0b5f8ce5f20e524221595a210ce2db63674c60d78670f9961:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzljYmJjNjU0NjlkYjFjYTI4NDJlZmQ5N2RmN2VlMmNlNmNjMTU3MTQ4MmQwMWExOGI3OTBhMTBjN2M1MTBmMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDM5ZDg0NDNjM2ZlMjc3OGI2ZmY1ZDM3MTE1YzAzOWRjZjYxMTQ4MWMwZDhlOGNhY2YwYjMwYzFjMzM1MTgxOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGQ2M2FmOTA1Y2U0ZjkzNDRlNjQ4NjgxMTBjY2RhYzllNGNkMzg2NzIyMWNmNGIwMmI3YTA0ZjFlODljNjU1NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2E2OWY5YTEwNmE4MzcwOGFiYzA3NjZiNWFmZDRhMTZmZjYzOTlhMWEyNTA5NTk4NGYzMGJkY2RmY2FiYmMxMyJ9"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/lifecycle/LifecycleAction.java#L29-L35",
+          "version": "repo-lines-v1:sha256:57c08b3df33d6597d1c71654b6ef2012805c082a8cfa68fa992d6cae095832fe:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzljYmJjNjU0NjlkYjFjYTI4NDJlZmQ5N2RmN2VlMmNlNmNjMTU3MTQ4MmQwMWExOGI3OTBhMTBjN2M1MTBmMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGQ2M2FmOTA1Y2U0ZjkzNDRlNjQ4NjgxMTBjY2RhYzllNGNkMzg2NzIyMWNmNGIwMmI3YTA0ZjFlODljNjU1NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmRiOGYyODE3M2Q5MWMzNzQzYTYyNDFiMGRiN2UxZTcwOTIxNWQ1NWU3OWYzNTFjZjc4MGRkMzExM2QwMzQ5MSJ9"
         },
         {
-          "resource": "repo://oms-exchange-simulator/README.md#L1-L18",
-          "version": "repo-lines-v1:sha256:3199207537c8dd0f3b1324b650a21ad27869324da0ecd8f3b32f7748b2c47a2c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc4MjcxMDIyNGU2YWE3ZjA1YzQ5OTcxZGJkNGY0MWU0ZWU4OTkxZTNhMzc1MzM5ZDNjMDk5ZTMzMmUyYjU4ZjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYwYmMxNTgxOTk5ZjkzM2I5MjE3N2FkYjQ4NzNiZjkyOGNjMjc2NTk4MTU1Mjk0MTFmOTk4YzYxYzdiM2FjZjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ3ZmM0NjM2NjcwYmE4ODE4ZDE2OTJiNjllMThjYjYzNDQxMTQyZDQxODMwNWQ1MDYwOWViMTQ5YjcyNWJlYWMifQ"
+          "resource": "repo://oms-exchange-simulator/README.md#L1-L63",
+          "version": "repo-lines-v1:sha256:57c01b6305b2704e414e927850fdb47b925b4b14ac516dd810b6a1b5801af921:eyJzZWxlY3RlZExpbmVDb3VudCI6NjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc4MjcxMDIyNGU2YWE3ZjA1YzQ5OTcxZGJkNGY0MWU0ZWU4OTkxZTNhMzc1MzM5ZDNjMDk5ZTMzMmUyYjU4ZjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc2YTY4OGQ3OTQ4ZDkxZGY3MGQ1ZWExNjRjM2Q3ODNhZmY2ZGZlM2YyNTJjYTNmMTY2YWEyNTJkMDVhOTBkZjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjllNjYyOWFkYTdlNDMwMjc1ZGIwNWI2MmZhNGYxNDIxODJiYTNlZGMyY2FlZTJlNmY1MjA5ZmFkZjBiMDZiZGMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_6572a7252eac4202babcc3c71ceecfe7",
+      "statement": "The compose stack's development users trader-1 and ops-1 sign in to the UI, and oms-core's APIs need a bearer token from Keycloak.",
+      "evidence": [
+        {
+          "resource": "repo://README.md#L87-L114",
+          "version": "repo-lines-v1:sha256:955513b929d05f273ec51556e62f6ebaf33480bdabfe134fe53b1d811e9b0cff:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA1M2ZiMjQ5MTZhYTk5ZDZkNTdiMTI2NzM1ZDVjZDNlNGJkOWVlNmQwNGU3YTFhYzViYTE5MjNhNGQxMTJhMGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVkZTJmNTMyOGVlNmU4MDUwZThhYWZkOGRjODY5YTA2OWNkOTU4NGVkYWFmNTRmZTU4OWQ3M2MzYjdkY2Q3OTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEwYWFiYzNiMzUxZDk4OWFhN2YyN2QxMzc4OTA1MTQ2MGY2ZTE5MjU3MWY4NzVhODc2YTRmZGFkMmJlMjk5YjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdiNTdiNmRjMDUyNThlYzQxNWU0MmVhZmY3Zjc4MjlmOGYzNmE4MjVmOWZiMjY1Y2ZkY2EyYzRkZDJhZDdjOGIifQ"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/config/SecurityConfig.java#L30-L60",
+          "version": "repo-lines-v1:sha256:319e90c4d3ad896a0f6ac2085266054c18ba2ebaf3643d72a8a7cf9a385697e1:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI4ZjcyZTA3YmM4ZDE4YTA1YWNlNjMwODk4NTUyYzZlZTI3YmI2ZGE0MGJjZDk5NWM1ODU1Yjc5N2JjMWM0NGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5Y2JiYzY1NDY5ZGIxY2EyODQyZWZkOTdkZjdlZTJjZTZjYzE1NzE0ODJkMDFhMThiNzkwYTEwYzdjNTEwZjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU4MjkyYWUyYTFiZjYwZWFkNzM1ZWE1NmNlMjAyYjIyZTNhZGQ4M2NmNGZiMDFjZjk3Nzg4ZWQyOGQ1M2QzNzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE0MTdjZTM0ZGUxNDI2ZDE4YjZmYTVkOGIzM2U3MzBjODI0ZWQ0MWZkZjZmZGU5ODA0ZDE1ZDM1ZGJlOGViN2EifQ"
         }
       ]
     }
   ],
   "verification": {
-    "by": "openwiki/0.5.1",
-    "at": "2026-12-01T19:08:32.613Z"
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-28T18:47:55.067Z"
   }
 }

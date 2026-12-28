@@ -1,33 +1,33 @@
 ---
 type: concept
 title: "Order Trees: Client and Market Orders"
-description: How oms-core models desk-worked orders as a client order (leg CLI) with market orders (leg MKT) placed from it; placement, the root-first lock, the upward ripple of fills, rejects, cancels and busts, and the downward fan-out of cancel and replace (SPEC-0022, SPEC-0023, SPEC-0030).
+description: How oms-core models desk-worked orders as a client order (leg CLI) with market orders (leg MKT) placed from it; placement, the root-first lock, the upward ripple of fills, rejects, cancels and busts, and the downward fan-out of cancel and replace, and the client's price limit (SPEC-0022, SPEC-0023, SPEC-0030, SPEC-0178).
 tags: [oms-core, order-trees, client-order, market-order, placement, cancel, replace, concurrency]
 verified:
-  - by: openwiki/0.5.1
-    at: 2026-12-01T19:08:32.613Z
+  - by: openwiki/0.11.0
+    at: 2026-12-28T18:47:55.067Z
 sources:
-  - id: openwiki-source-b09af75ded008fb5dc8dc754
-    resource: repo://oms-core/src/main/java/org/example/oms/service/lifecycle/tasks/ValidateLifecycleActionTask.java
-  - id: openwiki-source-cd045b30ac500b7fb07d95a9
-    resource: repo://oms-core/src/main/java/org/example/oms/service/place/OrderPlaceCommandProcessor.java
-  - id: openwiki-source-b2cd2980d6c19c1d962d1900
-    resource: repo://oms-core/src/main/java/org/example/oms/service/place/tasks/BuildMarketOrderTask.java
-  - id: openwiki-source-5307ea31ee0b57d83485984a
-    resource: repo://oms-core/src/main/java/org/example/oms/service/place/tasks/PlaceOrderTask.java
-  - id: openwiki-source-42034c539f315bb64f5cd52a
-    resource: repo://oms-core/src/main/java/org/example/oms/service/place/tasks/RecordPlacementTask.java
-  - id: openwiki-source-5f0f0c1a31cdc384dc94c287
-    resource: repo://oms-core/src/main/java/org/example/oms/service/place/tasks/ValidatePlacementTask.java
-  - id: openwiki-source-b16256eedba453d0fcbeefd6
-    resource: repo://oms-core/src/main/java/org/example/oms/service/tree/FanOutToChildrenTask.java
-  - id: openwiki-source-218dd33d4556ae5cc714bb57
-    resource: repo://oms-core/src/main/java/org/example/oms/service/tree/ParentEffects.java
-  - id: openwiki-source-35842ccc6cab138c21cc778d
-    resource: repo://oms-core/src/main/java/org/example/oms/service/tree/PendingRequestResolver.java
-  - id: openwiki-source-9682bd94e822bb73ea6083d9
-    resource: repo://oms-core/src/main/java/org/example/oms/service/tree/RippleToParentTask.java
-generated: { by: "claude-code", at: "2026-12-01T19:08:32.613Z" }
+  - id: openwiki-source-ee9c6b66a65bbe2d84a0ca10
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/lifecycle/tasks/ValidateLifecycleActionTask.java
+  - id: openwiki-source-5d9413fe471502adb2f51b2f
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/place/OrderPlaceCommandProcessor.java
+  - id: openwiki-source-4565f71b5db405b671b8fd2c
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/place/tasks/BuildMarketOrderTask.java
+  - id: openwiki-source-1e919a915c02eff4eab55468
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/place/tasks/RecordPlacementTask.java
+  - id: openwiki-source-5c6ef5ad7710d7f527bff32e
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/place/tasks/ValidatePlacementTask.java
+  - id: openwiki-source-3630536a689d641f081dd101
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/tree/ClientLimit.java
+  - id: openwiki-source-a1338cb431764f95501095de
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/tree/FanOutToChildrenTask.java
+  - id: openwiki-source-9d6445c34eae3f7da844cdfe
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/tree/ParentEffects.java
+  - id: openwiki-source-08f3322d734b7d9bee95ca06
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/tree/PendingRequestResolver.java
+  - id: openwiki-source-2174109f7063346e6ec6e77f
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/tree/RippleToParentTask.java
+generated: { by: "claude-code", at: "2026-12-28T18:47:55.067Z" }
 ---
 
 # Order Trees: Client and Market Orders
@@ -68,8 +68,8 @@ state machine on [Order Lifecycle and Execution Processing](order-and-execution-
 |---|---|
 | `PlaceOrderTask` | Locks the client order, root first |
 | `DeduplicateCommandTask`, `CheckExpectedVersionTask` | As for every command, on the client order |
-| `ValidatePlacementTask` | The target is a LIVE `CLI` order; the quantity is positive and at most the unplaced quantity (a market order's pending quantity increase counts as reserved); a LIMIT needs a price |
-| `BuildMarketOrderTask` | The market order: leg `MKT`, the client's side, instrument, account and session, `clOrdId` = the client's plus `-<n>`; type, price, TIF and venue from the command or the client |
+| `ValidatePlacementTask` | The target is a LIVE `CLI` order; the quantity is positive and at most the unplaced quantity (a market order's pending quantity increase counts as reserved); no cancel or replace is pending on the client; a price is positive, and a LIMIT needs one; type and price keep to the client's limit (below); GTC is refused |
+| `BuildMarketOrderTask` | The market order: leg `MKT`, the client's side, instrument, account and session, `clOrdId` = the client's plus `-<n>`; type, price, TIF and venue from the command or the client; an expire time never later than the client's |
 | `SetOrderStateTask`, `PersistOrderTask`, `PublishOrderEventTask` | As for any new market order: UNACK, saved, `NEW_ORDER`, staged to `oms_orders` for the venue |
 | `RecordPlacementTask` | The client's `placeQty` grows by the market order's `orderQty`; a `PLACE` event names the market order's `NEW_ORDER` |
 
@@ -78,6 +78,21 @@ over-placement check against the same unplaced quantity. The `PLACE` event carri
 under the client order's key, so a redelivered placement is a 409 duplicate even after the first one
 used up the quantity. The REST answer is 201 with the new market order's id; a refused placement is
 a 404 (no such client order) or 400 `urn:oms:error:placement-refused`.
+
+### The client's limit
+
+A client order of type LIMIT or STOP_LIMIT with a price limits every market order placed from it
+(`ClientLimit`, SPEC-0178):
+
+- **Price:** for BUY and SUBSCRIBE a market order's price is at most the client's; for SELL,
+  SELL_SHORT and REDEEM it is at least the client's.
+- **Type:** a type without a limit price, such as MARKET, is refused.
+- **Not compared:** prices quoted as DISCOUNT, SPREAD or YIELD, where a higher number is not a higher
+  price.
+
+A placement beyond the limit is refused with `placement-refused`. The price check also applies when a
+market order's own price is replaced. It looks only at a price that changes, so an order already
+beyond the limit can still be made smaller.
 
 ## The root-first lock
 
@@ -145,13 +160,16 @@ event is recorded:
   Every open market order goes PCXL with a `CXL_REQUEST` caused by the client's event, and is
   published with PCXL: that is the venue cancel request.
 - **Replace, quantity only:** applied at once (`REPLACE_CLIENT`) when the new quantity is at least
-  `placeQty` and at least `cumQty`; the unplaced quantity absorbs it. Below `placeQty` it is refused:
+  `placeQty` plus the market orders' pending increases, and at least `cumQty`; the unplaced quantity
+  absorbs it. Below that it is refused:
   which market order gives up quantity is the desk's decision.
 - **Replace with a price change and open priced market orders:** the client goes PMOD with
   `pendingPrice`, and each open market order goes PMOD with the same pending price and is published:
   the venue replace request. Without open priced market orders, the price applies at once.
 - **One request at a time:** a cancel or replace on a client order whose cancel or replace is
-  pending is refused, and a market order whose client has a request pending refuses its own.
+  pending is refused, and a market order whose client has a request pending refuses its own. A client
+  request that would fan out is also refused while one of its open market orders awaits the venue's
+  answer to a request of its own.
 
 ```mermaid
 sequenceDiagram
@@ -194,12 +212,13 @@ it, as a flat list, root first, in creation order. Rebuild the hierarchy from `p
 
 ## Tests
 
-In `oms-core/src/test/java/org/example/oms/integration` (most extend
+In `oms-core/src/test/java/org/omslab/core/integration` (most extend
 `AbstractOrderTreeIntegrationTest`):
 
-- Placement: `OrderPlaceIntegrationTest`.
+- Placement: `OrderPlaceIntegrationTest`, `PlacementLimitIntegrationTest`.
 - Ripple: `OrderTreeRippleIntegrationTest`, `ExecutionTreeRippleIntegrationTest`.
-- Fan-out and replace: `ClientReplaceIntegrationTest`, `MarketOrderReplaceIntegrationTest`.
+- Fan-out and replace: `ClientCancelFanOutIntegrationTest`, `ClientReplaceIntegrationTest`,
+  `MarketOrderReplaceIntegrationTest`.
 - Concurrency: `OrderTreeConcurrencyIntegrationTest`, `TreeRequestConcurrencyIntegrationTest`.
 - Schema and queries: `OrderTreeMigrationIntegrationTest`, `OrderTreeQueryIntegrationTest`,
   `OrderRepositoryTreeIntegrationTest`.

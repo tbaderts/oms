@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:5e241291c0a7f79bf1cf1d4b778c9a521437e631f52c85b72171a4759adfe2f2",
+  "pageVersion": "sha256:c1656b60643c0fa3c3fb4c87f1906b74aee159291d7ddcfaaad5b21524c8f1c4",
   "claims": [
     {
       "id": "claim_ec148eddacaf4f4db178c6ff24cc590a",
       "statement": "QueryProfileGuard fails startup of a query-profile instance unless kafka.enabled, spring.liquibase.enabled, oms.replica.enabled and oms.end-of-day.enabled are false, the Hikari datasource is read-only, and the connection init SQL makes the session read-only.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/config/QueryProfileGuard.java#L13-L71",
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/config/QueryProfileGuard.java#L13-L71",
           "version": "repo-lines-v1:sha256:40a008b3b854a6c1897d79cfc0657085c76b715f3963eb0bb387e9ff409c3b16:eyJzZWxlY3RlZExpbmVDb3VudCI6NTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ1ZmIwZTdkODFhNWU2YTBjOWM0OTk0ZmUyZWIzZDQ0ZDllZTk1MGFhMzE5Njc2NDQ5ZWZmOGY5YzRlY2Y3YjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
         }
       ]
@@ -17,8 +17,8 @@
       "statement": "The query profile names the service oms-query, disables Kafka, Liquibase, end-of-day, partitions, retention, reconciliation and replica set-up, makes every session read-only, and exposes replication health at /actuator/health/replica.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/resources/application-query.yml",
-          "version": "repo-file-v1:sha256:250996b75bf0386b10a2fdba0e0ab9398d74175e07234d5ca3e4effdedf02f33"
+          "resource": "repo://oms-core/src/main/resources/application-query.yml#L1-L63",
+          "version": "repo-lines-v1:sha256:d2cba7409ef7caa6b02a46e4aa8017b6fcbb7b7b993c5579486c786af73b2903:eyJzZWxlY3RlZExpbmVDb3VudCI6NjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmODc4MzhhNjE2N2YzYTYzNThlNjMzZTU1OGYwMWNhMzIzYWJmMmExNzA0MWM1YTNmNTBiMmUyZGVjZGI3YjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4Mzk3Yjc5OTQxMjg3ZWUwYzgxNTRkNTE4MjlhODkxNmVjMWZhOTc3ZDdkNzM5MmZmMjhjZjc5NGYwMTI4ZDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -27,19 +27,19 @@
       "statement": "Scheduling, the command controller, the admin controller and the projections rebuild endpoint are excluded from the query profile with @Profile(\"!query\").",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/api/AdminController.java#L28-L31",
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/api/AdminController.java#L28-L31",
           "version": "repo-lines-v1:sha256:c5ab7780fc5372bfb5f15d4ea7f47f1d5b61bc45325f12e9957c272548db6618:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcyYTQyOTM4MmIyZTE0NzE4ZTBlMzdiMDU3MGE4YTE3MDI5OTFmY2Q4NDk4Y2Q4NDA2MGE4YmY0ZjA1MDE3YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWM5ZDVkZDBlMDAzZmFiZjcyODM4NjllZDAzOWNhOGYzZDg0YTQzNmNiZTQxMTdlODc3MTc4OGEyN2M0NzZlNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGZkYWU1ODlkYmVkMzI0ODVjZWY2OWUxYmIwOGM3NjcyMGVlNmJjMWVmNjQzZTBhZjEyOGE2NDJkZTk4NmI0NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTU0YmY0ZGM1ZTIwMTYyNDQyN2NlNzZiYzMxMmUyOTNkOTk1N2I5MGQ4YzY3NTcyOGYxMzZjZjlhMWEwOTEyZSJ9"
         },
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/api/CommandController.java#L42-L45",
-          "version": "repo-lines-v1:sha256:02f55101a2d56085f4e8a0a2a85849de5782172910352c4aab8532608b589c34:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODAyYjVmMmRmYTY5MzkwNjE4ZjY2YWRiNmI3OTZjMzQ2NjIzMjFjNzdiNDBmMDNkYWJlNTBiZTIxODdmZTdlOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGYzMWViNTE1NGFmMjNiMTg5OWU3MTBiN2VhM2VlMjM1YjY5Yzc0ZTAzZDU4OWIwMzdmZTA4ZThiMGI0MmUxOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2E3NDk1MmU1N2RmYmE5YmM2MTNhM2UwNjNkYTBlMjEzNjgxNjI2ODIwNzgzMTBlYTFkZGY5OTc0NTVhODQ2MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDAwNjdjZjNkYmU4MTcxOWE5ZTAxYzJiNTdkZjI4ZjAyOTM0M2VmMjVhNzBjZjg0NWE0NGE4MjZkZGM0YjgwOCJ9"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/api/CommandController.java#L53-L56",
+          "version": "repo-lines-v1:sha256:02f55101a2d56085f4e8a0a2a85849de5782172910352c4aab8532608b589c34:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODAyYjVmMmRmYTY5MzkwNjE4ZjY2YWRiNmI3OTZjMzQ2NjIzMjFjNzdiNDBmMDNkYWJlNTBiZTIxODdmZTdlOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGYzMWViNTE1NGFmMjNiMTg5OWU3MTBiN2VhM2VlMjM1YjY5Yzc0ZTAzZDU4OWIwMzdmZTA4ZThiMGI0MmUxOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTU2YzAzOWU4ODczZDI4Y2E4ZmRlNTFkODJkNWU3ZDAwZWZhZmI2NTI2M2FlOWRlZGU4ZGMwMjI0NTJmZmRjZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDExYWEyZWI0YzllYWM0MzVjNTk1MTA0ZWY1N2E2YzJkZTQ1ZjJlYTYyOTFlMmIyOWIyNDM3ZjE2ZDhhMGE5OCJ9"
         },
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/config/SchedulingConfig.java#L8-L14",
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/config/SchedulingConfig.java#L8-L14",
           "version": "repo-lines-v1:sha256:bc9b1b2835abc8f202d164b2659e3500752678b4682fbbdee6ad8802d0b5f98d:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTM5ZmU0MzQ0Zjc3ZTgxOWNiYzE1OTc3MWFlMzMxZGYwNTlhM2UyNDEwNzNkOTdmNzg2ZWEyZGFhMmNhMjJiMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcxM2U3MzA5NGE5ZWI0YTQxNWZmNDM5ZTAzMzdmYmExNDI0ZjMzZmMwMmJlNjNhMDdhNGI2N2E5MDg5NWJjNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTlmMjUwZWUyZTk5NGFjOWVmYTA4YTlmYTNlYTI3MWZlNmFhNWI0MTdmYjkxNTQ1NGVkMzcwMTMxNTJlODQ5NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjAwYjM0NjhmZTFiMjk5ODYzMjdlNTQ4Yjk4NDExNWMwMDAyNTQ2NDFhMjY1NzU1ZGEzNDM1YzdmOTZkOTc3OSJ9"
         },
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/projection/ProjectionsEndpoint.java#L20-L23",
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/projection/ProjectionsEndpoint.java#L20-L23",
           "version": "repo-lines-v1:sha256:11de2c6f757d71eb9f08ff1f78c8883eec1d7ac75c480c4272616a21deefe97f:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWY1MjRiZDE5ZGJiZjMzYzk1NmQwZjAyYWZjMGM4ZTY2ZjJlZTUzZTJlZDNmYjY5NWU4YjVlNjk0ODRhODZlYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTY5MGIwNGFlMjY4NDk4ZmFhOWE3OGQzNWFmZTQxNDExYjM1NjA1ZWJkZTM4YzQxYmMyYzViNDQ2YjExYzBkYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDIzOGNiZGM1NDlhOTQyZmU2YWY2ZTEwOGZmZmI5NDI3MmUzNzUzODE2MzQ0YmVhOTFhM2FiZjgyNDUyMGQ4NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTVlNTE3NWNhYzBjNzU2N2Y3ZDk5MjU0NjQ1NjE0MWQ3OWRmOTJmYzdiMjIwOWE4MTRjZDExMzlhMmQxMzdlYyJ9"
         }
       ]
@@ -49,8 +49,8 @@
       "statement": "Instance-wide roles are held as session-level PostgreSQL advisory locks on dedicated connections outside the pool, so a dead instance releases its roles for another instance to take.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/leadership/Leadership.java#L20-L34",
-          "version": "repo-lines-v1:sha256:62ebbb9bb15abbdee3d8af144c351f3f6dbfa7ebff0c5898972e79ed633f37f6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYThjMTE2MGViMGE5NTFkOWQxYzkzYmUxYmM0NTRiYjM0ZmY5NTM5NjNkMTNlMTdkZmE4OGM1NDMwZDBhMDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNiMmMwNzI5NTJlNGZmZjNhYmVhYjQ4ZmExNTU5Y2FlMmVhMWVmMjg2MGM4MjJmOTA1NTBmNGEwMWE1MWQ1MzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZkZDM2OWNiNjZkMTcxN2U4ZGZkMGExYTNjNzgyY2IwN2U0OTM0NmFjMTgyZTBlNDg2ZTVhNTEzODE2NzljN2IifQ"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/leadership/Leadership.java#L21-L34",
+          "version": "repo-lines-v1:sha256:0b23d51204e6363cf080fc47ab74388de1f2c7c6fc1fdf55a027a22a7e8bd30d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYThjMTE2MGViMGE5NTFkOWQxYzkzYmUxYmM0NTRiYjM0ZmY5NTM5NjNkMTNlMTdkZmE4OGM1NDMwZDBhMDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMzMjBlMTAxZTM5MzZlYWE3MjUxNDc5ZTFiM2Y2ZjFhNmNlNjE0YzZhZDM4NzRkMmZlMmVhNTkwNWFkMjdmMzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZkZDM2OWNiNjZkMTcxN2U4ZGZkMGExYTNjNzgyY2IwN2U0OTM0NmFjMTgyZTBlNDg2ZTVhNTEzODE2NzljN2IifQ"
         }
       ]
     },
@@ -59,14 +59,34 @@
       "statement": "OutboxRelay only exists when kafka.enabled is true.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/OutboxRelay.java#L76-L84",
-          "version": "repo-lines-v1:sha256:6bbabe8455ebd7d64974033938a9d46641be5321c61802a8aa1b5b42e3bb83b1:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjhmYTFlOWY0NDk0OWZhODlhM2I0MmIwNDkyZGRiZGZmYTJlYjc2NDg0OGQzNTc3OGM5ZmI1M2MyMDdlYmRiZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmU0YmQwMTJjNzI0NTNhN2I3YWRlNmE4ZmM5ZDY0ODUwMDVkZWFhMTY2Y2ZiYWI4NGNiZDYwMTE3MWE2OGZkYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmE3NzBiZDU2NzdkYzRiOWViZWI3MzQwZmFkOTM4NGFlOWFlNzExYTY4ZjMyZTliMzkwNGNiZTFkMjdhNjdkZCJ9"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/OutboxRelay.java#L81-L88",
+          "version": "repo-lines-v1:sha256:40d043119d56e360f784fdac1859dd9818d2e90bf35383f08d6a53c32c1dc39e:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjhmYTFlOWY0NDk0OWZhODlhM2I0MmIwNDkyZGRiZGZmYTJlYjc2NDg0OGQzNTc3OGM5ZmI1M2MyMDdlYmRiZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzg5ODI5YTc1OTU0ZGNhZmY4NGIzMWY2MjE1YWE0YWVjNzhiOGNkYTY0NmUzOWJjZTI2Mzg3NTdlYTI1MjNiNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmU0YmQwMTJjNzI0NTNhN2I3YWRlNmE4ZmM5ZDY0ODUwMDVkZWFhMTY2Y2ZiYWI4NGNiZDYwMTE3MWE2OGZkYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTI2MmIzMWNkZDFiMjdmN2M2MzAzYmI1YjUzMWUwYmZmNTk5MjM1MjdjMzk5YzBiNDM1Y2NmOGU4MTU4OWIzYyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_52aa8b0ce8474f04b7699230b385b9d9",
+      "statement": "CommandDispatcher reaches Kafka only through staged outbox rows; the operator redrive of a dead-lettered command is the approved direct Kafka write, sent by CommandRedriveSender.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/admin/CommandRedriveService.java#L40-L44",
+          "version": "repo-lines-v1:sha256:a98f44dd125cb85b9e4c8f079b2ebcc98d0b36592b17fafcf72d1d70dbd6d049:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTk2ZWZjODY1YWQ4YmRlZTA1ZjhjNDgyMDk1Y2NmZjU4NjlhOWUyMDE5OTQ3YzhhNjY5MmRjOGIxOTkxZDRhMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcyYTQyOTM4MmIyZTE0NzE4ZTBlMzdiMDU3MGE4YTE3MDI5OTFmY2Q4NDk4Y2Q4NDA2MGE4YmY0ZjA1MDE3YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzU5Mjc3NmIzYWVhNjE3MjYxZGUyNGU5ODZlZjNiNjg5NGZjMmVhODRmNTNjNzBlODk0OWYwMzNhNmE4MTNhNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTNiYmI5YTM4Y2FhMTcxYWQ4ZTZiYjRhNjVlY2YyM2IxMjU3ZDA2ZGZkMzIzMmZjOTY0OTBlYTVkM2RjOWUzNyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_8734f90e9bed4a70b72ac493ba469277",
+      "statement": "Which processor handles a command is its type's entry in the CommandRegistry.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/command/CommandDispatcher.java#L24-L28",
+          "version": "repo-lines-v1:sha256:f5b25e0cc848f1c2b694e09da08720c3b2538dbc510453e368c9f95545fff27a:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmVlZTI2Njc2NGNjMDJmNTFiNTYyNGY5YTdlZWIyN2IxMjBiMDUxYmM5MDlhN2IyZTQ5Yjk5NzM4YzM5NjJmMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjIzY2I0YzEzZDY3NzU5ZDU0Zjc2NzFkNDQwMzQ5NzJkMDkwM2EzOWQwOGFmYWU3M2JiOTgxZWI5YWIwZGNmMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzYyYTFlNDk2YmU5MWQ5MmQ2MTg3ZWMxMTczNTkwNDFjNjQ5MDQwZDA4NmMzNWQwMjdmYmQwZDliNjU5NTViZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDAxNjA0NjI4ODc5NmFjYTIzNTI1YThmZGFkZmZhNGFhODdiYjQ3NGU4Nzg4NTFlODA5MTFkZTU2NjkzZThlYiJ9"
         }
       ]
     }
   ],
   "verification": {
-    "by": "openwiki/0.5.1",
-    "at": "2026-12-01T19:08:32.613Z"
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-28T18:47:55.067Z"
   }
 }

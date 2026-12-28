@@ -1,47 +1,61 @@
 ---
 type: integration
 title: Kafka Error Policy and Dead Letters
-description: The single Kafka error policy shared by oms-core, the exchange simulator and the streaming service. Covers which failures are retried and for how long, how dead-letter topics are named, provisioned and measured, and how operators inspect them through oms-core's admin API.
+description: The single Kafka error policy shared by oms-core, the exchange simulator and the streaming service. Covers which failures are retried and for how long, how dead-letter topics are named and measured, how a dead letter holds its order tree, and how operators inspect and redrive.
 tags: [kafka, error-handling, dead-letter, retry, operations, spec-0077]
 sources:
   - id: openwiki-source-2f9630bab913c33dd4bda7fb
     resource: repo://mission-control/src/server/config.ts
   - id: openwiki-source-f1635bed3da682a2783fadf6
     resource: repo://oms-contracts/src/main/openapi/oms-query-api.yml
-  - id: openwiki-source-4755945486811dd4edbb8430
-    resource: repo://oms-core/src/main/java/org/example/oms/admin/DeadLetterReader.java
-  - id: openwiki-source-bc7760073b259db9bc6595c9
-    resource: repo://oms-core/src/main/java/org/example/oms/api/AdminController.java
-  - id: openwiki-source-5ac6c9cfe8998b2c93142981
-    resource: repo://oms-core/src/main/java/org/example/oms/config/CommandBackOffs.java
-  - id: openwiki-source-f211e3c5391f2a6ca51d196c
-    resource: repo://oms-core/src/main/java/org/example/oms/config/KafkaConsumerConfig.java
-  - id: openwiki-source-a8925ef5315064343bea7e21
-    resource: repo://oms-core/src/main/java/org/example/oms/kafka/errors/DeadLetterMetrics.java
-  - id: openwiki-source-051cf8383373e2a44a9d6922
-    resource: repo://oms-core/src/main/java/org/example/oms/kafka/errors/DeadLetters.java
-  - id: openwiki-source-cfef0fb2476d5edcc2472022
-    resource: repo://oms-core/src/main/java/org/example/oms/kafka/errors/DeadLetterTopicProvisioner.java
-  - id: openwiki-source-56fc2019a1ac3ad6390141cb
-    resource: repo://oms-core/src/main/java/org/example/oms/kafka/errors/ErrorClassifier.java
-  - id: openwiki-source-f37996a2f2da92d8aecb9a11
-    resource: repo://oms-core/src/main/java/org/example/oms/kafka/errors/ErrorPolicyProperties.java
-  - id: openwiki-source-c44772e117fe8e16314bdd50
-    resource: repo://oms-core/src/main/java/org/example/oms/service/OutboxDeadLetterPublisher.java
+  - id: openwiki-source-6880b887275ddfcf2001aa8f
+    resource: repo://oms-core/src/main/java/org/omslab/core/admin/CommandRedriveService.java
+  - id: openwiki-source-adf6ff2a84905f416ea8bfaf
+    resource: repo://oms-core/src/main/java/org/omslab/core/admin/DeadLetterReader.java
+  - id: openwiki-source-db535afa05b5135218d441e8
+    resource: repo://oms-core/src/main/java/org/omslab/core/admin/OutboxRedriveService.java
+  - id: openwiki-source-5a2c65a6d07670043a5bf67b
+    resource: repo://oms-core/src/main/java/org/omslab/core/api/AdminController.java
+  - id: openwiki-source-60b3bb8f037203184efb8c22
+    resource: repo://oms-core/src/main/java/org/omslab/core/config/CommandBackOffs.java
+  - id: openwiki-source-da9155150b360d9080bf9380
+    resource: repo://oms-core/src/main/java/org/omslab/core/config/CommandListener.java
+  - id: openwiki-source-a34b338238065f4668744aa6
+    resource: repo://oms-core/src/main/java/org/omslab/core/config/KafkaConsumerConfig.java
+  - id: openwiki-source-885445c340bae7408a9987f1
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/command/HeldKeys.java
+  - id: openwiki-source-53384690e644cd1cda08edfa
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/command/RefusalPolicy.java
+  - id: openwiki-source-7408f462a8a95729c3758d22
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/OutboxDeadLetterPublisher.java
   - id: openwiki-source-d39741f92723b09cca47f09a
     resource: repo://oms-core/src/main/resources/application.yml
-  - id: openwiki-source-343f9dde46a61b70ecf001fe
-    resource: repo://oms-exchange-simulator/src/main/java/org/example/simulator/kafka/OrderMessageListener.java
+  - id: openwiki-source-350c93f9314305377eb3440b
+    resource: repo://oms-exchange-simulator/src/main/java/org/omslab/simulator/kafka/OrderMessageListener.java
   - id: openwiki-source-cde645e1b3ca03e65aab196c
     resource: repo://oms-exchange-simulator/src/main/resources/application.yml
-  - id: openwiki-source-0e5ca10c3ffb6620cd894fbf
-    resource: repo://oms-streaming-service/src/main/java/org/example/streaming/kafka/errors/RecordErrorPolicy.java
+  - id: openwiki-source-f6feb61c49358f4bad6984a3
+    resource: repo://oms-kafka-errors/build.gradle
+  - id: openwiki-source-cd2597acf16d908ebd6075fe
+    resource: repo://oms-kafka-errors/src/main/java/org/omslab/kafka/errors/DeadLetterMetrics.java
+  - id: openwiki-source-0e774c49142b1e431f062eed
+    resource: repo://oms-kafka-errors/src/main/java/org/omslab/kafka/errors/DeadLetters.java
+  - id: openwiki-source-61d7910d7fc8b80c2ea9c548
+    resource: repo://oms-kafka-errors/src/main/java/org/omslab/kafka/errors/DeadLetterTopicProvisioner.java
+  - id: openwiki-source-1b4253d002a75689a354c030
+    resource: repo://oms-kafka-errors/src/main/java/org/omslab/kafka/errors/ErrorClassifier.java
+  - id: openwiki-source-2db16e796cbd21f44bded653
+    resource: repo://oms-kafka-errors/src/main/java/org/omslab/kafka/errors/ErrorPolicyProperties.java
+  - id: openwiki-source-d3064a2871777ec857833207
+    resource: repo://oms-kafka-errors/src/test/java/org/omslab/kafka/errors/NoServiceCopiesTest.java
+  - id: openwiki-source-ca8f95896fb509afa224e8d2
+    resource: repo://oms-streaming-service/src/main/java/org/omslab/streaming/kafka/errors/RecordErrorPolicy.java
   - id: openwiki-source-b15618877503b8f612b512d3
     resource: repo://oms-streaming-service/src/main/resources/application.yml
-generated: { by: "claude-code", at: "2026-12-01T19:08:32.613Z" }
+generated: { by: "claude-code", at: "2026-12-28T18:47:55.067Z" }
 verified:
-  - by: openwiki/0.5.1
-    at: 2026-12-01T19:08:32.613Z
+  - by: openwiki/0.11.0
+    at: 2026-12-28T18:47:55.067Z
 ---
 
 # Kafka Error Policy and Dead Letters
@@ -60,9 +74,6 @@ topic next to the source.
 flowchart LR
   sim["oms-exchange-simulator"]:::container
   core["oms-core"]:::container
-  str["oms-streaming-service"]:::container
-  mc["mission-control"]:::container
-  book["booking adapter"]:::planned
 
   cmd(["commands"]):::topic
   ord(["oms_orders"]):::topic
@@ -72,13 +83,13 @@ flowchart LR
 
   sim -- "Kafka commands / *Cmd (Avro, CommandHeader)" --> cmd
   cmd -- "CommandListener" --> core
-  core -. "retries exhausted / not retryable" .-> cmdDlt
+  core -. "retries exhausted / not retryable / refused venue fact / held" .-> cmdDlt
+  cmdDlt -- "CommandRedriveService: original bytes" --> cmd
   core -- "OutboxRelay: OrderMessage" --> ord
   core -- "OutboxRelay: Execution" --> exe
   core -- "OutboxRelay: OrderExecution" --> oex
 
   classDef container fill:#438dd5,stroke:#2e6295,color:#fff
-  classDef planned fill:#8a8a8a,stroke:#6b6b6b,color:#fff,stroke-dasharray:5 5
   classDef topic fill:#f5a623,stroke:#b87a14,color:#000
 ```
 
@@ -117,18 +128,21 @@ is not built yet; mission-control reads it today. The producer-side DLT is writt
 when the outbox cannot publish a row (see below), so it sits next to the topic oms-core failed to
 write, not next to a consumer.
 
-## Policy classes per service
+## One library, wired per service
 
-Each service has its own copy of the policy classes in a `kafka/errors` package:
+The policy lives once, in the module `oms-kafka-errors` (package `org.omslab.kafka.errors`,
+SPEC-0107): `ErrorClassifier`, `ErrorPolicyProperties`, `DeadLetters`, `DeadLetterMetrics` and
+`DeadLetterTopicProvisioner`. The services keep only their wiring:
 
-| Service | Package |
+| Service | Own classes |
 |---|---|
-| oms-core | `org.example.oms.kafka.errors` |
-| oms-exchange-simulator | `org.example.simulator.kafka.errors` |
-| oms-streaming-service | `org.example.streaming.kafka.errors` (Reactor Kafka variant: `RecordErrorPolicy`) |
+| oms-core | `core.kafka.errors`: `ErrorPolicyConfig`, `DeadLetterSender` |
+| oms-exchange-simulator | `simulator.kafka.errors` and its listener configuration |
+| oms-streaming-service | `streaming.kafka.errors`: `RecordErrorPolicy` (Reactor Kafka variant), `StreamingDeadLetterPublisher` |
 
-The copies are meant to stay identical. `ErrorClassifierTest` pins the classification table, so a
-change to one copy must be made in all three.
+The library has no Spring Kafka at runtime, because the streaming service has none. Never copy its
+classes into a service: `NoServiceCopiesTest` scans the sibling modules and fails on a copy.
+`ErrorClassifierTest` pins the classification table.
 
 ## Configuration
 
@@ -156,6 +170,8 @@ retryable** if any cause in the chain is one of these:
   `RecordTooLargeException`, `InvalidTopicException`, message-conversion errors, or an
   `AvroRuntimeException`. The exception is when the error was itself caused by an `IOException`:
   that means the schema registry is unreachable, so it is retryable.
+- **A value the database refuses for its form.** A data exception (SQLState class `22`), such as a
+  value that is too long or out of range (SPEC-0150).
 - **Programming errors.** `NullPointerException`, `ClassCastException`,
   `IllegalArgumentException`, index errors and `UnsupportedOperationException`.
 - **Permission errors.** Kafka `AuthorizationException`, `SecurityException`, a denied file,
@@ -176,14 +192,38 @@ it.
    dead-lettered. The competing command eventually commits, so this cannot be a poison message. From
    attempt `concurrency-error-after-attempts` (120, about 10 minutes at 5 s) it logs at ERROR instead
    of WARN. See `CommandBackOffs`.
-2. **Not retryable.** `FixedBackOff(0, 0)`: dead-lettered at once.
+2. **Refused venue fact, held command, or not retryable.** No retry: dead-lettered at once. The
+   first two are explained below.
 3. **Otherwise** the window back-off, then dead-lettered.
 
 Commands are consumed as raw bytes and decoded by `CommandDecoder`. The dead letter is therefore the
 record exactly as it arrived, schema id included. A dedicated `KafkaTemplate<String, byte[]>` writes
 it, kept apart from the Avro template the outbox uses so the value is not re-encoded. The listener
-container runs one consumer per partition of the command topic. Commands are keyed by root order id,
-so per-order ordering still holds. See [Command Intake and Dispatch](../oms-core/command-processing.md).
+container runs one consumer per partition of the command topic. The key is the order the command
+addresses, so per-order ordering still holds. See
+[Command Intake and Dispatch](../oms-core/command-processing.md).
+
+### Refused facts of the venue
+
+A business refusal is normally the answer: it is logged and acknowledged. That is wrong for a command
+that reports something the venue did, such as a fill or a cancel. It happened whether or not the OMS
+can apply it, and acknowledging it would lose it. Each command type therefore has a `RefusalPolicy`
+(SPEC-0135): `FINAL` for requests, `KEPT` for venue facts. For a refused `KEPT` command the listener
+throws `VenueFactRefusedException`, and the record goes to `commands.oms-core.DLT` with its reason.
+A repeat of something already applied is acknowledged whatever the type.
+
+### A dead letter holds its order tree
+
+Without protection, a later command could be applied before a dead-lettered earlier one. `HeldKeys`
+prevents that (SPEC-0149). Before a record is sent to the DLT, a row in `held_command_keys` stores its
+position, its key and the root of the order tree that the key names. While the tree has a row:
+
+- another Kafka command for the tree is dead-lettered too, with the header `dlt-held-behind`;
+- a REST command gets `409` with type `urn:oms:error:key-held`;
+- the expiry and end-of-day jobs skip the order.
+
+The hold ends when the redriven command has been handled: applied, or refused for good. The gauge
+`oms.commands.held_keys` counts held trees and is reported by the scheduler leader.
 
 ## Producer side: the outbox
 
@@ -235,9 +275,10 @@ startup.
 
 See [Observability](../operations/observability.md).
 
-## Operator API (read-only)
+## Operator API
 
-`AdminController` implements the Admin tag of `oms-query-api.yml` under `/api/query` (SPEC-0075):
+All operator endpoints need the role `oms-ops` (SPEC-0098). `AdminController` implements the
+read-only Admin tag of `oms-query-api.yml` under `/api/query` (SPEC-0075):
 
 | Endpoint | Returns |
 |---|---|
@@ -254,9 +295,23 @@ text and then hex. Every Kafka call has a deadline. An unreachable broker answer
 `DeadLetterUnavailableException`, a non-DLT topic name answers 400, and an unknown id answers 404.
 All errors come back as problem details. The UI's dead-letter monitor uses these endpoints.
 
-## Replaying a dead letter
+## Redriving
 
-There is no replay endpoint. A dead letter keeps its original bytes and headers, so an operator can
-republish it to the source topic with Kafka tooling once the cause is fixed. Commands are
-idempotent by `commandId`, so a replayed duplicate is refused rather than applied twice (see
-[Command Intake and Dispatch](../oms-core/command-processing.md)).
+Once the cause is fixed, an operator redrives from the UI's Admin views or through two endpoints of
+the command API (SPEC-0099):
+
+| Endpoint | Effect |
+|---|---|
+| `POST /api/command/admin/dead-letters/{topic}/records/{partition}/{offset}/redrive` | `CommandRedriveService` writes the command back to `commands` with its original key, value and headers, plus `oms-redrive-of` |
+| `POST /api/command/admin/outbox/messages/{id}/redrive` | `OutboxRedriveService` un-parks an outbox row; the relay then publishes it and the rows held behind it, in order |
+
+- **Only command dead letters.** Records of `commands.oms-core.DLT` can be redriven, no other DLT.
+- **In order.** When a tree has several dead letters, the earliest must be redriven and handled
+  first. Otherwise the call is refused and names the record to redrive.
+- **Safe to repeat.** The write is synchronous. If its acknowledgement is lost the answer is `503`,
+  and a retry is safe because a duplicate `commandId` is refused.
+- **Direct write.** This is the one approved exception to the rule that Kafka is reached only through
+  the outbox (policy P-06).
+
+`RedriveAudit` logs every call, counts it in `oms.admin.redrive{kind,outcome}` and writes a `REDRIVE`
+row to the command log (SPEC-0146).

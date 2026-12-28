@@ -1,36 +1,36 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:2e049e4472c6c5e8b44805937f7048c213d094418557304b6b4b7f1b381e501c",
+  "pageVersion": "sha256:01f704b94d90e8018f49df9376838b9132d9c9514d3ef7a43e54570036e01e4e",
   "claims": [
     {
       "id": "claim_83ae528561864e6db32363c7418f801a",
       "statement": "The market order state machine allows NEW→UNACK; UNACK→LIVE, REJ, EXP; LIVE→FILLED, CXL, REJ, EXP, CLOSED; FILLED→LIVE (for busts) and FILLED, CXL, REJ, EXP→CLOSED, while the client order machine allows NEW→LIVE; LIVE→FILLED, CXL, EXP, CLOSED; FILLED→LIVE and FILLED, CXL, EXP→CLOSED; CLOSED is the only terminal state in both.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/common/state/OrderStateMachineConfig.java",
-          "version": "repo-file-v1:sha256:f3b91dc59c3ad31826bbd4f2ba32c73e6cecaad17a3a47772e0c6e72b25919cc"
+          "resource": "repo://oms-core/src/main/java/org/omslab/common/state/OrderStateMachineConfig.java#L1-L77",
+          "version": "repo-lines-v1:sha256:9c0cec436c2fbc62cb94e2ca84ee3abee5d7155549f45a070cc4df524e8ade91:eyJzZWxlY3RlZExpbmVDb3VudCI6NzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJmZmI5NDBkZDg2Mjc1MGU4MmJiMGViNTg2NDAyYWJiZTdlZTJhOTcwM2I4NGQ3ODE5OTdhNWU4OTZiMjI5YzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://oms-core/src/main/java/org/example/common/state/OrderStateMachines.java#L10-L25",
+          "resource": "repo://oms-core/src/main/java/org/omslab/common/state/OrderStateMachines.java#L10-L25",
           "version": "repo-lines-v1:sha256:274acac8cc9d51e373430959445338a5915c86c9077d959b2b83b370d9038a01:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyM2NiNGMxM2Q2Nzc1OWQ1NGY3NjcxZDQ0MDM0OTcyZDA5MDNhMzlkMDhhZmFlNzNiYjk4MWViOWFiMGRjZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM5ZjA1ODZjM2NjN2M5Mjk3NGY1YzNlM2NkYmVmZDdiOTVhNWYzZDlhNThjYjAwNDgyM2NhNjYwMGY1ZTBiOTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
     {
       "id": "claim_a9e1e0ae37024b9a95228ca4218b2974",
-      "statement": "The order creation pipeline runs expected-version check, validation (including required sessionId and clOrdId and refusing a client order as parent), id assignment, setting the leg and state (UNACK for a market order, LIVE for a client order), persistence and NEW_ORDER event publication, and marks the transaction rollback-only on failure.",
+      "statement": "The order creation pipeline runs expected-version check, the order rules, id assignment, expire-time assignment, setting the leg and state (UNACK for a market order, LIVE for a client order), persistence and NEW_ORDER event publication, and rolls back on failure.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/command/OrderCreateCommandProcessor.java#L95-L112",
-          "version": "repo-lines-v1:sha256:bd162a9d471b8d46939e07330ab33d60b069cbbd3044958ff273f532a52db334:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJhMzc0OWM4Y2Y2ZGZkNjI0Nzk1MDZlZTIwMjFjYjdmYmFjNzlkMjRlNTZlNGRmYTkyMDgxZWRlOTFmOTg1NDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ3MzA2NzlmNWM4OTg5Mjk5MzgwNzQ1NDA1OWVkMjQ3ZmY0MDJhZmI4NGM5OTExZmFhNzM1NGUzZWY5OTkyMDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY1NTcyM2M5OTI0OWE3ZGJiYzZmNmU0MjU5OWE4NmQzNThhNTI4OWZjM2ExMGZkMDkwM2U2MWIxNTk3ZTA4YjcifQ"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/command/OrderCreateCommandProcessor.java#L100-L116",
+          "version": "repo-lines-v1:sha256:444bb35dcb85b16c7bfa8ef2a64d05606cb9c0a4bebab2ab2179cead97553e14:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJhMzc0OWM4Y2Y2ZGZkNjI0Nzk1MDZlZTIwMjFjYjdmYmFjNzlkMjRlNTZlNGRmYTkyMDgxZWRlOTFmOTg1NDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ3MzA2NzlmNWM4OTg5Mjk5MzgwNzQ1NDA1OWVkMjQ3ZmY0MDJhZmI4NGM5OTExZmFhNzM1NGUzZWY5OTkyMDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFmYzRjY2IzM2JkZTA3MmZmMTBjMGFhYmYxM2FiNjVlZTdhMTg3M2UzNzg4OTk3MTg1YjViMGExYTFiZWYyZTcifQ"
         },
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/command/tasks/SetOrderStateTask.java#L50-L105",
-          "version": "repo-lines-v1:sha256:b0317fcf3f30d46d293a1760ef3b694dc8d530fce8323994d949846a0997b64a:eyJzZWxlY3RlZExpbmVDb3VudCI6NTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU3NzNhMzQ0ZmUzZGY1ZTc2NWQyMjg2MzRlMjZkZjg3NjllNzI4MGVjMGFjOTVlNDNkNDEwMTExZWU0Yzg3OTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYyOGUzYTU2ZDEyZDllNjFiNjliMTI0NWI0NWIzOWY4OWM0Y2JlZmZkYWZiMTJmYWNkNmMzNjIzNjRhZjIwMWQifQ"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/command/tasks/SetOrderStateTask.java#L53-L107",
+          "version": "repo-lines-v1:sha256:92c1c612ead38b6c4d104c0e171c558a029d4c972c9dd9caedc0f13fb9ee60cf:eyJzZWxlY3RlZExpbmVDb3VudCI6NTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNjMWVkYWE0MzBmZjcyMDlhMGU2MWJmYTdlM2JkNjZiNGM1NjdhYjkwYzVlMjM0NWFlNjE4OGFkNzk1Y2M2NjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVhODk5MGFhYzc0YmFjNzM1M2QzYTI0MDA2NzAyNmVhZmNjZTA5MTlkZGNlOWZiOWQxMmE4ZDU2ZGY4ZGQyYjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYyOGUzYTU2ZDEyZDllNjFiNjliMTI0NWI0NWIzOWY4OWM0Y2JlZmZkYWZiMTJmYWNkNmMzNjIzNjRhZjIwMWQifQ"
         },
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/command/tasks/ValidateOrderTask.java#L20-L110",
-          "version": "repo-lines-v1:sha256:a380983950f6451fa3302e97d32546817d1a8c4ea3189b0c6642add2214dcfc2:eyJzZWxlY3RlZExpbmVDb3VudCI6OTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyM2NiNGMxM2Q2Nzc1OWQ1NGY3NjcxZDQ0MDM0OTcyZDA5MDNhMzlkMDhhZmFlNzNiYjk4MWViOWFiMGRjZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBjNmE5ZTVmOGRiNGE1OGQ0NmQxZjEyM2QzYTY4Yzk3Y2RjODZlYzc3Y2M1MzFhM2RjNDlhZDdkYWI5N2Y1ZDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdlOTE2MDRmMjI1NTFjOThhOTNlYzA4YWVkZmE0MGRiZjllMzVlZGFhZDRmNjBmY2JjNDk5YTZjZDU2Y2MwZjAifQ"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/command/tasks/ValidateOrderTask.java#L26-L59",
+          "version": "repo-lines-v1:sha256:2049b4add32b19c5c41823ed0cfd00fb28aee929d3a0458781e96627f957e118:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyM2NiNGMxM2Q2Nzc1OWQ1NGY3NjcxZDQ0MDM0OTcyZDA5MDNhMzlkMDhhZmFlNzNiYjk4MWViOWFiMGRjZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU3MzJjMWExYTE1MTY5OTU2ZmE3OGQ4YTk4M2VkYTM3OWZhZjU4YWZhYzQ3MTU3ZWRjMjEyNTM3Y2UzZmFhOTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZmNmE3YmIxZjZjZTM4NWFlNGY1ODVhZWZiNGE1ODlkZjU2Zjg4ZThlZjE2NTNkOWVlNTM5N2YzNDJhNTE0NzEifQ"
         }
       ]
     },
@@ -39,8 +39,8 @@
       "statement": "Lifecycle commands are driven by the LifecycleAction table, which gives each action's target state, resulting cancel state, event, whether open quantity is closed out, and its effect on rejectReason, including the replace actions and the client-order variants CANCEL_CLIENT and REPLACE_CLIENT.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/lifecycle/LifecycleAction.java",
-          "version": "repo-file-v1:sha256:57cc614835f2b83ddf95970c3c9020b66cdfd00a9bf162bc3dfd0fc22d7b6039"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/lifecycle/LifecycleAction.java#L27-L125",
+          "version": "repo-lines-v1:sha256:67b3aac70aa98c4aa11768f27ce5986f9a498efb613171c37f09078cb318a9ed:eyJzZWxlY3RlZExpbmVDb3VudCI6OTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmM2YxMjc2ZjllODc5YTJhOTNjMGZlYTg0MDM2NGE0ODA3NjFkMDkyMGJjMDMzYWFlZDc5ZjQ2NDQ0ZjE3ZmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJiNDFhMjRiMDUzMzlmZjVkZTQyNjIzZTk5MGNjZDk4ZGRhZjA1M2RiMzY3MGVlMGQyY2UwZjNkZDc5MzA5Y2EiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE5MDY0NzY2NjRmODBhNjljYjUzN2FiMDExNGMxOWQ4ODViMGQxMDFmYzAzY2FiYjI2ZDRjNGExMWJhYTZlZjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU4MjZkMmEwOTUyMWVjYTNmOGIyNTFhMzlkM2JmOTliOTBhN2YxMzFlYjA3YzUwNGI2MDNlZWMzNTU2MTdkMmMifQ"
         }
       ]
     },
@@ -49,12 +49,12 @@
       "statement": "The lifecycle pipeline loads the order root-first under row locks, deduplicates, checks expected version, validates, applies, saves, records the event, then fans out to children and ripples to the parent.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/lifecycle/OrderLifecycleCommandProcessor.java#L190-L205",
-          "version": "repo-lines-v1:sha256:4403bcce02961033b7e13052defe29b4e3c19d1d5206691c5ec62e0088655a9c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzOTBhZDc3ZTczMjc5YWVhZWIxYzQ4ZjlhNGQwMTRjNTg1MWE2NWM1YmRkYjFjZWExNTFiYzY2ZjIyYTQ2NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjllZWFlYWZmNmYyYTQ2YzA0YmQ2Yzg2YTMwM2ZhYTJlMWMzZmNiNzJjNzQ2MDdjNTlmMTYwMTVmY2M0MWYxZGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU4NGFkYmNhOTQzNDEzYmY1MTNlZDQ5MDY0ZTYyMTg2ODBiMDc1YmIxOTUxNThhMmJlN2MxOTdhMzcxYTBmNjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUxZjBjNjExMmQ0N2M1MjExMzE2YTc4OTAxODJkOTk1ODc1YzZmZmQ3Y2RjMWMzNmUwMDk2ZDgwNGJhNDhjZjgifQ"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/lifecycle/OrderLifecycleCommandProcessor.java#L183-L196",
+          "version": "repo-lines-v1:sha256:12c4f63d7d8dab87136ab983620cf9c05762f8c256fb996a949bcdb1c30b4a3a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjZTdhOWU1ZDk1MzQ5YTVhM2EyMDczMGQwY2M1NGYwNTFjNDE5YTVmOGFmYjc0NTgwNzRkNmExYjgwODE2MTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhiYjM2OTM4YmYyOTU5MzBkOGUxNzA0M2Y4YTVhN2MzZDljOTdlMDFlMWU5NjY2MzQ5OTA5MDcxYTBhZTlkMWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkYzQ3ZjcwOGI5ODc5ZDAyNWZiYWI4ZTkwYjE4NzY4ZWZjNjQyZjg3ZjhkNjFjYzA2ZDgyMjQ2YmJjNWE1ZjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg2Njc5YWM1ZmRlMTdiODU4NDY3NTRjZjVjYWE2NjAwNzQyOWU0MWU1YzdlYTFhYWU3M2NkOWYyZjM0MjVmY2MifQ"
         },
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/lifecycle/tasks/LoadOrderTask.java",
-          "version": "repo-file-v1:sha256:74ece341787a131a82c71d34bffd8deb24725e67bfb7a2da119252f938010d97"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/lifecycle/tasks/LoadOrderTask.java#L1-L58",
+          "version": "repo-lines-v1:sha256:66823f54744d834b3a03768ba6800f96f18300e4a6d8803e35a80df2ee4191fd:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJjYTlmY2I3YzFlODc3ZjI0OWZmYjIxYzNmZTE0NTc5OGQ2MWZkMzhjMjExNjE2ODY2NjdiYzE3MDc3ZDc3ZDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -63,32 +63,40 @@
       "statement": "ACCEPT is only allowed from UNACK, CANCEL_REQUEST only for a LIVE order with positive leavesQty whose cancel state allows PCXL, CANCEL_REJECT for any non-CLOSED order whose cancel state allows REJ, REPLACE_REQUEST for a LIVE order (or an UNACK market order) whose cancel state allows PMOD, and only one cancel or replace request may be pending at a time; venue answers on a client order are refused.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/lifecycle/tasks/ValidateLifecycleActionTask.java#L46-L183",
-          "version": "repo-lines-v1:sha256:f30cfccdbc54266f49a2ca702d387e8a8d87ad6231df914e254d5ddfe11bebd2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTM4LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJlZGMyYjMxMWFiZTg3NTcyZThhN2NjMGQ5OTZhNjU4NDQwNzZlNTIzMmQyMWI3YTg1NDc1ZjliNDA1NWI3NDkyIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0ODkzZjQwZTM3ODFlYjg5NmM4MmQwNDZhMDgwNjdhMTFlMzVjZGYyZjFkZmFmMjZmZWE5MGI4ZGI2Njc2NDEzIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlMjQ2OWI5ODdjYTU3NzljYWM3NThiNDI3MTRhN2U1NWY2YjMwMzY2MDkzOTk5MmM3ZjUyYzA4ZjU4ODljYzcxIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI2NDJlNzZlMzEwNWZhNjU3ZDM5Nzg4ZGVlNzhjMWMxN2JlNjIyYzk1YmNhZjMxNDVlNDNmODY5MDIzZmU4ZDdkIn0"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/lifecycle/tasks/ValidateLifecycleActionTask.java#L48-L185",
+          "version": "repo-lines-v1:sha256:7d72dd56e89a853fdfb02a25bb31d1ed2a71f197a179d74768814db10e126801:eyJzZWxlY3RlZExpbmVDb3VudCI6MTM4LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJlZGMyYjMxMWFiZTg3NTcyZThhN2NjMGQ5OTZhNjU4NDQwNzZlNTIzMmQyMWI3YTg1NDc1ZjliNDA1NWI3NDkyIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0ODkzZjQwZTM3ODFlYjg5NmM4MmQwNDZhMDgwNjdhMTFlMzVjZGYyZjFkZmFmMjZmZWE5MGI4ZGI2Njc2NDEzIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlMjQ2OWI5ODdjYTU3NzljYWM3NThiNDI3MTRhN2U1NWY2YjMwMzY2MDkzOTk5MmM3ZjUyYzA4ZjU4ODljYzcxIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI2NDJlNzZlMzEwNWZhNjU3ZDM5Nzg4ZGVlNzhjMWMxN2JlNjIyYzk1YmNhZjMxNDVlNDNmODY5MDIzZmU4ZDdkIn0"
         }
       ]
     },
     {
       "id": "claim_5c22a7a4a2c045f0a52fb588f0fa9a01",
-      "statement": "The fill pipeline locks the order's tree root and the order and runs deduplication, expected-version check, validation (order must be LIVE and not a client order, positive lastQty and lastPx, consistent instrument), quantity calculation, state determination, execution persistence, order update, event publication, projections and the ripple to the client order.",
+      "statement": "The fill pipeline locks the order's tree root and the order and runs command and execution deduplication, expected-version check, validation (order must be LIVE and not a client order, positive lastQty and lastPx, consistent instrument), quantity calculation, state determination, execution persistence, order update, event publication, projections and the ripple to the client order.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/execution/ExecutionCommandProcessor.java#L75-L148",
-          "version": "repo-lines-v1:sha256:c9afcb86dddf57f1b650e43c93b986e2c92de92d888bf02b91e70803b1ce5808:eyJzZWxlY3RlZExpbmVDb3VudCI6NzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjOWI4YjA4ZjRjZjA2NjhiY2E1YWJiZjY1ZjUzZDkxN2VlMDA5MGExODZkNTU5ZjdlMzNkMWZlZTdhZDVkNDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI0OThhZDY5MmM5YmM0NDk3NDFhNmY4MTY4NTY1OGEzNTQ1OTA1Nzk3NTQ3NmNmODk1ZjYxYTg4ZTFlMTA1NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMxNWI5ODhkYzliOTBhZGY0Yjk3MDI0ZjFmY2M2NzY4MjEwZjdkZDcyNWZjYWU4NjE0MDQ5OWMwMDhmMjUzMjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUxY2NjODU4YmIzMmVhNjUyMzAzYmJiODExMGRmMDhiMTlmY2VhZGY2OWQ0Zjk5YTU0MTg4M2ZiMTk2NGJhNDgifQ"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/execution/ExecutionCommandProcessor.java#L130-L136",
+          "version": "repo-lines-v1:sha256:76bd9f569f6e97744a450823520544e319f587189034e59430540d9a79f2f78f:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODYyYTMwYzRmMGI3YzQ5M2EyYTJjMGZmMzMxZjZmNmNkYWE5NmQwMTlkOTA1MzdiMTUwMzg2ZjBkN2Q5OGFjYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWE2ZTRiNGYwNTBlYjBkMDllMzkwZmIxMmI2YTFiMjFmOGU4ODg4NDdhMTM2ODhhMDEzYzJkM2NiNDY5YjZjZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDM1MDgwNmUyZWRjZjhjNGU2MjM5MGQ1MTU4ZjBmNjgyMTdiNmU1ZThmNzIwZTExOWFjOGZhZTA5MTRiMzBiMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODZjMGFhY2JmZGMwZWYyNmUyNjEwMTk1NWQxZTM4MzQ4ZjRhYTJlZjMxYjgzZGZjZDgwNzI1MWM1NDFjYTNjOCJ9"
         },
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/execution/tasks/ValidateExecutionTask.java#L20-L100",
-          "version": "repo-lines-v1:sha256:2e11f4ec32b8c647b4a8bdf9c3b24a33010e2c62b932b470f4a000b7680b6c34:eyJzZWxlY3RlZExpbmVDb3VudCI6ODEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyM2NiNGMxM2Q2Nzc1OWQ1NGY3NjcxZDQ0MDM0OTcyZDA5MDNhMzlkMDhhZmFlNzNiYjk4MWViOWFiMGRjZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiNzE2MmRlMjkyNjY2M2FlMjdmM2QzYjhmYmFjYTRhZDI3MGZlYmUxNzFlZTJhMTE3NmJhODUzZjQ3NThkNjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZhZjgwNGNhMmY0ODMxMTYyYTlhZDBmNDA0OTA3ZDQ0NzExZDI4ZjJkMDlmZTYyOWY2ZjYyYzI4YjIwOTc3MjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ3ZWZiMmM0N2E2NjBlYTAxZjkwZDMxNTgxNjdmZDg4ZjIyYWI2MGYzODQwNDc4NmVlNTNhODQyZTdmYTEwOGEifQ"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/execution/ExecutionCommandProcessor.java#L146-L160",
+          "version": "repo-lines-v1:sha256:77b907fccf45ee1e3711d1a19020ba72024cb875321d629cddc00e6fb2a6d362:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjZTdhOWU1ZDk1MzQ5YTVhM2EyMDczMGQwY2M1NGYwNTFjNDE5YTVmOGFmYjc0NTgwNzRkNmExYjgwODE2MTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM0N2YyZjI0NGYxZTYyMTM4NTI2YzMzMGUwNTE2YzdkZjQwNDE0YzcxM2I2ZGJmOTJlZGRkYmJmYmFlNjQ4MjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdkODkwOTUyM2EyNGQ4MDUyNmIwNjAyY2ZjOTI0NzAyYzViOWM3NzIxZTFhNzg4MWZkYzhlNmJkNDZmNTc0OGQifQ"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/execution/tasks/ValidateExecutionTask.java#L20-L100",
+          "version": "repo-lines-v1:sha256:3d3c3017f07089918da45fbe6400c20f5d9328846b5068a65a720bf39fb4eeab:eyJzZWxlY3RlZExpbmVDb3VudCI6ODEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyM2NiNGMxM2Q2Nzc1OWQ1NGY3NjcxZDQ0MDM0OTcyZDA5MDNhMzlkMDhhZmFlNzNiYjk4MWViOWFiMGRjZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiNzE2MmRlMjkyNjY2M2FlMjdmM2QzYjhmYmFjYTRhZDI3MGZlYmUxNzFlZTJhMTE3NmJhODUzZjQ3NThkNjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZhZjgwNGNhMmY0ODMxMTYyYTlhZDBmNDA0OTA3ZDQ0NzExZDI4ZjJkMDlmZTYyOWY2ZjYyYzI4YjIwOTc3MjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ3ZWZiMmM0N2E2NjBlYTAxZjkwZDMxNTgxNjdmZDg4ZjIyYWI2MGYzODQwNDc4NmVlNTNhODQyZTdmYTEwOGEifQ"
         }
       ]
     },
     {
       "id": "claim_cfbb68ae463f48569ef55f5078069483",
-      "statement": "cumQty adds lastQty and a fill exceeding orderQty is refused; leavesQty is orderQty minus cumQty; avgPx is the stored fills' notional plus this fill's divided by cumQty; quantities use scale 8 with UNNECESSARY rounding and avgPx HALF_EVEN.",
+      "statement": "cumQty adds lastQty and a fill exceeding orderQty is refused; leavesQty is orderQty minus cumQty; the order keeps a running notional to which a fill adds lastQty x lastPx, and avgPx is notional divided by cumQty; quantities use scale 8 with UNNECESSARY rounding and avgPx HALF_EVEN.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/execution/tasks/CalculateOrderQuantitiesTask.java#L18-L100",
-          "version": "repo-lines-v1:sha256:c04f16f3dd1505c3657a450f376a61a40e68103b30c47162b59695881ec0a288:eyJzZWxlY3RlZExpbmVDb3VudCI6ODMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4NDUzYWI0ZjFiZjRhNjc2NzM2OGYyYWNhOGQ1MDgyMTQ1YjY2OWU5MDQ2MjQ3NTYzZDkxMWE2M2Y3N2VjMDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRjYmZmNTliOWE4MDI5NmMzY2Q3Yzk5ODc1MWRiMzRkNmUyNDhkNTdkZjQ0OWM2YmU4ZjFjN2E1Njc5OTZjNmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJlZGIyNGNhMjU2ZjhlNWNkM2IzODhjNmJmMzczOWY2NDBlZDYyOTU1NDc4NzczNGJjMGIzNmEwM2JmZTdhNGQifQ"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/execution/Notional.java#L9-L34",
+          "version": "repo-lines-v1:sha256:04d34841d3e60e41c85b7238fa2a24a54cd1621404fc12691e647e3813ee1d96:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA2YmM1MTI1MDA1YWVlZTEzMTNjZmUwMGQ4NjE4YzM5YzA3MmFjYjc3MmZlYzUyZDQzYmMxMzM1MzRmMzZjMTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU4OTRiYTAxOTU3NjM5NjhjNDI1NTJmYTQ0YjViOWFlMGY3OWZhZWM4MzdiMTk5YWNlYTA5YTQwM2ZhZTNhN2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/execution/tasks/CalculateOrderQuantitiesTask.java#L33-L87",
+          "version": "repo-lines-v1:sha256:acf39ff8cdf065763041345688f53d8705038beb4d4db44b325ed3723d9ffc87:eyJzZWxlY3RlZExpbmVDb3VudCI6NTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0ODQ1MWNkOTk3YTdhYmNjNWVkNWQwYmQ0MDQ3YTQxYjdmMzkzYmE2YWYyMjkyYjkyYzhhNzU5YjFkMGUzNjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVlOTUzNDhjZTY5NDg3MTk0NGIwZDNjYmY5ZThlMmM0OGVmMmQyZTVjMTFmZWY5ZGViM2NkNTBlOTAyZmU0NmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -97,8 +105,8 @@
       "statement": "A fill leaving zero leavesQty moves the order to FILLED, otherwise it stays LIVE, and the state machine is only consulted when the state actually changes.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/execution/tasks/DetermineOrderStateTask.java#L18-L90",
-          "version": "repo-lines-v1:sha256:0b204214b79212e2607a644c189484c8307a318b1fc6dc47f3f3817a130c09d6:eyJzZWxlY3RlZExpbmVDb3VudCI6NzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyMTgwYzIyNTY3ODAyZDM4Mjc1YjdkZjYzYmRjNzQ3NjQ0ODZmOTMyZjk2MThiMGYxMmMxNWUyOGUwOTQ3MjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkZDU1MjUyZTAxZGZmZjlmMGQwMDZkNzE3ZjNiMjg5YWU0ZjdhMWQ4MzU2Njc1ZDkwYzc4ZDQ3MDY3YmExNDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/execution/tasks/DetermineOrderStateTask.java#L18-L85",
+          "version": "repo-lines-v1:sha256:f590f23e126e727bbeec9d5f17813c0d1e0d8a7bb87d5ea552074c7e648d8c65:eyJzZWxlY3RlZExpbmVDb3VudCI6NjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ5MDI3ZDNkMWI1NTViNGIzMzY1OWNmZTU3ZDA5NzdhOWM1NzYwMjU3YWNkZWFlYzI5MjA1MzM2NzM2NzU0YTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRjYmZmNTliOWE4MDI5NmMzY2Q3Yzk5ODc1MWRiMzRkNmUyNDhkNTdkZjQ0OWM2YmU4ZjFjN2E1Njc5OTZjNmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -107,50 +115,46 @@
       "statement": "Busts, whacks and corrections are processed by ExecutionLifecycleCommandProcessor, which locks the tree root and runs deduplication, expected version, validation that the execution is APPLIED, recomputation of the order, recording through OrderEventAppender.recordExecutionLifecycle, projection and the ripple to the client order.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/execution/ExecutionLifecycleCommandProcessor.java",
-          "version": "repo-file-v1:sha256:56a904d71bac032c60836521f26a1923e189749e568fd0bc6152e6e041977101"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/execution/ExecutionLifecycleCommandProcessor.java#L139-L149",
+          "version": "repo-lines-v1:sha256:78ee7aaf2f3961feb166455d772af51e3c0a3080b0054f62585522a88a4d835f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjZTdhOWU1ZDk1MzQ5YTVhM2EyMDczMGQwY2M1NGYwNTFjNDE5YTVmOGFmYjc0NTgwNzRkNmExYjgwODE2MTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVkNWYzNDM1MWM4NDQ0OWJkZmRiNmU3ZDVhNWZiODFiN2FkYmQxNTQwYWIyN2NiMDMxYzgxZTUxYjE4NjJjNmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBkZWIyMWYzNTBmODE3YWE4MWY2NzY4NjMwYzNlOGIxYjAyYWQ3YWNmYTU0YTYxYWM5OWY3YjIzMWRlYzY3M2QifQ"
         },
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/execution/tasks/ApplyExecutionLifecycleTask.java",
-          "version": "repo-file-v1:sha256:af55d5fbc3835a5a460f65a2f0b96af5995a0b55d5945ccc5e0262330977ca8f"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/execution/ExecutionLifecycleCommandProcessor.java#L32-L42",
+          "version": "repo-lines-v1:sha256:ebbc35002683158f15c2a0dae7d261cd40690a9cd8e8bf0806ecd3d287eaffd1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwZjg5MDA1Yjg5NjY0NGVhODI1MWQzZWRiM2Q1ODgxMWU5ZjY1OTAwMWEwOWI0ZmNlZjhlMTI0MmNlYzYyMzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYThjMTE2MGViMGE5NTFkOWQxYzkzYmUxYmM0NTRiYjM0ZmY5NTM5NjNkMTNlMTdkZmE4OGM1NDMwZDBhMDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRjYmZmNTliOWE4MDI5NmMzY2Q3Yzk5ODc1MWRiMzRkNmUyNDhkNTdkZjQ0OWM2YmU4ZjFjN2E1Njc5OTZjNmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFhNDgzODIyNTQ1Mjg0YmY1NGU3OTJiOGNkYjczMjkyOThlMTk4MGI0NDA1ZDcyMTcwNWVkZjBkNDRlYzgwMmIifQ"
         }
       ]
     },
     {
       "id": "claim_36a3e692a8e649c1b339011c24ea1b7c",
-      "statement": "End of day expires open DAY orders, then closes finished orders unchanged since the cutoff plus those just expired, each via an OrderCloseCmd dispatched with a scheduler origin and a day-derived command id, isolating per-order failures and counting them in oms.end-of-day metrics.",
+      "statement": "End of day runs per venue: it expires the venue's open orders due by the cutoff, then closes its finished orders unchanged since the cutoff plus those just expired, each via a command dispatched with a scheduler origin and a day-derived command id, isolating per-order failures and counting them in oms.end-of-day metrics.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/endofday/EndOfDayService.java",
-          "version": "repo-file-v1:sha256:b1bb4ec117701ac457c47dca2a24938139f024cbe067119ebdc2c538954eb685"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/endofday/EndOfDayService.java#L26-L44",
+          "version": "repo-lines-v1:sha256:00da1b646046c31dcc8c0c0411a0d7a5a52106af5cde4ded51f5983d9710cb01:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmOWJhYmY3NGU2MjhjMmYzNTdhNmI3ZDJiYzcyODVkMGM0MDcxZjA5YTMwOTY1OGJlZDc5NGNmMzgzMmE3YjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlOTYyYjYxZmVlN2IyMWE3YTY5Y2E5Y2ExNTJmY2QzYmM5NGJlOGJlNTQ1Yjc5NDIyZGQwZTNiNmU4YjRmNGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRjYmZmNTliOWE4MDI5NmMzY2Q3Yzk5ODc1MWRiMzRkNmUyNDhkNTdkZjQ0OWM2YmU4ZjFjN2E1Njc5OTZjNmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkxZjAzYTBmNWMwZDgwNTBjNTk1ZmU5NTQ2NGQ1NGVkOGFkMTk0MTM2NDNmZDU4MGI1NThiYTcyOTE5ODZlOTUifQ"
         },
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/endofday/OrderExpiryService.java#L40-L80",
-          "version": "repo-lines-v1:sha256:4ab64e9d866f8238566df95971774a406d3405b9e178efd0c15c100a8d63c996:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVlODE2NWRkZWQ4YzRhMzA4NzM0MzUzM2ZiZTk4M2RkZjMyYmI5ODVmZjlmMmFlZDI1ZDMwOWMwMGRmNGIxYzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxMjUzN2JkMzkyZDAxNzkzMWRlOWQ1MjRhYjRkMWQ1Yjc4YTc1YWU2OGMwZDllOTRkNTg2NDA2ZjhjNTg2MDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkzMDNlZjllNWJmYWU5YjRlNDY2YTgxMTM2NWVlNjFiZDQzZDE2OGM1YTBjN2M3YWEzZGRlN2JmOTEzNDg4NmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNlMWYzNjE2MGE2Y2VjMDc1MDczYWMwMWU3ZDExMjMyZWViM2NmNTE0ODg5NjM0Yzg5M2QyNWY1Y2Q4NzhmMjkifQ"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/endofday/JobCommandIds.java#L9-L25",
+          "version": "repo-lines-v1:sha256:778c6e4fcced50b00bab7fc993e6b062d46b8ad6236dc1fa26f01578d8d6849e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU3MGQ4OTU5YTk4N2I4OGI0NTZkNTcwNzE4N2UyMWRkYTdjYWVjYmMwZWU2OWM2ZmE4YzdmZjQ2NjAzOWIzNGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU4YTFjMjI1YjEzZTA4ODczNmFiZTJmZTM4OTBhZTc2NTVjY2NhMjNmYWMxYTlmYWY4MmExZmQwZjEyNzQ5MWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
     {
       "id": "claim_f1a75f25ccd24870a6ca13fec064e25b",
-      "statement": "EndOfDayScheduler runs GTD expiry every minute and end of day daily at 17:00 America/New_York by default, on its own thread, only on the instance holding the scheduler leadership.",
+      "statement": "EndOfDayScheduler polls for due expiries every minute and runs end of day at each venue's end-of-day time on its trading days, on its own thread, only on the instance holding the scheduler leadership.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/endofday/EndOfDayScheduler.java",
-          "version": "repo-file-v1:sha256:bb2aee037b614a47077d4c9890b6ab64f9f14e43a73f6d05f6fee24045ff655d"
-        },
-        {
-          "resource": "repo://oms-core/src/main/resources/application.yml#L122-L128",
-          "version": "repo-lines-v1:sha256:c3eed6457d979b07f130058c71289c4ad23a937ebcdff31ae3bcd13348c86f75:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjhjZWNlYjA4ZmRlODVlZmE2YmMzZTcxNmViNGJiYmNlZTk4ZDdjNjUwYmQ1OWE5MjA2YWM5Zjk5ODlhNmMxMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWQyZWRkNGNkNmE1NGE1ZTYzYjIzNWY3NmE4YmVkOWFiNzYwZTE5ZjRkOTUyNzNhNzY1NTgwYWMwOTgyZThjMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzU2YmM0Yjg4MTMwYmQ4ODZiMTVkMGM0YWYzNzAyNTdiMmQ5NzljN2EwZTZiY2M0ZDU2YmQxZDZmZmQ0NDZmNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDc4ODA4MTBlMmI2YmRhMjU5NjYyMGM1YTM1ZWE0MWY3ZWRiMjU2Zjk5ODI0YWJjYzNiNjNjMjJjYjBlOWFhMCJ9"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/endofday/EndOfDayScheduler.java#L28-L54",
+          "version": "repo-lines-v1:sha256:3b448e07ba3aca8fd7057467789d861f36681f816126702b205af30886a47a5d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUzZmNiOWMyZDg0YWVhMGUyMTUxMTk2ZThmZjUwNDBiYjVlZDljNDdiYTc3NmJlM2Y1MmVlMjY4MjY2ZjUwMWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRjYmZmNTliOWE4MDI5NmMzY2Q3Yzk5ODc1MWRiMzRkNmUyNDhkNTdkZjQ0OWM2YmU4ZjFjN2E1Njc5OTZjNmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNiYThlZDA1YjA2ZmY4ZTc1ZGRiZTdkNjkwNjJkMzFmNmY5YWEwNjA4ZTI0YzMxMTI0ZmEwYWNkNmRjNTc0YTMifQ"
         }
       ]
     },
     {
       "id": "claim_b0fab708fda547a7b4054adfe13e8c51",
-      "statement": "A bust or whack recomputes cumQty, avgPx from the executions still applied, and leavesQty only while the order is LIVE or FILLED; a finished order keeps nothing open, and a FILLED order with quantity reopened goes back to LIVE.",
+      "statement": "A bust or whack takes the execution off cumQty and the running notional, derives avgPx from them, and recomputes leavesQty only while the order is LIVE or FILLED; a finished order keeps nothing open, and a FILLED order with quantity reopened goes back to LIVE.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/execution/tasks/ApplyExecutionLifecycleTask.java",
-          "version": "repo-file-v1:sha256:af55d5fbc3835a5a460f65a2f0b96af5995a0b55d5945ccc5e0262330977ca8f"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/execution/tasks/ApplyExecutionLifecycleTask.java#L30-L104",
+          "version": "repo-lines-v1:sha256:e40789f7fe52d2c307b7a2d080bd4c68a29f5838af7dd335029de8dee1a8a7c7:eyJzZWxlY3RlZExpbmVDb3VudCI6NzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRjM2IwNTkyZGQ3YTYxMzcwNWM0YWZhZDdjMzQwMGFlYTM4ZjM5MWZhMTM4NTI3NmNkZjI4MDZiN2E3MDdjOWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNjOTk0ZTQyYjQxMzJmNTcxOGE3MzQwZTZhYzQzZmU1YjlhMmFlNjEwMTdlNWM5MTNhYmQ2MjUxNGE4MWNlMjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -159,18 +163,32 @@
       "statement": "A cancel reject on an order with a pending replace (PMOD) is treated as a replace reject, dropping the pending values.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/lifecycle/LifecycleAction.java",
-          "version": "repo-file-v1:sha256:57cc614835f2b83ddf95970c3c9020b66cdfd00a9bf162bc3dfd0fc22d7b6039"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/lifecycle/LifecycleAction.java#L95-L107",
+          "version": "repo-lines-v1:sha256:f7e7b11f87c303993d2ba043171fa44f4aaa220979fcce78270c11dd3ff84d97:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRiZGY5OTM0NWFmOTk1NTZkZDE4OGY0Mzk3ZDY2Mjc3NTZlNTA3Y2FlMTRjNWZhOTZhMDhiY2Q5ODRmMTlkMzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5NWE3ODMwMjQyYjFkYWRiNDkyNDgyMzZiM2U4NzM2OTdkNmY1ZjMwODYyOThkYWZkNjMzMWZlMTMxYTc0NzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI3M2E5NTQ3MjJjOWQ5MjBkMTljZmZlNDNlYTE3YjdmYmI0ZGQ4YTk1YjZlOThiNGNjZGE2NjVmY2QyMTY3MTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI5MjU4ZjUwZGIxMTViMmJiMTU1M2RlMTJmZWFhYzkyNGFjNDdmYTBlNjUzYzkyYWE4OThiYTA4MmYzNTRhM2UifQ"
         },
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/lifecycle/tasks/ValidateLifecycleActionTask.java#L52-L57",
-          "version": "repo-lines-v1:sha256:145818a140e097bf12e6804836c3af33098af6fe42a627134e62a8c02911fd01:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjFiMmEzZjc3NmYzN2UwM2JlYjgxODkyMTJiNDMzMWU3ODNlMjVhMGY4M2JhZWY2ZmQ0NGFiMWE0NTgzZTQzZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZiMDQ0OTE0Njk3MjJlODM2M2E5NGU0MDQ0NTM4ZTAxM2EyYTIxN2UzNmIxZTU2OGJhNjBhY2I3YjRjOGYyZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjdlMzM1NGY0MGU3MGNmNzZlNDE2NWRiMmFkNDQwOGFmN2JkM2JjYmI3M2UwMjRhYzgxMzA4MDFkOTQzOTgyYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDhjZGQ1MjY2Y2FhYmNiNjViYjFiMzFlNGEzZDJiZTRjODZiYjRjMDI0NDNiNjFkNTQ1YTlkMDhlZGIyNmM5MSJ9"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/lifecycle/tasks/ValidateLifecycleActionTask.java#L57-L62",
+          "version": "repo-lines-v1:sha256:dac1d6a9c424824e1d5c8f73ac623bbe46672c45c589947db7818bb638b5c37b:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjM0NDYyMTI0YjVmMDhjNmJhMGZlMGY4MTFlZTUzZWYxNWVhNDk0MmMzMGMwYzVjMmViMDEzOTFmNGVkYTI3ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmMwZmQ2MTA3M2EzOGUzY2JlYzhmNjgxYzAwYmFmYWQ1OThhZDk0YmIyNmVmNGQ4MmQxZDNkOGIzYjFlOWE3MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTM5YTk5ODk3ZTRlNjg5OGYzYjA4ZTI0NTZiNTU1ODRhODYxN2RkN2M4NDNhYmRjYWEwMWNjZmNmMzM4ZTRiZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzRkM2Q2MjVjMzk0YTc1YmZjMjBlMWNkZjkyOGIyODFjNzcwZGM2YmU3MjJlN2ExMDdjNjljYTU4NzhkZWY2MCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_0a668bfcf8c04a4ba1716ebe08099286",
+      "statement": "Order notices (EXPIRY, VENUE_REJECT, CANCEL_REJECT, REPLACE_REJECT) are only appended, at most 50 per order, while rejectReason holds only the latest refusal.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/lifecycle/tasks/ApplyLifecycleActionTask.java#L57-L75",
+          "version": "repo-lines-v1:sha256:3de38dde4b84a4c95844e233018f09e1f2d64c0caae830d5e7ace6ae926545c2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyZTcwMTUyMWQ0YjEwMjZkZWEzNjUwZTlkZTFmZTg1NjZhOGJiYTMzYzM0MWJkZGNlZDUzMjUxODQ1YjZkZTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEzMzMwMjg4NWQwZWJlYWQ3ZjI1MGRkMTAwMDM1ZjUwYzk0NzdhN2IyM2Y4MDBlOTM3NDlkMWMxNThhMTY0OGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI4ZWUzNDVlYzAwNThiOTM3MzIyZDgzN2ZjYzZiZGQ2NWMzZTYwZmNmNTIzNmMzOThhMGJmMjQ1MzJlODk3ZWEifQ"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/notice/OrderNotices.java#L12-L56",
+          "version": "repo-lines-v1:sha256:6a66e4d690ede7daaadca2fba01d27fc18d1fe85836f728c8eec5e6800030bd1:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyNzQwNjM2OWJjYTE4NDA2MDcxZjg5YjdlYWU5MDBlODhjNzNjYTc2ZWIwNWQ5MDViNWIxMGIxMjI1NmUwM2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI1NWM5ZWFiNzZiMzhmNWI4OTdmNzhhMDBmMTViN2RlMDU2YmM5OWY5ZDE2ZWFjZDk1MmM0OTk0NzJjZWUzNWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     }
   ],
   "verification": {
-    "by": "openwiki/0.5.1",
-    "at": "2026-12-01T19:08:32.613Z"
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-28T18:47:55.067Z"
   }
 }

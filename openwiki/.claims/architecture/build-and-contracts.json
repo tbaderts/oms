@@ -1,42 +1,42 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:9228861b1b4c5cc496d155feb1e913bf1133b8249a7fd2bb5b7005020a474891",
+  "pageVersion": "sha256:db0a9c61294338887fcac3a289ead569dbf7eff266dbff51644381e20a2e1989",
   "claims": [
     {
       "id": "claim_73a7bd5ee9214eb98fd75f32fb7d3e7f",
-      "statement": "The root build is a Gradle composite that includes each module as an independent build and exposes aggregate cleanAll, buildAll, testAll and bootJarAll tasks, with bootJarAll excluding oms-contracts.",
+      "statement": "The root build is a Gradle composite of two libraries (oms-contracts, oms-kafka-errors) and five services; buildAll assembles and runs unit tests, checkAll runs every check including oms-core's integration tests, and bootJarAll leaves out the two libraries.",
       "evidence": [
         {
-          "resource": "repo://build.gradle#L1-L52",
-          "version": "repo-lines-v1:sha256:19bac63940dfb46ebc6b55ea4970e6d0e8a604983c263368b056d13a6d6eb615:eyJzZWxlY3RlZExpbmVDb3VudCI6NTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0MDQwMTAzMTViZGJiMGZlYTBmZDZmZjAyMTRkOGJjOTIxY2UyODM2ZDFjYzZiY2I4ODQ5ZjM1NzZjZjVhNjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzYWM5ODVlZTZjMjkyMmExZDc2MzE2MDgxY2YxYmM3M2JiZGNjNDY1MmY5OGU1NDVjY2JhMGRhZjA0ZmZiNDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+          "resource": "repo://build.gradle#L1-L64",
+          "version": "repo-lines-v1:sha256:ce53f309ffbab00278a868a276dacca4459ce7d8b553f5b1b3be3f0b5c01edc9:eyJzZWxlY3RlZExpbmVDb3VudCI6NjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0MDQwMTAzMTViZGJiMGZlYTBmZDZmZjAyMTRkOGJjOTIxY2UyODM2ZDFjYzZiY2I4ODQ5ZjM1NzZjZjVhNjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzYWM5ODVlZTZjMjkyMmExZDc2MzE2MDgxY2YxYmM3M2JiZGNjNDY1MmY5OGU1NDVjY2JhMGRhZjA0ZmZiNDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
         },
         {
-          "resource": "repo://settings.gradle#L1-L11",
-          "version": "repo-lines-v1:sha256:cbde60c608a6640cf33e229fb51246b566b10552861f02d005be48f33a84c067:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRjMGQyOWQzMDgwNDU0MDUxNjNhZWEwNGQ0ZjQ2MWQ4MGFlZmM2N2U5MDdkMGNlZjM0YjQxNGY0NjQ2MWExMGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJhMWUxZmQwOTc1ZWJlMzkwMjY2NjU1MmFkZGYyZTc3ZTg3MDdmZGMwMGFkNmU1Y2IwNDZiZmJkNTQ2NTcxODUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://settings.gradle#L1-L15",
+          "version": "repo-lines-v1:sha256:ec00501c61ca09a5b3542c6cb42b74fd2d5d55c619e8d4318ff112f58286c725:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRjMGQyOWQzMDgwNDU0MDUxNjNhZWEwNGQ0ZjQ2MWQ4MGFlZmM2N2U5MDdkMGNlZjM0YjQxNGY0NjQ2MWExMGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJhMWUxZmQwOTc1ZWJlMzkwMjY2NjU1MmFkZGYyZTc3ZTg3MDdmZGMwMGFkNmU1Y2IwNDZiZmJkNTQ2NTcxODUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
     {
       "id": "claim_809a1da3fcfb44bb9252f94635f83856",
-      "statement": "Every service module includes ../oms-contracts in its own settings.gradle so it builds standalone, and depends on the org.example.oms:oms-contracts coordinate.",
+      "statement": "Every service module includes ../oms-contracts in its own settings.gradle so it builds standalone, and depends on the org.omslab:oms-contracts coordinate.",
       "evidence": [
         {
-          "resource": "repo://oms-core/build.gradle#L35-L38",
-          "version": "repo-lines-v1:sha256:b9074f54d72484839ce89703120876e222ccba364f7c4d687b8f39af4293a495:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWJjNDA0Y2Q2ZmMxZDBjN2QwZThlZjZmZGQwMjljODlhOWY0MzNlMTAyMDJhYjY0MDNmZDAxNGViZmE4ZjI1YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGYzYWFmNmEyOTk5MzJiMDY1ZWI3NTBjNDY3N2MxODJhMjY5M2E2YjEzZGZlMTc3YWE0NWNiNDdmN2YzZTA5NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2M0YzZkZTdjZjM0MmMyZjdiNzBlZjU5YmE0NWZiYjAzMzIyZTU5YWEyMDU0ZDI5NGRiYThkODk0OGIwZTM3ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZThlYTk0OTc0NzgxY2E5ODJjMGViZTVmZjNmNzg1MTMwZjZlYjRlZjNhYjRhMDI0YzBkZDgwYWNmMDBhOTA0MCJ9"
+          "resource": "repo://oms-core/build.gradle#L37-L43",
+          "version": "repo-lines-v1:sha256:581619dfbf472ac9372a5cc641fe4e57943082599c9f92ba16960edfb55a8ad2:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWNhNzIzOWE4NmMyNGY2NGExZThkOGU5NWM2NTAyNTllZjBjMWMyODAzZDZmMzRkODZiNzEzZTQ0OGE2ZjNlNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWZhYzljNGViYjBmZTMyMzNkYWJiMjg1ZGRmYTNlNTY0YTJiMThiOGQ1MWVlN2RhOWQ0MTQ1OTRjMDk1YjA5MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjYxNzFkOWFkM2M5MmM2NDVhYjE0NTM4ZTIzMTdiNTM3MTQyMGI2ZGFjMmFmOGU2ZThiYjZhMWFhNDBhNDZhYSJ9"
         },
         {
-          "resource": "repo://oms-core/settings.gradle#L1-L5",
-          "version": "repo-lines-v1:sha256:5aa9293282d84d42b2aa81bb5c804b92885d6138de109f815215ebdde1b40c3c:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmVjYTc3MDNhMjgxODg3ZmQ5YWE1MGVmMzc0NDQyZTczZDE3OWFhNTIxOGU5NTEzZTA0YTk0ZmE2YzEwNTI3YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzBmNDRkMjUyZDkxZWZhN2I5YjIyOWQ0N2IxYjZkOTM4MDdmOTQwYWFmMDg2MWZkNjQ1ZDMxZDBlNjU5NTJiZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+          "resource": "repo://oms-core/settings.gradle#L1-L8",
+          "version": "repo-lines-v1:sha256:b5d112e397d0a8c969f3eff529a4e8f32eed4533e068a394a78e9e5e6a5c3e11:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZiODA1MTU2Zjg2MzA0M2M5OTI2OTc2OTkzYWJhNTJhNmFhNDliOGEyNjM4ZDUzNzQ4OWQyNjEyZTIyNDVhYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2Q4ZTc4NmY0MzRlMDVkYzNmZjgyODc1OWM1NTYyYmYzODZiZGMyYjIzYTczYTQ5NTUzZGViNzE4MmY0ODUwNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         }
       ]
     },
     {
       "id": "claim_194df3eaf0884e9dbd69583fb0e6d866",
-      "statement": "oms-contracts generates models only (globalProperties models) from the command, query and market-data OpenAPI specs into org.example.common.model.cmd, .query and .marketdata, annotating them with @SuperBuilder and @Jacksonized, and compileJava depends on these tasks.",
+      "statement": "oms-contracts generates models only (globalProperties models) from the command, query and market-data OpenAPI specs into org.omslab.common.model.cmd, .query and .marketdata, annotating them with @SuperBuilder and @Jacksonized, and compileJava depends on these tasks.",
       "evidence": [
         {
-          "resource": "repo://oms-contracts/build.gradle#L103-L147",
-          "version": "repo-lines-v1:sha256:cc1b0e47808a24db33155f20498625aaee47e4b1ba642093c4b7903fb3fb2637:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhkODA2ZjMxODQ4YTNkNWExOTk3OTY0MTkwYWQwNmQ4OGE0ODU1OWZiZDMxZThjYTFkZmE3N2FkYjA5YTYyOTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkYTQ3NjcwODc1MDFhNTQ4Y2VkZjNkNmI0N2QwNzRjMzk3MjViY2RjMTNlMzY1NmRlZGQzM2MzNjA3NWRjYzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAzZDllZTdlYjU2OTFhM2VmZTU4NzEwNTQ0M2U5YWVlNGM0MGRlMjQyZmY3NGQyZDZlN2UzN2Y1MzUzNWI5MjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImViNmJmZjY5YWIyZWY0NDdlNjJkNjhlNjQ5ZDYxYzI5MjlhOTk2OWY1YWY3MzAxYzI1Y2ZhYzA4MDlmYzVjMTMifQ"
+          "resource": "repo://oms-contracts/build.gradle#L105-L149",
+          "version": "repo-lines-v1:sha256:4b3079d24e6ead5225545d5b99d2c23d7a03da926a390d1c791ad6780833f5bf:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhkODA2ZjMxODQ4YTNkNWExOTk3OTY0MTkwYWQwNmQ4OGE0ODU1OWZiZDMxZThjYTFkZmE3N2FkYjA5YTYyOTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkYTQ3NjcwODc1MDFhNTQ4Y2VkZjNkNmI0N2QwNzRjMzk3MjViY2RjMTNlMzY1NmRlZGQzM2MzNjA3NWRjYzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAzZDllZTdlYjU2OTFhM2VmZTU4NzEwNTQ0M2U5YWVlNGM0MGRlMjQyZmY3NGQyZDZlN2UzN2Y1MzUzNWI5MjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImViNmJmZjY5YWIyZWY0NDdlNjJkNjhlNjQ5ZDYxYzI5MjlhOTk2OWY1YWY3MzAxYzI1Y2ZhYzA4MDlmYzVjMTMifQ"
         }
       ]
     },
@@ -45,18 +45,18 @@
       "statement": "oms-contracts copies the raw OpenAPI specs and Avro schemas into the jar under META-INF/oms-contracts.",
       "evidence": [
         {
-          "resource": "repo://oms-contracts/build.gradle#L159-L162",
+          "resource": "repo://oms-contracts/build.gradle#L161-L164",
           "version": "repo-lines-v1:sha256:a5ce4df05362de7c2711bcfba4c051042089e040633ab95c41066a10cca3e48b:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmZiODg0YmVjOGIyZDkzYTUzYjBiZTMxMGNhYWVhNTQ1ZWJmNjVmNjdlYWFjOGU5NDQ2MGQwMmJjOGRlNTQzOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmY0ZTA4NjgzZjAxZDNmNGU1OTllYWZhYmY5YzlmYTVjNWIzYTdkM2IzYmRjNjJjYTdhN2Y0NWEyNjdlYmJiZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWU0ZDJlNDgwMzk0Zjk5M2ZkZmJiZjBhZjM4Mzg2Nzc1MTgzZTE4ZWRlZWM0Mzc3ZGMyNDMwOWVlZjQ0YjUzNiJ9"
         }
       ]
     },
     {
       "id": "claim_6c3a292d528c4e2ba4d9e454870b1091",
-      "statement": "oms-core generates only the ExecuteApi and SearchApi interfaces (apis only) from the specs in ../oms-contracts/src/main/openapi, overridable via the omsContractsSpecDir property.",
+      "statement": "oms-core generates only API interfaces (ExecuteApi, RedriveApi, SearchApi) from the specs in ../oms-contracts/src/main/openapi, overridable via omsContractsSpecDir, and groups the command API by tag so that its admin operations do not overwrite the query API's AdminApi.",
       "evidence": [
         {
-          "resource": "repo://oms-core/build.gradle#L110-L155",
-          "version": "repo-lines-v1:sha256:13d318dcd695c30a7213ece65ec3f6324c803d48778a05f67b949695c1380b0c:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4NzZiMGRlZGZmOTdjZTM1OGY2ZmY0MmIyYjA3ZWIwMjkzMGMzYTYxNWZhNTdkMmY3ZTk0ZGE5YTQ3OWIwNTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU5YjAyMjAwNzkxODdkZmIyNmExY2UxOGVjYzBiMTIzMTM1MzJmN2E1MTc5ZjY5YmFjOGNhMzY5YjNlY2VmODMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVlZjNjYTdkZThhZjk4MmFlZjU4MWVmMjgwZmE4Y2RmZDExMTg0NWM2MmNlMjhlY2IxZmRmZjEwYzgzZGU0NTUifQ"
+          "resource": "repo://oms-core/build.gradle#L124-L171",
+          "version": "repo-lines-v1:sha256:9e0cfb1698ff84b089b64762e9523c7f1ce1ce8da406866a1d9486e59e79f2e2:eyJzZWxlY3RlZExpbmVDb3VudCI6NDgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwMzI1MjQ5ZTYyNjk4MmFhNTlhMTdhNGJkZTAxYmQ2OWU5ODg5ODUxZjVhYjlhYjU4YzhhNjVlMTNjNmQyZWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJhMmJmNDgwMjU1M2ZmYmU2ZTNjZDlhOTgxYTdkY2Y0MjM2ODE1NzZlNTNlNzY1MDBjMTgxN2U4MmZlZDMzMGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI4YTg4MzE0NmI4NDI5NjBhYjk2NTk2OTkyNTUxOWQ4ODcwOWNhMTY2ZDBmNDY3OTNhOWJjOTg5ZWViZDVjNmYifQ"
         }
       ]
     },
@@ -65,7 +65,7 @@
       "statement": "oms-price-service and oms-ui also generate their market-data API interface from oms-marketdata-api.yml in oms-contracts.",
       "evidence": [
         {
-          "resource": "repo://oms-price-service/build.gradle#L59-L67",
+          "resource": "repo://oms-price-service/build.gradle#L58-L66",
           "version": "repo-lines-v1:sha256:aeb3cf6bf94f54ec14ec90322f5ecba4f8b0441e71f9d38766530f1b9cf8fae8:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzQwYWEwZDU0ZDE3NzMwMWJkN2JjODE4YWE2NjQxNzkzMTNlMDg2NjY0MTA2MmM5NTZiNjRjYWNjODRjNjNkNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzk2NzdkNWU1NmE2ZmFkMzI2NzI0MTNhNTk0ZjFhM2UyZDFhMzViMzUwZjVjNDcyNWQwNzNhMTY0OWQ4ZmM1MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmEyYmY0ODAyNTUzZmZiZTZlM2NkOWE5ODFhN2RjZjQyMzY4MTU3NmU1M2U3NjUwMGMxODE3ZTgyZmVkMzMwZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDM4ZGUxNzE2NGZlZDk0ZTAzNzBhNDRmNTAyNzAyOGU0Mjg5NTZlZTQ3N2JmMzYxNDNmMjM0ZmRjYWUzZTc1MiJ9"
         },
         {
@@ -79,8 +79,8 @@
       "statement": "The verifyContracts task, wired into check, fails the build if oms-core, oms-streaming-service, oms-exchange-simulator or oms-ui reintroduces src/main/avro or src/main/openapi; oms-price-service is not checked.",
       "evidence": [
         {
-          "resource": "repo://oms-contracts/build.gradle#L164-L187",
-          "version": "repo-lines-v1:sha256:ebec087dc3b925aa2fc6b341c4026a33b60670cb71e305ab2e1fcaea8169f04d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ1OTAzZDljZTk4NGJlMzgzMzczOWMwMzk3NWNiNThhYTM5YWQ0ZDk2NTU0YTgwZDVhZTQ1ZGI4MWFiZTYwMGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjczODljMDNmM2FiOTZjYmFhYmIwZjY1OTViY2Q2YmQzMDA2ZDg1MmIwMDkzZjMwODg2ZGFmNmEyYjVkNjViNTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI4ODNmMDQwNzJhMTZjOWUwN2FiY2ZjNjVmMDA5MDE1OWEwZTFjMTcyYjc3M2FkY2Q0MTlhNzc3NDNhMTc1ZWYifQ"
+          "resource": "repo://oms-contracts/build.gradle#L166-L225",
+          "version": "repo-lines-v1:sha256:bcc7d47ad96e1c61bed8e808a92da9e81947b125ac97a4fd74ac4ac633a756e9:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ1OTAzZDljZTk4NGJlMzgzMzczOWMwMzk3NWNiNThhYTM5YWQ0ZDk2NTU0YTgwZDVhZTQ1ZGI4MWFiZTYwMGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjczODljMDNmM2FiOTZjYmFhYmIwZjY1OTViY2Q2YmQzMDA2ZDg1MmIwMDkzZjMwODg2ZGFmNmEyYjVkNjViNTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI4ODNmMDQwNzJhMTZjOWUwN2FiY2ZjNjVmMDA5MDE1OWEwZTFjMTcyYjc3M2FkY2Q0MTlhNzc3NDNhMTc1ZWYifQ"
         }
       ]
     },
@@ -89,12 +89,12 @@
       "statement": "registerSchemas runs SchemaRegistrar, which registers one commands-<record> subject per command plus the oms_orders, oms_executions and oms_order_executions value subjects, testing all for compatibility first and registering nothing if any is incompatible, using the generated class schema.",
       "evidence": [
         {
-          "resource": "repo://oms-contracts/build.gradle#L200-L209",
-          "version": "repo-lines-v1:sha256:e5d3568c74108b3765a18342c2075c416b4cd25107f60e5cb2f04492d7ef3fd6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwNTlhNDc0MjU5Yjg1Nzk4MjgxZjZhYjI4OTEzNDQ5NzdmY2JhODMwNjNiYTcxYWRlOTc0ZjM1OTFmNzA4ZGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFiYjE4OTAyNjczYTY0MTk3ZjA4NWFmNmEyN2Y0MWU4MmZjMzk0NzAwMDA0NTYxNmRiZjQxY2NhOGQxNDYwZDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://oms-contracts/build.gradle#L238-L247",
+          "version": "repo-lines-v1:sha256:26009b1ec78296276a2d45a08d3ce93d3dfa6483b1a9534833eaa3c0fec8234a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwNTlhNDc0MjU5Yjg1Nzk4MjgxZjZhYjI4OTEzNDQ5NzdmY2JhODMwNjNiYTcxYWRlOTc0ZjM1OTFmNzA4ZGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFiYjE4OTAyNjczYTY0MTk3ZjA4NWFmNmEyN2Y0MWU4MmZjMzk0NzAwMDA0NTYxNmRiZjQxY2NhOGQxNDYwZDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://oms-contracts/src/registry/java/org/example/common/contracts/registry/SchemaRegistrar.java#L20-L128",
-          "version": "repo-lines-v1:sha256:fb01bffc086448535f8737e0a1de399bcc8e006177a5573a465bd0307d916cae:eyJzZWxlY3RlZExpbmVDb3VudCI6MTA5LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJhMWRiYTI3MWY0M2JlNmE5MGJiYzlhZGJlMzc3NjJhZTQyZDNhNzk4ZWI1MWU2NWU4ODViYjIzNzllYTlmMjBkIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJkMzk1ODBmOWZkNDhkMGRmODdlNjU0ODg5N2VlN2JhYjMxYzBiNjdmMTEyN2YyMWFkMTdkOGIzOGI1MDIyNDM2IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI4M2Q3NzAyNDYyZDJjMDJlZGY0YjBkMzk3NmNlZjY3MDI2YzFiY2YxOWYyOGVjZTUxODA4ZGVjNGQyMjA1M2UwIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJiNGEzNjVhOTBlYzExZTkwNDMyNzUyY2Y5Mzc2ZWM1ZWQzNmI4MGJhNWU4ZTY4NTRmY2Y5ODk3MGQzMDQ0NDY5In0"
+          "resource": "repo://oms-contracts/src/registry/java/org/omslab/common/contracts/registry/SchemaRegistrar.java#L20-L128",
+          "version": "repo-lines-v1:sha256:550dd41d1954e9abc345cea52c53742430911d47a38bb74133d0af6fe6abe996:eyJzZWxlY3RlZExpbmVDb3VudCI6MTA5LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJhMWRiYTI3MWY0M2JlNmE5MGJiYzlhZGJlMzc3NjJhZTQyZDNhNzk4ZWI1MWU2NWU4ODViYjIzNzllYTlmMjBkIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJkMzk1ODBmOWZkNDhkMGRmODdlNjU0ODg5N2VlN2JhYjMxYzBiNjdmMTEyN2YyMWFkMTdkOGIzOGI1MDIyNDM2IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI4M2Q3NzAyNDYyZDJjMDJlZGY0YjBkMzk3NmNlZjY3MDI2YzFiY2YxOWYyOGVjZTUxODA4ZGVjNGQyMjA1M2UwIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJiNGEzNjVhOTBlYzExZTkwNDMyNzUyY2Y5Mzc2ZWM1ZWQzNmI4MGJhNWU4ZTY4NTRmY2Y5ODk3MGQzMDQ0NDY5In0"
         }
       ]
     },
@@ -103,8 +103,8 @@
       "statement": "Event schema compatibility tests check the generated schema against a released baseline in both backward and forward directions.",
       "evidence": [
         {
-          "resource": "repo://oms-contracts/src/test/java/org/example/common/contracts/OrderMessageCompatibilityTest.java#L15-L50",
-          "version": "repo-lines-v1:sha256:ff5c859a69feaeb4de406126ca016eb7e542ce30141eee6fc5acca5527277557:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYxNmY0ODUwMjg5NDQxMTIwYjU2ODc0NDk1YWU3ZWY1NWNjMjlkYzUwMDBlNmJkZTI1YmM4NjYwNmVmNjFkZTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI5ODNjYjMwMWIzNTQwZTFjMTAyYTJjZjZlY2M4MzExNTc3ZDVjYTJiNjE2YWIzOTgxZDI2NjMxNjg0OTNmNTgifQ"
+          "resource": "repo://oms-contracts/src/test/java/org/omslab/common/contracts/OrderMessageCompatibilityTest.java#L15-L50",
+          "version": "repo-lines-v1:sha256:ff5c859a69feaeb4de406126ca016eb7e542ce30141eee6fc5acca5527277557:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJkYWJjZmVjZjllOGJlNzI0N2Y2YjJmNjZmZDBiODQ3NGY5MjA4MzgxY2JjYTU3MzBjODcyMTY2ZTFhMDMyMDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI5ODNjYjMwMWIzNTQwZTFjMTAyYTJjZjZlY2M4MzExNTc3ZDVjYTJiNjE2YWIzOTgxZDI2NjMxNjg0OTNmNTgifQ"
         }
       ]
     },
@@ -113,40 +113,48 @@
       "statement": "The command API exposes one polymorphic Command discriminated by type, covering create, accept, reject, fill, cancel request/cancel/cancel reject, expire, close, place, replace request/replace, and execution bust/whack/correct commands.",
       "evidence": [
         {
-          "resource": "repo://oms-contracts/src/main/openapi/oms-cmd-api.yml#L248-L400",
-          "version": "repo-lines-v1:sha256:90469293a2e26aaa4d6daf1a2c37252c7289e88cfd163c4bd0f9bb8bb249f819:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUzLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJhN2U1NTAyNmNlM2FiMjg5NDc5NjA1Yzc2MTFmNTg2MGZjZGJkMWFjOWFmYjUxMDlmYWRhNDBlY2QzMzEyYjQwIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJhMmI2M2UzNWU5YTU3OWU0NmE1MDg3YmU1ZmU5NTcyOTAzMGU1MjY5YjBlZWI1OTJjNzFiMmE4MjM2N2I3ZDhlIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI5OWE1ZWRkMzcwY2E0Y2U0M2U2YjA0YjUyM2ZiMGVhODFhZWMwNWU5OTAwNTBlODc1ZWM5YTU4Mjc2YTdmZjhkIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI3Mzc2MmY4YzljZThkNjRhMDgxNTZmNTk5ZjZiMzI5NzkwNjkyZTdlODQ0NDFiNzFiNTBkMjhlNDA3ZjE3MGE1In0"
-        },
-        {
-          "resource": "repo://oms-contracts/src/main/openapi/oms-cmd-api.yml#L72-L130",
-          "version": "repo-lines-v1:sha256:1e3fed54b16c6dff8d3258b33612b570a1f899975dcc17a1985e928c5d84e38b:eyJzZWxlY3RlZExpbmVDb3VudCI6NTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyMGNjNTU2NWE1ZmI0ZDFmOWMxNmYyOGZkMTk0MzI3ZDFjNmQyMWRlZjVhMGRlOWNmZmNiM2U0NGFmNGNmYmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVlYTVkNzZjNWNjMTljYWE3YTkwZTE5MDViMTc0NjZmZGEzNTE4YThlMjQwMTk1YWZlOWUwMGI0YjllYTdmMmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFjOWIwMzFhYzMwYTRlZmJlYTkyMzFhYzY0ZDExMmZmMGFkZDc1OWI1NGY2NzA4NmFlMzgzNDAxYjQ1ZTliNjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk0NTFmMTI2ODZlNTk0MjhlZjVhZTU2YmMwYzRhZGE3NDJkNjNmYmQzZjQwM2FjNjAzMTIwZjBhYzgxZTAwYjkifQ"
+          "resource": "repo://oms-contracts/src/main/openapi/oms-cmd-api.yml#L203-L220",
+          "version": "repo-lines-v1:sha256:05fda3691274862f21ff86cfd508c21f0203265271867a9f76ab91025854ec91:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyMGNjNTU2NWE1ZmI0ZDFmOWMxNmYyOGZkMTk0MzI3ZDFjNmQyMWRlZjVhMGRlOWNmZmNiM2U0NGFmNGNmYmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU3MjQ4MjBjY2Y5ODQ1Y2JjMzdkZDEwZjllNTJhZGJkMjc3OWVjNDZhNGJmZTllY2QyNjM0OWFlMGE2MzhkYjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYxYWY3MzYxZjBkN2UzNzVhY2ZmMmQ1OGZiM2JkOThhYjE3NTJhOTBmMzhhNDI5NGJjMTU3ZGMxMDk2ZDU5NzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhkZGFiNGY0NDkyNzIyOGE1ZTgwMTEzNTUwZTRhN2Y3YzQ4MzNlNTgyNTllNjAxN2MzMGJiNzdiYmIyNWMyM2QifQ"
         }
       ]
     },
     {
       "id": "claim_007f27726db2476e9a38630d86a6f7a7",
-      "statement": "Fields added for order trees, replace and execution corrections (leg, placeQty, avgPx, pendingOrderQty, pendingPrice, execRefId) are optional Avro fields with a null default, keeping the published schemas backward and forward compatible.",
+      "statement": "Fields added to the published records after their first release (leg, placeQty, avgPx, pendingOrderQty, pendingPrice on OrderMessage; execRefId, account and stored on Execution) are optional Avro fields with a null default.",
       "evidence": [
         {
-          "resource": "repo://oms-contracts/src/main/avro/Execution.avsc",
-          "version": "repo-file-v1:sha256:c31624633322d250b3f1de522b5f7e115ccdeb95922d21eacfe7590c357d4b25"
+          "resource": "repo://oms-contracts/src/main/avro/Execution.avsc#L149-L220",
+          "version": "repo-lines-v1:sha256:21e89adbd32e2cdb66bd67def74a54963a4139ef16f424eb3deb6ed0c52dc9e8:eyJzZWxlY3RlZExpbmVDb3VudCI6NzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5Y2E4OTFiZmY3YWMxZjdjZWFhZTQwZWYwNTEwNjZiZTllZmU0N2I0ZTQyODFlODZjMzE5YmUyYzU1ZWJjZTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwNjQ4Zjc3ZmQ1YTljNjNiM2NkZDBhZjQ5ZGFhMTI5OTIyMGI3NTQxZTg4Y2ExN2VmZTFhNmExMTRiOWZmMmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlhNjFmYjAxZTk2MGZmYmJlNGUwZjNlNmUyNjFiZWM3Y2M2YmY5ZTY5ZTIzYWMxNjdiZTFmOWU4OTJhMmQzNGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
         },
         {
-          "resource": "repo://oms-contracts/src/main/avro/OrderExecution.avsc",
-          "version": "repo-file-v1:sha256:03a0f4c62854874f2f52e204a41dbc235c0e45d6bfbf906b7e9cfd1e9e4b77cb"
-        },
-        {
-          "resource": "repo://oms-contracts/src/main/avro/OrderMessage.avsc",
-          "version": "repo-file-v1:sha256:ca86994dccf9128a62c50a00d9c2fea27d349cff4e825178ca738eb1788bbd5c"
+          "resource": "repo://oms-contracts/src/main/avro/OrderMessage.avsc#L303-L332",
+          "version": "repo-lines-v1:sha256:2eabd031b42d458cf1f1bb0b6049c1ec0c2bb342890566c5452742b291d92556:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5Y2E4OTFiZmY3YWMxZjdjZWFhZTQwZWYwNTEwNjZiZTllZmU0N2I0ZTQyODFlODZjMzE5YmUyYzU1ZWJjZTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmMGNkYjk3MmE3YmZiN2VkMjQ2ZjlmZjY3MjM4NWU1NWY0OTY4ZmMxMTA0M2RjNWI2ODRkNTFkZmEzMWRiY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ1NDJhNWQxMjQ4YzRmM2RkNTBhOThiY2M5NTJiMTdiZmI0ZGViNjBjYzM3ZTU1NDUxODA5YmUyNGQ3ZGZhNjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgxMDBiNGY5MzJjZWQ2ZTY4MGRmNDk1MTMwOTg4YzU1NDg3OTAzODU1MjI5ZjIzZDNiZmVjOWFiOTY1ZTY3ZTQifQ"
         }
       ]
     },
     {
       "id": "claim_bb3842d3d3c34463b227b51cb5e54b5a",
-      "statement": "The query API defines GET /orders/{orderId} returning one OrderDto and GET /orders/{orderId}/tree returning the root order and every order whose rootOrderId is it as a flat list, both answering 404 problem details for an unknown order.",
+      "statement": "The query API (version 3.7.0) offers searches for orders and executions, one order, its tree, events and commands, instruments, the caller's entitlements and read-only admin views.",
       "evidence": [
         {
-          "resource": "repo://oms-contracts/src/main/openapi/oms-query-api.yml#L106-L175",
-          "version": "repo-lines-v1:sha256:17fc2ceedb3d7f324c1cd7a4ec7269890ace8cbbc7c4dd3814dfee9e9db42b60:eyJzZWxlY3RlZExpbmVDb3VudCI6NzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhZDZlZThjM2JjYTVkODQ3ZTU4MDc3N2I4ODgwZTBkZmEwYWIwNzc4MWMyYTQzZTkyYzY3ZGQ5ZGU1MmY4NTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMxMzRiZmIzY2RiM2Q4NzI1ZWEwNGQzNDM2YjBiYzNkNDlmNjBjODE4OTM3YzJkMjE5ZDU3NDE3MjU4NmNkM2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhjM2YyMzU0MmQyOGQ0OTEwNjIzZWRiNjRlMDk2NDczYjhmYWI2ZDdhNDBlOTdmOWNmZGE1ZDRmMmU2NjQ0MDQifQ"
+          "resource": "repo://oms-contracts/src/main/openapi/oms-query-api.yml#L142-L148",
+          "version": "repo-lines-v1:sha256:4f3131dc66481a7794a0cb148e62348ca44402921029df2a2abc5ca4c44ce2f0:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2FkNmVlOGMzYmNhNWQ4NDdlNTgwNzc3Yjg4ODBlMGRmYTBhYjA3NzgxYzJhNDNlOTJjNjdkZDlkZTUyZjg1OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGQ1YTY2MDdiMjRiZWQyMWIyZjUwN2E4ZmU2MGM4MWRhYjQ5MTgyNmNjMzNkNTIzNTQzOGQ1ZGMyNmE5YzQ0YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzEzNGJmYjNjZGIzZDg3MjVlYTA0ZDM0MzZiMGJjM2Q0OWY2MGM4MTg5MzdjMmQyMTlkNTc0MTcyNTg2Y2QzYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmU4ODZmM2E2MzZhMWQ1NWMxNTJkMTk5NDBmOTRmZjc4ZGVkNzRmNmNjODhjMTc4M2Y5MWI0Mzc1ZGQ3OWFhYSJ9"
+        },
+        {
+          "resource": "repo://oms-contracts/src/main/openapi/oms-query-api.yml#L176-L182",
+          "version": "repo-lines-v1:sha256:087af54b7a8405f1f03b4eafbd6a799d3a8acb56f08f899d31960da60d0f05ea:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWIyNzQ5ODE4YTUwNzBkMmUwOWVmMjc1N2M3NWRhMWVlOWNhZTZiYTZlMWQ2NzhmMTZjNzI5YTBlYzY0M2IxYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWMzNjg4YTAxODEzMTY4Y2U2Njc0OWUwNWFkMTBlODhmZjFiZjYxZjM4NzU0ODhmMWExNDI0NmI4YTM0YTMxNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTEzNWE3YjcxMTNjNjE1ZTI2NmEzMzJjY2UzYTgzYmI2NDZlNjRkYjJkODM4YTM4NDdlNzM0MDZiYTE1ZDZjYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWJjYTNhN2UwNTQ1OGIzMzc2NjE0OTEwNTE1MWI0ZmNlZWEyN2YzM2M3ZGNkMzljOThhMDkyNzZjZjM5MWUxZCJ9"
+        },
+        {
+          "resource": "repo://oms-contracts/src/main/openapi/oms-query-api.yml#L4-L4",
+          "version": "repo-lines-v1:sha256:1e98d4439cce4c7178750e397d0bcaf17190101c1cbfe524dfa024072946649d:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWU5OGQ0NDM5Y2NlNGM3MTc4NzUwZTM5N2QwYmNhZjE3MTkwMTAxYzFjYmZlNTI0ZGZhMDI0MDcyOTQ2NjQ5ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWU5OGQ0NDM5Y2NlNGM3MTc4NzUwZTM5N2QwYmNhZjE3MTkwMTAxYzFjYmZlNTI0ZGZhMDI0MDcyOTQ2NjQ5ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODIyZmU3YjI1MzU3MTUzZDBhZThhZDcxNjgzM2Y5M2JjZTU2MjMxODA4YTU4YzNhOTY2OGNlOGVhZDRlNjBmZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGQ3N2M4ZDQyMzBkZWZmMmU2Y2MxYzc0MTljYWU5N2ViMjg0NDBjMGU4NzEzMDNmMDI0NGJjYzUyMGJmMGE0MiJ9"
+        },
+        {
+          "resource": "repo://oms-contracts/src/main/openapi/oms-query-api.yml#L471-L481",
+          "version": "repo-lines-v1:sha256:08c55eeb5b5ea6a04d8ae42ef0c12e9e4310b164bfd39647b1c860cdfc48bdc5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJhY2I5MDMyMmJlNjBkNmYzYjI3MjEyNDk0NzdjZjQ5NDVlYzMxM2VjNTBlMDdiYWMwOTJkYmQyMDA5NzY0YzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjczMGM0MTc5MDc2Njk3MzA2NDZjNWE5OGZjNDczNTdlM2I1MGMxMjdkODBhZjFjNjBiNjg5Nzk0NDY4MmJkNzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRjNjAzZDUxNGVjZTllNDYyYzFiMTJjYzc4OWRkODE5N2ZmZDJhNmIwODBkODc4MzYyOTQ3NmIxZGY4OTVkODciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE5NzJjMWQxMTI5OTViMGZlNGZlYmMyYjExNGU5NWE5ZjJkMTEyOTA5NjY3NDZjNGFiZGEyOTYwMmE4ZjE0OTQifQ"
+        },
+        {
+          "resource": "repo://oms-contracts/src/main/openapi/oms-query-api.yml#L493-L499",
+          "version": "repo-lines-v1:sha256:e4697d31f9d48cfa2bcf15144b63d0620216bea863a11b5bd084b3828c922622:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjY5MmVmMzQzNjFiZTM3NzBkZjRjY2UzOTBhN2RhMTdmZTg5YjY0ZGE4NmNkNjg3MjJiYTY5YTNmZjlkNTUxMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDdlYzljZmJjZDg4MjY5YjhlZmUyOGYxNTM3ZTYwMDQwOTkzMjNjZThmM2U5NTZjMmMwMDg4MzJmYTFjY2YxZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzEyZGE1MWMwZGVjYmMxYTlkNmUzNmFmNDYxYThjN2QxZjE3NmQ4YmEzMzA0N2E3MDg5MjViYTY4ZmM2YTk2NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTNlMzI0YTQ4ZWY1NTY4OTNmYjQyM2M5OWViMGI5ZTk1MWUxNjM1YzBhZjM3MWM3MmJhZjgzZjdkOTlhMGJmMSJ9"
         }
       ]
     },
@@ -155,18 +163,38 @@
       "statement": "Each new command has a frozen compatibility baseline under compat/commands, checked by CommandCompatibilityTest.",
       "evidence": [
         {
-          "resource": "repo://oms-contracts/src/test/java/org/example/common/contracts/CommandCompatibilityTest.java#L18-L50",
+          "resource": "repo://oms-contracts/src/test/java/org/omslab/common/contracts/CommandCompatibilityTest.java#L18-L50",
           "version": "repo-lines-v1:sha256:dca27eb7ed582a159991e5d5174260f5753ade297076d7b3c033f6b784c5d7dc:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyM2NiNGMxM2Q2Nzc1OWQ1NGY3NjcxZDQ0MDM0OTcyZDA5MDNhMzlkMDhhZmFlNzNiYjk4MWViOWFiMGRjZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkyYzgyMjFiYTgxZTlkZDU0MzZjNjU4NjkzMDliY2NkMDU5ZWVlZTBmMjkxZDgyNWJkZDgwYjExYThiMzM5MTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM3OTRkMDJhODEyMTk0NGQxNzZkMjY1ZTliYjljYzU5ZjZhYjg5MGJjYWRmOGFlZmRlYmRiYmI0ZjJlYTg0NDQifQ"
         },
         {
-          "resource": "repo://oms-contracts/src/test/resources/compat/commands/OrderPlaceCmd.json",
-          "version": "repo-file-v1:sha256:d8c5042e4925c588046eca8cd4d8203369af0bfbe59aedc0e8475b692cb83ea8"
+          "resource": "repo://oms-contracts/src/test/resources/compat/commands/OrderPlaceCmd.json#L1-L120",
+          "version": "repo-lines-v1:sha256:89e72d23845bfcbf2968d81beb344c87dc8bccd32d5f4c056e6b74bb6587f07b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIwLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJhNmZiMDhmZGExYWNiOTU3YjYxMTZiZDM3ODExYTFmZTQxYTAxNjExYzA2MzFlZGJmNzg2ZDY4ODlhMjdhNTVjIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MCwicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+        }
+      ]
+    },
+    {
+      "id": "claim_9e32b1c4b7824014a8786b6fe48a511b",
+      "statement": "verifyBuildHygiene, wired into check of oms-contracts, scans all module build files and fails on Spring Boot 3 generator output, the deprecated build directory property or a test.* file in main resources.",
+      "evidence": [
+        {
+          "resource": "repo://oms-contracts/build.gradle#L191-L236",
+          "version": "repo-lines-v1:sha256:eee95e7ad80227dbd9790344967905ae2e8dfe5c9c1b840d0d103436b450c67b:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY0M2JiNDhjNTYxYmZjMDBiYjI2MDcwZWExMDExY2JiYzk2YzJmMGI0MWRjMWU3ZWE5YjgxZTI1NTQ1OGU2ZjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY2YmEyYjU5OTY3MzJlNzEzOTBkM2UwY2M1YjliZmRmZTU4YWUzZDZkMzgzY2VhYTMyNzRiMzc1OTY1NWRlYmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY4YWNlY2I2MGM0ZmE0MDE3MDZmZjU3YzY0OGVlN2UzNGU0NDYxMDBjOGQ4MTIyZGJkZTE4M2ZlN2YxNWUyZGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNlNzQwMGZkZTIyNzY5Mzg5ZWYyMzE2MTVlNjIxNDNhODA1OWFjMWRhYzVmYzhkNzUzZmZlNWEwYTZlZDQwYmQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f4d0b476c52847d1967290cac8a39584",
+      "statement": "Every string of every REST command has a maximum length, checked by StringLengthContractTest.",
+      "evidence": [
+        {
+          "resource": "repo://oms-contracts/src/test/java/org/omslab/common/contracts/StringLengthContractTest.java#L25-L60",
+          "version": "repo-lines-v1:sha256:cc3c45bb962887284c6d2b931d16e4fc24a06bb6b507d6ffa48d556db73b3342:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI2YTVjNDU5NWJhOTdhNjY1YWM5ZDdlMWI2NTNiMTAxZTFmNTgzYmNlOWU4OGNlNWUzNzgwN2FjNWY5OTQ4YjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIyMjQ5YjZlZjE4MjYzNmI3NzZmMWJmMWNlYzI3ZWU4NDFiOTE4NzAyNjAyOTVkMWQxNDRhNzU1ZTllZjBjOGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     }
   ],
   "verification": {
-    "by": "openwiki/0.5.1",
-    "at": "2026-12-01T19:08:32.613Z"
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-28T18:47:55.067Z"
   }
 }

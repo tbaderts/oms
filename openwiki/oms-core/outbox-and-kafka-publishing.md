@@ -4,30 +4,34 @@ title: Transactional Outbox and Kafka Publishing
 description: How oms-core gets committed state changes onto Kafka without loss or reordering. Covers outbox rows staged in the command transaction, the single leader relay that drains them per aggregate, nudges, pointer rows, retry, parking and dead-lettering, topic keys, and topic provisioning.
 tags: [oms-core, outbox, kafka, ordering, reliability, leadership, spec-0026, spec-0047, spec-0048]
 sources:
-  - id: openwiki-source-723505ddf3dbf836be2f5c16
-    resource: repo://oms-core/src/main/java/org/example/oms/config/KafkaTopicProvisioner.java
-  - id: openwiki-source-3e5843aef579d3d3760cadae
-    resource: repo://oms-core/src/main/java/org/example/oms/model/OutboxMessage.java
-  - id: openwiki-source-2b43ff161bbea998801413a8
-    resource: repo://oms-core/src/main/java/org/example/oms/repository/OutboxRepository.java
-  - id: openwiki-source-d2dd74fd159241fff4b20673
-    resource: repo://oms-core/src/main/java/org/example/oms/service/MessagePublisher.java
-  - id: openwiki-source-95d1e1a66358a584981cf13e
-    resource: repo://oms-core/src/main/java/org/example/oms/service/OrderEventAppender.java
-  - id: openwiki-source-e2b4f170f15aff4a49e61d7a
-    resource: repo://oms-core/src/main/java/org/example/oms/service/OutboxNudge.java
-  - id: openwiki-source-adfd4eef259e2a5ee3337bf2
-    resource: repo://oms-core/src/main/java/org/example/oms/service/OutboxPayloads.java
-  - id: openwiki-source-99641957c48c609157b831d6
-    resource: repo://oms-core/src/main/java/org/example/oms/service/OutboxRelay.java
+  - id: openwiki-source-c7a8b33f897543db671ca629
+    resource: repo://oms-core/src/main/java/org/omslab/core/api/RedriveController.java
+  - id: openwiki-source-8bf6f0cbb86dfd4cd2ef95c5
+    resource: repo://oms-core/src/main/java/org/omslab/core/config/KafkaTopicProvisioner.java
+  - id: openwiki-source-42bb7054c66663d272f0ecd8
+    resource: repo://oms-core/src/main/java/org/omslab/core/model/OutboxMessage.java
+  - id: openwiki-source-388d853b9362afe6e563e5c3
+    resource: repo://oms-core/src/main/java/org/omslab/core/repository/OutboxRepository.java
+  - id: openwiki-source-629a03eeb441a60f9881db9b
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/MessagePublisher.java
+  - id: openwiki-source-186cf317ae9656ec91f4b6e6
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/OrderEventAppender.java
+  - id: openwiki-source-eb0160cb36ffe4827c32ee8e
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/OutboxNudge.java
+  - id: openwiki-source-5cbdde2f2b3ec65d16451e78
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/OutboxPayloads.java
+  - id: openwiki-source-80fda66a33b920d5784a6ec2
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/OutboxRelay.java
+  - id: openwiki-source-7491ff40e9cec6cfb8f9ba1d
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/OutboxTraceContext.java
   - id: openwiki-source-d39741f92723b09cca47f09a
     resource: repo://oms-core/src/main/resources/application.yml
   - id: openwiki-source-61ab229ae332db0297618f02
     resource: repo://oms-core/src/main/resources/db/changelog/021-outbox-correlation-id.yaml
-generated: { by: "claude-code", at: "2026-12-01T19:08:32.613Z" }
+generated: { by: "claude-code", at: "2026-12-28T18:47:55.067Z" }
 verified:
-  - by: openwiki/0.5.1
-    at: 2026-12-01T19:08:32.613Z
+  - by: openwiki/0.11.0
+    at: 2026-12-28T18:47:55.067Z
 ---
 
 # Transactional Outbox and Kafka Publishing
@@ -50,17 +54,17 @@ sequenceDiagram
   participant K as Kafka
   participant DLT as <topic>.oms-core.DLT
 
-  P->>DB: one tx: orders, order_events, outbox pointer rows
+  P->>DB: one tx: orders, order_events, outbox pointer rows (with traceparent)
   P-->>R: after commit: OutboxNudge.nudge() (or 200 ms poll)
   R->>DB: claimPending: SELECT ... FOR UPDATE, ordered, held aggregates skipped
   DB-->>R: batch grouped by aggregate (topic + root order id)
   loop per aggregate, on its own virtual thread
-    R->>DB: OutboxPayloads: snapshot from order_events / row from executions
+    R->>DB: OutboxPayloads: the batch's order_events snapshots and executions
     R->>MP: publish(row)
     MP->>K: send(topic, key = root order id, Avro record)
     alt acknowledged
       K-->>R: ack
-      R->>DB: delete row
+      R->>DB: delete the batch's acknowledged rows, one statement
     else broker or registry unreachable
       R->>R: leave row, no attempt counted
     else retryable failure
@@ -98,8 +102,10 @@ topic and are consumed in commit order.
 - `aggregate_type`: `ORDER`, `EXECUTION`, `PROJECTION`, or the legacy `ORDER_EXECUTION`.
 - `aggregate_id`: the Kafka key.
 - `topic`, `order_id`, `aggregate_version` (the event version), and `exec_id` for executions.
-- `correlation_id`: the command's correlation id, for the relay's publish span (changelog 021,
-  SPEC-0082).
+- `correlation_id`: the command's correlation id, or the root order id when it has none, for the
+  relay's publish span (changelog 021, SPEC-0082, SPEC-0145).
+- `trace_parent`: the W3C `traceparent` of the command's span, so that the publish joins the command's
+  trace (changelog 034, SPEC-0148).
 - Bookkeeping: `attempts`, `next_attempt_at`, `parked_at` and `dead_letter_topic`.
 
 **Pointer rows (SPEC-0047).** `ORDER` and `EXECUTION` rows carry **no payload**. When publishing,
@@ -108,7 +114,8 @@ topic and are consumed in commit order.
 - The order snapshot in `order_events`, looked up by `(order_id, version)`.
 - The execution in `executions`, looked up by `(order_id, exec_id)`.
 
-The order is serialized once per change instead of three times. A missing target is a definitive
+The order is serialized once per change instead of three times. `OutboxPayloads` reads the targets of a
+whole batch in at most one query for the events and one for the executions (SPEC-0142). A missing target is a definitive
 failure, never a race, because the target committed in the same transaction as the row. `PROJECTION`
 rows, and rows staged before SPEC-0047, carry an Avro payload, its schema full name and a writer
 schema id.
@@ -125,7 +132,7 @@ schema id.
 - **Poll.** `@Scheduled(fixedDelay = kafka.outbox.poll-interval-ms)`, default 200 ms. This is the
   fallback for commits on other instances, crashes between commit and nudge, and rows waiting out a
   back-off.
-- A drain keeps going while batches come back full (`kafka.outbox.batch-size`, 100) and still publish
+- A drain keeps going while batches come back full (`kafka.outbox.batch-size`, 500) and still publish
   something.
 
 ### Single drainer
@@ -170,7 +177,7 @@ The drain waits up to `kafka.outbox.drain-timeout-ms` (30 s). Then, in the claim
 
 | Row outcome | Effect |
 |---|---|
-| Acknowledged | Row **deleted** |
+| Acknowledged | Row **deleted**, with all acknowledged rows of the batch in one statement (SPEC-0142) |
 | Not settled in time, or never sent | Untouched. No attempt is counted. Sent again next drain, in order |
 | Broker or registry unreachable (Kafka `RetriableException` or I/O anywhere in the chain) | No attempt counted. Retried every drain, so an outage only delays |
 | Not retryable (`ErrorClassifier`) | Dead-lettered at once |
@@ -183,8 +190,11 @@ The drain waits up to `kafka.outbox.drain-timeout-ms` (30 s). Then, in the claim
 
 A dead-lettered row is **not deleted**. It is **parked** (`parked_at`, `dead_letter_topic`), and the
 rest of its aggregate stays held behind it, so nothing is published out of order. A row whose DLT
-refused it is parked too. If the broker is unreachable even for the DLT, the row simply waits. Parked
-rows need an operator. The read-only admin API under `/api/query/admin/outbox/*` lists them.
+refused it is parked too. If the broker is unreachable even for the DLT, the row simply waits.
+
+Parked rows need an operator. The read-only admin API under `/api/query/admin/outbox/*` lists them, and
+`RedriveController` un-parks one (SPEC-0099): its retry state is reset and the relay claims it again,
+followed by the rows held behind it.
 
 ## Metrics
 
@@ -194,11 +204,18 @@ rows need an operator. The read-only admin API under `/api/query/admin/outbox/*`
 | `oms.outbox.stuck` | Parked rows needing attention |
 | `oms.outbox.oldest.age` (s) | Age of the oldest unparked row, i.e. publication lag |
 | `oms.outbox.drains` | Batches claimed by this instance. Stays 0 on a follower |
+| `oms.outbox.dwell` | Time from a row's creation to the broker's acknowledgement, per topic (SPEC-0139) |
+
+The relay also ends `oms_processing_time` for an order that is not a client order, when it publishes the
+order's creation.
 
 ## Tracing a publish
 
-The relay runs after the command's trace has ended, so it starts its own. `MessagePublisher` wraps
-each send in an `oms.outbox.publish` observation (SPEC-0082):
+The relay runs after the command has committed, on another thread. The row's `trace_parent` carries the
+command's trace across that gap: `OutboxTraceContext` makes it current again for the send, so every send
+of a row, a retry or a redrive too, is in the command's trace and takes its sampling decision
+(SPEC-0148). A row without one is published in a trace of its own. `MessagePublisher` wraps each send in
+an `oms.outbox.publish` observation (SPEC-0082):
 
 - a span named `outbox publish <topic>`, with the template's producer span inside it, ending when the
   broker answers; a rejected send is recorded as the span's error;
@@ -226,12 +243,13 @@ once a relay runs against the same database.
 
 ## Tests
 
-In `oms-core/src/test/java/org/example/oms/integration`:
+In `oms-core/src/test/java/org/omslab/core/integration`:
 
-- `PointerOutboxIntegrationTest`, `OutboxClaimIntegrationTest`.
+- `PointerOutboxIntegrationTest`, `OutboxClaimIntegrationTest`, `OutboxBatchIntegrationTest`.
 - `OutboxHoldIntegrationTest`, `OutboxHoldTwoInstanceIntegrationTest`.
 - `OutboxNudgeIntegrationTest`.
-- `OutboxDeadLetterIntegrationTest`, `OutboxInspectorIntegrationTest`.
+- `OutboxDeadLetterIntegrationTest`, `OutboxInspectorIntegrationTest`, `OutboxRedriveIntegrationTest`.
+- `OutboxTraceIntegrationTest`.
 - `KafkaTopicProvisionerIntegrationTest`, `OrderExecutionPublicationIntegrationTest`.
 
 The unit test `model/OutboxMessageRetryWindowTest` covers the retry window.

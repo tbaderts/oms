@@ -1,50 +1,48 @@
 ---
 type: framework
 title: Task Pipelines and State Machines
-description: The small in-house framework that oms-core processors are built on. Task pipelines run ordered Spring task beans over a shared context and turn failures into results. Generic state machines validate order, cancel and execution-status transitions. The page also covers how processors turn pipeline failures into rollbacks, refusals or retries.
+description: The small in-house framework that oms-core processors are built on. Task pipelines run Spring task beans in their declared order over a shared context and turn failures into results. Generic state machines validate order, cancel and execution-status transitions. The page also covers how processors turn pipeline failures into rollbacks, refusals, faults or retries.
 tags: [oms-core, framework, orchestration, task-pipeline, state-machine, transactions]
 sources:
-  - id: openwiki-source-8b8a36ffb76385b8c55016ff
-    resource: repo://oms-core/src/main/java/org/example/common/orchestration/Task.java
-  - id: openwiki-source-5397d40b662496e98f78ac16
-    resource: repo://oms-core/src/main/java/org/example/common/orchestration/TaskContext.java
-  - id: openwiki-source-c4e26acda2c6e5edb40ccf88
-    resource: repo://oms-core/src/main/java/org/example/common/orchestration/TaskOrchestrator.java
-  - id: openwiki-source-6804cd854a8568fb5e8b99ba
-    resource: repo://oms-core/src/main/java/org/example/common/orchestration/TaskPipeline.java
-  - id: openwiki-source-b62308a49a00f1d219ba9088
-    resource: repo://oms-core/src/main/java/org/example/common/state/CancelStateMachineConfig.java
-  - id: openwiki-source-5180b138e89efe5956d4122a
-    resource: repo://oms-core/src/main/java/org/example/common/state/ExecutionStatusMachineConfig.java
-  - id: openwiki-source-212caad889268b2652773fea
-    resource: repo://oms-core/src/main/java/org/example/common/state/OrderStateMachines.java
-  - id: openwiki-source-5c9300ef737b5e0a25f737e4
-    resource: repo://oms-core/src/main/java/org/example/common/state/StateMachine.java
-  - id: openwiki-source-d198e7712881623ae6c07231
-    resource: repo://oms-core/src/main/java/org/example/oms/model/OrderTaskContext.java
-  - id: openwiki-source-1bcb9e7d847c4fe66c524d74
-    resource: repo://oms-core/src/main/java/org/example/oms/service/command/OrderCreateCommandProcessor.java
-  - id: openwiki-source-908912703312ebb7126706e8
-    resource: repo://oms-core/src/main/java/org/example/oms/service/execution/ExecutionCommandProcessor.java
-  - id: openwiki-source-4d0d5e21ebbfcb329b4b9301
-    resource: repo://oms-core/src/main/java/org/example/oms/service/lifecycle/OrderLifecycleCommandProcessor.java
-  - id: openwiki-source-73d7543c3df5ef916cb73c4f
-    resource: repo://oms-core/src/main/java/org/example/oms/service/PipelineResults.java
-  - id: openwiki-source-cd045b30ac500b7fb07d95a9
-    resource: repo://oms-core/src/main/java/org/example/oms/service/place/OrderPlaceCommandProcessor.java
-  - id: openwiki-source-b16256eedba453d0fcbeefd6
-    resource: repo://oms-core/src/main/java/org/example/oms/service/tree/FanOutToChildrenTask.java
-  - id: openwiki-source-9682bd94e822bb73ea6083d9
-    resource: repo://oms-core/src/main/java/org/example/oms/service/tree/RippleToParentTask.java
-generated: { by: "claude-code", at: "2026-12-01T19:08:32.613Z" }
+  - id: openwiki-source-b5d5082cbd3109d64ca4c292
+    resource: repo://oms-core/src/main/java/org/omslab/common/orchestration/Task.java
+  - id: openwiki-source-6062764016eef66f1fc49783
+    resource: repo://oms-core/src/main/java/org/omslab/common/orchestration/TaskContext.java
+  - id: openwiki-source-475c2f0ba709b13a1131a696
+    resource: repo://oms-core/src/main/java/org/omslab/common/orchestration/TaskOrchestrator.java
+  - id: openwiki-source-02813ce0994474d9b26d7697
+    resource: repo://oms-core/src/main/java/org/omslab/common/orchestration/TaskPipeline.java
+  - id: openwiki-source-a13b376639d35464eb6341fb
+    resource: repo://oms-core/src/main/java/org/omslab/common/state/CancelStateMachineConfig.java
+  - id: openwiki-source-7da356582e6b947fbd88a404
+    resource: repo://oms-core/src/main/java/org/omslab/common/state/ExecutionStatusMachineConfig.java
+  - id: openwiki-source-d7e3827f3d63dbd16f1e7c0c
+    resource: repo://oms-core/src/main/java/org/omslab/common/state/OrderStateMachines.java
+  - id: openwiki-source-6413da16dca282f67cff9f26
+    resource: repo://oms-core/src/main/java/org/omslab/common/state/StateMachine.java
+  - id: openwiki-source-e5d385b62beba00ee1406469
+    resource: repo://oms-core/src/main/java/org/omslab/core/model/OrderTaskContext.java
+  - id: openwiki-source-ca683493d30712e7860111b7
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/command/OrderCreateCommandProcessor.java
+  - id: openwiki-source-d4dabec570a638103e98a27a
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/execution/ExecutionCommandProcessor.java
+  - id: openwiki-source-495046133dd998b5ee85a443
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/execution/ExecutionLifecycleCommandProcessor.java
+  - id: openwiki-source-c6a362327677b4d36ada6db6
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/lifecycle/OrderLifecycleCommandProcessor.java
+  - id: openwiki-source-54b6e181fed2063793d13762
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/PipelineResults.java
+  - id: openwiki-source-5d9413fe471502adb2f51b2f
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/place/OrderPlaceCommandProcessor.java
+generated: { by: "claude-code", at: "2026-12-28T18:47:55.067Z" }
 verified:
-  - by: openwiki/0.5.1
-    at: 2026-12-01T19:08:32.613Z
+  - by: openwiki/0.11.0
+    at: 2026-12-28T18:47:55.067Z
 ---
 
 # Task Pipelines and State Machines
 
-Two generic building blocks live in `org.example.common` inside oms-core:
+Two generic building blocks live in `org.omslab.common` inside oms-core:
 
 - **`common.orchestration`**: a task pipeline runner.
 - **`common.state`**: an enum-based state machine.
@@ -58,20 +56,19 @@ Every command processor composes them. The flows built on them are described in
 
 | Type | Role |
 |---|---|
-| `Task<T extends TaskContext>` | A Spring bean with `TaskResult execute(T)`, `getName()` (defaults to the class name) and `getOrder()` (lower runs first, default 0). May throw `TaskExecutionException` |
+| `Task<T extends TaskContext>` | A Spring bean with `TaskResult execute(T)`, and `getName()` (defaults to the class name). It has no order of its own. May throw `TaskExecutionException` |
 | `ConditionalTask<T>` | A `Task` with `shouldExecute(context)` and `getSkipReason(context)`. If `shouldExecute` is false, the task is reported `SKIPPED`, not run |
 | `TaskContext` | A string-keyed value map plus a metadata map, shared by every task in a run |
 | `OrderTaskContext` | oms-core's typed subclass: `order`, `execution`, `command`, `receivedTime`, `lifecycleAction`, `event`, the calculated `cumQty`/`leavesQty`/`avgPx`/`newOrderState`, `errorMessage`, and the `duplicateCommand` flag. Set them with `markValidationFailed(msg)` and `markDuplicate(msg)` |
 | `TaskResult` | Status `SUCCESS`, `FAILED`, `SKIPPED` or `WARNING`, plus a message and an optional exception |
-| `TaskPipeline<T>` | Named, ordered task list. Builder options `sortByOrder(true)` (sort by `getOrder()`) and `stopOnFailure(true)`, which is the default |
+| `TaskPipeline<T>` | Named task list. `TaskPipeline.of(name, tasks…)` declares the tasks in the order they run and stops on the first failure. An empty pipeline, a null task or a task listed twice is refused |
 | `TaskOrchestrator` | Runs a pipeline and returns a `PipelineResult` with the task results, success flag and duration. Wraps the run and each task in Micrometer observations (see below) |
 
 ### Execution semantics
 
 `TaskOrchestrator.execute(pipeline, context)`:
 
-1. Runs tasks in list order. Processors use `sortByOrder(true)`, so the order is each task's
-   `getOrder()`, not the order they were added.
+1. Checks the declaration, then runs the tasks in exactly the order they were declared (SPEC-0108).
 2. For a `ConditionalTask` whose `shouldExecute` is false, records `SKIPPED`.
 3. **Converts every exception into a `FAILED` result.** A `TaskExecutionException` or any other
    exception thrown by a task becomes a failed result. It is never propagated. A `null` result counts
@@ -79,8 +76,8 @@ Every command processor composes them. The flows built on them are described in
 4. With `stopOnFailure`, stops at the first failure.
 5. Returns a `PipelineResult`. `success` is false if any task failed.
 
-The orchestrator never throws, so **the processor decides what a failure means**. That is the one
-rule every processor must follow.
+The orchestrator never throws for a failed task, so **the processor decides what a failure means**.
+That is the one rule every processor must follow.
 
 ### Tracing and metrics (SPEC-0082)
 
@@ -104,8 +101,8 @@ flowchart LR
   adds `oms.command_type` (also a metric tag); `highCardinalityObservationKeys()` adds
   `oms.order_id` and `oms.correlation_id` as span attributes only, never metric tags.
 - **Timers**: `oms.pipeline` tagged `oms.pipeline`, `outcome` (`success`/`failure`) and
-  `error`; `oms.task` tagged `oms.pipeline`, `oms.task`, `outcome` and `error`. In Prometheus
-  format they appear as `oms_pipeline_*` and `oms_task_*`, in milliseconds.
+  `error`; `oms.task` tagged `oms.pipeline`, `oms.task`, `outcome` and `error`. In Mimir they appear
+  as `oms_pipeline_*` and `oms_task_*`, in milliseconds.
 
 The processors' `@Observed` names are `oms.order-create-processor.process`,
 `oms.order-place-processor.process`, `oms.execution-processor.process`,
@@ -117,18 +114,20 @@ The processors' `@Observed` names are `oms.order-create-processor.process`,
 The processors are `OrderCreateCommandProcessor`, `OrderPlaceCommandProcessor`,
 `OrderLifecycleCommandProcessor`, `ExecutionCommandProcessor` and
 `ExecutionLifecycleCommandProcessor`. Each is `@Transactional`, runs its pipeline inside the dispatcher's
-transaction, and on failure:
+transaction, and on failure calls `PipelineResults.rollBackAndRethrowFault`, which separates a
+**refusal** from a **fault** (SPEC-0134):
 
-1. **Marks the transaction rollback-only.** Earlier tasks may already have written rows, such as a
+1. **It marks the transaction rollback-only.** Earlier tasks may already have written rows, such as a
    persisted execution. Without this, those rows would commit while the caller is told the command
    was refused. A refused command must leave no trace.
-2. **Rethrows a concurrency failure** with `PipelineResults.rethrowConcurrencyFailure`. The place,
-   lifecycle, execution and execution-lifecycle processors do this. The create processor works on a brand-new order and
-   relies on the `(sessionId, clOrdId)` constraint instead. This applies
-   to any Spring `ConcurrencyFailureException` found in a failed task's cause chain: a lost
-   event-version race, a lock timeout or a deadlock. Returned as a result, a Kafka command would be
-   acknowledged and lost. Thrown, it becomes a REST 409 or a Kafka retry.
-3. **Classifies the refusal:**
+2. **It rethrows a concurrency failure:** any Spring `ConcurrencyFailureException` in a failed task's
+   cause chain, such as a lost event-version race, a lock timeout or a deadlock. Returned as a result,
+   a Kafka command would be acknowledged and lost. Thrown, it becomes a REST 409 or a Kafka retry.
+3. **It throws a fault:** any other exception a task failed with, except a duplicate command, as
+   `PipelineFaultException` with the original as its cause. REST answers 500. Kafka retries or
+   dead-letters the record as the original exception requires.
+4. **It returns for a refusal:** a task said no with `TaskResult.failed(name, message)`, or the command
+   is a duplicate. The processor then answers with an unsuccessful result:
    - `PipelineResults.isDuplicate` reports a duplicate if the context was marked, or a
      `DuplicateCommandException` is in a cause chain (the unique-key race).
    - `refusalReason` picks the message: the context's error, then the duplicate's message, then the
@@ -139,37 +138,26 @@ transaction, and on failure:
 
 ### Writing a new task
 
-- Implement `Task<OrderTaskContext>` as a `@Component` and choose `getOrder()` relative to the
-  neighbouring tasks. The existing convention:
-
-  | Order | Step |
-  |---|---|
-  | 50 | load |
-  | 75 | dedup |
-  | 80 | version |
-  | 100 | validate |
-  | 200–300 | calculate / state |
-  | 400 | persist |
-  | 500–600 | update / publish |
-  | 600 | fan out to children, record placement |
-  | 700 | project |
-  | 1000 | ripple to parent (always last) |
+- Implement `Task<OrderTaskContext>` as a `@Component` and add it to the processor's `pipeline()` method
+  at the place where it must run. That method is the only statement of the order. The usual sequence is
+  load, deduplicate, check the version, validate, calculate, persist, record the event, fan out or
+  project, and the ripple to the parent always last.
 
   The pipelines as built:
 
   | Processor | Tasks |
   |---|---|
-  | Create | `CheckExpectedVersion`(80) → `ValidateOrder`(100) → `AssignOrderId`(200) → `SetOrderState`(300) → `PersistOrder`(400) → `PublishOrderEvent`(500) |
-  | Place | `PlaceOrder`(50, root lock) → `DeduplicateCommand`(75) → `CheckExpectedVersion`(80) → `ValidatePlacement`(100) → `BuildMarketOrder`(200) → `SetOrderState` → `PersistOrder` → `PublishOrderEvent` → `RecordPlacement`(600) |
-  | Order lifecycle | `LoadOrder`(50) → `DeduplicateCommand` → `CheckExpectedVersion` → `ValidateLifecycleAction`(100) → `ApplyLifecycleAction`(300) → `SaveOrder`(400) → `PublishOrderEvent`(500) → `FanOutToChildren`(600) → `RippleToParent`(1000) |
-  | Fill | (root lock) → `DeduplicateCommand` → `CheckExpectedVersion` → `ValidateExecution` → `CalculateOrderQuantities` → `DetermineOrderState` → `PersistExecution` → `UpdateOrder` → `PublishExecutionEvent` → `Project`(700) → `RippleToParent`(1000) |
-  | Execution lifecycle | (root lock) → `DeduplicateCommand` → `CheckExpectedVersion` → `ValidateExecutionLifecycle`(100) → `ApplyExecutionLifecycle`(200) → `RecordExecutionLifecycle`(500) → `Project`(700) → `RippleToParent`(1000) |
+  | Create | `CheckExpectedVersion` → `ValidateOrder` → `AssignOrderId` → `AssignExpireTime` → `SetOrderState` → `PersistOrder` → `PublishOrderEvent` |
+  | Place | `PlaceOrder` (root lock) → `DeduplicateCommand` → `CheckExpectedVersion` → `ValidatePlacement` → `BuildMarketOrder` → `SetOrderState` → `PersistOrder` → `PublishOrderEvent` → `RecordPlacement` |
+  | Order lifecycle | `LoadOrder` (root lock) → `DeduplicateCommand` → `CheckExpectedVersion` → `ValidateLifecycleAction` → `ApplyLifecycleAction` → `SaveOrder` → `PublishOrderEvent` → `FanOutToChildren` → `RippleToParent` |
+  | Fill | (root lock) → `DeduplicateCommand` → `DeduplicateExecution` → `CheckExpectedVersion` → `ValidateExecution` → `CalculateOrderQuantities` → `DetermineOrderState` → `PersistExecution` → `UpdateOrder` → `PublishExecutionEvent` → `Project` → `RippleToParent` |
+  | Execution lifecycle | (root lock) → `DeduplicateCommand` → `CheckExpectedVersion` → `ValidateExecutionLifecycle` → `ApplyExecutionLifecycle` → `RecordExecutionLifecycle` → `Project` → `RippleToParent` |
 
 - Report a business refusal with `context.markValidationFailed(msg)` and return
   `TaskResult.failed(...)`. Do not throw for a refusal.
 - Let infrastructure exceptions propagate, or wrap them in `TaskExecutionException`. The orchestrator
-  records them and the processor rethrows concurrency failures.
-- Add the task to the processor's `buildPipeline()`.
+  records them and the processor throws them on.
+- Update the expected sequence in `CommandPipelineSequenceTest`.
 
 ## State machines
 
@@ -239,13 +227,16 @@ therefore refused rather than applied twice.
 
 ## Tests
 
-Under `oms-core/src/test/java/org/example/common`:
+Under `oms-core/src/test/java/org/omslab/common`:
 
-- `orchestration/TaskOrchestratorTest`, `TaskContextTest`, `TaskResultTest`.
+- `orchestration/TaskOrchestratorTest`, `TaskPipelineTest`, `TaskContextTest`, `TaskResultTest`.
 - `orchestration/TaskOrchestratorObservationTest` and the oms-core integration test
   `PipelineTracingIntegrationTest` for spans and timers.
 - `state/StateMachineTest`, `OrderStateMachineConfigTest`, `CancelStateMachineConfigTest`,
   `ExecutionStatusMachineConfigTest`, `OrderStateMachinesTest`.
+
+`CommandPipelineSequenceTest` holds each processor's task sequence, `PipelineDeclarationGuardTest` checks
+how pipelines are declared, and `PipelineResultsTest` covers refusal versus fault.
 
 The processors' rollback behaviour is covered by the integration tests listed in
 [Order Lifecycle and Execution Processing](order-and-execution-flows.md).

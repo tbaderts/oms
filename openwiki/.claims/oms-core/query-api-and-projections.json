@@ -1,28 +1,32 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:35722377370c79228c7146f7f2eb0ff008913bdb5473a76cb5d93d05b3445661",
+  "pageVersion": "sha256:1ec658f6e6319ebad5d4abe2e119f76fc3728f138af726af969623953876997f",
   "claims": [
     {
       "id": "claim_0e7c63c6cebb47cda51ce90774344118",
-      "statement": "Order search treats every request parameter other than page, size and sort as a filter, where field=value means equals and field__op=value applies like, gt, gte, lt, lte or between, with unknown fields ignored and logged.",
+      "statement": "Order search treats every request parameter other than page, size and sort as a filter, where field=value means equals and field__op=value applies like, gt, gte, lt, lte, between or in; several values of one parameter are several conditions that all apply, and unknown fields are ignored and logged.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/api/QueryController.java",
-          "version": "repo-file-v1:sha256:8ed11c1b22883f17f28572cb4e5a8bcf5c309857969e5141d92f086e33b4f4d7"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/api/QueryController.java#L35-L39",
+          "version": "repo-lines-v1:sha256:44c8cccceaacbe36df433f331645034bfb361f172b0dd89dd54b6b2eb710d7a6:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWE0MzM2NzdhNzVlNTc0ZjQxZDRiZjI1OTdmNDFiZTlmMzRlZDk3NGY1MDc4OGQyYjVkYTIyMmVkZWMwYmZjNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWRiOGNiMzQ2ZmVmYTMwMjVhNTQ2NGJlOTNlYjliNTdjZWUzNDdkNzZkMGYwYTAxYjA1Y2JmYTM4MzQ2Y2YwZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSJ9"
         },
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/OrderSpecifications.java#L15-L75",
-          "version": "repo-lines-v1:sha256:dcc0dcf323c7f3a39e18abdbb503f699245f77bd80406a0cb3431ac4f6026750:eyJzZWxlY3RlZExpbmVDb3VudCI6NjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhkYjMzOWMxN2Q0Y2M1NGU3MGM0ZmNmZWNiNjExYmI5ZTdkMzYzZjI1YjE4ZTA5MjNhMWQzMDZjYzk1OTI0ZTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ1ZmIwZTdkODFhNWU2YTBjOWM0OTk0ZmUyZWIzZDQ0ZDllZTk1MGFhMzE5Njc2NDQ5ZWZmOGY5YzRlY2Y3YjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhlY2EyNjg1MGE2Nzk2NmMyZWNmODkyNGY4ZDgwMTk3ODA3YzZkMTBmZGYzZTgxMmIxYzg2NWU5MGNlNjc4YjQifQ"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/api/SearchFilters.java#L1-L31",
+          "version": "repo-lines-v1:sha256:b137e0ac5d17db0ac81e99abb30bb8b7b93d975d40da28550bb58b0e10c7433f:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUyM2UwMzIwMmZkZTJmNTJlNDJhNzQyODdlNWIwZGI5NmVkMzg3ZDEwZGQ5N2M1N2IyZmYwMjY3NzkwYWZlM2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/OrderSpecifications.java#L13-L88",
+          "version": "repo-lines-v1:sha256:cdb6d449e29bc951ad3d3bdfc1f4000df2ccbb9b9c5f20b72202bb81654c766c:eyJzZWxlY3RlZExpbmVDb3VudCI6NzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiOGM4Nzc2MTllZjQyYjdlOGJiMzFjZGVkMWJmZGI5MGIxZmYwODA5Mjg5MjQxNzEzNzI5MDRkOGViMjI1MGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFjM2UxYmNlMmExMWVmNzVjNjc1ODBiMzY2NDYwMzBlNGIwMmI3MzRhNzBjMGYzOWU0MjMzYjgwN2ZkMjMwODkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRjYmZmNTliOWE4MDI5NmMzY2Q3Yzk5ODc1MWRiMzRkNmUyNDhkNTdkZjQ0OWM2YmU4ZjFjN2E1Njc5OTZjNmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjViMmRmOWY1Y2ZmYmFkMmU0ZDQ1ZjkxMGI3M2JhYzg2MjBlYmQwODlkYTllNjUwMGRiMzhjMTQ5ZjA2YmM5MGYifQ"
         }
       ]
     },
     {
       "id": "claim_879851bf19c544aab647184076b8da55",
-      "statement": "String order fields support eq and like, numeric and date-time fields (including SLA timestamps) support comparisons and between, and enum fields side, ordType, state and cancelState support only eq.",
+      "statement": "String order fields support eq and like, numeric fields (id included) and date-time fields support comparisons and between, and enum fields side, ordType, state and cancelState support eq and in.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/OrderSpecifications.java#L52-L75",
-          "version": "repo-lines-v1:sha256:eaea5a191b51494a03940b0d2c141e446607b72848d77dea1e01ad750d913bcc:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlYTI2ZGEzMWI4OGZiMzg4Mzg2OTlmY2ZmNGFlMDdiMzVlYWJmMWQyODA4MThlZjMwMWE3NmRkMGI0YWZiMDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhkYjMzOWMxN2Q0Y2M1NGU3MGM0ZmNmZWNiNjExYmI5ZTdkMzYzZjI1YjE4ZTA5MjNhMWQzMDZjYzk1OTI0ZTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMwZTE0NjEyYWIzZDg1MTVjZjUyODdlYmE0MTk5MTY1OGRhOTE3YjkxMjM2Nzg4YWJlMWE3MzJkOTVlYjQ4ZDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhlY2EyNjg1MGE2Nzk2NmMyZWNmODkyNGY4ZDgwMTk3ODA3YzZkMTBmZGYzZTgxMmIxYzg2NWU5MGNlNjc4YjQifQ"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/OrderSpecifications.java#L58-L84",
+          "version": "repo-lines-v1:sha256:00d9fab02f29f76c54659646ef92d1be855661382624f7d5fef25075b9456312:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ4ZTg1NmZiZDRmYWU0N2E1YzA3M2EyYzFmYWJjOTk0NDhiODQ1N2EwYmI1YjRmMTVlZWIyY2JiNzA0OWRjOTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI1ZTAzMDQ1ZDMxZGFiMDg3N2NmZmE1MGE5ZGE3NDJmMjZhZWJkMjBjM2E5YjcyZjUxOGJkOWQ3ZDM3MzNkNjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImExZjdjNWM4NjE1MmIxYzMyMjhiYTg5MTI4YzdhZTJhMzQ2M2FiZDNkN2M4YWMzMjRkMGQwN2UwYWQ0YzQ2ZDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIxNTI1MGMzMjBiODcxNDZlNjhiYmEwMzA1MTgwMGI5YTY5YjUyOWIyZjI0ODlhMTA0ZWU1MTAwMWE4ZTQ0MGQifQ"
         }
       ]
     },
@@ -31,8 +35,8 @@
       "statement": "Search pages default to size 50 with a maximum of 500, sort accepts semicolon-separated field,direction pairs, and the default order is id descending.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/OrderQueryService.java#L61-L80",
-          "version": "repo-lines-v1:sha256:d3252bef21584125349b496ea92ca79d275304e192795956b8a6b78cfec5cceb:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiNzdhMzEyZmZlZDJkYjE2ZmZlNzQwOWYyZmIzZjdlNWViMDE3MGFkNjc3OWU4OTc3YmQ4MThlMzliMjc5YzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZiMzQ1NTgyNTQzNWZlN2VlMTQ4MTg4ODg2ZjI5ODM4MGVkZjY4ODE5YTdhMDM1MjI1MjQzMWNkOWMzYzY2MjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc0YWNjN2IzYmFkMDhlMDQ1ZDJjZWU4MzEzYmRlZGVmYjg2NjFlZjdlZDFkNTI1YjBjNTQ4MzIwN2JiMmIwYjcifQ"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/OrderQueryService.java#L57-L102",
+          "version": "repo-lines-v1:sha256:70e16c086323a4f064056424e70c1f7ea4ad5cea773e630cd7d9c3609d6cc7bc:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUzZjk2OGQ0NGE3OTg3YjE2YjRmOGY0MjU1YmExOGVmNDlhMmE0OGNjNzEwNDk3ZjljNjU1YzYzYjgzMjcxZTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlmYWNiMGQzNTdlMmY2YzdlNGYyMjNiODA2NTMxOGQ0OGI4ZTUxODU2ZmVjNWU5YTRiZjM5YTU0MDgwY2RiYWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMxMWEwNzhjZDUzNTA0NDMyMDMxZGI5MjRiOWI3MWQ1ZmYwYWVkNTk4NjI2ZDQyOWIwYWQwMDc2YzNlZjBlMTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk4ZjA5YjZlNWIzMzRiMzRlYzdkMzY3ODAwZWU1MzM5OTI1N2UzZDVlYzE0NDU0YTdiZDA3NmIzZTQyYmNkYmQifQ"
         }
       ]
     },
@@ -41,8 +45,8 @@
       "statement": "Each searched order carries the order row's own event version, written in the same transaction as its state, so a version always matches the state shown.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/OrderQueryService.java",
-          "version": "repo-file-v1:sha256:eeee46a2c232d2c9d868b779a99b9e4b945fec9e187ff1ef96c1861f9e736af1"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/OrderQueryService.java#L15-L70",
+          "version": "repo-lines-v1:sha256:410774bb35b7039d1f36a16e15344231de8d21adb822c53ef0663faa6ee3e87d:eyJzZWxlY3RlZExpbmVDb3VudCI6NTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZjZDEwNjZiNzJiYTQzMDBlNDU5ZDM3NDBiMmQ0ZDhiODllYzE4ZTNmMDRlMmZjMTFjYTQ3MzEwNDZmNDViNDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmMzc0YjNkZmU1YmQ5ZjZhOTE1MmRmMDZkYjY4NWM3YTMyNWZlMGIzMzFkOTg2YzA3NmY0ODE0Njc5YWIyZWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU4NjNkZTc0ZjNjYmExNTIyNDhkNTI0YjI1MjE4YTljMjU3ZDMwOWY4ZWEwZDc5YzA2ZjFmYTA3MjcyMjYyZjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU1NjlmMDEyNzFiNDUyMzZhZTRmMDAzZWFmNTUzMzQ2ZjA1ZThkNGQ5ZTViZTZjMDNmOWI4NzRmYTkyMmY0NjQifQ"
         }
       ]
     },
@@ -51,8 +55,8 @@
       "statement": "Execution search uses the same field__op language, ignoring unknown fields, blank values and malformed numbers or times, while a nonexistent enum value matches nothing.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/ExecutionSpecifications.java",
-          "version": "repo-file-v1:sha256:aa7b4c489e9d69fb9f442bb8736597f2d1c34c5de3d2e7658cbfbe7f8dedc3a3"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/ExecutionSpecifications.java#L12-L111",
+          "version": "repo-lines-v1:sha256:743301ca49656ceaf2a21a3298c48aff2ee8b806a0ceb05e42ae77dbc50825f8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAwLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJmYTc0MDRlMDg5YTcxYTcyMzVlNTM3ZjUyODUwYWRjMzBlNWM3NmJkZGUwYWY1YTVjYWJiZmQxNjM3N2Q1ODQ4IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIzM2UwOTg3YWVmMmY2NDAxZWIwMzMyYTQ1YmVlMDYxODgzOTI5YzFiMmIyOWM1ZWFiNGRlNzgyOTIwYjE2ZTJhIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
         }
       ]
     },
@@ -61,8 +65,8 @@
       "statement": "/api/query/executions serves fills with the order as of each fill from the order-execution projection, while /api/query/executions/search searches stored fills.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/api/ExecutionViewController.java",
-          "version": "repo-file-v1:sha256:1786d2abd19e80d9b8162c326b817924cf961a600947c0ed3b986713e7f29a25"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/api/ExecutionViewController.java#L20-L62",
+          "version": "repo-lines-v1:sha256:7f83442af5368198a04fd18b5794d3be96f1073a6f2d4c1b5e7dc895f7f5bb0a:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM3MTdlNDA5MjZjMzUyZDhhNmZhZWZkMGM1NTgyZDNjNWJkMTM1YmQxYzUxZTAwOTMxZGJiYmViMTQyOTA4NDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJkYzgyMmE5NzZlMTdjYjg1YjNmMWMwZWM5NjZlOGU1ZWE5MGUzNmQ0YjRhODk4Y2U5MWZjZTA1NzExODkyZmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYzOTRiOTdjMTU3ZjNhZjA0OWVhNjFkMGY2N2U2M2JiNzQxNWU2OTViZDBlMTk3NzlkNTQ0NmY2YTE1MTZmNjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjliYjMxZWRjMjY0ZDEzZWU3YmE4N2M4MTRiMzBkODNlNjdmNjNlNDJhZTY3ODBmMjdjOGUyYzVhYjBlZGQzZWIifQ"
         }
       ]
     },
@@ -71,12 +75,12 @@
       "statement": "MetamodelService reflects over the Order and Execution entities to describe field types, filter operations and UI configuration, served under /api/v1/metamodel.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/api/MetamodelController.java",
-          "version": "repo-file-v1:sha256:2243dfd7a2a1a791890153958cf6ef9d1bddd7fcabd58c0eeb5aacf19965c2f7"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/api/MetamodelController.java#L15-L55",
+          "version": "repo-lines-v1:sha256:f0a7367e3b5db8571a39e283f272d82bed9cc016e4ae91af5e70eb8cfe165d13:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjczY2RlNzZjOWVkMTQxYTA2OTkyNTc0MDZkMDhmODUzOGEzMmJhNWM0ZjU3ODBiZjVkNGJjOGQwNTc4NDY1NmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIyZWY5NTE2Y2QzMmUwZmFhNDVmNDY2ZDZkOThlNDcxZTUzYTBkNDIxYTE1OTJhMDgxYzA2NDE3YTFkMmVlOTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/MetamodelService.java#L1-L125",
-          "version": "repo-lines-v1:sha256:c39f000632702c9b67906961da5a63e601d9ccf75e9f6e4a77cbc7fa6678b054:eyJzZWxlY3RlZExpbmVDb3VudCI6MTI1LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI0MDEwMWYzN2U0ZDZmYzUxODNiMTUwY2QxNmI2NDllMzc2Njg3M2NhMzhiNzExZmQ5NDcyZDZlMGM3Y2E0MjA4IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJiMzk3NTA0N2QxNThmNDZhZDE0NjhhY2VkMDE4MmNkZmFhN2NlNWMzY2Q3M2VlODgwMGE3OGZjMDRlZDIwYmExIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MCwicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJiMjg2NzE0NWI0YTQ0NTRhYjJlZjI5YTBlNDhiYmM3ODFkM2NkMWNhYjBiMmU5OGE1MzA3Yjc1MDRhNmY1Zjc0In0"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/MetamodelService.java#L1-L125",
+          "version": "repo-lines-v1:sha256:9f45981552e52ea31442b80f52b5379e3cc4252152e79931c39434d26a42e19f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTI1LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI0ZGU2YjE5ZGFjZGM0YWY3MWZhYWVjZDlhZDhlMDBlMGFhODVkOTNmYTRjMmNkYWE3M2UzNTlhY2E4MGU1OWMzIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJiMzk3NTA0N2QxNThmNDZhZDE0NjhhY2VkMDE4MmNkZmFhN2NlNWMzY2Q3M2VlODgwMGE3OGZjMDRlZDIwYmExIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MCwicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJkYjYwNGI1MTY2NjM3ZTMzZWU3ZDYzMGVjYjZlYjdiNGY0NTJmMDc4YTc0MmExNWI4MjViMzM1NjFlZGIxZDFlIn0"
         }
       ]
     },
@@ -85,12 +89,12 @@
       "statement": "Projections run for every applied fill inside the command transaction via ProjectTask, and a projection named X stores its rows in table X_projection.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/projection/Projection.java",
-          "version": "repo-file-v1:sha256:2e8ffbb8dd88d853d85201986cf018f5daea95d6cd23be492f2afd13bb9aaf75"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/projection/Projection.java#L1-L45",
+          "version": "repo-lines-v1:sha256:bc5cc0defb04d4ef1bbb4a4ea30d74f78dd0df6d70360f67ad24ffd6c6c30c79:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlmNDJkZDYyMjAwZGMwMWE0ZTI2MjdmMzczZWM4NzJjZDkzZGJjNGFmNjFjYzQ1MmUwZTZmMWNiODhmZGU0ZDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/execution/tasks/ProjectTask.java",
-          "version": "repo-file-v1:sha256:fd6f76fc50cee24725d55789997dfd29fee91edbc327daf73bcc6eb7fd0b463b"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/execution/tasks/ProjectTask.java#L15-L59",
+          "version": "repo-lines-v1:sha256:aea262a21d37025ebd0c3b32345bffa3b25c15e0c0e6bcdf730e4de506e4d257:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFjZTdiZjY3MTQ1OTcwYjA1OTg3NTBkMmVhNGY4MTJkYjM4YzZkMGRhNTcwYjkwZjVhZjBjMzRlNTNjOTMxZDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZiOTcyYjlmYTYzYmJjZmMzMzg3YThmNmUzZWU5YTdiN2ZhOWVlNmM0ZjljNWIxNTA5OTZhN2QwMjg4YTdmMjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -99,8 +103,8 @@
       "statement": "OrderExecutionProjection writes one row per fill with the order as of that fill and stages the identical OrderExecution record for publication, built from one record so they cannot disagree.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/projection/OrderExecutionProjection.java",
-          "version": "repo-file-v1:sha256:dc3fcb364c9bfc2cbfc41d25236c5eb2aa801fbad934103a7cb4019df19a899d"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/projection/OrderExecutionProjection.java#L20-L106",
+          "version": "repo-lines-v1:sha256:4772a7eb233362d73c6947fbe609da26b3764f877bea0ff84a3f0f823bd49ec2:eyJzZWxlY3RlZExpbmVDb3VudCI6ODcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUwNTgzYjUxMThiZDAwMWRjYWY2MzFjZDdmYjZkZWU5MTQ5Y2IwYWNlYTI2MDViMGU1ODU1OTBjMmRkMzA2NTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIwMmRkNThmYTExNWZhNzZhNzBiMDNjMWM1MTA5MzdlM2EwNTNhMzRlYTBkNDQzYjJhNTNmMjg4ZTY5M2IxMWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -109,26 +113,26 @@
       "statement": "ProjectionRebuilder re-runs a projection for every fill, bust, whack and correction event that a market or standalone order recorded itself, from the event snapshot and executions row, upserting rows in place and deleting unreproduced ones, in one transaction that locks the projection table and stages nothing; it is triggered by POST /actuator/projections/{name}/rebuild, which the query profile does not expose.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/projection/ProjectionRebuilder.java",
-          "version": "repo-file-v1:sha256:5e25034dbdbbe7159ec95d10f4fa6e49e64b96da7187e0fc3626d1a93ff5cfba"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/projection/ProjectionRebuilder.java#L25-L173",
+          "version": "repo-lines-v1:sha256:a31d906495f228c6723304b5c6eb00993285f95066b015de2ea4f3b262b1c7b4:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQ5LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIwMWJhNDcxOWM4MGI2ZmU5MTFiMDkxYTdjMDUxMjRiNjRlZWVjZTk2NGUwOWMwNThlZjhmOTgwNWRhY2E1NDZiIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJkMmQxMTJlY2M0MmI0MDg5MWQzOGEwNzBhNmRmMjlmMjUxOTVjZmVlNTc3ZTJhY2U0ZTQ2NTU4ZWI5YTg4YWNmIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
         },
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/projection/ProjectionsEndpoint.java#L18-L30",
-          "version": "repo-lines-v1:sha256:8e677cafb86d17a42029bc6d13968573ef3e0a13a6e662e3520b4abeb4f68220:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3MmE0MjkzODJiMmUxNDcxOGUwZTM3YjA1NzBhOGExNzAyOTkxZmNkODQ5OGNkODQwNjBhOGJmNGYwNTAxN2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU4NWVjYTc0ZDYxZTljMDZjNjJjNTIzZWNhNTg0NjM4MmQ1YTYzN2MyOWJjMWUzZjJhMDUxMTgwOGVmYTM2NzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhhMmY0MTlhYzdjZTc0OTk2NDFlYWI4MDU4OTQzZjZlNTMwN2U4YmQwMzNkNDQwZDlhMjA2YWUyYWI0NzY5ZjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ4Y2RlZDEyMjY1YzM3NWI2OWQwNTkxMjI1MGVlMzg1N2U4MzkyOTcxMWZkYjIwNmI5YTZlYjdjNzBjZmE0ZWEifQ"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/projection/ProjectionsEndpoint.java#L15-L36",
+          "version": "repo-lines-v1:sha256:1445e368e1af1a2234374f9e0778659c4f7e892afde4395b473a896b5ddaac47:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIzOTNkNjQ5NDM1Nzk1YjViYmNjYWQ1NTVhZmZjMGFjYjBmZGFiNGRjMWE3NzE2ZTFiZDk4ZjBiNWRmYWQ3MWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI5ZTA5YmMwMGJkNTcwOTgwMGM1MmNhNmU1YTBlYTQ4MDAzMzQ0MmM2OTc5N2YyZDA1MmU4MDZlMDMyODRmYmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFjMmU2NDAzZGRiZjQ3ZWExMWMyYTlhNmQxY2MyNmU0YTk2NjY4ZWM1MGFmOGViNjdkMjQ2NTliY2FlOTcyYzYifQ"
         }
       ]
     },
     {
       "id": "claim_d416c9fb56cd4a2a9b0e80193efe9604",
-      "statement": "OrderQueryController serves GET /api/query/orders/{orderId}, /tree, /events and /commands; the tree is the root order followed by every order whose rootOrderId is it, in creation order.",
+      "statement": "OrderQueryController serves GET /api/query/orders/{orderId}, /tree, /events and /commands, only for orders of accounts the reader is entitled to; the tree is the root order followed by every visible order whose rootOrderId is it, in creation order.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/api/OrderQueryController.java#L20-L65",
-          "version": "repo-lines-v1:sha256:bcd3457e7c991f83cc6a424dd7af487d6edcea9692c7c8962d88ec1fb64f9b4e:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBjMDJhZTFmYTllMTNhYzE5MTVhM2FmODRiYzc1MTg3YTY1YzBhMjcyN2M3ZDdlNWJmYmI0ZDMzMmVlMGQyYzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYzOTRiOTdjMTU3ZjNhZjA0OWVhNjFkMGY2N2U2M2JiNzQxNWU2OTViZDBlMTk3NzlkNTQ0NmY2YTE1MTZmNjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/api/OrderQueryController.java#L35-L85",
+          "version": "repo-lines-v1:sha256:1b6739b42a857e8873cfd3ccdf9addba786012f852bc497f068cd34843ba3e9b:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjNThmZGMxMDE1MTllN2ZkNmU3NWI2ZGM4ZjYxMWQyYWM4YWEyZWZjZjg4MjYwNGRjOGJkZjI0Y2M3MmYzOTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIyNjQ1MTI2Zjk0Y2QyZWI5Y2Y2ZmVkNWU1N2I0MDNkOTQ0YzY3MzEzNWM1Y2Q0OTBjNjc2Njk3YTlkODQ3ZTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/OrderQueryService.java",
-          "version": "repo-file-v1:sha256:eeee46a2c232d2c9d868b779a99b9e4b945fec9e187ff1ef96c1861f9e736af1"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/OrderQueryService.java#L78-L112",
+          "version": "repo-lines-v1:sha256:6c8345d2cb224a7acf0f2b18e8effda091a925a3635d094565e8f68785873f91:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI1NjQ0ZmIyMzA0ZjA1OGMyMGVmMzQ5YzIxNDkyMTg0MGJjZWRmMTQ1ZmM2Zjg5OWY5MGMxMDg5MDhkMWI1ODkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVlMmI5ZTIxZmRjODZmYzJjMmVlNDQ3MjE4NWQ2NzY0NjdiZGQxY2JmMmUyNGI0ZGM2NDRhYjFhYmIzMzI1NDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkyYThlZWNhOTQxMzRkZWMxMjAzOWNlMzM4ODMyYmQ4ZjQ2OGUxYzNlNmFhZmJjMTJlNjU4YzU3ZTE3Yjg3ZjMifQ"
         }
       ]
     },
@@ -137,14 +141,24 @@
       "statement": "ProjectTask runs every projection inside the command transaction after the event version is assigned, and a projection failure fails the pipeline so the whole command rolls back.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/example/oms/service/execution/tasks/ProjectTask.java#L20-L40",
-          "version": "repo-lines-v1:sha256:b93268d0df5285eb00988004ce5c8fc80ac33a9662e9ef86f0406f0de85d5419:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ1ZmIwZTdkODFhNWU2YTBjOWM0OTk0ZmUyZWIzZDQ0ZDllZTk1MGFhMzE5Njc2NDQ5ZWZmOGY5YzRlY2Y3YjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZmOTA2ZjM5NmQ4OTk3YmZiMDJjMjFlODk5ZTU5MjQ2NWMwNWJiMTYzZTBlNjFmNjk4ODY0MGVlYzY3OWUzZDUifQ"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/execution/tasks/ProjectTask.java#L12-L45",
+          "version": "repo-lines-v1:sha256:6717f5f5df33be8596c4088b82fe8451616178f2a47a8dab2443c1ddd6b4b88b:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYzYjg3YTdkMjgyNjc2ZjdmMDIzYzUyZjI2ZGYzOWVmM2VhYTJmY2FjMGEyZmZiOThlZWQ5OWZlMmU2ZjVjNjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiZjc2MjMxMGY0NzBjNjczODQ5ZDYzZGU5YzdjODkyYjRmYWZlMGYyNjg2NzdkNTM2ODEzODdiNTMzMDhjY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIzMWE0NDRkODM0Y2VhMGY3NWFlZDZlYTY0ZjE1M2E5M2QzYzFmNDA4ZTkyN2YwNjgxMDFiZDllNTFjMzQwMzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc5OWQxYWYyMjVlMmYzNmI0YTU1Y2UzOWNmZjYyYjdhOGVhYTY5OWE1YjI1YWU4NDFiZTRjYjY1ZTNmYjE1NGMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a7e35c0fc57546e5960b478147857f5a",
+      "statement": "In both searches like is case-insensitive and literal, times compare in whole milliseconds, and malformed numbers and times are ignored with a warning; the shared cases are in filters/filter-cases.json.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/FilterPredicates.java#L24-L130",
+          "version": "repo-lines-v1:sha256:1e56a5ffab9034563cff56b07332aa2167316920b61e86c0cc8f4b7ab24ec7fe:eyJzZWxlY3RlZExpbmVDb3VudCI6MTA3LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI1M2IxNGNjODZlMTYyNjViOTE1YjYyYWE2NmI5NzMzMzMzNTM2NDEyNWZlYzExYWQxZDJjMmVlMjU4OWM1NDBjIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI0Y2JmZjU5YjlhODAyOTZjM2NkN2M5OTg3NTFkYjM0ZDZlMjQ4ZDU3ZGY0NDljNmJlOGYxYzdhNTY3OTk2YzZjIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
         }
       ]
     }
   ],
   "verification": {
-    "by": "openwiki/0.5.1",
-    "at": "2026-12-01T19:08:32.613Z"
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-28T18:47:55.067Z"
   }
 }
