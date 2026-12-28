@@ -1,5 +1,13 @@
 # Knowledge Base Log
 
+## 2026-12-28
+
+Several instances of the streaming service can run on one Kafka (SPEC-0176). Each start has a consumer group of its own, so every
+instance reads every event; before, two instances shared the events, and each blotter missed half of them. `CONSUMER_GROUP` is
+gone. An instance reports ready, and accepts subscriptions, once it reads both topics, and a lost consumer goes on where it
+was. The lag alert ignores the groups of stopped instances, and a new one, `oms-streaming-not-reading`, reports when none
+runs. See [Streaming Service](architecture/context/streaming-service.md#several-instances-spec-0176).
+
 ## 2026-12-27
 
 An enum field can be filtered on several values at once (SPEC-0175): "One of" in the Filter Builder, `state__in=NEW,UNACK,LIVE`

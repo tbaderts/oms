@@ -87,7 +87,6 @@ import reactor.test.StepVerifier;
     // streaming.kafka.enabled is left unset: the application.yml default (true) applies (SPEC-0119 AC-3).
     "streaming.kafka.topics.orders=" + EntitledStreamIntegrationTest.ORDERS,
     "streaming.kafka.topics.executions=" + EntitledStreamIntegrationTest.EXECUTIONS,
-    "spring.kafka.consumer.group-id=streaming-entitlement-it",
     "spring.kafka.properties.schema.registry.url=" + EntitledStreamIntegrationTest.REGISTRY,
     "spring.rsocket.server.port=0",
     "server.port=0"
@@ -127,6 +126,7 @@ class EntitledStreamIntegrationTest {
 
     @MockitoBean OmsQueryClient omsQueryClient;
     @Autowired EventStreamProvider provider;
+    @Autowired LivePositions positions;
     @Autowired RSocketStrategies strategies;
     @Value("${local.rsocket.server.port}") int rsocketPort;
 
@@ -295,27 +295,14 @@ class EntitledStreamIntegrationTest {
         return received;
     }
 
-    /** The receivers start at the latest offset (SPEC-0092): send probes until each one reads. */
+    /** Until then a subscription is refused (SPEC-0176). */
     private void awaitReceiversReading() throws Exception {
-        Subscriber all = new Subscriber(AccountEntitlement.ALL, "probe");
-        List<OrderEvent> orders = new CopyOnWriteArrayList<>();
-        List<ExecutionEvent> fills = new CopyOnWriteArrayList<>();
-        Disposable o = provider.getOrderEventStream(StreamFilter.liveOnly(), all).subscribe(orders::add);
-        Disposable f = provider.getExecutionEventStream(StreamFilter.liveOnly(), all).subscribe(fills::add);
-        try {
-            String probe = "PROBE-" + run;
-            long deadline = System.nanoTime() + Duration.ofSeconds(30).toNanos();
-            while (orders.isEmpty() || fills.isEmpty()) {
-                if (System.nanoTime() > deadline) {
-                    throw new AssertionError("the receivers did not start");
-                }
-                sendOrder(probe, "PROBE");
-                sendFill(probe, "PROBE");
-                Thread.sleep(500);
+        long deadline = System.nanoTime() + Duration.ofSeconds(30).toNanos();
+        while (!positions.isReading()) {
+            if (System.nanoTime() > deadline) {
+                throw new AssertionError("the receivers did not start");
             }
-        } finally {
-            o.dispose();
-            f.dispose();
+            Thread.sleep(50);
         }
     }
 

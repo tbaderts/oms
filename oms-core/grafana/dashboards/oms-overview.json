@@ -966,7 +966,7 @@
             "type": "prometheus",
             "uid": "oms-mimir"
           },
-          "expr": "max(sum by (consumergroup, topic) (kafka_consumergroup_lag{service_name=\"kafka\", consumergroup!~\"_confluent.*\"}))",
+          "expr": "max(sum by (consumergroup, topic) (kafka_consumergroup_lag{service_name=\"kafka\", consumergroup!~\"_confluent.*\"}) unless on (consumergroup) (kafka_consumergroup_members{service_name=\"kafka\", consumergroup=~\"streaming-service-.+\"} == 0))",
           "range": true
         }
       ]

@@ -1,11 +1,13 @@
 package org.example.streaming.service;
 
 import org.example.streaming.kafka.AvroRecordDecoder;
+import org.example.streaming.kafka.LivePositions;
 import org.example.streaming.kafka.errors.RecordErrorPolicy;
 import java.time.Duration;
 import java.time.temporal.ChronoUnit;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
@@ -30,8 +32,10 @@ import reactor.core.Disposable;
 import reactor.core.Exceptions;
 import reactor.core.publisher.BufferOverflowStrategy;
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 import reactor.core.publisher.Sinks;
 import reactor.kafka.receiver.KafkaReceiver;
+import reactor.kafka.receiver.ReceiverRecord;
 
 /**
  * Streams orders and executions to RSocket clients without holding any of them (SPEC-0071).
@@ -57,6 +61,8 @@ import reactor.kafka.receiver.KafkaReceiver;
  *       event, the key and the version only, when a row it was sent stops matching ({@link FilteredRows}).
  *   <li><b>Refused filters (SPEC-0170):</b> a filter that the live side cannot answer as the snapshot's
  *       search does ends the stream with a {@link FilterRefusedException} before anything is sent or read.
+ *   <li><b>Start (SPEC-0176):</b> until both topics are read, a subscription ends with a
+ *       {@link NotReadingYetException}: it would miss the events published before that.
  *   <li><b>Late versions (SPEC-0149):</b> an order message at or below the last version sent for its
  *       order, a redelivery or a late send, goes to no subscriber ({@link LateVersionFilter}). A
  *       redelivered fill is dropped on a subscription with a filter only; otherwise the client upserts
@@ -91,6 +97,7 @@ public class KafkaEventStreamProvider implements EventStreamProvider {
     private final FilterService filterService;
     private final MeterRegistry meterRegistry;
     private final LateVersionFilter lateVersions;
+    private final LivePositions positions;
 
     /**
      * The most live events held for one subscriber that is not requesting (SPEC-0057). Past it, that
@@ -119,7 +126,9 @@ public class KafkaEventStreamProvider implements EventStreamProvider {
             ExecutionMessageMapper executionMessageMapper,
             FilterService filterService,
             MeterRegistry meterRegistry,
-            LateVersionFilter lateVersions) {
+            LateVersionFilter lateVersions,
+            LivePositions positions) {
+        this.positions = positions;
         this.lateVersions = lateVersions;
         this.orderMessageReceiver = orderMessageReceiver;
         this.executionReceiver = executionReceiver;
@@ -153,7 +162,7 @@ public class KafkaEventStreamProvider implements EventStreamProvider {
         log.info("Starting Kafka Avro event consumers");
         // Each record goes through the error policy (SPEC-0077): retried for the window if it may
         // succeed, otherwise dead-lettered; acknowledged only then. concatMap keeps the records in order.
-        orderConsumerDisposable = consume("order", orderMessageReceiver.receive().concatMap(record -> errorPolicy.process(record, r -> {
+        orderConsumerDisposable = consume("order", orderMessageReceiver.receive().concatMap(record -> process(record, r -> {
             OrderMessage msg = decoder.decode(r.topic(), r.value(), OrderMessage.class);
             log.debug("Received OrderMessage: orderId={}, state={}", msg.getOrderId(), msg.getState());
             OrderEvent event = orderMessageMapper.toOrderEvent(msg, "UPDATE");
@@ -165,7 +174,7 @@ public class KafkaEventStreamProvider implements EventStreamProvider {
                 meterRegistry.counter("streaming.order.events.dropped", "reason", "late-version").increment();
             }
         })));
-        executionConsumerDisposable = consume("execution", executionReceiver.receive().concatMap(record -> errorPolicy.process(record, r -> {
+        executionConsumerDisposable = consume("execution", executionReceiver.receive().concatMap(record -> process(record, r -> {
             Execution fill = decoder.decode(r.topic(), r.value(), Execution.class);
             log.debug("Received Execution: orderId={}, execId={}, orderVersion={}",
                     fill.getOrderId(), fill.getExecId(), fill.getOrderVersion());
@@ -175,10 +184,16 @@ public class KafkaEventStreamProvider implements EventStreamProvider {
         })));
     }
 
+    /** The error policy, and after it the position: also of a partition that has no committed offset yet (SPEC-0176). */
+    private Mono<Void> process(ReceiverRecord<String, byte[]> record, Consumer<ReceiverRecord<String, byte[]>> handler) {
+        return errorPolicy.process(record, handler)
+                .doOnSuccess(done -> positions.handled(record.topic(), record.partition(), record.offset()));
+    }
+
     /**
      * Subscribes a consumer, re-subscribing with backoff after an error. Record failures are handled by
      * the error policy; what reaches here is the broker connection or a dead letter that could not be
-     * written, and the receiver then resumes from the last committed offset.
+     * written, and the receiver then goes on after the last record handled ({@link LivePositions}).
      */
     private Disposable consume(String name, Flux<?> records) {
         return records
@@ -205,6 +220,9 @@ public class KafkaEventStreamProvider implements EventStreamProvider {
 
     @Override
     public Flux<OrderEvent> getOrderEventStream(StreamFilter filter, Subscriber subscriber) {
+        if (!positions.isReading()) {
+            return Flux.error(new NotReadingYetException()); // before anything else (SPEC-0176)
+        }
         log.info("Creating order event stream with filter: {}", filter);
         // Live events only: the snapshot is already entitled by oms-core, and SNAPSHOT_END is not live.
         Flux<OrderEvent> liveStream = orderEventSink.asFlux().filter(event -> subscriber.entitlement().permits(
@@ -291,6 +309,9 @@ public class KafkaEventStreamProvider implements EventStreamProvider {
 
     @Override
     public Flux<ExecutionEvent> getExecutionEventStream(StreamFilter filter, Subscriber subscriber) {
+        if (!positions.isReading()) {
+            return Flux.error(new NotReadingYetException()); // before anything else (SPEC-0176)
+        }
         Flux<ExecutionEvent> liveStream = executionEventSink.asFlux().filter(event -> subscriber.entitlement().permits(
                 event.getExecution() != null ? event.getExecution().getAccount() : null));
         boolean withSnapshot = filter != null && filter.isIncludeSnapshot();

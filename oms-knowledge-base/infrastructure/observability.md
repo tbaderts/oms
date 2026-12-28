@@ -4,7 +4,7 @@ title: "Observability"
 description: "The Grafana LGTM stack of the OMS: services push traces, logs and metrics over OTLP to Grafana Alloy, which feeds Tempo, Loki and Mimir; Grafana shows the provisioned OMS dashboards, links traces to logs and metrics, and alerts through the provisioned OMS alert rules."
 tags: [infrastructure, observability, telemetry, grafana, opentelemetry, logs, traces, metrics, alerting]
 status: draft
-updated: "2026-12-26T18:58:00Z"
+updated: "2026-12-28T08:56:02Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
   - resource: "repo:docker-compose.yml"
@@ -299,7 +299,8 @@ its signal.
 | `oms-calendar-coverage` | `min by (venue) (oms_trading_calendar_coverage_days) < 30` | 5 min | warning | Trading calendar coverage (days) |
 | `oms-unknown-venue` | `oms_trading_calendar_unknown_venue` grew in the last 15 min, per `venue` | none | warning | Unknown venues and pre-trade data refusals (15 min) |
 | `oms-pretrade-config-refusals` | `oms_pretrade_limit_refusals{limit=~"no_limits\|no_reference_price"}` grew in the last 15 min, per `limit` | none | warning | Unknown venues and pre-trade data refusals (15 min) |
-| `oms-kafka-consumer-lag` | **provisional**: an OMS consumer group has more than 1000 unread records on a topic, `kafka_consumergroup_lag` summed per `consumergroup` and `topic` (SPEC-0133) | 5 min | warning | `oms-infrastructure`: Consumer-group lag by group and topic |
+| `oms-kafka-consumer-lag` | **provisional**: an OMS consumer group has more than 1000 unread records on a topic, `kafka_consumergroup_lag` summed per `consumergroup` and `topic` (SPEC-0133); not the group of a stopped streaming service (SPEC-0176) | 5 min | warning | `oms-infrastructure`: Consumer-group lag by group and topic |
+| `oms-streaming-not-reading` | the groups `streaming-service-*` have no member at all, `kafka_consumergroup_members` summed, or there is no such group while the broker is up (SPEC-0176) | 5 min | warning | `oms-infrastructure`: Consumer-group members |
 | `oms-database-down` | the latest `pg_up` of the primary or the replica (within the last minute) is 0, per `service_name` (SPEC-0133) | 1 min | critical | `oms-infrastructure`: Database up |
 | `oms-commands-failed` | **provisional**: `oms_commands_consumed{outcome="failed"}` grew by more than 10 in the last 5 min, per `type` (SPEC-0140) | none | warning | Commands consumed / s |
 | `oms-commands-refused` | **provisional**: `oms_commands_consumed{outcome="refused"}` grew by more than 20 in the last 10 min, per `type` (SPEC-0140) | none | warning | Commands consumed / s |
@@ -492,13 +493,27 @@ are not affected.
 
 ### oms-kafka-consumer-lag
 
-An OMS consumer group (`orders-group` of oms-core, `exchange-simulator`, `streaming-service-group`)
+An OMS consumer group (`orders-group` of oms-core, `exchange-simulator`, `streaming-service-<random>`)
 has had more than 1000 unread records on a topic for 5 minutes, measured on the broker, so it
 fires even when the consumer is down. The threshold is **provisional**. Look at the
 OMS Infrastructure dashboard: `Consumer-group members` at 0 means nobody is reading (the service is
 down: `docker compose ps`, its logs); members present and lag growing means the consumer is too slow
 or stuck (its Kafka listener and pipeline panels, rebalances in its log). The lag drains by itself
 once the consumer is back; nothing is lost while it waits.
+
+Each start of oms-streaming-service has a group of its own (SPEC-0176). A stopped one leaves its group behind for 7 days,
+with a lag that keeps growing, so the alert and the panels leave out streaming groups without a member. When none has
+a member, no `streaming-service-` line is on the panel and [`oms-streaming-not-reading`](#oms-streaming-not-reading) fires instead.
+
+### oms-streaming-not-reading
+
+No instance of oms-streaming-service has read the order and fill topics for 5 minutes: all are down or cannot
+reach Kafka. No blotter gets live updates; orders are processed as usual. Check `docker compose ps` and the service's log, which
+names its group at the start ("Reading ... in the consumer group ..."). `/actuator/health/readiness` on port 8092 answers 503
+until an instance reads. The blotters connect again by themselves and take a new snapshot. The alert also fires
+when there is no streaming group at all, because the broker soon removes an empty one that has no offsets.
+
+It looks at all instances together. One that loses Kafka while others read raises no alert: its log says `Error consuming`.
 
 ### oms-database-down
 

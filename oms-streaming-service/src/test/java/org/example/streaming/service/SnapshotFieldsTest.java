@@ -36,6 +36,7 @@ import org.example.common.model.query.State;
 import org.example.common.model.query.TimeInForce;
 import org.example.kafka.errors.ErrorPolicyProperties;
 import org.example.streaming.client.OmsQueryClient;
+import org.example.streaming.kafka.LivePositions;
 import org.example.streaming.kafka.errors.RecordErrorPolicy;
 import org.example.streaming.kafka.errors.StreamingDeadLetterPublisher;
 import org.example.streaming.mapper.ExecutionMessageMapper;
@@ -260,10 +261,12 @@ class SnapshotFieldsTest {
 
         KafkaReceiver<String, byte[]> silent = mock(KafkaReceiver.class);
         when(silent.receive()).thenReturn(Flux.never());
+        LivePositions reading = mock(LivePositions.class);
+        when(reading.isReading()).thenReturn(true);
         return new KafkaEventStreamProvider(silent, silent, null,
                 new RecordErrorPolicy(new ErrorPolicyProperties("oms-streaming-service", Duration.ofSeconds(1),
                         Duration.ofMillis(50), Duration.ofMillis(200), 2.0), mock(StreamingDeadLetterPublisher.class)),
                 client, new OrderMessageMapper(), new ExecutionMessageMapper(), new FilterService(),
-                new SimpleMeterRegistry(), new LateVersionFilter(100));
+                new SimpleMeterRegistry(), new LateVersionFilter(100), reading);
     }
 }

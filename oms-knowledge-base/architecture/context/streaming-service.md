@@ -5,7 +5,7 @@ title: "Streaming Service"
 description: "Spring Boot service that streams orders and executions to the UI over RSocket."
 tags: [component, rsocket, streaming]
 status: draft
-updated: "2026-12-27T16:35:40Z"
+updated: "2026-12-28T08:56:02Z"
 component: "streaming-service"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -15,6 +15,8 @@ sources:
   - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/service/FilteredRows.java"
   - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/client/OmsQueryClient.java"
   - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/config/KafkaConfig.java"
+  - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/kafka/LivePositions.java"
+  - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/kafka/KafkaReadingHealthIndicator.java"
   - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/kafka/errors/RecordErrorPolicy.java"
 ---
 # Streaming Service
@@ -69,9 +71,9 @@ now goes only to the subscribers connected when it arrives.
   - A blotter left open while the tables are cleaned keeps its rows until it reloads.
 - **oms-core unreachable:** a subscription that asks for a snapshot ends with an error (the blotter
   says that its rows are not live and subscribes again, SPEC-0174); a live-only subscription is unaffected. There is no cached fallback.
-- **Kafka:** one consumer group; both receivers start at `latest` when the group has no offset on
-  their topic (executions since SPEC-0071, orders since SPEC-0092), since history comes from the
-  snapshot.
+- **Kafka:** every start has a consumer group of its own, and both receivers start at the end of their topic
+  (executions since SPEC-0071, orders since SPEC-0092), since history comes from the snapshot. See
+  [Several instances](#several-instances-spec-0176).
 - **Kafka failures (SPEC-0077).** The receivers read values as bytes; each record is decoded and
   handled through `RecordErrorPolicy`, one at a time, following the
   [Kafka error policy](../patterns/kafka-messaging.md#error-policy-every-consumer-and-producer).
@@ -89,5 +91,24 @@ now goes only to the subscribers connected when it arrives.
   same for snapshot and live fills; the snapshot passes them to the search as its filters. A live
   fill's `status` follows its FIX ExecType (H busted, G corrected, otherwise applied), as the
   search reports it for stored fills.
+
+## Several instances (SPEC-0176)
+
+Any number of instances may run on one Kafka, behind a load balancer. Each one reads every order and fill, so a blotter
+sees everything whichever instance it is connected to. An instance that starts or stops costs the others nothing.
+
+- **A group for each start.** Kafka shares a topic out among the members of a group, so two instances in one group would each
+  get half of the events. `KafkaConfig` therefore names the group `streaming-service-<8 hex digits>` at random and logs it.
+  There is no setting for it: the former `CONSUMER_GROUP` is ignored. The groups of stopped instances stay on
+  the broker, empty, for its offset retention (7 days); the lag alert and the panels leave them out.
+- **Positions in the process.** `LivePositions` keeps the next offset of each partition. The first assignment starts at the
+  end. When a consumer is lost and built again, it goes on there, also on a partition that had no event yet, for which
+  the broker has no offset. Offsets are still committed, but only so that the lag can be measured.
+- **Refused until it reads.** Until both topics are assigned, a subscription ends with "The streaming service is starting.
+  Try again in a few seconds.", because its snapshot would be followed by a gap. oms-ui tries again by itself (SPEC-0174).
+- **Readiness.** `/actuator/health/readiness` answers 503 until then (`kafkaReading`). Point a load balancer at it. A
+  Kafka that is lost later does not make the instance unready: no event is lost by it, and all instances lose it together.
+- **Dead letters.** Each instance parks its own copy of a record that it cannot handle, with the same original topic, partition
+  and offset in the headers.
 
 Context: [System Context](system-context.md).

@@ -1,0 +1,108 @@
+{
+  "ranAt": "2026-12-28T10:04:09.264Z",
+  "result": "pass",
+  "queuedSeconds": 0,
+  "modules": [
+    "oms-streaming-service",
+    "oms-core",
+    "oms-knowledge-base"
+  ],
+  "policy": {
+    "errors": [],
+    "warnings": [
+      "[R10 P-17] docker-compose.yml: build or dependency change: record the decision in design.md (Alternatives & Decisions)"
+    ],
+    "scope": "changes since main (merge-base 2f637a71)"
+  },
+  "commands": [
+    {
+      "module": "oms-streaming-service",
+      "command": "./gradlew check",
+      "exitCode": 0,
+      "seconds": 30,
+      "log": "evidence/oms-streaming-service-1.log",
+      "ranAt": "2026-12-28T09:41:31.993Z"
+    },
+    {
+      "module": "oms-core",
+      "command": "./gradlew check",
+      "exitCode": 0,
+      "seconds": 1327,
+      "log": "evidence/oms-core-1.log",
+      "ranAt": "2026-12-28T09:42:02.295Z"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "node ../tools/okf-check/okf-check.mjs .",
+      "exitCode": 0,
+      "seconds": 2,
+      "log": "evidence/oms-knowledge-base-1.log",
+      "ranAt": "2026-12-28T09:41:31.997Z"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "npm --prefix ../tools/okf-check test",
+      "exitCode": 0,
+      "seconds": 5,
+      "log": "evidence/oms-knowledge-base-2.log",
+      "ranAt": "2026-12-28T09:41:31.997Z"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "node ../tools/okf-check/check-kb-refs.mjs ..",
+      "exitCode": 0,
+      "seconds": 4,
+      "log": "evidence/oms-knowledge-base-3.log",
+      "ranAt": "2026-12-28T09:41:31.997Z"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "node ../tools/docs-check/docs-check.mjs --root ..",
+      "exitCode": 0,
+      "seconds": 2,
+      "log": "evidence/oms-knowledge-base-4.log",
+      "ranAt": "2026-12-28T09:41:31.997Z"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "npm --prefix ../tools/docs-check test",
+      "exitCode": 0,
+      "seconds": 8,
+      "log": "evidence/oms-knowledge-base-5.log",
+      "ranAt": "2026-12-28T09:41:31.997Z"
+    }
+  ],
+  "moduleRuns": {
+    "oms-streaming-service": {
+      "fingerprint": "a799c14d9fe77e17",
+      "commands": [
+        "./gradlew check"
+      ],
+      "result": "pass",
+      "ranAt": "2026-12-28T09:41:31.993Z",
+      "reused": false
+    },
+    "oms-core": {
+      "fingerprint": "9de3ebf2663420f9",
+      "commands": [
+        "./gradlew check"
+      ],
+      "result": "pass",
+      "ranAt": "2026-12-28T09:42:02.295Z",
+      "reused": false
+    },
+    "oms-knowledge-base": {
+      "fingerprint": "2a99aecb3d7e23dd",
+      "commands": [
+        "node ../tools/okf-check/okf-check.mjs .",
+        "npm --prefix ../tools/okf-check test",
+        "node ../tools/okf-check/check-kb-refs.mjs ..",
+        "node ../tools/docs-check/docs-check.mjs --root ..",
+        "npm --prefix ../tools/docs-check test"
+      ],
+      "result": "pass",
+      "ranAt": "2026-12-28T09:41:31.997Z",
+      "reused": false
+    }
+  }
+}

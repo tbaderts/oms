@@ -38,6 +38,7 @@ import org.example.common.model.msg.State;
 import org.example.kafka.errors.DeadLetterMetrics;
 import org.example.kafka.errors.DeadLetterTopicProvisioner;
 import org.example.kafka.errors.DeadLetters;
+import org.example.streaming.config.KafkaConfig;
 import org.example.streaming.mapper.ExecutionMessageMapper;
 import org.example.streaming.mapper.OrderMessageMapper;
 import org.example.streaming.model.ExecutionEvent;
@@ -68,7 +69,6 @@ import reactor.core.Disposable;
     "streaming.kafka.enabled=true",
     "streaming.kafka.topics.orders=" + StreamErrorPolicyIntegrationTest.ORDERS,
     "streaming.kafka.topics.executions=" + StreamErrorPolicyIntegrationTest.EXECUTIONS,
-    "spring.kafka.consumer.group-id=streaming-policy-it",
     "spring.kafka.properties.schema.registry.url=" + StreamErrorPolicyIntegrationTest.REGISTRY,
     "kafka.error-policy.retry-for=PT3S",
     "kafka.error-policy.initial-interval=PT0.1S",
@@ -104,6 +104,8 @@ class StreamErrorPolicyIntegrationTest {
     }
 
     @Autowired EventStreamProvider provider;
+    @Autowired LivePositions positions;
+    @Autowired KafkaConfig kafkaConfig;
     @Autowired MeterRegistry meterRegistry;
     @Autowired DeadLetterTopicProvisioner provisioner;
     @MockitoSpyBean OrderMessageMapper orderMessageMapper;
@@ -124,26 +126,9 @@ class StreamErrorPolicyIntegrationTest {
                 ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, ByteArraySerializer.class));
         serializer = new KafkaAvroSerializer();
         serializer.configure(Map.of("schema.registry.url", REGISTRY, "auto.register.schemas", true), false);
+        await(positions::isReading, "both topics read"); // until then a subscription is refused (SPEC-0176)
         orderSubscription = provider.getOrderEventStream(StreamFilter.liveOnly(), ALL_ACCOUNTS).subscribe(orders::add);
         fillSubscription = provider.getExecutionEventStream(StreamFilter.liveOnly(), ALL_ACCOUNTS).subscribe(fills::add);
-
-        // Both receivers start at the latest offset (SPEC-0092): wait until each is reading before testing.
-        String probe = "PROBE-" + UUID.randomUUID();
-        long deadline = System.nanoTime() + Duration.ofSeconds(30).toNanos();
-        while (fills.stream().noneMatch(e -> probe.equals(e.getOrderId()))) {
-            if (System.nanoTime() > deadline) {
-                throw new AssertionError("the fills receiver did not start");
-            }
-            sendFill(probe, probe + "-F1");
-            Thread.sleep(500);
-        }
-        while (orders.stream().noneMatch(e -> probe.equals(e.getOrderId()))) {
-            if (System.nanoTime() > deadline) {
-                throw new AssertionError("the orders receiver did not start");
-            }
-            sendOrder(probe);
-            Thread.sleep(500);
-        }
     }
 
     @AfterEach
@@ -305,9 +290,9 @@ class StreamErrorPolicyIntegrationTest {
     }
 
     /** The receivers' committed offset on the record's partition (the next to read), -1 when none. */
-    private static long committed(RecordMetadata record) {
+    private long committed(RecordMetadata record) {
         try (Admin admin = Admin.create(Map.of(AdminClientConfig.BOOTSTRAP_SERVERS_CONFIG, kafka.getBootstrapServers()))) {
-            var offset = admin.listConsumerGroupOffsets("streaming-policy-it").partitionsToOffsetAndMetadata()
+            var offset = admin.listConsumerGroupOffsets(kafkaConfig.groupId()).partitionsToOffsetAndMetadata()
                     .get(10, TimeUnit.SECONDS).get(new TopicPartition(record.topic(), record.partition()));
             return offset == null ? -1 : offset.offset();
         } catch (Exception e) {

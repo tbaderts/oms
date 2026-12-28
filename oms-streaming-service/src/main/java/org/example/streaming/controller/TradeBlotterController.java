@@ -6,6 +6,7 @@ import org.example.streaming.model.StreamFilter;
 import org.example.streaming.security.AccountEntitlement;
 import org.example.streaming.service.EventStreamProvider;
 import org.example.streaming.service.FilterRefusedException;
+import org.example.streaming.service.NotReadingYetException;
 import org.example.streaming.service.Subscriber;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
@@ -143,9 +144,12 @@ public class TradeBlotterController {
                 .doOnError(error -> logFailure("executions", jwt, error));
     }
 
-    /** A refused filter is the client's mistake, one line that names it and the subscriber (SPEC-0170). */
+    /**
+     * One line for a refused filter, the client's mistake (SPEC-0170), and for a subscription during the start,
+     * nobody's (SPEC-0176).
+     */
     private static void logFailure(String stream, Jwt jwt, Throwable error) {
-        if (error instanceof FilterRefusedException) {
+        if (error instanceof FilterRefusedException || error instanceof NotReadingYetException) {
             log.warn("Refused {} stream: principal={}: {}", stream, principal(jwt), error.getMessage());
         } else {
             log.error("Error in {} stream", stream, error);
@@ -160,6 +164,12 @@ public class TradeBlotterController {
     @MessageExceptionHandler
     public Mono<String> refused(FilterRefusedException error) {
         return Mono.error(new CustomRSocketException(REFUSED_FILTER, error.getMessage()));
+    }
+
+    /** Passed on as it is, without the code of a refusal, so that the client tries again (SPEC-0174, SPEC-0176). */
+    @MessageExceptionHandler
+    public Mono<String> starting(NotReadingYetException error) {
+        return Mono.error(error);
     }
 
     /**

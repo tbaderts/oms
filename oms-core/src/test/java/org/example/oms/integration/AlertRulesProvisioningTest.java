@@ -50,6 +50,7 @@ class AlertRulesProvisioningTest extends AbstractFillFlowIntegrationTest {
             "oms-replication-lag", "oms-leadership", "oms-core-metrics-absent", "oms-sla-latency",
             "oms-calendar-coverage", "oms-unknown-venue", "oms-pretrade-config-refusals",
             "oms-kafka-consumer-lag", "oms-database-down", // SPEC-0133
+            "oms-streaming-not-reading", // SPEC-0176
             "oms-commands-failed", "oms-commands-refused", "oms-command-log-write-failures", // SPEC-0140
             "oms-outbox-backlog-size", "oms-end-of-day-failures", "oms-database-pool-timeouts",
             "oms-venue-fact-refused", "oms-event-log-inconsistent"); // SPEC-0147

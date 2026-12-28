@@ -162,7 +162,6 @@ In JavaScript, oms-ui's `RSocketStreamingService` is the reference client.
 | `KAFKA_BROKERS` | `localhost:9092` | Bootstrap servers |
 | `SCHEMA_REGISTRY_URL` | `http://localhost:8081` | Schema Registry |
 | `ORDER_TOPIC` / `EXECUTION_TOPIC` | `oms_orders` / `oms_executions` | Topics consumed |
-| `CONSUMER_GROUP` | `streaming-service-group` | Consumer group |
 | `OMS_CORE_URL` | `http://localhost:8090` | oms-core, for snapshots |
 | `OMS_AUTH_ISSUER_URI` | `http://localhost:8180/realms/oms` | Token issuer |
 | `OMS_AUTH_JWK_SET_URI` | the issuer's `/protocol/openid-connect/certs` | Signing keys |
@@ -173,6 +172,10 @@ In JavaScript, oms-ui's `RSocketStreamingService` is the reference client.
 | `KAFKA_RETRY_FOR` | `PT2M` | How long a retryable failure is retried before dead-lettering |
 | `KAFKA_ENABLED` | `true` | Test seam only: `false` without a stream provider of its own refuses to start (no mock mode) |
 | `OTLP_EXPORT_ENABLED` / `OTLP_ENDPOINT` | `false` / `http://localhost:4318` | OTLP export to Alloy |
+
+**Several instances** may run on one Kafka. Each start has a consumer group of its own, so every instance reads every
+event; there is no setting for the group. Until an instance reads both topics it is not ready, its container shows as unhealthy, and it refuses subscriptions
+([how it works](../oms-knowledge-base/architecture/context/streaming-service.md#several-instances-spec-0176)).
 
 The RSocket port (`7000`) and path (`/trade-blotter/stream`) are set in `application.yml`. Kafka is
 required. `KAFKA_ENABLED` (default `true`) exists so that tests can supply their own stream provider.
@@ -189,6 +192,7 @@ Kafka. There is no mock mode, and compose always runs the service with Kafka.
 | `GET /trade-blotter/metadata[/orders\|/executions]` | HTTP | Field metadata |
 | `GET /trade-blotter/status` | HTTP | Service status |
 | `GET /actuator/health` | HTTP | Health |
+| `GET /actuator/health/readiness` | HTTP | 200 once this instance reads both live topics, 503 before |
 
 ## Further reading
 

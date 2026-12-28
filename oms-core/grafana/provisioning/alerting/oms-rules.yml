@@ -373,7 +373,7 @@ groups:
               refId: A
               instant: true
               range: false
-              expr: 'max by (consumergroup, topic) (sum by (consumergroup, topic) (kafka_consumergroup_lag{service_name="kafka", consumergroup!~"_confluent.*"}))'
+              expr: 'max by (consumergroup, topic) (sum by (consumergroup, topic) (kafka_consumergroup_lag{service_name="kafka", consumergroup!~"_confluent.*"})) unless on (consumergroup) (kafka_consumergroup_members{service_name="kafka", consumergroup=~"streaming-service-.+"} == 0)'
           - refId: C
             datasourceUid: __expr__
             model:
@@ -393,6 +393,37 @@ groups:
           runbook_url: https://github.com/tbaderts/oms/blob/main/oms-knowledge-base/infrastructure/observability.md#oms-kafka-consumer-lag
           __dashboardUid__: oms-infrastructure
           __panelId__: "3"
+      - uid: oms-streaming-not-reading
+        title: OMS streaming service not reading
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 1200, to: 0 }
+            datasourceUid: oms-mimir
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: 'sum(kafka_consumergroup_members{service_name="kafka", consumergroup=~"streaming-service-.+"}) or on() (0 * max(kafka_brokers{service_name="kafka"}))'
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [1] }
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+        annotations:
+          summary: "No streaming service reads the order and fill topics"
+          description: "For 5 min, no consumer group of the streaming service has had a member, or there is no such group (SPEC-0176). Every instance is down or cannot reach Kafka: no blotter gets live updates."
+          runbook_url: https://github.com/tbaderts/oms/blob/main/oms-knowledge-base/infrastructure/observability.md#oms-streaming-not-reading
+          __dashboardUid__: oms-infrastructure
+          __panelId__: "4"
       - uid: oms-database-down
         title: OMS database unreachable
         condition: C

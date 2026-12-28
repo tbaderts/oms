@@ -24,6 +24,7 @@ import org.example.common.model.msg.State;
 import org.example.common.model.msg.StoredExecutionValues;
 import org.example.common.model.query.OrderDto;
 import org.example.streaming.client.OmsQueryClient;
+import org.example.streaming.kafka.LivePositions;
 import org.example.streaming.mapper.ExecutionMessageMapper;
 import org.example.streaming.mapper.OrderMessageMapper;
 import org.example.streaming.model.ExecutionDto;
@@ -32,6 +33,7 @@ import org.example.streaming.model.FilterCondition;
 import org.example.streaming.model.OrderEvent;
 import org.example.streaming.model.StreamFilter;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -96,6 +98,14 @@ class KafkaEventStreamProviderTest {
 
     private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
 
+    /** Both topics are read, unless a test says otherwise. */
+    private final LivePositions positions = mock(LivePositions.class);
+
+    @BeforeEach
+    void bothTopicsAreRead() {
+        when(positions.isReading()).thenReturn(true);
+    }
+
     @AfterEach
     void tearDown() {
         if (provider != null) {
@@ -129,6 +139,39 @@ class KafkaEventStreamProviderTest {
                 .expectNoEvent(Duration.ofMillis(300))
                 .thenCancel()
                 .verify(Duration.ofSeconds(5));
+    }
+
+    /** SPEC-0176 AC-5: the position moves on with each record handled, so that a consumer built again goes on after it. */
+    @Test
+    void aHandledRecordMovesThePosition() {
+        provider = startProvider(mock(OmsQueryClient.class));
+
+        emit("A", 7);
+        emitFill("A", "F1", 8);
+
+        verify(positions).handled("oms_orders", 0, 7);
+        verify(positions).handled("oms_executions", 0, 8);
+    }
+
+    /** SPEC-0176 AC-4: a subscriber would get a snapshot and then miss what is published before the reading starts. */
+    @Test
+    void aSubscriptionBeforeTheReadingIsRefused() {
+        when(positions.isReading()).thenReturn(false);
+        OmsQueryClient queryClient = mock(OmsQueryClient.class);
+        provider = startProvider(queryClient);
+
+        StepVerifier.create(provider.getOrderEventStream(StreamFilter.withSnapshot(), ALL_ACCOUNTS))
+                .expectErrorMatches(KafkaEventStreamProviderTest::saysItIsStarting)
+                .verify(Duration.ofSeconds(5));
+        StepVerifier.create(provider.getExecutionEventStream(StreamFilter.withSnapshot(), ALL_ACCOUNTS))
+                .expectErrorMatches(KafkaEventStreamProviderTest::saysItIsStarting)
+                .verify(Duration.ofSeconds(5));
+        verifyNoInteractions(queryClient);
+    }
+
+    private static boolean saysItIsStarting(Throwable error) {
+        return error instanceof NotReadingYetException
+                && error.getMessage().equals("The streaming service is starting. Try again in a few seconds.");
     }
 
     /** SPEC-0149 AC-11: a version that arrives again after a newer one is not sent to anyone. */
@@ -1278,7 +1321,8 @@ class KafkaEventStreamProviderTest {
                 new ExecutionMessageMapper(),
                 new FilterService(),
                 meters,
-                lateVersions);
+                lateVersions,
+                positions);
         started.startConsuming();
         return started;
     }

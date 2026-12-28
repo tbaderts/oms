@@ -4,7 +4,7 @@ title: "Kafka Messaging"
 description: "How services consume and produce Kafka messages in the OMS: Avro records from oms-contracts, one error policy for every client (retry what may succeed for a configurable window, dead-letter what cannot), consumers that decode and dispatch in one transaction, and producers that only publish through the transactional outbox."
 tags: [pattern, kafka, avro, consumer, producer, outbox, dead-letter, retry]
 status: draft
-updated: "2026-12-26T09:16:00Z"
+updated: "2026-12-28T08:56:02Z"
 sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/config/CommandListener.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/config/KafkaConsumerConfig.java"
@@ -28,6 +28,7 @@ sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/OutboxRelay.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/MessagePublisher.java"
   - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/config/KafkaConfig.java"
+  - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/kafka/LivePositions.java"
   - resource: "repo:oms-core/src/test/java/org/example/oms/integration/CommandRetryBudgetIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/example/oms/integration/CommandDeadLetterIntegrationTest.java"
 ---
@@ -55,6 +56,16 @@ documented on the [Message API](../../domain/interfaces/message-api.md); the rea
   `streaming.late-version-filter.max-orders` (100,000) orders used most recently, in memory, and counts
   what it drops in `streaming.order.events.dropped{reason="late-version"}`. After a restart the first
   message of each order passes, and each subscription still judges it against its snapshot.
+
+## Consumer groups: shared or one for each instance
+
+| The consumer | Group | Example |
+|---|---|---|
+| does work that must happen once for each record | one fixed name, shared by all instances: Kafka shares the partitions out | oms-core (`orders-group`), the exchange simulator |
+| keeps or passes on something in its own process, so every instance needs every record | a new name at each start | oms-streaming-service (`streaming-service-<random>`, SPEC-0176) |
+
+A group of the second kind has no use for committed offsets: it starts at the end and keeps its positions in the process
+(`LivePositions`). Its names need one prefix, so that alerts and panels can leave out the empty groups of stopped instances.
 
 ## Error policy (every consumer and producer)
 

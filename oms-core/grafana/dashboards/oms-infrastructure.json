@@ -156,7 +156,7 @@
             "type": "prometheus",
             "uid": "oms-mimir"
           },
-          "expr": "sum by (consumergroup, topic) (kafka_consumergroup_lag{service_name=\"kafka\", consumergroup!~\"_confluent.*\"})",
+          "expr": "sum by (consumergroup, topic) (kafka_consumergroup_lag{service_name=\"kafka\", consumergroup!~\"_confluent.*\"}) unless on (consumergroup) (kafka_consumergroup_members{service_name=\"kafka\", consumergroup=~\"streaming-service-.+\"} == 0)",
           "legendFormat": "{{consumergroup}} / {{topic}}",
           "range": true
         }
@@ -166,7 +166,7 @@
       "id": 4,
       "type": "timeseries",
       "title": "Consumer-group members",
-      "description": "kafka_consumergroup_members: live consumers per group; 0 means nobody is reading. (SPEC-0133)",
+      "description": "kafka_consumergroup_members: live consumers per group; 0 means nobody is reading. (SPEC-0133) A streaming service has a group for each start, shown only while it has members: no streaming-service line means that none reads. (SPEC-0176)",
       "datasource": {
         "type": "prometheus",
         "uid": "oms-mimir"
@@ -205,7 +205,7 @@
             "type": "prometheus",
             "uid": "oms-mimir"
           },
-          "expr": "sum by (consumergroup) (kafka_consumergroup_members{service_name=\"kafka\", consumergroup!~\"_confluent.*\"})",
+          "expr": "sum by (consumergroup) (kafka_consumergroup_members{service_name=\"kafka\", consumergroup!~\"_confluent.*\"}) unless on (consumergroup) (kafka_consumergroup_members{service_name=\"kafka\", consumergroup=~\"streaming-service-.+\"} == 0)",
           "legendFormat": "{{consumergroup}}",
           "range": true
         }
@@ -260,7 +260,7 @@
             "type": "prometheus",
             "uid": "oms-mimir"
           },
-          "expr": "max by (consumergroup, topic, partition) (kafka_consumergroup_lag{service_name=\"kafka\", consumergroup!~\"_confluent.*\"})",
+          "expr": "max by (consumergroup, topic, partition) (kafka_consumergroup_lag{service_name=\"kafka\", consumergroup!~\"_confluent.*\"}) unless on (consumergroup) (kafka_consumergroup_members{service_name=\"kafka\", consumergroup=~\"streaming-service-.+\"} == 0)",
           "legendFormat": "",
           "instant": true,
           "range": false,

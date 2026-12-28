@@ -33,7 +33,6 @@ import io.confluent.kafka.serializers.KafkaAvroSerializer;
     "streaming.kafka.topics.orders=orders-otlp-it",
     "streaming.kafka.topics.order-executions=order-executions-otlp-it",
     "spring.kafka.bootstrap-servers=${spring.embedded.kafka.brokers}",
-    "spring.kafka.consumer.group-id=streaming-otlp-it",
     "spring.kafka.properties.schema.registry.url=" + OtlpExportIntegrationTest.REGISTRY,
     "spring.rsocket.server.port=0",
     "server.port=0"

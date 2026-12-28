@@ -393,6 +393,82 @@ tests:
         alertname: oms_kafka_consumer_lag
         exp_alerts: []
 
+  # Each start of a streaming service leaves a group behind (SPEC-0176): only one that runs may alert.
+  - name: the group of a stopped streaming service stays quiet and one that falls behind fires
+    interval: 15s
+    input_series:
+      - series: 'kafka_consumergroup_lag{service_name="kafka", consumergroup="streaming-service-0a1b2c3d", topic="oms_orders", partition="0"}'
+        values: '5000x40'
+      - series: 'kafka_consumergroup_members{service_name="kafka", consumergroup="streaming-service-0a1b2c3d"}'
+        values: '0x40'
+      - series: 'kafka_consumergroup_lag{service_name="kafka", consumergroup="streaming-service-4e5f6a7b", topic="oms_orders", partition="0"}'
+        values: '5000x40'
+      - series: 'kafka_consumergroup_members{service_name="kafka", consumergroup="streaming-service-4e5f6a7b"}'
+        values: '2x40'
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: oms_kafka_consumer_lag
+        exp_alerts:
+          - exp_labels: { severity: warning, consumergroup: streaming-service-4e5f6a7b, topic: oms_orders }
+      - eval_time: 9m
+        alertname: oms_streaming_not_reading
+        exp_alerts: []
+  - name: any other group without a member still fires
+    interval: 15s
+    input_series:
+      - series: 'kafka_consumergroup_lag{service_name="kafka", consumergroup="orders-group", topic="commands", partition="0"}'
+        values: '5000x40'
+      - series: 'kafka_consumergroup_members{service_name="kafka", consumergroup="orders-group"}'
+        values: '0x40'
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: oms_kafka_consumer_lag
+        exp_alerts:
+          - exp_labels: { severity: warning, consumergroup: orders-group, topic: commands }
+
+  # --- oms-streaming-not-reading (SPEC-0176): members of all streaming groups < 1 for 5m, warning ---
+  - name: streaming groups without any member fire after 5 min
+    interval: 15s
+    input_series:
+      - series: 'kafka_consumergroup_members{service_name="kafka", consumergroup="streaming-service-0a1b2c3d"}'
+        values: '2x7 0x40'
+      - series: 'kafka_consumergroup_members{service_name="kafka", consumergroup="streaming-service-4e5f6a7b"}'
+        values: '0x48'
+      - series: 'kafka_consumergroup_members{service_name="kafka", consumergroup="orders-group"}'
+        values: '3x48'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: oms_streaming_not_reading
+        exp_alerts: [] # pending
+      - eval_time: 9m
+        alertname: oms_streaming_not_reading
+        exp_alerts:
+          - exp_labels: { severity: warning }
+
+  - name: no streaming group at all fires too, since the broker soon removes an empty group without offsets
+    interval: 15s
+    input_series:
+      - series: 'kafka_brokers{service_name="kafka"}'
+        values: '1x40'
+      - series: 'kafka_consumergroup_members{service_name="kafka", consumergroup="orders-group"}'
+        values: '3x40'
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: oms_streaming_not_reading
+        exp_alerts:
+          - exp_labels: { severity: warning }
+  - name: a streaming group with members stays quiet
+    interval: 15s
+    input_series:
+      - series: 'kafka_brokers{service_name="kafka"}'
+        values: '1x40'
+      - series: 'kafka_consumergroup_members{service_name="kafka", consumergroup="streaming-service-0a1b2c3d"}'
+        values: '2x40'
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: oms_streaming_not_reading
+        exp_alerts: []
+
   # --- oms-database-down (SPEC-0133): min pg_up over 1m per server < 1 for 1m, critical ---------
   - name: both databases up stay quiet
     interval: 15s
