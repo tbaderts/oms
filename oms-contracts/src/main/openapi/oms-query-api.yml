@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Digital Assets OMS Query API
-  version: 3.6.0
+  version: 3.7.0
   description: |
     Query (read-only) API for searching Orders with dynamic filtering, pagination, and sorting.
     
@@ -14,7 +14,9 @@ info:
       - `between` takes `a,b`, includes both bounds, and either may be empty (`100,` or `,200`).
       - Date-time values must be ISO-8601 instants (e.g. `2025-08-29T12:34:56Z`). They are compared in
         milliseconds; finer digits are ignored on both sides.
-      - Enum fields only support equality: side, ordType, state, cancelState.
+      - Enum fields (side, ordType, state, cancelState) support equality and `__in`, a comma-separated list of
+        values: `state__in=NEW,UNACK,LIVE` finds the orders in one of these states (SPEC-0175). An unknown value in
+        the list matches nothing; the others still apply.
       - Unknown or malformed filters are ignored.
     
     Filterable fields:
@@ -388,7 +390,8 @@ paths:
       description: |
         Search the executions table with dynamic filters, pagination and sorting, like /search for
         orders (SPEC-0070). All query parameters except page, size and sort are filters: `field`
-        (equals), `field__like`, `field__gt|gte|lt|lte`, `field__between=a,b`. A filter given more
+        (equals), `field__like`, `field__gt|gte|lt|lte`, `field__between=a,b`, and
+        `field__in=a,b` for enum fields (one of the values). A filter given more
         than once applies every value (SPEC-0170). Unknown filter fields are ignored. Newest stored fill first unless `sort` says otherwise; sorting by a
         field an execution does not have is a 400. Only fills of orders whose account the reader is
         entitled to are returned, and `totalElements` counts only those (SPEC-0105).

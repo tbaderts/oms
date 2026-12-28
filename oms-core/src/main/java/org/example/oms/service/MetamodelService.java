@@ -247,7 +247,7 @@ public class MetamodelService {
             builder.filterOperations(List.of("eq", "gt", "gte", "lt", "lte", "between"));
         } else if (ORDER_ENUM_FIELDS.contains(fieldName)) {
             builder.filterable(true);
-            builder.filterOperations(List.of("eq"));
+            builder.filterOperations(List.of("eq", "in"));
         } else {
             // Field not supported in OrderSpecifications
             builder.filterable(false);
@@ -260,7 +260,7 @@ public class MetamodelService {
             case "string" -> List.of("eq", "like");
             case "number" -> List.of("eq", "gt", "gte", "lt", "lte", "between");
             case "date" -> List.of("eq", "gt", "gte", "lt", "lte", "between");
-            case "enum" -> List.of("eq");
+            case "enum" -> List.of("eq", "in");
             case "boolean" -> List.of("eq");
             default -> Collections.emptyList();
         };

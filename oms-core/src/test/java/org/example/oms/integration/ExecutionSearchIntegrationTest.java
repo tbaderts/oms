@@ -122,6 +122,41 @@ class ExecutionSearchIntegrationTest extends AbstractFillFlowIntegrationTest {
         assertEquals(1, third.get("page").get("totalElements").asInt());
     }
 
+    /** SPEC-0175 AC-2: busted and corrected fills in one search. */
+    @Test
+    void aListOfStatusesFindsExactlyTheirFills() throws Exception {
+        JsonNode page = search(fillsInEachStatus() + "&status__in=BUSTED,CORRECTED");
+
+        assertEquals(List.of("CORRECTED", "BUSTED"), statuses(page));
+        assertEquals(2, page.get("page").get("totalElements").asInt());
+    }
+
+    /** SPEC-0175 AC-7: an unknown status finds nothing, and the known ones still apply. */
+    @Test
+    void aListOfUnknownStatusesFindsNothing() throws Exception {
+        String scope = fillsInEachStatus();
+
+        assertEquals(List.of(), statuses(search(scope + "&status__in=NOT_A_STATUS,NEITHER")));
+        assertEquals(List.of("BUSTED"), statuses(search(scope + "&status__in=NOT_A_STATUS,BUSTED")));
+    }
+
+    /** Three fills, stored in this order: applied, busted, corrected. Returns the query that finds them. */
+    private String fillsInEachStatus() throws Exception {
+        String root = root();
+        String orderId = liveOrder(root, "AAPL", null);
+        for (String status : List.of("APPLIED", "BUSTED", "CORRECTED")) {
+            fill(orderId, status, "10", "170", null);
+            jdbc.update("update executions set status = ? where order_id = ? and execid = ?", status, orderId, orderId + "-" + status);
+        }
+        return "?rootOrderId=" + root;
+    }
+
+    private static List<String> statuses(JsonNode page) {
+        List<String> statuses = new ArrayList<>();
+        page.get("content").forEach(e -> statuses.add(e.get("status").asString()));
+        return statuses;
+    }
+
     /** AC-4 */
     @Test
     void rejectsOversizedPageAndUnknownSort() throws Exception {

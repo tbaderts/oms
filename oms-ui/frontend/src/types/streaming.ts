@@ -5,7 +5,7 @@ import { Execution } from './types';
 /**
  * Filter operator types matching the streaming service spec
  */
-export type StreamFilterOperator = 'EQ' | 'LIKE' | 'GT' | 'GTE' | 'LT' | 'LTE' | 'BETWEEN';
+export type StreamFilterOperator = 'EQ' | 'LIKE' | 'GT' | 'GTE' | 'LT' | 'LTE' | 'BETWEEN' | 'IN';
 
 /**
  * Logical operator for combining multiple filter conditions

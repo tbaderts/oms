@@ -228,6 +228,29 @@ describe('StreamingBlotter filters (SPEC-0132)', () => {
     ]));
   });
 
+  // SPEC-0175 AC-6
+  it('a One of filter survives a reload', async () => {
+    mockFilterableFields = [{ name: 'status', displayName: 'Status', type: 'enum', required: false, filterOperations: ['eq', 'in'],
+      enumValues: ['APPLIED', 'BUSTED', 'CORRECTED'].map(value => ({ value, label: value })) }];
+    const { unmount } = render(<StreamingBlotter domainObject="Execution" />);
+    await waitFor(() => expect(mockSubscribeCalls).toBe(1));
+    fireEvent.click(screen.getByRole('button', { name: /^Filters/ }));
+    fireEvent.change(screen.getByLabelText('Field'), { target: { value: 'status' } });
+    fireEvent.change(screen.getByLabelText('Operator'), { target: { value: '__in' } });
+    ['CORRECTED', 'BUSTED'].forEach(name => fireEvent.click(screen.getByRole('checkbox', { name })));
+    fireEvent.click(screen.getByRole('button', { name: 'Apply Filters' }));
+    const rule = expect.objectContaining({ field: 'status', operation: '__in', value: 'BUSTED,CORRECTED' });
+    await waitFor(() => expect(lastStreamFilters()).toEqual([rule]));
+
+    unmount();
+    mockStreamFilterArgs = [];
+    render(<StreamingBlotter domainObject="Execution" />);
+    await waitFor(() => expect(lastStreamFilters()).toEqual([rule]));
+    fireEvent.click(screen.getByRole('button', { name: /^Filters/ }));
+    const ticked = (screen.getAllByRole('checkbox') as HTMLInputElement[]).filter(box => box.closest('fieldset') && box.checked);
+    expect(ticked.map(box => box.closest('label')!.textContent)).toEqual(['BUSTED', 'CORRECTED']);
+  });
+
   // SPEC-0170 AC-8
   it('shows why a filter was refused, and loads the next one', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});

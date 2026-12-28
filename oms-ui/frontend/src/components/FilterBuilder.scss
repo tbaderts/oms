@@ -181,6 +181,36 @@
     width: 100%;
   }
 
+  .value-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: none;
+
+    label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      font-size: var(--oms-font-size-sm);
+      color: var(--oms-text);
+      cursor: pointer;
+    }
+
+    input {
+      width: auto;
+      height: auto;
+      accent-color: var(--oms-accent);
+
+      &:focus-visible {
+        outline: 2px solid var(--oms-accent);
+        outline-offset: 1px;
+      }
+    }
+  }
+
   .remove-button {
     padding: 0.25rem 0.5rem;
     background: transparent;

@@ -39,6 +39,15 @@ describe('OMSApiService', () => {
   });
 
   describe('getOrders', () => {
+    // SPEC-0175 AC-6
+    it('sends One of as field__in', async () => {
+      mockGet.mockResolvedValue({ content: [], page: { totalElements: 0, totalPages: 0, size: 100, number: 0 } });
+
+      await apiService.getOrders([{ field: 'state', operation: '__in', value: 'NEW,LIVE' }]);
+
+      expect(mockGet.mock.calls[0][1].params).toEqual({ page: 0, size: 100, state__in: 'NEW,LIVE' });
+    });
+
     it('calls the /api/query/search endpoint', async () => {
       mockGet.mockResolvedValue({
         content: [{ orderId: 'O-1', symbol: 'BTCUSD' }],

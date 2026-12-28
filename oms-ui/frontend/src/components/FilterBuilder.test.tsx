@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import FilterBuilder from './FilterBuilder';
 
 vi.mock('../services/MetamodelService', () => {
@@ -11,6 +11,12 @@ vi.mock('../services/MetamodelService', () => {
       {
         name: 'side', displayName: 'Side', type: 'enum', required: false, filterable: true, sortable: true,
         enumValues: [{ value: 'BUY', label: 'Buy' }, { value: 'SELL', label: 'Sell' }],
+        filterOperations: ['eq'],
+      },
+      {
+        name: 'state', displayName: 'State', type: 'enum', required: false, filterable: true, sortable: true,
+        enumValues: ['NEW', 'UNACK', 'LIVE', 'FILLED'].map(value => ({ value, label: value[0] + value.slice(1).toLowerCase() })),
+        filterOperations: ['eq', 'in'],
       },
       { name: 'price', displayName: 'Price', type: 'number', required: false, filterable: true, sortable: true },
       { name: 'transactTime', displayName: 'Transact Time', type: 'date', required: false, filterable: true, sortable: true },
@@ -148,5 +154,96 @@ describe('FilterBuilder rules (SPEC-0171)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add Rule' }));
     fireEvent.change(screen.getAllByLabelText('Value')[1], { target: { value: 'D' } });
     expect(values()).toEqual(['', 'D']);
+  });
+});
+
+// SPEC-0175: several values of one enum field in one rule.
+describe('FilterBuilder One of (SPEC-0175)', () => {
+  const open = (currentFilters: any[] = []) => {
+    const onApply = vi.fn();
+    const view = render(<FilterBuilder domainObject="Order" currentFilters={currentFilters} onApply={onApply} onClose={() => undefined} />);
+    return { ...view, onApply, apply: () => { fireEvent.click(screen.getByRole('button', { name: 'Apply Filters' })); return onApply.mock.calls.at(-1)![0]; } };
+  };
+  const pickField = (name: string) => fireEvent.change(screen.getByLabelText('Field'), { target: { value: name } });
+  const pickOperator = (value: string) => fireEvent.change(screen.getByLabelText('Operator'), { target: { value } });
+  const operatorLabels = () =>
+    Array.from((screen.getByLabelText('Operator') as HTMLSelectElement).options).map(o => o.textContent);
+  const tick = (name: string) => fireEvent.click(screen.getByRole('checkbox', { name }));
+  const ticked = () => (screen.queryAllByRole('checkbox') as HTMLInputElement[]).filter(box => box.checked)
+    .map(box => box.closest('label')!.textContent);
+  const oneOf = (value: string) => ({ field: 'state', operation: '__in', value });
+
+  // AC-5
+  it('offers One of for enum fields only', () => {
+    open();
+    pickField('state');
+    expect(operatorLabels()).toEqual(['Equals', 'One of']);
+    ['orderId', 'price', 'transactTime'].forEach(field => {
+      pickField(field);
+      expect(operatorLabels()).not.toContain('One of');
+    });
+    pickField('side'); // an oms-core that does not know it yet
+    expect(operatorLabels()).toEqual(['Equals']);
+  });
+
+  it('applies the ticked values', () => {
+    const { apply } = open();
+    pickField('state');
+    pickOperator('__in');
+    expect(within(screen.getByRole('group', { name: 'State' })).getAllByRole('checkbox')).toHaveLength(4);
+    tick('Live');
+    tick('New');
+    tick('Filled');
+    tick('Filled');
+    expect(ticked()).toEqual(['New', 'Live']);
+    expect(screen.getByText('1 active')).not.toBeNull();
+    expect(apply()).toEqual([{ ...oneOf('NEW,LIVE'), value2: undefined }]); // in the metamodel's order
+  });
+
+  it('a list with nothing ticked is left out', () => {
+    const { apply } = open();
+    pickField('state');
+    pickOperator('__in');
+    expect(screen.getByText('0 active')).not.toBeNull();
+    tick('Live');
+    tick('Live');
+    expect(apply()).toEqual([]);
+  });
+
+  it('keeps the value between Equals and One of', () => {
+    open();
+    pickField('state');
+    fireEvent.change(screen.getByLabelText('Value'), { target: { value: 'LIVE' } });
+    pickOperator('__in');
+    expect(ticked()).toEqual(['Live']);
+    pickOperator('');
+    expect((screen.getByLabelText('Value') as HTMLSelectElement).value).toBe('LIVE');
+
+    pickOperator('__in');
+    tick('New');
+    pickOperator(''); // which of the two is not known
+    expect((screen.getByLabelText('Value') as HTMLSelectElement).value).toBe('');
+  });
+
+  // The search ignores an unknown value with Equals and would answer with every row
+  it('drops a value that the field no longer has when One of becomes Equals', () => {
+    const { apply } = open([oneOf('WORKING')]);
+    pickOperator('');
+    expect(apply()).toEqual([]);
+  });
+
+  // AC-6
+  it('opens with the saved values ticked', () => {
+    const { apply } = open([oneOf('NEW,LIVE')]);
+    expect((screen.getByLabelText('Operator') as HTMLSelectElement).value).toBe('__in');
+    expect(ticked()).toEqual(['New', 'Live']);
+    expect(apply()).toEqual([{ ...oneOf('NEW,LIVE'), value2: undefined }]);
+  });
+
+  it('shows a saved value that the field no longer has, to be unticked', () => {
+    const { apply } = open([oneOf('WORKING,LIVE')]);
+    expect(ticked()).toEqual(['Live', 'WORKING']);
+    tick('WORKING');
+    expect(apply()).toEqual([{ ...oneOf('LIVE'), value2: undefined }]);
   });
 });

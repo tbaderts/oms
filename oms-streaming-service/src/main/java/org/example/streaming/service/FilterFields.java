@@ -30,9 +30,9 @@ final class FilterFields {
     /** How a field is compared, and the operators that go with it. */
     enum Kind {
         TEXT(EnumSet.of(Operator.EQ, Operator.LIKE)),
-        NUMBER(EnumSet.complementOf(EnumSet.of(Operator.LIKE))),
-        TIME(EnumSet.complementOf(EnumSet.of(Operator.LIKE))),
-        ENUM(EnumSet.of(Operator.EQ));
+        NUMBER(EnumSet.of(Operator.EQ, Operator.GT, Operator.GTE, Operator.LT, Operator.LTE, Operator.BETWEEN)),
+        TIME(NUMBER.operators),
+        ENUM(EnumSet.of(Operator.EQ, Operator.IN));
 
         private final Set<Operator> operators;
 

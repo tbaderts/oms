@@ -5,7 +5,7 @@ title: "User Interface Specification: OMS Admin Tool"
 description: "React and AG Grid admin tool for viewing and managing orders, executions, quotes and quote requests."
 tags: [ui, react, ag-grid]
 status: draft
-updated: "2026-12-27T16:35:40Z"
+updated: "2026-12-27T17:09:27Z"
 ---
 # User Interface Specification: OMS Admin Tool
 
@@ -182,6 +182,9 @@ Advanced filter UI for constructing complex queries:
 - **Field Selection**: Dropdown of all filterable fields
 - **Operator Selection**: Dynamic operators based on field type
 - **Value Inputs**: Type-appropriate input controls (text, number, date, enum)
+- **One of** (SPEC-0175): for enum fields, a checkbox for each value; the rows with one of the ticked values are shown.
+  With nothing ticked, Apply leaves the rule out. It is offered only if the metamodel names `in` among the field's
+  operations, because an oms-core that does not know it would show every row
 - **Range Support**: Special handling for `between` operator with two value inputs. One of the two is enough
   (SPEC-0170): the range is then open on the other side
 - **Date Handling**: Automatic UTC/local time conversion for date filters. A reopened rule shows the local time of its

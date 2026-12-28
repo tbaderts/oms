@@ -18,7 +18,8 @@ import lombok.extern.slf4j.Slf4j;
  * ({@link OrderSpecifications}): a parameter {@code field} means equals, {@code field__op} applies
  * {@code like}, {@code gt}, {@code gte}, {@code lt}, {@code lte} or {@code between} ({@code a,b},
  * either side may be empty). A parameter may have several values; each is a condition, and all apply. What a
- * condition on a text, number or time means is in {@link FilterPredicates}; enums compare by equals only. Unknown fields and blank values are
+ * condition on a text, number or time means is in {@link FilterPredicates}; enums compare by
+ * equals and {@code in} (one of {@code a,b}). Unknown fields and blank values are
  * ignored, as in the order search. A malformed number or time is ignored too; an enum value that
  * does not exist matches nothing.
  *
@@ -91,7 +92,9 @@ public final class ExecutionSpecifications {
             case STRING -> FilterPredicates.text(root, f.field(), f.op(), f.value(), cb);
             case NUMBER -> FilterPredicates.number(root, f.field(), f.op(), f.value(), cb);
             case TIME -> FilterPredicates.time(root, f.field(), f.op(), f.value(), cb);
-            case ENUM -> enumEquals(f, root, cb);
+            case ENUM -> "in".equals(f.op())
+                    ? FilterPredicates.enumIn(root, f.field(), f.value(), cb)
+                    : enumEquals(f, root, cb);
         };
     }
 

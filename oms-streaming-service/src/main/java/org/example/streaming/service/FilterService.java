@@ -4,9 +4,11 @@ import java.math.BigDecimal;
 import java.time.DateTimeException;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
@@ -29,6 +31,7 @@ import org.springframework.stereotype.Service;
  *       {@code %} at each end is dropped;
  *   <li>numbers compare by value and times in milliseconds;
  *   <li>BETWEEN includes both bounds and may have only one;
+ *   <li>IN, for enum fields, is one of a comma-separated list (SPEC-0175);
  *   <li>all conditions apply, and a row without a value matches none on it.
  * </ul>
  *
@@ -77,7 +80,7 @@ public class FilterService {
         }
         return switch (field.kind()) {
             case TEXT -> on(field.read(), text(condition, operator));
-            case ENUM -> on(field.read(), oneOf(condition, field.values()));
+            case ENUM -> on(field.read(), oneOf(condition, operator, field.values()));
             case NUMBER -> on(field.read(),
                     FilterService.<BigDecimal>compare(condition, operator, BigDecimal::new, "not a number"));
             case TIME -> on(field.read().andThen(FilterService::toMillis),
@@ -104,12 +107,23 @@ public class FilterService {
         return shown -> shown.toLowerCase(Locale.ROOT).contains(part);
     }
 
-    private static Predicate<String> oneOf(FilterCondition condition, List<String> values) {
+    private static Predicate<String> oneOf(FilterCondition condition, Operator operator, List<String> values) {
         String value = given(condition, condition.getValue());
-        if (!values.contains(value)) {
-            throw refused(condition, "not one of " + String.join(", ", values));
+        if (operator == Operator.EQ) {
+            if (!values.contains(value)) {
+                throw refused(condition, "not one of " + String.join(", ", values));
+            }
+            return value::equals;
         }
-        return value::equals;
+        Set<String> wanted = Set.copyOf(
+                Arrays.stream(value.split(",")).map(String::trim).filter(FilterService::isGiven).toList());
+        if (wanted.isEmpty()) {
+            throw refused(condition, "no value");
+        }
+        wanted.stream().filter(name -> !values.contains(name)).sorted().findFirst().ifPresent(unknown -> {
+            throw refused(condition, "\"" + shown(unknown) + "\" is not one of " + String.join(", ", values));
+        });
+        return wanted::contains;
     }
 
     private static <V extends Comparable<? super V>> Predicate<V> compare(

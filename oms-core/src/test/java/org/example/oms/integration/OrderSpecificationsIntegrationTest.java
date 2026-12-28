@@ -7,11 +7,15 @@ import java.util.List;
 import java.util.Map;
 
 import org.example.common.model.Order;
+import org.example.common.model.State;
 import org.example.oms.repository.OrderRepository;
 import org.example.oms.service.OrderSpecifications;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.data.domain.Sort;
 
 class OrderSpecificationsIntegrationTest extends AbstractKafkaOffIntegrationTest {
@@ -65,6 +69,45 @@ class OrderSpecificationsIntegrationTest extends AbstractKafkaOffIntegrationTest
         assertEquals(List.of("ORD-C", "ORD-B", "ORD-A"), newestFirst(Map.of("id__lt", List.of(newest.toString()))));
         assertEquals(List.of("ORD-A"), newestFirst(Map.of("id__lt", List.of(older.toString()), "symbol", List.of("AAPL"))));
         assertEquals(List.of("ORD-C"), newestFirst(Map.of("id", List.of(older.toString()))));
+    }
+
+    /** SPEC-0175 AC-1: exactly the orders in the listed states, together with the other filters. */
+    @Test
+    void aListOfStatesFindsExactlyTheirOrders() {
+        ordersInEachState();
+
+        assertEquals(List.of("LIVE", "UNACK", "NEW"), newestFirst(Map.of("state__in", List.of("NEW,UNACK,LIVE"))));
+        assertEquals(3, orderRepository.count(OrderSpecifications.dynamic(Map.of("state__in", List.of("NEW,UNACK,LIVE")))));
+        assertEquals(List.of("LIVE", "NEW"), newestFirst(Map.of("state__in", List.of("LIVE, NEW,NEW"))), "a space, a repetition");
+        assertEquals(List.of("NEW"),
+                newestFirst(Map.of("state__in", List.of("NEW,UNACK,LIVE"), "orderId__like", List.of("ew"))));
+        assertEquals(List.of("LIVE"), newestFirst(Map.of("state__in", List.of("NEW,LIVE", "LIVE,FILLED"))), "both lists apply");
+    }
+
+    /** SPEC-0175 AC-7: an unknown value finds nothing, and the known ones still apply. */
+    @Test
+    void anUnknownValueInAListMatchesNothing() {
+        ordersInEachState();
+
+        assertEquals(List.of("NEW"), newestFirst(Map.of("state__in", List.of("NEW,WORKING"))));
+        assertEquals(List.of(), newestFirst(Map.of("state__in", List.of("WORKING"))));
+        assertEquals(List.of(), newestFirst(Map.of("state__in", List.of(","))));
+    }
+
+    /** SPEC-0175: a long list of unknown values is one line in the log, not one for each. */
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void unknownValuesInAListAreLoggedOnce(CapturedOutput output) {
+        newestFirst(Map.of("state__in", List.of("NEW," + "WORKING,".repeat(50) + "OTHER")));
+
+        assertEquals(1, output.toString().lines().filter(line -> line.contains("Unknown value")).count());
+    }
+
+    /** One order in each state, named after it; the two of the setup have none. */
+    private void ordersInEachState() {
+        for (State state : State.values()) {
+            orderRepository.save(Order.builder().orderId(state.name()).symbol("AAPL").state(state).build());
+        }
     }
 
     private List<String> newestFirst(Map<String, List<String>> params) {

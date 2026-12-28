@@ -7,8 +7,11 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.Expression;
@@ -18,7 +21,7 @@ import jakarta.persistence.criteria.Root;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * What a filter condition on a text, a number or a time means in the order and the execution search
+ * What a filter condition on a text, a number, a time or a list of enum values means in the order and the execution search
  * (SPEC-0170). The live filter of oms-streaming-service means the same; {@code filters/filter-cases.json}
  * in oms-contracts holds the cases both are tested with.
  *
@@ -65,6 +68,20 @@ final class FilterPredicates {
             };
         };
         return evaluate(field, op, value, raw -> Instant.parse(raw).truncatedTo(ChronoUnit.MILLIS), single, cb);
+    }
+
+    /** {@code in=a,b} is one of the values (SPEC-0175). A value that does not exist matches no row; the others still apply. */
+    static Predicate enumIn(Root<?> root, String field, String value, CriteriaBuilder cb) {
+        Path<?> attribute = root.get(field);
+        Set<String> wanted = Stream.of(value.split(",")).map(String::trim).filter(name -> !name.isEmpty())
+                .collect(Collectors.toSet());
+        List<?> known = Stream.of(attribute.getJavaType().getEnumConstants())
+                .filter(constant -> wanted.contains(((Enum<?>) constant).name()))
+                .toList();
+        if (known.size() < wanted.size()) {
+            log.warn("Unknown value in a list matches nothing: {}={}", field, value);
+        }
+        return known.isEmpty() ? cb.disjunction() : attribute.in(known);
     }
 
     private static <T extends Comparable<? super T>> Predicate compare(Expression<T> attribute, String field,

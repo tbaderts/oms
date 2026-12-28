@@ -138,6 +138,15 @@ class QueryEntitlementIntegrationTest extends AbstractFillFlowIntegrationTest {
         assertEquals(1, page.get("page").get("totalElements").asLong());
     }
 
+    /** SPEC-0175 AC-1: a list of values narrows what the reader may see and never widens it. */
+    @Test
+    void aListOfStatesIsIntersectedWithEntitlement() throws Exception {
+        JsonNode open = ok(r1, "/api/query/search?state__in=NEW,UNACK,LIVE");
+        assertEquals(List.of(o1), orderIds(open), "not O2, which is live as well");
+        assertEquals(1, open.get("page").get("totalElements").asLong());
+        assertEquals(List.of(), orderIds(ok(r1, "/api/query/search?state__in=NEW,UNACK")));
+    }
+
     /** SPEC-0173 AC-8: a bound on the id narrows what the reader may see and never widens it. */
     @Test
     void readingOnByIdStaysWithinTheEntitlement() throws Exception {

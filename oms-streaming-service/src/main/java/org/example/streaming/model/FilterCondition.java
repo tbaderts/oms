@@ -18,6 +18,7 @@ import lombok.NoArgsConstructor;
  *   <li>LIKE - substring match (case-insensitive)</li>
  *   <li>GT, GTE, LT, LTE - numeric/date comparisons</li>
  *   <li>BETWEEN - inclusive range (value format: "min,max")</li>
+ *   <li>IN - one of the values of an enum field (value format: "a,b,c")</li>
  * </ul>
  * 
  * <p>Query API parameter mapping:
@@ -29,6 +30,7 @@ import lombok.NoArgsConstructor;
  *   <li>field__lt=value → LT</li>
  *   <li>field__lte=value → LTE</li>
  *   <li>field__between=a,b → BETWEEN</li>
+ *   <li>field__in=a,b,c → IN</li>
  * </ul>
  * 
  * @see StreamFilter
@@ -64,7 +66,9 @@ public class FilterCondition {
         /** Less than or equal - maps to __lte */
         LTE,
         /** Inclusive range - maps to __between */
-        BETWEEN
+        BETWEEN,
+        /** One of a comma-separated list, for enum fields (SPEC-0175) - maps to __in */
+        IN
     }
     
     /**

@@ -16,6 +16,11 @@ interface FilterBuilderProps {
   onClose: () => void;
 }
 
+/** One of several values of an enum field (SPEC-0175); they are one text, with commas between. */
+const ONE_OF = '__in';
+
+const listed = (value: unknown): string[] => String(value ?? '').split(',').map(entry => entry.trim()).filter(entry => entry !== '');
+
 /** Whether a rule filters: it has a field and a value, or for a range either bound (SPEC-0170). */
 const isActive = (rule: FilterRule): boolean => rule.field !== '' && hasValue(rule.operator, rule.value, rule.value2);
 
@@ -67,15 +72,18 @@ const FilterBuilder: React.FC<FilterBuilderProps> = ({
     { value: '__lt', label: 'Less Than', types: ['number', 'date'] },
     { value: '__lte', label: 'Less or Equal', types: ['number', 'date'] },
     { value: '__between', label: 'Between', types: ['number', 'date'] },
+    { value: ONE_OF, label: 'One of', types: ['enum'] },
     // Relative: today's local day, worked out when the filters are sent (SPEC-0132)
     { value: TODAY_OPERATION, label: 'Today', types: ['date'] },
   ];
 
-  // Get operators applicable for a field type
-  const getOperatorsForField = (field: typeof filterableFields[0] | undefined) => {
+  // Get operators applicable for a field type. An older oms-core ignores One of and would answer with every
+  // row, so it is offered only when the field says that it takes a list; a rule that has it keeps it.
+  const getOperatorsForField = (field: typeof filterableFields[0] | undefined, current: string) => {
     if (!field) return allOperators;
     const fieldType = field.type;
-    return allOperators.filter(op => op.types.includes(fieldType));
+    return allOperators.filter(op => op.types.includes(fieldType)
+      && (op.value !== ONE_OF || current === ONE_OF || field.filterOperations?.includes('in')));
   };
 
   const addRule = () => {
@@ -96,6 +104,12 @@ const FilterBuilder: React.FC<FilterBuilderProps> = ({
       updateRule(rule.id, { operator, value: TODAY_VALUE, value2: undefined });
     } else if (rule.operator === TODAY_OPERATION) {
       updateRule(rule.id, { operator, value: '', value2: undefined });
+    } else if (rule.operator === ONE_OF) {
+      // Of several values it is not known which one is meant. One that the field no longer has cannot be shown,
+      // and the search ignores it.
+      const [value, ...others] = listed(rule.value);
+      const known = filterableFields.find(f => f.name === rule.field)?.enumValues?.some(ev => ev.value === value);
+      updateRule(rule.id, { operator, value: known && others.length === 0 ? value : '' });
     } else {
       updateRule(rule.id, { operator });
     }
@@ -149,7 +163,7 @@ const FilterBuilder: React.FC<FilterBuilderProps> = ({
             </div>
             {rules.map(rule => {
               const field = filterableFields.find(f => f.name === rule.field);
-              const applicableOperators = getOperatorsForField(field);
+              const applicableOperators = getOperatorsForField(field, rule.operator);
               
               // Render value input based on field type
               const renderValueInput = (value: any, onChange: (val: string) => void, placeholder: string) => {
@@ -193,6 +207,30 @@ const FilterBuilder: React.FC<FilterBuilderProps> = ({
                 }
               };
               
+              // A checkbox for each value, the known ones first; a saved one the field no longer has can be unticked
+              const renderChoices = () => {
+                const ticked = listed(rule.value);
+                const known = field?.enumValues ?? [];
+                const choices = [
+                  ...known,
+                  ...ticked.filter(value => !known.some(ev => ev.value === value)).map(value => ({ value, label: value })),
+                ];
+                const toggle = (value: string) => updateRule(rule.id, {
+                  value: choices.map(ev => ev.value)
+                    .filter(choice => ticked.includes(choice) !== (choice === value)).join(','),
+                });
+                return (
+                  <fieldset className="value-choices" aria-label={field?.displayName}>
+                    {choices.map(ev => (
+                      <label key={ev.value}>
+                        <input type="checkbox" checked={ticked.includes(ev.value)} onChange={() => toggle(ev.value)} />
+                        {ev.label}
+                      </label>
+                    ))}
+                  </fieldset>
+                );
+              };
+
               return (
                 <div key={rule.id} className="filter-rule">
                 <select
@@ -220,7 +258,9 @@ const FilterBuilder: React.FC<FilterBuilderProps> = ({
                   ))}
                 </select>
 
-                {rule.operator !== TODAY_OPERATION &&
+                {rule.operator === ONE_OF && renderChoices()}
+
+                {rule.operator !== TODAY_OPERATION && rule.operator !== ONE_OF &&
                   renderValueInput(rule.value, (val) => updateRule(rule.id, { value: val }), 'Value')}
 
                 {rule.operator === '__between' && (

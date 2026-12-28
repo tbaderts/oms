@@ -371,4 +371,38 @@ class FilterServiceTest {
                 .order(order)
                 .build();
     }
+
+    /** SPEC-0175 AC-7 */
+    @Test
+    void refusesAListWithAnUnknownValueAndNamesIt() {
+        assertEquals("Filter not accepted: state IN \"NEW,WORKING\": \"WORKING\" is not one of "
+                + "NEW, UNACK, LIVE, FILLED, CXL, REJ, CLOSED, EXP", refusalOfStates("NEW,WORKING"));
+    }
+
+    /** SPEC-0175 AC-7 */
+    @Test
+    void refusesAnEmptyList() {
+        assertEquals("Filter not accepted: state IN \",\": no value", refusalOfStates(","));
+        assertEquals("Filter not accepted: state IN \"\": no value", refusalOfStates(""));
+    }
+
+    /** SPEC-0175: spaces and repetitions in a list do not matter. */
+    @Test
+    void aListMayHaveSpacesAndRepetitions() {
+        Predicate<OrderEvent> predicate = filterService.createOrderEventPredicate(states("NEW, LIVE,NEW"));
+
+        assertTrue(predicate.test(createOrderEvent("AAPL", "BUY", "LIVE", BigDecimal.TEN)));
+        assertFalse(predicate.test(createOrderEvent("AAPL", "BUY", "UNACK", BigDecimal.TEN)));
+    }
+
+    private String refusalOfStates(String list) {
+        StreamFilter filter = states(list);
+        return org.junit.jupiter.api.Assertions.assertThrows(FilterRefusedException.class,
+                () -> filterService.createOrderEventPredicate(filter)).getMessage();
+    }
+
+    private static StreamFilter states(String list) {
+        return StreamFilter.builder().filters(List.of(
+                FilterCondition.builder().field("state").operator(Operator.IN).value(list).build())).build();
+    }
 }

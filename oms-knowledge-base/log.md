@@ -2,6 +2,10 @@
 
 ## 2026-12-27
 
+An enum field can be filtered on several values at once (SPEC-0175): "One of" in the Filter Builder, `state__in=NEW,UNACK,LIVE`
+in both searches (query API 3.7.0), and the operator `IN` for a stream. Before, open orders took one blotter for each state.
+Deploy oms-core, then the streaming service, then oms-ui. See [Query API](domain/interfaces/query-api.md).
+
 A live blotter whose stream ends recovers by itself (SPEC-0174). It says that its rows are not live, keeps them on screen,
 subscribes again after 3 to 48 s and swaps the rows when the new snapshot is in. Before, it read `connected` over rows that
 no longer moved until the user pressed Retry, which also cut every other blotter's stream. A refused filter has an error code of its

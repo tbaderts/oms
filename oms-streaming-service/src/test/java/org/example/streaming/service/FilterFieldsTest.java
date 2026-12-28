@@ -61,7 +61,7 @@ class FilterFieldsTest {
             String kind = field.path("kind").asString();
             String operators = switch (kind) {
                 case "text" -> "[EQ, LIKE]";
-                case "enum" -> "[EQ]";
+                case "enum" -> "[EQ, IN]";
                 default -> "[EQ, GT, GTE, LT, LTE, BETWEEN]";
             };
             List<String> values = field.path("values").values().stream().map(JsonNode::asString).toList();

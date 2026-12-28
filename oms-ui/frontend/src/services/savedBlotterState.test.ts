@@ -26,10 +26,17 @@ describe('saving a filter', () => {
     { field: 'cumQty', operation: '__between', value: '5' },
     { field: 'leavesQty', operation: '__between', value: '', value2: '70' },
     { field: 'transactTime', operation: '__today', value: 'today' },
+    { field: 'state', operation: '__in', value: 'NEW,LIVE' },
   ];
 
   it('every rule comes back as it was saved', () => {
     expect(saved(state(every))).toEqual(state(every));
+  });
+
+  // SPEC-0175 AC-6
+  it('keeps a list of values', () => {
+    const list = [{ field: 'state', operation: '__in', value: 'NEW,LIVE' }];
+    expect(saved(state(list))?.filters).toEqual(list);
   });
 
   // AC-2

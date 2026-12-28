@@ -5,7 +5,7 @@ title: "Query API"
 description: "The contract-first query API: order search, one order and its tree, event and command logs, executions, tradable instruments, and admin views; served by oms-core and the read-only query service."
 tags: [api, query, search]
 status: draft
-updated: "2026-12-27T15:21:27Z"
+updated: "2026-12-27T17:09:27Z"
 covers: ["openapi:/search", "openapi:/orders/{orderId}", "openapi:/orders/{orderId}/tree", "openapi:/admin/outbox/summary", "openapi:/admin/outbox/messages", "openapi:/admin/outbox/messages/{id}", "openapi:/admin/dead-letters", "openapi:/admin/dead-letters/{topic}/records", "openapi:/orders/{orderId}/commands", "openapi:/orders/{orderId}/events", "openapi:/executions", "openapi:/executions/search", "openapi:/instruments", "openapi:/me", "http:/api/query"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -38,6 +38,11 @@ times compare in milliseconds. See [Query Engine](../../framework/query-engine.m
 
 Since 3.6.0 (SPEC-0173) both searches filter on the numeric `id`, so that a client can read a large result without
 missing or repeating rows: `sort=id,DESC` with `id__lt=<the last id read>` instead of the next page number.
+
+Since 3.7.0 (SPEC-0175) both searches take **a list of values** for an enum field: `state__in=NEW,UNACK,LIVE` finds the
+orders in one of these states. An unknown value in the list matches nothing; the others still apply. Before 3.7.0 the
+order search ignored such a parameter and returned every order. The metamodel names `in` among the field's
+`filterOperations`, which is how the UI knows that it may offer it.
 
 Since 2.9.0 (SPEC-0022) each `OrderDto` also carries `avgPx`, the order's fill-weighted average price
 (a client order's over its market orders' fills), and `leg` and `placeQty` are filled in: `leg` CLI
@@ -216,7 +221,7 @@ the `executions` table, the way `/search` searches orders:
   (contains, ignoring case; one `%` at each end is dropped), `field__gt|gte|lt|lte`,
   `field__between=a,b` (either side may be empty). Strings: `execId`, `orderId`, `rootOrderId`,
   `symbol`, `securityId`, `execType`, `lastMkt`, `lastCapacity`; numbers: `id` (since 3.6.0), `lastQty`, `lastPx`,
-  `cumQty`, `leavesQty`, `avgPx`, `orderVersion`; time: `transactTime`; enums (equals only):
+  `cumQty`, `leavesQty`, `avgPx`, `orderVersion`; time: `transactTime`; enums (equals, `field__in=a,b`):
   `status` (`APPLIED`, `BUSTED`, `CORRECTED`), `securityIdSource`. Unknown fields and malformed
   values are ignored; an enum value that does not exist matches nothing.
 - **Paging and sorting:** `page` (default 0), `size` (1–500, default 50), `sort=field[,ASC|DESC];…`

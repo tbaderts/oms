@@ -82,6 +82,12 @@ describe('RSocketStreamingService.convertToStreamFilter', () => {
     expect(streamFilter.includeSnapshot).toBe(true);
   });
 
+  // SPEC-0175 AC-6
+  it('sends One of as IN', () => {
+    expect(service.convertToStreamFilter([{ field: 'state', operation: '__in', value: 'NEW,LIVE' }], true).filters)
+      .toEqual([{ field: 'state', operator: 'IN', value: 'NEW,LIVE' }]);
+  });
+
   // SPEC-0132 AC-5: Today reaches the stream as this local day's midnights, from the clock at subscribe.
   it('convertToStreamFilter sends Today as GTE and LT', () => {
     vi.useFakeTimers({ toFake: ['Date'] });

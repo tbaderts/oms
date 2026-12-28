@@ -213,7 +213,7 @@ class MetamodelServiceTest {
             if (field.path("offered").asBoolean(true)) {
                 fields.put(field.path("name").asString(), switch (field.path("kind").asString()) {
                     case "text" -> Set.of("eq", "like");
-                    case "enum" -> Set.of("eq");
+                    case "enum" -> Set.of("eq", "in");
                     default -> Set.of("eq", "gt", "gte", "lt", "lte", "between");
                 });
             }

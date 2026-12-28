@@ -299,6 +299,7 @@ export class RSocketStreamingService {
       '__lt': 'LT',
       '__lte': 'LTE',
       '__between': 'BETWEEN',
+      '__in': 'IN',
     };
 
     const operator = operatorMap[filter.operation] || 'EQ';

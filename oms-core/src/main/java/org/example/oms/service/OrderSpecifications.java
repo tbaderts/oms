@@ -11,14 +11,14 @@ import lombok.extern.slf4j.Slf4j;
 
 /**
  * Utility builder producing JPA Specifications for dynamic Order queries. Supports a minimal set of
- * operations (eq, like, gt, gte, lt, lte, between) and a few typed fields.
+ * operations (eq, like, gt, gte, lt, lte, between, in) and a few typed fields.
  *
  * <p>Supported query operations:
  * <ul>
  *   <li>String fields: eq, like</li>
  *   <li>Numeric fields: eq, gt, gte, lt, lte, between</li>
  *   <li>Date fields: eq, gt, gte, lt, lte, between</li>
- *   <li>Enum fields: eq</li>
+ *   <li>Enum fields: eq, in</li>
  * </ul>
  *
  * <p>A parameter may have several values; each is a condition, and all apply (SPEC-0170). What a condition on
@@ -69,7 +69,9 @@ public final class OrderSpecifications {
                                         "marketAckTime" ->
                                 specs.add((root, query, cb) -> FilterPredicates.time(root, field, op, v, cb));
                         case "side", "ordType", "state", "cancelState" ->
-                                specs.add(buildEnum(field, op, v));
+                                specs.add("in".equals(op)
+                                        ? (root, query, cb) -> FilterPredicates.enumIn(root, field, v, cb)
+                                        : buildEnum(field, v));
                         default ->
                                 log.warn("Unknown filter field ignored: {}", field);
                     }
@@ -82,7 +84,7 @@ public final class OrderSpecifications {
         return (r, q, cb) -> cb.conjunction();
     }
 
-    private static Specification<Order> buildEnum(String field, String op, String value) {
+    private static Specification<Order> buildEnum(String field, String value) {
         return (root, query, cb) -> {
             try {
                 Class<?> javaType = root.get(field).getJavaType();

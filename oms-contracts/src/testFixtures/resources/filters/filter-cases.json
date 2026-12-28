@@ -238,7 +238,27 @@
       {"row": "full", "matches": true, "where": [["price", "GT", "30"], ["price", "GT", "20"]]},
       {"row": "full", "matches": false, "where": [["price", "GT", "20"], ["price", "GT", "31"]]},
       {"row": "full", "matches": true, "where": [["symbol", "EQ", "INTC"], ["side", "EQ", "BUY"], ["price", "BETWEEN", "30", "31"]]},
-      {"row": "full", "matches": false, "where": [["symbol", "EQ", "INTC"], ["side", "EQ", "SELL"]]}
+      {"row": "full", "matches": false, "where": [["symbol", "EQ", "INTC"], ["side", "EQ", "SELL"]]},
+      {"row": "full", "matches": true, "where": [["side", "IN", "BUY"]]},
+      {"row": "full", "matches": true, "where": [["side", "IN", "SELL,BUY"]]},
+      {"row": "full", "matches": true, "where": [["side", "IN", "BUY,SELL,SELL_SHORT,SUBSCRIBE,REDEEM"]]},
+      {"row": "full", "matches": false, "where": [["side", "IN", "SELL,SELL_SHORT,SUBSCRIBE,REDEEM"]]},
+      {"row": "bare", "matches": false, "where": [["side", "IN", "BUY,SELL,SELL_SHORT,SUBSCRIBE,REDEEM"]]},
+      {"row": "full", "matches": true, "where": [["ordType", "IN", "LIMIT"]]},
+      {"row": "full", "matches": true, "where": [["ordType", "IN", "MARKET,LIMIT"]]},
+      {"row": "full", "matches": true, "where": [["ordType", "IN", "MARKET,LIMIT,STOP,STOP_LIMIT,MARKET_ON_CLOSE"]]},
+      {"row": "full", "matches": false, "where": [["ordType", "IN", "MARKET,STOP,STOP_LIMIT,MARKET_ON_CLOSE"]]},
+      {"row": "bare", "matches": false, "where": [["ordType", "IN", "MARKET,LIMIT,STOP,STOP_LIMIT,MARKET_ON_CLOSE"]]},
+      {"row": "full", "matches": true, "where": [["state", "IN", "LIVE"]]},
+      {"row": "full", "matches": true, "where": [["state", "IN", "NEW,LIVE"]]},
+      {"row": "full", "matches": true, "where": [["state", "IN", "NEW,UNACK,LIVE,FILLED,CXL,REJ,CLOSED,EXP"]]},
+      {"row": "full", "matches": false, "where": [["state", "IN", "NEW,UNACK,FILLED,CXL,REJ,CLOSED,EXP"]]},
+      {"row": "bare", "matches": false, "where": [["state", "IN", "NEW,UNACK,LIVE,FILLED,CXL,REJ,CLOSED,EXP"]]},
+      {"row": "full", "matches": true, "where": [["cancelState", "IN", "PCXL"]]},
+      {"row": "full", "matches": true, "where": [["cancelState", "IN", "CXL,PCXL"]]},
+      {"row": "full", "matches": true, "where": [["cancelState", "IN", "CXL,PCXL,PMOD,REJ"]]},
+      {"row": "full", "matches": false, "where": [["cancelState", "IN", "CXL,PMOD,REJ"]]},
+      {"row": "bare", "matches": false, "where": [["cancelState", "IN", "CXL,PCXL,PMOD,REJ"]]}
     ]
   },
   "executions": {
@@ -503,7 +523,13 @@
       {"row": "fill", "matches": true, "where": [["transactTime", "BETWEEN", "", "2026-12-27T10:15:30.123Z"]]},
       {"row": "fill", "matches": false, "where": [["transactTime", "BETWEEN", "", "2026-12-27T10:15:30.122Z"]]},
       {"row": "fill", "matches": true, "where": [["symbol", "LIKE", "N"], ["symbol", "LIKE", "C"]]},
-      {"row": "fill", "matches": false, "where": [["symbol", "LIKE", "N"], ["symbol", "LIKE", "X"]]}
+      {"row": "fill", "matches": false, "where": [["symbol", "LIKE", "N"], ["symbol", "LIKE", "X"]]},
+      {"row": "fill", "matches": true, "where": [["status", "IN", "APPLIED"]]},
+      {"row": "fill", "matches": true, "where": [["status", "IN", "BUSTED,APPLIED"]]},
+      {"row": "fill", "matches": true, "where": [["status", "IN", "APPLIED,BUSTED,CORRECTED"]]},
+      {"row": "fill", "matches": false, "where": [["status", "IN", "BUSTED,CORRECTED"]]},
+      {"row": "busted", "matches": true, "where": [["status", "IN", "BUSTED,CORRECTED"]]},
+      {"row": "busted", "matches": false, "where": [["status", "IN", "APPLIED,CORRECTED"]]}
     ]
   }
 }

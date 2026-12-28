@@ -85,6 +85,7 @@ A subscription carries a `StreamFilter` as its data:
 | `LIKE` | Contains, ignoring case; for text fields |
 | `GT`, `GTE`, `LT`, `LTE` | Comparisons; for numbers and times |
 | `BETWEEN` | From `value` to `value2`, both included; for numbers and times. Either may be empty |
+| `IN` | One of the values in `value`, separated by commas (`NEW,UNACK,LIVE`); for enum fields |
 
 All conditions must hold; there is no `OR`. A condition means exactly what it means in oms-core's search, which
 answers the snapshot: `FilterCasesTest` runs the same cases as oms-core, from oms-contracts.

@@ -4,7 +4,7 @@ title: "Query Engine"
 description: "How oms-core answers queries: dynamic filters translated into JPA Specifications on the orders table, paging and sorting, the read services behind the Query API, and the rules a new query follows."
 tags: [query, cqrs, jpa, specification, framework]
 status: draft
-updated: "2026-12-27T15:21:27Z"
+updated: "2026-12-27T17:09:27Z"
 sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/OrderQueryService.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/OrderSpecifications.java"
@@ -43,7 +43,7 @@ answered.
   | Text | `orderId`, `clOrdId`, `symbol`, `account`, … | `eq` (default, exact), `like` (contains, ignoring case) |
   | Number | `id`, `price`, `orderQty`, `cashOrderQty` | `eq`, `gt`, `gte`, `lt`, `lte`, `between` (`a,b`, `a,` or `,b`) |
   | Time | `sendingTime`, `transactTime`, … | `eq`, `gt`, `gte`, `lt`, `lte`, `between` |
-  | Enum | `side`, `ordType`, `state`, `cancelState` | `eq` |
+  | Enum | `side`, `ordType`, `state`, `cancelState` | `eq`, `in` (one of `a,b,c`, SPEC-0175) |
 
   An unknown field is logged and ignored. An unparseable number or time is ignored rather than
   failing the query.
@@ -55,6 +55,8 @@ answered.
   - Times compare in **milliseconds**, which is what the Kafka messages carry, while the tables hold
     microseconds. `eq` finds the whole millisecond and `gt` starts after it. The predicate is a range on
     the column, so an index still serves it.
+  - `in` is for enum fields only. An unknown value in its list is logged and matches nothing, while the others still
+    apply, so a list without any known value finds no row.
   - A row without a value never matches a condition on that field.
 - **The live filter answers alike.** oms-streaming-service applies a subscription's filter to each live
   event ([Real-time Streaming](../capabilities/real-time-streaming.md#what-a-stream-filters-on-spec-0170)).

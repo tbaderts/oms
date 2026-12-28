@@ -14,6 +14,7 @@ import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
 import java.time.Duration;
+import java.util.List;
 import java.util.ArrayList;
 
 import org.apache.kafka.clients.consumer.ConsumerRecord;
@@ -770,6 +771,26 @@ class KafkaEventStreamProviderTest {
                     emitState("B", 1, State.LIVE);
                 })
                 .assertNext(event -> assertEquals("UPDATE B 1", describe(event))) // so the leave came once
+                .thenCancel()
+                .verify(Duration.ofSeconds(5));
+    }
+
+    /** SPEC-0175 AC-4. A row stays while its state is one of the list, and leaves with the first other one. */
+    @Test
+    void aRowStaysWhileItsStateIsInTheList() {
+        provider = startProvider(mock(OmsQueryClient.class));
+        StreamFilter open = StreamFilter.builder().includeSnapshot(false).filters(List.of(FilterCondition.builder()
+                .field("state").operator(FilterCondition.Operator.IN).value("NEW,UNACK,LIVE").build())).build();
+
+        StepVerifier.create(provider.getOrderEventStream(open, ALL_ACCOUNTS).map(KafkaEventStreamProviderTest::describe))
+                .then(() -> {
+                    emitState("A", 1, State.NEW);
+                    emitState("A", 2, State.UNACK);
+                    emitState("A", 3, State.LIVE);
+                    emitState("A", 4, State.FILLED);
+                    emitState("B", 1, State.NEW);
+                })
+                .expectNext("UPDATE A 1", "UPDATE A 2", "UPDATE A 3", "LEAVE A 4", "UPDATE B 1")
                 .thenCancel()
                 .verify(Duration.ofSeconds(5));
     }

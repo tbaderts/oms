@@ -171,6 +171,27 @@ describe('a saved filter (SPEC-0171)', () => {
     expect(mockStreams).toEqual([]);
   });
 
+  // SPEC-0175 AC-6
+  it('a list of values goes from Live to History and back, and over a reload', async () => {
+    const list = (value: string): FilterCondition[] => [{ field: 'state', operation: '__in', value }];
+    const { rerender } = render(<Both shown="live" />);
+    await waitFor(() => expect(mockQueries.length && mockStreams.length).toBeGreaterThan(0));
+    await settle();
+    await apply(list('NEW,LIVE'));
+    rerender(<Both shown="history" />);
+    await settle();
+    expect(lastQuery().filters).toEqual(list('NEW,LIVE'));
+    await apply(list('NEW,UNACK,LIVE'));
+    rerender(<Both shown="live" />);
+    await settle();
+    expect(lastStream()).toEqual(list('NEW,UNACK,LIVE'));
+
+    reload();
+    render(<Both shown="history" />);
+    await waitFor(() => expect(mockQueries.length && mockStreams.length).toBeGreaterThan(0));
+    expect([lastQuery().filters, lastStream()]).toEqual([list('NEW,UNACK,LIVE'), list('NEW,UNACK,LIVE')]);
+  });
+
   // Page 9 of the old result may not exist in the new one.
   it('a filter changed in Live opens History on its first page after a reload', async () => {
     const { rerender } = render(<Both shown="history" />);

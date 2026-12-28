@@ -4,7 +4,7 @@ title: "Real-time Streaming"
 description: "Pushing live orders and executions to the trade blotter over RSocket, after an initial snapshot."
 tags: [streaming, rsocket, trade-blotter]
 status: draft
-updated: "2026-12-27T16:35:40Z"
+updated: "2026-12-27T17:09:27Z"
 maturity: "implemented"
 commands: []
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
@@ -169,7 +169,7 @@ judges. The rules are in [FR-025](functional-requirements/FR-025-filter-streams.
 | Text: equals, contains | `orderId`, `rootOrderId`, `parentOrderId`, `clOrdId`, `account`, `symbol`, `securityId` | `execId`, `orderId`, `rootOrderId`, `symbol`, `securityId`, `execType`, `lastMkt` |
 | Number: equals, comparisons, between | `price`, `orderQty`, `cashOrderQty` | `lastQty`, `lastPx`, `cumQty`, `leavesQty`, `avgPx` |
 | Time: equals, comparisons, between | `sendingTime`, `transactTime`, `expireTime` | `transactTime` |
-| Enum: equals | `side`, `ordType`, `state`, `cancelState` | `status` |
+| Enum: equals, one of | `side`, `ordType`, `state`, `cancelState` | `status` |
 
 - **Any other filter is refused** (code `0x301`) when the client subscribes, before oms-core is asked for anything: the stream ends
   with an RSocket error whose message starts with `Filter not accepted:` and names the condition and the
