@@ -71,7 +71,6 @@ class HeldKeyIntegrationTest extends AbstractFillFlowIntegrationTest {
 
     private static final String TOPIC = "commands-held";
     private static final String DLT = TOPIC + ".oms-core.DLT";
-    private static final String OPS = TestJwtIssuer.shared().bearer("ops-1", OmsRole.OPS);
     private static final String REDRIVE = "/api/command/admin/dead-letters/{topic}/records/{partition}/{offset}/redrive";
 
     @DynamicPropertySource
@@ -397,9 +396,17 @@ class HeldKeyIntegrationTest extends AbstractFillFlowIntegrationTest {
         return found.getFirst();
     }
 
+    /**
+     * A new token for each request. A constant would be minted when the class is initialised, which
+     * CommandLogKafkaIntegrationTest does by calling {@link #committed}, and could expire before these tests run.
+     */
+    private static String ops() {
+        return TestJwtIssuer.shared().bearer("ops-1", OmsRole.OPS);
+    }
+
     private MockHttpServletResponse redrive(ConsumerRecord<?, ?> dead) throws Exception {
         return MockMvcBuilders.webAppContextSetup(webApplicationContext).apply(springSecurity()).build()
-                .perform(post(REDRIVE, DLT, dead.partition(), dead.offset()).header("Authorization", OPS))
+                .perform(post(REDRIVE, DLT, dead.partition(), dead.offset()).header("Authorization", ops()))
                 .andReturn().getResponse();
     }
 

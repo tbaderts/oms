@@ -4,7 +4,7 @@ title: "Order Acceptance"
 description: "Moving an order to LIVE when the market acknowledges it."
 tags: [order-acceptance, ack, orders]
 status: draft
-updated: "2026-12-28T11:47:37Z"
+updated: "2026-12-28T19:45:00Z"
 maturity: "implemented"
 commands: ["OrderAcceptCmd"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
@@ -55,8 +55,7 @@ The separate `OrderAcceptCommandProcessor` was removed.
 
 ## Known gaps
 
-- [Order Lifecycle](../domain/concepts/order-lifecycle.md) §9.3 "Duplicate Acknowledgments" says a
-  duplicate ack is ignored. The code writes nothing either way, but the response differs:
+- A repeated ack changes nothing, but it is refused, not ignored, and the answer depends on its id:
   - a redelivery with the same commandId is refused as a duplicate (409 on the API, acknowledged
     on Kafka);
   - an ack with a new commandId on an order that is no longer UNACK is refused as an invalid

@@ -38,12 +38,11 @@ import lombok.RequiredArgsConstructor;
  *   <li>{@code marketAckTime} — 770=4 BrokerReceipt
  * </ul>
  *
- * <p><b>On {@code leg}.</b> These are stamped on every order rather than being gated on
- * {@link org.omslab.common.model.Leg}, because nothing in the system populates that column yet —
- * gating on it would stamp nothing. It is carried as a metric tag instead, so the client and market
- * populations separate themselves in Mimir the moment a router starts setting it, with no
- * change here. In the meantime the four metric names already carry the split that matters
- * operationally: whether a breach was our processing or the broker round trip.
+ * <p><b>On {@code leg}.</b> Every order has one before it is stamped: {@code SetOrderStateTask} makes an
+ * order without a {@link org.omslab.common.model.Leg} a market order (SPEC-0022). It is a metric tag, so
+ * client and market orders are separate series in Mimir. A client order is never released to a venue, so
+ * it has {@value #TIME_TO_ACK} only. {@code UNSET} stands for an order without a leg, which the pipelines
+ * do not produce.
  *
  * <p><b>When they are recorded (SPEC-0139).</b> A latency is recorded only once the transaction that
  * stamped it commits, so a create or an ack that rolls back records nothing:

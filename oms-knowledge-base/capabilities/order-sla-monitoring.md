@@ -4,7 +4,7 @@ title: "Order SLA Monitoring"
 description: "Timestamping order checkpoints and exposing latency metrics for service-level monitoring."
 tags: [sla, latency, metrics]
 status: draft
-updated: "2026-12-28T11:47:37Z"
+updated: "2026-12-28T19:30:00Z"
 maturity: "implemented"
 commands: []
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-02T16:40:00Z" }
@@ -49,6 +49,8 @@ The persisted `ackTime` and `marketSendTime` are earlier than the ends of the fi
 The four timers are tagged `leg` and `venue`: the order's venue (`exDestination`, else
 `securityExchange`) when it has a trading calendar, `OTHER` for any other named venue, the default
 venue when none is named. A free `exDestination` never becomes a tag value.
+`leg` is `CLI` for a client order and `MKT` for a market order, which an order created without a leg becomes
+(SPEC-0022). A client order is never sent to a venue, so it has `time_to_ack` only.
 
 ## Metrics and dashboards
 
@@ -106,7 +108,6 @@ in the rules file. The outbox signals alert too: `oms-outbox-stuck` (any parked 
 ## Known gaps
 
 - No agreed latency targets: the SLA alert's limits are provisional (see Alerts).
-- `leg` is not populated yet, so client and market orders are not separated in practice.
 
 ## Verification
 

@@ -6,7 +6,7 @@ description: "Workflows for processing execution reports from venues and brokers
 tags: [executions, execution-report, fix]
 status: draft
 version: "1.0"
-updated: "2026-12-26T18:58:00Z"
+updated: "2026-12-28T20:10:00Z"
 ---
 # Execution Reporting Specification
 
@@ -1199,7 +1199,7 @@ void testPipelineFailureRollback() {
 
 ## 12. Related Documents
 
-- [Order Lifecycle](order-lifecycle.md) — State transitions triggered by executions (NEW→LIVE→FILLED)
+- [Order Lifecycle](order-lifecycle.md) — State transitions triggered by executions (LIVE → FILLED)
 - [Order Quantity Calculations](order-quantity-calculations.md) — Allocation workflows (STP vs manual), PlacedQty/CumQty calculations
 - [Order Replace](order-replace.md) — Order modification operations, cancel workflows
 - [Domain Model](../model/domain-model.md) — Order and Execution entity field specifications

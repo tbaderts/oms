@@ -5,7 +5,7 @@ import org.omslab.common.model.State;
 /**
  * The order state machine the OMS runs (SPEC-0029).
  *
- * <p>One product configuration: the full lifecycle with acknowledgement, expiry and close.
+ * <p>The product configuration, a market order's: the full lifecycle with acknowledgement, expiry and close.
  *
  * <pre>
  * NEW    → UNACK
@@ -16,12 +16,13 @@ import org.omslab.common.model.State;
  * CLOSED   (terminal)
  * </pre>
  *
- * <p>CLOSED means nothing more will happen to the order: an administrative close of a live order,
- * or the end-of-day close of a finished one. It is the only terminal state. EXP is reached when the
- * time in force runs out, from the venue or from the OMS's own expiry step.
+ * <p>CLOSED means the state does not change again (a bust or correction still adjusts the quantities):
+ * an administrative close of a live order, or the end-of-day close of a finished one. It is the only
+ * terminal state. EXP is reached when the time in force runs out, from the venue or from the OMS's own
+ * expiry step.
  *
- * <p>Processors obtain the machine through {@link OrderStateMachines}, where a configuration per leg
- * will be chosen once order trees exist.
+ * <p>Processors obtain the machine through {@link OrderStateMachines}, which chooses the configuration by
+ * the order's leg: {@link #product()} for a market order, {@link #client()} for a client order (SPEC-0022).
  *
  * @see <a href="file:///oms-knowledge-base/domain/concepts/order-lifecycle.md">Order Lifecycle</a>
  */

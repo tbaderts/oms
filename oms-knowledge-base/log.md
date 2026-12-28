@@ -2,6 +2,11 @@
 
 ## 2026-12-28
 
+The [Order Lifecycle](domain/concepts/order-lifecycle.md) page shows the transitions the state machine has (SPEC-0183). It
+listed four that the code refuses, such as NEW → REJ, left out UNACK → EXP and the closes at end of day, and said that a fill
+before the acknowledgement is processed. A test in oms-core now compares the page with the state machine. The SLA page says
+what the `leg` tag holds. TD-6 and TD-10 are resolved; no behaviour changed.
+
 The OMSLab logo has its name as outlines, "OMS" bold and "Lab" lighter and green, so it looks the same on every computer
 (SPEC-0181). The favicon is a simplified flask that stays readable at 16 pixels. New in `.github/readme/`: the sources of the
 GitHub avatar and link preview. See [Design System](ui/design-system.md).

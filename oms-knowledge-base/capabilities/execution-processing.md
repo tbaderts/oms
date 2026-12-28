@@ -4,7 +4,7 @@ title: "Execution Processing"
 description: "Applying venue fills to orders, and taking executions off again: busts, whacks and corrections (SPEC-0030)."
 tags: [executions, fills, quantities]
 status: draft
-updated: "2026-12-28T11:47:37Z"
+updated: "2026-12-28T19:30:00Z"
 maturity: "implemented"
 commands: ["ExecutionCreateCmd", "ExecutionBustCmd", "ExecutionWhackCmd", "ExecutionCorrectCmd"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
@@ -148,10 +148,6 @@ order's instrument on every fill.
 - Execution Reporting describes desk approval of busts and whacks, which is not built.
 - No SLA ingress time is taken for an `ExecutionCreateCmd` received over REST. Its command is
   recorded in the fill's event, as over Kafka (SPEC-0018).
-- Differences from [Order Lifecycle](../domain/concepts/order-lifecycle.md), which reads as current behaviour:
-  - §9.4 "Fill Without Acknowledgment" says to process a fill that arrives before the ack; the code
-    refuses any fill unless the order is LIVE (FR-013).
-  - §4.6 "UNACK → FILLED (Immediate Fill)" is not in the standard state machine.
 
 ## Verification
 

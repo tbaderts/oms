@@ -5,7 +5,7 @@ title: "Order State"
 description: "The order states and cancel states, what each means, and the transitions the state machine and lifecycle actions allow as built."
 tags: [state-machine, order-lifecycle, cancel-state]
 status: draft
-updated: "2026-12-28T11:47:37Z"
+updated: "2026-12-28T20:10:00Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
   - resource: "repo:oms-contracts/src/main/avro/State.avsc"
@@ -32,7 +32,7 @@ An order has two state dimensions: `state` (where the order is in its life) and 
 | FILLED | Fully executed (`leavesQty` = 0) |
 | CXL | Open quantity cancelled |
 | REJ | Refused by the market |
-| CLOSED | Terminal: nothing more happens to the order (administrative close, or end of day for a finished order) |
+| CLOSED | Terminal: the state does not change again, though a bust or correction still adjusts the quantities (administrative close, or end of day for a finished order) |
 | EXP | Expired: the time in force ran out; closed at end of day |
 
 ## Cancel states
@@ -141,21 +141,6 @@ stateDiagram-v2
   order's fill brings its `leavesQty` to 0, in that fill's transaction. A client order outside LIVE
   keeps its state when a market order changes: only its quantities and event log record it. See
   [Order Capture](../../capabilities/order-capture.md#client-orders-and-market-orders).
-
-## Differences from the Order Lifecycle specification
-
-[Order Lifecycle Management](../concepts/order-lifecycle.md) is marked stable but describes
-transitions the code does not have:
-
-| Specification | As built |
-|---|---|
-| §4.2 NEW → REJ when validation fails | Invalid orders are not stored; the command fails (400) |
-| §4.3 NEW → CXL, cancel before send | No such transition; cancel requests need a LIVE order |
-| §4.6 UNACK → FILLED, immediate fill | No such transition; fills need a LIVE order |
-| §9.3 duplicate acks ignored | Refused as an invalid transition (no change, but a failure response); over Kafka acknowledged when it repeats a `commandId`, otherwise dead-lettered (SPEC-0135) |
-| §9.4 fill without acknowledgment is processed | Refused until the order is LIVE; over Kafka the refused fill is dead-lettered and holds the accept behind it; an operator redrives both (SPEC-0135, SPEC-0149) |
-| §4.10 LIVE → EXP when the venue sends ExecType=C after a cancel request | The OMS expires the order itself when its `expireTime` passes (expiry poll, end of day); a venue's ExecType=C arrives as `OrderExpireCmd` |
-| §4.11 LIVE → CLOSED, administrative close | As specified; also FILLED/CXL/REJ/EXP → CLOSED at end of day |
 
 ## Related
 

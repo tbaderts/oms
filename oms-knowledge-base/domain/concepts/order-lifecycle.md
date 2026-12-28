@@ -6,16 +6,16 @@ description: "Order states and transitions across the full lifecycle, combining 
 tags: [order-lifecycle, state-machine, fix]
 status: draft
 version: "1.0"
-updated: "2026-12-28T11:47:37Z"
+updated: "2026-12-28T20:20:00Z"
 ---
 # Order Lifecycle Management Specification
 
-> **Implementation status (reviewed 2026-11-14).** Built, with differences. The transitions in force are on
-> [Order State](../model/order-state.md), checked by `OrderStateMachineConfig`. Where this document
-> differs, the code wins: there is no NEW → REJ or NEW → CXL (an invalid create is refused with
-> `400` and no order is stored), and no UNACK → FILLED (a fill needs a LIVE order). The code adds
-> FILLED → LIVE (a bust that reopens quantity, SPEC-0044) and moves every finished order to CLOSED
-> at end of day. Capabilities: [Order Capture](../../capabilities/order-capture.md),
+> **Implementation status (reviewed 2026-12-28).** Built. The transitions on this page are those of
+> `OrderStateMachineConfig.product()`, the state machine of a **market order**; `OrderLifecyclePageTest`
+> in oms-core fails when they differ (SPEC-0183). A **client order** (`leg` CLI) has a machine of its
+> own: see [Order State](../model/order-state.md#client-orders-spec-0022). The FIX messages, the
+> conceptual event names (10.1) and the monitoring ideas (12) are design, not built. Capabilities:
+> [Order Capture](../../capabilities/order-capture.md),
 > [Order Acceptance](../../capabilities/order-acceptance.md),
 > [Order Expiry and Close](../../capabilities/order-expiry-and-close.md).
 
@@ -27,7 +27,7 @@ updated: "2026-12-28T11:47:37Z"
 
 This specification provides a unified reference for order state transitions throughout the complete order lifecycle in the Order Management System (OMS). It consolidates state machine mechanics, business workflows, and FIX protocol semantics into a single authoritative document.
 
-**Scope:** From order creation (NEW) to the finished states (FILLED, CXL, REJ, EXP) and the terminal state CLOSED. As built, only CLOSED is terminal: finished orders are closed at end of day (SPEC-0029).
+**Scope:** From order creation (NEW) to the finished states (FILLED, CXL, REJ, EXP) and the terminal state CLOSED. Finished orders are closed at end of day (SPEC-0029).
 
 **Purpose:** Enable developers to understand and implement order lifecycle logic correctly by providing:
 - Complete state diagram with all transitions
@@ -66,24 +66,23 @@ public enum State {
 - `UNACK` - Pending market acknowledgment
 - `LIVE` - Active in market
 
-**Terminal States** (order lifecycle complete):
-- `FILLED` - Successful completion
+**Finished States** (nothing is open; closed at end of day):
+- `FILLED` - Successful completion; a bust can still reopen it
 - `CXL` - Canceled
 - `REJ` - Rejected
-- `CLOSED` - Administratively closed
 - `EXP` - Expired
+
+**Terminal State** (no further state change; a bust or correction can still change its quantities):
+- `CLOSED` - Closed, by an operator or at end of day
 
 ---
 
 ## 3. Complete State Diagram
 
-> **As built (SPEC-0029).** The OMS runs one product state machine (`OrderStateMachineConfig.product()`,
-> obtained through `OrderStateMachines.forOrder(order)`):
-> NEW→UNACK; UNACK→LIVE, REJ, EXP; LIVE→FILLED, CXL, REJ, EXP, CLOSED; FILLED→LIVE (a bust that
-> reopens quantity, SPEC-0044); FILLED, CXL, REJ, EXP→CLOSED. CLOSED is the only terminal state.
-> Cancel-state rules are a configuration too (`CancelStateMachineConfig`, SPEC-0044). The diagram
-> below is the full specification; see
-> [Order State](../model/order-state.md) for the differences.
+> **As built (SPEC-0029, SPEC-0022).** A processor asks `OrderStateMachines.forOrder(order)` for the
+> order's state machine. The diagram shows the one of a market order
+> (`OrderStateMachineConfig.product()`). Cancel-state rules are a configuration too
+> (`CancelStateMachineConfig`, SPEC-0044).
 >
 > **Every change after creation goes through one pipeline (SPEC-0046).** Accept is a lifecycle action,
 > `ACCEPT`, alongside reject, cancel, cancel request, cancel reject, expire and close. Each runs:
@@ -99,27 +98,27 @@ public enum State {
 stateDiagram-v2
     [*] --> NEW: Order Created
 
-    NEW --> UNACK: Send to Market
-    NEW --> REJ: Validation Failed
-    NEW --> CXL: Cancel Before Send
+    NEW --> UNACK: Order Accepted by the OMS
 
     UNACK --> LIVE: Market Acknowledges
     UNACK --> REJ: Market Rejects
-    UNACK --> CXL: Cancel Accepted
-    UNACK --> FILLED: Immediate Fill (IOC)
+    UNACK --> EXP: Time in Force Expired
 
     LIVE --> LIVE: Partial Fill
     LIVE --> FILLED: Complete Fill
-    LIVE --> CXL: Cancel Accepted
+    LIVE --> CXL: Canceled by the Market
     LIVE --> REJ: Late Reject
-    LIVE --> EXP: Time-in-Force Expired
+    LIVE --> EXP: Time in Force Expired
     LIVE --> CLOSED: Administrative Close
 
-    FILLED --> [*]
-    CXL --> [*]
-    REJ --> [*]
+    FILLED --> LIVE: Bust Reopens Quantity
+
+    FILLED --> CLOSED: End of Day
+    CXL --> CLOSED: End of Day
+    REJ --> CLOSED: End of Day
+    EXP --> CLOSED: End of Day
+
     CLOSED --> [*]
-    EXP --> [*]
 
     note right of NEW
         Initial state after
@@ -142,13 +141,19 @@ stateDiagram-v2
     end note
 ```
 
+**Not transitions.** The state machine refuses these, though a reader who knows FIX may expect them:
+- NEW → REJ: a create that fails validation is refused and nothing is stored (4.2).
+- NEW → CXL and UNACK → CXL: an order can be canceled only once the market has acknowledged it (4.3).
+- NEW → LIVE, NEW → FILLED and UNACK → FILLED: a fill needs a LIVE order, so the acknowledgement comes first (9.4).
+
 ---
 
 ## 4. State Transition Details
 
-### 4.1 NEW → UNACK (Send to Market)
+### 4.1 NEW → UNACK (Order Accepted by the OMS)
 
-**Business Trigger:** Order passes validation and is routed to market
+**Business Trigger:** Order passes validation and is released to the market. NEW is only the starting point
+inside the create: the order is stored as UNACK.
 
 **Conditions:**
 - Order validation succeeds
@@ -167,41 +172,23 @@ stateDiagram-v2
 35=D|11=CLIENT123|55=AAPL|54=1|38=100|40=2|44=150.00|...
 ```
 
-### 4.2 NEW → REJ (Validation Failed)
+### 4.2 Refused Creates (No Transition)
 
-**Business Trigger:** Order fails pre-trade validation
+**Business Trigger:** The order fails the order rules or a pre-trade limit, or repeats a `commandId`
 
-**Conditions:**
-- Invalid symbol
-- Price out of bounds (limit up/down)
-- Insufficient buying power
-- Position limit exceeded
-- Duplicate `clOrdId`
+A refused create stores nothing: no order row, no event, no state. Over REST the caller gets an error
+with the reason (400 for a failed rule or limit); over Kafka the refusal is kept in the
+[command log](../model/command-log.md). Section 5.3 shows the flow. A refusal by the venue is another
+matter: that order exists and goes to REJ (4.5).
 
-**Actions:**
-- Set `state = REJ`
-- Generate rejection message to client
-- No order is created: the command is refused with HTTP 400 and the reason is in the response
-  (the client's `text` is never used for reasons; venue refusals go to `rejectReason`, §4.5)
+### 4.3 Cancel Before the Acknowledgement (No Transition)
 
-**FIX Message to Client:**
-```
-35=8|11=CLIENT123|150=8|39=8|58=Invalid symbol|...
-```
+**Business Trigger:** Client asks to cancel an order the market has not acknowledged yet
 
-### 4.3 NEW → CXL (Cancel Before Send)
-
-**Business Trigger:** Client cancels order before market routing
-
-**Conditions:**
-- Order still in NEW state
-- Cancel request received (FIX OrderCancelRequest 35=F)
-
-**Actions:**
-- Set `state = CXL`
-- Set `leavesQty = 0`
-- Preserve `cumQty` (should be 0)
-- No market communication needed
+A cancel request for the market order itself needs a LIVE order with open quantity, so it is refused while
+the order is UNACK. A cancel request for its client order reaches it all the same (SPEC-0023): the market
+order stays UNACK with `cancelState = PCXL`. Either way it becomes CXL only after the acknowledgement,
+because a cancel reported by the market needs a LIVE order.
 
 ### 4.4 UNACK → LIVE (Market Acknowledges)
 
@@ -243,20 +230,15 @@ topic), processed by `OrderLifecycleCommandProcessor`. Allowed from UNACK and LI
 [exchange simulator](../../architecture/context/exchange-simulator.md) for unknown symbols, invalid quantities, sub-penny limits and limits through the price
 collar.
 
-### 4.6 UNACK → FILLED (Immediate Fill)
+### 4.6 UNACK → EXP (Expired Before the Acknowledgement)
 
-**Business Trigger:** IOC order fills immediately
+**Business Trigger:** The time in force runs out while the market has not answered
 
-**Conditions:**
-- TimeInForce = IOC (Immediate or Cancel)
-- Market matches immediately
-- Full quantity available
+The same `OrderExpireCmd` and the same expiry poll as for a LIVE order; see 4.10.
 
 **Actions:**
-- Set `state = FILLED`
-- Update `cumQty = orderQty`
+- Set `state = EXP`
 - Set `leavesQty = 0`
-- Calculate `avgPx`
 
 ### 4.7 LIVE → LIVE (Partial Fill)
 
@@ -286,6 +268,9 @@ Execution 2: lastQty=400 → cumQty=700, leavesQty=300 (LIVE)
 **Conditions:**
 - Execution report received
 - `cumQty = orderQty` after execution
+
+A confirmed replace that lowers `orderQty` to the executed quantity fills a LIVE order too (SPEC-0023), and so does a
+correction that raises the executed quantity to `orderQty` (SPEC-0030).
 
 **Actions:**
 - Set `state = FILLED`
@@ -370,23 +355,17 @@ ids from the OMS event it answers, so its answers are replay-safe.
 > (SPEC-0094, [Order](../model/order.md#notices-spec-0094)). See
 > [Order Expiry and Close](../../capabilities/order-expiry-and-close.md).
 
-**Business Trigger:** Order expires per time-in-force rules
-
-**Conditions:**
-- TimeInForce = GTD and `expireTime` reached
-- TimeInForce = DAY and market close reached
-- TimeInForce = IOC and not immediately filled
+**Business Trigger:** The order's `expireTime` passes, or the market reports ExecType=C
 
 **Actions:**
 - Set `state = EXP`
 - Set `leavesQty = 0`
 - Preserve `cumQty`
-- Generate expiration notice to client
 
 ### 4.11 LIVE → CLOSED (Administrative Close)
 
-> **As built (SPEC-0029).** `OrderCloseCmd` closes a LIVE order, and end of day closes every finished
-> order (FILLED, CXL, REJ, EXP). CLOSED means nothing more happens to the order.
+> **As built (SPEC-0029).** `OrderCloseCmd` closes a LIVE order. CLOSED is final: the state does not
+> change again, though a bust or correction still adjusts the quantities.
 
 **Business Trigger:** Manual administrative action
 
@@ -399,6 +378,26 @@ ids from the OMS event it answers, so its answers are replay-safe.
 - Set `state = CLOSED`
 - Set `leavesQty = 0`
 - Record reason in audit log
+
+### 4.12 LIVE → REJ (Late Reject)
+
+**Business Trigger:** Market rejects an order it had acknowledged
+
+The same `OrderRejectCmd` as in 4.5. See 9.1.
+
+### 4.13 FILLED → LIVE (Bust Reopens Quantity)
+
+**Business Trigger:** A fill of a filled order is busted, so that quantity is open again (SPEC-0044, SPEC-0030)
+
+Only a bust, a whack or a correction takes this transition. An acknowledgement never does: it needs an UNACK order.
+
+### 4.14 FILLED, CXL, REJ, EXP → CLOSED (End of Day)
+
+**Business Trigger:** End of day of the order's venue
+
+End of day closes finished orders with `OrderCloseCmd`. Some wait for a later run, such as an order held behind a
+dead letter. See
+[Order Expiry and Close](../../capabilities/order-expiry-and-close.md).
 
 ---
 
@@ -465,7 +464,7 @@ sequenceDiagram
 > with a `CommandResult` of status `FAILED` (on Kafka: `REFUSED` in the command log, acknowledged).
 > The limits are per account: maximum order quantity, maximum order notional and maximum open
 > exposure ([FR-057](../../capabilities/functional-requirements/FR-057-enforce-pre-trade-limits.md)).
-> The diagram below shows that flow; the FIX-style "State = REJ" of the original design is not built.
+> The diagram below shows that flow.
 
 ```mermaid
 sequenceDiagram
@@ -480,16 +479,18 @@ sequenceDiagram
 
 **States:** none (nothing is stored)
 
-### 5.4 IOC Order - Immediate Fill or Expire
+### 5.4 IOC Order - Fill or Cancel the Rest
 
-**Scenario A: Immediate Fill**
+An IOC order is filled or canceled only once it is LIVE. Like any order it can also be rejected, or expire, before that.
+
+**Scenario A: Filled at once**
 ```
-NEW → UNACK → FILLED (market matches immediately)
+NEW → UNACK → LIVE → FILLED
 ```
 
-**Scenario B: No Match**
+**Scenario B: Nothing, or only a part, is filled**
 ```
-NEW → UNACK → EXP (no liquidity, order expires)
+NEW → UNACK → LIVE → CXL (the market cancels the rest with OrderCancelCmd)
 ```
 
 ### 5.5 GTD Order - Day End Expiration
@@ -513,10 +514,9 @@ sequenceDiagram
     Market->>OMS: Partial Fill (cumQty=500)
     OMS->>OMS: State = LIVE
 
-    Scheduler->>OMS: 4:00pm Reached
-    OMS->>Market: CancelRequest
-    Market->>OMS: Canceled
-    OMS->>OMS: State = EXP
+    Scheduler->>OMS: expireTime passed (expiry poll)
+    OMS->>OMS: leavesQty=0, State = EXP
+    OMS->>Market: Final state published, stop working the order
 ```
 
 **States:** NEW → UNACK → LIVE → LIVE (partial) → EXP
@@ -527,19 +527,21 @@ sequenceDiagram
 
 | From State | To State | Trigger | FIX ExecType | OrdStatus |
 |-----------|----------|---------|--------------|-----------|
-| NEW | UNACK | Send to market | N/A | A (Pending New) |
-| NEW | REJ | Validation failed | 8 (Rejected) | 8 (Rejected) |
-| NEW | CXL | Cancel before send | 4 (Canceled) | 4 (Canceled) |
+| NEW | UNACK | Order accepted by the OMS | N/A | A (Pending New) |
 | UNACK | LIVE | Market acknowledges | 0 (New) | 0 (New) |
 | UNACK | REJ | Market rejects | 8 (Rejected) | 8 (Rejected) |
-| UNACK | CXL | Cancel accepted | 4 (Canceled) | 4 (Canceled) |
-| UNACK | FILLED | Immediate fill (IOC) | F (Trade) | 2 (Filled) |
+| UNACK | EXP | Time in force expired | C (Expired) | C (Expired) |
 | LIVE | LIVE | Partial fill | F (Trade) | 1 (Partial) |
 | LIVE | FILLED | Complete fill | F (Trade) | 2 (Filled) |
-| LIVE | CXL | Cancel accepted | 4 (Canceled) | 4 (Canceled) |
-| LIVE | EXP | TIF expired | C (Expired) | C (Expired) |
-| FILLED | LIVE | Bust that reopens quantity (SPEC-0044; processed from SPEC-0030) | H (Trade Cancel) | 1 (Partial) |
-| LIVE | CLOSED | Admin close | N/A | N/A |
+| LIVE | CXL | Canceled by the market, asked for or not | 4 (Canceled) | 4 (Canceled) |
+| LIVE | REJ | Late reject | 8 (Rejected) | 8 (Rejected) |
+| LIVE | EXP | Time in force expired | C (Expired) | C (Expired) |
+| LIVE | CLOSED | Administrative close | N/A | N/A |
+| FILLED | LIVE | Bust that reopens quantity (SPEC-0044, SPEC-0030) | H (Trade Cancel) | 1 (Partial) |
+| FILLED | CLOSED | End of day | N/A | N/A |
+| CXL | CLOSED | End of day | N/A | N/A |
+| REJ | CLOSED | End of day | N/A | N/A |
+| EXP | CLOSED | End of day | N/A | N/A |
 
 **Reference:** [State Machine Framework](../../framework/state-machine.md) — Generic state machine implementation
 
@@ -584,9 +586,10 @@ sequenceDiagram
 | FILLED | Set | orderQty | 0 | cumQty = orderQty |
 | CXL | Set | 0 to < orderQty | 0 | leavesQty forced to 0 |
 | EXP | Set | 0 to < orderQty | 0 | leavesQty forced to 0 |
-| REJ | Set | 0 | 0 | No executions |
+| REJ | Set | 0 to < orderQty | 0 | leavesQty forced to 0; fills before a late reject remain |
+| CLOSED | Set | 0 to orderQty | 0 | leavesQty forced to 0 |
 
-**Key Invariant:** `leavesQty = orderQty - cumQty` (except when forced to 0 in terminal states)
+**Key Invariant:** `leavesQty = orderQty - cumQty` (except when forced to 0 in a finished or closed order)
 
 **Reference:** [Order Quantity Calculations](order-quantity-calculations.md)
 
@@ -607,7 +610,9 @@ sequenceDiagram
 **Scenario:** Cancel request sent while execution is in-flight.
 
 **Possible Outcomes:**
-1. **Cancel accepted:** Order goes to CXL, execution ignored
+1. **Cancel accepted first:** Order goes to CXL, and the execution is refused because the order is not LIVE. Over
+   Kafka it is kept on the dead-letter topic (SPEC-0135): the trade is real, so an operator books it
+   and releases the hold it has on the order (SPEC-0149)
 2. **Cancel rejected (Too late):** Execution processed, cancel request rejected
 3. **Partial fill then cancel:** Execution processed first, then cancel accepted
 
@@ -617,19 +622,22 @@ sequenceDiagram
 
 **Scenario:** Market sends duplicate NEW acknowledgment.
 
-**Handling:**
-- Check if already in LIVE state
-- Ignore duplicate if state unchanged
-- Log warning for audit
+**Handling:** An acknowledgement needs an UNACK order, so the second one is refused and changes nothing.
+- One that repeats a `commandId` is answered as a duplicate; over Kafka it is acknowledged.
+- One with a new `commandId` is a venue fact the rules refuse: over Kafka it is kept on the dead-letter topic for
+  an operator (SPEC-0135), and holds the later commands of the order, its fills included (SPEC-0149). A redrive is
+  refused again, so the operator releases the hold; see the runbook in
+  [Observability](../../infrastructure/observability.md).
 
 ### 9.4 Fill Without Acknowledgment
 
 **Scenario:** Execution received before NEW acknowledgment (race condition).
 
-**Handling:**
-- Process execution
-- Transition directly NEW → LIVE or NEW → FILLED
-- Skip UNACK state
+**Handling:** The fill is refused: a fill needs a LIVE order. Over Kafka it is kept on the dead-letter topic
+(SPEC-0135) and holds the later commands of the order, the acknowledgement included (SPEC-0149). An operator
+redrives them: the fill first, which is refused again and lines up behind the acknowledgement; then the
+acknowledgement; then the fill's new dead letter. The runbook is in
+[Observability](../../infrastructure/observability.md).
 
 ---
 
@@ -679,50 +687,33 @@ An event about one execution, whether a fill, bust, correction or whack, names i
 
 ### 11.1 Unit Test Pattern
 
+A test asks the state machine; it never sets a state by hand (`OrderStateMachineConfigTest` pins them all):
+
 ```java
+private final StateMachineConfig<State> machine = OrderStateMachineConfig.product();
+
 @Test
-void testOrderLifecycle_HappyPath() {
-    // Create order
-    Order order = Order.builder()
-        .orderId("ORD123")
-        .orderQty(BigDecimal.valueOf(1000))
-        .state(State.NEW)
-        .cumQty(BigDecimal.ZERO)
-        .leavesQty(BigDecimal.valueOf(1000))
-        .build();
-
-    // Transition to UNACK
-    order.setState(State.UNACK);
-    assertEquals(State.UNACK, order.getState());
-
-    // Transition to LIVE
-    order.setState(State.LIVE);
-    assertEquals(State.LIVE, order.getState());
-
-    // Partial fill
-    order.setCumQty(BigDecimal.valueOf(300));
-    assertEquals(BigDecimal.valueOf(700),
-        order.getOrderQty().subtract(order.getCumQty()));
-
-    // Complete fill
-    order.setCumQty(order.getOrderQty());
-    order.setState(State.FILLED);
-    assertEquals(State.FILLED, order.getState());
-    assertEquals(BigDecimal.ZERO,
-        order.getOrderQty().subtract(order.getCumQty()));
+void aFillNeedsTheAcknowledgementFirst() {
+    assertTrue(machine.isValidTransition(State.UNACK, State.LIVE));
+    assertTrue(machine.isValidTransition(State.LIVE, State.FILLED));
+    assertFalse(machine.isValidTransition(State.UNACK, State.FILLED));
 }
 ```
 
 ### 11.2 Integration Test Scenarios
 
-- [ ] Market order immediate fill (NEW → UNACK → FILLED)
-- [ ] Limit order partial fill then complete (NEW → UNACK → LIVE → LIVE → FILLED)
-- [ ] Order rejection at validation (NEW → REJ)
-- [ ] Order rejection at market (NEW → UNACK → REJ)
-- [ ] Cancel before market send (NEW → CXL)
-- [ ] Cancel after acknowledgment (LIVE → CXL)
-- [ ] GTD expiration (LIVE → EXP)
-- [ ] IOC expiration (UNACK → EXP)
+- Market order filled at once (NEW → UNACK → LIVE → FILLED)
+- Limit order partial fill then complete (NEW → UNACK → LIVE → LIVE → FILLED)
+- Create refused by validation (nothing stored)
+- Order rejected by the market (NEW → UNACK → REJ)
+- Cancel request for a market order before the acknowledgement (refused, the order stays UNACK)
+- Cancel request for a client order whose market order is UNACK (UNACK with cancelState PCXL)
+- Cancel after acknowledgment (LIVE → CXL)
+- Expiry of an acknowledged order (LIVE → EXP)
+- Expiry before the acknowledgement (UNACK → EXP)
+- IOC order not filled (NEW → UNACK → LIVE → CXL)
+- Bust of a filled order (FILLED → LIVE)
+- End of day (FILLED → CLOSED, CXL → CLOSED, REJ → CLOSED, EXP → CLOSED)
 
 ---
 

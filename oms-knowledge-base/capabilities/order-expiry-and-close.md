@@ -4,7 +4,7 @@ title: "Order Expiry and Close"
 description: "Orders expiring when their time in force runs out, and orders being closed administratively or at end of day."
 tags: [expiry, close, end-of-day, trading-calendar, venue, order-lifecycle, orders]
 status: draft
-updated: "2026-12-28T11:47:37Z"
+updated: "2026-12-28T20:20:00Z"
 maturity: "implemented"
 commands: ["OrderExpireCmd", "OrderCloseCmd"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-02T12:00:00Z" }
@@ -29,7 +29,7 @@ sources:
 ## Summary
 
 An order whose time in force runs out becomes EXP. An order that is finished, or that operations
-take out of the market, becomes CLOSED: nothing more happens to it. CLOSED is the only terminal
+take out of the market, becomes CLOSED: its state does not change again. CLOSED is the only terminal
 state of the order state machine (SPEC-0029).
 
 The CLOSE event also starts the order's **retention clock** (SPEC-0052). Once it is older than

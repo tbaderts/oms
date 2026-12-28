@@ -4,7 +4,7 @@ title: "Order Capture"
 description: "Taking a new client order into the OMS: validation, identity, initial state, persistence and the first event."
 tags: [order-capture, orders, commands]
 status: draft
-updated: "2026-12-28T11:47:37Z"
+updated: "2026-12-28T19:30:00Z"
 maturity: "implemented"
 commands: ["OrderCreateCmd", "OrderPlaceCmd"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
@@ -158,11 +158,6 @@ two levels. Quantities follow the
 
 - The generic predicate-based validation framework described in [Validation Rules](../framework/validation-engine.md)
   is not built; order rules are a declared list (`OrderRules`, SPEC-0102) evaluated by `ValidateOrderTask`.
-- Differences from [Order Lifecycle](../domain/concepts/order-lifecycle.md), which reads as current behaviour:
-  - §4.2 "NEW → REJ (Validation Failed)": an invalid order is not persisted in state REJ; the command
-    fails with 400 and nothing is stored.
-  - §4.3 "NEW → CXL (Cancel Before Send)": not possible; the standard state machine has no NEW → CXL
-    and a cancel request requires a LIVE order.
 
 ## Verification
 

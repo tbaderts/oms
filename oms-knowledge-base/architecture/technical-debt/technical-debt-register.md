@@ -4,7 +4,7 @@ title: "Technical Debt Register"
 description: "Known shortcuts, gaps and open review findings of the OMS, each with its impact, where it is, and the planned fix or ticket; kept current by the tickets that add or remove debt."
 tags: [technical-debt, architecture, review, backlog]
 status: draft
-updated: "2026-12-28T11:47:37Z"
+updated: "2026-12-28T19:30:00Z"
 sources:
   - resource: "repo:docker-compose.yml"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/projection/ProjectionRebuilder.java"
@@ -28,8 +28,6 @@ Severity: **H** risks wrong behaviour or data, **M** costs effort or performance
 
 | # | Sev | Debt | Where | Impact | Fix |
 |---|---|---|---|---|---|
-| TD-6 | M | The Order Lifecycle specification disagrees with the state machine (NEW → REJ, NEW → CXL, UNACK → FILLED) | [Order Lifecycle](../../domain/concepts/order-lifecycle.md), `OrderStateMachineConfig` | Readers and agents can build on transitions the code refuses | Decide which is right; rewrite the specification or change the machine |
-| TD-10 | L | `leg` is not populated, so client and market orders are not separated in the SLA metrics. (The alerting half is done: SPEC-0100 provisions Grafana alert rules for SLA latency, outbox, dead letters, replica lag and leadership; the SLA limits stay provisional until NFR-006 has targets.) | [Order SLA Monitoring](../../capabilities/order-sla-monitoring.md) | Client and market latency cannot be told apart | Populate `leg` with order trees |
 | TD-15 | H | The Kafka `commands` topic is unauthenticated and not role-checked: any producer that reaches the broker can send venue or operations commands (accept, fill, bust, close), and its `producer` header can be spoofed. REST commands are role-checked since SPEC-0098 | `CommandListener`, the broker's listeners in `docker-compose.yml` | Review finding S-3 stays open on the Kafka path: a client system with broker access could forge fills | Kafka authentication (SASL) and topic ACLs, then a role per producer; a ticket outside SPEC-0097..0111 |
 | TD-18 | M | oms-core's tradable instruments are a one-time snapshot of the price service's US listing (changelog 029, 2026-12-14; SPEC-0123), not synchronised with its daily-refreshed `InstrumentCatalog`. Instruments listed later are searchable but not tradable; delisted ones stay active | [Reference Data](../../domain/model/reference-data.md), `029-instrument-listing.yaml`, `InstrumentCatalog` | Traders see newly listed symbols marked *Not tradable*; orders for delisted symbols pass `instrument-known` and fail at the venue | A scheduled or event-driven sync (e.g. a reference-data topic from the price service) that adds and deactivates rows; until then, refresh with a new changeset |
 | TD-19 | M | Rebuilding a projection takes an exclusive lock on its table and loads every event and execution into memory (review finding F-15; verified 2026-12-16) | `ProjectionRebuilder.rebuild` | Fills fail with a lock timeout and are retried for the whole rebuild (they waited before SPEC-0136), each attempt a `FAILED` row; memory grows with the log. The rebuild fails if it cannot lock the table within the lock limit (3 s) and is run again; its transaction has no statement limit | Read by order with keyset pagination, fill a shadow table, swap it in by rename |
@@ -58,6 +56,15 @@ TD-21 to TD-23 are the gaps an event-sourcing framework would have covered; see
 
 ## Resolved since the reviews
 
+TD-6, the Order Lifecycle specification disagreeing with the state machine, was resolved by SPEC-0183: the
+code was right, and the [page](../../domain/concepts/order-lifecycle.md) now shows its transitions.
+`OrderLifecyclePageTest` in oms-core fails when the two differ.
+
+TD-10, `leg` missing from the SLA metrics, was resolved by SPEC-0022, which gives every order a leg before
+its checkpoints are stamped. This register and the SLA page said otherwise until SPEC-0183.
+[Order SLA Monitoring](../../capabilities/order-sla-monitoring.md) says what the tag holds. The SLA limits
+stay provisional until NFR-006 has targets.
+
 TD-7, `order_events`, `executions` and `outbox` growing without bound, was resolved by SPEC-0052:
 the event log is partitioned and closed orders are archived to the replica; see
 [Retention and Archive](../concepts/retention-and-archive.md).
@@ -78,7 +85,7 @@ CORS findings are all gone (SPEC-0018, SPEC-0071, SPEC-0097, SPEC-0105, SPEC-011
 Review finding O-1, operational conditions (stuck outbox, dead letters, replica lag, relay
 leadership, SLA breaches) seen only by looking at dashboards, was closed by SPEC-0100: Grafana alert
 rules provisioned from the repository notify the `oms-webhook` contact point; see
-[Observability](../../infrastructure/observability.md#alerts). The alerting half of TD-10 went with it.
+[Observability](../../infrastructure/observability.md#alerts). It was the alerting half of TD-10.
 
 Review finding S-4, any authenticated reader could see every account's orders and fills, was closed
 by SPEC-0105: the query API and the streaming service return only the accounts in the token's

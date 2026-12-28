@@ -254,8 +254,8 @@ class OrderSlaRecorderTest {
         }
 
         /**
-         * Nothing populates {@code leg} yet. The tag has to degrade to a placeholder rather than
-         * blow up, or the SLA metrics would be unavailable until a router exists.
+         * The pipelines give every order a leg. An order that comes without one still has to be
+         * measured: the tag degrades to a placeholder rather than blowing up.
          */
         @Test
         void degradeToAPlaceholderRatherThanFailing() {
