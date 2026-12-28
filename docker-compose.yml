@@ -209,7 +209,7 @@ services:
   # oms-dev-accounts), ops-1 and the three client-credentials clients get "*" (every account). The secrets are dev defaults, overridable from a root .env
   # like GF_SECURITY_ADMIN_PASSWORD. Admin console: http://localhost:8180 (admin / KEYCLOAK_ADMIN_PASSWORD).
   keycloak:
-    image: quay.io/keycloak/keycloak:26.4
+    image: quay.io/keycloak/keycloak:26.8.4
     container_name: oms-keycloak
     command: ["start-dev", "--import-realm", "--http-port=8180", "--health-enabled=true"]
     environment:
@@ -261,7 +261,7 @@ services:
       - app-net
 
   broker:
-    image: confluentinc/cp-kafka:7.9.9
+    image: confluentinc/cp-kafka:7.9.11
     hostname: broker
     container_name: broker
     ports:
@@ -291,7 +291,7 @@ services:
   # :9308 (in-network only). A container of its own, so that an unreachable broker only restarts it
   # and never stops Alloy; the cockpit then shows Kafka DOWN.
   kafka-exporter:
-    image: danielqsj/kafka-exporter:v1.9.0
+    image: danielqsj/kafka-exporter:v1.12.0
     container_name: kafka-exporter
     command: ["--kafka.server=broker:29092"]
     networks:
@@ -299,7 +299,7 @@ services:
     restart: unless-stopped
 
   schema-registry:
-    image: confluentinc/cp-schema-registry:7.9.9
+    image: confluentinc/cp-schema-registry:7.9.11
     hostname: schema-registry
     container_name: schema-registry
     depends_on:
@@ -314,7 +314,7 @@ services:
       - app-net
 
   control-center:
-    image: confluentinc/cp-enterprise-control-center:7.9.9
+    image: confluentinc/cp-enterprise-control-center:7.9.11
     hostname: control-center
     container_name: control-center
     depends_on:
@@ -338,7 +338,7 @@ services:
       - app-net
 
   postgres:
-    image: postgres:18.6
+    image: postgres:18.7
     container_name: postgres
     # Logical WAL feeds the archive replica (SPEC-0052). A replica that stays down keeps WAL here
     # through its slot; max_slot_wal_keep_size caps that, then invalidates the slot.
@@ -359,7 +359,7 @@ services:
   # deletes, so it keeps the full history of orders archived from the primary. It also serves CQRS
   # read separation (SPEC-0021). oms-core migrates it and creates its subscription at start-up.
   postgres-replica:
-    image: postgres:18.6
+    image: postgres:18.7
     container_name: postgres-replica
     environment:
       POSTGRES_USER: ${REPLICA_DB_USER:-postgres}
@@ -375,7 +375,7 @@ services:
     restart: unless-stopped
 
   pgadmin:
-    image: dpage/pgadmin4:9.15.0
+    image: dpage/pgadmin4:9.20.0
     environment:
       PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:-pgadmin4@pgadmin.org}
       PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:-admin}
@@ -389,7 +389,7 @@ services:
     restart: unless-stopped
 
   grafana:
-    image: grafana/grafana:13.3.0
+    image: grafana/grafana:13.4.1
     container_name: grafana
     ports:
       - 3000:3000
@@ -412,7 +412,7 @@ services:
   # JSON body to stdout (docker logs alert-sink). Exists so alerting works without configuration;
   # no published port.
   alert-sink:
-    image: mendhak/http-https-echo:43
+    image: mendhak/http-https-echo:44
     container_name: alert-sink
     environment:
       - HTTP_PORT=8080
@@ -425,7 +425,7 @@ services:
   # Mimir/Loki/Tempo through Grafana and draft dashboards. Registered in .mcp.json as
   # http://localhost:8096/mcp, published on loopback only: it signs in as the stack's Grafana admin.
   grafana-mcp:
-    image: grafana/mcp-grafana:2.0.2
+    image: grafana/mcp-grafana:2.10.0
     container_name: grafana-mcp
     depends_on:
       - grafana
@@ -442,7 +442,7 @@ services:
       - app-net
 
   loki:
-    image: grafana/loki:3.7.9
+    image: grafana/loki:3.7.11
     container_name: loki
     command: -config.file=/etc/loki/loki-config.yaml
     ports:
@@ -459,7 +459,7 @@ services:
   # below, and a scrape of kafka-exporter (SPEC-0133). Forwards traces→Tempo, metrics→Mimir,
   # logs→Loki. No depends_on on broker or databases: when one is down, Alloy reports it down.
   alloy:
-    image: grafana/alloy:v1.21.3
+    image: grafana/alloy:v1.23.0
     container_name: alloy
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
@@ -490,7 +490,7 @@ services:
   # Metrics store of the LGTM stack (SPEC-0032): Mimir monolithic, filesystem storage,
   # classic ingester path (no Kafka ingest storage). PromQL API under /prometheus.
   mimir:
-    image: grafana/mimir:3.2.4
+    image: grafana/mimir:3.2.7
     container_name: mimir
     command: -config.file=/etc/mimir/mimir-config.yaml
     ports:
@@ -504,7 +504,7 @@ services:
   # Trace backend of the LGTM stack (SPEC-0031, Tempo 3 since SPEC-0032). OTLP arrives
   # in-network from alloy; host 3200 is the Tempo API only.
   tempo:
-    image: grafana/tempo:3.1.1
+    image: grafana/tempo:3.1.2
     container_name: tempo
     command: -config.file=/etc/tempo/tempo-config.yaml
     ports:
