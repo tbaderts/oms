@@ -37,3 +37,4 @@ A trader can filter on several values of one field, for example all working orde
 - 2026-12-27 17:40 — verify run: fail
 - 2026-12-28 08:40 — verify run: pass
 - 2026-12-28 08:41 — verify → done
+- 2026-12-28 09:26 — archived

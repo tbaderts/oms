@@ -38,3 +38,4 @@ remove all the prometheus stuff from everywhere, including developer-cockpit mon
 - 2026-12-27 14:32 — verify run: fail
 - 2026-12-27 14:37 — verify run: pass
 - 2026-12-27 14:37 — verify → done
+- 2026-12-27 14:38 — archived

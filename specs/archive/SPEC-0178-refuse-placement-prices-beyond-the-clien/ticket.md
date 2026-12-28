@@ -37,3 +37,4 @@ draft the spec ticket for the placement price check
 - 2026-12-28 10:17 — implement → verify
 - 2026-12-28 10:58 — verify run: pass
 - 2026-12-28 10:59 — verify → done
+- 2026-12-28 11:33 — archived

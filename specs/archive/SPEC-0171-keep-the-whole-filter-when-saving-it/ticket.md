@@ -36,3 +36,4 @@ A blotter filter comes back exactly as it was applied, after a page reload and w
 - 2026-12-27 14:36 — implement → verify
 - 2026-12-27 14:54 — verify run: pass
 - 2026-12-27 14:55 — verify → done
+- 2026-12-27 15:40 — archived

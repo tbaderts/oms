@@ -37,3 +37,4 @@ One filter selects the same rows in the snapshot (oms-core's search) and in the 
 - 2026-12-27 14:24 — verify run: fail
 - 2026-12-27 14:25 — verify run: pass
 - 2026-12-27 14:26 — verify → done
+- 2026-12-27 14:28 — archived

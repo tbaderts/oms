@@ -36,3 +36,4 @@ After its stream ends with an error while the connection stays up (oms-core unav
 - 2026-12-27 16:36 — implement → verify
 - 2026-12-27 16:50 — verify run: pass
 - 2026-12-27 16:51 — verify → done
+- 2026-12-27 17:15 — archived

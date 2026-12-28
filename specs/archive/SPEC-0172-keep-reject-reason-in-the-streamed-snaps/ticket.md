@@ -36,3 +36,4 @@ An order in the blotter's snapshot shows its reject reason and notices, as the s
 - 2026-12-27 15:02 — implement → verify
 - 2026-12-27 15:07 — verify run: pass
 - 2026-12-27 15:07 — verify → done
+- 2026-12-27 15:41 — archived

@@ -36,3 +36,4 @@ Every blotter gets every matching live event, whichever streaming service instan
 - 2026-12-28 08:57 — implement → verify
 - 2026-12-28 10:04 — verify run: pass
 - 2026-12-28 10:04 — verify → done
+- 2026-12-28 11:32 — archived

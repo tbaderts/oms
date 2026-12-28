@@ -36,3 +36,4 @@ A snapshot of more than one page (500 rows) misses no matching order and never s
 - 2026-12-27 15:21 — implement → verify
 - 2026-12-27 16:31 — verify run: pass
 - 2026-12-27 16:32 — verify → done
+- 2026-12-27 16:46 — archived
