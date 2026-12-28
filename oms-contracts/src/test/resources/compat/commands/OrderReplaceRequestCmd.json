@@ -1,7 +1,7 @@
 {
   "type" : "record",
   "name" : "OrderReplaceRequestCmd",
-  "namespace" : "org.example.common.model.msg",
+  "namespace" : "org.omslab.common.model.msg",
   "doc" : "Asks for a working order's quantity and/or price to change (FIX OrderCancelReplaceRequest 35=G). A market order goes PMOD with pending values; a client order changes at once when no venue is involved, or fans the price out to its open market orders (SPEC-0023).",
   "fields" : [ {
     "name" : "header",

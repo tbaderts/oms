@@ -5,24 +5,24 @@ title: "Command API"
 description: "POST /api/command/execute: the single HTTP entry point for commands, with its accepted command types and responses."
 tags: [api, commands, rest]
 status: draft
-updated: "2026-12-28T10:16:00Z"
+updated: "2026-12-28T11:47:37Z"
 covers: ["openapi:/execute", "openapi:/admin/outbox/messages/{id}/redrive", "openapi:/admin/dead-letters/{topic}/records/{partition}/{offset}/redrive", "http:/api/command"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
   - resource: "repo:oms-contracts/src/main/openapi/oms-cmd-api.yml"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/api/CommandController.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/api/CommandIdRequiredValidator.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/CommandIdRequiredIntegrationTest.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/config/SecurityConfig.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/ApiAuthenticationIntegrationTest.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/lifecycle/OrderLifecycleCommandProcessor.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/api/CommandControllerWebMvcTest.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/security/CommandAuthorizer.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/command/CommandRegistrations.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/CommandAuthorizationIntegrationTest.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/api/RedriveController.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/CommandRedriveIntegrationTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/OutboxRedriveIntegrationTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/api/CommandController.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/api/CommandIdRequiredValidator.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/CommandIdRequiredIntegrationTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/config/SecurityConfig.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/ApiAuthenticationIntegrationTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/lifecycle/OrderLifecycleCommandProcessor.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/api/CommandControllerWebMvcTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/security/CommandAuthorizer.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/CommandRegistrations.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/CommandAuthorizationIntegrationTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/api/RedriveController.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/CommandRedriveIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/OutboxRedriveIntegrationTest.java"
 ---
 # Command API
 

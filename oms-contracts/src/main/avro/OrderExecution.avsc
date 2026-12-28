@@ -1,5 +1,5 @@
 {
-  "namespace": "org.example.common.model.msg",
+  "namespace": "org.omslab.common.model.msg",
   "type": "record",
   "doc": "One fill with the order it changed, as of that change. Published on the order-executions topic in the fill's transaction, keyed by rootOrderId, so a consumer needs no lookup. Deduplicate on (orderId, execId, orderVersion): execId is unique per order only.",
   "name": "OrderExecution",
@@ -90,7 +90,7 @@
     },
     {
       "name": "side",
-      "type": ["null", "org.example.common.model.msg.Side"],
+      "type": ["null", "org.omslab.common.model.msg.Side"],
       "default": null
     },
     {
@@ -105,7 +105,7 @@
     },
     {
       "name": "ordType",
-      "type": ["null", "org.example.common.model.msg.OrdType"],
+      "type": ["null", "org.omslab.common.model.msg.OrdType"],
       "default": null
     },
     {
@@ -149,7 +149,7 @@
     },
     {
       "name": "state",
-      "type": ["null", "org.example.common.model.msg.State"],
+      "type": ["null", "org.omslab.common.model.msg.State"],
       "doc": "Order state after this execution.",
       "default": null
     },

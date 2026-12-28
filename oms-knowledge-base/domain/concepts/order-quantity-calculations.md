@@ -6,7 +6,7 @@ description: "Quantity field semantics (orderQty, placeQty, cumQty, leavesQty) a
 tags: [quantities, order-tree, fix]
 status: draft
 version: "1.0"
-updated: "2026-12-24T18:30:00Z"
+updated: "2026-12-28T11:47:37Z"
 ---
 # Order Quantity Calculations Specification
 
@@ -37,8 +37,8 @@ updated: "2026-12-24T18:30:00Z"
 >   - busts of a market order's fill (SPEC-0030);
 >   - cancel fan-out (SPEC-0023);
 >   - trees deeper than two levels.
-> - **Where.** `ParentEffects`, `RippleToParentTask` and `TreeLock` in `org.example.oms.service.tree`;
->   `OrderPlaceCommandProcessor` in `org.example.oms.service.place`. See
+> - **Where.** `ParentEffects`, `RippleToParentTask` and `TreeLock` in `org.omslab.core.service.tree`;
+>   `OrderPlaceCommandProcessor` in `org.omslab.core.service.place`. See
 >   [Order Capture](../../capabilities/order-capture.md#client-orders-and-market-orders).
 
 **Author:** Trading Systems Team  

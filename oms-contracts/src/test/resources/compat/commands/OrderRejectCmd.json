@@ -1,7 +1,7 @@
 {
   "type" : "record",
   "name" : "OrderRejectCmd",
-  "namespace" : "org.example.common.model.msg",
+  "namespace" : "org.omslab.common.model.msg",
   "doc" : "Market rejected the order (FIX ExecutionReport ExecType=8).",
   "fields" : [ {
     "name" : "header",

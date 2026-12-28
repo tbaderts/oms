@@ -1,5 +1,5 @@
 {
-  "namespace": "org.example.common.model.msg",
+  "namespace": "org.omslab.common.model.msg",
   "type": "record",
   "doc": "An execution (fill) against an order, published on the executions topic.",
   "name": "Execution",
@@ -142,7 +142,7 @@
     },
     {
       "name": "securityIdSource",
-      "type": ["null", "org.example.common.model.msg.SecurityIDSource"],
+      "type": ["null", "org.omslab.common.model.msg.SecurityIDSource"],
       "doc": "Source of securityId (FIX SecurityIDSource, 22).",
       "default": null
     },

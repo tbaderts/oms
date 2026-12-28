@@ -4,13 +4,13 @@ title: "Order Acceptance"
 description: "Moving an order to LIVE when the market acknowledges it."
 tags: [order-acceptance, ack, orders]
 status: draft
-updated: "2026-12-26T09:11:00Z"
+updated: "2026-12-28T11:47:37Z"
 maturity: "implemented"
 commands: ["OrderAcceptCmd"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/lifecycle/OrderLifecycleCommandProcessor.java"
-  - resource: "repo:oms-core/src/main/java/org/example/common/state/OrderStateMachineConfig.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/lifecycle/OrderLifecycleCommandProcessor.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/common/state/OrderStateMachineConfig.java"
 ---
 # Order Acceptance
 

@@ -4,15 +4,15 @@ title: "Close finished orders at end of day"
 description: "At end of day every order that can do nothing more (filled, cancelled, rejected, expired) is closed, so only working orders remain open."
 tags: [functional]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-28T11:47:37Z"
 id: "FR-056"
 priority: "must"
 implementation: "implemented"
 capability: "/capabilities/order-expiry-and-close.md"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/endofday/EndOfDayService.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/EndOfDayIntegrationTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/endofday/EndOfDayService.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/EndOfDayIntegrationTest.java"
 ---
 # FR-056 Close finished orders at end of day
 

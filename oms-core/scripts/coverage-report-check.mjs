@@ -6,7 +6,7 @@
 // Checks, each printed as PASS or FAIL (exit 0 only when all pass):
 //   - build/reports/jacoco/test/jacocoTestReport.xml and build/reports/jacoco/test/html/index.html
 //     exist (AC-6);
-//   - in the XML, the class-level LINE counter of org/example/oms/service/OrderSpecifications has
+//   - in the XML, the class-level LINE counter of org/omslab/core/service/OrderSpecifications has
 //     covered > 0. Only an integration test exercises that class (its Specifications run against
 //     Postgres), so this proves integrationTest's execution data is in the report.
 // The module's line totals are printed for information. Coverage is reported, never compared to a
@@ -16,7 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const INTEGRATION_ONLY_CLASS = 'org/example/oms/service/OrderSpecifications';
+const INTEGRATION_ONLY_CLASS = 'org/omslab/core/service/OrderSpecifications';
 
 const args = process.argv.slice(2);
 if (args.includes('--help')) {

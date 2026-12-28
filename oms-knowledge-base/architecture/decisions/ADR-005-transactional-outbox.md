@@ -6,10 +6,10 @@ title: "Decision: Transactional Outbox"
 description: "Kafka messages are staged in the database with the change and published by a relay."
 tags: [decision, outbox, kafka]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-28T11:47:37Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/OutboxRelay.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OutboxRelay.java"
   - resource: "repo:specs/policies/architecture-policies.md"
 ---
 # Decision: Transactional Outbox

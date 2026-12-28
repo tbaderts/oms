@@ -94,7 +94,7 @@ The policies hold the full rules. These are the ones most often relevant:
 - **State changes** go through the state machine and a task pipeline, and append to `order_events`.
   Kafka is reached only through the outbox.
 - **Schema changes** are a new numbered Liquibase changelog. Never edit an applied one.
-- **Never copy the Kafka error-policy classes** into a service; import `org.example.kafka.errors`.
+- **Never copy the Kafka error-policy classes** into a service; import `org.omslab.kafka.errors`.
 - **Jackson 3** (`tools.jackson.databind`), not `com.fasterxml.jackson.databind`.
 - **Tests first.** A test class that needs Docker carries `@Tag("integration")`.
 - **Lombok** for boilerplate, **MapStruct** for entity-to-DTO mapping. Prefer editing an existing

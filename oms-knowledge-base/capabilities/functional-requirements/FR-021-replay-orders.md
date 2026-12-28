@@ -5,16 +5,16 @@ title: "Reconstruct orders from their events"
 description: "Replaying an order's events reproduces the order at any version and matches the live row."
 tags: [functional, event-sourcing-and-replay]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-28T11:47:37Z"
 id: "FR-021"
 priority: "must"
 implementation: "implemented"
 capability: "/capabilities/event-sourcing-and-replay.md"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/OrderReplayService.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/EventSourcingIntegrationTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/ExchangeWorkflowIntegrationTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OrderReplayService.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/EventSourcingIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/ExchangeWorkflowIntegrationTest.java"
 ---
 # Reconstruct orders from their events
 

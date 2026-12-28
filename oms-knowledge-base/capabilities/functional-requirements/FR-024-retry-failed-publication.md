@@ -5,19 +5,19 @@ title: "Retry failed publication"
 description: "A message that fails to publish stays in the outbox and holds back only its own aggregate; a retryable failure is retried with back-off for a configurable window, then the message is dead-lettered and parked, holding its aggregate until an operator acts."
 tags: [functional, event-publication]
 status: draft
-updated: "2026-12-26T18:58:00Z"
+updated: "2026-12-28T11:47:37Z"
 id: "FR-024"
 priority: "must"
 implementation: "implemented"
 capability: "/capabilities/event-publication.md"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/OutboxRelay.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/service/OutboxRelayTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/EventSourcingIntegrationTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/OutboxDeadLetterIntegrationTest.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/admin/OutboxRedriveService.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/OutboxRedriveIntegrationTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OutboxRelay.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/service/OutboxRelayTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/EventSourcingIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/OutboxDeadLetterIntegrationTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/admin/OutboxRedriveService.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/OutboxRedriveIntegrationTest.java"
 ---
 # Retry failed publication
 

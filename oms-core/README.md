@@ -10,7 +10,7 @@ append-only event log, and the results reach Kafka through a transactional outbo
 | Read-only profile | `query`, the `oms-query` container on `8093`, reading the replica |
 | Stack | Java 25, Spring Boot 4.1, Spring Data JPA, Spring Kafka, Liquibase, Avro |
 | Talks to | PostgreSQL, Kafka + Schema Registry, Keycloak, oms-price-service |
-| Package | `org.example.oms` (shared framework in `org.example.common`) |
+| Package | `org.omslab.core` (shared framework in `org.omslab.common`) |
 
 ## Purpose
 
@@ -224,7 +224,7 @@ curl -H "Authorization: Bearer $TOKEN" http://localhost:8090/api/query/search
 ./gradlew test              # unit tests only: no Docker, about 30 s
 ./gradlew integrationTest   # Testcontainers Postgres and Kafka, about 11 min
 ./gradlew check             # both (what spec verify runs)
-./gradlew integrationTest --tests 'org.example.oms.integration.EndOfDayIntegrationTest'
+./gradlew integrationTest --tests 'org.omslab.core.integration.EndOfDayIntegrationTest'
 ```
 
 Integration tests need a running Docker daemon. They cover:
@@ -241,7 +241,7 @@ any class that needs Docker but has no tag.
 ## Code generation
 
 Contracts live in [oms-contracts](../oms-contracts/). That module publishes the generated models
-(`org.example.common.model.{cmd,query,msg}`). oms-core generates the server interfaces it
+(`org.omslab.common.model.{cmd,query,msg}`). oms-core generates the server interfaces it
 implements from the command and query specs: `ExecuteApi`, `SearchApi`, `OrdersApi`,
 `ExecutionsApi`, `AdminApi` and `RedriveApi`. They are generated during `compileJava` into
 `build/generated/`, and nothing is checked in:

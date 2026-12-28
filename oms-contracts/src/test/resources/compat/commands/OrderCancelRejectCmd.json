@@ -1,7 +1,7 @@
 {
   "type" : "record",
   "name" : "OrderCancelRejectCmd",
-  "namespace" : "org.example.common.model.msg",
+  "namespace" : "org.omslab.common.model.msg",
   "doc" : "Market refused a cancel request (FIX OrderCancelReject 35=9).",
   "fields" : [ {
     "name" : "header",

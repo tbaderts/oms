@@ -18,7 +18,7 @@
   <rect x="0.5" y="0.5" width="1199" height="719" rx="16" fill="none" stroke="#E2E8F0"/>
 
   <text x="30" y="38" font-size="20" font-weight="700" fill="#0F172A">oms-core components</text>
-  <text x="30" y="58" font-size="13" fill="#64748B">org.example.oms · one Spring Boot service, two paths over one database</text>
+  <text x="30" y="58" font-size="13" fill="#64748B">org.omslab.core · one Spring Boot service, two paths over one database</text>
 
   <!-- security bar -->
   <rect x="290" y="70" width="610" height="28" rx="8" fill="#F1F5F9" stroke="#94A3B8"/>

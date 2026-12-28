@@ -21,7 +21,7 @@ carries an explicit exception for this directory.
 
 | Artifact | Contents |
 | --- | --- |
-| Generated models | `org.example.common.model.cmd`, `.query`, `.marketdata`, `.msg` |
+| Generated models | `org.omslab.common.model.cmd`, `.query`, `.marketdata`, `.msg` |
 | Raw specs | `META-INF/oms-contracts/openapi/`, `META-INF/oms-contracts/avro/` in the same jar |
 
 Model classes only. API interfaces are each service's own business: oms-core, oms-price-service and
@@ -32,7 +32,7 @@ generate reactive ones from the same source without this module having an opinio
 
 ```text
 src/main/openapi/     oms-cmd-api.yml, oms-query-api.yml, oms-marketdata-api.yml, schema.yml
-src/main/avro/        38 .avsc files -> org.example.common.model.msg
+src/main/avro/        38 .avsc files -> org.omslab.common.model.msg
 src/registry/java/    SchemaRegistrar, run by `registerSchemas`; not in the published jar
 ```
 

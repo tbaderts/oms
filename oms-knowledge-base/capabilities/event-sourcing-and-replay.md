@@ -4,13 +4,13 @@ title: "Event Sourcing and Replay"
 description: "The append-only order event log and the ability to rebuild any order from it."
 tags: [event-sourcing, audit, replay]
 status: draft
-updated: "2026-12-25T15:04:00Z"
+updated: "2026-12-28T11:47:37Z"
 maturity: "implemented"
 commands: []
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/OrderEventAppender.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/OrderReplayService.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OrderEventAppender.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OrderReplayService.java"
 ---
 # Event Sourcing and Replay
 

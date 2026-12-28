@@ -5,21 +5,21 @@ title: "Apply fills to LIVE orders"
 description: "An ExecutionCreateCmd for a LIVE order adds lastQty to cumQty, recomputes leavesQty, keeps the order LIVE or moves it to FILLED, and records PARTIAL_FILL or FILL."
 tags: [functional, execution-processing]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-28T11:47:37Z"
 id: "FR-013"
 priority: "must"
 implementation: "implemented"
 capability: "/capabilities/execution-processing.md"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/execution/ExecutionCommandProcessor.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/execution/tasks/ValidateExecutionTask.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/execution/tasks/CalculateOrderQuantitiesTask.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/execution/tasks/DetermineOrderStateTask.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/execution/tasks/UpdateOrderTask.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/ExchangeWorkflowIntegrationTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/EventSourcingIntegrationTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/OrderLifecycleIntegrationTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/execution/ExecutionCommandProcessor.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/execution/tasks/ValidateExecutionTask.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/execution/tasks/CalculateOrderQuantitiesTask.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/execution/tasks/DetermineOrderStateTask.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/execution/tasks/UpdateOrderTask.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/ExchangeWorkflowIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/EventSourcingIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/OrderLifecycleIntegrationTest.java"
 ---
 # Apply fills to LIVE orders
 

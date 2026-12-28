@@ -11,4 +11,4 @@ streaming:
 
 logging:
   level:
-    org.example.streaming: DEBUG
+    org.omslab.streaming: DEBUG

@@ -1,5 +1,5 @@
 {
-  "namespace": "org.example.common.model.msg",
+  "namespace": "org.omslab.common.model.msg",
   "type": "record",
   "name": "CommandHeader",
   "doc": "Shared by every command, as its first field. Replaces the type and version fields repeated per record; the record name is the type.",

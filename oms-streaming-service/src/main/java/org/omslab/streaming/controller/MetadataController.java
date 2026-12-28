@@ -1,0 +1,67 @@
+package org.omslab.streaming.controller;
+
+import java.util.List;
+
+import org.omslab.streaming.model.ObjectMetadata;
+import org.omslab.streaming.model.ServiceStatus;
+import org.omslab.streaming.service.MetadataService;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import lombok.RequiredArgsConstructor;
+import reactor.core.publisher.Mono;
+
+/**
+ * REST controller for Trade Blotter metadata and status.
+ * 
+ * <p>Provides metadata about available domain objects and their fields
+ * for building dynamic filter interfaces in the UI.
+ * 
+ * <p>Endpoints:
+ * <ul>
+ *   <li>GET /trade-blotter/metadata - All object metadata
+ *   <li>GET /trade-blotter/metadata/orders - Order field metadata
+ *   <li>GET /trade-blotter/metadata/executions - Execution field metadata
+ *   <li>GET /trade-blotter/status - Service status
+ * </ul>
+ */
+@RestController
+@RequestMapping("/trade-blotter")
+@RequiredArgsConstructor
+public class MetadataController {
+
+    private final MetadataService metadataService;
+
+    /**
+     * Returns metadata for all domain objects.
+     */
+    @GetMapping("/metadata")
+    public Mono<List<ObjectMetadata>> getAllMetadata() {
+        return Mono.just(metadataService.getAllMetadata());
+    }
+
+    /**
+     * Returns metadata for Order objects.
+     */
+    @GetMapping("/metadata/orders")
+    public Mono<ObjectMetadata> getOrderMetadata() {
+        return Mono.just(metadataService.getOrderMetadata());
+    }
+
+    /**
+     * Returns metadata for Execution objects.
+     */
+    @GetMapping("/metadata/executions")
+    public Mono<ObjectMetadata> getExecutionMetadata() {
+        return Mono.just(metadataService.getExecutionMetadata());
+    }
+
+    /** Returns the service status. It holds no orders or executions to count (SPEC-0071). */
+    @GetMapping("/status")
+    public Mono<ServiceStatus> getStatus() {
+        return Mono.just(ServiceStatus.builder()
+                .status("OK")
+                .build());
+    }
+}

@@ -5,17 +5,17 @@ title: "Order Event"
 description: "Append-only log entry recording each order state change with a per-order version, the command, the resulting state and a snapshot of the order."
 tags: [event-sourcing, audit, entity]
 status: draft
-updated: "2026-12-25T15:04:00Z"
+updated: "2026-12-28T11:47:37Z"
 entity: "OrderEvent"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/oms/model/OrderEvent.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/model/Event.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/OrderEventAppender.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/OrderReplayService.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/model/OrderEvent.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/model/Event.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OrderEventAppender.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OrderReplayService.java"
   - resource: "repo:oms-core/src/main/resources/db/changelog/003-event-sourcing-and-outbox.yaml"
   - resource: "repo:oms-core/src/main/resources/db/changelog/006-order-event-command-id.yaml"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/EventSourcingIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/EventSourcingIntegrationTest.java"
 ---
 # Order Event
 

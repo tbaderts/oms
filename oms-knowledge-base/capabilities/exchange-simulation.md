@@ -4,14 +4,14 @@ title: "Exchange Simulation"
 description: "A simulated venue that acknowledges, fills, rejects and cancels OMS orders so the lifecycle runs end to end."
 tags: [exchange-simulator, testing, kafka]
 status: draft
-updated: "2026-12-26T09:11:00Z"
+updated: "2026-12-28T11:47:37Z"
 maturity: "implemented"
 commands: []
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
-  - resource: "repo:oms-exchange-simulator/src/main/java/org/example/simulator/engine/ExchangeEngine.java"
+  - resource: "repo:oms-exchange-simulator/src/main/java/org/omslab/simulator/engine/ExchangeEngine.java"
   - resource: "repo:oms-exchange-simulator/src/main/resources/application.yml"
-  - resource: "repo:oms-exchange-simulator/src/main/java/org/example/simulator/engine/RandomFillPlanner.java"
+  - resource: "repo:oms-exchange-simulator/src/main/java/org/omslab/simulator/engine/RandomFillPlanner.java"
 ---
 # Exchange Simulation
 

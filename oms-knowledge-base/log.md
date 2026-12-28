@@ -2,6 +2,12 @@
 
 ## 2026-12-28
 
+**Breaking:** all Java packages, Gradle groups and Avro namespaces moved from the generator's placeholder package to `org.omslab`
+(SPEC-0180). The core's package is now `org.omslab.core` and the UI server's `org.omslab.ui`; the others keep their last name.
+Rebuild and restart all services together, and [reset the database](infrastructure/local-docker-stack.md#resetting-the-database)
+of a stack that ran before: old outbox rows and messages name classes that are gone. The subjects of the commands changed with
+their names; topics, APIs, tables and metrics did not.
+
 The project is called OMSLab (SPEC-0179): an open-source order management system and a platform for AI-augmented development. The
 admin tool, its browser tab and the README carry the name and a new logo, a lab flask that fills in steps, in place of the
 invented company Acme Capital. Modules, containers and APIs keep their names. See [Design System](ui/design-system.md).

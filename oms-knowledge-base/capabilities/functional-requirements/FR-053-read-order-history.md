@@ -4,15 +4,15 @@ title: "Read the event log of an order"
 description: "Clients can read every event of one order, oldest first, with its version, command, resulting state, metadata and changes, optionally for one execution."
 tags: [functional]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-28T11:47:37Z"
 id: "FR-053"
 priority: "should"
 implementation: "implemented"
 capability: "/capabilities/order-query.md"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/oms/api/OrderQueryController.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/OrderEventQueryIntegrationTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/api/OrderQueryController.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/OrderEventQueryIntegrationTest.java"
 ---
 # FR-053 Read the event log of an order
 

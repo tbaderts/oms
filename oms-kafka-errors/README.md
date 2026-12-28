@@ -7,7 +7,7 @@ do when it cannot consume or produce a record:
 - dead-letter one that cannot;
 - count and label every dead letter alike.
 
-This plain Java library is the only copy of that policy (package `org.example.kafka.errors`). It
+This plain Java library is the only copy of that policy (package `org.omslab.kafka.errors`). It
 has no Spring Boot auto-configuration and nothing to run.
 
 ## Purpose
@@ -37,7 +37,7 @@ it in its composite build and declares it as a dependency, so the service still 
 includeBuild('../oms-kafka-errors')
 
 // build.gradle
-implementation 'org.example.oms:oms-kafka-errors'
+implementation 'org.omslab:oms-kafka-errors'
 ```
 
 Each service wires the policy into its own Kafka configuration. oms-core's `KafkaConsumerConfig`

@@ -5,17 +5,17 @@ title: "Publish staged messages in commit order"
 description: "The outbox relay publishes each aggregate's staged messages to Kafka in primary-key order, one after another, and removes each one once acknowledged."
 tags: [functional, event-publication]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-28T11:47:37Z"
 id: "FR-023"
 priority: "must"
 implementation: "implemented"
 capability: "/capabilities/event-publication.md"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/OutboxRelay.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/repository/OutboxRepository.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/service/OutboxRelayTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/EventSourcingIntegrationTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OutboxRelay.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/repository/OutboxRepository.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/service/OutboxRelayTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/EventSourcingIntegrationTest.java"
 ---
 # Publish staged messages in commit order
 

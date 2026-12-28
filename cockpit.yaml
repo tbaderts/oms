@@ -30,14 +30,14 @@ codegen:
   - id: contracts
     name: Contract models
     description: Generate the shared command, query and Avro models in oms-contracts
-    inputs: openapi/*.yml, avro/*.avsc → org.example.common.model.{cmd,query,msg}
+    inputs: openapi/*.yml, avro/*.avsc → org.omslab.common.model.{cmd,query,msg}
     cwd: oms-contracts
     command: ["./gradlew", "generateAvroJava", "openApiGenerateCmdModels", "openApiGenerateQueryModels"]
     windowsCommand: [".\\gradlew.bat", "generateAvroJava", "openApiGenerateCmdModels", "openApiGenerateQueryModels"]
   - id: api
     name: API interfaces
     description: Generate the ExecuteApi and SearchApi interfaces that oms-core implements
-    inputs: oms-cmd-api.yml, oms-query-api.yml → org.example.common.api
+    inputs: oms-cmd-api.yml, oms-query-api.yml → org.omslab.common.api
     cwd: oms-core
     command: ["./gradlew", "openApiGenerateCmd", "openApiGenerateQuery"]
     windowsCommand: [".\\gradlew.bat", "openApiGenerateCmd", "openApiGenerateQuery"]

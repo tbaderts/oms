@@ -4,20 +4,20 @@ title: "Order Capture"
 description: "Taking a new client order into the OMS: validation, identity, initial state, persistence and the first event."
 tags: [order-capture, orders, commands]
 status: draft
-updated: "2026-12-28T10:16:00Z"
+updated: "2026-12-28T11:47:37Z"
 maturity: "implemented"
 commands: ["OrderCreateCmd", "OrderPlaceCmd"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/command/OrderCreateCommandProcessor.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/api/CommandController.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/config/CommandListener.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/place/OrderPlaceCommandProcessor.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/tree/RippleToParentTask.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/tree/TreeLock.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/tree/ClientLimit.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/OrderPlaceIntegrationTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/OrderTreeRippleIntegrationTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/OrderCreateCommandProcessor.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/api/CommandController.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/config/CommandListener.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/place/OrderPlaceCommandProcessor.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/tree/RippleToParentTask.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/tree/TreeLock.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/tree/ClientLimit.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/OrderPlaceIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/OrderTreeRippleIntegrationTest.java"
 ---
 # Order Capture
 

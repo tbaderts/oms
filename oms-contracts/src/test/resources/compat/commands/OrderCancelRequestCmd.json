@@ -1,7 +1,7 @@
 {
   "type" : "record",
   "name" : "OrderCancelRequestCmd",
-  "namespace" : "org.example.common.model.msg",
+  "namespace" : "org.omslab.common.model.msg",
   "doc" : "Client requests cancellation of the open quantity (FIX OrderCancelRequest 35=F).",
   "fields" : [ {
     "name" : "header",

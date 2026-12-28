@@ -5,24 +5,24 @@ title: "Validate new orders"
 description: "A new order breaking a declared order rule (required fields, positive quantity, price and stop price, time in force, known and active instrument and account) is refused; every rule has its own test."
 tags: [functional, order-capture]
 status: draft
-updated: "2026-12-28T10:26:00Z"
+updated: "2026-12-28T11:47:37Z"
 id: "FR-002"
 priority: "must"
 implementation: "implemented"
 capability: "/capabilities/order-capture.md"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-31T07:10:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/command/validation/OrderRules.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/command/tasks/ValidateOrderTask.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/place/tasks/ValidatePlacementTask.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/api/GlobalExceptionHandler.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/validation/OrderRules.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/tasks/ValidateOrderTask.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/place/tasks/ValidatePlacementTask.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/api/GlobalExceptionHandler.java"
   - resource: "repo:oms-contracts/src/main/openapi/oms-cmd-api.yml"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/service/command/validation/OrderRulesTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/service/command/tasks/ValidateOrderTaskTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/OrderValidationIntegrationTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/api/CommandModelValidationTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/api/CommandControllerWebMvcTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/OrderLifecycleIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/service/command/validation/OrderRulesTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/service/command/tasks/ValidateOrderTaskTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/OrderValidationIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/api/CommandModelValidationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/api/CommandControllerWebMvcTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/OrderLifecycleIntegrationTest.java"
 ---
 # Validate new orders
 

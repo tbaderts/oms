@@ -4,7 +4,7 @@ plugins {
     id 'io.spring.dependency-management' version '1.1.7'
 }
 
-group = 'org.example.oms'
+group = 'org.omslab'
 version = '0.0.1-SNAPSHOT'
 
 java {
@@ -44,10 +44,10 @@ dependencies {
     implementation 'io.projectreactor.kafka:reactor-kafka:1.3.25'
     
     // Shared contracts: OpenAPI and Avro models, generated once in oms-contracts
-    implementation 'org.example.oms:oms-contracts'
+    implementation 'org.omslab:oms-contracts'
 
     // The Kafka error policy (SPEC-0077), one copy for every service (SPEC-0107).
-    implementation 'org.example.oms:oms-kafka-errors'
+    implementation 'org.omslab:oms-kafka-errors'
 
     // Confluent Avro serialization
     implementation 'io.confluent:kafka-avro-serializer:7.9.9'
@@ -73,7 +73,7 @@ dependencies {
     // Testing
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     // The filter cases shared with oms-core's search (SPEC-0170)
-    testImplementation testFixtures('org.example.oms:oms-contracts')
+    testImplementation testFixtures('org.omslab:oms-contracts')
     testImplementation 'io.projectreactor:reactor-test'
     testImplementation 'org.springframework.security:spring-security-test'
     testImplementation 'org.springframework.kafka:spring-kafka-test'

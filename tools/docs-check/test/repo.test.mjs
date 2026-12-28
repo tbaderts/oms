@@ -108,3 +108,20 @@ test('nothing of the old brand is left', () => {
   assert.ok(found.status === 0 || found.status === 1, found.stderr); // 1: no match
   assert.deepEqual(found.stdout.split('\n').filter(Boolean), []);
 });
+
+test('the placeholder package name is gone', () => {
+  // SPEC-0180. Joined here, so that this file does not match. The excluded folders are records of the past, and
+  // openwiki/ is generated. Untracked files count, so a leftover shows before the commit.
+  // In any case and also escaped, as in a regular expression: a pattern left behind matches nothing, without a word.
+  const old = ['org', 'example'].join('[./\\\\]+');
+  const past = ['specs/archive', 'specs/changes', 'specs/evals', 'openwiki', 'oms-knowledge-base/log.md',
+    'oms-knowledge-base/architecture/assessments', 'oms-knowledge-base/delivery/reviewer-eval-reports'];
+  const git = (...args) => {
+    const run = spawnSync('git', [...args, '--', '.', ...past.map((p) => `:!${p}`)], { cwd: REPO, encoding: 'utf8', maxBuffer: 64 << 20 });
+    assert.ok(run.status === 0 || (args[0] === 'grep' && run.status === 1), run.stderr); // grep: 1 is no match
+    return run.stdout.split('\n').filter(Boolean);
+  };
+  const files = git('ls-files', '--cached', '--others', '--exclude-standard').filter((f) => existsSync(at(f)));
+  const found = [...git('grep', '--untracked', '-lIiE', '-e', old), ...files.filter((f) => new RegExp(old, 'i').test(f))];
+  assert.deepEqual([...new Set(found)].sort().slice(0, 20), []);
+});

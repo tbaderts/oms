@@ -50,7 +50,7 @@ console.log(`integrationTest: ${run.suites} suites, ${run.cases.length} test cas
     + `${contexts.length} cached contexts, ${instances.length} programmatic instances`);
 if (args['list-contexts']) {
     for (const s of [...run.starts].sort((a, b) => a.at - b.at)) {
-        console.log(`    ${s.suite.replace('org.example.oms.', '').padEnd(60)} Started ${s.name} in ${s.seconds} seconds`);
+        console.log(`    ${s.suite.replace('org.omslab.core.', '').padEnd(60)} Started ${s.name} in ${s.seconds} seconds`);
     }
 }
 
@@ -86,7 +86,7 @@ if (args.baseline) {
     const extra = [...count.keys()].filter((k) => !expected.has(k));
     console.log(`    cases not in the baseline (information): ${extra.length}`);
     for (const key of extra.slice(0, 30)) {
-        console.log(`      ${key.replace('org.example.', '')}`);
+        console.log(`      ${key.replace('org.omslab.', '')}`);
     }
 }
 

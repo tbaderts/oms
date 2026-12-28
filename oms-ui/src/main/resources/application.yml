@@ -46,7 +46,7 @@ management:
 
 logging:
   level:
-    org.example.omsui: INFO
+    org.omslab.ui: INFO
     org.springframework.web: INFO
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"

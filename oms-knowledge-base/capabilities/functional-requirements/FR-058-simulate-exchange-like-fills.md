@@ -4,18 +4,18 @@ title: "Fill orders the way an exchange does"
 description: "In the random fill model a marketable order trades in a random number of round-lot executions at prices a few ticks around the reference, never through its limit, at random intervals."
 tags: [functional, exchange-simulation]
 status: draft
-updated: "2026-12-14T12:00:00Z"
+updated: "2026-12-28T11:47:37Z"
 id: "FR-058"
 priority: "should"
 implementation: "implemented"
 capability: "/capabilities/exchange-simulation.md"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-12-14T12:00:00Z" }
 sources:
-  - resource: "repo:oms-exchange-simulator/src/main/java/org/example/simulator/engine/RandomFillPlanner.java"
-  - resource: "repo:oms-exchange-simulator/src/main/java/org/example/simulator/engine/ExchangeEngine.java"
-  - resource: "repo:oms-exchange-simulator/src/main/java/org/example/simulator/config/SimulatorProperties.java"
-  - resource: "repo:oms-exchange-simulator/src/test/java/org/example/simulator/engine/RandomFillPlannerTest.java"
-  - resource: "repo:oms-exchange-simulator/src/test/java/org/example/simulator/engine/ExchangeEngineRandomFillTest.java"
+  - resource: "repo:oms-exchange-simulator/src/main/java/org/omslab/simulator/engine/RandomFillPlanner.java"
+  - resource: "repo:oms-exchange-simulator/src/main/java/org/omslab/simulator/engine/ExchangeEngine.java"
+  - resource: "repo:oms-exchange-simulator/src/main/java/org/omslab/simulator/config/SimulatorProperties.java"
+  - resource: "repo:oms-exchange-simulator/src/test/java/org/omslab/simulator/engine/RandomFillPlannerTest.java"
+  - resource: "repo:oms-exchange-simulator/src/test/java/org/omslab/simulator/engine/ExchangeEngineRandomFillTest.java"
 ---
 # Fill orders the way an exchange does
 

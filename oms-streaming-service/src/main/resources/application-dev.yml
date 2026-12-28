@@ -3,7 +3,7 @@
 # More verbose logging in dev
 logging:
   level:
-    org.example.streaming: DEBUG
+    org.omslab.streaming: DEBUG
 
 # Show full health details in dev
 management:

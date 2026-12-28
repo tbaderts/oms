@@ -6,7 +6,7 @@ description: "Error handling strategy: RFC 7807 problem responses, exception map
 tags: [error-handling, rfc7807, resilience]
 status: draft
 version: "1.0"
-updated: "2026-12-26T18:58:00Z"
+updated: "2026-12-28T11:47:37Z"
 ---
 # Error Handling Specification
 
@@ -128,7 +128,7 @@ The OMS application uses [RFC 7807 Problem Details for HTTP APIs](https://www.rf
 
 ### Global Exception Handler
 
-**As built in oms-core** (`org.example.oms.api.GlobalExceptionHandler`, SPEC-0034): the
+**As built in oms-core** (`org.omslab.core.api.GlobalExceptionHandler`, SPEC-0034): the
 `validation-failed` response below is implemented. It overrides
 `ResponseEntityExceptionHandler.handleMethodArgumentNotValid` rather than declaring
 `@ExceptionHandler(MethodArgumentNotValidException.class)`, because the base class already maps that
@@ -140,13 +140,13 @@ parameter name, instead of the generic 500. The sketch below is the target desig
 handler in it exists yet.
 
 ```java
-package org.example.oms.api;
+package org.omslab.core.api;
 
 import java.net.URI;
 import java.time.Instant;
 import java.util.stream.Collectors;
 
-import org.example.common.state.StateTransitionException;
+import org.omslab.common.state.StateTransitionException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.validation.FieldError;
@@ -421,7 +421,7 @@ Error codes follow the pattern: `OMS-{CATEGORY}-{NUMBER}`
 ### Domain Exception Classes
 
 ```java
-package org.example.common.exception;
+package org.omslab.common.exception;
 
 import lombok.Getter;
 
@@ -545,7 +545,7 @@ java.lang.RuntimeException
 ### Jakarta Validation Integration
 
 ```java
-package org.example.common.model.cmd;
+package org.omslab.common.model.cmd;
 
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
@@ -580,7 +580,7 @@ public class Order {
 ### Custom Validators
 
 ```java
-package org.example.oms.validation;
+package org.omslab.core.validation;
 
 import jakarta.validation.Constraint;
 import jakarta.validation.ConstraintValidator;
@@ -643,7 +643,7 @@ public class LimitOrderValidator implements ConstraintValidator<ValidLimitOrder,
 ### Exponential Backoff with Jitter
 
 ```java
-package org.example.common.retry;
+package org.omslab.common.retry;
 
 import java.time.Duration;
 import java.util.Random;
@@ -714,7 +714,7 @@ public class RetryPolicy {
 ### Retry Executor
 
 ```java
-package org.example.common.retry;
+package org.omslab.common.retry;
 
 import java.util.function.Supplier;
 
@@ -777,7 +777,7 @@ public class RetryExecutor {
 ### Spring Retry Integration
 
 ```java
-package org.example.oms.config;
+package org.omslab.core.config;
 
 import org.springframework.context.annotation.Configuration;
 import org.springframework.retry.annotation.EnableRetry;
@@ -789,7 +789,7 @@ public class RetryConfig {
 ```
 
 ```java
-package org.example.oms.service;
+package org.omslab.core.service;
 
 import org.springframework.retry.annotation.Backoff;
 import org.springframework.retry.annotation.Retryable;
@@ -850,7 +850,7 @@ resilience4j:
           - java.io.IOException
           - java.util.concurrent.TimeoutException
         ignoreExceptions:
-          - org.example.oms.exception.ValidationException
+          - org.omslab.core.exception.ValidationException
 
   timelimiter:
     instances:
@@ -862,7 +862,7 @@ resilience4j:
 ### Circuit Breaker Usage
 
 ```java
-package org.example.oms.service;
+package org.omslab.core.service;
 
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import io.github.resilience4j.timelimiter.annotation.TimeLimiter;
@@ -925,10 +925,10 @@ public class CircuitBreakerController {
 ### Idempotent Command Processing
 
 ```java
-package org.example.oms.service.command;
+package org.omslab.core.service.command;
 
-import org.example.common.model.Order;
-import org.example.oms.repository.OrderRepository;
+import org.omslab.common.model.Order;
+import org.omslab.core.repository.OrderRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

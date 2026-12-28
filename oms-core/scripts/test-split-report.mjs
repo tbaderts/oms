@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 
 const ALLOWED_SKIPS = new Set([
     // SPEC-0047: runs only with OMS_LOAD_SUITE=true; skipped in the baseline too.
-    'org.example.oms.load.LoadSuiteRunnerTest#runsScriptedFlowAndWritesReport()',
+    'org.omslab.core.load.LoadSuiteRunnerTest#runsScriptedFlowAndWritesReport()',
 ]);
 const SLOW_THRESHOLD = 2;
 
@@ -102,7 +102,7 @@ if (args.baseline && runs.test && runs.integrationTest) {
         .sort((a, b) => b.after - a.after);
     console.log('    slowest now (baseline → now):');
     for (const row of rows.slice(0, 15)) {
-        console.log(`      ${row.before.toFixed(1).padStart(5)} → ${row.after.toFixed(1).padStart(5)}  ${row.key.replace('org.example.', '')}`);
+        console.log(`      ${row.before.toFixed(1).padStart(5)} → ${row.after.toFixed(1).padStart(5)}  ${row.key.replace('org.omslab.', '')}`);
     }
 }
 

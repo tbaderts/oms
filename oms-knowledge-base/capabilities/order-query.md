@@ -4,14 +4,14 @@ title: "Order Query"
 description: "Reading orders, order trees, executions, event and command logs and entity metadata, from oms-core or the read-only query service on the replica."
 tags: [query, read-model, api]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-28T11:47:37Z"
 maturity: "implemented"
 commands: []
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/oms/api/QueryController.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/api/OrderQueryController.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/ExecutionQueryService.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/api/QueryController.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/api/OrderQueryController.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/ExecutionQueryService.java"
 ---
 # Order Query
 

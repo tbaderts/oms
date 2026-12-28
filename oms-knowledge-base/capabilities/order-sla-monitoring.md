@@ -4,16 +4,16 @@ title: "Order SLA Monitoring"
 description: "Timestamping order checkpoints and exposing latency metrics for service-level monitoring."
 tags: [sla, latency, metrics]
 status: draft
-updated: "2026-12-26T18:58:00Z"
+updated: "2026-12-28T11:47:37Z"
 maturity: "implemented"
 commands: []
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-02T16:40:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/sla/OrderSlaRecorder.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/metrics/OrderFlowMetrics.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/OutboxRelay.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/calendar/VenueResolver.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/SlaTimerIntegrationTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/sla/OrderSlaRecorder.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/metrics/OrderFlowMetrics.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OutboxRelay.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/calendar/VenueResolver.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/SlaTimerIntegrationTest.java"
   - resource: "repo:oms-core/grafana/dashboards/oms-overview.json"
   - resource: "repo:oms-core/grafana/dashboards/oms-services.json"
   - resource: "repo:oms-core/grafana/provisioning/alerting/oms-rules.yml"

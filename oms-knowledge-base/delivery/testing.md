@@ -6,12 +6,12 @@ description: "Testing conventions for the OMS: unit, integration and end-to-end 
 tags: [testing, junit, testcontainers, vitest, playwright, archunit, jacoco]
 status: stable
 version: "1.0"
-updated: "2026-12-06T12:00:00Z"
+updated: "2026-12-28T12:28:06Z"
 ---
 # Testing Patterns Specification
 
 > **How tests are written here (reviewed 2026-11-14).** oms-core's tests live in
-> `oms-core/src/test/java/org/example/oms/` by layer (`api`, `service`, `mapper`, `model`, `replay`,
+> `oms-core/src/test/java/org/omslab/core/` by layer (`api`, `service`, `mapper`, `model`, `replay`,
 > `load`) and `integration/`. Integration tests that touch PostgreSQL or Kafka extend
 > `AbstractKafkaPostgresIntegrationTest` (Testcontainers); fill flows extend
 > `AbstractFillFlowIntegrationTest` and build commands with `TestCommands`. Every acceptance
@@ -37,12 +37,12 @@ quick build (root `build` too), and `./gradlew checkAll` runs each module's `che
   `@Tag("integration")` and JUnit inherits it, so its subclasses need nothing. A class that starts
   Testcontainers itself (`@Testcontainers`, a field of a container or other `Startable`) or loads the whole `OmsApplication`
   context tags itself.
-- **The guard.** In `test`, `TestTierGuard` (`org.example.oms.testsupport`) fails a class that needs
+- **The guard.** In `test`, `TestTierGuard` (`org.omslab.core.testsupport`) fails a class that needs
   Docker but has no tag, so the quick build cannot quietly turn slow again. A container started in a
   local variable is invisible to it; `oms-core/scripts/test-split-check.ps1` watches Docker's events
   instead.
 - **Waiting in integration tests** (SPEC-0113) goes through `Await` and the deadlines of
-  `TestWindows` (`org.example.oms.integration`); no other code in the integration support sleeps, and
+  `TestWindows` (`org.omslab.core.integration`); no other code in the integration support sleeps, and
   `WaitDisciplineTest` fails the quick build if a `Thread.sleep` or a literal deadline reappears.
   - A positive wait is `Await.until(what, PATIENT, condition)`, `REPLICATION` for the archive replica.
     It returns as soon as the condition holds and fails naming what it waited for.
@@ -108,14 +108,14 @@ keeps a context of its own.
 Four architecture policies of `specs/policies/architecture-policies.md` fail the build instead of
 relying on review (SPEC-0109). They are ArchUnit rules over oms-core's production classes
 (`build/classes/java/main`, generated sources compiled into oms-core included), in
-`org.example.oms.architecture`, run as plain, untagged JUnit tests in `./gradlew test` (no Docker):
+`org.omslab.core.architecture`, run as plain, untagged JUnit tests in `./gradlew test` (no Docker):
 
 | Test | Policy | Rule |
 |---|---|---|
 | `KafkaOutboxArchitectureTest` | P-06 | only `OutboxRelay`, `MessagePublisher`, `Kafka*Config` and the named Kafka error-policy classes use a Kafka producer, `MessagePublisher` or `DeadLetterSender` |
 | `CommandQuerySeparationArchitectureTest` | P-09 | query controllers and `*QueryService` / `*ReadService` reach no command processor, task, `OrderEventAppender`, outbox staging or command model; the command controller uses no query model |
 | `StateTransitionArchitectureTest` | P-10 | `Order` state and cancel state are set (builder, setter or method reference) only by pipeline `Task`s, or by a class on the exception list |
-| `LayeringArchitectureTest` | P-11 | controllers use no repository, JDBC or `EntityManager`; repositories use no service or controller; constructor injection only; every class in `org.example.oms..` or `org.example.common..` |
+| `LayeringArchitectureTest` | P-11 | controllers use no repository, JDBC or `EntityManager`; repositories use no service or controller; constructor injection only; every class in `org.omslab.core..` or `org.omslab.common..` |
 
 - **Reading a failure.** The message starts with `Rule 'P-NN …' was violated`, followed by one line
   per violation naming the class, member and source line. Fix the code; do not loosen the rule.
@@ -126,7 +126,7 @@ relying on review (SPEC-0109). They are ArchUnit rules over oms-core's productio
 - **A new Kafka publisher** outside the outbox is a P-06 exception. It is decided in its ticket's
   design (SPEC-0099's dead-letter redrive is the expected first case) and then added to
   `KAFKA_ALLOWED_CLASSES` as one entry with its reason and ticket id. The patterns are not widened.
-- **Fixtures.** Each rule has a deliberately bad class in `org.example.archfixtures` (outside the
+- **Fixtures.** Each rule has a deliberately bad class in `org.omslab.archfixtures` (outside the
   component-scanned packages, so no Spring test context picks one up) and a test proving the rule
   reports it, naming the policy and the class.
 
@@ -206,11 +206,11 @@ oms-core/
     └── test/
         └── java/
             └── org/
-                └── example/
+                └── omslab/
                     ├── common/              # Common framework tests
                     │   ├── orchestration/   # Task orchestration tests
                     │   └── state/           # State machine tests
-                    └── oms/
+                    └── core/
                         ├── api/             # API controller tests
                         ├── config/          # Configuration tests
                         ├── integration/     # Integration tests
@@ -249,13 +249,13 @@ void testExecuteEmptyPipeline() { }
 ### Basic Structure
 
 ```java
-package org.example.oms.service.command.tasks;
+package org.omslab.core.service.command.tasks;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import org.example.common.model.Order;
-import org.example.common.orchestration.TaskResult;
-import org.example.oms.model.OrderTaskContext;
+import org.omslab.common.model.Order;
+import org.omslab.common.orchestration.TaskResult;
+import org.omslab.core.model.OrderTaskContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -440,7 +440,7 @@ class OrderServiceTest {
 ### Basic Mocking
 
 ```java
-package org.example.oms.service;
+package org.omslab.core.service;
 
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -636,13 +636,13 @@ assertEquals("AAPL", captor.getValue().getSymbol());
 ### Basic Integration Test
 
 ```java
-package org.example.oms.integration;
+package org.omslab.core.integration;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import org.example.oms.OmsApplication;
-import org.example.oms.repository.OrderRepository;
-import org.example.oms.service.lifecycle.OrderLifecycleCommandProcessor;
+import org.omslab.core.OmsApplication;
+import org.omslab.core.repository.OrderRepository;
+import org.omslab.core.service.lifecycle.OrderLifecycleCommandProcessor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -764,9 +764,9 @@ public class TestConfig {
 ### Abstract Base Class Pattern
 
 ```java
-package org.example.oms.integration;
+package org.omslab.core.integration;
 
-import org.example.oms.OmsApplication;
+import org.omslab.core.OmsApplication;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -1261,7 +1261,7 @@ timeout assertion; see [Exchange Simulator §8](../architecture/context/exchange
 
 ### Replay Harness and Golden Event Fixtures
 
-These tools are from SPEC-0024 and live in oms-core test scope, package `org.example.oms.replay`.
+These tools are from SPEC-0024 and live in oms-core test scope, package `org.omslab.core.replay`.
 They make "the event log reproduces behaviour" a test rather than a claim.
 
 **What a replay proves.**

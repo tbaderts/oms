@@ -1,5 +1,5 @@
 {
-  "namespace": "org.example.common.model.msg",
+  "namespace": "org.omslab.common.model.msg",
   "type": "record",
   "doc": "",
   "name": "CommandResult",
@@ -12,7 +12,7 @@
     },
     {
       "name": "status",
-      "type": ["null", "org.example.common.model.msg.CommandStatus"],
+      "type": ["null", "org.omslab.common.model.msg.CommandStatus"],
       "doc": "",
       "default": null
     },

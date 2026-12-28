@@ -10,7 +10,7 @@ Each subscription is filtered and limited to the accounts the subscriber may see
 | RSocket | WebSocket on `7000`, path `/trade-blotter/stream` |
 | Stack | Java 25, Spring Boot 4.1 (WebFlux, RSocket), Reactor Kafka, Avro |
 | Talks to | Kafka + Schema Registry, the oms-core query API, Keycloak (token keys) |
-| Package | `org.example.streaming` |
+| Package | `org.omslab.streaming` |
 
 ## Purpose
 

@@ -6,12 +6,12 @@ description: "The compose stack runs Keycloak with a committed realm export to i
 decision: keycloak-and-local-jwt-validation
 tags: [decision, security, authentication, oauth2, keycloak, jwt]
 status: draft
-updated: "2026-12-06T15:00:00Z"
+updated: "2026-12-28T11:47:37Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-12-06T12:00:00Z" }
 sources:
   - resource: "repo:docker-compose.yml"
   - resource: "repo:oms-core/keycloak/oms-realm.json"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/config/SecurityConfig.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/config/SecurityConfig.java"
   - resource: "repo:specs/archive/SPEC-0097-authenticate-the-command-and-query-apis/design.md"
 ---
 # Decision: Keycloak as the Development Identity Provider; oms-core Validates JWTs Locally

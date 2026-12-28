@@ -10,11 +10,11 @@ jdk.ExecutionSample {
     tools.jackson.databind.ser.SerializationContextExt._serialize(JsonGenerator, Object, ValueSerializer) line: 456
     tools.jackson.databind.ser.SerializationContextExt.valueToTree(Object) line: 194
     tools.jackson.databind.ObjectMapper.valueToTree(Object) line: 1387
-    org.example.oms.service.command.LoadedOrders.toJson(Order) line: 51
-    org.example.oms.service.command.LoadedOrders.remember(Order) line: 33
-    org.example.oms.service.tree.TreeLock.lock(String) line: 53
-    org.example.oms.service.execution.ExecutionCommandProcessor.lockOrder(String) line: 132
-    org.example.oms.service.execution.ExecutionCommandProcessor.process(Execution, Command) line: 90
+    org.omslab.core.service.command.LoadedOrders.toJson(Order) line: 51
+    org.omslab.core.service.command.LoadedOrders.remember(Order) line: 33
+    org.omslab.core.service.tree.TreeLock.lock(String) line: 53
+    org.omslab.core.service.execution.ExecutionCommandProcessor.lockOrder(String) line: 132
+    org.omslab.core.service.execution.ExecutionCommandProcessor.process(Execution, Command) line: 90
     jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Object, Object[]) line: 104
     java.lang.reflect.Method.invoke(Object, Object[]) line: 565
     org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(Object, Method, Object[]) line: 359
@@ -37,20 +37,20 @@ jdk.ExecutionSample {
     org.springframework.aop.interceptor.ExposeInvocationInterceptor.invoke(MethodInvocation) line: 96
     org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
     org.springframework.aop.framework.CglibAopProxy$DynamicAdvisedInterceptor.intercept(Object, Method, Object[], MethodProxy) line: 719
-    org.example.oms.service.execution.ExecutionCommandProcessor$$SpringCGLIB$$0.process(Execution, Command)
-    org.example.oms.service.command.CommandRegistrations.filled(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd) line: 230
-    org.example.oms.service.command.CommandRegistrations.lambda$types$6(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd, CommandOrigin) line: 99
-    org.example.oms.service.command.CommandType.handle(Command, CommandOrigin) line: 95
-    org.example.oms.service.command.CommandDispatcher.lambda$route$0(Command, CommandOrigin, CommandType) line: 281
+    org.omslab.core.service.execution.ExecutionCommandProcessor$$SpringCGLIB$$0.process(Execution, Command)
+    org.omslab.core.service.command.CommandRegistrations.filled(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd) line: 230
+    org.omslab.core.service.command.CommandRegistrations.lambda$types$6(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd, CommandOrigin) line: 99
+    org.omslab.core.service.command.CommandType.handle(Command, CommandOrigin) line: 95
+    org.omslab.core.service.command.CommandDispatcher.lambda$route$0(Command, CommandOrigin, CommandType) line: 281
     java.util.Optional.map(Function) line: 260
-    org.example.oms.service.command.CommandDispatcher.route(Command, CommandOrigin) line: 281
-    org.example.oms.service.command.CommandDispatcher.lambda$runInTransaction$0(Command, CommandOrigin, CommandDispatcher$Attempt[], TransactionStatus) line: 207
+    org.omslab.core.service.command.CommandDispatcher.route(Command, CommandOrigin) line: 281
+    org.omslab.core.service.command.CommandDispatcher.lambda$runInTransaction$0(Command, CommandOrigin, CommandDispatcher$Attempt[], TransactionStatus) line: 207
     org.springframework.transaction.support.TransactionOperations.lambda$executeWithoutResult$0(Consumer, TransactionStatus) line: 68
     org.springframework.transaction.support.TransactionTemplate.execute(TransactionCallback) line: 137
     org.springframework.transaction.support.TransactionOperations.executeWithoutResult(Consumer) line: 67
-    org.example.oms.service.command.CommandDispatcher.runInTransaction(Command, CommandOrigin) line: 205
-    org.example.oms.service.command.CommandDispatcher.prepareAndRun(Command, CommandOrigin) line: 178
-    org.example.oms.service.command.CommandDispatcher.dispatch(Command, CommandOrigin) line: 93
+    org.omslab.core.service.command.CommandDispatcher.runInTransaction(Command, CommandOrigin) line: 205
+    org.omslab.core.service.command.CommandDispatcher.prepareAndRun(Command, CommandOrigin) line: 178
+    org.omslab.core.service.command.CommandDispatcher.dispatch(Command, CommandOrigin) line: 93
     ...
   ]
 }
@@ -67,11 +67,11 @@ jdk.ExecutionSample {
     tools.jackson.databind.ser.SerializationContextExt._serialize(JsonGenerator, Object, ValueSerializer) line: 456
     tools.jackson.databind.ser.SerializationContextExt.valueToTree(Object) line: 194
     tools.jackson.databind.ObjectMapper.valueToTree(Object) line: 1387
-    org.example.oms.service.command.LoadedOrders.toJson(Order) line: 51
-    org.example.oms.service.command.LoadedOrders.remember(Order) line: 33
-    org.example.oms.service.tree.TreeLock.lock(String) line: 53
-    org.example.oms.service.execution.ExecutionCommandProcessor.lockOrder(String) line: 132
-    org.example.oms.service.execution.ExecutionCommandProcessor.process(Execution, Command) line: 90
+    org.omslab.core.service.command.LoadedOrders.toJson(Order) line: 51
+    org.omslab.core.service.command.LoadedOrders.remember(Order) line: 33
+    org.omslab.core.service.tree.TreeLock.lock(String) line: 53
+    org.omslab.core.service.execution.ExecutionCommandProcessor.lockOrder(String) line: 132
+    org.omslab.core.service.execution.ExecutionCommandProcessor.process(Execution, Command) line: 90
     jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Object, Object[]) line: 104
     java.lang.reflect.Method.invoke(Object, Object[]) line: 565
     org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(Object, Method, Object[]) line: 359
@@ -94,20 +94,20 @@ jdk.ExecutionSample {
     org.springframework.aop.interceptor.ExposeInvocationInterceptor.invoke(MethodInvocation) line: 96
     org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
     org.springframework.aop.framework.CglibAopProxy$DynamicAdvisedInterceptor.intercept(Object, Method, Object[], MethodProxy) line: 719
-    org.example.oms.service.execution.ExecutionCommandProcessor$$SpringCGLIB$$0.process(Execution, Command)
-    org.example.oms.service.command.CommandRegistrations.filled(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd) line: 230
-    org.example.oms.service.command.CommandRegistrations.lambda$types$6(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd, CommandOrigin) line: 99
-    org.example.oms.service.command.CommandType.handle(Command, CommandOrigin) line: 95
-    org.example.oms.service.command.CommandDispatcher.lambda$route$0(Command, CommandOrigin, CommandType) line: 281
+    org.omslab.core.service.execution.ExecutionCommandProcessor$$SpringCGLIB$$0.process(Execution, Command)
+    org.omslab.core.service.command.CommandRegistrations.filled(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd) line: 230
+    org.omslab.core.service.command.CommandRegistrations.lambda$types$6(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd, CommandOrigin) line: 99
+    org.omslab.core.service.command.CommandType.handle(Command, CommandOrigin) line: 95
+    org.omslab.core.service.command.CommandDispatcher.lambda$route$0(Command, CommandOrigin, CommandType) line: 281
     java.util.Optional.map(Function) line: 260
-    org.example.oms.service.command.CommandDispatcher.route(Command, CommandOrigin) line: 281
-    org.example.oms.service.command.CommandDispatcher.lambda$runInTransaction$0(Command, CommandOrigin, CommandDispatcher$Attempt[], TransactionStatus) line: 207
+    org.omslab.core.service.command.CommandDispatcher.route(Command, CommandOrigin) line: 281
+    org.omslab.core.service.command.CommandDispatcher.lambda$runInTransaction$0(Command, CommandOrigin, CommandDispatcher$Attempt[], TransactionStatus) line: 207
     org.springframework.transaction.support.TransactionOperations.lambda$executeWithoutResult$0(Consumer, TransactionStatus) line: 68
     org.springframework.transaction.support.TransactionTemplate.execute(TransactionCallback) line: 137
     org.springframework.transaction.support.TransactionOperations.executeWithoutResult(Consumer) line: 67
-    org.example.oms.service.command.CommandDispatcher.runInTransaction(Command, CommandOrigin) line: 205
-    org.example.oms.service.command.CommandDispatcher.prepareAndRun(Command, CommandOrigin) line: 178
-    org.example.oms.service.command.CommandDispatcher.dispatch(Command, CommandOrigin) line: 93
+    org.omslab.core.service.command.CommandDispatcher.runInTransaction(Command, CommandOrigin) line: 205
+    org.omslab.core.service.command.CommandDispatcher.prepareAndRun(Command, CommandOrigin) line: 178
+    org.omslab.core.service.command.CommandDispatcher.dispatch(Command, CommandOrigin) line: 93
     ...
   ]
 }
@@ -120,15 +120,15 @@ jdk.ExecutionSample {
     tools.jackson.databind.SerializationContext._assignGenerator(JsonGenerator) line: 1444
     tools.jackson.databind.ser.SerializationContextExt.valueToTree(Object) line: 183
     tools.jackson.databind.ObjectMapper.valueToTree(Object) line: 1387
-    org.example.oms.service.command.LoadedOrders.toJson(Order) line: 51
-    org.example.oms.service.OrderEventAppender.appendOrderEvent(Order, Event, Command, String, Cause, boolean) line: 155
-    org.example.oms.service.OrderEventAppender.appendExecutionEvent(Order, Execution, Event, Command) line: 242
-    org.example.oms.service.execution.tasks.PublishExecutionEventTask.execute(OrderTaskContext) line: 46
-    org.example.oms.service.execution.tasks.PublishExecutionEventTask.execute(TaskContext) line: 31
-    org.example.common.orchestration.TaskOrchestrator.executeTask(Task, TaskContext) line: 257
-    org.example.common.orchestration.TaskOrchestrator.executeTask(String, Task, TaskContext) line: 213
-    org.example.common.orchestration.TaskOrchestrator.execute(TaskPipeline, TaskContext) line: 160
-    org.example.oms.service.execution.ExecutionCommandProcessor.process(Execution, Command) line: 100
+    org.omslab.core.service.command.LoadedOrders.toJson(Order) line: 51
+    org.omslab.core.service.OrderEventAppender.appendOrderEvent(Order, Event, Command, String, Cause, boolean) line: 155
+    org.omslab.core.service.OrderEventAppender.appendExecutionEvent(Order, Execution, Event, Command) line: 242
+    org.omslab.core.service.execution.tasks.PublishExecutionEventTask.execute(OrderTaskContext) line: 46
+    org.omslab.core.service.execution.tasks.PublishExecutionEventTask.execute(TaskContext) line: 31
+    org.omslab.common.orchestration.TaskOrchestrator.executeTask(Task, TaskContext) line: 257
+    org.omslab.common.orchestration.TaskOrchestrator.executeTask(String, Task, TaskContext) line: 213
+    org.omslab.common.orchestration.TaskOrchestrator.execute(TaskPipeline, TaskContext) line: 160
+    org.omslab.core.service.execution.ExecutionCommandProcessor.process(Execution, Command) line: 100
     jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Object, Object[]) line: 104
     java.lang.reflect.Method.invoke(Object, Object[]) line: 565
     org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(Object, Method, Object[]) line: 359
@@ -151,20 +151,20 @@ jdk.ExecutionSample {
     org.springframework.aop.interceptor.ExposeInvocationInterceptor.invoke(MethodInvocation) line: 96
     org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
     org.springframework.aop.framework.CglibAopProxy$DynamicAdvisedInterceptor.intercept(Object, Method, Object[], MethodProxy) line: 719
-    org.example.oms.service.execution.ExecutionCommandProcessor$$SpringCGLIB$$0.process(Execution, Command)
-    org.example.oms.service.command.CommandRegistrations.filled(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd) line: 230
-    org.example.oms.service.command.CommandRegistrations.lambda$types$6(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd, CommandOrigin) line: 99
-    org.example.oms.service.command.CommandType.handle(Command, CommandOrigin) line: 95
-    org.example.oms.service.command.CommandDispatcher.lambda$route$0(Command, CommandOrigin, CommandType) line: 281
+    org.omslab.core.service.execution.ExecutionCommandProcessor$$SpringCGLIB$$0.process(Execution, Command)
+    org.omslab.core.service.command.CommandRegistrations.filled(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd) line: 230
+    org.omslab.core.service.command.CommandRegistrations.lambda$types$6(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd, CommandOrigin) line: 99
+    org.omslab.core.service.command.CommandType.handle(Command, CommandOrigin) line: 95
+    org.omslab.core.service.command.CommandDispatcher.lambda$route$0(Command, CommandOrigin, CommandType) line: 281
     java.util.Optional.map(Function) line: 260
-    org.example.oms.service.command.CommandDispatcher.route(Command, CommandOrigin) line: 281
-    org.example.oms.service.command.CommandDispatcher.lambda$runInTransaction$0(Command, CommandOrigin, CommandDispatcher$Attempt[], TransactionStatus) line: 207
+    org.omslab.core.service.command.CommandDispatcher.route(Command, CommandOrigin) line: 281
+    org.omslab.core.service.command.CommandDispatcher.lambda$runInTransaction$0(Command, CommandOrigin, CommandDispatcher$Attempt[], TransactionStatus) line: 207
     org.springframework.transaction.support.TransactionOperations.lambda$executeWithoutResult$0(Consumer, TransactionStatus) line: 68
     org.springframework.transaction.support.TransactionTemplate.execute(TransactionCallback) line: 137
     org.springframework.transaction.support.TransactionOperations.executeWithoutResult(Consumer) line: 67
-    org.example.oms.service.command.CommandDispatcher.runInTransaction(Command, CommandOrigin) line: 205
-    org.example.oms.service.command.CommandDispatcher.prepareAndRun(Command, CommandOrigin) line: 178
-    org.example.oms.service.command.CommandDispatcher.dispatch(Command, CommandOrigin) line: 93
+    org.omslab.core.service.command.CommandDispatcher.runInTransaction(Command, CommandOrigin) line: 205
+    org.omslab.core.service.command.CommandDispatcher.prepareAndRun(Command, CommandOrigin) line: 178
+    org.omslab.core.service.command.CommandDispatcher.dispatch(Command, CommandOrigin) line: 93
     ...
   ]
 }
@@ -178,15 +178,15 @@ jdk.ExecutionSample {
     tools.jackson.databind.SerializationContext._assignGenerator(JsonGenerator) line: 1444
     tools.jackson.databind.ser.SerializationContextExt.valueToTree(Object) line: 183
     tools.jackson.databind.ObjectMapper.valueToTree(Object) line: 1387
-    org.example.oms.service.command.LoadedOrders.toJson(Order) line: 51
-    org.example.oms.service.OrderEventAppender.appendOrderEvent(Order, Event, Command, String, Cause, boolean) line: 155
-    org.example.oms.service.OrderEventAppender.appendOrderEvent(Order, Event, Command, Cause) line: 130
-    org.example.oms.service.tree.RippleToParentTask.execute(OrderTaskContext) line: 139
-    org.example.oms.service.tree.RippleToParentTask.execute(TaskContext) line: 41
-    org.example.common.orchestration.TaskOrchestrator.executeTask(Task, TaskContext) line: 257
-    org.example.common.orchestration.TaskOrchestrator.executeTask(String, Task, TaskContext) line: 213
-    org.example.common.orchestration.TaskOrchestrator.execute(TaskPipeline, TaskContext) line: 160
-    org.example.oms.service.execution.ExecutionCommandProcessor.process(Execution, Command) line: 100
+    org.omslab.core.service.command.LoadedOrders.toJson(Order) line: 51
+    org.omslab.core.service.OrderEventAppender.appendOrderEvent(Order, Event, Command, String, Cause, boolean) line: 155
+    org.omslab.core.service.OrderEventAppender.appendOrderEvent(Order, Event, Command, Cause) line: 130
+    org.omslab.core.service.tree.RippleToParentTask.execute(OrderTaskContext) line: 139
+    org.omslab.core.service.tree.RippleToParentTask.execute(TaskContext) line: 41
+    org.omslab.common.orchestration.TaskOrchestrator.executeTask(Task, TaskContext) line: 257
+    org.omslab.common.orchestration.TaskOrchestrator.executeTask(String, Task, TaskContext) line: 213
+    org.omslab.common.orchestration.TaskOrchestrator.execute(TaskPipeline, TaskContext) line: 160
+    org.omslab.core.service.execution.ExecutionCommandProcessor.process(Execution, Command) line: 100
     jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Object, Object[]) line: 104
     java.lang.reflect.Method.invoke(Object, Object[]) line: 565
     org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(Object, Method, Object[]) line: 359
@@ -209,20 +209,20 @@ jdk.ExecutionSample {
     org.springframework.aop.interceptor.ExposeInvocationInterceptor.invoke(MethodInvocation) line: 96
     org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
     org.springframework.aop.framework.CglibAopProxy$DynamicAdvisedInterceptor.intercept(Object, Method, Object[], MethodProxy) line: 719
-    org.example.oms.service.execution.ExecutionCommandProcessor$$SpringCGLIB$$0.process(Execution, Command)
-    org.example.oms.service.command.CommandRegistrations.filled(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd) line: 230
-    org.example.oms.service.command.CommandRegistrations.lambda$types$6(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd, CommandOrigin) line: 99
-    org.example.oms.service.command.CommandType.handle(Command, CommandOrigin) line: 95
-    org.example.oms.service.command.CommandDispatcher.lambda$route$0(Command, CommandOrigin, CommandType) line: 281
+    org.omslab.core.service.execution.ExecutionCommandProcessor$$SpringCGLIB$$0.process(Execution, Command)
+    org.omslab.core.service.command.CommandRegistrations.filled(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd) line: 230
+    org.omslab.core.service.command.CommandRegistrations.lambda$types$6(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd, CommandOrigin) line: 99
+    org.omslab.core.service.command.CommandType.handle(Command, CommandOrigin) line: 95
+    org.omslab.core.service.command.CommandDispatcher.lambda$route$0(Command, CommandOrigin, CommandType) line: 281
     java.util.Optional.map(Function) line: 260
-    org.example.oms.service.command.CommandDispatcher.route(Command, CommandOrigin) line: 281
-    org.example.oms.service.command.CommandDispatcher.lambda$runInTransaction$0(Command, CommandOrigin, CommandDispatcher$Attempt[], TransactionStatus) line: 207
+    org.omslab.core.service.command.CommandDispatcher.route(Command, CommandOrigin) line: 281
+    org.omslab.core.service.command.CommandDispatcher.lambda$runInTransaction$0(Command, CommandOrigin, CommandDispatcher$Attempt[], TransactionStatus) line: 207
     org.springframework.transaction.support.TransactionOperations.lambda$executeWithoutResult$0(Consumer, TransactionStatus) line: 68
     org.springframework.transaction.support.TransactionTemplate.execute(TransactionCallback) line: 137
     org.springframework.transaction.support.TransactionOperations.executeWithoutResult(Consumer) line: 67
-    org.example.oms.service.command.CommandDispatcher.runInTransaction(Command, CommandOrigin) line: 205
-    org.example.oms.service.command.CommandDispatcher.prepareAndRun(Command, CommandOrigin) line: 178
-    org.example.oms.service.command.CommandDispatcher.dispatch(Command, CommandOrigin) line: 93
+    org.omslab.core.service.command.CommandDispatcher.runInTransaction(Command, CommandOrigin) line: 205
+    org.omslab.core.service.command.CommandDispatcher.prepareAndRun(Command, CommandOrigin) line: 178
+    org.omslab.core.service.command.CommandDispatcher.dispatch(Command, CommandOrigin) line: 93
     ...
   ]
 }
@@ -237,15 +237,15 @@ jdk.ExecutionSample {
     tools.jackson.databind.ser.SerializationContextExt._serialize(JsonGenerator, Object, ValueSerializer) line: 456
     tools.jackson.databind.ser.SerializationContextExt.valueToTree(Object) line: 194
     tools.jackson.databind.ObjectMapper.valueToTree(Object) line: 1387
-    org.example.oms.service.command.LoadedOrders.toJson(Order) line: 51
-    org.example.oms.service.OrderEventAppender.appendOrderEvent(Order, Event, Command, String, Cause, boolean) line: 155
-    org.example.oms.service.OrderEventAppender.appendExecutionEvent(Order, Execution, Event, Command) line: 242
-    org.example.oms.service.execution.tasks.PublishExecutionEventTask.execute(OrderTaskContext) line: 46
-    org.example.oms.service.execution.tasks.PublishExecutionEventTask.execute(TaskContext) line: 31
-    org.example.common.orchestration.TaskOrchestrator.executeTask(Task, TaskContext) line: 257
-    org.example.common.orchestration.TaskOrchestrator.executeTask(String, Task, TaskContext) line: 213
-    org.example.common.orchestration.TaskOrchestrator.execute(TaskPipeline, TaskContext) line: 160
-    org.example.oms.service.execution.ExecutionCommandProcessor.process(Execution, Command) line: 100
+    org.omslab.core.service.command.LoadedOrders.toJson(Order) line: 51
+    org.omslab.core.service.OrderEventAppender.appendOrderEvent(Order, Event, Command, String, Cause, boolean) line: 155
+    org.omslab.core.service.OrderEventAppender.appendExecutionEvent(Order, Execution, Event, Command) line: 242
+    org.omslab.core.service.execution.tasks.PublishExecutionEventTask.execute(OrderTaskContext) line: 46
+    org.omslab.core.service.execution.tasks.PublishExecutionEventTask.execute(TaskContext) line: 31
+    org.omslab.common.orchestration.TaskOrchestrator.executeTask(Task, TaskContext) line: 257
+    org.omslab.common.orchestration.TaskOrchestrator.executeTask(String, Task, TaskContext) line: 213
+    org.omslab.common.orchestration.TaskOrchestrator.execute(TaskPipeline, TaskContext) line: 160
+    org.omslab.core.service.execution.ExecutionCommandProcessor.process(Execution, Command) line: 100
     jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Object, Object[]) line: 104
     java.lang.reflect.Method.invoke(Object, Object[]) line: 565
     org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(Object, Method, Object[]) line: 359
@@ -268,20 +268,20 @@ jdk.ExecutionSample {
     org.springframework.aop.interceptor.ExposeInvocationInterceptor.invoke(MethodInvocation) line: 96
     org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
     org.springframework.aop.framework.CglibAopProxy$DynamicAdvisedInterceptor.intercept(Object, Method, Object[], MethodProxy) line: 719
-    org.example.oms.service.execution.ExecutionCommandProcessor$$SpringCGLIB$$0.process(Execution, Command)
-    org.example.oms.service.command.CommandRegistrations.filled(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd) line: 230
-    org.example.oms.service.command.CommandRegistrations.lambda$types$6(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd, CommandOrigin) line: 99
-    org.example.oms.service.command.CommandType.handle(Command, CommandOrigin) line: 95
-    org.example.oms.service.command.CommandDispatcher.lambda$route$0(Command, CommandOrigin, CommandType) line: 281
+    org.omslab.core.service.execution.ExecutionCommandProcessor$$SpringCGLIB$$0.process(Execution, Command)
+    org.omslab.core.service.command.CommandRegistrations.filled(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd) line: 230
+    org.omslab.core.service.command.CommandRegistrations.lambda$types$6(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd, CommandOrigin) line: 99
+    org.omslab.core.service.command.CommandType.handle(Command, CommandOrigin) line: 95
+    org.omslab.core.service.command.CommandDispatcher.lambda$route$0(Command, CommandOrigin, CommandType) line: 281
     java.util.Optional.map(Function) line: 260
-    org.example.oms.service.command.CommandDispatcher.route(Command, CommandOrigin) line: 281
-    org.example.oms.service.command.CommandDispatcher.lambda$runInTransaction$0(Command, CommandOrigin, CommandDispatcher$Attempt[], TransactionStatus) line: 207
+    org.omslab.core.service.command.CommandDispatcher.route(Command, CommandOrigin) line: 281
+    org.omslab.core.service.command.CommandDispatcher.lambda$runInTransaction$0(Command, CommandOrigin, CommandDispatcher$Attempt[], TransactionStatus) line: 207
     org.springframework.transaction.support.TransactionOperations.lambda$executeWithoutResult$0(Consumer, TransactionStatus) line: 68
     org.springframework.transaction.support.TransactionTemplate.execute(TransactionCallback) line: 137
     org.springframework.transaction.support.TransactionOperations.executeWithoutResult(Consumer) line: 67
-    org.example.oms.service.command.CommandDispatcher.runInTransaction(Command, CommandOrigin) line: 205
-    org.example.oms.service.command.CommandDispatcher.prepareAndRun(Command, CommandOrigin) line: 178
-    org.example.oms.service.command.CommandDispatcher.dispatch(Command, CommandOrigin) line: 93
+    org.omslab.core.service.command.CommandDispatcher.runInTransaction(Command, CommandOrigin) line: 205
+    org.omslab.core.service.command.CommandDispatcher.prepareAndRun(Command, CommandOrigin) line: 178
+    org.omslab.core.service.command.CommandDispatcher.dispatch(Command, CommandOrigin) line: 93
     ...
   ]
 }
@@ -298,15 +298,15 @@ jdk.ExecutionSample {
     tools.jackson.core.util.RecyclerPool.acquireAndLinkPooled() line: 73
     tools.jackson.core.TokenStreamFactory._getBufferRecycler() line: 1182
     tools.jackson.databind.ObjectMapper.writeValueAsString(Object) line: 1841
-    org.example.oms.service.eventlog.OrderSnapshotCodec.encode(Order) line: 106
-    org.example.oms.service.OrderEventAppender.appendOrderEvent(Order, Event, Command, String, Cause, boolean) line: 170
-    org.example.oms.service.OrderEventAppender.appendOrderEvent(Order, Event, Command, Cause) line: 130
-    org.example.oms.service.tree.RippleToParentTask.execute(OrderTaskContext) line: 139
-    org.example.oms.service.tree.RippleToParentTask.execute(TaskContext) line: 41
-    org.example.common.orchestration.TaskOrchestrator.executeTask(Task, TaskContext) line: 257
-    org.example.common.orchestration.TaskOrchestrator.executeTask(String, Task, TaskContext) line: 213
-    org.example.common.orchestration.TaskOrchestrator.execute(TaskPipeline, TaskContext) line: 160
-    org.example.oms.service.execution.ExecutionCommandProcessor.process(Execution, Command) line: 100
+    org.omslab.core.service.eventlog.OrderSnapshotCodec.encode(Order) line: 106
+    org.omslab.core.service.OrderEventAppender.appendOrderEvent(Order, Event, Command, String, Cause, boolean) line: 170
+    org.omslab.core.service.OrderEventAppender.appendOrderEvent(Order, Event, Command, Cause) line: 130
+    org.omslab.core.service.tree.RippleToParentTask.execute(OrderTaskContext) line: 139
+    org.omslab.core.service.tree.RippleToParentTask.execute(TaskContext) line: 41
+    org.omslab.common.orchestration.TaskOrchestrator.executeTask(Task, TaskContext) line: 257
+    org.omslab.common.orchestration.TaskOrchestrator.executeTask(String, Task, TaskContext) line: 213
+    org.omslab.common.orchestration.TaskOrchestrator.execute(TaskPipeline, TaskContext) line: 160
+    org.omslab.core.service.execution.ExecutionCommandProcessor.process(Execution, Command) line: 100
     jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Object, Object[]) line: 104
     java.lang.reflect.Method.invoke(Object, Object[]) line: 565
     org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(Object, Method, Object[]) line: 359
@@ -329,20 +329,20 @@ jdk.ExecutionSample {
     org.springframework.aop.interceptor.ExposeInvocationInterceptor.invoke(MethodInvocation) line: 96
     org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
     org.springframework.aop.framework.CglibAopProxy$DynamicAdvisedInterceptor.intercept(Object, Method, Object[], MethodProxy) line: 719
-    org.example.oms.service.execution.ExecutionCommandProcessor$$SpringCGLIB$$0.process(Execution, Command)
-    org.example.oms.service.command.CommandRegistrations.filled(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd) line: 230
-    org.example.oms.service.command.CommandRegistrations.lambda$types$6(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd, CommandOrigin) line: 99
-    org.example.oms.service.command.CommandType.handle(Command, CommandOrigin) line: 95
-    org.example.oms.service.command.CommandDispatcher.lambda$route$0(Command, CommandOrigin, CommandType) line: 281
+    org.omslab.core.service.execution.ExecutionCommandProcessor$$SpringCGLIB$$0.process(Execution, Command)
+    org.omslab.core.service.command.CommandRegistrations.filled(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd) line: 230
+    org.omslab.core.service.command.CommandRegistrations.lambda$types$6(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd, CommandOrigin) line: 99
+    org.omslab.core.service.command.CommandType.handle(Command, CommandOrigin) line: 95
+    org.omslab.core.service.command.CommandDispatcher.lambda$route$0(Command, CommandOrigin, CommandType) line: 281
     java.util.Optional.map(Function) line: 260
-    org.example.oms.service.command.CommandDispatcher.route(Command, CommandOrigin) line: 281
-    org.example.oms.service.command.CommandDispatcher.lambda$runInTransaction$0(Command, CommandOrigin, CommandDispatcher$Attempt[], TransactionStatus) line: 207
+    org.omslab.core.service.command.CommandDispatcher.route(Command, CommandOrigin) line: 281
+    org.omslab.core.service.command.CommandDispatcher.lambda$runInTransaction$0(Command, CommandOrigin, CommandDispatcher$Attempt[], TransactionStatus) line: 207
     org.springframework.transaction.support.TransactionOperations.lambda$executeWithoutResult$0(Consumer, TransactionStatus) line: 68
     org.springframework.transaction.support.TransactionTemplate.execute(TransactionCallback) line: 137
     org.springframework.transaction.support.TransactionOperations.executeWithoutResult(Consumer) line: 67
-    org.example.oms.service.command.CommandDispatcher.runInTransaction(Command, CommandOrigin) line: 205
-    org.example.oms.service.command.CommandDispatcher.prepareAndRun(Command, CommandOrigin) line: 178
-    org.example.oms.service.command.CommandDispatcher.dispatch(Command, CommandOrigin) line: 93
+    org.omslab.core.service.command.CommandDispatcher.runInTransaction(Command, CommandOrigin) line: 205
+    org.omslab.core.service.command.CommandDispatcher.prepareAndRun(Command, CommandOrigin) line: 178
+    org.omslab.core.service.command.CommandDispatcher.dispatch(Command, CommandOrigin) line: 93
     ...
   ]
 }
@@ -352,7 +352,7 @@ jdk.ExecutionSample {
   sampledThread = "main" (javaThreadId = 3)
   state = "STATE_RUNNABLE"
   stackTrace = [
-    org.example.oms.service.execution.ExecutionCommandProcessor.process(Execution, Command) line: 92
+    org.omslab.core.service.execution.ExecutionCommandProcessor.process(Execution, Command) line: 92
     jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Object, Object[]) line: 104
     java.lang.reflect.Method.invoke(Object, Object[]) line: 565
     org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(Object, Method, Object[]) line: 359
@@ -375,20 +375,20 @@ jdk.ExecutionSample {
     org.springframework.aop.interceptor.ExposeInvocationInterceptor.invoke(MethodInvocation) line: 96
     org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
     org.springframework.aop.framework.CglibAopProxy$DynamicAdvisedInterceptor.intercept(Object, Method, Object[], MethodProxy) line: 719
-    org.example.oms.service.execution.ExecutionCommandProcessor$$SpringCGLIB$$0.process(Execution, Command)
-    org.example.oms.service.command.CommandRegistrations.filled(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd) line: 230
-    org.example.oms.service.command.CommandRegistrations.lambda$types$6(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd, CommandOrigin) line: 99
-    org.example.oms.service.command.CommandType.handle(Command, CommandOrigin) line: 95
-    org.example.oms.service.command.CommandDispatcher.lambda$route$0(Command, CommandOrigin, CommandType) line: 281
+    org.omslab.core.service.execution.ExecutionCommandProcessor$$SpringCGLIB$$0.process(Execution, Command)
+    org.omslab.core.service.command.CommandRegistrations.filled(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd) line: 230
+    org.omslab.core.service.command.CommandRegistrations.lambda$types$6(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd, CommandOrigin) line: 99
+    org.omslab.core.service.command.CommandType.handle(Command, CommandOrigin) line: 95
+    org.omslab.core.service.command.CommandDispatcher.lambda$route$0(Command, CommandOrigin, CommandType) line: 281
     java.util.Optional.map(Function) line: 260
-    org.example.oms.service.command.CommandDispatcher.route(Command, CommandOrigin) line: 281
-    org.example.oms.service.command.CommandDispatcher.lambda$runInTransaction$0(Command, CommandOrigin, CommandDispatcher$Attempt[], TransactionStatus) line: 207
+    org.omslab.core.service.command.CommandDispatcher.route(Command, CommandOrigin) line: 281
+    org.omslab.core.service.command.CommandDispatcher.lambda$runInTransaction$0(Command, CommandOrigin, CommandDispatcher$Attempt[], TransactionStatus) line: 207
     org.springframework.transaction.support.TransactionOperations.lambda$executeWithoutResult$0(Consumer, TransactionStatus) line: 68
     org.springframework.transaction.support.TransactionTemplate.execute(TransactionCallback) line: 137
     org.springframework.transaction.support.TransactionOperations.executeWithoutResult(Consumer) line: 67
-    org.example.oms.service.command.CommandDispatcher.runInTransaction(Command, CommandOrigin) line: 205
-    org.example.oms.service.command.CommandDispatcher.prepareAndRun(Command, CommandOrigin) line: 178
-    org.example.oms.service.command.CommandDispatcher.dispatch(Command, CommandOrigin) line: 93
+    org.omslab.core.service.command.CommandDispatcher.runInTransaction(Command, CommandOrigin) line: 205
+    org.omslab.core.service.command.CommandDispatcher.prepareAndRun(Command, CommandOrigin) line: 178
+    org.omslab.core.service.command.CommandDispatcher.dispatch(Command, CommandOrigin) line: 93
     ...
   ]
 }
@@ -398,7 +398,7 @@ jdk.ExecutionSample {
   sampledThread = "main" (javaThreadId = 3)
   state = "STATE_RUNNABLE"
   stackTrace = [
-    org.example.oms.service.execution.ExecutionCommandProcessor.process(Execution, Command) line: 100
+    org.omslab.core.service.execution.ExecutionCommandProcessor.process(Execution, Command) line: 100
     jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Object, Object[]) line: 104
     java.lang.reflect.Method.invoke(Object, Object[]) line: 565
     org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(Object, Method, Object[]) line: 359
@@ -421,20 +421,20 @@ jdk.ExecutionSample {
     org.springframework.aop.interceptor.ExposeInvocationInterceptor.invoke(MethodInvocation) line: 96
     org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
     org.springframework.aop.framework.CglibAopProxy$DynamicAdvisedInterceptor.intercept(Object, Method, Object[], MethodProxy) line: 719
-    org.example.oms.service.execution.ExecutionCommandProcessor$$SpringCGLIB$$0.process(Execution, Command)
-    org.example.oms.service.command.CommandRegistrations.filled(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd) line: 230
-    org.example.oms.service.command.CommandRegistrations.lambda$types$6(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd, CommandOrigin) line: 99
-    org.example.oms.service.command.CommandType.handle(Command, CommandOrigin) line: 95
-    org.example.oms.service.command.CommandDispatcher.lambda$route$0(Command, CommandOrigin, CommandType) line: 281
+    org.omslab.core.service.execution.ExecutionCommandProcessor$$SpringCGLIB$$0.process(Execution, Command)
+    org.omslab.core.service.command.CommandRegistrations.filled(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd) line: 230
+    org.omslab.core.service.command.CommandRegistrations.lambda$types$6(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd, CommandOrigin) line: 99
+    org.omslab.core.service.command.CommandType.handle(Command, CommandOrigin) line: 95
+    org.omslab.core.service.command.CommandDispatcher.lambda$route$0(Command, CommandOrigin, CommandType) line: 281
     java.util.Optional.map(Function) line: 260
-    org.example.oms.service.command.CommandDispatcher.route(Command, CommandOrigin) line: 281
-    org.example.oms.service.command.CommandDispatcher.lambda$runInTransaction$0(Command, CommandOrigin, CommandDispatcher$Attempt[], TransactionStatus) line: 207
+    org.omslab.core.service.command.CommandDispatcher.route(Command, CommandOrigin) line: 281
+    org.omslab.core.service.command.CommandDispatcher.lambda$runInTransaction$0(Command, CommandOrigin, CommandDispatcher$Attempt[], TransactionStatus) line: 207
     org.springframework.transaction.support.TransactionOperations.lambda$executeWithoutResult$0(Consumer, TransactionStatus) line: 68
     org.springframework.transaction.support.TransactionTemplate.execute(TransactionCallback) line: 137
     org.springframework.transaction.support.TransactionOperations.executeWithoutResult(Consumer) line: 67
-    org.example.oms.service.command.CommandDispatcher.runInTransaction(Command, CommandOrigin) line: 205
-    org.example.oms.service.command.CommandDispatcher.prepareAndRun(Command, CommandOrigin) line: 178
-    org.example.oms.service.command.CommandDispatcher.dispatch(Command, CommandOrigin) line: 93
+    org.omslab.core.service.command.CommandDispatcher.runInTransaction(Command, CommandOrigin) line: 205
+    org.omslab.core.service.command.CommandDispatcher.prepareAndRun(Command, CommandOrigin) line: 178
+    org.omslab.core.service.command.CommandDispatcher.dispatch(Command, CommandOrigin) line: 93
     ...
   ]
 }
@@ -444,7 +444,7 @@ jdk.ExecutionSample {
   sampledThread = "main" (javaThreadId = 3)
   state = "STATE_RUNNABLE"
   stackTrace = [
-    org.example.oms.service.execution.ExecutionCommandProcessor.process(Execution, Command) line: 100
+    org.omslab.core.service.execution.ExecutionCommandProcessor.process(Execution, Command) line: 100
     jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Object, Object[]) line: 104
     java.lang.reflect.Method.invoke(Object, Object[]) line: 565
     org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(Object, Method, Object[]) line: 359
@@ -467,20 +467,20 @@ jdk.ExecutionSample {
     org.springframework.aop.interceptor.ExposeInvocationInterceptor.invoke(MethodInvocation) line: 96
     org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
     org.springframework.aop.framework.CglibAopProxy$DynamicAdvisedInterceptor.intercept(Object, Method, Object[], MethodProxy) line: 719
-    org.example.oms.service.execution.ExecutionCommandProcessor$$SpringCGLIB$$0.process(Execution, Command)
-    org.example.oms.service.command.CommandRegistrations.filled(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd) line: 230
-    org.example.oms.service.command.CommandRegistrations.lambda$types$6(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd, CommandOrigin) line: 99
-    org.example.oms.service.command.CommandType.handle(Command, CommandOrigin) line: 95
-    org.example.oms.service.command.CommandDispatcher.lambda$route$0(Command, CommandOrigin, CommandType) line: 281
+    org.omslab.core.service.execution.ExecutionCommandProcessor$$SpringCGLIB$$0.process(Execution, Command)
+    org.omslab.core.service.command.CommandRegistrations.filled(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd) line: 230
+    org.omslab.core.service.command.CommandRegistrations.lambda$types$6(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd, CommandOrigin) line: 99
+    org.omslab.core.service.command.CommandType.handle(Command, CommandOrigin) line: 95
+    org.omslab.core.service.command.CommandDispatcher.lambda$route$0(Command, CommandOrigin, CommandType) line: 281
     java.util.Optional.map(Function) line: 260
-    org.example.oms.service.command.CommandDispatcher.route(Command, CommandOrigin) line: 281
-    org.example.oms.service.command.CommandDispatcher.lambda$runInTransaction$0(Command, CommandOrigin, CommandDispatcher$Attempt[], TransactionStatus) line: 207
+    org.omslab.core.service.command.CommandDispatcher.route(Command, CommandOrigin) line: 281
+    org.omslab.core.service.command.CommandDispatcher.lambda$runInTransaction$0(Command, CommandOrigin, CommandDispatcher$Attempt[], TransactionStatus) line: 207
     org.springframework.transaction.support.TransactionOperations.lambda$executeWithoutResult$0(Consumer, TransactionStatus) line: 68
     org.springframework.transaction.support.TransactionTemplate.execute(TransactionCallback) line: 137
     org.springframework.transaction.support.TransactionOperations.executeWithoutResult(Consumer) line: 67
-    org.example.oms.service.command.CommandDispatcher.runInTransaction(Command, CommandOrigin) line: 205
-    org.example.oms.service.command.CommandDispatcher.prepareAndRun(Command, CommandOrigin) line: 178
-    org.example.oms.service.command.CommandDispatcher.dispatch(Command, CommandOrigin) line: 93
+    org.omslab.core.service.command.CommandDispatcher.runInTransaction(Command, CommandOrigin) line: 205
+    org.omslab.core.service.command.CommandDispatcher.prepareAndRun(Command, CommandOrigin) line: 178
+    org.omslab.core.service.command.CommandDispatcher.dispatch(Command, CommandOrigin) line: 93
     ...
   ]
 }
@@ -490,8 +490,8 @@ jdk.ExecutionSample {
   sampledThread = "main" (javaThreadId = 3)
   state = "STATE_RUNNABLE"
   stackTrace = [
-    org.example.common.orchestration.TaskOrchestrator.execute(TaskPipeline, TaskContext) line: 163
-    org.example.oms.service.execution.ExecutionCommandProcessor.process(Execution, Command) line: 100
+    org.omslab.common.orchestration.TaskOrchestrator.execute(TaskPipeline, TaskContext) line: 163
+    org.omslab.core.service.execution.ExecutionCommandProcessor.process(Execution, Command) line: 100
     jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Object, Object[]) line: 104
     java.lang.reflect.Method.invoke(Object, Object[]) line: 565
     org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(Object, Method, Object[]) line: 359
@@ -514,20 +514,20 @@ jdk.ExecutionSample {
     org.springframework.aop.interceptor.ExposeInvocationInterceptor.invoke(MethodInvocation) line: 96
     org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
     org.springframework.aop.framework.CglibAopProxy$DynamicAdvisedInterceptor.intercept(Object, Method, Object[], MethodProxy) line: 719
-    org.example.oms.service.execution.ExecutionCommandProcessor$$SpringCGLIB$$0.process(Execution, Command)
-    org.example.oms.service.command.CommandRegistrations.filled(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd) line: 230
-    org.example.oms.service.command.CommandRegistrations.lambda$types$6(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd, CommandOrigin) line: 99
-    org.example.oms.service.command.CommandType.handle(Command, CommandOrigin) line: 95
-    org.example.oms.service.command.CommandDispatcher.lambda$route$0(Command, CommandOrigin, CommandType) line: 281
+    org.omslab.core.service.execution.ExecutionCommandProcessor$$SpringCGLIB$$0.process(Execution, Command)
+    org.omslab.core.service.command.CommandRegistrations.filled(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd) line: 230
+    org.omslab.core.service.command.CommandRegistrations.lambda$types$6(ExecutionCommandProcessor, OrderMapper, ExecutionCreateCmd, CommandOrigin) line: 99
+    org.omslab.core.service.command.CommandType.handle(Command, CommandOrigin) line: 95
+    org.omslab.core.service.command.CommandDispatcher.lambda$route$0(Command, CommandOrigin, CommandType) line: 281
     java.util.Optional.map(Function) line: 260
-    org.example.oms.service.command.CommandDispatcher.route(Command, CommandOrigin) line: 281
-    org.example.oms.service.command.CommandDispatcher.lambda$runInTransaction$0(Command, CommandOrigin, CommandDispatcher$Attempt[], TransactionStatus) line: 207
+    org.omslab.core.service.command.CommandDispatcher.route(Command, CommandOrigin) line: 281
+    org.omslab.core.service.command.CommandDispatcher.lambda$runInTransaction$0(Command, CommandOrigin, CommandDispatcher$Attempt[], TransactionStatus) line: 207
     org.springframework.transaction.support.TransactionOperations.lambda$executeWithoutResult$0(Consumer, TransactionStatus) line: 68
     org.springframework.transaction.support.TransactionTemplate.execute(TransactionCallback) line: 137
     org.springframework.transaction.support.TransactionOperations.executeWithoutResult(Consumer) line: 67
-    org.example.oms.service.command.CommandDispatcher.runInTransaction(Command, CommandOrigin) line: 205
-    org.example.oms.service.command.CommandDispatcher.prepareAndRun(Command, CommandOrigin) line: 178
-    org.example.oms.service.command.CommandDispatcher.dispatch(Command, CommandOrigin) line: 93
+    org.omslab.core.service.command.CommandDispatcher.runInTransaction(Command, CommandOrigin) line: 205
+    org.omslab.core.service.command.CommandDispatcher.prepareAndRun(Command, CommandOrigin) line: 178
+    org.omslab.core.service.command.CommandDispatcher.dispatch(Command, CommandOrigin) line: 93
     ...
   ]
 }
@@ -547,15 +547,15 @@ jdk.ExecutionSample {
     tools.jackson.databind.ser.SerializationContextExt._serialize(JsonGenerator, Object, ValueSerializer) line: 456
     tools.jackson.databind.ser.SerializationContextExt.valueToTree(Object) line: 194
     tools.jackson.databind.ObjectMapper.valueToTree(Object) line: 1387
-    org.example.oms.service.command.LoadedOrders.toJson(Order) line: 51
-    org.example.oms.service.command.LoadedOrders.remember(Order) line: 33
-    org.example.oms.service.tree.TreeLock.lock(String) line: 53
-    org.example.oms.service.lifecycle.tasks.LoadOrderTask.execute(OrderTaskContext) line: 38
-    org.example.oms.service.lifecycle.tasks.LoadOrderTask.execute(TaskContext) line: 17
-    org.example.common.orchestration.TaskOrchestrator.executeTask(Task, TaskContext) line: 257
-    org.example.common.orchestration.TaskOrchestrator.executeTask(String, Task, TaskContext) line: 213
-    org.example.common.orchestration.TaskOrchestrator.execute(TaskPipeline, TaskContext) line: 160
-    org.example.oms.service.lifecycle.OrderLifecycleCommandProcessor.process(Command, Instant) line: 150
+    org.omslab.core.service.command.LoadedOrders.toJson(Order) line: 51
+    org.omslab.core.service.command.LoadedOrders.remember(Order) line: 33
+    org.omslab.core.service.tree.TreeLock.lock(String) line: 53
+    org.omslab.core.service.lifecycle.tasks.LoadOrderTask.execute(OrderTaskContext) line: 38
+    org.omslab.core.service.lifecycle.tasks.LoadOrderTask.execute(TaskContext) line: 17
+    org.omslab.common.orchestration.TaskOrchestrator.executeTask(Task, TaskContext) line: 257
+    org.omslab.common.orchestration.TaskOrchestrator.executeTask(String, Task, TaskContext) line: 213
+    org.omslab.common.orchestration.TaskOrchestrator.execute(TaskPipeline, TaskContext) line: 160
+    org.omslab.core.service.lifecycle.OrderLifecycleCommandProcessor.process(Command, Instant) line: 150
     jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Object, Object[]) line: 104
     java.lang.reflect.Method.invoke(Object, Object[]) line: 565
     org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(Object, Method, Object[]) line: 359
@@ -578,20 +578,20 @@ jdk.ExecutionSample {
     org.springframework.aop.interceptor.ExposeInvocationInterceptor.invoke(MethodInvocation) line: 96
     org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
     org.springframework.aop.framework.CglibAopProxy$DynamicAdvisedInterceptor.intercept(Object, Method, Object[], MethodProxy) line: 719
-    org.example.oms.service.lifecycle.OrderLifecycleCommandProcessor$$SpringCGLIB$$0.process(Command, Instant)
-    org.example.oms.service.command.CommandRegistrations.lifecycle(OrderLifecycleCommandProcessor, Command, CommandOrigin) line: 276
-    org.example.oms.service.command.CommandRegistrations.lambda$types$4(OrderLifecycleCommandProcessor, OrderAcceptCmd, CommandOrigin) line: 92
-    org.example.oms.service.command.CommandType.handle(Command, CommandOrigin) line: 95
-    org.example.oms.service.command.CommandDispatcher.lambda$route$0(Command, CommandOrigin, CommandType) line: 281
+    org.omslab.core.service.lifecycle.OrderLifecycleCommandProcessor$$SpringCGLIB$$0.process(Command, Instant)
+    org.omslab.core.service.command.CommandRegistrations.lifecycle(OrderLifecycleCommandProcessor, Command, CommandOrigin) line: 276
+    org.omslab.core.service.command.CommandRegistrations.lambda$types$4(OrderLifecycleCommandProcessor, OrderAcceptCmd, CommandOrigin) line: 92
+    org.omslab.core.service.command.CommandType.handle(Command, CommandOrigin) line: 95
+    org.omslab.core.service.command.CommandDispatcher.lambda$route$0(Command, CommandOrigin, CommandType) line: 281
     java.util.Optional.map(Function) line: 260
-    org.example.oms.service.command.CommandDispatcher.route(Command, CommandOrigin) line: 281
-    org.example.oms.service.command.CommandDispatcher.lambda$runInTransaction$0(Command, CommandOrigin, CommandDispatcher$Attempt[], TransactionStatus) line: 207
+    org.omslab.core.service.command.CommandDispatcher.route(Command, CommandOrigin) line: 281
+    org.omslab.core.service.command.CommandDispatcher.lambda$runInTransaction$0(Command, CommandOrigin, CommandDispatcher$Attempt[], TransactionStatus) line: 207
     org.springframework.transaction.support.TransactionOperations.lambda$executeWithoutResult$0(Consumer, TransactionStatus) line: 68
     org.springframework.transaction.support.TransactionTemplate.execute(TransactionCallback) line: 137
     org.springframework.transaction.support.TransactionOperations.executeWithoutResult(Consumer) line: 67
-    org.example.oms.service.command.CommandDispatcher.runInTransaction(Command, CommandOrigin) line: 205
-    org.example.oms.service.command.CommandDispatcher.prepareAndRun(Command, CommandOrigin) line: 178
-    org.example.oms.service.command.CommandDispatcher.dispatch(Command, CommandOrigin) line: 93
+    org.omslab.core.service.command.CommandDispatcher.runInTransaction(Command, CommandOrigin) line: 205
+    org.omslab.core.service.command.CommandDispatcher.prepareAndRun(Command, CommandOrigin) line: 178
+    org.omslab.core.service.command.CommandDispatcher.dispatch(Command, CommandOrigin) line: 93
     ...
   ]
 }
@@ -616,15 +616,15 @@ jdk.ExecutionSample {
     tools.jackson.databind.node.TreeBuildingGenerator.forSerialization(SerializationContext, JsonNodeFactory) line: 96
     tools.jackson.databind.ser.SerializationContextExt.valueToTree(Object) line: 181
     tools.jackson.databind.ObjectMapper.valueToTree(Object) line: 1387
-    org.example.oms.service.command.LoadedOrders.toJson(Order) line: 51
-    org.example.oms.service.OrderEventAppender.appendOrderEvent(Order, Event, Command, String, Cause, boolean) line: 155
-    org.example.oms.service.OrderEventAppender.appendOrderEvent(Order, Event, Command) line: 120
-    org.example.oms.service.command.tasks.PublishOrderEventTask.execute(OrderTaskContext) line: 36
-    org.example.oms.service.command.tasks.PublishOrderEventTask.execute(TaskContext) line: 21
-    org.example.common.orchestration.TaskOrchestrator.executeTask(Task, TaskContext) line: 257
-    org.example.common.orchestration.TaskOrchestrator.executeTask(String, Task, TaskContext) line: 213
-    org.example.common.orchestration.TaskOrchestrator.execute(TaskPipeline, TaskContext) line: 160
-    org.example.oms.service.command.OrderCreateCommandProcessor.process(OrderCreateCmd, Instant) line: 78
+    org.omslab.core.service.command.LoadedOrders.toJson(Order) line: 51
+    org.omslab.core.service.OrderEventAppender.appendOrderEvent(Order, Event, Command, String, Cause, boolean) line: 155
+    org.omslab.core.service.OrderEventAppender.appendOrderEvent(Order, Event, Command) line: 120
+    org.omslab.core.service.command.tasks.PublishOrderEventTask.execute(OrderTaskContext) line: 36
+    org.omslab.core.service.command.tasks.PublishOrderEventTask.execute(TaskContext) line: 21
+    org.omslab.common.orchestration.TaskOrchestrator.executeTask(Task, TaskContext) line: 257
+    org.omslab.common.orchestration.TaskOrchestrator.executeTask(String, Task, TaskContext) line: 213
+    org.omslab.common.orchestration.TaskOrchestrator.execute(TaskPipeline, TaskContext) line: 160
+    org.omslab.core.service.command.OrderCreateCommandProcessor.process(OrderCreateCmd, Instant) line: 78
     jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Object, Object[]) line: 104
     java.lang.reflect.Method.invoke(Object, Object[]) line: 565
     org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(Object, Method, Object[]) line: 359
@@ -647,20 +647,20 @@ jdk.ExecutionSample {
     org.springframework.aop.interceptor.ExposeInvocationInterceptor.invoke(MethodInvocation) line: 96
     org.springframework.aop.framework.ReflectiveMethodInvocation.proceed() line: 179
     org.springframework.aop.framework.CglibAopProxy$DynamicAdvisedInterceptor.intercept(Object, Method, Object[], MethodProxy) line: 719
-    org.example.oms.service.command.OrderCreateCommandProcessor$$SpringCGLIB$$0.process(OrderCreateCmd, Instant)
-    org.example.oms.service.command.CommandRegistrations.created(OrderCreateCommandProcessor, OrderCreateCmd, CommandOrigin) line: 217
-    org.example.oms.service.command.CommandRegistrations.lambda$types$2(OrderCreateCommandProcessor, OrderCreateCmd, CommandOrigin) line: 85
-    org.example.oms.service.command.CommandType.handle(Command, CommandOrigin) line: 95
-    org.example.oms.service.command.CommandDispatcher.lambda$route$0(Command, CommandOrigin, CommandType) line: 281
+    org.omslab.core.service.command.OrderCreateCommandProcessor$$SpringCGLIB$$0.process(OrderCreateCmd, Instant)
+    org.omslab.core.service.command.CommandRegistrations.created(OrderCreateCommandProcessor, OrderCreateCmd, CommandOrigin) line: 217
+    org.omslab.core.service.command.CommandRegistrations.lambda$types$2(OrderCreateCommandProcessor, OrderCreateCmd, CommandOrigin) line: 85
+    org.omslab.core.service.command.CommandType.handle(Command, CommandOrigin) line: 95
+    org.omslab.core.service.command.CommandDispatcher.lambda$route$0(Command, CommandOrigin, CommandType) line: 281
     java.util.Optional.map(Function) line: 260
-    org.example.oms.service.command.CommandDispatcher.route(Command, CommandOrigin) line: 281
-    org.example.oms.service.command.CommandDispatcher.lambda$runInTransaction$0(Command, CommandOrigin, CommandDispatcher$Attempt[], TransactionStatus) line: 207
+    org.omslab.core.service.command.CommandDispatcher.route(Command, CommandOrigin) line: 281
+    org.omslab.core.service.command.CommandDispatcher.lambda$runInTransaction$0(Command, CommandOrigin, CommandDispatcher$Attempt[], TransactionStatus) line: 207
     org.springframework.transaction.support.TransactionOperations.lambda$executeWithoutResult$0(Consumer, TransactionStatus) line: 68
     org.springframework.transaction.support.TransactionTemplate.execute(TransactionCallback) line: 137
     org.springframework.transaction.support.TransactionOperations.executeWithoutResult(Consumer) line: 67
-    org.example.oms.service.command.CommandDispatcher.runInTransaction(Command, CommandOrigin) line: 205
-    org.example.oms.service.command.CommandDispatcher.prepareAndRun(Command, CommandOrigin) line: 178
-    org.example.oms.service.command.CommandDispatcher.dispatch(Command, CommandOrigin) line: 93
+    org.omslab.core.service.command.CommandDispatcher.runInTransaction(Command, CommandOrigin) line: 205
+    org.omslab.core.service.command.CommandDispatcher.prepareAndRun(Command, CommandOrigin) line: 178
+    org.omslab.core.service.command.CommandDispatcher.dispatch(Command, CommandOrigin) line: 93
     ...
   ]
 }

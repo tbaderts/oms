@@ -4,7 +4,7 @@ title: "Service Template"
 description: "The shape every Java microservice in the OMS repository shares: Gradle composite build with oms-contracts, Java 25 and Spring Boot 4.1, configuration by environment variable, OTLP telemetry, actuator health, a two-stage Dockerfile and an entry in the root docker-compose.yml."
 tags: [pattern, microservice, template, spring-boot, gradle, docker]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-28T11:47:37Z"
 sources:
   - resource: "repo:oms-core/build.gradle"
   - resource: "repo:oms-core/settings.gradle"
@@ -25,9 +25,10 @@ services oms-core, oms-streaming-service and oms-exchange-simulator follow it.
 |---|---|---|
 | Build | Its own Gradle build (`settings.gradle`, wrapper), Java toolchain 25, Spring Boot 4.1, Lombok, MapStruct where it maps | `oms-exchange-simulator/build.gradle` |
 | Contracts | `includeBuild('../oms-contracts')` in `settings.gradle`, so the service builds on its own and uses the shared models; never its own `src/main/openapi` or `src/main/avro` (P-01) | any service's `settings.gradle` |
+| Names | Gradle group `org.omslab`, base package `org.omslab.<module>` with one package per layer (P-11) | `oms-exchange-simulator` |
 | JSON | Jackson 3 (`tools.jackson.*`), never `com.fasterxml.jackson` (P-12) | — |
 | Configuration | `application.yml` with every deployment value as `${ENV_VAR:default}`; a `dev` profile for compose | `oms-core/src/main/resources/application.yml` |
-| Kafka | Avro serdes with the Schema Registry, observation on, the rules of [Kafka Messaging](kafka-messaging.md); the error policy from the shared library: `includeBuild('../oms-kafka-errors')` in `settings.gradle` and `implementation 'org.example.oms:oms-kafka-errors'`, never a copy of its classes (SPEC-0107) | `oms-exchange-simulator/src/main/resources/application.yml` |
+| Kafka | Avro serdes with the Schema Registry, observation on, the rules of [Kafka Messaging](kafka-messaging.md); the error policy from the shared library: `includeBuild('../oms-kafka-errors')` in `settings.gradle` and `implementation 'org.omslab:oms-kafka-errors'`, never a copy of its classes (SPEC-0107) | `oms-exchange-simulator/src/main/resources/application.yml` |
 | Telemetry | `logback-spring.xml` with the `OTEL` appender, `OpenTelemetryLogging`, the OTLP settings and the correlation log pattern ([Logging and Tracing](logging-and-tracing.md)) | oms-core |
 | Health | Spring Boot Actuator `/actuator/health`; the Dockerfile's `HEALTHCHECK` calls it | oms-core |
 | Container | Two-stage `Dockerfile` on `eclipse-temurin:25-jre`, copying the boot jar from `build/libs` | `oms-core/Dockerfile` |

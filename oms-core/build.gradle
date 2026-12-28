@@ -7,7 +7,7 @@ plugins {
 	id 'jacoco'
 }
 
-group = 'org.example.oms'
+group = 'org.omslab'
 version = '0.0.1-SNAPSHOT'
 
 java {
@@ -37,9 +37,9 @@ dependencies {
 	// Shared contracts: OpenAPI/Avro models generated once, in oms-contracts.
 	// The API interfaces this module implements are still generated locally, below, because they
 	// are servlet-flavoured and specific to oms-core.
-	implementation 'org.example.oms:oms-contracts'
+	implementation 'org.omslab:oms-contracts'
 	// The Kafka error policy (SPEC-0077), one copy for every service (SPEC-0107).
-	implementation 'org.example.oms:oms-kafka-errors'
+	implementation 'org.omslab:oms-kafka-errors'
 
 	implementation 'org.springframework.boot:spring-boot-starter-actuator'
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
@@ -68,7 +68,7 @@ dependencies {
 	annotationProcessor 'org.mapstruct:mapstruct-processor:1.6.3'
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
 	// The filter cases shared with the streaming service (SPEC-0170)
-	testImplementation testFixtures('org.example.oms:oms-contracts')
+	testImplementation testFixtures('org.omslab:oms-contracts')
 	testImplementation 'org.springframework.kafka:spring-kafka-test'
 	testImplementation 'org.springframework.security:spring-security-test'
 	// On the runtime classpath through the OpenTelemetry starter; SdkTracing builds a tracer with it (SPEC-0148)
@@ -76,7 +76,7 @@ dependencies {
 	testImplementation "org.testcontainers:junit-jupiter:${testcontainersVersion}"
 	testImplementation "org.testcontainers:kafka:${testcontainersVersion}"
 	testImplementation "org.testcontainers:postgresql:${testcontainersVersion}"
-	// SPEC-0109: architecture tests for P-06, P-09, P-10 and P-11 (org.example.oms.architecture).
+	// SPEC-0109: architecture tests for P-06, P-09, P-10 and P-11 (org.omslab.core.architecture).
 	// Pinned: must read Java 25 class files.
 	testImplementation 'com.tngtech.archunit:archunit:1.4.2'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
@@ -146,8 +146,8 @@ task openApiGenerateCmd(type: org.openapitools.generator.gradle.plugin.tasks.Gen
     generatorName = "spring"
     inputSpec = "$contractsSpecDir/oms-cmd-api.yml".toString()
     outputDir = layout.buildDirectory.dir("generated").get().asFile.toString()
-    apiPackage = "org.example.common.api"
-    modelPackage = "org.example.common.model.cmd"
+    apiPackage = "org.omslab.common.api"
+    modelPackage = "org.omslab.common.model.cmd"
     globalProperties = [apis: ""]
     // SPEC-0099: group by tag (Execute, Redrive), not by first path segment; otherwise the command
     // API's /admin/... operations would generate an AdminApi that overwrites the query API's.
@@ -158,8 +158,8 @@ task openApiGenerateQuery(type: org.openapitools.generator.gradle.plugin.tasks.G
     generatorName = "spring"
     inputSpec = "$contractsSpecDir/oms-query-api.yml".toString()
     outputDir = layout.buildDirectory.dir("generated").get().asFile.toString()
-    apiPackage = "org.example.common.api"
-    modelPackage = "org.example.common.model.query"
+    apiPackage = "org.omslab.common.api"
+    modelPackage = "org.omslab.common.model.query"
     globalProperties = [apis: ""]
     configOptions = apiGeneratorOptions
 }

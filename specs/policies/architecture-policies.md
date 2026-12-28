@@ -34,7 +34,7 @@ automatically; existing tickets fail their next gate until they address it.
 
 - **Rule:** API or message changes start with the OpenAPI/Avro change, then models are regenerated
   (`cd oms-contracts && ./gradlew build`; `cd oms-core && ./gradlew openApiGenerateCmd openApiGenerateQuery`).
-  Classes in `org.example.common.model.{cmd,query,msg}` are never hand-written.
+  Classes in `org.omslab.common.model.{cmd,query,msg}` are never hand-written.
 - **Why:** hand-written DTOs drift from the contract that clients and consumers rely on.
 - **Check:** auto `R02`; review: does the task order put contract changes first?
 
@@ -108,7 +108,7 @@ automatically; existing tickets fail their next gate until they address it.
 ### P-11 — Layering and conventions
 
 - **Rule:** thin controllers → services → repositories. MapStruct for entity/DTO mapping, Lombok for
-  boilerplate, constructor injection, packages `org.example.<module>.<layer>`. Follow the closest
+  boilerplate, constructor injection, packages `org.omslab.<module>.<layer>`. Follow the closest
   existing example rather than inventing a new pattern.
 - **Why:** consistency is what lets humans and agents change the code safely.
 - **Check:** build: `LayeringArchitectureTest` (oms-core `./gradlew test`, SPEC-0109); review.

@@ -1,7 +1,7 @@
 {
   "type": "record",
   "name": "OrderMessage",
-  "namespace": "org.example.common.model.msg",
+  "namespace": "org.omslab.common.model.msg",
   "fields": [
     {
       "name": "account",

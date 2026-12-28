@@ -5,20 +5,20 @@ title: "Ignore redelivered commands"
 description: "A command whose commandId the order has already applied is refused without writing anything, on every path, with one typed answer."
 tags: [functional, order-cancellation]
 status: draft
-updated: "2026-12-25T10:00:00Z"
+updated: "2026-12-28T11:47:37Z"
 id: "FR-010"
 priority: "must"
 implementation: "implemented"
 capability: "/capabilities/order-cancellation.md"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/lifecycle/tasks/DeduplicateCommandTask.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/lifecycle/tasks/LoadOrderTask.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/lifecycle/tasks/DeduplicateCommandTask.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/lifecycle/tasks/LoadOrderTask.java"
   - resource: "repo:oms-core/src/main/resources/db/changelog/006-order-event-command-id.yaml"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/OrderLifecycleIntegrationTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/CommandIdBackfillMigrationIntegrationTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/service/lifecycle/OrderLifecycleCommandProcessorTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/ExchangeWorkflowIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/OrderLifecycleIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/CommandIdBackfillMigrationIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/service/lifecycle/OrderLifecycleCommandProcessorTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/ExchangeWorkflowIntegrationTest.java"
 ---
 # Ignore redelivered commands
 

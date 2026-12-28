@@ -6,11 +6,11 @@ description: "Generic, type-safe framework for declaring and validating domain s
 tags: [state-machine, framework, validation]
 status: stable
 version: "1.0"
-updated: "2026-12-05T12:00:00Z"
+updated: "2026-12-28T11:47:37Z"
 ---
 # State Machine Framework Specification
 
-> **Implementation status (reviewed 2026-11-30).** Built in `org.example.common.state`:
+> **Implementation status (reviewed 2026-11-30).** Built in `org.omslab.common.state`:
 > `StateMachine`, `StateMachineConfig`, `StateTransitionException`, and the configurations
 > `OrderStateMachineConfig`, `CancelStateMachineConfig` and `ExecutionStatusMachineConfig`
 > (`OrderStateMachines` holds them). The context-aware variants (`ContextAwareStateMachine`,
@@ -703,7 +703,7 @@ See `StateMachineTest.java` for comprehensive test coverage including:
 
 ```bash
 # Run all state machine tests
-./gradlew test --tests "org.example.common.state.*"
+./gradlew test --tests "org.omslab.common.state.*"
 
 # Run specific test class
 ./gradlew test --tests "StateMachineTest"

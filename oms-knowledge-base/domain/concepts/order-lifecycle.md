@@ -6,7 +6,7 @@ description: "Order states and transitions across the full lifecycle, combining 
 tags: [order-lifecycle, state-machine, fix]
 status: draft
 version: "1.0"
-updated: "2026-12-25T10:30:00Z"
+updated: "2026-12-28T11:47:37Z"
 ---
 # Order Lifecycle Management Specification
 
@@ -45,7 +45,7 @@ This specification provides a unified reference for order state transitions thro
 The `State` enum defines all possible order states:
 
 ```java
-package org.example.common.model;
+package org.omslab.common.model;
 
 public enum State {
     NEW,      // Order created, not yet sent to market
@@ -649,7 +649,7 @@ sequenceDiagram
 | → EXP | OrderExpiredEvent | `{ orderId, reason }` |
 
 The table above is the conceptual model. In oms-core, each change appends one row to
-`order_events` with an `Event` value (`oms-core/src/main/java/org/example/oms/model/Event.java`), the triggering command, the
+`order_events` with an `Event` value (`oms-core/src/main/java/org/omslab/core/model/Event.java`), the triggering command, the
 resulting state and a snapshot:
 
 | `Event` | Recorded by | Change |

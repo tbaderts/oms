@@ -4,22 +4,22 @@ title: "Logging and Tracing"
 description: "How a service logs, traces and correlates work in the OMS: one outcome line per command, the correlation block on every log line, the command's ids in the MDC, the payload logger, OTLP export of traces, logs and metrics to Alloy, and how a trace crosses Kafka and the outbox."
 tags: [pattern, logging, tracing, opentelemetry, correlation, observability]
 status: draft
-updated: "2026-12-26T18:58:00Z"
+updated: "2026-12-28T11:47:37Z"
 sources:
   - resource: "repo:oms-core/src/main/resources/application.yml"
   - resource: "repo:oms-core/src/main/resources/logback-spring.xml"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/config/OpenTelemetryLogging.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/command/CommandDispatcher.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/command/CommandMdc.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/command/CommandFacts.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/CommandLogLinesIntegrationTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/CommandPayloadLogIntegrationTest.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/config/KafkaConsumerConfig.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/config/LoggingConfigTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/config/TelemetryConfigurationTest.java"
-  - resource: "repo:oms-core/src/main/java/org/example/common/orchestration/TaskOrchestrator.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/MessagePublisher.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/PipelineTracingIntegrationTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/config/OpenTelemetryLogging.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/CommandDispatcher.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/CommandMdc.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/CommandFacts.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/CommandLogLinesIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/CommandPayloadLogIntegrationTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/config/KafkaConsumerConfig.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/config/LoggingConfigTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/config/TelemetryConfigurationTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/common/orchestration/TaskOrchestrator.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/MessagePublisher.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/PipelineTracingIntegrationTest.java"
 ---
 # Logging and Tracing
 
@@ -75,7 +75,7 @@ Nothing else sets these keys.
 **The steps are at DEBUG**: the processors, the orchestrator, the tasks, `OrderEventAppender`'s
 `Recorded …`, `MessagePublisher`'s `Published …`, the per-order lines of the expiry and end-of-day
 jobs, and the Kafka retry listener's line per attempt. Switch one package on to see them, for example
-`logging.level.org.example.oms.service.execution=DEBUG`.
+`logging.level.org.omslab.core.service.execution=DEBUG`.
 
 **What else is logged at INFO or above**:
 - what the error policy did with a Kafka record: kept for an operator, dead-lettered, still in

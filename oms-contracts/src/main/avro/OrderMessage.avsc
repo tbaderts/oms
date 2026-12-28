@@ -1,7 +1,7 @@
 {
   "type": "record",
   "name": "OrderMessage",
-  "namespace": "org.example.common.model.msg",
+  "namespace": "org.omslab.common.model.msg",
   "fields": [
     {
       "name": "account",
@@ -9,7 +9,7 @@
     },
     {
       "name": "cancelState",
-      "type": [ "null", "org.example.common.model.msg.CancelState" ]
+      "type": [ "null", "org.omslab.common.model.msg.CancelState" ]
     },
     {
       "name": "cashOrderQty",
@@ -33,7 +33,7 @@
     },
     {
       "name": "execInst",
-      "type": [ "null", "org.example.common.model.msg.ExecInst" ]
+      "type": [ "null", "org.omslab.common.model.msg.ExecInst" ]
     },
     {
       "name": "expireTime",
@@ -48,7 +48,7 @@
     },
     {
       "name": "handlInst",
-      "type": [ "null", "org.example.common.model.msg.HandlInst" ]
+      "type": [ "null", "org.omslab.common.model.msg.HandlInst" ]
     },
     {
       "name": "maturityMonthYear",
@@ -56,7 +56,7 @@
     },
     {
       "name": "ordType",
-      "type": [ "null", "org.example.common.model.msg.OrdType" ]
+      "type": [ "null", "org.omslab.common.model.msg.OrdType" ]
     },
     {
       "name": "orderId",
@@ -112,7 +112,7 @@
     },
     {
       "name": "positionEffect",
-      "type": [ "null", "org.example.common.model.msg.PositionEffect" ]
+      "type": [ "null", "org.omslab.common.model.msg.PositionEffect" ]
     },
     {
       "name": "price",
@@ -128,7 +128,7 @@
     },
     {
       "name": "priceType",
-      "type": [ "null", "org.example.common.model.msg.PriceType" ]
+      "type": [ "null", "org.omslab.common.model.msg.PriceType" ]
     },
     {
       "name": "putOrCall",
@@ -148,7 +148,7 @@
     },
     {
       "name": "securityIDSource",
-      "type": [ "null", "org.example.common.model.msg.SecurityIDSource" ]
+      "type": [ "null", "org.omslab.common.model.msg.SecurityIDSource" ]
     },
     {
       "name": "securityId",
@@ -174,11 +174,11 @@
     },
     {
       "name": "side",
-      "type": [ "null", "org.example.common.model.msg.Side" ]
+      "type": [ "null", "org.omslab.common.model.msg.Side" ]
     },
     {
       "name": "state",
-      "type": [ "null", "org.example.common.model.msg.State" ]
+      "type": [ "null", "org.omslab.common.model.msg.State" ]
     },
     {
       "name": "stopPx",
@@ -225,7 +225,7 @@
     },
     {
       "name": "timeInForce",
-      "type": [ "null", "org.example.common.model.msg.TimeInForce" ]
+      "type": [ "null", "org.omslab.common.model.msg.TimeInForce" ]
     },
     {
       "name": "transactTime",
@@ -333,7 +333,7 @@
     {
       "doc": "What the OMS recorded about the order, oldest first, at most 50 (SPEC-0094). Empty when there is nothing; null from producers before SPEC-0094.",
       "name": "notices",
-      "type": ["null", {"type": "array", "items": "org.example.common.model.msg.OrderNotice"}],
+      "type": ["null", {"type": "array", "items": "org.omslab.common.model.msg.OrderNotice"}],
       "default": null
     }
   ]

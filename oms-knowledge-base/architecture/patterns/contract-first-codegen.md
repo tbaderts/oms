@@ -5,12 +5,12 @@ title: "Contract-first Code Generation"
 description: "How an API or message change flows from the OpenAPI and Avro sources in oms-contracts to generated models and interfaces, and the rules that keep every consumer compatible."
 tags: [pattern, openapi, avro, contracts, code-generation]
 status: draft
-updated: "2026-12-25T10:30:00Z"
+updated: "2026-12-28T11:47:37Z"
 sources:
   - resource: "repo:oms-contracts/build.gradle"
   - resource: "repo:oms-core/build.gradle"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/api/CommandController.java"
-  - resource: "repo:oms-contracts/src/test/java/org/example/common/contracts/CommandCompatibilityTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/api/CommandController.java"
+  - resource: "repo:oms-contracts/src/test/java/org/omslab/common/contracts/CommandCompatibilityTest.java"
 ---
 # Contract-first Code Generation
 
@@ -23,10 +23,10 @@ P-01 to P-04 in `specs/policies/architecture-policies.md`). Decision:
 
 | What | Source | Generated into | By |
 |---|---|---|---|
-| Command API models | `oms-contracts/src/main/openapi/oms-cmd-api.yml` | `org.example.common.model.cmd` | oms-contracts `openApiGenerateCmdModels` |
-| Query API models | `oms-contracts/src/main/openapi/oms-query-api.yml` (+ `schema.yml`) | `org.example.common.model.query` | oms-contracts `openApiGenerateQueryModels` |
-| Avro message classes | `oms-contracts/src/main/avro/*.avsc` | `org.example.common.model.msg` | the Avro Gradle plugin in oms-contracts |
-| API interfaces (`ExecuteApi`, `SearchApi`, `OrdersApi`, `ExecutionsApi`, `AdminApi`, `RedriveApi`) | the same two OpenAPI files | `oms-core/build/generated/` (`org.example.common.api`) | oms-core `openApiGenerateCmd`, `openApiGenerateQuery` |
+| Command API models | `oms-contracts/src/main/openapi/oms-cmd-api.yml` | `org.omslab.common.model.cmd` | oms-contracts `openApiGenerateCmdModels` |
+| Query API models | `oms-contracts/src/main/openapi/oms-query-api.yml` (+ `schema.yml`) | `org.omslab.common.model.query` | oms-contracts `openApiGenerateQueryModels` |
+| Avro message classes | `oms-contracts/src/main/avro/*.avsc` | `org.omslab.common.model.msg` | the Avro Gradle plugin in oms-contracts |
+| API interfaces (`ExecuteApi`, `SearchApi`, `OrdersApi`, `ExecutionsApi`, `AdminApi`, `RedriveApi`) | the same two OpenAPI files | `oms-core/build/generated/` (`org.omslab.common.api`) | oms-core `openApiGenerateCmd`, `openApiGenerateQuery` |
 | `MarketDataApi` | `oms-marketdata-api.yml` | `build/generated/` of oms-price-service and oms-ui | `openApiGenerateMarketData` in each |
 
 - oms-contracts publishes the models as a jar. Every service includes it in its composite build,

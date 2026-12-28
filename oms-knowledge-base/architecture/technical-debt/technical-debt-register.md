@@ -4,17 +4,17 @@ title: "Technical Debt Register"
 description: "Known shortcuts, gaps and open review findings of the OMS, each with its impact, where it is, and the planned fix or ticket; kept current by the tickets that add or remove debt."
 tags: [technical-debt, architecture, review, backlog]
 status: draft
-updated: "2026-12-25T13:00:00Z"
+updated: "2026-12-28T11:47:37Z"
 sources:
   - resource: "repo:docker-compose.yml"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/projection/ProjectionRebuilder.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/OrderEventAppender.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/endofday/EndOfDayScheduler.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/projection/ProjectionRebuilder.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OrderEventAppender.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/endofday/EndOfDayScheduler.java"
   - resource: "repo:oms-contracts/build.gradle"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/config/CommandListener.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/api/OrderQueryController.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/command/tasks/ValidateOrderTask.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/security/AccountEntitlementSpecifications.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/config/CommandListener.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/api/OrderQueryController.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/tasks/ValidateOrderTask.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/security/AccountEntitlementSpecifications.java"
 ---
 # Technical Debt Register
 

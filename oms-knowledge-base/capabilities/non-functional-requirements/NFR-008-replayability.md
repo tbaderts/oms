@@ -5,7 +5,7 @@ title: "Orders can be rebuilt from their events"
 description: "Replaying the event log reproduces every order exactly."
 tags: [non-functional, auditability]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-28T11:47:37Z"
 id: "NFR-008"
 priority: "must"
 implementation: "implemented"
@@ -15,9 +15,9 @@ metric: "Orders whose replay differs from the live row"
 target: "0"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/OrderReplayService.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/EventSourcingIntegrationTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/ExchangeWorkflowIntegrationTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OrderReplayService.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/EventSourcingIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/ExchangeWorkflowIntegrationTest.java"
 ---
 # Orders can be rebuilt from their events
 

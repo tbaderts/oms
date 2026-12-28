@@ -6,7 +6,7 @@ plugins {
     id 'org.openapi.generator' version '7.24.0'
 }
 
-group = 'org.example'
+group = 'org.omslab'
 version = '0.0.1-SNAPSHOT'
 
 java {
@@ -27,7 +27,7 @@ repositories {
 
 dependencies {
     // Shared contracts: the market data API's models (SPEC-0072), generated in oms-contracts.
-    implementation 'org.example.oms:oms-contracts'
+    implementation 'org.omslab:oms-contracts'
     implementation 'org.springframework.boot:spring-boot-starter-web'
     // Enforces the generated interface's parameter constraints (400 instead of reaching the code).
     implementation 'org.springframework.boot:spring-boot-starter-validation'
@@ -52,8 +52,8 @@ tasks.register('openApiGenerateMarketData', org.openapitools.generator.gradle.pl
     generatorName = "spring"
     inputSpec = "$contractsSpecDir/oms-marketdata-api.yml".toString()
     outputDir = layout.buildDirectory.dir("generated").get().asFile.toString()
-    apiPackage = "org.example.common.api"
-    modelPackage = "org.example.common.model.marketdata"
+    apiPackage = "org.omslab.common.api"
+    modelPackage = "org.omslab.common.model.marketdata"
     globalProperties = [apis: ""]
     configOptions = [
         interfaceOnly: "true",

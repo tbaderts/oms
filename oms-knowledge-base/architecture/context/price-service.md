@@ -4,21 +4,21 @@ title: "Price Service"
 description: "Owns market data for the other services: instrument search from a local list, quotes from Alpha Vantage within a request budget, and end-of-day closes from files as the fallback."
 tags: [component, price-service, market-data, alpha-vantage, reference-data]
 status: draft
-updated: "2026-12-17T16:00:00Z"
+updated: "2026-12-28T11:47:37Z"
 component: "price-service"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-26T15:00:00Z" }
 sources:
-  - resource: "repo:oms-price-service/src/main/java/org/example/price/service/PriceService.java"
-  - resource: "repo:oms-price-service/src/main/java/org/example/price/budget/RequestBudget.java"
-  - resource: "repo:oms-price-service/src/main/java/org/example/price/reference/InstrumentCatalog.java"
-  - resource: "repo:oms-price-service/src/main/java/org/example/price/reference/ReferenceDataRefresher.java"
-  - resource: "repo:oms-price-service/src/main/java/org/example/price/eod/EndOfDayStore.java"
-  - resource: "repo:oms-price-service/src/main/java/org/example/price/provider/AlphaVantageProvider.java"
+  - resource: "repo:oms-price-service/src/main/java/org/omslab/price/service/PriceService.java"
+  - resource: "repo:oms-price-service/src/main/java/org/omslab/price/budget/RequestBudget.java"
+  - resource: "repo:oms-price-service/src/main/java/org/omslab/price/reference/InstrumentCatalog.java"
+  - resource: "repo:oms-price-service/src/main/java/org/omslab/price/reference/ReferenceDataRefresher.java"
+  - resource: "repo:oms-price-service/src/main/java/org/omslab/price/eod/EndOfDayStore.java"
+  - resource: "repo:oms-price-service/src/main/java/org/omslab/price/provider/AlphaVantageProvider.java"
   - resource: "repo:oms-price-service/src/main/resources/application.yml"
   - resource: "repo:oms-contracts/src/main/openapi/oms-marketdata-api.yml"
   - resource: "repo:tools/stooq-eod/stooq_eod.py"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/limits/CircuitBreakingReferencePriceSource.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/limits/ReferencePricePrefetch.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/limits/CircuitBreakingReferencePriceSource.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/limits/ReferencePricePrefetch.java"
 ---
 # Price Service
 

@@ -6,7 +6,7 @@ description: "Predicate-based, composable validation framework for orders, execu
 tags: [validation, framework, business-rules]
 status: draft
 version: "1.0"
-updated: "2026-12-26T07:50:21Z"
+updated: "2026-12-28T11:47:37Z"
 ---
 # Validation Rules Framework Specification
 
@@ -83,7 +83,7 @@ This specification defines the predicate-based validation framework for the Orde
 #### ValidationRule<T>
 
 ```java
-package org.example.common.validation;
+package org.omslab.common.validation;
 
 import java.util.function.Predicate;
 
@@ -189,7 +189,7 @@ public interface ValidationRule<T> {
 #### ValidationResult
 
 ```java
-package org.example.common.validation;
+package org.omslab.common.validation;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -281,7 +281,7 @@ public class ValidationResult {
 #### ValidationEngine<T>
 
 ```java
-package org.example.common.validation;
+package org.omslab.common.validation;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -395,11 +395,11 @@ public class ValidationEngine<T> {
 ### 3.1 Required Field Validations
 
 ```java
-package org.example.oms.validation.rules.order;
+package org.omslab.core.validation.rules.order;
 
-import org.example.common.model.Order;
-import org.example.common.validation.ValidationRule;
-import org.example.common.validation.ValidationResult;
+import org.omslab.common.model.Order;
+import org.omslab.common.validation.ValidationRule;
+import org.omslab.common.validation.ValidationResult;
 
 /**
  * Validates that required Order fields are present and non-empty.
@@ -473,12 +473,12 @@ validated.
 ### 3.2 Quantity Validation Rules
 
 ```java
-package org.example.oms.validation.rules.order;
+package org.omslab.core.validation.rules.order;
 
 import java.math.BigDecimal;
-import org.example.common.model.Order;
-import org.example.common.validation.ValidationRule;
-import org.example.common.validation.ValidationResult;
+import org.omslab.common.model.Order;
+import org.omslab.common.validation.ValidationRule;
+import org.omslab.common.validation.ValidationResult;
 
 /**
  * Validates order quantity constraints.
@@ -520,13 +520,13 @@ public class OrderQuantityRule implements ValidationRule<Order> {
 ### 3.3 Price Validation Rules
 
 ```java
-package org.example.oms.validation.rules.order;
+package org.omslab.core.validation.rules.order;
 
 import java.math.BigDecimal;
-import org.example.common.model.OrdType;
-import org.example.common.model.Order;
-import org.example.common.validation.ValidationRule;
-import org.example.common.validation.ValidationResult;
+import org.omslab.common.model.OrdType;
+import org.omslab.common.model.Order;
+import org.omslab.common.validation.ValidationRule;
+import org.omslab.common.validation.ValidationResult;
 
 /**
  * Validates order price based on order type.
@@ -589,12 +589,12 @@ public class OrderPriceRule implements ValidationRule<Order> {
 ### 3.4 State-Based Validation Rules
 
 ```java
-package org.example.oms.validation.rules.order;
+package org.omslab.core.validation.rules.order;
 
-import org.example.common.model.Order;
-import org.example.common.model.State;
-import org.example.common.validation.ValidationRule;
-import org.example.common.validation.ValidationResult;
+import org.omslab.common.model.Order;
+import org.omslab.common.model.State;
+import org.omslab.common.validation.ValidationRule;
+import org.omslab.common.validation.ValidationResult;
 
 /**
  * Validates that order is in an acceptable state for execution.
@@ -630,12 +630,12 @@ public class OrderExecutableStateRule implements ValidationRule<Order> {
 ### 3.5 Cumulative Quantity Constraint
 
 ```java
-package org.example.oms.validation.rules.order;
+package org.omslab.core.validation.rules.order;
 
 import java.math.BigDecimal;
-import org.example.common.model.Order;
-import org.example.common.validation.ValidationRule;
-import org.example.common.validation.ValidationResult;
+import org.omslab.common.model.Order;
+import org.omslab.common.validation.ValidationRule;
+import org.omslab.common.validation.ValidationResult;
 
 /**
  * Validates that cumQty does not exceed orderQty.
@@ -675,11 +675,11 @@ public class OrderCumQtyConstraintRule implements ValidationRule<Order> {
 ### 4.1 Execution Required Fields
 
 ```java
-package org.example.oms.validation.rules.execution;
+package org.omslab.core.validation.rules.execution;
 
-import org.example.common.model.Execution;
-import org.example.common.validation.ValidationRule;
-import org.example.common.validation.ValidationResult;
+import org.omslab.common.model.Execution;
+import org.omslab.common.validation.ValidationRule;
+import org.omslab.common.validation.ValidationResult;
 
 /**
  * Validates that required Execution fields are present.
@@ -731,12 +731,12 @@ public class ExecutionRequiredFieldsRule implements ValidationRule<Execution> {
 ### 4.2 Execution Positive Quantities
 
 ```java
-package org.example.oms.validation.rules.execution;
+package org.omslab.core.validation.rules.execution;
 
 import java.math.BigDecimal;
-import org.example.common.model.Execution;
-import org.example.common.validation.ValidationRule;
-import org.example.common.validation.ValidationResult;
+import org.omslab.common.model.Execution;
+import org.omslab.common.validation.ValidationRule;
+import org.omslab.common.validation.ValidationResult;
 
 /**
  * Validates that execution quantities and prices are positive.
@@ -819,11 +819,11 @@ ValidationRule<Order> conditionalRule = order -> {
 ### 6.1 Equity-Specific Validation
 
 ```java
-package org.example.oms.validation.rules.equity;
+package org.omslab.core.validation.rules.equity;
 
-import org.example.common.model.Order;
-import org.example.common.validation.ValidationRule;
-import org.example.common.validation.ValidationResult;
+import org.omslab.common.model.Order;
+import org.omslab.common.validation.ValidationRule;
+import org.omslab.common.validation.ValidationResult;
 
 /**
  * Equity-specific validation rules.
@@ -862,12 +862,12 @@ public class EquityOrderRule implements ValidationRule<Order> {
 ### 6.2 FX-Specific Validation
 
 ```java
-package org.example.oms.validation.rules.fx;
+package org.omslab.core.validation.rules.fx;
 
 import java.math.BigDecimal;
-import org.example.common.model.Order;
-import org.example.common.validation.ValidationRule;
-import org.example.common.validation.ValidationResult;
+import org.omslab.common.model.Order;
+import org.omslab.common.validation.ValidationRule;
+import org.omslab.common.validation.ValidationResult;
 
 /**
  * FX-specific validation rules.
@@ -915,14 +915,14 @@ public class FxOrderRule implements ValidationRule<Order> {
 ### 6.3 Validation Engine Factory
 
 ```java
-package org.example.oms.validation;
+package org.omslab.core.validation;
 
-import org.example.common.model.AssetClass;
-import org.example.common.model.Order;
-import org.example.common.validation.ValidationEngine;
-import org.example.oms.validation.rules.equity.EquityOrderRule;
-import org.example.oms.validation.rules.fx.FxOrderRule;
-import org.example.oms.validation.rules.order.*;
+import org.omslab.common.model.AssetClass;
+import org.omslab.common.model.Order;
+import org.omslab.common.validation.ValidationEngine;
+import org.omslab.core.validation.rules.equity.EquityOrderRule;
+import org.omslab.core.validation.rules.fx.FxOrderRule;
+import org.omslab.core.validation.rules.order.*;
 import org.springframework.stereotype.Component;
 
 /**
@@ -979,16 +979,16 @@ public class OrderValidationEngineFactory {
 ### 7.1 Refactored ValidateOrderTask
 
 ```java
-package org.example.oms.service.command.tasks;
+package org.omslab.core.service.command.tasks;
 
-import org.example.common.model.AssetClass;
-import org.example.common.model.Order;
-import org.example.common.orchestration.Task;
-import org.example.common.orchestration.TaskResult;
-import org.example.common.validation.ValidationEngine;
-import org.example.common.validation.ValidationResult;
-import org.example.oms.model.OrderTaskContext;
-import org.example.oms.validation.OrderValidationEngineFactory;
+import org.omslab.common.model.AssetClass;
+import org.omslab.common.model.Order;
+import org.omslab.common.orchestration.Task;
+import org.omslab.common.orchestration.TaskResult;
+import org.omslab.common.validation.ValidationEngine;
+import org.omslab.common.validation.ValidationResult;
+import org.omslab.core.model.OrderTaskContext;
+import org.omslab.core.validation.OrderValidationEngineFactory;
 import org.springframework.stereotype.Component;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -1049,16 +1049,16 @@ public class ValidateOrderTask implements Task<OrderTaskContext> {
 ### 7.2 Refactored ValidateExecutionTask
 
 ```java
-package org.example.oms.service.execution.tasks;
+package org.omslab.core.service.execution.tasks;
 
-import org.example.common.model.Execution;
-import org.example.common.orchestration.Task;
-import org.example.common.orchestration.TaskResult;
-import org.example.common.validation.ValidationEngine;
-import org.example.common.validation.ValidationResult;
-import org.example.oms.model.OrderTaskContext;
-import org.example.oms.validation.rules.execution.ExecutionPositiveValuesRule;
-import org.example.oms.validation.rules.execution.ExecutionRequiredFieldsRule;
+import org.omslab.common.model.Execution;
+import org.omslab.common.orchestration.Task;
+import org.omslab.common.orchestration.TaskResult;
+import org.omslab.common.validation.ValidationEngine;
+import org.omslab.common.validation.ValidationResult;
+import org.omslab.core.model.OrderTaskContext;
+import org.omslab.core.validation.rules.execution.ExecutionPositiveValuesRule;
+import org.omslab.core.validation.rules.execution.ExecutionRequiredFieldsRule;
 import org.springframework.stereotype.Component;
 import lombok.extern.slf4j.Slf4j;
 
@@ -1127,7 +1127,7 @@ public class ValidateExecutionTask implements Task<OrderTaskContext> {
 ### 8.1 Rule Configuration
 
 ```java
-package org.example.oms.validation.config;
+package org.omslab.core.validation.config;
 
 import java.math.BigDecimal;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -1179,12 +1179,12 @@ oms:
 ### 8.2 Custom Rule Registration
 
 ```java
-package org.example.oms.validation.config;
+package org.omslab.core.validation.config;
 
-import org.example.common.model.Order;
-import org.example.common.validation.ValidationRule;
-import org.example.oms.validation.rules.custom.ComplianceRule;
-import org.example.oms.validation.rules.custom.RiskLimitRule;
+import org.omslab.common.model.Order;
+import org.omslab.common.validation.ValidationRule;
+import org.omslab.core.validation.rules.custom.ComplianceRule;
+import org.omslab.core.validation.rules.custom.RiskLimitRule;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -1213,11 +1213,11 @@ public class CustomValidationRulesConfig {
 ### 9.1 Unit Test Example
 
 ```java
-package org.example.oms.validation.rules.order;
+package org.omslab.core.validation.rules.order;
 
 import java.math.BigDecimal;
-import org.example.common.model.Order;
-import org.example.common.validation.ValidationResult;
+import org.omslab.common.model.Order;
+import org.omslab.common.validation.ValidationResult;
 import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -1290,14 +1290,14 @@ class OrderQuantityRuleTest {
 ### 9.2 Integration Test Example
 
 ```java
-package org.example.oms.validation;
+package org.omslab.core.validation;
 
-import org.example.common.model.AssetClass;
-import org.example.common.model.OrdType;
-import org.example.common.model.Order;
-import org.example.common.model.Side;
-import org.example.common.validation.ValidationEngine;
-import org.example.common.validation.ValidationResult;
+import org.omslab.common.model.AssetClass;
+import org.omslab.common.model.OrdType;
+import org.omslab.common.model.Order;
+import org.omslab.common.model.Side;
+import org.omslab.common.validation.ValidationEngine;
+import org.omslab.common.validation.ValidationResult;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;

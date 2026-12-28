@@ -4,18 +4,18 @@ title: "Order Cancellation"
 description: "Client cancel requests and the market's cancel confirmations and refusals."
 tags: [cancel, order-lifecycle, orders]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-28T11:47:37Z"
 maturity: "implemented"
 commands: ["OrderCancelRequestCmd", "OrderCancelCmd", "OrderCancelRejectCmd"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/lifecycle/OrderLifecycleCommandProcessor.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/lifecycle/LifecycleAction.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/lifecycle/tasks/ValidateLifecycleActionTask.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/lifecycle/tasks/ApplyLifecycleActionTask.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/lifecycle/tasks/DeduplicateCommandTask.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/tree/FanOutToChildrenTask.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/tree/PendingRequestResolver.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/lifecycle/OrderLifecycleCommandProcessor.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/lifecycle/LifecycleAction.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/lifecycle/tasks/ValidateLifecycleActionTask.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/lifecycle/tasks/ApplyLifecycleActionTask.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/lifecycle/tasks/DeduplicateCommandTask.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/tree/FanOutToChildrenTask.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/tree/PendingRequestResolver.java"
 ---
 # Order Cancellation
 

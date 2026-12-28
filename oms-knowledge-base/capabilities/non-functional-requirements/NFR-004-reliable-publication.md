@@ -5,7 +5,7 @@ title: "Reliable, ordered event publication"
 description: "Every committed order change reaches Kafka at least once and in order per order."
 tags: [non-functional, reliability]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-28T11:47:37Z"
 id: "NFR-004"
 priority: "must"
 implementation: "implemented"
@@ -15,10 +15,10 @@ metric: "Committed changes never published, or published out of order for one or
 target: "0; publication delay ≈ poll interval (default 200 ms) when Kafka is up"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/OutboxRelay.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/MessagePublisher.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/service/OutboxRelayTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/EventSourcingIntegrationTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OutboxRelay.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/MessagePublisher.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/service/OutboxRelayTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/EventSourcingIntegrationTest.java"
 ---
 # Reliable, ordered event publication
 

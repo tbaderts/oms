@@ -1,17 +1,17 @@
 {
-  "namespace": "org.example.common.model.msg",
+  "namespace": "org.omslab.common.model.msg",
   "type": "record",
   "name": "QuoteRequestCreateCmd",
   "doc": "",
   "fields": [
     {
       "name": "header",
-      "type": "org.example.common.model.msg.CommandHeader",
+      "type": "org.omslab.common.model.msg.CommandHeader",
       "doc": "Identity, causality and origin of this command."
     },
     {
       "name": "quoteRequest",
-      "type": "org.example.common.model.msg.QuoteRequest",
+      "type": "org.omslab.common.model.msg.QuoteRequest",
       "doc": "The quote request to create."
     }
   ]

@@ -5,16 +5,16 @@ title: "Record order creation as an event"
 description: "Creating an order appends a NEW_ORDER event (version 1) and stages the order for publication in the same transaction."
 tags: [functional, order-capture]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-28T11:47:37Z"
 id: "FR-003"
 priority: "must"
 implementation: "implemented"
 capability: "/capabilities/order-capture.md"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/command/tasks/PublishOrderEventTask.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/OrderEventAppender.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/service/command/tasks/PublishOrderEventTaskTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/tasks/PublishOrderEventTask.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OrderEventAppender.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/service/command/tasks/PublishOrderEventTaskTest.java"
 ---
 # Record order creation as an event
 

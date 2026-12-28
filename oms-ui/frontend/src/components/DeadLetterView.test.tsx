@@ -21,7 +21,7 @@ const avro = {
   topic: 'commands.DLT', partition: 0, offset: 4, timestamp: '2026-11-25T09:05:00Z', key: 'ORD-1',
   originalTopic: 'commands', originalPartition: 0, originalOffset: 41, originalTimestamp: '2026-11-25T09:04:59Z',
   exceptionClass: 'org.springframework.kafka.listener.ListenerExecutionFailedException',
-  exceptionMessage: 'Unknown command type org.example.common.model.msg.FutureCmd',
+  exceptionMessage: 'Unknown command type org.omslab.common.model.msg.FutureCmd',
   payloadFormat: 'AVRO', payload: { orderId: 'ORD-1', header: { version: '1.0.0' } },
   headers: { 'kafka_dlt-original-topic': 'commands', 'kafka_dlt-exception-message': 'Unknown command type' },
 };
@@ -60,7 +60,7 @@ describe('DeadLetterView (SPEC-0075)', () => {
     expect(second.getByText('ORD-1')).toBeInTheDocument();
     expect(second.getByText('commands 0@41')).toBeInTheDocument();
     expect(second.getByText('ListenerExecutionFailedException')).toBeInTheDocument();
-    expect(second.getByText('Unknown command type org.example.common.model.msg.FutureCmd')).toBeInTheDocument();
+    expect(second.getByText('Unknown command type org.omslab.common.model.msg.FutureCmd')).toBeInTheDocument();
   });
 
   it("opens a record with its decoded payload and headers (AC-7)", async () => {

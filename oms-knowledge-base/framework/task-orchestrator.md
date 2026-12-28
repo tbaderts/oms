@@ -5,11 +5,11 @@ title: "Task Orchestration Framework Specification"
 description: "Spring-based framework for composing business logic from ordered, reusable task components."
 tags: [task-orchestration, framework, spring]
 status: draft
-updated: "2026-12-24T14:00:00Z"
+updated: "2026-12-28T11:47:37Z"
 ---
 # Task Orchestration Framework Specification
 
-> **Implementation status (reviewed 2026-11-14).** Built in `org.example.common.orchestration`:
+> **Implementation status (reviewed 2026-11-14).** Built in `org.omslab.common.orchestration`:
 > `Task`, `ConditionalTask`, `TaskContext`, `TaskResult`, `TaskPipeline`, `TaskOrchestrator` and
 > `TaskExecutionException`. The real pipelines are in oms-core: order create
 > (`service/command/tasks`), executions (`service/execution/tasks`) and the lifecycle commands
@@ -224,12 +224,12 @@ and records no metric or span.
 | `ExecutionLifecyclePipeline` | `ExecutionLifecycleCommandProcessor#pipeline()` | DeduplicateCommandTask, CheckExpectedVersionTask, ValidateExecutionLifecycleTask, ApplyExecutionLifecycleTask, RecordExecutionLifecycleTask, ProjectTask, RippleToParentTask |
 
 **Inserting a task:** add it at its place in the processor's `pipeline()` list, and extend the
-pinned sequence in `CommandPipelineSequenceTest` (oms-core, `org.example.oms.service`), which runs
+pinned sequence in `CommandPipelineSequenceTest` (oms-core, `org.omslab.core.service`), which runs
 each declaration and compares the `task <name>` observations with the expected list. A task shared
 by several pipelines can sit at a different position in each.
 
 **What a processor returns.** All five processors return one shared type,
-`org.example.oms.service.ProcessorResult`: `success`, `duplicate`, `notFound`, `orderId` (the order
+`org.omslab.core.service.ProcessorResult`: `success`, `duplicate`, `notFound`, `orderId` (the order
 the command addresses), `resultId` (the id the API reports), `eventVersion`, `errorMessage`, and for
 some flows `action`, `order` and `execution`. The command registry's handlers (SPEC-0106) read it
 the same way for every command type.

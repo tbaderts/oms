@@ -14,7 +14,7 @@
       "policy": "P-02",
       "type": "forbid-path",
       "severity": "error",
-      "paths": ["*/src/main/java/org/example/common/model/{cmd,query,msg}/**"],
+      "paths": ["*/src/main/java/org/omslab/common/model/{cmd,query,msg}/**"],
       "message": "models in these packages are generated from oms-contracts; do not hand-write them"
     },
     {
@@ -33,9 +33,9 @@
       "severity": "error",
       "paths": ["oms-core/src/main/**/*.java"],
       "allow": [
-        "oms-core/src/main/java/org/example/oms/config/Kafka*Config.java",
-        "oms-core/src/main/java/org/example/oms/service/MessagePublisher.java",
-        "oms-core/src/main/java/org/example/oms/service/OutboxRelay.java"
+        "oms-core/src/main/java/org/omslab/core/config/Kafka*Config.java",
+        "oms-core/src/main/java/org/omslab/core/service/MessagePublisher.java",
+        "oms-core/src/main/java/org/omslab/core/service/OutboxRelay.java"
       ],
       "pattern": "\\b(KafkaTemplate|MessagePublisher)\\b",
       "message": "publish through the transactional outbox; only OutboxRelay may use MessagePublisher/KafkaTemplate"

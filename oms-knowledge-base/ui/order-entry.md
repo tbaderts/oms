@@ -4,15 +4,15 @@ title: "Order Entry"
 description: "The Order Entry tab of the OMS UI: a new order's instrument, economics and account, checked before it is sent to oms-core as an OrderCreateCmd, with instrument lookup and quotes from a market data provider."
 tags: [ui, order-entry, market-data]
 status: draft
-updated: "2026-12-14T13:00:00Z"
+updated: "2026-12-28T11:47:37Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-24T18:00:00Z" }
 sources:
   - resource: "repo:oms-ui/frontend/src/components/OrderEntry.tsx"
   - resource: "repo:oms-ui/frontend/src/services/orderTicket.ts"
   - resource: "repo:oms-ui/frontend/src/services/MarketDataService.ts"
   - resource: "repo:oms-ui/frontend/src/services/OMSApiService.ts"
-  - resource: "repo:oms-ui/src/main/java/org/example/omsui/marketdata/PriceServiceClient.java"
-  - resource: "repo:oms-price-service/src/main/java/org/example/price/service/PriceService.java"
+  - resource: "repo:oms-ui/src/main/java/org/omslab/ui/marketdata/PriceServiceClient.java"
+  - resource: "repo:oms-price-service/src/main/java/org/omslab/price/service/PriceService.java"
   - resource: "repo:oms-contracts/src/main/openapi/oms-marketdata-api.yml"
 ---
 # Order Entry

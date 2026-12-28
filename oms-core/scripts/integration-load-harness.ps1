@@ -10,14 +10,14 @@
 # Exit 0 when every run passed, 1 otherwise. Needs Docker running and node on the PATH. Run from anywhere:
 #   powershell -File oms-core/scripts/integration-load-harness.ps1                    # AC-1: the five classes, 5 runs
 #   powershell -File oms-core/scripts/integration-load-harness.ps1 `
-#       -Tests 'org.example.oms.integration.TwoInstanceIntegrationTest.contentionLeavesNothingDeadLettered' -Runs 10   # AC-2
+#       -Tests 'org.omslab.core.integration.TwoInstanceIntegrationTest.contentionLeavesNothingDeadLettered' -Runs 10   # AC-2
 param(
     [string[]]$Classes = @(
-        'org.example.oms.integration.TwoInstanceIntegrationTest',
-        'org.example.oms.integration.ReplicaIntegrationTest',
-        'org.example.oms.integration.PointerOutboxIntegrationTest',
-        'org.example.oms.integration.OutboxNudgeIntegrationTest',
-        'org.example.oms.integration.ProjectionIntegrationTest'),
+        'org.omslab.core.integration.TwoInstanceIntegrationTest',
+        'org.omslab.core.integration.ReplicaIntegrationTest',
+        'org.omslab.core.integration.PointerOutboxIntegrationTest',
+        'org.omslab.core.integration.OutboxNudgeIntegrationTest',
+        'org.omslab.core.integration.ProjectionIntegrationTest'),
     [string]$Tests = '',
     [int]$Runs = 5,
     [int]$Spinners = 8,

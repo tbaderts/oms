@@ -5,20 +5,20 @@ title: "Command Log"
 description: "Every command the OMS receives, from REST, Kafka or its own scheduler, and what became of it: applied, refused, forbidden or failed; and every operator redrive."
 tags: [audit, command, entity]
 status: draft
-updated: "2026-12-25T17:04:29Z"
+updated: "2026-12-28T12:28:06Z"
 entity: "CommandLogEntry"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/oms/model/CommandLogEntry.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/command/CommandDispatcher.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/commandlog/CommandLogWriter.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/model/CommandLogEntry.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/CommandDispatcher.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/commandlog/CommandLogWriter.java"
   - resource: "repo:oms-core/src/main/resources/db/changelog/013-command-log.yaml"
   - resource: "repo:oms-core/src/main/resources/db/changelog/032-command-log-payload.yaml"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/api/CommandController.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/admin/RedriveAudit.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/api/CommandController.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/admin/RedriveAudit.java"
   - resource: "repo:oms-contracts/src/main/openapi/oms-query-api.yml"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/CommandLogIntegrationTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/CommandLogKafkaIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/CommandLogIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/CommandLogKafkaIntegrationTest.java"
 ---
 # Command Log
 

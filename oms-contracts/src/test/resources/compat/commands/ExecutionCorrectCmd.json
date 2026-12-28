@@ -1,7 +1,7 @@
 {
   "type" : "record",
   "name" : "ExecutionCorrectCmd",
-  "namespace" : "org.example.common.model.msg",
+  "namespace" : "org.omslab.common.model.msg",
   "doc" : "The venue corrected an execution (FIX ExecType G): a correcting execution with its own execId replaces it. SPEC-0030.",
   "fields" : [ {
     "name" : "header",

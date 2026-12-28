@@ -4,7 +4,7 @@ title: "Run several oms-core instances safely"
 description: "oms-core can run as several instances against one database without losing ordering, duplicating scheduled work or applying a command twice."
 tags: [non-functional, scalability, reliability]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-28T11:47:37Z"
 id: "NFR-011"
 priority: "should"
 implementation: "implemented"
@@ -14,10 +14,10 @@ metric: "Ordering violations, duplicate scheduled runs and double-applied comman
 target: "0"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/leadership/Leadership.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/OutboxRelay.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/TwoInstanceIntegrationTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/OrderVersionTwoInstanceIntegrationTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/leadership/Leadership.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OutboxRelay.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/TwoInstanceIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/OrderVersionTwoInstanceIntegrationTest.java"
 ---
 # NFR-011 Run several oms-core instances safely
 

@@ -1,7 +1,7 @@
 {
   "type": "record",
   "name": "Execution",
-  "namespace": "org.example.common.model.msg",
+  "namespace": "org.omslab.common.model.msg",
   "doc": "An execution (fill) against an order, published on the executions topic.",
   "fields": [
     {

@@ -4,19 +4,19 @@ title: "Execution Processing"
 description: "Applying venue fills to orders, and taking executions off again: busts, whacks and corrections (SPEC-0030)."
 tags: [executions, fills, quantities]
 status: draft
-updated: "2026-12-25T10:30:00Z"
+updated: "2026-12-28T11:47:37Z"
 maturity: "implemented"
 commands: ["ExecutionCreateCmd", "ExecutionBustCmd", "ExecutionWhackCmd", "ExecutionCorrectCmd"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/execution/ExecutionCommandProcessor.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/execution/tasks/ValidateExecutionTask.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/execution/tasks/CalculateOrderQuantitiesTask.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/execution/tasks/DetermineOrderStateTask.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/execution/tasks/UpdateOrderTask.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/execution/tasks/PersistExecutionTask.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/execution/ExecutionLifecycleCommandProcessor.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/execution/tasks/ApplyExecutionLifecycleTask.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/execution/ExecutionCommandProcessor.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/execution/tasks/ValidateExecutionTask.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/execution/tasks/CalculateOrderQuantitiesTask.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/execution/tasks/DetermineOrderStateTask.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/execution/tasks/UpdateOrderTask.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/execution/tasks/PersistExecutionTask.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/execution/ExecutionLifecycleCommandProcessor.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/execution/tasks/ApplyExecutionLifecycleTask.java"
 ---
 # Execution Processing
 

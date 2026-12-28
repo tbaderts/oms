@@ -5,15 +5,15 @@ title: "Order Quantities"
 description: "How orderQty, cumQty and leavesQty are set and changed by creation, fills, cancels and rejects as built, and which quantity fields are not maintained yet."
 tags: [quantities, fills, order]
 status: draft
-updated: "2026-12-24T18:30:00Z"
+updated: "2026-12-28T11:47:37Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/command/tasks/SetOrderStateTask.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/execution/tasks/CalculateOrderQuantitiesTask.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/lifecycle/tasks/ApplyLifecycleActionTask.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/mapper/OrderMapper.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/service/command/tasks/SetOrderStateTaskTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/ExchangeWorkflowIntegrationTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/tasks/SetOrderStateTask.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/execution/tasks/CalculateOrderQuantitiesTask.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/lifecycle/tasks/ApplyLifecycleActionTask.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/mapper/OrderMapper.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/service/command/tasks/SetOrderStateTaskTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/ExchangeWorkflowIntegrationTest.java"
 ---
 # Order Quantities
 

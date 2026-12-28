@@ -10,7 +10,7 @@ fills, rejects or cancels each order, and confirms or refuses cancel and replace
 | HTTP API | none: actuator only; it is reached through Kafka |
 | Stack | Java 25, Spring Boot 4.1, Spring Kafka, Avro |
 | Talks to | Kafka + Schema Registry (in and out), oms-price-service (reference prices) |
-| Package | `org.example.simulator` |
+| Package | `org.omslab.simulator` |
 
 ## Purpose
 

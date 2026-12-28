@@ -5,7 +5,7 @@ title: "Order latency is measured"
 description: "Time to acknowledge, OMS processing time and market round trip are measured for every order."
 tags: [non-functional, performance]
 status: draft
-updated: "2026-12-17T22:00:00Z"
+updated: "2026-12-28T11:47:37Z"
 id: "NFR-006"
 priority: "should"
 implementation: "partial"
@@ -15,8 +15,8 @@ metric: "Timers oms.order.time_to_ack, oms.order.oms_processing_time, oms.order.
 target: "Measured for every order; numeric targets not yet agreed (provisional alert limits: p99 time_to_ack 1 s, p99 oms_processing_time 250 ms, over 5 min)"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/sla/OrderSlaRecorder.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/service/sla/OrderSlaRecorderTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/sla/OrderSlaRecorder.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/service/sla/OrderSlaRecorderTest.java"
   - resource: "repo:oms-core/grafana/provisioning/alerting/oms-rules.yml"
 ---
 # Order latency is measured

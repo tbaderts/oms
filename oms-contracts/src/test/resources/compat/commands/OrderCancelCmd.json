@@ -1,7 +1,7 @@
 {
   "type" : "record",
   "name" : "OrderCancelCmd",
-  "namespace" : "org.example.common.model.msg",
+  "namespace" : "org.omslab.common.model.msg",
   "doc" : "Market confirmed a cancel, solicited or unsolicited (FIX ExecutionReport ExecType=4).",
   "fields" : [ {
     "name" : "header",

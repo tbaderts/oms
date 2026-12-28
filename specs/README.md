@@ -156,7 +156,7 @@ It checks the record, not that a review really ran. `spec ci` still accepts a ti
 with the former `## Independent Review` section. The paths are globs:
 
 ```json
-"reviews": { "securityPaths": ["oms-core/src/main/java/org/example/oms/security/**"] }
+"reviews": { "securityPaths": ["oms-core/src/main/java/org/omslab/core/security/**"] }
 ```
 
 Without the setting the security review is never required. The diff is taken against `baseBranch`,

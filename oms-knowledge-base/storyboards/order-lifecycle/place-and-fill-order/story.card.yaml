@@ -28,37 +28,37 @@ evidence:
       commit: "3baed20"
   sources:
     - module: oms-core
-      path: src/main/java/org/example/oms/service/command/OrderCreateCommandProcessor.java
+      path: src/main/java/org/omslab/core/service/command/OrderCreateCommandProcessor.java
       line: 66
       end_line: 90
       label: "order capture: validate, store UNACK, record the event"
     - module: oms-core
-      path: src/main/java/org/example/oms/service/OutboxRelay.java
+      path: src/main/java/org/omslab/core/service/OutboxRelay.java
       line: 185
       end_line: 211
       label: "outbox relay: publish staged messages in commit order"
     - module: oms-exchange-simulator
-      path: src/main/java/org/example/simulator/engine/ExchangeEngine.java
+      path: src/main/java/org/omslab/simulator/engine/ExchangeEngine.java
       line: 158
       end_line: 187
       label: "simulator: decide the outcome of a new order"
     - module: oms-core
-      path: src/main/java/org/example/oms/service/lifecycle/OrderLifecycleCommandProcessor.java
+      path: src/main/java/org/omslab/core/service/lifecycle/OrderLifecycleCommandProcessor.java
       line: 85
       end_line: 97
       label: "order acceptance: the lifecycle action ACCEPT, UNACK to LIVE"
     - module: oms-exchange-simulator
-      path: src/main/java/org/example/simulator/engine/ExchangeEngine.java
+      path: src/main/java/org/omslab/simulator/engine/ExchangeEngine.java
       line: 206
       end_line: 223
       label: "simulator: send a fill"
     - module: oms-core
-      path: src/main/java/org/example/oms/service/execution/ExecutionCommandProcessor.java
+      path: src/main/java/org/omslab/core/service/execution/ExecutionCommandProcessor.java
       line: 71
       end_line: 105
       label: "execution processing: apply a fill"
     - module: oms-streaming-service
-      path: src/main/java/org/example/streaming/controller/TradeBlotterController.java
+      path: src/main/java/org/omslab/streaming/controller/TradeBlotterController.java
       line: 58
       end_line: 78
       label: "blotter stream to the UI"

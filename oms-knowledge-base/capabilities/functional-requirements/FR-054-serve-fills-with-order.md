@@ -4,15 +4,15 @@ title: "Serve fills with the order as of each fill"
 description: "Clients can list fills, each with the order as it was after that fill, filtered and paged, from the order-execution projection."
 tags: [functional]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-28T11:47:37Z"
 id: "FR-054"
 priority: "should"
 implementation: "implemented"
 capability: "/capabilities/order-query.md"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/oms/api/ExecutionViewController.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/ExecutionViewQueryIntegrationTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/api/ExecutionViewController.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/ExecutionViewQueryIntegrationTest.java"
 ---
 # FR-054 Serve fills with the order as of each fill
 

@@ -1,17 +1,17 @@
 {
-  "namespace": "org.example.common.model.msg",
+  "namespace": "org.omslab.common.model.msg",
   "type": "record",
   "name": "ExecutionCreateCmd",
   "doc": "",
   "fields": [
     {
       "name": "header",
-      "type": "org.example.common.model.msg.CommandHeader",
+      "type": "org.omslab.common.model.msg.CommandHeader",
       "doc": "Identity, causality and origin of this command."
     },
     {
       "name": "execution",
-      "type": "org.example.common.model.msg.Execution",
+      "type": "org.omslab.common.model.msg.Execution",
       "doc": "The fill to apply."
     }
   ]

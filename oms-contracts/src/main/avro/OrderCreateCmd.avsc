@@ -1,17 +1,17 @@
 {
-  "namespace": "org.example.common.model.msg",
+  "namespace": "org.omslab.common.model.msg",
   "type": "record",
   "name": "OrderCreateCmd",
   "doc": "",
   "fields": [
     {
       "name": "header",
-      "type": "org.example.common.model.msg.CommandHeader",
+      "type": "org.omslab.common.model.msg.CommandHeader",
       "doc": "Identity, causality and origin of this command."
     },
     {
       "name": "order",
-      "type": "org.example.common.model.msg.Order",
+      "type": "org.omslab.common.model.msg.Order",
       "doc": "The order to create."
     }
   ]

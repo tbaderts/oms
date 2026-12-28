@@ -5,13 +5,13 @@ title: "REST Read API"
 description: "The one hand-written read endpoint left outside the contracts: the entity metamodel for UI columns and filters."
 tags: [api, rest, read]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-28T11:47:37Z"
 covers: ["http:/api/v1/metamodel"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/oms/api/MetamodelController.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/service/MetamodelServiceTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/OrderTreeQueryIntegrationTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/api/MetamodelController.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/service/MetamodelServiceTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/OrderTreeQueryIntegrationTest.java"
 ---
 # REST Read API
 

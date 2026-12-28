@@ -43,7 +43,7 @@
 
   <!-- service frame -->
   <rect x="300" y="84" width="600" height="310" rx="12" fill="#F0FDF4" stroke="#16A34A" stroke-width="1.5"/>
-  <text x="320" y="110" class="sec">ORG.EXAMPLE.PRICE · HTTP :8098</text>
+  <text x="320" y="110" class="sec">ORG.OMSLAB.PRICE · HTTP :8098</text>
 
   <rect x="320" y="124" width="560" height="56" rx="10" fill="#16A34A"/>
   <text x="336" y="148" class="t w">MarketDataController · Market Data API (oms-contracts)</text>

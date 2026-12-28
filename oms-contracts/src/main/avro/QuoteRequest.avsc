@@ -1,5 +1,5 @@
 {
-  "namespace": "org.example.common.model.msg",
+  "namespace": "org.omslab.common.model.msg",
   "type": "record",
   "doc": "",
   "name": "QuoteRequest",

@@ -70,7 +70,7 @@ describe('OutboxView (SPEC-0075)', () => {
 
   it('shows the execution and the message type of a projection message (AC-2)', async () => {
     mockMessages.mockResolvedValue(page([{
-      ...stuck, id: 9, aggregateType: 'PROJECTION', execId: 'EX-9', payloadType: 'org.example.common.model.msg.OrderExecution',
+      ...stuck, id: 9, aggregateType: 'PROJECTION', execId: 'EX-9', payloadType: 'org.omslab.common.model.msg.OrderExecution',
     }]));
     render(<OutboxView />);
 
@@ -78,7 +78,7 @@ describe('OutboxView (SPEC-0075)', () => {
     const row = within(rows()[0]);
     expect(row.getByText('EX-9')).toBeInTheDocument();
     expect(row.getByText('OrderExecution')).toBeInTheDocument();
-    expect(row.getByText('OrderExecution').getAttribute('title')).toBe('PROJECTION: org.example.common.model.msg.OrderExecution');
+    expect(row.getByText('OrderExecution').getAttribute('title')).toBe('PROJECTION: org.omslab.common.model.msg.OrderExecution');
   });
 
   it('explains that the pending gauge counts every waiting message', async () => {
@@ -142,7 +142,7 @@ describe('OutboxView (SPEC-0075)', () => {
 
   it('opens a message with its payload as a JSON tree (AC-5)', async () => {
     mockMessage.mockResolvedValue({
-      ...stuck, aggregateType: 'PROJECTION', payloadType: 'org.example.common.model.msg.OrderExecution',
+      ...stuck, aggregateType: 'PROJECTION', payloadType: 'org.omslab.common.model.msg.OrderExecution',
       payload: { execId: 'EX-1', lastPx: 101.5 }, payloadSchemaId: 12,
     });
     render(<OutboxView />);
@@ -152,7 +152,7 @@ describe('OutboxView (SPEC-0075)', () => {
 
     const detail = await screen.findByRole('region', { name: 'Outbox message 7' });
     expect(mockMessage).toHaveBeenCalledWith(7);
-    expect(await within(detail).findByText('org.example.common.model.msg.OrderExecution')).toBeInTheDocument();
+    expect(await within(detail).findByText('org.omslab.common.model.msg.OrderExecution')).toBeInTheDocument();
     expect(within(detail).getByText('RecordTooLargeException: the message is too big')).toBeInTheDocument();
     // the payload opens expanded at its root: its fields are visible at once
     expect(within(detail).getByRole('button', { name: /Payload/ }).getAttribute('aria-expanded')).toBe('true');

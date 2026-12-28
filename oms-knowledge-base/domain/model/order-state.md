@@ -5,17 +5,17 @@ title: "Order State"
 description: "The order states and cancel states, what each means, and the transitions the state machine and lifecycle actions allow as built."
 tags: [state-machine, order-lifecycle, cancel-state]
 status: draft
-updated: "2026-12-25T15:48:00Z"
+updated: "2026-12-28T11:47:37Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
   - resource: "repo:oms-contracts/src/main/avro/State.avsc"
   - resource: "repo:oms-contracts/src/main/avro/CancelState.avsc"
-  - resource: "repo:oms-core/src/main/java/org/example/common/state/OrderStateMachineConfig.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/lifecycle/LifecycleAction.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/lifecycle/tasks/ValidateLifecycleActionTask.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/execution/tasks/DetermineOrderStateTask.java"
-  - resource: "repo:oms-core/src/test/java/org/example/common/state/StateMachineTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/service/lifecycle/OrderLifecycleCommandProcessorTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/common/state/OrderStateMachineConfig.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/lifecycle/LifecycleAction.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/lifecycle/tasks/ValidateLifecycleActionTask.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/execution/tasks/DetermineOrderStateTask.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/common/state/StateMachineTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/service/lifecycle/OrderLifecycleCommandProcessorTest.java"
 ---
 # Order State
 

@@ -4,33 +4,33 @@ title: "Kafka Messaging"
 description: "How services consume and produce Kafka messages in the OMS: Avro records from oms-contracts, one error policy for every client (retry what may succeed for a configurable window, dead-letter what cannot), consumers that decode and dispatch in one transaction, and producers that only publish through the transactional outbox."
 tags: [pattern, kafka, avro, consumer, producer, outbox, dead-letter, retry]
 status: draft
-updated: "2026-12-28T08:56:02Z"
+updated: "2026-12-28T11:47:37Z"
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/oms/config/CommandListener.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/config/KafkaConsumerConfig.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/config/CommandBackOffs.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/config/VenueFactRefusedException.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/command/RefusalPolicy.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/VenueFactRefusalIntegrationTest.java"
-  - resource: "repo:oms-kafka-errors/src/main/java/org/example/kafka/errors/ErrorClassifier.java"
-  - resource: "repo:oms-kafka-errors/src/main/java/org/example/kafka/errors/ErrorPolicyProperties.java"
-  - resource: "repo:oms-kafka-errors/src/main/java/org/example/kafka/errors/DeadLetters.java"
-  - resource: "repo:oms-kafka-errors/src/main/java/org/example/kafka/errors/DeadLetterTopicProvisioner.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/OutboxDeadLetterPublisher.java"
-  - resource: "repo:oms-exchange-simulator/src/main/java/org/example/simulator/kafka/errors/KafkaErrorHandlingConfig.java"
-  - resource: "repo:oms-exchange-simulator/src/main/java/org/example/simulator/kafka/CommandGateway.java"
-  - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/kafka/errors/RecordErrorPolicy.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/kafka/errors/KafkaClientCoverageTest.java"
-  - resource: "repo:oms-kafka-errors/src/test/java/org/example/kafka/errors/NoServiceCopiesTest.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/config/KafkaTopicProvisioner.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/command/CommandRegistrations.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/command/CommandRegistry.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/OutboxRelay.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/MessagePublisher.java"
-  - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/config/KafkaConfig.java"
-  - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/kafka/LivePositions.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/CommandRetryBudgetIntegrationTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/CommandDeadLetterIntegrationTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/config/CommandListener.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/config/KafkaConsumerConfig.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/config/CommandBackOffs.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/config/VenueFactRefusedException.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/RefusalPolicy.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/VenueFactRefusalIntegrationTest.java"
+  - resource: "repo:oms-kafka-errors/src/main/java/org/omslab/kafka/errors/ErrorClassifier.java"
+  - resource: "repo:oms-kafka-errors/src/main/java/org/omslab/kafka/errors/ErrorPolicyProperties.java"
+  - resource: "repo:oms-kafka-errors/src/main/java/org/omslab/kafka/errors/DeadLetters.java"
+  - resource: "repo:oms-kafka-errors/src/main/java/org/omslab/kafka/errors/DeadLetterTopicProvisioner.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OutboxDeadLetterPublisher.java"
+  - resource: "repo:oms-exchange-simulator/src/main/java/org/omslab/simulator/kafka/errors/KafkaErrorHandlingConfig.java"
+  - resource: "repo:oms-exchange-simulator/src/main/java/org/omslab/simulator/kafka/CommandGateway.java"
+  - resource: "repo:oms-streaming-service/src/main/java/org/omslab/streaming/kafka/errors/RecordErrorPolicy.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/kafka/errors/KafkaClientCoverageTest.java"
+  - resource: "repo:oms-kafka-errors/src/test/java/org/omslab/kafka/errors/NoServiceCopiesTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/config/KafkaTopicProvisioner.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/CommandRegistrations.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/CommandRegistry.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OutboxRelay.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/MessagePublisher.java"
+  - resource: "repo:oms-streaming-service/src/main/java/org/omslab/streaming/config/KafkaConfig.java"
+  - resource: "repo:oms-streaming-service/src/main/java/org/omslab/streaming/kafka/LivePositions.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/CommandRetryBudgetIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/CommandDeadLetterIntegrationTest.java"
 ---
 # Kafka Messaging
 
@@ -70,7 +70,7 @@ A group of the second kind has no use for committed offsets: it starts at the en
 ## Error policy (every consumer and producer)
 
 Every Kafka client in every service follows one policy (SPEC-0077). The policy exists once, in the
-plain library `oms-kafka-errors` (package `org.example.kafka.errors`, SPEC-0107): `ErrorClassifier`,
+plain library `oms-kafka-errors` (package `org.omslab.kafka.errors`, SPEC-0107): `ErrorClassifier`,
 `ErrorPolicyProperties`, `DeadLetters`, `DeadLetterMetrics` and `DeadLetterTopicProvisioner`, with
 their unit tests.
 

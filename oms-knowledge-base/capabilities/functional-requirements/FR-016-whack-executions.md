@@ -5,7 +5,7 @@ title: "Manually cancel (whack) executions"
 description: "An ExecutionWhackCmd lets an operator cancel an execution manually."
 tags: [functional, execution-processing]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-28T11:47:37Z"
 id: "FR-016"
 priority: "could"
 implementation: "implemented"
@@ -14,10 +14,10 @@ generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
   - resource: "repo:oms-contracts/src/main/avro/ExecutionWhackCmd.avsc"
   - resource: "/domain/concepts/execution-reporting.md"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/execution/ExecutionLifecycleCommandProcessor.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/execution/tasks/ApplyExecutionLifecycleTask.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/ExecutionBustIntegrationTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/ExecutionTreeRippleIntegrationTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/execution/ExecutionLifecycleCommandProcessor.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/execution/tasks/ApplyExecutionLifecycleTask.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/ExecutionBustIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/ExecutionTreeRippleIntegrationTest.java"
 ---
 # Manually cancel (whack) executions
 

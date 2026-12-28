@@ -5,7 +5,7 @@ title: "Complete audit trail of order changes"
 description: "Every order state change is recorded in the event log in the same transaction as the change."
 tags: [non-functional, auditability]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-28T11:47:37Z"
 id: "NFR-003"
 priority: "must"
 implementation: "implemented"
@@ -15,9 +15,9 @@ metric: "Order state changes without a corresponding event"
 target: "0"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/OrderEventAppender.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/EventSourcingIntegrationTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/ExchangeWorkflowIntegrationTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OrderEventAppender.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/EventSourcingIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/ExchangeWorkflowIntegrationTest.java"
 ---
 # Complete audit trail of order changes
 

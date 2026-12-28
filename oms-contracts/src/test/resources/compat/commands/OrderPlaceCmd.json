@@ -1,7 +1,7 @@
 {
   "type" : "record",
   "name" : "OrderPlaceCmd",
-  "namespace" : "org.example.common.model.msg",
+  "namespace" : "org.omslab.common.model.msg",
   "doc" : "Places a market order (leg MKT) for part of a client order (leg CLI): a child with the client's side, instrument, account and session, sent to the venue. Refused when orderQty exceeds the client's unplaced quantity (orderQty - placeQty), is not positive, or the target is not a LIVE client order (SPEC-0022).",
   "fields" : [ {
     "name" : "header",

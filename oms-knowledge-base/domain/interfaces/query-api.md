@@ -5,25 +5,25 @@ title: "Query API"
 description: "The contract-first query API: order search, one order and its tree, event and command logs, executions, tradable instruments, and admin views; served by oms-core and the read-only query service."
 tags: [api, query, search]
 status: draft
-updated: "2026-12-27T17:09:27Z"
+updated: "2026-12-28T11:47:37Z"
 covers: ["openapi:/search", "openapi:/orders/{orderId}", "openapi:/orders/{orderId}/tree", "openapi:/admin/outbox/summary", "openapi:/admin/outbox/messages", "openapi:/admin/outbox/messages/{id}", "openapi:/admin/dead-letters", "openapi:/admin/dead-letters/{topic}/records", "openapi:/orders/{orderId}/commands", "openapi:/orders/{orderId}/events", "openapi:/executions", "openapi:/executions/search", "openapi:/instruments", "openapi:/me", "http:/api/query"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
   - resource: "repo:oms-contracts/src/main/openapi/oms-query-api.yml"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/api/QueryController.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/config/SecurityConfig.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/api/InstrumentQueryController.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/api/OrderQueryController.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/api/ExecutionViewController.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/ExecutionViewQueryIntegrationTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/OrderEventQueryIntegrationTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/OrderCommandQueryIntegrationTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/OrderTreeQueryIntegrationTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/QueryProfileIntegrationTest.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/OrderQueryService.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/OrderSpecifications.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/OrderSpecificationsIntegrationTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/QueryEntitlementIntegrationTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/api/QueryController.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/config/SecurityConfig.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/api/InstrumentQueryController.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/api/OrderQueryController.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/api/ExecutionViewController.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/ExecutionViewQueryIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/OrderEventQueryIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/OrderCommandQueryIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/OrderTreeQueryIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/QueryProfileIntegrationTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OrderQueryService.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OrderSpecifications.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/OrderSpecificationsIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/QueryEntitlementIntegrationTest.java"
 ---
 # Query API
 

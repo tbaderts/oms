@@ -218,6 +218,22 @@ test('every security-relevant path of this repository matches a file (SPEC-0156 
   for (const g of globs) assert.ok(git(OMS, 'ls-files', '--', `:(glob)${g}`).trim(), `${g} matches no file`);
 });
 
+test('the Java paths of the policy rules match a file (SPEC-0180 AC-7)', () => {
+  // A pattern left behind by a renamed package would switch its rule off without a word.
+  const { rules } = JSON.parse(fs.readFileSync(path.join(SPECS, 'policies', 'rules.json'), 'utf8'));
+  const java = rules.flatMap((r) => [...(r.paths ?? []), ...(r.allow ?? [])].map((g) => ({ rule: r.id, g })))
+    .filter(({ g }) => g.includes('/src/main/java/') && !g.endsWith('/java/**'));
+  // R02 forbids files under the generated models' packages, so it matches none; that the packages are
+  // the real ones shows in the contracts' build file.
+  const models = java.filter(({ rule }) => rule === 'R02');
+  assert.equal(models.length, 1);
+  const pkg = models[0].g.match(/^\*\/src\/main\/java\/(.+)\/\{cmd,query,msg\}\/\*\*$/)?.[1].replaceAll('/', '.');
+  assert.ok(pkg && fs.readFileSync(path.join(OMS, 'oms-contracts', 'build.gradle'), 'utf8').includes(`modelPackage = "${pkg}.cmd"`), models[0].g);
+  const others = java.filter(({ rule }) => rule !== 'R02');
+  assert.ok(others.length >= 3, 'the allow list of R04 names classes');
+  for (const { rule, g } of others) assert.ok(git(OMS, 'ls-files', '--', `:(glob)${g}`).trim(), `${rule}: ${g} matches no file`);
+});
+
 test('spec ci accepts a done ticket in the old form (SPEC-0156 AC-8)', () => {
   // `done` tickets keep all their documents; only the verify gate is of interest here.
   const verifyErrors = (repo) => spec(repo, 'ci').out.split(/^(?=SPEC-)/m).filter(s => s.includes('gate "verify"')).join('');

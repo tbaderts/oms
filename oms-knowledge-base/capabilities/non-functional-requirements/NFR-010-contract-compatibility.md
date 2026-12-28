@@ -5,7 +5,7 @@ title: "Backward-compatible contracts"
 description: "Avro schemas and OpenAPI contracts change only in backward-compatible ways unless a breaking change is versioned and announced."
 tags: [non-functional, compatibility]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-28T11:47:37Z"
 id: "NFR-010"
 priority: "must"
 implementation: "partial"
@@ -16,8 +16,8 @@ target: "0"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
   - resource: "repo:oms-contracts/src/main/avro/OrderMessage.avsc"
-  - resource: "repo:oms-contracts/src/test/java/org/example/common/contracts/CommandCompatibilityTest.java"
-  - resource: "repo:oms-contracts/src/test/java/org/example/common/contracts/OrderMessageCompatibilityTest.java"
+  - resource: "repo:oms-contracts/src/test/java/org/omslab/common/contracts/CommandCompatibilityTest.java"
+  - resource: "repo:oms-contracts/src/test/java/org/omslab/common/contracts/OrderMessageCompatibilityTest.java"
   - resource: "repo:specs/policies/architecture-policies.md"
 ---
 # Backward-compatible contracts

@@ -4,7 +4,7 @@ title: "Local Docker Stack"
 description: "The root docker-compose.yml: every OMS module and the infrastructure it needs (PostgreSQL, Kafka with Schema Registry, the Grafana LGTM stack), with ports, how to start, rebuild and reset it, and its known oddities."
 tags: [infrastructure, docker, docker-compose, local-development]
 status: draft
-updated: "2026-12-26T18:58:00Z"
+updated: "2026-12-28T11:47:37Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
   - resource: "repo:docker-compose.yml"
@@ -80,6 +80,25 @@ simulator ([Price Service](../architecture/context/price-service.md)).
 Compose v5 builds images through Bake. On Windows it may ask to grant `fs.read` on the Dockerfile
 (`docker compose up --build oms-ui`); answer yes, or build the image with
 `docker buildx build --build-context oms-contracts=./oms-contracts -t oms-ui:latest --load oms-ui`.
+
+## Resetting the database
+
+Remove the database volumes to start empty, or after a change that says so in the [log](../log.md):
+
+```bash
+./gradlew buildAll        # the images copy the jars from build/libs, so build them first
+docker compose --profile two-instances down
+docker volume rm oms_postgres oms_postgres-replica
+docker compose up -d --build
+```
+
+- `down` also drops the Kafka messages and the registered schemas: the broker and the registry have no volume.
+- The profile also stops a second instance (`oms-core-2`), which a plain `down` leaves running. To start it again:
+  `docker compose --profile two-instances up -d --build`.
+- `price-data` (closes and instruments) and `grafana-storage` stay.
+- **Needed once for a stack that ran before SPEC-0180**, which renamed the packages to `org.omslab`. The outbox and the messages
+  name their Avro class, and the old classes are gone. The Schema Registry does not warn: its check compares only the short
+  record names. An outbox row left from before is refused, and parked after the retry window.
 
 ## Identity provider
 

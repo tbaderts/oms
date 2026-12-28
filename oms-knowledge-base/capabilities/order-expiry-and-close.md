@@ -4,25 +4,25 @@ title: "Order Expiry and Close"
 description: "Orders expiring when their time in force runs out, and orders being closed administratively or at end of day."
 tags: [expiry, close, end-of-day, trading-calendar, venue, order-lifecycle, orders]
 status: draft
-updated: "2026-12-25T15:48:00Z"
+updated: "2026-12-28T11:47:37Z"
 maturity: "implemented"
 commands: ["OrderExpireCmd", "OrderCloseCmd"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-02T12:00:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/common/state/OrderStateMachineConfig.java"
-  - resource: "repo:oms-core/src/main/java/org/example/common/state/OrderStateMachines.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/lifecycle/LifecycleAction.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/endofday/OrderExpiryService.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/endofday/EndOfDayService.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/endofday/EndOfDayScheduler.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/endofday/ExpireTimePolicy.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/endofday/EndOfDayTimes.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/calendar/TradingCalendar.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/calendar/TradingCalendars.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/calendar/VenueResolver.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/common/state/OrderStateMachineConfig.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/common/state/OrderStateMachines.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/lifecycle/LifecycleAction.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/endofday/OrderExpiryService.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/endofday/EndOfDayService.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/endofday/EndOfDayScheduler.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/endofday/ExpireTimePolicy.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/endofday/EndOfDayTimes.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/calendar/TradingCalendar.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/calendar/TradingCalendars.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/calendar/VenueResolver.java"
   - resource: "repo:oms-core/src/main/resources/trading-calendar.yml"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/place/tasks/BuildMarketOrderTask.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/notice/OrderNotices.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/place/tasks/BuildMarketOrderTask.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/notice/OrderNotices.java"
 ---
 # Order Expiry and Close
 

@@ -18,7 +18,7 @@
 > ```
 > - [ ] **T-1** Imperative summary (AC-1, AC-2)
 >   - files: path/one.java, path/two.yaml
->   - verify: `./gradlew test --tests 'org.example.oms…SomeTest'` passes
+>   - verify: `./gradlew test --tests 'org.omslab.core…SomeTest'` passes
 > ```
 >
 > Every AC must be covered by at least one task, and every task needs a `verify:` line. Tasks may

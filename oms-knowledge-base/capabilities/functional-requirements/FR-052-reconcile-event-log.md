@@ -4,17 +4,17 @@ title: "Reconcile orders with their event log"
 description: "A scheduled job checks that every order that got an event is at its latest version with no gap in its log, compares a sample of orders with their latest snapshot, and reports any order whose state the log does not explain."
 tags: [functional]
 status: draft
-updated: "2026-12-25T15:04:00Z"
+updated: "2026-12-28T12:28:06Z"
 id: "FR-052"
 priority: "should"
 implementation: "implemented"
 capability: "/capabilities/event-sourcing-and-replay.md"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/reconciliation/EventLogReconciler.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/EventLogReconcilerIntegrationTest.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/reconciliation/EventLogCoverageCheck.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/EventLogCoverageIntegrationTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/reconciliation/EventLogReconciler.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/EventLogReconcilerIntegrationTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/reconciliation/EventLogCoverageCheck.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/EventLogCoverageIntegrationTest.java"
 ---
 # FR-052 Reconcile orders with their event log
 

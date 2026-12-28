@@ -1,7 +1,7 @@
 {
   "type" : "record",
   "name" : "OrderAcceptCmd",
-  "namespace" : "org.example.common.model.msg",
+  "namespace" : "org.omslab.common.model.msg",
   "doc" : "",
   "fields" : [ {
     "name" : "header",

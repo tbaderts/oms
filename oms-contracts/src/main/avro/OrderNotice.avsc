@@ -1,5 +1,5 @@
 {
-  "namespace": "org.example.common.model.msg",
+  "namespace": "org.omslab.common.model.msg",
   "type": "record",
   "name": "OrderNotice",
   "doc": "Something the OMS recorded about an order (SPEC-0094): an expiry, a refusal. Never the client's text.",
@@ -11,7 +11,7 @@
     },
     {
       "name": "severity",
-      "type": "org.example.common.model.msg.NoticeSeverity"
+      "type": "org.omslab.common.model.msg.NoticeSeverity"
     },
     {
       "name": "text",

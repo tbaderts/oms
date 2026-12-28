@@ -1,5 +1,5 @@
 {
-  "namespace": "org.example.common.model.msg",
+  "namespace": "org.omslab.common.model.msg",
   "type": "record",
   "doc": "",
   "name": "Order",
@@ -54,19 +54,19 @@
     },
     {
       "name": "execInst",
-      "type": ["null", "org.example.common.model.msg.ExecInst"],
+      "type": ["null", "org.omslab.common.model.msg.ExecInst"],
       "doc": "",
       "default": null
     },
     {
       "name": "handlInst",
-      "type": ["null", "org.example.common.model.msg.HandlInst"],
+      "type": ["null", "org.omslab.common.model.msg.HandlInst"],
       "doc": "",
       "default": null
     },
     {
       "name": "securityIdSource",
-      "type": ["null", "org.example.common.model.msg.SecurityIDSource"],
+      "type": ["null", "org.omslab.common.model.msg.SecurityIDSource"],
       "doc": "",
       "default": null
     },
@@ -84,7 +84,7 @@
     },
     {
       "name": "positionEffect",
-      "type": ["null", "org.example.common.model.msg.PositionEffect"],
+      "type": ["null", "org.omslab.common.model.msg.PositionEffect"],
       "doc": "",
       "default": null
     },
@@ -114,7 +114,7 @@
     },
     {
       "name": "priceType",
-      "type": ["null", "org.example.common.model.msg.PriceType"],
+      "type": ["null", "org.omslab.common.model.msg.PriceType"],
       "doc": "",
       "default": null
     },
@@ -132,7 +132,7 @@
     },
     {
       "name": "ordType",
-      "type": ["null", "org.example.common.model.msg.OrdType"],
+      "type": ["null", "org.omslab.common.model.msg.OrdType"],
       "doc": "",
       "default": null
     },
@@ -156,7 +156,7 @@
     },
     {
       "name": "side",
-      "type": ["null", "org.example.common.model.msg.Side"],
+      "type": ["null", "org.omslab.common.model.msg.Side"],
       "doc": "",
       "default": null
     },
@@ -168,7 +168,7 @@
     },
     {
       "name": "timeInForce",
-      "type": ["null", "org.example.common.model.msg.TimeInForce"],
+      "type": ["null", "org.omslab.common.model.msg.TimeInForce"],
       "doc": "",
       "default": null
     },

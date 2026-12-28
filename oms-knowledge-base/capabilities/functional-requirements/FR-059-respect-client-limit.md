@@ -4,18 +4,18 @@ title: "Keep market orders within the client order's limit"
 description: "A placement, or a price replace of a placed market order, is refused when its price is worse for the client than the client order's limit, or when a placement's order type carries no limit."
 tags: [functional, order-capture, order-replace, limit-price]
 status: draft
-updated: "2026-12-28T10:16:00Z"
+updated: "2026-12-28T11:47:37Z"
 id: "FR-059"
 priority: "must"
 implementation: "implemented"
 capability: "/capabilities/order-capture.md"
 generated: { by: claude-code/claude-opus-5-6, at: "2026-12-28T10:16:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/tree/ClientLimit.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/place/tasks/ValidatePlacementTask.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/lifecycle/tasks/ValidateLifecycleActionTask.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/PlacementLimitIntegrationTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/MarketOrderReplaceIntegrationTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/tree/ClientLimit.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/place/tasks/ValidatePlacementTask.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/lifecycle/tasks/ValidateLifecycleActionTask.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/PlacementLimitIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/MarketOrderReplaceIntegrationTest.java"
 ---
 # Keep market orders within the client order's limit
 

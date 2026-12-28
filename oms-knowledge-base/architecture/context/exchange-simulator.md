@@ -6,19 +6,19 @@ description: "FIX exchange simulator that acknowledges, fills, rejects and cance
 tags: [component, exchange-simulator, fix, kafka, testing]
 status: stable
 version: "1.0"
-updated: "2026-12-26T18:58:00Z"
+updated: "2026-12-28T11:47:37Z"
 component: "exchange-simulator"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-25T12:00:00Z" }
 sources:
-  - resource: "repo:oms-exchange-simulator/src/main/java/org/example/simulator/ExchangeSimulatorApplication.java"
+  - resource: "repo:oms-exchange-simulator/src/main/java/org/omslab/simulator/ExchangeSimulatorApplication.java"
   - resource: "repo:oms-exchange-simulator/src/main/resources/application.yml"
-  - resource: "repo:oms-exchange-simulator/src/main/java/org/example/simulator/engine/LimitPriceRules.java"
-  - resource: "repo:oms-exchange-simulator/src/main/java/org/example/simulator/engine/RandomFillPlanner.java"
-  - resource: "repo:oms-exchange-simulator/src/main/java/org/example/simulator/engine/ExchangeEngine.java"
-  - resource: "repo:oms-exchange-simulator/src/main/java/org/example/simulator/marketdata/ReferencePriceService.java"
-  - resource: "repo:oms-exchange-simulator/src/main/java/org/example/simulator/marketdata/PriceServiceQuoteClient.java"
-  - resource: "repo:oms-exchange-simulator/src/main/java/org/example/simulator/kafka/errors/KafkaErrorHandlingConfig.java"
-  - resource: "repo:oms-exchange-simulator/src/main/java/org/example/simulator/kafka/CommandGateway.java"
+  - resource: "repo:oms-exchange-simulator/src/main/java/org/omslab/simulator/engine/LimitPriceRules.java"
+  - resource: "repo:oms-exchange-simulator/src/main/java/org/omslab/simulator/engine/RandomFillPlanner.java"
+  - resource: "repo:oms-exchange-simulator/src/main/java/org/omslab/simulator/engine/ExchangeEngine.java"
+  - resource: "repo:oms-exchange-simulator/src/main/java/org/omslab/simulator/marketdata/ReferencePriceService.java"
+  - resource: "repo:oms-exchange-simulator/src/main/java/org/omslab/simulator/marketdata/PriceServiceQuoteClient.java"
+  - resource: "repo:oms-exchange-simulator/src/main/java/org/omslab/simulator/kafka/errors/KafkaErrorHandlingConfig.java"
+  - resource: "repo:oms-exchange-simulator/src/main/java/org/omslab/simulator/kafka/CommandGateway.java"
 ---
 # Exchange Simulator
 
@@ -270,7 +270,7 @@ For runs at a configurable rate, with live latency charts and AI investigation, 
 [Mission Control](../../tools/mission-control.md) (SPEC-0055). This JUnit suite stays the fixed-shape baseline.
 
 **Where and when it runs.**
-- The suite is `LoadSuiteRunnerTest` in oms-core test scope, package `org.example.oms.load`.
+- The suite is `LoadSuiteRunnerTest` in oms-core test scope, package `org.omslab.core.load`.
 - It is gated by `OMS_LOAD_SUITE=true`, so CI and `./gradlew check` skip it.
 - It needs the running compose stack: oms-core on 8090 with `KAFKA_ENABLED=true`, the exchange
   simulator, and Mimir with `OTLP_EXPORT_ENABLED=true` (compose sets it).
@@ -385,7 +385,7 @@ Tokens are never written to a report.
 
 ```bash
 docker compose up -d --build oms-core exchange-simulator
-cd oms-core && OMS_LOAD_SUITE=true ./gradlew test --tests 'org.example.oms.load.LoadSuiteRunnerTest'
+cd oms-core && OMS_LOAD_SUITE=true ./gradlew test --tests 'org.omslab.core.load.LoadSuiteRunnerTest'
 ```
 
 **Taking a baseline (SPEC-0101).** Run it on a quiet machine, with no other session building or
@@ -401,7 +401,7 @@ running containers, and for each order count:
 
    A run the report marks invalid is relabelled `<n>-runN-invalid`, kept, and repeated.
 4. Summarise the three measured runs:
-   `OMS_LOAD_SUMMARY=<three .json paths> ./gradlew test --tests 'org.example.oms.load.LoadBaselineSummaryRunnerTest'`.
+   `OMS_LOAD_SUMMARY=<three .json paths> ./gradlew test --tests 'org.omslab.core.load.LoadBaselineSummaryRunnerTest'`.
 
 **Comparing runs.** The numbers depend on the machine. Compare a run only with a baseline of the
 same shape (orders, concurrency, fill slices) taken on the same host, with the stack freshly

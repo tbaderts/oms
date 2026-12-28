@@ -5,17 +5,17 @@ title: "Outbox Message"
 description: "A message staged in the outbox table in the same transaction as a state change, later published to Kafka by the outbox relay."
 tags: [outbox, kafka, entity]
 status: draft
-updated: "2026-12-25T15:04:00Z"
+updated: "2026-12-28T11:47:37Z"
 entity: "OutboxMessage"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/oms/model/OutboxMessage.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/OutboxRelay.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/model/OutboxMessage.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OutboxRelay.java"
   - resource: "repo:oms-core/src/main/resources/db/changelog/003-event-sourcing-and-outbox.yaml"
   - resource: "repo:oms-core/src/main/resources/db/changelog/020-outbox-dead-letter.yaml"
   - resource: "repo:oms-core/src/main/resources/db/changelog/021-outbox-correlation-id.yaml"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/service/OutboxRelayTest.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/admin/OutboxRedriveService.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/service/OutboxRelayTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/admin/OutboxRedriveService.java"
 ---
 # Outbox Message
 

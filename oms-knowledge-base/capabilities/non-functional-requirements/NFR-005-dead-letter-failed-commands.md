@@ -5,7 +5,7 @@ title: "No silently dropped commands"
 description: "A command from Kafka that keeps failing is retried and then parked on a dead-letter topic, never dropped."
 tags: [non-functional, reliability]
 status: draft
-updated: "2026-12-25T15:48:00Z"
+updated: "2026-12-28T11:47:37Z"
 id: "NFR-005"
 priority: "must"
 implementation: "implemented"
@@ -15,13 +15,13 @@ metric: "Commands lost without trace"
 target: "0"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/oms/config/KafkaConsumerConfig.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/CommandRetryBudgetIntegrationTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/CommandDeadLetterIntegrationTest.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/config/CommandListener.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/config/CommandListenerTest.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/admin/CommandRedriveService.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/CommandRedriveIntegrationTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/config/KafkaConsumerConfig.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/CommandRetryBudgetIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/CommandDeadLetterIntegrationTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/config/CommandListener.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/config/CommandListenerTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/admin/CommandRedriveService.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/CommandRedriveIntegrationTest.java"
 ---
 # No silently dropped commands
 

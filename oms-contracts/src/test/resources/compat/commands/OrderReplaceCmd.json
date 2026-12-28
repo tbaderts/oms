@@ -1,7 +1,7 @@
 {
   "type" : "record",
   "name" : "OrderReplaceCmd",
-  "namespace" : "org.example.common.model.msg",
+  "namespace" : "org.omslab.common.model.msg",
   "doc" : "The venue replaced the order with its pending values (FIX ExecutionReport ExecType=5). A refused replace is an OrderCancelRejectCmd on the order while it is PMOD (SPEC-0023).",
   "fields" : [ {
     "name" : "header",

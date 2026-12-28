@@ -5,7 +5,7 @@ title: "Idempotent command handling"
 description: "A command delivered more than once has exactly one effect."
 tags: [non-functional, reliability]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-28T11:47:37Z"
 id: "NFR-001"
 priority: "must"
 implementation: "implemented"
@@ -15,13 +15,13 @@ metric: "Second effects caused by a redelivered command"
 target: "0"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/lifecycle/tasks/DeduplicateCommandTask.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/execution/tasks/PersistExecutionTask.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/command/tasks/PersistOrderTask.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/lifecycle/tasks/DeduplicateCommandTask.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/execution/tasks/PersistExecutionTask.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/tasks/PersistOrderTask.java"
   - resource: "repo:oms-core/src/main/resources/db/changelog/002-order-idempotency-constraint.yaml"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/ExchangeWorkflowIntegrationTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/EventSourcingIntegrationTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/service/command/tasks/PersistOrderTaskTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/ExchangeWorkflowIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/EventSourcingIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/service/command/tasks/PersistOrderTaskTest.java"
 ---
 # Idempotent command handling
 

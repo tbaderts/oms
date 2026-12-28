@@ -4,15 +4,15 @@ title: "Event Publication"
 description: "Getting order and execution changes onto Kafka reliably through the transactional outbox."
 tags: [kafka, outbox, events]
 status: draft
-updated: "2026-12-26T18:58:00Z"
+updated: "2026-12-28T11:47:37Z"
 maturity: "implemented"
 commands: []
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/OutboxRelay.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/MessagePublisher.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/admin/OutboxRedriveService.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/OutboxDeadLetterPublisher.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OutboxRelay.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/MessagePublisher.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/admin/OutboxRedriveService.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OutboxDeadLetterPublisher.java"
   - resource: "repo:oms-core/src/main/resources/db/changelog/020-outbox-dead-letter.yaml"
 ---
 # Event Publication

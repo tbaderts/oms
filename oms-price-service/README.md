@@ -10,7 +10,7 @@ key (Alpha Vantage) and the only service that calls the provider.
 | API | Market Data API, `oms-contracts/src/main/openapi/oms-marketdata-api.yml` |
 | Stack | Java 25, Spring Boot 4.1 (no database: files in a data directory) |
 | Talks to | Alpha Vantage (optional) |
-| Package | `org.example.price` |
+| Package | `org.omslab.price` |
 
 ## Purpose
 

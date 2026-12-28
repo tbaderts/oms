@@ -4,24 +4,24 @@ title: "Reference Data"
 description: "The instrument and account lists oms-core checks a new order against: tables instrument and account, seeded by Liquibase (instruments also imported once from the price service's listing), where only active rows are accepted."
 tags: [reference-data, instrument, account, validation, entity]
 status: draft
-updated: "2026-12-14T13:00:00Z"
+updated: "2026-12-28T11:47:37Z"
 entity: "Instrument, Account, AccountLimit"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-12-05T14:00:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/oms/model/Instrument.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/model/Account.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/model/AccountLimit.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/model/Instrument.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/model/Account.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/model/AccountLimit.java"
   - resource: "repo:oms-core/src/main/resources/db/changelog/028-account-limits.yaml"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/ReferenceDataService.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/ReferenceDataService.java"
   - resource: "repo:oms-core/src/main/resources/db/changelog/027-reference-data.yaml"
   - resource: "repo:oms-core/src/main/resources/db/changelog/data/027-instruments.csv"
   - resource: "repo:oms-core/src/main/resources/db/changelog/data/027-accounts.csv"
   - resource: "repo:oms-core/src/main/resources/db/changelog/029-instrument-listing.yaml"
   - resource: "repo:oms-core/src/main/resources/db/changelog/data/029-instrument-listing.csv"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/api/InstrumentQueryController.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/InstrumentListingMigrationIntegrationTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/model/ReferenceDataSeedTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/OrderValidationIntegrationTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/api/InstrumentQueryController.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/InstrumentListingMigrationIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/model/ReferenceDataSeedTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/OrderValidationIntegrationTest.java"
 ---
 # Reference Data
 

@@ -5,19 +5,19 @@ title: "Streaming Service"
 description: "Spring Boot service that streams orders and executions to the UI over RSocket."
 tags: [component, rsocket, streaming]
 status: draft
-updated: "2026-12-28T08:56:02Z"
+updated: "2026-12-28T11:47:37Z"
 component: "streaming-service"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
-  - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/StreamingServiceApplication.java"
+  - resource: "repo:oms-streaming-service/src/main/java/org/omslab/streaming/StreamingServiceApplication.java"
   - resource: "repo:oms-streaming-service/src/main/resources/application.yml"
-  - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/service/KafkaEventStreamProvider.java"
-  - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/service/FilteredRows.java"
-  - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/client/OmsQueryClient.java"
-  - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/config/KafkaConfig.java"
-  - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/kafka/LivePositions.java"
-  - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/kafka/KafkaReadingHealthIndicator.java"
-  - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/kafka/errors/RecordErrorPolicy.java"
+  - resource: "repo:oms-streaming-service/src/main/java/org/omslab/streaming/service/KafkaEventStreamProvider.java"
+  - resource: "repo:oms-streaming-service/src/main/java/org/omslab/streaming/service/FilteredRows.java"
+  - resource: "repo:oms-streaming-service/src/main/java/org/omslab/streaming/client/OmsQueryClient.java"
+  - resource: "repo:oms-streaming-service/src/main/java/org/omslab/streaming/config/KafkaConfig.java"
+  - resource: "repo:oms-streaming-service/src/main/java/org/omslab/streaming/kafka/LivePositions.java"
+  - resource: "repo:oms-streaming-service/src/main/java/org/omslab/streaming/kafka/KafkaReadingHealthIndicator.java"
+  - resource: "repo:oms-streaming-service/src/main/java/org/omslab/streaming/kafka/errors/RecordErrorPolicy.java"
 ---
 # Streaming Service
 

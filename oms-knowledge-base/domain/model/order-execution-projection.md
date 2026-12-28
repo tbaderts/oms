@@ -4,15 +4,15 @@ title: "Order-Execution Projection"
 description: "One row per applied fill with the order as of that fill: the read model behind GET /api/query/executions and the oms_order_executions topic, written in the fill's transaction and rebuildable from the event log."
 tags: [projection, execution, read-model, entity]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-28T11:47:37Z"
 entity: "OrderExecutionProjectionRow"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/oms/model/OrderExecutionProjectionRow.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/projection/OrderExecutionProjection.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/OrderExecutionProjectionQueryService.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/ProjectionIntegrationTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/ProjectionRebuildIntegrationTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/model/OrderExecutionProjectionRow.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/projection/OrderExecutionProjection.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OrderExecutionProjectionQueryService.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/ProjectionIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/ProjectionRebuildIntegrationTest.java"
 ---
 # Order-Execution Projection
 

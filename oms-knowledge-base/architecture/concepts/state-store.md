@@ -5,27 +5,27 @@ title: "State Store"
 description: "How oms-core stores order state: the orders and executions tables, the append-only order_events log with snapshots, the command log, the transactional outbox and the projections, all written in one transaction."
 tags: [state-store, event-sourcing, persistence, outbox, cqrs]
 status: draft
-updated: "2026-12-25T13:30:00Z"
+updated: "2026-12-28T11:47:37Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/OrderEventAppender.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/OrderReplayService.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/OutboxRelay.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/commandlog/CommandLogWriter.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/projection/Projection.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OrderEventAppender.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OrderReplayService.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OutboxRelay.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/commandlog/CommandLogWriter.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/projection/Projection.java"
   - resource: "repo:oms-core/src/main/resources/db/changelog/db.changelog-master.yaml"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/service/OrderEventAppenderTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/service/OrderReplayServiceTest.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/model/OrderEventSchemaVersion.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/replay/StoredEventDecoder.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/eventlog/OrderSnapshotCodec.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/eventlog/SnapshotUpcasters.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/eventlog/TxNrIsEventVersionStep.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/service/OrderEventAppenderTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/service/OrderReplayServiceTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/model/OrderEventSchemaVersion.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/replay/StoredEventDecoder.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/eventlog/OrderSnapshotCodec.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/eventlog/SnapshotUpcasters.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/eventlog/TxNrIsEventVersionStep.java"
   - resource: "repo:oms-core/src/main/resources/application-query.yml"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/config/QueryProfileGuard.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/health/ReplicationHealthIndicator.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/archive/ReplicationHeartbeat.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/QueryServiceReplicaIntegrationTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/config/QueryProfileGuard.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/health/ReplicationHealthIndicator.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/archive/ReplicationHeartbeat.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/QueryServiceReplicaIntegrationTest.java"
 ---
 # State Store
 
@@ -90,7 +90,7 @@ brings an older row up to the current version before decoding it.
     snapshot that has none.
   - **Commands.** The version covers the `transaction` column too, but v1 → v2 is the identity on
     commands. A command step comes when a command's shape changes.
-- **Where the rule lives** (oms-core, `org.example.oms.service.eventlog`):
+- **Where the rule lives** (oms-core, `org.omslab.core.service.eventlog`):
   - `SnapshotUpcasters.STEPS`, the one place steps are registered;
   - `SnapshotUpcastChain`, which validates the steps and applies them;
   - `OrderSnapshotCodec`, the production decoder and the only encoder of `order_snapshot`. It owns

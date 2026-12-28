@@ -5,24 +5,24 @@ title: "Message API"
 description: "The asynchronous interface of the OMS: the Kafka topics it consumes and publishes, and the catalogue of Avro schemas on them, with keys, ordering, registration and evolution rules."
 tags: [kafka, topics, events, avro, schemas, contracts]
 status: draft
-updated: "2026-12-27T12:30:00Z"
+updated: "2026-12-28T11:47:37Z"
 covers: ["kafka:oms_orders", "kafka:oms_executions", "kafka:oms_order_executions", "kafka:commands", "avro:CommandHeader", "avro:CommandResult", "avro:CommandStatus", "avro:OrderCreateCmd", "avro:OrderAcceptCmd", "avro:OrderRejectCmd", "avro:OrderCancelCmd", "avro:OrderCancelRequestCmd", "avro:OrderCancelRejectCmd", "avro:OrderExpireCmd", "avro:OrderCloseCmd", "avro:OrderPlaceCmd", "avro:OrderReplaceRequestCmd", "avro:OrderReplaceCmd", "avro:ExecutionCreateCmd", "avro:ExecutionBustCmd", "avro:ExecutionWhackCmd", "avro:ExecutionCorrectCmd", "avro:QuoteCreateCmd", "avro:QuoteRequestCreateCmd", "avro:Order", "avro:OrderMessage", "avro:OrderNotice", "avro:NoticeSeverity", "avro:Execution", "avro:OrderExecution", "avro:Quote", "avro:QuoteRequest", "avro:State", "avro:CancelState", "avro:Side", "avro:OrdType", "avro:TimeInForce", "avro:PriceType", "avro:ExecInst", "avro:HandlInst", "avro:PositionEffect", "avro:SecurityIDSource"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T10:00:00Z" }
 sources:
   - resource: "repo:oms-core/src/main/resources/application.yml"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/config/CommandListener.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/config/KafkaConsumerConfig.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/config/CommandDecoder.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/OutboxRelay.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/OrderEventAppender.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/MessagePublisher.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/CommandListenerKafkaIntegrationTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/config/CommandListener.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/config/KafkaConsumerConfig.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/config/CommandDecoder.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OutboxRelay.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OrderEventAppender.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/MessagePublisher.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/CommandListenerKafkaIntegrationTest.java"
   - resource: "repo:oms-contracts/src/main/avro/CommandHeader.avsc"
   - resource: "repo:oms-contracts/src/main/avro/OrderMessage.avsc"
   - resource: "repo:oms-contracts/src/main/avro/OrderNotice.avsc"
   - resource: "repo:oms-contracts/src/main/avro/NoticeSeverity.avsc"
-  - resource: "repo:oms-contracts/src/registry/java/org/example/common/contracts/registry/SchemaRegistrar.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/mapper/AvroMessageMapperTest.java"
+  - resource: "repo:oms-contracts/src/registry/java/org/omslab/common/contracts/registry/SchemaRegistrar.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/mapper/AvroMessageMapperTest.java"
 ---
 # Message API
 
@@ -40,7 +40,7 @@ setup ([Avro Messages](#subjects-and-registration)).
 
 | Topic | Subject strategy | Subjects |
 |---|---|---|
-| `commands` | `TopicRecordNameStrategy` | one per command record, e.g. `commands-org.example.common.model.msg.OrderAcceptCmd` |
+| `commands` | `TopicRecordNameStrategy` | one per command record, e.g. `commands-org.omslab.common.model.msg.OrderAcceptCmd` |
 | `oms_orders`, `oms_executions`, `oms_order_executions` | `TopicNameStrategy` | `<topic>-value` |
 
 | Topic (default) | Direction | Key | Content | Consumers / producers |
@@ -97,7 +97,7 @@ setup ([Avro Messages](#subjects-and-registration)).
 
 ## Avro messages
 
-All schemas live in `oms-contracts/src/main/avro/` (namespace `org.example.common.model.msg`) and
+All schemas live in `oms-contracts/src/main/avro/` (namespace `org.omslab.common.model.msg`) and
 are compiled into the shared contracts jar. They evolve backward-compatibly (policy P-04).
 
 ### Commands
@@ -158,7 +158,7 @@ goes to `commands.oms-core.DLT` with its original bytes ([Kafka Topics](message-
 
 Producers of commands use `TopicRecordNameStrategy`: each command record has its own Schema
 Registry subject, `commands-<record full name>`, for example
-`commands-org.example.common.model.msg.OrderAcceptCmd`. Adding a command type adds a subject and
+`commands-org.omslab.common.model.msg.OrderAcceptCmd`. Adding a command type adds a subject and
 changes no existing one. The event topics keep `TopicNameStrategy` (`oms_orders-value`,
 `oms_executions-value`, `oms_order_executions-value`).
 
@@ -172,7 +172,9 @@ cd oms-contracts && ./gradlew registerSchemas -PregistryUrl=http://<registry>:80
 `registerSchemas` checks every command subject and the three event subjects for compatibility
 with the registry, and registers them only if all pass; an incompatible subject fails the run, by
 name, and nothing is registered. It registers the generated classes' schemas, which are exactly
-what the serializers look up. Local runs need no registration step:
+what the serializers look up. The check compares only the short record names, so it does not notice a new
+namespace, although consumers find their class by the full name (SPEC-0180). Local runs need no
+registration step:
 - the docker-compose setup sets `KAFKA_AUTO_REGISTER_SCHEMAS=true` for oms-core and the exchange
   simulator;
 - `oms-core/.env` sets it for a host-native `bootRun`;

@@ -5,16 +5,16 @@ title: "Publish fills with the resulting position"
 description: "Each applied fill stages the execution and the updated order for publication, carrying the fill and the resulting cumQty and leavesQty."
 tags: [functional, execution-processing]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-28T11:47:37Z"
 id: "FR-014"
 priority: "must"
 implementation: "implemented"
 capability: "/capabilities/execution-processing.md"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/execution/tasks/PublishExecutionEventTask.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/OrderEventAppender.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/EventSourcingIntegrationTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/execution/tasks/PublishExecutionEventTask.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OrderEventAppender.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/EventSourcingIntegrationTest.java"
 ---
 # Publish fills with the resulting position
 

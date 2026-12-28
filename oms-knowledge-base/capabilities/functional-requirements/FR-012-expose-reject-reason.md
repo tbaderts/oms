@@ -5,20 +5,20 @@ title: "Expose the reject reason"
 description: "The reject reason is published on oms_orders and returned by the query API and the metamodel."
 tags: [functional, order-rejection]
 status: draft
-updated: "2026-12-27T15:04:00Z"
+updated: "2026-12-28T11:47:37Z"
 id: "FR-012"
 priority: "should"
 implementation: "implemented"
 capability: "/capabilities/order-rejection.md"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/oms/mapper/OrderMessageMapper.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/MetamodelService.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/mapper/OrderMessageMapper.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/MetamodelService.java"
   - resource: "repo:oms-core/src/main/resources/db/changelog/005-order-reject-reason.yaml"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/ExchangeWorkflowIntegrationTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/service/MetamodelServiceTest.java"
-  - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/service/KafkaEventStreamProvider.java"
-  - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/client/OmsQueryClient.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/ExchangeWorkflowIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/service/MetamodelServiceTest.java"
+  - resource: "repo:oms-streaming-service/src/main/java/org/omslab/streaming/service/KafkaEventStreamProvider.java"
+  - resource: "repo:oms-streaming-service/src/main/java/org/omslab/streaming/client/OmsQueryClient.java"
 ---
 # Expose the reject reason
 

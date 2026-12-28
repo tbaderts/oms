@@ -6,14 +6,14 @@ description: "The event log, replay, projections and command dispatch stay hand-
 decision: hand-built-event-sourcing-core
 tags: [decision, event-sourcing, axon, build-or-adopt]
 status: draft
-updated: "2026-12-16T12:00:00Z"
+updated: "2026-12-28T11:47:37Z"
 generated: { by: claude-code/claude-fable-5-2, at: "2026-12-16T12:00:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/OrderEventAppender.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/OrderReplayService.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/reconciliation/EventLogReconciler.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/projection/ProjectionRebuilder.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/OutboxRelay.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OrderEventAppender.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OrderReplayService.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/reconciliation/EventLogReconciler.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/projection/ProjectionRebuilder.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OutboxRelay.java"
   - resource: "repo:specs/policies/architecture-policies.md"
 ---
 # Decision: No Event-Sourcing Framework

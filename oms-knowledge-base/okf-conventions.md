@@ -4,7 +4,7 @@ title: "Knowledge Base Conventions (OKF)"
 description: "How the OMS knowledge base follows the Open Knowledge Format: document types, required metadata, lifecycle and how to add a document."
 tags: [knowledge-base, okf, conventions]
 status: stable
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-28T11:47:37Z"
 reviewed_since: "2026-11-14T00:00:00Z"
 review_after_days: 180
 retired_terms: [ReadySet, Spring Boot 3, oms-methodolgy, oms-concepts/, oms-framework/]
@@ -90,8 +90,8 @@ the repository root:
 ```yaml
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:00:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/OutboxRelay.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/service/OutboxRelayTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OutboxRelay.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/service/OutboxRelayTest.java"
 ```
 
 The checker verifies that every `repo:` path exists. A requirement that is `implemented` or

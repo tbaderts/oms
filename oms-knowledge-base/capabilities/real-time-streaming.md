@@ -4,18 +4,18 @@ title: "Real-time Streaming"
 description: "Pushing live orders and executions to the trade blotter over RSocket, after an initial snapshot."
 tags: [streaming, rsocket, trade-blotter]
 status: draft
-updated: "2026-12-27T17:09:27Z"
+updated: "2026-12-28T11:47:37Z"
 maturity: "implemented"
 commands: []
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
-  - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/controller/TradeBlotterController.java"
-  - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/service/KafkaEventStreamProvider.java"
-  - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/client/OmsQueryClient.java"
-  - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/service/FilterFields.java"
+  - resource: "repo:oms-streaming-service/src/main/java/org/omslab/streaming/controller/TradeBlotterController.java"
+  - resource: "repo:oms-streaming-service/src/main/java/org/omslab/streaming/service/KafkaEventStreamProvider.java"
+  - resource: "repo:oms-streaming-service/src/main/java/org/omslab/streaming/client/OmsQueryClient.java"
+  - resource: "repo:oms-streaming-service/src/main/java/org/omslab/streaming/service/FilterFields.java"
   - resource: "repo:oms-streaming-service/src/main/resources/application.yml"
-  - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/security/RSocketSecurityConfig.java"
-  - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/security/AccountEntitlement.java"
+  - resource: "repo:oms-streaming-service/src/main/java/org/omslab/streaming/security/RSocketSecurityConfig.java"
+  - resource: "repo:oms-streaming-service/src/main/java/org/omslab/streaming/security/AccountEntitlement.java"
 ---
 # Real-time Streaming
 

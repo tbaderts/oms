@@ -58,10 +58,10 @@ const instanceOfCmds = (file) => [...read(join(CORE, file)).matchAll(/instanceof
 // Since SPEC-0098 the commands are registered in CommandRegistrations as CommandType.of(<Cmd>.class, …).
 const registeredCmds = (file) => [...read(join(CORE, file)).matchAll(/CommandType\.of\(\s*(\w+Cmd)\.class/g)].map((m) => m[1]);
 const dispatched = new Set([
-  ...registeredCmds('java/org/example/oms/service/command/CommandRegistrations.java'),
-  ...instanceOfCmds('java/org/example/oms/service/command/CommandDispatcher.java'),
-  ...instanceOfCmds('java/org/example/oms/service/lifecycle/OrderLifecycleCommandProcessor.java'),
-  ...instanceOfCmds('java/org/example/oms/service/execution/ExecutionLifecycleCommandProcessor.java'),
+  ...registeredCmds('java/org/omslab/core/service/command/CommandRegistrations.java'),
+  ...instanceOfCmds('java/org/omslab/core/service/command/CommandDispatcher.java'),
+  ...instanceOfCmds('java/org/omslab/core/service/lifecycle/OrderLifecycleCommandProcessor.java'),
+  ...instanceOfCmds('java/org/omslab/core/service/execution/ExecutionLifecycleCommandProcessor.java'),
 ]);
 
 /** Interface items: OpenAPI paths, controller base paths, Avro schemas, Kafka topics of oms-core. */

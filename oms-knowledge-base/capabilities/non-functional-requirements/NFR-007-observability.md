@@ -5,7 +5,7 @@ title: "Observable command processing"
 description: "Command processing exposes metrics and traces, and logs are structured."
 tags: [non-functional, observability]
 status: draft
-updated: "2026-12-26T18:58:00Z"
+updated: "2026-12-28T11:47:37Z"
 id: "NFR-007"
 priority: "should"
 implementation: "partial"
@@ -15,8 +15,8 @@ metric: "Flows with metrics and traces"
 target: "Every service reports traces, metrics and logs over OTLP, with trace context across Kafka; in oms-core every command traced below its entry span through processor, pipeline and task spans, with errors on spans and pipeline, task and outbox-publish timers (SPEC-0082), outbox gauges, SLA timers; Grafana LGTM stack (Grafana, Loki, Tempo, Mimir) with the Alloy telemetry agent in docker-compose"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-02T13:40:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/OutboxRelay.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/lifecycle/OrderLifecycleCommandProcessor.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OutboxRelay.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/lifecycle/OrderLifecycleCommandProcessor.java"
   - resource: "repo:docker-compose.yml"
   - resource: "repo:oms-core/loki-config.yml"
   - resource: "repo:oms-core/alloy-config.alloy"
@@ -24,15 +24,15 @@ sources:
   - resource: "repo:oms-core/tempo-config.yml"
   - resource: "repo:oms-core/scripts/lgtm-smoke-test.ps1"
   - resource: "repo:oms-core/grafana/provisioning/alerting/oms-rules.yml"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/service/sla/OrderSlaRecorderTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/service/sla/OrderSlaRecorderTest.java"
   - resource: "repo:oms-core/src/main/resources/application.yml"
   - resource: "repo:oms-core/src/main/resources/logback-spring.xml"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/config/OpenTelemetryLogging.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/OtlpExportIntegrationTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/PipelineTracingIntegrationTest.java"
-  - resource: "repo:oms-core/src/main/java/org/example/common/orchestration/TaskOrchestrator.java"
-  - resource: "repo:oms-exchange-simulator/src/main/java/org/example/simulator/engine/ExchangeEngine.java"
-  - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/config/KafkaConfig.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/config/OpenTelemetryLogging.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/OtlpExportIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/PipelineTracingIntegrationTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/common/orchestration/TaskOrchestrator.java"
+  - resource: "repo:oms-exchange-simulator/src/main/java/org/omslab/simulator/engine/ExchangeEngine.java"
+  - resource: "repo:oms-streaming-service/src/main/java/org/omslab/streaming/config/KafkaConfig.java"
 ---
 # Observable command processing
 

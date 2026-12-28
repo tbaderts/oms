@@ -1,7 +1,7 @@
 {
   "type" : "record",
   "name" : "OrderCloseCmd",
-  "namespace" : "org.example.common.model.msg",
+  "namespace" : "org.omslab.common.model.msg",
   "doc" : "Close the order; nothing more happens to it (administrative or end of day).",
   "fields" : [ {
     "name" : "header",

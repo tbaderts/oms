@@ -1,7 +1,7 @@
 {
   "type": "record",
   "name": "OrderExecution",
-  "namespace": "org.example.common.model.msg",
+  "namespace": "org.omslab.common.model.msg",
   "doc": "One fill with the order it changed, as of that change. Published on the order-executions topic in the fill's transaction, keyed by rootOrderId, so a consumer needs no lookup. Deduplicate on (orderId, execId, orderVersion): execId is unique per order only.",
   "fields": [
     {

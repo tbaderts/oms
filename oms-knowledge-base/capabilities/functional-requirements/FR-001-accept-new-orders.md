@@ -5,19 +5,19 @@ title: "Accept new orders"
 description: "An OrderCreateCmd received over REST or Kafka creates an order with an OMS orderId in state UNACK with its whole quantity open."
 tags: [functional, order-capture]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-28T11:47:37Z"
 id: "FR-001"
 priority: "must"
 implementation: "implemented"
 capability: "/capabilities/order-capture.md"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/command/OrderCreateCommandProcessor.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/command/tasks/AssignOrderIdTask.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/command/tasks/SetOrderStateTask.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/api/CommandControllerWebMvcTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/config/CommandListenerTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/service/command/tasks/SetOrderStateTaskTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/OrderCreateCommandProcessor.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/tasks/AssignOrderIdTask.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/tasks/SetOrderStateTask.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/api/CommandControllerWebMvcTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/config/CommandListenerTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/service/command/tasks/SetOrderStateTaskTest.java"
 ---
 # Accept new orders
 

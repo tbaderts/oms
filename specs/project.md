@@ -27,7 +27,7 @@ It holds the OMS guidance that used to be written into the skills (SPEC-0086).
   `oms-exchange-simulator`, `oms-price-service`, `oms-ui`, `oms-knowledge-base`.
 - Shared Java code lives in a plain library build included with `includeBuild` (oms-contracts,
   oms-kafka-errors), never as copies in the services. The Kafka error policy classes are imported
-  from `org.example.kafka.errors`.
+  from `org.omslab.kafka.errors`.
 - Code paths: controllers in `oms-core/.../api`, command processors in `.../service/command`,
   `.../service/lifecycle` and `.../service/execution`, tasks,
   state machine config, entities.
@@ -58,7 +58,7 @@ It holds the OMS guidance that used to be written into the skills (SPEC-0086).
 - JUnit 5 and Mockito for logic. Integration tests extend `AbstractKafkaPostgresIntegrationTest`
   (Testcontainers) when persistence or Kafka is involved.
 - One test class: `cd <module> && ./gradlew test --tests '<fully.qualified.ClassName>'`, for example
-  `cd oms-core && ./gradlew test --tests 'org.example.oms.api.CommandControllerWebMvcTest'`.
+  `cd oms-core && ./gradlew test --tests 'org.omslab.core.api.CommandControllerWebMvcTest'`.
 - oms-core has two test tasks (SPEC-0091): `test` (no Docker) and `integrationTest` (classes tagged
   `@Tag("integration")`, inherited from `AbstractKafkaPostgresIntegrationTest`). Run one integration
   class with `./gradlew integrationTest --tests '<class>'`; a new class that starts Testcontainers

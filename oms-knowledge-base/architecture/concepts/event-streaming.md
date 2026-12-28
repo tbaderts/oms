@@ -5,7 +5,7 @@ title: "Trade Blotter Backend Component Specification"
 description: "Backend component that streams orders, executions and quotes in real time to the Trade Blotter UI."
 tags: [streaming, trade-blotter, kafka]
 status: draft
-updated: "2026-12-26T18:58:00Z"
+updated: "2026-12-28T11:47:37Z"
 ---
 # Trade Blotter Backend Component Specification
 
@@ -286,7 +286,7 @@ graph BT
 #### Server-Side Connection Handler
 
 ```java
-package org.example.streaming.rsocket;
+package org.omslab.streaming.rsocket;
 
 import java.time.Duration;
 import org.springframework.messaging.rsocket.RSocketRequester;
@@ -498,10 +498,10 @@ export class TradeBlotterWebSocketClient {
 #### Server-Side Stream Error Recovery
 
 ```java
-package org.example.streaming.service;
+package org.omslab.streaming.service;
 
 import java.time.Duration;
-import org.example.common.model.Order;
+import org.omslab.common.model.Order;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -706,7 +706,7 @@ export class TradeBlotterStream {
 #### Server-Side Backpressure Strategy
 
 ```java
-package org.example.streaming.service;
+package org.omslab.streaming.service;
 
 import java.time.Duration;
 import org.springframework.stereotype.Service;
@@ -781,7 +781,7 @@ public class BackpressureHandler {
 ### 10.4 Circuit Breaker Pattern
 
 ```java
-package org.example.streaming.resilience;
+package org.omslab.streaming.resilience;
 
 import java.time.Duration;
 import org.springframework.stereotype.Component;
@@ -848,7 +848,7 @@ public class StreamCircuitBreaker {
 ### 10.5 Message Acknowledgment and Retry
 
 ```java
-package org.example.streaming.kafka;
+package org.omslab.streaming.kafka;
 
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.support.Acknowledgment;
@@ -903,7 +903,7 @@ public class OrderEventConsumer {
 ### 10.6 Monitoring and Alerting
 
 ```java
-package org.example.streaming.monitoring;
+package org.omslab.streaming.monitoring;
 
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;

@@ -5,15 +5,15 @@ title: "Order"
 description: "The order aggregate: identity, instrument, economics, quantities, state and SLA timestamps, persisted in the orders table."
 tags: [order, entity, aggregate]
 status: draft
-updated: "2026-12-24T18:30:00Z"
+updated: "2026-12-28T11:47:37Z"
 entity: "Order"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/common/model/Order.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/common/model/Order.java"
   - resource: "repo:oms-core/src/main/resources/db/changelog/001-initial-schema.yaml"
   - resource: "repo:oms-core/src/main/resources/db/changelog/002-order-idempotency-constraint.yaml"
   - resource: "repo:oms-contracts/src/main/avro/Order.avsc"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/model/EntityEqualityTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/model/EntityEqualityTest.java"
 ---
 # Order
 
@@ -23,7 +23,7 @@ the OMS: every command targets one order, and every state change of an order is 
 
 ## Persistence
 
-- Table `orders`, JPA entity `org.example.common.model.Order`. The Avro record `Order.avsc`
+- Table `orders`, JPA entity `org.omslab.common.model.Order`. The Avro record `Order.avsc`
   (used inside `OrderCreateCmd`) carries only what a client sends: identity, instrument and
   economics, and since SPEC-0022 an optional `leg`. State, cancel state, `txNr`, `transactTime`, `cumQty`/`leavesQty`, `placeQty`, `avgPx`,
   `rejectReason` and the SLA checkpoints are entity-only; the published view is `OrderMessage`.

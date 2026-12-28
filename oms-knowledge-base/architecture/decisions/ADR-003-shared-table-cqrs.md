@@ -6,11 +6,11 @@ title: "Decision: Shared-table CQRS"
 description: "Commands and queries have separate APIs and models but read and write the same tables."
 tags: [decision, cqrs]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-28T11:47:37Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/oms/api/QueryController.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/api/CommandController.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/api/QueryController.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/api/CommandController.java"
   - resource: "repo:specs/policies/architecture-policies.md"
 ---
 # Decision: Shared-table CQRS

@@ -6,12 +6,12 @@ description: "Core domain entities and libraries that asset-class models extend,
 tags: [domain-model, entities, fix]
 status: draft
 version: "2.0"
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-28T11:47:37Z"
 ---
 # Domain Model Organization and OMS Core Libraries
 
 > **Implementation status (reviewed 2026-11-14).** The `Order` and `Execution` entities are flat classes in
-> `org.example.common.model`, mapped with MapStruct; the per-entity pages in this folder
+> `org.omslab.common.model`, mapped with MapStruct; the per-entity pages in this folder
 > ([Order](order.md), [Execution](execution.md), …) are the current reference. The asset-class
 > extensions in this document (`EquityOrder`, `FXOrder` and their mappers and services) are designs,
 > not code.
@@ -61,7 +61,7 @@ CQRS query patterns with specification builder for complex queries.
 
 The `Order` entity is the central domain object representing a client or market order in the trading system.
 
-**Package:** `org.example.common.model`
+**Package:** `org.omslab.common.model`
 **Persistence:** JPA Entity (`orders` table)
 **Inheritance:** Extensible via Java inheritance for asset-specific attributes
 
@@ -332,7 +332,7 @@ private PositionEffect positionEffect;     // FIX Tag 77 - OPEN, CLOSE
 ### 3.13 Complete Order Entity Example
 
 ```java
-package org.example.common.model;
+package org.omslab.common.model;
 
 import java.io.Serializable;
 import java.math.BigDecimal;
@@ -445,7 +445,7 @@ public class Order implements Serializable {
 
 The `Execution` entity represents a fill or partial fill of an order, received from an exchange or broker.
 
-**Package:** `org.example.common.model`
+**Package:** `org.omslab.common.model`
 **Persistence:** JPA Entity (`executions` table)
 
 ```java
@@ -484,7 +484,7 @@ public class Execution implements Serializable {
 ### 4.3 Complete Execution Entity Example
 
 ```java
-package org.example.common.model;
+package org.omslab.common.model;
 
 import java.io.Serializable;
 import java.math.BigDecimal;
@@ -547,9 +547,9 @@ Sub-domains (e.g., Equity, FX, Digital Assets) extend the base entity model thro
 ### 5.1 Equity Order Example
 
 ```java
-package org.example.oms.equity.model;
+package org.omslab.core.equity.model;
 
-import org.example.common.model.Order;
+import org.omslab.common.model.Order;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import lombok.*;
@@ -573,9 +573,9 @@ public class EquityOrder extends Order {
 ### 5.2 FX Order Example
 
 ```java
-package org.example.oms.fx.model;
+package org.omslab.core.fx.model;
 
-import org.example.common.model.Order;
+import org.omslab.common.model.Order;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import lombok.*;
@@ -614,15 +614,15 @@ Command and Query APIs are defined using OpenAPI specifications:
 ```
 
 **Generated Locations:**
-- Command DTOs: `build/generated/src/main/java/org/example/common/model/cmd`
-- Query DTOs: `build/generated/src/main/java/org/example/common/model/query`
+- Command DTOs: `build/generated/src/main/java/org/omslab/common/model/cmd`
+- Query DTOs: `build/generated/src/main/java/org/omslab/common/model/query`
 
 ### 6.2 Avro Contracts
 
 The Message API (for events) uses Avro schemas:
 
 - Source schemas: `src/main/avro/*.avsc`
-- Package: `org.example.common.model.msg`
+- Package: `org.omslab.common.model.msg`
 
 **Code Generation:**
 ```bash
@@ -646,10 +646,10 @@ Entity objects are **not** directly exposed through APIs. Instead, they are mapp
 
 Each API has its own namespace:
 
-- **Entities:** `org.example.common.model` (Order.java, Execution.java)
-- **Command API:** `org.example.common.model.cmd` (OrderCreateCmd, OrderAcceptCmd)
-- **Query API:** `org.example.common.model.query` (OrderDto, PagedOrderDto)
-- **Message API:** `org.example.common.model.msg` (OrderMessage, OrderEvent)
+- **Entities:** `org.omslab.common.model` (Order.java, Execution.java)
+- **Command API:** `org.omslab.common.model.cmd` (OrderCreateCmd, OrderAcceptCmd)
+- **Query API:** `org.omslab.common.model.query` (OrderDto, PagedOrderDto)
+- **Message API:** `org.omslab.common.model.msg` (OrderMessage, OrderEvent)
 
 ### 7.3 Semantic Similarity
 
@@ -664,11 +664,11 @@ MapStruct automates entity-to-DTO mapping, reducing boilerplate and improving ma
 ### 8.1 Mapping Interface Example
 
 ```java
-package org.example.oms.equity.mapping;
+package org.omslab.core.equity.mapping;
 
-import org.example.oms.equity.model.EquityOrder;
-import org.example.common.model.cmd.CreateEquityOrderCommand;
-import org.example.common.model.query.OrderDto;
+import org.omslab.core.equity.model.EquityOrder;
+import org.omslab.common.model.cmd.CreateEquityOrderCommand;
+import org.omslab.common.model.query.OrderDto;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 

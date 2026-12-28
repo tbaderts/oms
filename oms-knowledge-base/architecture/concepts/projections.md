@@ -6,7 +6,7 @@ description: "Read models computed from each order change inside the command tra
 tags: [projections, read-model, event-sourcing, outbox]
 status: draft
 version: "0.1"
-updated: "2026-12-17T14:00:00Z"
+updated: "2026-12-28T11:47:37Z"
 ---
 # Projections
 
@@ -17,7 +17,7 @@ needs only an order snapshot and a fill, it can be rebuilt from the event log at
 
 ## Where it runs
 
-- `Projection` (`org.example.oms.projection`) has four methods:
+- `Projection` (`org.omslab.core.projection`) has four methods:
   - `name()`: the rebuild selector and metric tag;
   - `table()`: the table holding its rows (SPEC-0045);
   - `project(ProjectionContext)`: upserts its rows and returns the messages to stage;

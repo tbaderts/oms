@@ -5,16 +5,16 @@ title: "Execution"
 description: "A fill reported by a venue against an order, persisted in the executions table, identified by (orderId, execId) and carrying the order's average price as of that fill."
 tags: [execution, fill, entity]
 status: draft
-updated: "2026-12-24T18:30:00Z"
+updated: "2026-12-28T11:47:37Z"
 entity: "Execution"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
-  - resource: "repo:oms-core/src/main/java/org/example/common/model/Execution.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/common/model/Execution.java"
   - resource: "repo:oms-core/src/main/resources/db/changelog/003-event-sourcing-and-outbox.yaml"
   - resource: "repo:oms-core/src/main/resources/db/changelog/019-execution-instrument.yaml"
   - resource: "repo:oms-contracts/src/main/avro/Execution.avsc"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/execution/tasks/PersistExecutionTask.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/EventSourcingIntegrationTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/execution/tasks/PersistExecutionTask.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/EventSourcingIntegrationTest.java"
 ---
 # Execution
 
@@ -24,7 +24,7 @@ price (`lastPx`). Applying it changes the order's quantities and possibly its st
 
 ## Persistence
 
-- Table `executions`, entity `org.example.common.model.Execution`, index on `order_id`.
+- Table `executions`, entity `org.omslab.common.model.Execution`, index on `order_id`.
 - **Uniqueness**: constraint `uq_executions_order_id_execid` on `(order_id, execid)`, and
   `DeduplicateExecutionTask` checks `existsByOrderIdAndExecId` first, so a redelivered execution is
   refused as `Execution already applied` without changing anything ([FR-017](../../capabilities/functional-requirements/FR-017-reject-duplicate-execution.md)).

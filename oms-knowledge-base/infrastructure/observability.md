@@ -4,7 +4,7 @@ title: "Observability"
 description: "The Grafana LGTM stack of the OMS: services push traces, logs and metrics over OTLP to Grafana Alloy, which feeds Tempo, Loki and Mimir; Grafana shows the provisioned OMS dashboards, links traces to logs and metrics, and alerts through the provisioned OMS alert rules."
 tags: [infrastructure, observability, telemetry, grafana, opentelemetry, logs, traces, metrics, alerting]
 status: draft
-updated: "2026-12-28T08:56:02Z"
+updated: "2026-12-28T11:47:37Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
   - resource: "repo:docker-compose.yml"
@@ -16,17 +16,17 @@ sources:
   - resource: "repo:oms-core/grafana/provisioning/alerting/oms-rules.yml"
   - resource: "repo:oms-core/grafana/provisioning/alerting/oms-contact-points.yml"
   - resource: "repo:oms-core/grafana/provisioning/alerting/oms-policies.yml"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/AlertRulesProvisioningTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/AlertRuleEvaluationTest.java"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/AlertingProvisioningContainerTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/AlertRulesProvisioningTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/AlertRuleEvaluationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/AlertingProvisioningContainerTest.java"
   - resource: "repo:oms-core/scripts/dashboard-panel-check.ps1"
   - resource: "repo:oms-core/scripts/infrastructure-monitoring-check.ps1"
-  - resource: "repo:oms-core/src/test/java/org/example/oms/integration/DashboardMetricCoverageTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/DashboardMetricCoverageTest.java"
   - resource: "repo:oms-core/scripts/instrumentation-overhead.ps1"
   - resource: "repo:oms-core/scripts/lgtm-smoke-test.ps1"
   - resource: "repo:oms-core/src/main/resources/application.yml"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/service/limits/PreTradeLimitService.java"
-  - resource: "repo:oms-core/src/main/java/org/example/oms/config/DatabaseTimeoutGuard.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/limits/PreTradeLimitService.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/config/DatabaseTimeoutGuard.java"
 ---
 # Observability
 

@@ -5,19 +5,19 @@ title: "Filter streamed orders and executions"
 description: "Streams can be filtered by field conditions (eq, like, gt, gte, lt, lte, between, in) that all apply and mean what they mean in the search; any other filter is refused."
 tags: [functional, real-time-streaming]
 status: draft
-updated: "2026-12-27T17:09:27Z"
+updated: "2026-12-28T11:47:37Z"
 id: "FR-025"
 priority: "must"
 implementation: "implemented"
 capability: "/capabilities/real-time-streaming.md"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
-  - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/service/FilterService.java"
-  - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/service/FilterFields.java"
-  - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/model/StreamFilter.java"
-  - resource: "repo:oms-streaming-service/src/main/java/org/example/streaming/service/FilteredRows.java"
-  - resource: "repo:oms-streaming-service/src/test/java/org/example/streaming/service/FilterServiceTest.java"
-  - resource: "repo:oms-streaming-service/src/test/java/org/example/streaming/service/FilterCasesTest.java"
+  - resource: "repo:oms-streaming-service/src/main/java/org/omslab/streaming/service/FilterService.java"
+  - resource: "repo:oms-streaming-service/src/main/java/org/omslab/streaming/service/FilterFields.java"
+  - resource: "repo:oms-streaming-service/src/main/java/org/omslab/streaming/model/StreamFilter.java"
+  - resource: "repo:oms-streaming-service/src/main/java/org/omslab/streaming/service/FilteredRows.java"
+  - resource: "repo:oms-streaming-service/src/test/java/org/omslab/streaming/service/FilterServiceTest.java"
+  - resource: "repo:oms-streaming-service/src/test/java/org/omslab/streaming/service/FilterCasesTest.java"
   - resource: "repo:oms-contracts/src/testFixtures/resources/filters/filter-cases.json"
 ---
 # Filter streamed orders and executions

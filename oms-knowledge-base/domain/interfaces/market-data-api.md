@@ -4,20 +4,20 @@ title: "Market Data API"
 description: "Instrument lookup and quote endpoints, served by the price service and forwarded by oms-ui for order entry: instruments from a local list, quotes live within a request budget or end-of-day closes."
 tags: [api, rest, market-data, oms-ui, price-service]
 status: draft
-updated: "2026-11-26T15:00:00Z"
+updated: "2026-12-28T11:47:37Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-24T18:00:00Z" }
 covers: ["openapi:/api/market-data/instruments", "openapi:/api/market-data/quotes/{symbol}"]
 sources:
   - resource: "repo:oms-contracts/src/main/openapi/oms-marketdata-api.yml"
-  - resource: "repo:oms-price-service/src/main/java/org/example/price/api/MarketDataController.java"
-  - resource: "repo:oms-price-service/src/main/java/org/example/price/service/PriceService.java"
-  - resource: "repo:oms-ui/src/main/java/org/example/omsui/marketdata/MarketDataController.java"
-  - resource: "repo:oms-ui/src/main/java/org/example/omsui/marketdata/PriceServiceClient.java"
+  - resource: "repo:oms-price-service/src/main/java/org/omslab/price/api/MarketDataController.java"
+  - resource: "repo:oms-price-service/src/main/java/org/omslab/price/service/PriceService.java"
+  - resource: "repo:oms-ui/src/main/java/org/omslab/ui/marketdata/MarketDataController.java"
+  - resource: "repo:oms-ui/src/main/java/org/omslab/ui/marketdata/PriceServiceClient.java"
 ---
 # Market Data API
 
 Specified in `oms-contracts/src/main/openapi/oms-marketdata-api.yml` (version 1.1.0). The models are
-generated in oms-contracts (`org.example.common.model.marketdata`); the interface `MarketDataApi` is
+generated in oms-contracts (`org.omslab.common.model.marketdata`); the interface `MarketDataApi` is
 generated in each service that serves it.
 
 - **[Price Service](../../architecture/context/price-service.md)** (port 8098) serves it

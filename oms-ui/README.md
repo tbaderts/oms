@@ -10,7 +10,7 @@ it.
 | Frontend | React 19, TypeScript (strict), Vite 6, AG Grid Community 36, oidc-client-ts, rsocket-js, SCSS |
 | Backend | Java 25, Spring Boot 4.1 (Spring MVC, Actuator); Gradle builds both through the node-gradle plugin |
 | Talks to | oms-core (REST), oms-streaming-service (RSocket), Keycloak (sign-in), oms-price-service (via its server) |
-| Package | `org.example.omsui`; the app is in `frontend/` |
+| Package | `org.omslab.ui`; the app is in `frontend/` |
 
 ## Purpose
 
