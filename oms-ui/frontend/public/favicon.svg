@@ -1,8 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <title>OMSLab</title>
-  <rect width="64" height="64" rx="12" fill="#0e1318"/>
-  <g transform="translate(3.2 3.2) scale(0.9)">
-  <path d="M23 8H41M26 8V20.97A19 19 0 1 0 38 20.97V8" fill="none" stroke="#f2f5f8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M20.46 46H26V40H37V34H44.54A13.5 13.5 0 0 1 20.46 46Z" fill="#22c55e"/>
+  <rect width="64" height="64" rx="14" fill="#0e1318"/>
+  <!-- simplified for small sizes: a heavier glass and two steps -->
+  <g transform="translate(6.4 5.6) scale(0.8)">
+  <path d="M22 7H42M26 8V20A20 20 0 1 0 38 20V8" fill="none" stroke="#f2f5f8" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M17.5 44H32V34H46.5A15.6 15.6 0 0 1 17.5 44Z" fill="#22c55e"/>
   </g>
 </svg>

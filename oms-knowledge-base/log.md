@@ -2,6 +2,10 @@
 
 ## 2026-12-28
 
+The OMSLab logo has its name as outlines, "OMS" bold and "Lab" lighter and green, so it looks the same on every computer
+(SPEC-0181). The favicon is a simplified flask that stays readable at 16 pixels. New in `.github/readme/`: the sources of the
+GitHub avatar and link preview. See [Design System](ui/design-system.md).
+
 **Breaking:** all Java packages, Gradle groups and Avro namespaces moved from the generator's placeholder package to `org.omslab`
 (SPEC-0180). The core's package is now `org.omslab.core` and the UI server's `org.omslab.ui`; the others keep their last name.
 Rebuild and restart all services together, and [reset the database](infrastructure/local-docker-stack.md#resetting-the-database)

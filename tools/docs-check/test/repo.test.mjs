@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import yaml from 'js-yaml';
-import { checkRepo, mitDifference } from '../docs-check.mjs';
+import { checkRepo, mitDifference, svgProblems } from '../docs-check.mjs';
 
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
 const CONFIG = JSON.parse(readFileSync(fileURLToPath(new URL('../docs-check.config.json', import.meta.url)), 'utf8'));
@@ -88,16 +88,62 @@ test('the README presents OMSLab', () => {
   }
 });
 
-test('the logo is the same drawing everywhere', () => {
-  const flask = ['M23 8H41M26 8V20.97A19 19 0 1 0 38 20.97V8', 'M20.46 46H26V40H37V34H44.54A13.5 13.5 0 0 1 20.46 46Z'];
-  const files = [
-    'oms-ui/frontend/src/components/OmsLabLogo.tsx', 'oms-ui/frontend/public/favicon.svg',
-    '.github/readme/omslab-banner.svg', '.github/readme/omslab-logo-dark.svg', '.github/readme/omslab-logo-light.svg',
-  ];
-  for (const f of files) {
-    const drawn = [...readFileSync(at(f), 'utf8').matchAll(/<path\s[^>]*?\bd="([^"]+)"/g)].map((m) => m[1]);
-    assert.deepEqual(drawn, flask, `${f} draws another logo`);
+// ---- The logo files (SPEC-0179, SPEC-0181) ----
+
+const FLASK = ['M23 8H41M26 8V20.97A19 19 0 1 0 38 20.97V8', 'M20.46 46H26V40H37V34H44.54A13.5 13.5 0 0 1 20.46 46Z'];
+const SMALL_FLASK = ['M22 7H42M26 8V20A20 20 0 1 0 38 20V8', 'M17.5 44H32V34H46.5A15.6 15.6 0 0 1 17.5 44Z'];
+const FAVICON = 'oms-ui/frontend/public/favicon.svg';
+const AVATAR = '.github/readme/omslab-avatar.svg';
+const PREVIEW = '.github/readme/omslab-link-preview.svg';
+const BANNER = '.github/readme/omslab-banner.svg';
+const WITH_NAME = [
+  'oms-ui/frontend/src/components/OmsLabLogo.tsx', BANNER, PREVIEW,
+  '.github/readme/omslab-logo-dark.svg', '.github/readme/omslab-logo-light.svg',
+];
+const drawn = (f) => [...readFileSync(at(f), 'utf8').matchAll(/<path\s[^>]*?\bd="([^"]+)"/g)].map((m) => m[1]);
+const attr = (tag, name) => tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1];
+
+test('the flask is the same drawing everywhere, and simplified in the favicon', () => {
+  for (const f of [...WITH_NAME, AVATAR]) assert.deepEqual(drawn(f).slice(0, 2), FLASK, `${f} draws another flask`);
+  assert.equal(drawn(AVATAR).length, 2);
+  assert.deepEqual(drawn(FAVICON), SMALL_FLASK);
+});
+
+test('the name is the same lettering everywhere', () => {
+  const [oms, lab] = drawn('.github/readme/omslab-logo-dark.svg').slice(2);
+  assert.ok(oms?.length > 1000 && lab?.length > 1000, 'the logo has no outlined name');
+  for (const f of WITH_NAME) {
+    const paths = drawn(f);
+    assert.deepEqual(paths.slice(2, 4), [oms, lab], `${f} has other lettering`);
+    assert.equal(paths.length, f === PREVIEW ? 5 : 4, `${f} draws something else`); // the preview's tagline
+    const texts = [...readFileSync(at(f), 'utf8').matchAll(/<text\b[^>]*>([\s\S]*?)<\/text>/g)].map((m) => m[1]);
+    assert.ok(!texts.some((t) => /OMS\s*Lab/i.test(t.replace(/<[^>]*>/g, ''))), `${f} writes the name as text`);
   }
+});
+
+test('the logo files are complete and load nothing', () => {
+  for (const f of [FAVICON, AVATAR, ...WITH_NAME.filter((n) => n.endsWith('.svg'))]) {
+    const svg = readFileSync(at(f), 'utf8');
+    // The two logo files are transparent on purpose, so the rule on backgrounds is not for them.
+    assert.deepEqual(svgProblems(svg).filter((p) => !p.startsWith('no background')), [], f);
+    assert.match(svg, /<title>[^<]*OMSLab[^<]*<\/title>/, `${f} has no title with the name`);
+    assert.doesNotMatch(svg, /\b(href|src|on\w+)\s*=|url\(|@import|<(image|script|style|foreignObject|use)\b/i, `${f} loads something`);
+  }
+  for (const f of [BANNER, AVATAR, PREVIEW, FAVICON]) {
+    const svg = readFileSync(at(f), 'utf8');
+    const [, , width, height] = attr(svg.match(/<svg\b[^>]*>/)[0], 'viewBox').split(' ');
+    const rect = svg.match(/<rect\b[^>]*>/)[0];
+    assert.deepEqual([attr(rect, 'width'), attr(rect, 'height'), attr(rect, 'fill')], [width, height, '#0e1318'], f);
+  }
+});
+
+test('the avatar is square and the link preview is 1280 x 640', () => {
+  const size = (f) => {
+    const root = readFileSync(at(f), 'utf8').match(/<svg\b[^>]*>/)[0];
+    return [attr(root, 'width'), attr(root, 'height'), attr(root, 'viewBox')];
+  };
+  assert.deepEqual(size(AVATAR), ['1024', '1024', '0 0 1024 1024']);
+  assert.deepEqual(size(PREVIEW), ['1280', '640', '0 0 1280 640']);
 });
 
 test('nothing of the old brand is left', () => {

@@ -131,7 +131,7 @@ const OmsApp: React.FC = () => {
       {/* Header */}
       <header className="oms-header">
         <div className="header-left">
-          <OmsLabLogo width={168} height={42} color="currentColor" className="header-logo" />
+          <OmsLabLogo width={156} height={42} color="currentColor" className="header-logo" />
           <span className="header-divider" aria-hidden="true" />
           <h1>{appName}</h1>
         </div>

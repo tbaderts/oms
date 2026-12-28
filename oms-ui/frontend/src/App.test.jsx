@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { render, screen, within } from '@testing-library/react';
 import App from './App';
 
@@ -31,11 +33,25 @@ vi.mock('./services/MetamodelService', () => ({
 test('the header shows the OMSLab logo and no other brand', () => {
   render(<App />);
   const header = document.querySelector('.oms-header');
-  expect(within(header).getByRole('img', { name: 'OMSLab logo' })).toBeInTheDocument();
+  expect(within(header).getAllByRole('img').map((e) => e.getAttribute('aria-label'))).toEqual(['OMSLab logo']);
   expect(document.body.textContent).not.toMatch(/acme/i);
   const names = [...document.querySelectorAll('[aria-label], [alt], [title]')]
     .flatMap((e) => ['aria-label', 'alt', 'title'].map((a) => e.getAttribute(a) ?? ''));
   expect(names.join('|')).not.toMatch(/acme/i);
+});
+
+// SPEC-0181 AC-3: the header keeps its height, and the logo is shown whole and in its own proportions.
+test('the logo fits the header', () => {
+  const scss = fs.readFileSync(path.join(__dirname, 'App.scss'), 'utf8');
+  const headerHeight = Number(scss.match(/\.oms-header \{[^}]*?\bheight: (\d+)px;/)?.[1]);
+  expect(headerHeight).toBe(56);
+
+  render(<App />);
+  const logo = document.querySelector('.oms-header .header-logo');
+  const [width, height] = ['width', 'height'].map((a) => Number(logo.getAttribute(a)));
+  const [, , boxWidth, boxHeight] = logo.getAttribute('viewBox').split(' ').map(Number);
+  expect(height).toBeLessThan(headerHeight);
+  expect(Math.abs(width / height / (boxWidth / boxHeight) - 1)).toBeLessThan(0.01);
 });
 
 // AC-6 (SPEC-0054): the app shell is the public face — no emoji glyphs in the chrome.

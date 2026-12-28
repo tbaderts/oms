@@ -30,10 +30,12 @@ class StaticFrontendTest {
     private static final Pattern ICON_HREF =
             Pattern.compile("<link\\b(?=[^>]*\\brel=\"icon\")[^>]*\\bhref=\"([^\"]+)\"");
 
-    /** The two paths of the OMSLab flask: the glass and the contents (SPEC-0179). */
-    private static final List<String> FLASK = List.of(
-            "M23 8H41M26 8V20.97A19 19 0 1 0 38 20.97V8",
-            "M20.46 46H26V40H37V34H44.54A13.5 13.5 0 0 1 20.46 46Z");
+    private static final Pattern DRAWN_PATH = Pattern.compile("<path\\s[^>]*?\\bd=\"([^\"]+)\"");
+
+    /** The simplified OMSLab flask for small sizes: a heavier glass, and contents in two steps (SPEC-0181). */
+    private static final List<String> SMALL_FLASK = List.of(
+            "M22 7H42M26 8V20A20 20 0 1 0 38 20V8",
+            "M17.5 44H32V34H46.5A15.6 15.6 0 0 1 17.5 44Z");
 
     @LocalServerPort
     private int port;
@@ -59,7 +61,7 @@ class StaticFrontendTest {
         }
     }
 
-    /** SPEC-0179 AC-3: the browser tab shows OMSLab and the flask. */
+    /** SPEC-0179 AC-3, SPEC-0181 AC-4: the browser tab shows OMSLab and the simplified flask. */
     @Test
     void theTabIsOmsLab() throws Exception {
         String html = get("/").body();
@@ -72,7 +74,7 @@ class StaticFrontendTest {
         assertThat(icon.statusCode()).isEqualTo(200);
         assertThat(icon.headers().firstValue("Content-Type")).hasValueSatisfying(
                 type -> assertThat(type).startsWith("image/svg+xml"));
-        assertThat(icon.body()).contains(FLASK);
+        assertThat(all(DRAWN_PATH, icon.body())).isEqualTo(SMALL_FLASK);
     }
 
     private HttpResponse<String> get(String path) throws Exception {

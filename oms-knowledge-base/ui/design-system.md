@@ -4,7 +4,7 @@ title: "Design System"
 description: "The visual language of the OMS UI: design tokens in theme/_tokens.scss (surfaces, text, brand accent, status tones, borders, spacing, shape, type), their TypeScript mirror for AG Grid, and the tests that enforce token use and contrast."
 tags: [ui, design-system, tokens, accessibility, ag-grid]
 status: draft
-updated: "2026-12-28T11:36:44Z"
+updated: "2026-12-28T17:21:13Z"
 sources:
   - resource: "repo:oms-ui/frontend/src/theme/_tokens.scss"
   - resource: "repo:oms-ui/frontend/src/theme/tokens.ts"
@@ -47,11 +47,25 @@ scale: cells use `--oms-font-size-sm` and headers use `--oms-font-size-xs`. A to
 therefore reaches the grid without editing the theme.
 
 The OMSLab logo (`OmsLabLogo.tsx`), a lab flask that fills in steps, also takes its colours from tokens:
-- the name and the glass use `currentColor`;
-- the contents use `--oms-accent`, the brand green.
+- the glass and "OMS" use `currentColor`;
+- the contents and "Lab" use `--oms-accent`, the brand green.
 
-The favicon, the README banner and the two logo files in `.github/readme/` (for dark and for light
-backgrounds) repeat the drawing with fixed colours. A test in `tools/docs-check` compares them (SPEC-0179).
+The name is drawn as outlines, not as text, so it looks the same on every computer (SPEC-0181). The
+letters come from the font Outfit (SIL Open Font License); the font itself is not in the repository.
+
+These files repeat the drawing with fixed colours. Dark backgrounds are `#0e1318`, the UI's own:
+
+| File | Use |
+|---|---|
+| `.github/readme/omslab-banner.svg` | The banner of the README |
+| `.github/readme/omslab-logo-dark.svg`, `omslab-logo-light.svg` | The logo for dark and for light backgrounds |
+| `.github/readme/omslab-avatar.svg` | Source of the GitHub avatar, 1024 × 1024: the flask alone |
+| `.github/readme/omslab-link-preview.svg` | Source of the preview image GitHub shows for links, 1280 × 640 |
+| `oms-ui/frontend/public/favicon.svg` | The browser tab. A simplified flask, with a heavier glass and two steps, stays readable at 16 pixels |
+
+GitHub takes the avatar and the link preview as PNG, uploaded by hand in its web settings, so export and
+upload them again after a change. A test in `tools/docs-check` compares the flask and the letters of all
+files, so change them together.
 
 ### Modules
 
@@ -89,9 +103,7 @@ to add.
     `background`, `border…`, `fill`, `boxShadow`, …) or an SVG colour attribute (`fill`, `stroke`,
     `stopColor`, …). This covers values in quotes, in `{…}` expressions and in conditionals;
     `none`, `currentColor`, `transparent`, `inherit`, `url(#…)` and `var(--oms-…)` are allowed;
-  - no literal `fontSize:`.
-
-  SVG geometry such as the logo's `fontSize="38"` (viewBox units) is not a CSS font size;
+  - no literal `fontSize:`;
 - `tokens.ts` mirrors `_tokens.scss` exactly;
 - badges are not uppercased or letter-spaced;
 - every stylesheet is imported, and no rule targets a class nothing renders.

@@ -5,7 +5,7 @@ title: "User Interface Specification: OMS Admin Tool"
 description: "React and AG Grid admin tool for viewing and managing orders, executions, quotes and quote requests."
 tags: [ui, react, ag-grid]
 status: draft
-updated: "2026-12-28T11:36:44Z"
+updated: "2026-12-28T17:21:13Z"
 ---
 # User Interface Specification: OMS Admin Tool
 
@@ -1152,7 +1152,7 @@ Header (Fixed, 56px)
 
 | Element | Description | Alignment |
 |---------|-------------|-----------|
-| OMSLab logo | The flask and the name (SPEC-0179) | Left |
+| OMSLab logo | The flask and the outlined name, "Lab" in the accent green ([Design System](design-system.md)) | Left |
 | App Title | "OMS Admin Tool" heading (H1) | Left (next to logo) |
 | Signed-in user and Sign out | The user's name and a Sign out button | Right |
 
