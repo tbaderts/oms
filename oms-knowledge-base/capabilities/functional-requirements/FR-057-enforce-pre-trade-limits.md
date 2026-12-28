@@ -4,7 +4,7 @@ title: "Enforce pre-trade limits per account"
 description: "A new order is refused when it would breach its account's maximum order quantity, maximum order notional or maximum open exposure, when the account has no limits, or when a MARKET order cannot be priced."
 tags: [functional, order-capture, risk]
 status: draft
-updated: "2026-12-26T18:58:00Z"
+updated: "2026-12-28T10:26:00Z"
 id: "FR-057"
 priority: "must"
 implementation: "implemented"
@@ -95,8 +95,8 @@ the same exposure twice.
 ## Known gaps
 
 - **Replace and placement are not checked.** An `OrderReplaceCmd` that raises quantity or price can
-  take an account past its limits; a placement is bounded only by its client order's quantity. A
-  follow-up ticket closes the replace gap.
+  take an account past its limits. A placement is bounded only by its client order: by its quantity, and
+  by its limit price ([FR-059](FR-059-respect-client-limit.md)). A follow-up ticket closes the replace gap.
 - **MARKET orders created before SPEC-0103** have no `referencePx` and count zero while they stay
   open. DAY orders expire at end of day, so the gap closes within a day of deployment.
 - Limits are maintained by changelog or SQL; there is no API or UI for them. Lowering a limit does

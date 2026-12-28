@@ -18,13 +18,18 @@ import java.util.UUID;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
+import org.apache.kafka.clients.producer.RecordMetadata;
 import org.apache.kafka.common.serialization.ByteArrayDeserializer;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.example.common.model.CancelState;
+import org.example.common.model.Order;
+import org.example.common.model.cmd.Leg;
 import org.example.common.model.cmd.ExecutionCreateCmd;
+import org.example.common.model.cmd.OrderCreateCmd;
 import org.example.common.model.msg.Execution;
 import org.example.common.model.msg.OrderCancelRejectCmd;
 import org.example.common.model.msg.OrderCancelRequestCmd;
+import org.example.common.model.msg.OrderPlaceCmd;
 import org.example.oms.model.CommandLogEntry;
 import org.example.oms.model.CommandOutcome;
 import org.example.oms.model.CommandSource;
@@ -34,6 +39,8 @@ import org.example.oms.repository.CommandLogRepository;
 import org.example.oms.repository.OrderEventRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import io.micrometer.core.instrument.MeterRegistry;
 
@@ -48,6 +55,8 @@ class CommandLogKafkaIntegrationTest extends AbstractFillFlowIntegrationTest {
     @Autowired OrderEventRepository orderEventRepository;
     @Autowired MeterRegistry meterRegistry;
     @Autowired tools.jackson.databind.ObjectMapper objectMapper;
+    @Autowired JdbcTemplate jdbc;
+    @Value("${spring.kafka.consumer.group-id}") String groupId;
 
     /** AC-3: an accept from Kafka is logged with the header's commandId and producer. */
     @Test
@@ -90,6 +99,37 @@ class CommandLogKafkaIntegrationTest extends AbstractFillFlowIntegrationTest {
         assertEquals("OrderCancelRequestCmd", refused.getFirst().getType());
         assertNull(refused.getFirst().getEventVersion());
         assertEquals(0, deadLetterCount(orderId, Duration.ofSeconds(2)), "acknowledged, not dead-lettered");
+    }
+
+    /** SPEC-0178 AC-7: a price beyond the client's limit is a final refusal, not a fault that is tried again. */
+    @Test
+    void aPlacementBeyondTheLimitIsRefusedForGood() throws Exception {
+        var created = orderCreateCommandProcessor.process(new OrderCreateCmd().type("OrderCreateCmd")
+                .order(AbstractOrderTreeIntegrationTest.newOrder("1000").leg(Leg.CLI)), Instant.now());
+        assertTrue(created.isSuccess(), created.getErrorMessage());
+        String clientId = created.getOrderId();
+        String commandId = "PLACE-" + UUID.randomUUID();
+        Order before = orderRepository.findByOrderId(clientId).orElseThrow();
+        long outbox = lastOutboxRow();
+        int events = events(clientId).size();
+
+        RecordMetadata where = send(clientId, new OrderPlaceCmd(TestCommands.header(commandId), clientId,
+                new BigDecimal("400").setScale(8), null, new BigDecimal("170.01").setScale(8), null, null));
+        awaitUntil(() -> HeldKeyIntegrationTest.committed(groupId, where) > where.offset(), "the placement's offset committed");
+
+        List<CommandLogEntry> refused = entries(clientId, commandId);
+        assertEquals(1, refused.size(), "one attempt: not retried");
+        assertEquals(CommandOutcome.REFUSED, refused.getFirst().getOutcome());
+        assertEquals(CommandSource.KAFKA, refused.getFirst().getSource());
+        assertTrue(refused.getFirst().getReason().contains("price 170.01 is beyond the limit 170 of client order " + clientId),
+                refused.getFirst().getReason());
+        assertEquals(0, deadLetterCount(clientId, Duration.ofSeconds(2)), "acknowledged, not dead-lettered");
+        Order after = orderRepository.findByOrderId(clientId).orElseThrow();
+        assertEquals(before.getTxNr(), after.getTxNr());
+        assertEquals(0, before.getPlaceQty().compareTo(after.getPlaceQty()));
+        assertEquals(events, events(clientId).size(), "no event");
+        assertEquals(outbox, lastOutboxRow(), "nothing to publish");
+        assertEquals(0L, jdbc.queryForObject("select count(*) from orders where parent_order_id = ?", Long.class, clientId));
     }
 
     /** SPEC-0146 AC-2: the payload is the command in the command API's form, with the header's ids. */
@@ -193,6 +233,11 @@ class CommandLogKafkaIntegrationTest extends AbstractFillFlowIntegrationTest {
                 .setLastMkt("XSIM")
                 .setTransactTime(Instant.now())
                 .build();
+    }
+
+    /** The number of the last outbox row ever written: the relay deletes the rows it sends. */
+    private long lastOutboxRow() {
+        return jdbc.queryForObject("select last_value from outbox_seq", Long.class);
     }
 
     private List<OrderEvent> events(String orderId) {

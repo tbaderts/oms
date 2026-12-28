@@ -4,7 +4,7 @@ title: "Order Replace"
 description: "Amending a working order's quantity or price (FIX OrderCancelReplaceRequest): built for quantity and price, on market orders through the venue and on client orders (SPEC-0023)."
 tags: [replace, amend, order-lifecycle, order-tree]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-28T10:16:00Z"
 maturity: "partial"
 commands: ["OrderReplaceRequestCmd", "OrderReplaceCmd"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
@@ -42,7 +42,10 @@ to refuse).
     pending. A price only for priced order types (LIMIT, STOP_LIMIT).
   - **Placed from a client order:** an increase must fit the client's unplaced quantity, less other
     pending increases; a pending increase is reserved against placements too. The confirmed change
-    moves the client's `placeQty` (`CHILD_REPLACE`).
+    moves the client's `placeQty` (`CHILD_REPLACE`). A new price must keep to the client order's limit
+    ([Order Capture](order-capture.md#client-orders-and-market-orders), SPEC-0178). It is checked only when
+    the price moves, so an order already beyond the limit can still be made smaller. The venue's
+    confirmation is not checked.
 - **A client order** (leg CLI):
   - **Quantity:** applies at once (`REPLACE`), never below `placeQty` or `cumQty`. No market order is
     asked.
@@ -71,6 +74,7 @@ to refuse).
 ## Requirements
 
 - [FR-036 Replace (amend) orders](functional-requirements/FR-036-replace-orders.md)
+- [FR-059 Keep market orders within the client order's limit](functional-requirements/FR-059-respect-client-limit.md)
 
 ## Interfaces and domain
 

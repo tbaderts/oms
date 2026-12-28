@@ -1,0 +1,160 @@
+{
+  "ranAt": "2026-12-28T10:58:55.959Z",
+  "result": "pass",
+  "queuedSeconds": 0,
+  "modules": [
+    "oms-core",
+    "oms-contracts",
+    "oms-streaming-service",
+    "oms-exchange-simulator",
+    "oms-price-service",
+    "oms-knowledge-base"
+  ],
+  "policy": {
+    "errors": [],
+    "warnings": [],
+    "scope": "changes since main (merge-base 86a60bdb)"
+  },
+  "commands": [
+    {
+      "module": "oms-core",
+      "command": "./gradlew check",
+      "exitCode": 0,
+      "seconds": 1322,
+      "log": "evidence/oms-core-1.log",
+      "ranAt": "2026-12-28T10:30:33.763Z"
+    },
+    {
+      "module": "oms-contracts",
+      "command": "./gradlew check",
+      "exitCode": 0,
+      "seconds": 19,
+      "log": "evidence/oms-contracts-1.log",
+      "ranAt": "2026-12-28T10:30:14.396Z"
+    },
+    {
+      "module": "oms-streaming-service",
+      "command": "./gradlew check",
+      "exitCode": 0,
+      "seconds": 229,
+      "log": "evidence/oms-streaming-service-1.log",
+      "ranAt": "2026-12-28T10:52:35.610Z"
+    },
+    {
+      "module": "oms-exchange-simulator",
+      "command": "./gradlew check",
+      "exitCode": 0,
+      "seconds": 134,
+      "log": "evidence/oms-exchange-simulator-1.log",
+      "ranAt": "2026-12-28T10:56:24.640Z"
+    },
+    {
+      "module": "oms-price-service",
+      "command": "./gradlew check",
+      "exitCode": 0,
+      "seconds": 17,
+      "log": "evidence/oms-price-service-1.log",
+      "ranAt": "2026-12-28T10:58:38.601Z"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "node ../tools/okf-check/okf-check.mjs .",
+      "exitCode": 0,
+      "seconds": 1,
+      "log": "evidence/oms-knowledge-base-1.log",
+      "ranAt": "2026-12-28T10:30:14.400Z"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "npm --prefix ../tools/okf-check test",
+      "exitCode": 0,
+      "seconds": 4,
+      "log": "evidence/oms-knowledge-base-2.log",
+      "ranAt": "2026-12-28T10:30:14.400Z"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "node ../tools/okf-check/check-kb-refs.mjs ..",
+      "exitCode": 0,
+      "seconds": 1,
+      "log": "evidence/oms-knowledge-base-3.log",
+      "ranAt": "2026-12-28T10:30:14.400Z"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "node ../tools/docs-check/docs-check.mjs --root ..",
+      "exitCode": 0,
+      "seconds": 1,
+      "log": "evidence/oms-knowledge-base-4.log",
+      "ranAt": "2026-12-28T10:30:14.400Z"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "npm --prefix ../tools/docs-check test",
+      "exitCode": 0,
+      "seconds": 7,
+      "log": "evidence/oms-knowledge-base-5.log",
+      "ranAt": "2026-12-28T10:30:14.400Z"
+    }
+  ],
+  "moduleRuns": {
+    "oms-core": {
+      "fingerprint": "984fc113472bc218",
+      "commands": [
+        "./gradlew check"
+      ],
+      "result": "pass",
+      "ranAt": "2026-12-28T10:30:33.763Z",
+      "reused": false
+    },
+    "oms-contracts": {
+      "fingerprint": "117912b9e6165d14",
+      "commands": [
+        "./gradlew check"
+      ],
+      "result": "pass",
+      "ranAt": "2026-12-28T10:30:14.396Z",
+      "reused": false
+    },
+    "oms-streaming-service": {
+      "fingerprint": "a799c14d9fe77e17",
+      "commands": [
+        "./gradlew check"
+      ],
+      "result": "pass",
+      "ranAt": "2026-12-28T10:52:35.610Z",
+      "reused": false
+    },
+    "oms-exchange-simulator": {
+      "fingerprint": "5d00ef341943d33f",
+      "commands": [
+        "./gradlew check"
+      ],
+      "result": "pass",
+      "ranAt": "2026-12-28T10:56:24.640Z",
+      "reused": false
+    },
+    "oms-price-service": {
+      "fingerprint": "3d1bff7dc659d79e",
+      "commands": [
+        "./gradlew check"
+      ],
+      "result": "pass",
+      "ranAt": "2026-12-28T10:58:38.601Z",
+      "reused": false
+    },
+    "oms-knowledge-base": {
+      "fingerprint": "2b2ee16f461d023b",
+      "commands": [
+        "node ../tools/okf-check/okf-check.mjs .",
+        "npm --prefix ../tools/okf-check test",
+        "node ../tools/okf-check/check-kb-refs.mjs ..",
+        "node ../tools/docs-check/docs-check.mjs --root ..",
+        "npm --prefix ../tools/docs-check test"
+      ],
+      "result": "pass",
+      "ranAt": "2026-12-28T10:30:14.400Z",
+      "reused": false
+    }
+  }
+}

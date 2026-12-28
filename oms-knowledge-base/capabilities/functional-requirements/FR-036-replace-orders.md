@@ -5,7 +5,7 @@ title: "Replace (amend) orders"
 description: "A client can change the quantity or price of a working order; the change is confirmed or refused by the market."
 tags: [functional, order-replace]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-28T10:16:00Z"
 id: "FR-036"
 priority: "should"
 implementation: "partial"
@@ -25,7 +25,8 @@ sources:
 `OrderReplaceRequestCmd` changes a working order's `orderQty`, `price` or both (SPEC-0023). A market
 order goes PMOD with the pending values until the venue confirms (`OrderReplaceCmd`) or refuses
 (`OrderCancelRejectCmd`). A client order's quantity changes at once; its price is asked of its open
-market orders and applies only if every one accepts.
+market orders and applies only if every one accepts. The price of a market order placed from a client
+order keeps to the client order's limit ([FR-059](FR-059-respect-client-limit.md)).
 
 **Partial:** other fields and the `clOrdId`/`origClOrdId` chain are not built.
 

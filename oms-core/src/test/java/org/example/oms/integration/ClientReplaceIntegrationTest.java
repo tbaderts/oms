@@ -25,6 +25,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 class ClientReplaceIntegrationTest extends AbstractOrderTreeIntegrationTest {
 
     @Autowired OrderReplayService replay;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     /** The tree of the ACs: C 1000 at 170; M1 400 LIVE with 100 filled; M2 300 UNACK; M3 rejected. */
     record Tree(String c, String m1, String m2, String m3) {}
@@ -241,10 +242,9 @@ class ClientReplaceIntegrationTest extends AbstractOrderTreeIntegrationTest {
     void priceFanOutSkipsUnpricedMarketOrders() throws Exception {
         String c = createClientOrder("1000");
         String limit = ack(placed(c, "300"));
-        CommandDispatch placedMarket = dispatch(placeCmd(c, "200").ordType(org.example.common.model.cmd.OrdType.MARKET)
-                .commandId(java.util.UUID.randomUUID().toString()));
-        appliedOk(placedMarket);
-        String market = ack(((CommandDispatch.Applied) placedMarket).resultId());
+        // Such a market order can only be there from before SPEC-0178, which refuses to place it.
+        String market = ack(placed(c, "200"));
+        jdbc.update("update orders set ord_type = 'MARKET', price = null where order_id = ?", market);
         long marketVersion = order(market).getTxNr();
 
         appliedOk(requestReplace(c, null, "171"));

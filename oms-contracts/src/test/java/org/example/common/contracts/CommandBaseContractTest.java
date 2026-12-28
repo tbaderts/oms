@@ -47,7 +47,7 @@ class CommandBaseContractTest {
     }
 
     @Test
-    void versionIs3100() throws IOException {
+    void versionIs3110() throws IOException {
         Matcher version = Pattern.compile("(?m)^info:\\s*\\n(?:\\s+.*\\n)*?\\s+version:\\s*(\\S+)").matcher(commandContract());
         assertTrue(version.find(), "info.version");
         // 3.3.0: the 409 response on /execute (SPEC-0046); 3.4.0: expectedVersion and eventVersion (SPEC-0050);
@@ -56,8 +56,9 @@ class CommandBaseContractTest {
         // 3.7.0: ExecutionBustCmd, ExecutionWhackCmd, ExecutionCorrectCmd and Execution.execRefId (SPEC-0030);
         // 3.8.0: the bearerAuth security scheme, required globally (SPEC-0097);
         // 3.9.0: the 403 response on /execute and the role of each command type (SPEC-0098);
-        // 3.10.0: the two Redrive operations and their result schemas (SPEC-0099)
-        assertEquals("3.10.0", version.group(1));
+        // 3.10.0: the two Redrive operations and their result schemas (SPEC-0099);
+        // 3.11.0: the refusals of a price beyond the client order's limit, descriptions only (SPEC-0178)
+        assertEquals("3.11.0", version.group(1));
     }
 
     /** SPEC-0098: /execute and every Admin operation document the 403 for a missing role. */

@@ -85,18 +85,23 @@ class OrderPlaceIntegrationTest extends AbstractOrderTreeIntegrationTest {
     /** AC-3: the command may set the market order's type, price, time in force and venue. */
     @Test
     void appliesOverridesFromTheCommand() {
-        String clientId = createClientOrder("1000");
+        // A client order without a limit takes any type and price (SPEC-0178).
+        CommandDispatch created = dispatch(new org.example.common.model.cmd.OrderCreateCmd().type("OrderCreateCmd")
+                .order(newOrder("1000").leg(org.example.common.model.cmd.Leg.CLI)
+                        .ordType(org.example.common.model.cmd.OrdType.MARKET).price(null)));
+        String clientId = ((CommandDispatch.Applied) created).orderId();
 
         CommandDispatch outcome = dispatch(placeCmd(clientId, "100")
-                .ordType(org.example.common.model.cmd.OrdType.MARKET)
+                .ordType(org.example.common.model.cmd.OrdType.LIMIT)
+                .price(new BigDecimal("171.5"))
                 .timeInForce(org.example.common.model.cmd.TimeInForce.IMMEDIATE_OR_CANCEL)
                 .exDestination("XSIM"));
 
         assertTrue(outcome instanceof CommandDispatch.Applied, outcome.toString());
         Order market = order(((CommandDispatch.Applied) outcome).resultId());
-        assertEquals(OrdType.MARKET, market.getOrdType());
+        assertEquals(OrdType.LIMIT, market.getOrdType());
+        assertEquals(0, new BigDecimal("171.5").compareTo(market.getPrice()));
         assertEquals(TimeInForce.IMMEDIATE_OR_CANCEL, market.getTimeInForce());
-        assertEquals(null, market.getPrice(), "a MARKET override carries no limit price (design D17)");
         assertEquals("XSIM", market.getExDestination());
     }
 

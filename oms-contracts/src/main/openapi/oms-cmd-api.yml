@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Digital Assets OMS Command API
-  version: 3.10.0
+  version: 3.11.0
   description: Command API for submitting commands to oms
 
 paths:
@@ -403,8 +403,10 @@ components:
         Places a market order (leg MKT) for part of a client order (leg CLI): a child with the client's
         side, instrument, account and session, sent to the venue. Refused when orderQty exceeds the
         client's unplaced quantity (orderQty - placeQty), when it is not positive, or when the target is
-        not a LIVE client order; 404 when the client order does not exist (SPEC-0022). The result's id
-        is the new market order's orderId.
+        not a LIVE client order; 404 when the client order does not exist (SPEC-0022). For a client order
+        with a limit (LIMIT, STOP_LIMIT) also refused when the price is worse for the client than that limit
+        (higher for BUY and SUBSCRIBE, lower for SELL, SELL_SHORT and REDEEM), or when the ordType carries no
+        limit (MARKET, MARKET_ON_CLOSE, STOP) (SPEC-0178). The result's id is the new market order's orderId.
         Over REST requires role oms-trader (SPEC-0098).
       allOf:
         - $ref: '#/components/schemas/Command'
@@ -447,7 +449,9 @@ components:
         (OrderCancelRejectCmd). A client order changes at once when no venue is involved (a quantity at
         least its placed quantity; a price with no open market order), and otherwise fans the price out to
         its open market orders. Refused below the executed quantity, below a client order's placed
-        quantity, when nothing changes, or while a cancel or replace is pending (SPEC-0023).
+        quantity, when nothing changes, or while a cancel or replace is pending (SPEC-0023). Also refused when
+        the price of a market order placed from a client order would be worse for the client than the client
+        order's limit (SPEC-0178).
         Over REST requires role oms-client (SPEC-0098).
       allOf:
         - $ref: '#/components/schemas/Command'

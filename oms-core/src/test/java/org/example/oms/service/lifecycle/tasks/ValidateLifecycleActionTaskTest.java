@@ -8,11 +8,17 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import org.example.common.model.CancelState;
+import org.example.common.model.Leg;
+import org.example.common.model.OrdType;
 import org.example.common.model.Order;
+import org.example.common.model.Side;
 import org.example.common.model.State;
 import org.example.common.state.OrderStateMachines;
 import org.example.oms.model.OrderTaskContext;
 import org.example.oms.service.lifecycle.LifecycleAction;
+import org.example.oms.service.lifecycle.ReplaceValues;
+import org.example.oms.service.tree.TreeLock;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -59,6 +65,33 @@ class ValidateLifecycleActionTaskTest {
         boolean allowed = task.execute(context).isSuccess();
 
         assertEquals(previousRule(action, state, cancelState, leaves), allowed);
+    }
+
+    /**
+     * SPEC-0178 D3: a market order that is already beyond its client's limit can be made smaller at the price it has;
+     * moving its price is checked, also when the new one is less far beyond.
+     */
+    @Test
+    void aReplaceThatKeepsThePriceIsNotCheckedAgainstTheLimit() {
+        assertEquals(null, replaceOfAnOrderAt175(null));
+        assertEquals(null, replaceOfAnOrderAt175("175.00"));
+        assertEquals("price 172 is beyond the limit 170 of client order C-1 (BUY: at most 170)", replaceOfAnOrderAt175("172"));
+        assertEquals(null, replaceOfAnOrderAt175("170"));
+    }
+
+    /** Asks for 50 instead of 100 on a market order at 175 under a client BUY at 170; returns why it was refused, or null. */
+    private String replaceOfAnOrderAt175(String price) {
+        Order client = Order.builder().orderId("C-1").leg(Leg.CLI).state(State.LIVE).side(Side.BUY).ordType(OrdType.LIMIT)
+                .price(new BigDecimal("170")).orderQty(new BigDecimal("1000")).placeQty(new BigDecimal("100")).build();
+        Order market = Order.builder().orderId("M-1").parentOrderId("C-1").leg(Leg.MKT).state(State.LIVE).side(Side.BUY)
+                .ordType(OrdType.LIMIT).price(new BigDecimal("175")).orderQty(new BigDecimal("100"))
+                .cumQty(BigDecimal.ZERO).leavesQty(new BigDecimal("100")).build();
+        OrderTaskContext context = new OrderTaskContext(market);
+        context.setLifecycleAction(LifecycleAction.REPLACE_REQUEST);
+        context.put(TreeLock.ROOT, client);
+        context.put(ReplaceValues.KEY, new ReplaceValues(new BigDecimal("50"), price != null ? new BigDecimal(price) : null));
+
+        return task.execute(context).isSuccess() ? null : context.getErrorMessage();
     }
 
     /**

@@ -2,6 +2,12 @@
 
 ## 2026-12-28
 
+**Breaking:** a market order can no longer go to the venue at a price worse for the client than the client order's limit
+(SPEC-0178). `OrderPlaceCmd` with such a price, or with a type that has no limit (MARKET, MARKET_ON_CLOSE, STOP) for a LIMIT or
+STOP_LIMIT client order, is refused with `placement-refused`; so is a replace that moves a placed market order's price beyond
+the limit. Before, both were sent. Senders that place MARKET orders for limit clients have to change. Command API 3.11.0. See
+[Order Capture](capabilities/order-capture.md#client-orders-and-market-orders).
+
 Several instances of the streaming service can run on one Kafka (SPEC-0176). Each start has a consumer group of its own, so every
 instance reads every event; before, two instances shared the events, and each blotter missed half of them. `CONSUMER_GROUP` is
 gone. An instance reports ready, and accepts subscriptions, once it reads both topics, and a lost consumer goes on where it

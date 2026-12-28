@@ -141,7 +141,7 @@ class HeldKeyIntegrationTest extends AbstractFillFlowIntegrationTest {
         awaitUntil(() -> deadLetters(orderId).size() == 2, "the cancel on the dead-letter topic");
         ConsumerRecord<String, byte[]> dead = deadLetters(orderId).getLast();
         assertThat(header(dead, HeldKeys.HELD_BEHIND_HEADER)).isEqualTo(position(fill).toString());
-        awaitUntil(() -> committed(where) > where.offset(), "its offset committed");
+        awaitUntil(() -> committed("oms-held", where) > where.offset(), "its offset committed");
         assertThat(events(orderId)).as("no new event").hasSize(events);
         assertThat(state(orderId)).isEqualTo(State.LIVE);
         assertThat(logOf(orderId, cancel.getHeader().getCommandId().toString())).as("one attempt").singleElement().satisfies(entry -> {
@@ -437,10 +437,10 @@ class HeldKeyIntegrationTest extends AbstractFillFlowIntegrationTest {
         return new String(record.headers().lastHeader(key).value(), StandardCharsets.UTF_8);
     }
 
-    /** The listener group's committed offset on the record's partition: the next one to read. */
-    private static long committed(RecordMetadata where) {
+    /** A listener group's committed offset on the record's partition: the next one to read. */
+    static long committed(String group, RecordMetadata where) {
         try (Admin admin = Admin.create(Map.of(AdminClientConfig.BOOTSTRAP_SERVERS_CONFIG, kafka.getBootstrapServers()))) {
-            var offset = admin.listConsumerGroupOffsets("oms-held").partitionsToOffsetAndMetadata()
+            var offset = admin.listConsumerGroupOffsets(group).partitionsToOffsetAndMetadata()
                     .get(10, TimeUnit.SECONDS).get(new TopicPartition(where.topic(), where.partition()));
             return offset == null ? -1 : offset.offset();
         } catch (Exception e) {

@@ -5,7 +5,7 @@ title: "Validate new orders"
 description: "A new order breaking a declared order rule (required fields, positive quantity, price and stop price, time in force, known and active instrument and account) is refused; every rule has its own test."
 tags: [functional, order-capture]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-28T10:26:00Z"
 id: "FR-002"
 priority: "must"
 implementation: "implemented"
@@ -61,7 +61,8 @@ Rules 10–12 and 16–17 are new in SPEC-0102; the others keep the messages the
 
 A placement (`OrderPlaceCmd`) is checked by `ValidatePlacementTask`, not by this list. Since
 SPEC-0102 a price the placement carries must be positive (`price must be positive`, problem
-`placement-refused`, 400).
+`placement-refused`, 400), and since SPEC-0178 it must keep to the client order's limit
+([FR-059](FR-059-respect-client-limit.md)).
 
 The required fields are part of the command contract too (`oms-cmd-api.yml` 2.0.0,
 `Order.required`; `sessionId` and `clOrdId` must also be non-empty). The two command paths answer

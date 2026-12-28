@@ -3,9 +3,11 @@ package org.example.oms.integration;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.UUID;
 
 import org.example.common.model.CancelState;
 import org.example.common.model.Order;
@@ -18,6 +20,8 @@ import org.example.oms.model.Event;
 import org.example.oms.model.OrderEvent;
 import org.example.oms.service.command.CommandDispatch;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MvcResult;
 
 /** SPEC-0023 AC-10, AC-11: replacing a market order's quantity and price through the venue. */
 class MarketOrderReplaceIntegrationTest extends AbstractOrderTreeIntegrationTest {
@@ -170,6 +174,68 @@ class MarketOrderReplaceIntegrationTest extends AbstractOrderTreeIntegrationTest
 
         assertRefused(dispatch(replaceRequest(m, null, "172")), "no price");
         applied(dispatch(replaceRequest(m, "90", null)));
+    }
+
+    /** SPEC-0178 AC-4: a placed market order's price keeps to its client's limit. */
+    @Test
+    void aPriceBeyondTheClientsLimitIsRefused() throws Exception {
+        String c = createClientOrder("1000");
+        String m = ack(placed(c, "400"));
+        long version = order(m).getTxNr();
+        int events = events(m).size();
+
+        MvcResult refused = mockMvc().perform(post("/api/command/execute").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"type\":\"OrderReplaceRequestCmd\",\"commandId\":\"" + UUID.randomUUID() + "\",\"orderId\":\""
+                        + m + "\",\"price\":170.01}")).andReturn();
+
+        String body = refused.getResponse().getContentAsString();
+        assertEquals(400, refused.getResponse().getStatus(), body);
+        assertTrue(body.contains("price 170.01 is beyond the limit 170 of client order " + c), body);
+        assertEquals(version, order(m).getTxNr());
+        assertEquals(events, events(m).size(), "no event");
+        assertNull(order(m).getCancelState());
+        assertEquals(0, new BigDecimal("170").compareTo(order(m).getPrice()));
+
+        applied(dispatch(replaceRequest(m, null, "169.50")));
+        assertEquals(CancelState.PMOD, order(m).getCancelState());
+        assertEquals(0, new BigDecimal("169.50").compareTo(order(m).getPendingPrice()));
+    }
+
+    /** SPEC-0178 AC-4: the limit also holds when the client order was created under another root, so it is not the locked one. */
+    @Test
+    void theLimitHoldsForAClientOrderThatIsNotItsOwnRoot() throws Exception {
+        String root = createClientOrder("1000");
+        CommandDispatch created = dispatch(new org.example.common.model.cmd.OrderCreateCmd().type("OrderCreateCmd")
+                .order(newOrder("1000").leg(org.example.common.model.cmd.Leg.CLI).rootOrderId(root)));
+        applied(created);
+        String c = ((CommandDispatch.Applied) created).orderId();
+        String m = ack(placed(c, "400"));
+        assertEquals(root, order(m).getRootOrderId());
+
+        assertRefused(dispatch(replaceRequest(m, null, "175")), "price 175 is beyond the limit 170 of client order " + c);
+
+        // The client's own price replace: until it is answered, its market orders take no request of their own.
+        String m2 = ack(placed(c, "300"));
+        applied(dispatch(replaceRequest(c, null, "165")));
+        applied(venueReplace(m));
+        assertRefused(dispatch(replaceRequest(m, null, "170")), "a cancel or replace is pending on client order " + c);
+        applied(venueReplace(m2));
+        assertEquals(0, new BigDecimal("165").compareTo(order(c).getPrice()));
+        assertRefused(dispatch(replaceRequest(m, null, "170")), "price 170 is beyond the limit 165 of client order " + c);
+        applied(dispatch(replaceRequest(m, null, "164")));
+    }
+
+    /** SPEC-0178 AC-6. */
+    @Test
+    void anOrderWithoutAClientTakesAnyPrice() throws Exception {
+        for (String price : List.of("0.01", "99999")) {
+            String s = ack(createDefaultOrder("100"));
+
+            applied(dispatch(replaceRequest(s, null, price)));
+
+            assertEquals(CancelState.PMOD, order(s).getCancelState());
+            assertEquals(0, new BigDecimal(price).compareTo(order(s).getPendingPrice()));
+        }
     }
 
     // ---------------------------------------------------------------------------------------------

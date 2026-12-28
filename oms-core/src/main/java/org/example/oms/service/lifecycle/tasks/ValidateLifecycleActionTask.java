@@ -1,6 +1,7 @@
 package org.example.oms.service.lifecycle.tasks;
 
 import java.math.BigDecimal;
+import java.util.Optional;
 
 import org.example.common.model.CancelState;
 import org.example.common.model.Leg;
@@ -15,6 +16,7 @@ import org.example.common.state.StateMachine;
 import org.example.oms.model.OrderTaskContext;
 import org.example.oms.service.lifecycle.LifecycleAction;
 import org.example.oms.service.lifecycle.ReplaceValues;
+import org.example.oms.service.tree.ClientLimit;
 import org.example.oms.service.tree.FanOut;
 import org.example.oms.service.tree.TreeLock;
 import org.springframework.stereotype.Component;
@@ -68,8 +70,8 @@ public class ValidateLifecycleActionTask implements Task<OrderTaskContext> {
         if (order.getLeg() != Leg.CLI && order.getParentOrderId() != null
                 && (action == LifecycleAction.CANCEL_REQUEST || action == LifecycleAction.REPLACE_REQUEST)) {
             // The client's request owns its market orders until it is answered (SPEC-0023 design §6).
-            Order client = context.<Order>get(TreeLock.ROOT).orElse(null);
-            if (client != null && client.getOrderId().equals(order.getParentOrderId())
+            Order client = clientOf(order, context).orElse(null);
+            if (client != null
                     && (client.getCancelState() == CancelState.PCXL || client.getCancelState() == CancelState.PMOD)) {
                 return refuse(context, "a cancel or replace is pending on client order " + client.getOrderId()
                         + "; market order " + order.getOrderId() + " waits for it");
@@ -244,7 +246,25 @@ public class ValidateLifecycleActionTask implements Task<OrderTaskContext> {
                 }
             }
         }
+        if (price != null && !sameValue(price, order.getPrice()) && order.getLeg() != Leg.CLI) {
+            // Only a price that moves (SPEC-0178 D3): an order already beyond the limit can still be made smaller.
+            return clientOf(order, context).map(client -> ClientLimit.priceProblem(client, price)).orElse(null);
+        }
         return null;
+    }
+
+    /**
+     * The client order a market order was placed from: the tree's locked root, or the stored one when it was created
+     * under another root.
+     */
+    private Optional<Order> clientOf(Order order, OrderTaskContext context) {
+        if (order.getParentOrderId() == null) {
+            return Optional.empty();
+        }
+        return context.<Order>get(TreeLock.ROOT)
+                .filter(root -> root.getOrderId().equals(order.getParentOrderId()))
+                .or(() -> orderRepository.findByOrderId(order.getParentOrderId()))
+                .filter(parent -> parent.getLeg() == Leg.CLI);
     }
 
     /**

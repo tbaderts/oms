@@ -4,7 +4,7 @@ title: "Order Capture"
 description: "Taking a new client order into the OMS: validation, identity, initial state, persistence and the first event."
 tags: [order-capture, orders, commands]
 status: draft
-updated: "2026-12-11T12:00:00Z"
+updated: "2026-12-28T10:16:00Z"
 maturity: "implemented"
 commands: ["OrderCreateCmd", "OrderPlaceCmd"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
@@ -15,6 +15,7 @@ sources:
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/place/OrderPlaceCommandProcessor.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/tree/RippleToParentTask.java"
   - resource: "repo:oms-core/src/main/java/org/example/oms/service/tree/TreeLock.java"
+  - resource: "repo:oms-core/src/main/java/org/example/oms/service/tree/ClientLimit.java"
   - resource: "repo:oms-core/src/test/java/org/example/oms/integration/OrderPlaceIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/example/oms/integration/OrderTreeRippleIntegrationTest.java"
 ---
@@ -54,7 +55,8 @@ and keeps it: NEW → LIVE, `placeQty` 0, never sent to a venue (its own state c
 exDestination])` places a market order for part of the client order (`OrderPlaceCommandProcessor`).
 It runs in one transaction:
 1. The tree's root is locked (`TreeLock`).
-2. The placement is checked against the unplaced quantity (`orderQty − placeQty`).
+2. The placement is checked against the unplaced quantity (`orderQty − placeQty`) and the client
+   order's limit.
 3. The market order is built: leg MKT, `parentOrderId` and `rootOrderId` the client order. It copies
    the client's side, instrument, account and session, and its `clOrdId` is the client's plus `-n`.
 4. It is sent to the venue like any market order.
@@ -63,7 +65,8 @@ It runs in one transaction:
 **What the command answers.**
 - **Applied:** REST answers 201 with the market order's id.
 - **Refused:** a 400 problem detail (`urn:oms:error:placement-refused`) for over-placement, a
-  non-positive quantity, or a target that is not a LIVE client order. An unknown target is a 404
+  non-positive quantity, a target that is not a LIVE client order, or a price or order type beyond the
+  client order's limit. An unknown target is a 404
   problem detail (`urn:oms:error:not-found`).
 - **Redelivered:** a duplicate, found before any check, so it answers 409 (or a duplicate on Kafka)
   even after the first placement used up the quantity. The client's `(order_id, command_id)` key is
@@ -73,6 +76,16 @@ It runs in one transaction:
 - **When the client order has finished** (cancelled, expired, closed), its market orders' later
   changes update its `placeQty` and `cumQty` but leave its `leavesQty` at 0. End of day expires it
   before them.
+
+**The client's limit (SPEC-0178).** A client order of type LIMIT or STOP_LIMIT has its `price` as its
+limit, and none of its market orders may do worse for the client:
+- **Price:** at most the limit for BUY and SUBSCRIBE, at least the limit for SELL, SELL_SHORT and REDEEM.
+  A placement without a price takes the client's. The limit in force counts, also after a replace.
+- **Order type:** MARKET, MARKET_ON_CLOSE and STOP carry no limit, so they are refused.
+- **Not compared:** prices of type YIELD, DISCOUNT and SPREAD, where a higher number is not a higher price.
+- **No limit:** a MARKET, MARKET_ON_CLOSE or STOP client order takes any type and any positive price.
+
+The rule is `ClientLimit`; a replace of a market order's price uses it too ([Order Replace](order-replace.md)).
 
 **Rippling up.** Every later change of a market order reaches its client order in the same
 transaction, under the root lock (`RippleToParentTask`):
@@ -122,6 +135,7 @@ two levels. Quantities follow the
 - [FR-001 Accept new orders](functional-requirements/FR-001-accept-new-orders.md)
 - [FR-002 Validate new orders](functional-requirements/FR-002-validate-new-orders.md)
 - [FR-057 Enforce pre-trade limits per account](functional-requirements/FR-057-enforce-pre-trade-limits.md)
+- [FR-059 Keep market orders within the client order's limit](functional-requirements/FR-059-respect-client-limit.md)
 - [FR-003 Record order creation as an event](functional-requirements/FR-003-record-order-creation.md)
 - [FR-004 Reject duplicate client order ids](functional-requirements/FR-004-reject-duplicate-client-order-id.md)
 - [NFR-001 Idempotent command handling](non-functional-requirements/NFR-001-idempotent-command-handling.md)
