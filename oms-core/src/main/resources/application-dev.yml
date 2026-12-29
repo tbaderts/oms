@@ -7,6 +7,11 @@ spring:
     hibernate:
       ddl-auto: create-drop
 
+oms:
+  # Hibernate creates the schema here, without the two columns that only the sync uses (SPEC-0182).
+  instrument-sync:
+    enabled: false
+
 management:
   endpoint:
     health:

@@ -4,7 +4,7 @@ title: "Retention and Archive"
 description: "How oms-core keeps its database to a retention window: order_events partitioned by month, closed orders archived after verifying a logical replica holds them, and emptied partitions dropped. The replica keeps the full history."
 tags: [retention, archive, partitioning, replica, state-store, cqrs]
 status: stable
-updated: "2026-12-28T23:42:07Z"
+updated: "2026-12-28T23:53:09Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-17T12:00:00Z" }
 sources:
   - resource: "repo:oms-core/src/main/resources/db/changelog/017-partition-order-events.yaml"
@@ -68,6 +68,10 @@ regulatory periods) is out of scope.
     default partition, because no maintenance runs there
     ([TD-32](../technical-debt/technical-debt-register.md#open-debt)).
   - The outbox is not published.
+  - Also published are the columns `symbol`, `name` and `active` of `instrument`, for the query service
+    ([Reference Data](../../domain/model/reference-data.md#the-instrument-sync)). A later changeset that
+    writes `instrument` rows needs `context: primary`, or the row reaches the replica twice and
+    replication stops.
   - Also published is `replication_heartbeat`: one row the primary updates every
     second, from which the query service reports replication lag. Archiving and verification ignore
     it.

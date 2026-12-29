@@ -7,7 +7,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 
 /**
  * The price service's metrics (SPEC-0079): {@code oms.price.requests{kind, source, outcome}} counts
- * every search, quote and refresh by where its answer came from and why; the gauge
+ * every search, quote, listing and refresh by where its answer came from and why; the gauge
  * {@code oms.price.provider.budget.remaining} shows the provider requests left today.
  */
 public class PriceMetrics {
@@ -24,7 +24,7 @@ public class PriceMetrics {
                 .register(meters);
     }
 
-    /** One answered request; {@code kind} is search, quote or refresh. */
+    /** One answered request; {@code kind} is search, quote, listing or refresh. */
     public void request(String kind, String source, Outcome outcome) {
         meters.counter("oms.price.requests", "kind", kind, "source", source, "outcome", outcome.name()).increment();
     }

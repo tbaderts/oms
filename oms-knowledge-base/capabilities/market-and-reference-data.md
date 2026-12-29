@@ -4,10 +4,10 @@ title: "Market and Reference Data"
 description: "Finding an instrument and its price, and knowing which instruments, accounts and limits the OMS checks orders against."
 tags: [instruments, symbol-search, ticker, price, quote, market-data, accounts, reference-data, tradable]
 status: stable
-updated: "2026-12-28T23:02:15Z"
+updated: "2026-12-28T23:52:58Z"
 maturity: "partial"
 commands: []
-features: ["openapi:/api/market-data/instruments", "openapi:/api/market-data/quotes/{symbol}", "openapi:/instruments", "job:PriceSchedule"]
+features: ["openapi:/api/market-data/instruments", "openapi:/api/market-data/instruments/listing", "openapi:/api/market-data/quotes/{symbol}", "openapi:/instruments", "job:PriceSchedule", "job:InstrumentSync"]
 generated: { by: claude-code/claude-opus-5-6, at: "2026-12-28T23:02:15Z" }
 sources:
   - resource: "repo:oms-price-service/src/main/java/org/omslab/price/service/PriceService.java"
@@ -15,6 +15,8 @@ sources:
   - resource: "repo:oms-price-service/src/main/java/org/omslab/price/config/PriceSchedule.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/api/InstrumentQueryController.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/ReferenceDataService.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/instrument/InstrumentSync.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/InstrumentSyncIntegrationTest.java"
   - resource: "repo:oms-price-service/src/test/java/org/omslab/price/service/PriceServiceTest.java"
   - resource: "repo:oms-price-service/src/test/java/org/omslab/price/reference/InstrumentCatalogTest.java"
   - resource: "repo:oms-price-service/src/test/java/org/omslab/price/api/PriceServiceApiTest.java"
@@ -45,6 +47,10 @@ pre-trade limits.
 
 `GET /api/query/instruments` says which symbols can be traded, and order entry marks the others.
 
+**Instruments follow the listing.** Every hour, oms-core compares its instruments with the listing that the price
+service downloads daily: new symbols become tradable, and delisted ones stop being tradable
+([Reference Data](../domain/model/reference-data.md#the-instrument-sync)). Accounts and limits have no such source.
+
 ## Actors and use cases of market and reference data
 
 - [UC-026 Look up an instrument and its price](use-cases/UC-026-look-up-an-instrument-and-its-price.md): [Trader](actors/trader.md)
@@ -68,5 +74,5 @@ pre-trade limits.
 
 ## Known gaps of market and reference data
 
-- **Instruments, accounts and limits change only by a database changelog or SQL.** There is no screen or API.
-- The two instrument lists drift apart: a symbol can be found and priced but not traded (TD-18).
+- **Accounts and limits change only by a database changelog or SQL**, and so do instruments outside the listing.
+  There is no screen or API.

@@ -151,6 +151,12 @@ variable. These are the ones worth knowing:
 | `OMS_PRICE_SERVICE_URL` | `http://localhost:8098` | oms-price-service |
 | `OMS_PRICE_SERVICE_CIRCUIT_FAILURES` | `5` | Consecutive price service failures that open its circuit; `0` switches it off |
 | `OMS_PRICE_SERVICE_CIRCUIT_OPEN_FOR` | `30s` | How long MARKET orders are refused without asking, before a trial call |
+| `OMS_INSTRUMENT_SYNC_ENABLED` | `true` | Keeps the tradable instruments in step with the price service's listing (SPEC-0182) |
+| `OMS_INSTRUMENT_SYNC_INTERVAL` | `PT1H` | Time between two runs |
+| `OMS_INSTRUMENT_SYNC_INITIAL_DELAY` | `PT1M` | Time from the start to the first run |
+| `OMS_INSTRUMENT_SYNC_READ_TIMEOUT` | `20s` | Longest wait for the listing |
+| `OMS_INSTRUMENT_SYNC_MAX_DEACTIVATED_SHARE` | `0.10` | A listing that would deactivate a larger share of the active listed instruments is refused as a whole |
+| `OMS_INSTRUMENT_SYNC_MAX_LISTING_AGE` | `P7D` | A listing downloaded longer ago is not applied |
 | `OMS_COMMAND_PAYLOAD_LOG` | `INFO` | `DEBUG` logs every dispatched command as one line of JSON (logger `oms.command.payload`); client data (compose: `DEBUG`) |
 | `OTLP_EXPORT_ENABLED` | `false` | Traces, metrics and logs over OTLP (compose: `true`) |
 | `OTLP_ENDPOINT` | `http://localhost:4318` | OTLP/HTTP base URL of the Alloy agent |

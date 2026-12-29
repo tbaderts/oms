@@ -106,4 +106,29 @@ class InstrumentCatalogTest {
         catalog.search("number 117");
         assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(Duration.ofMillis(50));
     }
+
+    /** SPEC-0182 AC-1: the seed says nothing about what is listed. */
+    @Test
+    void listingIsEmptyForTheSeed() {
+        assertThat(new InstrumentCatalog(dataDir, clock).listing()).isEmpty();
+    }
+
+    /** SPEC-0182 AC-1: every instrument with the time of the download, also after a restart. */
+    @Test
+    void listingHasEveryInstrumentAndTheDownloadTime() {
+        InstrumentCatalog catalog = new InstrumentCatalog(dataDir, clock);
+        List<Instrument> many = new ArrayList<>();
+        for (int i = 0; i < 100; i++) {
+            many.add(instrument("A" + i, "Alpha " + i));
+        }
+        catalog.replace(many);
+        clock.advance(Duration.ofHours(3));
+
+        for (InstrumentCatalog each : List.of(catalog, new InstrumentCatalog(dataDir, clock))) {
+            assertThat(each.listing()).hasValueSatisfying(listing -> {
+                assertThat(listing.getInstruments()).containsExactlyElementsOf(many);
+                assertThat(listing.getDownloadedAt().toInstant()).isEqualTo(Instant.parse("2026-11-26T10:00:00Z"));
+            });
+        }
+    }
 }

@@ -211,7 +211,8 @@ class PipelineTracingIntegrationTest extends AbstractFillFlowIntegrationTest {
      * task or command does not break the guard while an id leaking into a tag (one value per order)
      * still does: 19 distinct task names across the three pipelines today (25 allowed), 9 Kafka
      * command types plus the HTTP-only ones (12), a few exception classes (10), and the event kinds
-     * (exactly the `Event` enum, SPEC-0023). Any other key
+     * (exactly the `Event` enum, SPEC-0023). A meter may have its own bound: the instrument sync's
+     * outcomes are exactly its enum (SPEC-0182). Any other key
      * (topic, class, method, aggregate type, state, …) is a small fixed set (20).
      */
     private static final Map<String, Integer> BOUNDS = Map.of(
@@ -219,6 +220,7 @@ class PipelineTracingIntegrationTest extends AbstractFillFlowIntegrationTest {
             "oms.task", 25,
             "oms.command_type", 12,
             "outcome", 4,
+            "oms.instrument_sync.runs|outcome", org.omslab.core.service.instrument.InstrumentSync.Outcome.values().length,
             "error", 10,
             "event", org.omslab.core.model.Event.values().length);
 
@@ -247,7 +249,7 @@ class PipelineTracingIntegrationTest extends AbstractFillFlowIntegrationTest {
                 "no oms.pipeline meters to check");
         valuesByNameAndKey.forEach((nameAndKey, values) -> {
             String key = nameAndKey.substring(nameAndKey.indexOf('|') + 1);
-            int bound = BOUNDS.getOrDefault(key, 20);
+            int bound = BOUNDS.getOrDefault(nameAndKey, BOUNDS.getOrDefault(key, 20));
             assertTrue(values.size() <= bound,
                     () -> nameAndKey + " has " + values.size() + " values (bound " + bound + "): " + values);
         });

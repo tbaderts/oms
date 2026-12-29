@@ -360,7 +360,9 @@ function Check-Dashboards {
                 # venue) have no series on a healthy stack; their panels are on dashboard-panel-check.ps1's
                 # may-be-empty list, and the tests check the names exist (SPEC-0100). Since SPEC-0133 also
                 # retention failures, streaming subscriber overflow, admin redrives and projection rebuilds.
-                if ($target.expr -match 'kafka_dead_letters|oms_trading_calendar_unknown_venue|oms_retention_failures|oms_streaming_subscriber_overflow|oms_admin_redrive|oms_projection_rebuild') { continue }
+                # The instrument listing's age has none until a listing was applied: never without a
+                # provider key (SPEC-0182).
+                if ($target.expr -match 'kafka_dead_letters|oms_trading_calendar_unknown_venue|oms_retention_failures|oms_streaming_subscriber_overflow|oms_admin_redrive|oms_projection_rebuild|oms_instrument_sync_listing_age') { continue }
                 $expr = $target.expr.Replace('$__rate_interval', '1m').Replace('$service_name', 'oms-core')
                 # A fallback (" or on() vector(0)") always yields a series; for oms-core, which has
                 # HTTP and a Kafka consumer, the query must return data without it too.

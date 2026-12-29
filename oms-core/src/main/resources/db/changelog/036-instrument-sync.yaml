@@ -1,0 +1,115 @@
+databaseChangeLog:
+  # ---------------------------------------------------------------------------
+  # SPEC-0182: oms-core keeps its tradable instruments in step with the price
+  # service's listing (InstrumentSync), and the archive replica receives them.
+  #
+  # listed:      the row came from the listing, so the sync may deactivate it.
+  # delisted_at: the sync deactivated the row, so the sync may reactivate it. An
+  #              inactive row without it was deactivated by a changeset and stays so.
+  #
+  # From here on, a changeset that writes instrument rows MUST have context primary:
+  # the replica receives the rows through publication oms_history. Run there too, it
+  # would insert them twice, and the conflict stops replication of the order history.
+  # ---------------------------------------------------------------------------
+  - changeSet:
+      id: 036-tag-before-instrument-sync
+      author: oms
+      changes:
+        - tagDatabase:
+            tag: before-036-instrument-sync
+  # On the primary this runs before the table is published, so the backfill is not replicated.
+  - changeSet:
+      id: 036-instrument-origin
+      author: oms
+      changes:
+        - addColumn:
+            tableName: instrument
+            columns:
+              - column:
+                  name: listed
+                  type: boolean
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: delisted_at
+                  type: timestamptz
+        # Only what is in 029's listing: not BTCUSD, and not what an operator added.
+        - createTable:
+            tableName: instrument_listing_import
+            columns:
+              - column:
+                  name: symbol
+                  type: varchar(255)
+              - column:
+                  name: name
+                  type: varchar(255)
+              - column:
+                  name: type
+                  type: varchar(32)
+              - column:
+                  name: region
+                  type: varchar(64)
+              - column:
+                  name: currency
+                  type: varchar(3)
+        - loadData:
+            tableName: instrument_listing_import
+            file: db/changelog/data/029-instrument-listing.csv
+            separator: ","
+            columns:
+              - column:
+                  name: symbol
+                  type: STRING
+              - column:
+                  name: name
+                  type: STRING
+              - column:
+                  name: type
+                  type: STRING
+              - column:
+                  name: region
+                  type: STRING
+              - column:
+                  name: currency
+                  type: STRING
+        - sql:
+            sql: >-
+              UPDATE instrument SET listed = true
+              WHERE symbol IN (SELECT symbol FROM instrument_listing_import)
+        - dropTable:
+            tableName: instrument_listing_import
+      rollback:
+        - dropColumn:
+            tableName: instrument
+            columnName: delisted_at
+        - dropColumn:
+            tableName: instrument
+            columnName: listed
+  # Only the columns every replica has had since 027: a replica that has not run this changelog yet
+  # must not stop applying the order history over a column it lacks.
+  - changeSet:
+      id: 036-instrument-publication
+      author: oms
+      context: primary
+      preConditions:
+        - onFail: MARK_RAN
+        - sqlCheck:
+            expectedResult: 1
+            sql: SELECT count(*) FROM pg_publication WHERE pubname = 'oms_history'
+      changes:
+        - sql:
+            sql: ALTER PUBLICATION oms_history ADD TABLE instrument (symbol, name, active)
+      rollback:
+        - sql:
+            sql: ALTER PUBLICATION oms_history DROP TABLE instrument
+  # Last, so that its rollback runs first: what the sync deactivated is active again before the columns
+  # that say so are dropped, and while the table is still published, so the replica gets it too.
+  - changeSet:
+      id: 036-reactivate-on-rollback
+      author: oms
+      changes:
+        - empty: {}
+      rollback:
+        - sql:
+            sql: UPDATE instrument SET active = true WHERE delisted_at IS NOT NULL

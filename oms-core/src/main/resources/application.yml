@@ -47,9 +47,10 @@ spring:
     scheduling:
       pool:
         # The relay's poll, the event-log reconciler (SPEC-0049), partition maintenance and retention
-        # (SPEC-0052) and the replication heartbeat (SPEC-0021) share this scheduler. Four threads keep a
-        # long reconciliation or retention run from delaying the relay's fallback poll or the heartbeat,
-        # which the query service would otherwise read as replication lag.
+        # (SPEC-0052), the replication heartbeat (SPEC-0021) and the instrument sync (SPEC-0182) share
+        # this scheduler. Four threads keep a long reconciliation or retention run from delaying the
+        # relay's fallback poll or the heartbeat, which the query service would otherwise read as
+        # replication lag.
         size: 4
   jpa:
     hibernate:
@@ -244,6 +245,19 @@ oms:
       circuit:
         failure-threshold: ${OMS_PRICE_SERVICE_CIRCUIT_FAILURES:5}
         open-for: ${OMS_PRICE_SERVICE_CIRCUIT_OPEN_FOR:30s}
+  # Keeps the tradable instruments in step with the price service's listing (SPEC-0182), on the
+  # scheduler leader; the URL and the connect timeout are the ones above.
+  instrument-sync:
+    enabled: ${OMS_INSTRUMENT_SYNC_ENABLED:true}
+    interval: ${OMS_INSTRUMENT_SYNC_INTERVAL:PT1H}
+    initial-delay: ${OMS_INSTRUMENT_SYNC_INITIAL_DELAY:PT1M}
+    read-timeout: ${OMS_INSTRUMENT_SYNC_READ_TIMEOUT:20s}
+    # A listing that would deactivate more than this share of the active listed instruments is refused
+    # as a whole. Raise it for one start when that many really were delisted.
+    max-deactivated-share: ${OMS_INSTRUMENT_SYNC_MAX_DEACTIVATED_SHARE:0.10}
+    # A listing downloaded longer ago is not applied: the price service serves its last download for as
+    # long as it has no newer one, and it would deactivate symbols listed since.
+    max-listing-age: ${OMS_INSTRUMENT_SYNC_MAX_LISTING_AGE:P7D}
 
 management:
   endpoint:

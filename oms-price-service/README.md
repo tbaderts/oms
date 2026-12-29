@@ -32,14 +32,15 @@ Its callers:
 | Caller | Uses it for |
 | --- | --- |
 | oms-ui | Instrument search and quotes in order entry, forwarded by the UI's server |
-| oms-core | The reference price for pre-trade limits. No answer refuses the order (fail closed) |
+| oms-core | The reference price for pre-trade limits; no answer refuses the order (fail closed). Every hour, the whole instrument listing, to keep its tradable instruments in step |
 | oms-exchange-simulator | The price market orders fill at. It falls back to its own static prices |
 
 ## Architecture
 
 ![oms-price-service architecture](docs/images/price-service-architecture.svg)
 
-- **`MarketDataController`** implements the Market Data API generated from oms-contracts.
+- **`MarketDataController`** and **`ReferenceDataController`** (the whole listing) implement the Market Data API
+  generated from oms-contracts.
 - **`PriceService`** answers a quote from the first source that can answer:
   1. **Cache.** The live answer of the last 15 minutes, "no quote" included.
   2. **Alpha Vantage.** One `GLOBAL_QUOTE` request if the budget allows (`source: ALPHA_VANTAGE`).
@@ -99,6 +100,7 @@ On the host:
 
 curl 'http://localhost:8098/api/market-data/instruments?query=micro'
 curl http://localhost:8098/api/market-data/quotes/MSFT
+curl http://localhost:8098/api/market-data/instruments/listing   # 404 until a listing was downloaded
 ```
 
 For live prices, set `ALPHAVANTAGE_API_KEY`. For compose, put it in the root `.env`, which passes it

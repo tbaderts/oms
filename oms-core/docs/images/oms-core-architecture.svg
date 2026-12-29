@@ -126,7 +126,7 @@
 
     <rect x="940" y="346" width="150" height="50" rx="10" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.4"/>
     <text x="954" y="366" class="t" font-size="13">price-service</text>
-    <text x="954" y="384" class="m">reference prices</text>
+    <text x="954" y="384" class="m">prices, listing</text>
 
     <rect x="940" y="410" width="200" height="58" rx="10" fill="#2563EB"/>
     <text x="954" y="432" font-size="13" font-weight="700" fill="#FFFFFF">OutboxRelay</text>

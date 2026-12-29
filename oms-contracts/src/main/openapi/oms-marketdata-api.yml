@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: OMS Market Data API
-  version: 1.1.0
+  version: 1.2.0
   description: |
     Instrument lookup and quotes (SPEC-0072, SPEC-0079). Served by oms-price-service, which owns
     market data and the provider's API key; oms-ui's backend serves the same paths for order entry
@@ -12,6 +12,9 @@ info:
     service's request budget lasts, cached for minutes; otherwise the last known close from its
     end-of-day store, with a `notice` saying why. Provider limits and failures never fail a
     request. Only oms-ui answers 503, when it cannot reach the price service.
+
+    The whole listing (tag ReferenceData, SPEC-0182) is served by oms-price-service only: oms-core
+    keeps its tradable instruments in step with it.
 paths:
   /api/market-data/instruments:
     get:
@@ -64,6 +67,24 @@ paths:
           description: Neither a live quote nor the end-of-day store has a price for this symbol
         '503':
           description: oms-ui only. The price service cannot be reached (Problem+JSON, type urn:oms:error:price-service-unavailable)
+  /api/market-data/instruments/listing:
+    get:
+      operationId: getInstrumentListing
+      summary: The whole downloaded instrument listing
+      description: >
+        Served by oms-price-service only, for oms-core's instrument sync (SPEC-0182). Never asks the
+        provider.
+      tags:
+        - ReferenceData
+      responses:
+        '200':
+          description: Every instrument of the listing downloaded last
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InstrumentListing'
+        '404':
+          description: No listing has been downloaded, the price service has only its seed (Problem+JSON)
 
 components:
   schemas:
@@ -95,6 +116,21 @@ components:
           type: string
         currency:
           type: string
+    InstrumentListing:
+      type: object
+      required:
+        - downloadedAt
+        - instruments
+      properties:
+        downloadedAt:
+          type: string
+          format: date-time
+          description: When the price service downloaded this listing
+        instruments:
+          type: array
+          x-field-extra-annotation: "@lombok.Builder.Default"
+          items:
+            $ref: '#/components/schemas/Instrument'
     InstrumentSearchResult:
       type: object
       required:

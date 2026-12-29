@@ -4,7 +4,7 @@ title: "Transactions and Locking"
 description: "One command, one database transaction in oms-core: where the transaction begins and ends for each command, the lock order in an order tree, isolation, the version check, the limits on every database wait, what is retried, and what runs after commit."
 tags: [pattern, transactions, locking, concurrency, isolation, deadlock, timeouts, retry]
 status: stable
-updated: "2026-12-28T23:23:42Z"
+updated: "2026-12-29T08:22:54Z"
 sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/CommandDispatcher.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/BeforeTransaction.java"
@@ -130,7 +130,7 @@ Work that must run on one instance only is guarded by two PostgreSQL advisory lo
 | Role | Work |
 |---|---|
 | `OUTBOX_RELAY` | draining the outbox |
-| `SCHEDULER` | expiry, end of day, retention, partition maintenance, reconciliation |
+| `SCHEDULER` | expiry, end of day, retention, partition maintenance, reconciliation, instrument sync |
 
 The leader holds the lock on a connection of its own, outside the pool. If the session ends, the role is
 lost and another instance takes it. The metric is `oms.leadership.held{role}`.

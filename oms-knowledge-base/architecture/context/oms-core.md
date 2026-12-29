@@ -86,8 +86,8 @@ may send it.
 One image runs in two roles:
 - **Default profile** (`oms-core`, port 8090): commands, queries, the relay and the scheduled jobs,
   on the primary database. Several instances can run side by side; the relay
-  runs on the one that holds the role `OUTBOX_RELAY`; end of day, archiving, partition maintenance and the
-  event-log check run on the one that holds `SCHEDULER`.
+  runs on the one that holds the role `OUTBOX_RELAY`; end of day, archiving, partition maintenance, the
+  event-log check and the instrument sync run on the one that holds `SCHEDULER`.
 - **Profile `query`** (`oms-query`, port 8093): the query API only, on the archive replica. Kafka,
   the jobs and the migrations are off. `QueryProfileGuard` refuses to start it with Kafka, the migrations,
   the replica set-up or end of day switched on, or with a writable connection; it does not check the other

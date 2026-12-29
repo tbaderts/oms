@@ -17,7 +17,7 @@ import jakarta.validation.ConstraintViolationException;
  * (framework/exception-handling.md): a parameter outside the contract is a 400, a symbol nobody
  * prices a 404 (SPEC-0079).
  */
-@RestControllerAdvice(assignableTypes = MarketDataController.class)
+@RestControllerAdvice(assignableTypes = {MarketDataController.class, ReferenceDataController.class})
 class PriceExceptionHandler {
 
     @ExceptionHandler(ConstraintViolationException.class)

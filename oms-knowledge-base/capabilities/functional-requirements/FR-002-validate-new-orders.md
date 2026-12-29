@@ -5,7 +5,7 @@ title: "Validate new orders"
 description: "A new order breaking a declared order rule (required fields, positive quantity, price and stop price, time in force, known and active instrument and account) is refused; every rule has its own test."
 tags: [functional, order-capture, validation, order-rules, refused-order]
 status: stable
-updated: "2026-12-28T23:02:11Z"
+updated: "2026-12-28T23:53:09Z"
 id: "FR-002"
 priority: "must"
 implementation: "implemented"
@@ -58,8 +58,8 @@ fails.
 | 19–24 | `account-has-limits`, `limit-currency-matches`, `reference-price-available`, `max-order-qty`, `max-order-notional`, `max-open-exposure` | creates (not a resent one) | the account's pre-trade limits: see [FR-057](FR-057-enforce-pre-trade-limits.md) |
 
 Rules 16 and 17 check the [reference data](../../domain/model/reference-data.md): the symbol and
-the account must name active rows of the `instrument` and `account` tables. The instrument table is a one-time
-copy of the price service's US listing (TD-18).
+the account must name active rows of the `instrument` and `account` tables. The instrument table
+follows the US listing of the price service ([FR-089](FR-089-synchronise-tradable-instruments-with-the-price-service.md)).
 
 ## Order rules for a placement
 

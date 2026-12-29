@@ -2,6 +2,12 @@
 
 ## 2026-12-29
 
+oms-core keeps its tradable instruments in step with the price service's listing (SPEC-0182). Every hour it adds newly listed
+symbols, deactivates delisted ones and reactivates those listed again; it refuses a
+listing that would deactivate more than 10 % or is older than seven days.
+The archive replica now receives the instruments, so **a changeset that writes `instrument` rows needs `context: primary`**.
+See [Reference Data](domain/model/reference-data.md#the-instrument-sync). TD-18 is resolved.
+
 The knowledge base describes the system as it is (SPEC-0184). Reviews, assessments, target-architecture and design papers of things that
 were never built are gone; their open points are in the
 [debt register](architecture/technical-debt/technical-debt-register.md), which holds only open debt, and their measurements in

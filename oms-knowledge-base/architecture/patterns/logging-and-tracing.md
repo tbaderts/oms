@@ -92,7 +92,8 @@ jobs, and the Kafka retry listener's line per attempt. Switch one package on to 
   dead letters that cannot be read.
 - **Price service:** failed quotes, a symbol without a price, the circuit opening and closing.
 - **Jobs:** summaries and failures, each reconciliation finding, each order archived or not archived, each order
-  skipped because it is held, partitions dropped or not created, projection rebuilds.
+  skipped because it is held, partitions dropped or not created, projection rebuilds, each
+  `[instrument-sync]` run that changed instruments, found no listing, refused one or failed.
 - **The instance:** start-up lines, topics created, leadership gained or lost, the replica's state.
 - **Fallbacks:** a command-log row or payload that could not be written, a gauge that could not be read, an
   order whose venue has no calendar.

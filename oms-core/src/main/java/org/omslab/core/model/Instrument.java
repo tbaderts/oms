@@ -10,7 +10,9 @@ import lombok.NoArgsConstructor;
 
 /**
  * An instrument an order may be created for (SPEC-0102), keyed by {@code symbol}. Reference data:
- * seeded and changed by Liquibase changelogs only, read by the {@code instrument-known} order rule.
+ * seeded by Liquibase changelogs, kept in step with the price service's listing by
+ * {@code InstrumentSync} (SPEC-0182), read by the {@code instrument-known} order rule. The sync's own
+ * columns {@code listed} and {@code delisted_at} are left out: only its SQL uses them.
  */
 @Entity
 @Table(name = "instrument")

@@ -254,4 +254,24 @@ class PriceServiceApiTest {
         assertThat(answer.status()).as(nameAndTags).isEqualTo(200);
         return JsonPath.<Number>read(answer.body(), "$.measurements[0].value").doubleValue();
     }
+
+    /** SPEC-0182 AC-1 */
+    @Test
+    void listingIsServedAfterADownload() {
+        CLOCK.advance(Duration.ofDays(1)); // due whatever ran before
+        refresher.refresh();
+        Instant downloaded = CLOCK.instant();
+        ALPHA_VANTAGE.reset();
+        CLOCK.advance(Duration.ofHours(2));
+
+        Answer answer = get("/api/market-data/instruments/listing");
+
+        assertThat(answer.status()).isEqualTo(200);
+        List<String> symbols = JsonPath.read(answer.body(), "$.instruments[*].symbol");
+        assertThat(symbols).containsExactly("ORCL", "MSFT", "AAPL", "IBM", "INTC", "AMZN", "META", "TSLA");
+        assertThat(JsonPath.<String>read(answer.body(), "$.instruments[0].name")).isEqualTo("Oracle Corporation");
+        String at = JsonPath.read(answer.body(), "$.downloadedAt");
+        assertThat(java.time.OffsetDateTime.parse(at).toInstant()).isEqualTo(downloaded);
+        assertThat(ALPHA_VANTAGE.requests()).isEmpty();
+    }
 }

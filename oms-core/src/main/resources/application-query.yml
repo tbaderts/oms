@@ -29,6 +29,8 @@ oms:
     enabled: false
   reconciliation:
     enabled: false
+  instrument-sync:
+    enabled: false
   replica:
     enabled: false
   query:

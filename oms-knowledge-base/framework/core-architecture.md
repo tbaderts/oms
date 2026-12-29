@@ -5,7 +5,7 @@ title: "Core Architecture"
 description: "How oms-core is built and how one command travels through it: entry points, dispatcher, transaction, task pipeline, event log, transactional outbox and relay, with a worked order example and the failure modes."
 tags: [architecture, command-processing, event-sourcing, cqrs, outbox, dispatcher]
 status: stable
-updated: "2026-12-28T23:22:21Z"
+updated: "2026-12-28T23:53:09Z"
 generated: { by: claude-code/claude-opus-5-6, at: "2026-12-28T22:52:13Z" }
 sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/api/CommandController.java"
@@ -149,7 +149,7 @@ may do is guarded by a PostgreSQL advisory lock per `Role`:
 | Role | Work |
 |---|---|
 | `OUTBOX_RELAY` | Draining the outbox, so that the messages of an order stay in order |
-| `SCHEDULER` | Expiry, end of day, retention, partition maintenance, event-log reconciliation |
+| `SCHEDULER` | Expiry, end of day, retention, partition maintenance, event-log reconciliation, instrument sync |
 
 ## Related
 

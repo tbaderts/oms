@@ -13,12 +13,15 @@ import java.nio.file.attribute.FileTime;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 
 import org.omslab.common.model.marketdata.Instrument;
+import org.omslab.common.model.marketdata.InstrumentListing;
 import org.omslab.price.util.Csv;
 
 import lombok.extern.slf4j.Slf4j;
@@ -122,6 +125,21 @@ public class InstrumentCatalog {
     /** Whether the list is a downloaded listing, not the seed: only then is "not listed" meaningful. */
     public boolean isDownloaded() {
         return refreshedAt != null;
+    }
+
+    /**
+     * The whole downloaded listing with the time of its download (SPEC-0182); empty while only the
+     * seed is used, which is no statement about what is listed. Synchronized with {@link #replace},
+     * so the instruments and the time belong together.
+     */
+    public synchronized Optional<InstrumentListing> listing() {
+        if (refreshedAt == null) {
+            return Optional.empty();
+        }
+        return Optional.of(InstrumentListing.builder()
+                .downloadedAt(refreshedAt.atOffset(ZoneOffset.UTC))
+                .instruments(entries.stream().map(Entry::instrument).toList())
+                .build());
     }
 
     /** Whether the list has this symbol (case-insensitive). */

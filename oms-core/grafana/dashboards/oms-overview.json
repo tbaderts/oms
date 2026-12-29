@@ -2249,13 +2249,111 @@
       ]
     },
     {
+      "id": 125,
+      "type": "timeseries",
+      "title": "Instrument sync runs (24 h)",
+      "description": "Hourly runs of the instrument sync in the last 24 h, by outcome (SPEC-0182). APPLIED and UNCHANGED are good. NO_LISTING: the price service has only its seed. REFUSED: the listing would deactivate too many instruments.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "oms-mimir"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 71,
+        "w": 12,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "sum by (outcome) (increase(oms_instrument_sync_runs{service_name=\"oms-core\"}[1d]))",
+          "legendFormat": "{{outcome}}",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 126,
+      "type": "timeseries",
+      "title": "Instrument listing age",
+      "description": "Age of the price service's listing that the instrument sync last applied (SPEC-0182). Empty until the scheduler leader has applied one.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "oms-mimir"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 71,
+        "w": 12,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "max(oms_instrument_sync_listing_age{service_name=\"oms-core\"} >= 0)",
+          "legendFormat": "age",
+          "range": true
+        }
+      ]
+    },
+    {
       "id": 116,
       "type": "row",
       "title": "Services",
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 71,
+        "y": 78,
         "w": 24,
         "h": 1
       },
@@ -2272,7 +2370,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 72,
+        "y": 79,
         "w": 12,
         "h": 8
       },
@@ -2381,7 +2479,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 72,
+        "y": 79,
         "w": 12,
         "h": 8
       },
@@ -2430,7 +2528,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 80,
+        "y": 87,
         "w": 12,
         "h": 8
       },
@@ -2479,7 +2577,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 80,
+        "y": 87,
         "w": 12,
         "h": 8
       },
@@ -2528,7 +2626,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 88,
+        "y": 95,
         "w": 6,
         "h": 8
       },
@@ -2577,7 +2675,7 @@
       },
       "gridPos": {
         "x": 6,
-        "y": 88,
+        "y": 95,
         "w": 6,
         "h": 8
       },
@@ -2626,7 +2724,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 88,
+        "y": 95,
         "w": 6,
         "h": 8
       },
@@ -2675,7 +2773,7 @@
       },
       "gridPos": {
         "x": 18,
-        "y": 88,
+        "y": 95,
         "w": 6,
         "h": 8
       },

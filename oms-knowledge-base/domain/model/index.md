@@ -20,6 +20,6 @@ Part of [Domain](../index.md). Back to the [knowledge base index](../../index.md
 
 ## Reference data and terms
 
-- [Reference Data](reference-data.md) — Tradable instruments, accounts and pre-trade limits, changed only by Liquibase changesets
+- [Reference Data](reference-data.md) — Tradable instruments, accounts and pre-trade limits, kept up to date by the instrument sync and by Liquibase changesets
 - [Quote and Quote Request](quote-and-quote-request.md) — Schemas and commands only, not built
 - [Glossary](glossary.md) — The terms of the OMS with their everyday and industry synonyms

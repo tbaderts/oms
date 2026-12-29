@@ -25,6 +25,8 @@ import lombok.extern.slf4j.Slf4j;
  *   <li>migrates it with the primary's own changelog, in context {@code replica}, so its schema is the
  *       primary's (DDL is not replicated) without the changesets that only belong on the primary,
  *       such as the publication;</li>
+ *   <li>empties its {@code instrument} table if the subscription is about to copy it (SPEC-0182): the
+ *       changelog filled it here too, and those rows would hit the copy's primary key;</li>
  *   <li>subscribes it to the primary's {@code oms_history} publication, once. The initial copy brings
  *       existing history over; from then on inserts and updates follow, deletes do not.</li>
  * </ol>
@@ -77,6 +79,8 @@ public class ReplicaSchema implements ApplicationRunner {
         }
         // CREATE SUBSCRIPTION cannot run in a transaction block: a plain autocommit connection.
         try (Connection connection = DriverManager.getConnection(p.url(), p.username(), p.password())) {
+            lock(connection);
+            emptyInstrumentForCopy(connection, p.subscription());
             try (PreparedStatement exists = connection.prepareStatement("select 1 from pg_subscription where subname = ?")) {
                 exists.setString(1, p.subscription());
                 try (ResultSet rs = exists.executeQuery()) {
@@ -92,6 +96,46 @@ public class ReplicaSchema implements ApplicationRunner {
                         + " PUBLICATION oms_history WITH (copy_data = true)");
             }
         }
+    }
+
+    /**
+     * Until the connection closes, one instance at a time (SPEC-0182): a second one that starts now would
+     * otherwise empty the table after the first has filled it. It waits 30 s at most, so that a lock left
+     * by a lost host does not hold up the start.
+     */
+    private static void lock(Connection connection) throws SQLException {
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("SET lock_timeout = '30s'");
+            statement.execute("SELECT pg_advisory_lock(hashtext('oms_replica_schema'))");
+        }
+    }
+
+    /**
+     * PostgreSQL copies a table when the subscription learns it: at creation, with the upgrade that
+     * publishes it, and again after a rollback that took it out of the publication. Exactly then the
+     * rows here must go. A table that was copied is never copied again, so it stays. While its copy is
+     * pending (states i and d), rows are visible only if they were there before, as after the start of a
+     * version that did not empty the table: the copy fails on them until they go. A
+     * database that publishes {@code oms_history} is a primary, whatever the URL says: never emptied.
+     */
+    private static void emptyInstrumentForCopy(Connection connection, String subscription) throws SQLException {
+        try (PreparedStatement keep = connection.prepareStatement("""
+                select 1 from pg_publication where pubname = 'oms_history'
+                union all
+                select 1 from pg_subscription_rel r join pg_subscription s on s.oid = r.srsubid
+                where s.subname = ? and r.srrelid = 'instrument'::regclass
+                  and not (r.srsubstate in ('i', 'd') and exists (select 1 from instrument))""")) {
+            keep.setString(1, subscription);
+            try (ResultSet rs = keep.executeQuery()) {
+                if (rs.next()) {
+                    return;
+                }
+            }
+        }
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("TRUNCATE TABLE instrument");
+        }
+        log.info("[replica] instrument emptied for the copy from the primary");
     }
 
     /**

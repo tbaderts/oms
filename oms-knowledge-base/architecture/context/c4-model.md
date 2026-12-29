@@ -5,7 +5,7 @@ title: "C4 Model"
 description: "The architecture diagrams of the OMS: system context, containers with ports, the component list, Kafka topics with producers and consumers, storage and replication, and the round trip of an order."
 tags: [architecture, c4, system-context, containers, components, kafka, diagrams]
 status: stable
-updated: "2026-12-28T22:49:00Z"
+updated: "2026-12-29T08:22:54Z"
 generated: { by: claude/claude-opus-5-5, at: "2026-12-01T12:00:00Z" }
 sources:
   - resource: "repo:docker-compose.yml"
@@ -113,7 +113,7 @@ flowchart LR
   ui -->|"REST, server to server"| price
   price -->|HTTPS| av
   sim -->|"REST: reference prices"| price
-  core -->|"REST: price of a MARKET order<br/>for the pre-trade limits"| price
+  core -->|"REST: price of a MARKET order<br/>for the pre-trade limits,<br/>instrument listing"| price
   trader -->|sign-in| idp
   core & query & stream -.->|"token keys"| idp
 
@@ -269,8 +269,8 @@ flowchart LR
   The replica keeps the full history after the `RetentionJob` has deleted closed orders from the
   primary ([Retention and Archive](../concepts/retention-and-archive.md)).
 - **Replicated:** `orders`, `order_events`, `order_event_keys`, `executions`, `command_log`,
-  `order_execution_projection` and `replication_heartbeat`.
-- **Not replicated:** the outbox, the reference tables `account`, `account_limit` and `instrument`,
+  `order_execution_projection`, `replication_heartbeat` and the instruments (`symbol`, `name`, `active`).
+- **Not replicated:** the outbox, the reference tables `account` and `account_limit`,
   and `held_command_keys`, which a dead-lettered command fills to stop later commands of the same
   order tree. All tables are described in [State Store](../concepts/state-store.md).
 

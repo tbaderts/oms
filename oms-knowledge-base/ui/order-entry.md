@@ -4,7 +4,7 @@ title: "Order Entry"
 description: "The Order Entry tab of the OMS UI: a new order's instrument, economics and account, checked before it is sent to oms-core as an OrderCreateCmd, with instrument lookup and quotes from the price service."
 tags: [ui, order-entry, market-data]
 status: stable
-updated: "2026-12-28T23:40:27Z"
+updated: "2026-12-29T08:53:29Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-24T18:00:00Z" }
 sources:
   - resource: "repo:oms-ui/frontend/src/components/OrderEntry.tsx"
@@ -90,8 +90,8 @@ If oms-ui's backend or the price service cannot be reached (the React dev server
 oms-core), the form says "Market data unavailable" and the symbol can be typed by hand. Market data
 never blocks an order.
 
-**Tradable or not (SPEC-0123).** The price service lists far more instruments than oms-core accepts
-(see [Reference Data](../domain/model/reference-data.md)). When a lookup returns results, the form
+**Tradable or not (SPEC-0123).** The price service can list instruments that oms-core does not accept: ones listed since
+the last [hourly sync](../domain/model/reference-data.md#the-instrument-sync), or ones an operator deactivated. When a lookup returns results, the form
 asks oms-core which of them it accepts, through `GET /api/query/instruments`.
 - A result oms-core would refuse is marked **Not tradable** and cannot be chosen by click or Enter.
 - While that answer is pending, results show unmarked.

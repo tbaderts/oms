@@ -4,7 +4,7 @@ title: "Observability"
 description: "How to watch the OMS: how services send traces, logs and metrics to the Grafana LGTM stack, useful queries, the dashboards, and every alert rule with its runbook."
 tags: [infrastructure, observability, telemetry, grafana, opentelemetry, logs, traces, metrics, alerting]
 status: stable
-updated: "2026-12-29T00:26:30Z"
+updated: "2026-12-29T08:22:54Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
   - resource: "repo:docker-compose.yml"
@@ -210,6 +210,14 @@ Event-log reconciliation, from the scheduler leader every 5 minutes:
 - `oms_event_log_covered`: orders whose versions were checked, every order that got an event;
 - `oms_event_log_sampled`: orders compared with their latest snapshot.
 
+Instrument sync, from the scheduler leader every hour:
+- `oms_instrument_sync_runs{outcome}`: runs by how they ended. `APPLIED` and `UNCHANGED` are good; what `NO_LISTING`,
+  `UNAVAILABLE`, `STALE`, `REFUSED` and `FAILED` mean, and what to do after a refusal, is in
+  [Reference Data](../domain/model/reference-data.md#the-instrument-sync);
+- `oms_instrument_sync_listing_age`: seconds since the price service downloaded the listing applied last; no value on an
+  instance that does not lead or has applied none. The listing is downloaded daily, so more than two days means that
+  the download or the sync fails. No alert watches it.
+
 Timer values are in **milliseconds**, the OTLP registry's base unit, and so are their `le`
 bounds. No metric carries an order id, a correlation id or another business id as a label.
 
@@ -266,6 +274,7 @@ without histogram buckets shows no value ([Percentiles](#pipeline-and-task-metri
     write failures and retention;
   - for the alert rules: query replication lag, dead letters by service (5 min),
     trading calendar coverage, and unknown venues and pre-trade data refusals (15 min);
+  - the instrument sync: its runs by outcome (24 h) and the age of the listing it last applied;
   - orders sampled and covered by the event-log reconciler, retention failures and dropped
     partitions, and a **Services** row: exchange simulator activity and reference price lookups,
     price service requests and provider budget, streaming subscriber overflow, API authentication

@@ -5,11 +5,12 @@ title: "Price Service"
 description: "Owns market data for the other services: instrument search from a local list, quotes from Alpha Vantage within a daily request budget, end-of-day closes as the fallback, and why this provider was chosen."
 tags: [component, price-service, market-data, alpha-vantage, reference-data]
 status: stable
-updated: "2026-12-28T23:01:36Z"
+updated: "2026-12-28T23:52:58Z"
 component: "price-service"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-26T15:00:00Z" }
 sources:
   - resource: "repo:oms-price-service/src/main/java/org/omslab/price/service/PriceService.java"
+  - resource: "repo:oms-price-service/src/main/java/org/omslab/price/api/ReferenceDataController.java"
   - resource: "repo:oms-price-service/src/main/java/org/omslab/price/budget/RequestBudget.java"
   - resource: "repo:oms-price-service/src/main/java/org/omslab/price/reference/InstrumentCatalog.java"
   - resource: "repo:oms-price-service/src/main/java/org/omslab/price/reference/ReferenceDataRefresher.java"
@@ -29,7 +30,8 @@ key of the market data provider, and it keeps the only cache of the provider's a
 [Market Data API](../../domain/interfaces/market-data-api.md) to three callers:
 - [oms-ui](oms-ui.md), for order entry;
 - the [Exchange Simulator](exchange-simulator.md), for reference prices;
-- [oms-core](oms-core.md), for the pre-trade limits of MARKET orders.
+- [oms-core](oms-core.md), for the pre-trade limits of MARKET orders and for the list of tradable
+  instruments.
 
 ## 1. Why one service owns market data
 
@@ -76,6 +78,7 @@ oms-core values a MARKET order at the quote's `last` for the
 | Request | Answer |
 |---|---|
 | Instrument search | From the **instrument list**, never the provider: `source: REFERENCE_DATA` |
+| Whole listing | Every instrument of the downloaded listing with the time of the download, never the provider. 404 while there is only the seed |
 | Quote, cached | The live answer from the last `quote-ttl` (default 15 min), "no quote" included |
 | Quote, budget left | One `GLOBAL_QUOTE` request: `source: ALPHA_VANTAGE`. The price is also kept as that day's close |
 | Quote, no live price | The **end-of-day store's** close: `source: END_OF_DAY`, `last` = close, `asOf` = its date, `previousClose`, `change`, and a `notice` saying why |
@@ -121,6 +124,8 @@ afresh.
   `reference.refresh-interval` (default a day), it replaces it with Alpha Vantage `LISTING_STATUS`:
   every active US listing, about 12,000 rows, in **one request**.
 - **Failures:** when the provider cannot answer, the old list stays.
+- **Used by oms-core:** once an hour it reads the whole downloaded listing and brings its tradable
+  instruments in step ([Reference Data](../../domain/model/reference-data.md#the-instrument-sync)).
 - **Seed:** until the first download, search uses `seed/instruments.csv`, the simulator's five
   symbols.
 
@@ -174,7 +179,7 @@ The closes quotes fall back to come from three origins:
 ## 4. Metrics
 
 - **`oms.price.requests{kind, source, outcome}`:**
-  - kind: `search`, `quote` or `refresh`;
+  - kind: `search`, `quote`, `listing` or `refresh`;
   - source: `REFERENCE_DATA`, `ALPHA_VANTAGE`, `END_OF_DAY`, or `NONE` (404);
   - outcome: `FOUND`, `CACHE`, `PROVIDER`, `NOT_FOUND`, `NOT_LISTED`, `FAILED`, `NOT_CONFIGURED`, `BUDGET_SPENT`,
     `RATE_LIMITED` or `UNREACHABLE`.
@@ -188,6 +193,7 @@ services.
 | Area | Code | Tests |
 |---|---|---|
 | Quotes and search | `service/PriceService`, `api/MarketDataController` | `PriceServiceTest`, `PriceServiceApiTest` |
+| Whole listing | `api/ReferenceDataController` | `PriceServiceApiTest`, `InstrumentListingSeedApiTest` |
 | Budget | `budget/RequestBudget` | `RequestBudgetTest` |
 | Instrument list | `reference/InstrumentCatalog`, `ReferenceDataRefresher` | `InstrumentCatalogTest`, `ReferenceDataRefresherTest` |
 | End-of-day store | `eod/EndOfDayStore` | `EndOfDayStoreTest` |
@@ -198,5 +204,3 @@ services.
 
 - Its API needs no token, so anyone who reaches port 8098 can spend the daily budget
   ([TD-33](../technical-debt/technical-debt-register.md#open-debt)).
-- oms-core's tradable instruments are not synchronised with its instrument list
-  ([TD-18](../technical-debt/technical-debt-register.md#open-debt)).

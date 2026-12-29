@@ -33,6 +33,7 @@ $MayBeEmpty = @(
     'Event log gaps and inconsistencies',
     'Command log write failures',
     'Retention',
+    'Instrument listing age',
     'End of day (last 24 h)',
     'Kafka consumer lag by topic',
     'HTTP server errors / s',

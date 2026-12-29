@@ -30,7 +30,7 @@
   <rect x="30" y="196" width="210" height="70" rx="10" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.5"/>
   <text x="46" y="220" class="t">oms-core</text>
   <text x="46" y="239" class="m">reference price for pre-trade</text>
-  <text x="46" y="254" class="m">limits; no answer refuses</text>
+  <text x="46" y="254" class="m">limits; hourly instrument listing</text>
 
   <rect x="30" y="280" width="210" height="70" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5"/>
   <text x="46" y="304" class="t">exchange-simulator</text>
@@ -46,8 +46,8 @@
   <text x="320" y="110" class="sec">ORG.OMSLAB.PRICE · HTTP :8098</text>
 
   <rect x="320" y="124" width="560" height="56" rx="10" fill="#16A34A"/>
-  <text x="336" y="148" class="t w">MarketDataController · Market Data API (oms-contracts)</text>
-  <text x="336" y="167" class="c" style="fill:#DCFCE7">GET /api/market-data/instruments?query=…  ·  GET /api/market-data/quotes/{symbol}</text>
+  <text x="336" y="148" class="t w">MarketData-, ReferenceDataController · Market Data API</text>
+  <text x="336" y="167" class="c" style="fill:#DCFCE7">GET …/instruments?query=… · …/instruments/listing · …/quotes/{symbol}</text>
 
   <rect x="320" y="194" width="200" height="186" rx="10" fill="#FFFFFF" stroke="#16A34A"/>
   <text x="336" y="218" class="t">Instrument search</text>

@@ -12,3 +12,7 @@ oms:
     enabled: false
   retention:
     enabled: false
+  # SPEC-0182: the sync asks the price service at localhost:8098, which may well run on a developer's
+  # machine and must not change a test's instruments. Tests call InstrumentSync directly.
+  instrument-sync:
+    enabled: false

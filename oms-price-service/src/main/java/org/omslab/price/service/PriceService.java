@@ -9,6 +9,7 @@ import java.util.Locale;
 import java.util.Optional;
 
 import org.omslab.common.model.marketdata.Instrument;
+import org.omslab.common.model.marketdata.InstrumentListing;
 import org.omslab.common.model.marketdata.InstrumentSearchResult;
 import org.omslab.common.model.marketdata.MarketDataSource;
 import org.omslab.common.model.marketdata.Quote;
@@ -77,6 +78,13 @@ public class PriceService {
         List<Instrument> found = catalog.search(query);
         metrics.request("search", MarketDataSource.REFERENCE_DATA.name(), found.isEmpty() ? Outcome.NOT_FOUND : Outcome.FOUND);
         return InstrumentSearchResult.builder().instruments(found).source(MarketDataSource.REFERENCE_DATA).build();
+    }
+
+    /** The whole downloaded listing (SPEC-0182), never from the provider; empty while only the seed is used. */
+    public Optional<InstrumentListing> listing() {
+        Optional<InstrumentListing> listing = catalog.listing();
+        metrics.request("listing", MarketDataSource.REFERENCE_DATA.name(), listing.isEmpty() ? Outcome.NOT_FOUND : Outcome.FOUND);
+        return listing;
     }
 
     /** The latest price: live, cached or the last close; empty when nobody prices the symbol. */
