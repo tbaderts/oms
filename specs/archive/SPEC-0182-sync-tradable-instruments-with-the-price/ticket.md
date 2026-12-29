@@ -57,3 +57,4 @@ Close TD-18 of the technical debt register. The tradable instruments of oms-core
 - 2026-12-29 10:22 — verify run: pass
 - 2026-12-29 10:22 — verify → done
 - 2026-12-29 10:22 — autopilot off
+- 2026-12-29 10:32 — archived

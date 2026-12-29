@@ -38,3 +38,4 @@ Close TD-10 and TD-6 of the technical debt register. TD-10: leg is set on client
 - 2026-12-28 20:31 — verify run: pass
 - 2026-12-28 20:40 — verify → done
 - 2026-12-28 20:40 — autopilot off
+- 2026-12-28 22:42 — archived
