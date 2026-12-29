@@ -7,8 +7,8 @@ import org.omslab.core.model.OrderEventSchemaVersion;
 /**
  * The one place the order snapshot upcast steps are registered (SPEC-0111), in any order; the chain
  * applies them by version. Adding a step means bumping {@link OrderEventSchemaVersion#CURRENT} and
- * adding the step here, as described under "Event schema versions and upcasting" in
- * oms-knowledge-base/architecture/concepts/state-store.md.
+ * adding the step here, as described under "Schema versions of stored events" in
+ * oms-knowledge-base/architecture/concepts/event-sourcing.md.
  */
 public final class SnapshotUpcasters {
 

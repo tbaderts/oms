@@ -1,98 +1,66 @@
 ---
+aliases: [domain/concepts/order-replace, oms-concepts/order-replace]
 type: Capability
 title: "Order Replace"
-description: "Amending a working order's quantity or price (FIX OrderCancelReplaceRequest): built for quantity and price, on market orders through the venue and on client orders (SPEC-0023)."
-tags: [replace, amend, order-lifecycle, order-tree]
-status: draft
-updated: "2026-12-28T11:47:37Z"
+description: "Changing the quantity or price of a working order (amend, modify, FIX cancel/replace): the venue confirms or refuses; a client order can change by itself."
+tags: [replace, amend, modify-order, change-price, change-quantity, order-tree]
+status: stable
+updated: "2026-12-28T23:17:43Z"
 maturity: "partial"
 commands: ["OrderReplaceRequestCmd", "OrderReplaceCmd"]
+features: ["openapi:/execute"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
-  - resource: "/domain/concepts/order-replace.md"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/lifecycle/OrderLifecycleCommandProcessor.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/lifecycle/LifecycleAction.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/lifecycle/tasks/ValidateLifecycleActionTask.java"
-  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/lifecycle/tasks/ApplyLifecycleActionTask.java"
-  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/tree/FanOutToChildrenTask.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/service/lifecycle/OrderLifecycleCommandProcessorTest.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/tree/PendingRequestResolver.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/MarketOrderReplaceIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/ClientReplaceIntegrationTest.java"
 ---
 # Order Replace
 
-## Summary
+A working order can get a new `orderQty`, a new `price`, or both. Other fields cannot be changed.
 
-A working order's quantity and price can be amended (SPEC-0023). A market order asks the venue and
-waits for its answer; a client order changes its quantity at once and carries a price change to its
-open market orders. Other fields, and a new `clOrdId` per replace, are not built.
+## How a market order is replaced
 
-## Actors
+- **Request.** `OrderReplaceRequestCmd` sets `cancelState` PMOD and keeps the wanted values as `pendingOrderQty`
+  and `pendingPrice`. The order goes on working with its old values.
+- **Confirmed.** `OrderReplaceCmd` makes the pending values the order's own. A quantity equal to what is
+  filled makes the order FILLED.
+- **Refused by the venue.** `OrderCancelRejectCmd` drops the pending values; the notice says why.
+- **Refused by the OMS:** a quantity below what is filled, a request that changes nothing, a second request
+  while one is pending, or a price on an order type without one.
+- **Placed from a client order:** an increase must fit the client's unplaced quantity, and a new price must
+  keep to the client's limit.
 
-The desk or client (`OrderReplaceRequestCmd`); the venue (`OrderReplaceCmd`, or `OrderCancelRejectCmd`
-to refuse).
+## How a client order is replaced
 
-## Behaviour
+- **Quantity:** applies at once, but never below what is placed or filled.
+- **Price:** applies at once when no LIMIT or STOP_LIMIT market order is open. Otherwise these are asked first. A new price is
+  refused while an open market order still waits for an answer of its own.
+- The rules are in [Order Tree Handling](../domain/concepts/order-tree.md#replacing-a-client-order).
 
-- **A market order** (leg MKT, or no leg): the request sets cancelState PMOD with `pendingOrderQty`
-  and `pendingPrice`, event `REPLACE_REQUEST`.
-  - **The venue confirms** (`OrderReplaceCmd`): the pending values become `orderQty` and `price`,
-    `leavesQty` = `orderQty` − `cumQty`, event `REPLACE`. A quantity down to what is filled makes a
-    LIVE order FILLED.
-  - **The venue refuses** (`OrderCancelRejectCmd` while PMOD): cancelState REJ, pending values
-    dropped, event `REPLACE_REJ`.
-  - Never below `cumQty`, never a replace that changes nothing, never while a cancel or replace is
-    pending. A price only for priced order types (LIMIT, STOP_LIMIT).
-  - **Placed from a client order:** an increase must fit the client's unplaced quantity, less other
-    pending increases; a pending increase is reserved against placements too. The confirmed change
-    moves the client's `placeQty` (`CHILD_REPLACE`). A new price must keep to the client order's limit
-    ([Order Capture](order-capture.md#client-orders-and-market-orders), SPEC-0178). It is checked only when
-    the price moves, so an order already beyond the limit can still be made smaller. The venue's
-    confirmation is not checked.
-- **A client order** (leg CLI):
-  - **Quantity:** applies at once (`REPLACE`), never below `placeQty` or `cumQty`. No market order is
-    asked.
-  - **Price, with open market orders:** the client goes PMOD with `pendingPrice`, and each open market
-    order is asked for the price (PMOD, `REPLACE_REQUEST` caused by the client's event). Each answer
-    is recorded on the client (`CHILD_REPLACE`, `CHILD_REPLACE_REJ`). After the last answer the
-    client takes the price if every market order accepted (`REPLACE`), else keeps it with cancelState
-    REJ (`REPLACE_REJ`).
-  - **Price, without open market orders:** applies at once (`REPLACE`).
-  - One cancel or replace at a time on a client order. While one is pending, no market order can be
-    placed from it.
-  - A price change is refused while an open market order awaits the venue's answer to a request of
-    its own.
-  - A price change goes only to market orders whose type carries a price (LIMIT, STOP_LIMIT).
-  - While it is pending, its market orders take no cancel or replace of their own.
-  - A quantity decrease must still cover `placeQty` plus the market orders' pending increases.
-  - Only a market order still working that refused keeps the client's old price: one filled in full
-    has answered, whatever the venue says after.
-- The [exchange simulator](../architecture/context/exchange-simulator.md) confirms a pending quantity
-  at least what it has filled, and refuses one below it ("Too late to replace").
+## Actors and use cases of order replace
 
-## Use cases
+- [UC-017 Replace a working order](use-cases/UC-017-replace-order.md): [Trader](actors/trader.md), [Client System](actors/client-system.md), [Venue](actors/venue.md)
 
-- [UC-017 Replace a working order](use-cases/UC-017-replace-order.md)
-
-## Requirements
+## Requirements of order replace
 
 - [FR-036 Replace (amend) orders](functional-requirements/FR-036-replace-orders.md)
 - [FR-059 Keep market orders within the client order's limit](functional-requirements/FR-059-respect-client-limit.md)
 
-## Interfaces and domain
+## Interfaces and details of order replace
 
-[Command API](../domain/interfaces/command-api.md), [Kafka Topics](../domain/interfaces/message-api.md),
-[Query API](../domain/interfaces/query-api.md); [Order State](../domain/model/order-state.md),
-[Order Event Log](../domain/model/order-event.md).
+- [Command API](../domain/interfaces/command-api.md)
+- [Message API](../domain/interfaces/message-api.md)
+- [Order Tree Handling](../domain/concepts/order-tree.md): the rules between client and market orders
+- [Order Lifecycle](../domain/concepts/order-lifecycle.md): states and transitions
+- [Order State](../domain/model/order-state.md)
 
-## Detailed specifications
+## Known gaps of order replace
 
-- [Replace, Cancel and Reject Operations](../domain/concepts/order-replace.md): §4 and §5 are built for
-  quantity and price on two-level trees; the rest of the document is design.
-
-## Known gaps
-
-- Only `orderQty` and `price`; no `clOrdId`/`origClOrdId` chain.
-- Trees deeper than two levels.
-
-## Verification
-
-`MarketOrderReplaceIntegrationTest`, `ClientReplaceIntegrationTest`, `PendingRequestResolverTest`,
-`ExchangeEngineReplaceTest`. Conventions: [Testing Patterns](../delivery/testing.md).
+- **Pre-trade limits are not checked** (TD-25): a replace that raises quantity or price can take an account past its limits.
+- Only `orderQty` and `price`. There is no new `clOrdId` per replace, so no `origClOrdId` chain.
+- The UI has no screen for a replace.

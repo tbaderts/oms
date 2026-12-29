@@ -6,9 +6,9 @@
 ## Why
 
 No load run has had the shape of the target. These are findings R-22 and R-21 of the
-[architecture review](../../../oms-knowledge-base/architecture/assessments/architecture-review-2026-12-16.md).
+architecture review of 2026-12-16 (deleted in SPEC-0184, see git history).
 
-- The [load baseline of 2026-12-08](../../../oms-knowledge-base/architecture/assessments/load-baseline-2026-12-08.md)
+- The [load baseline of 2026-12-08](../../../oms-knowledge-base/architecture/performance-measurements.md)
   used one account (`load-account`), one fill per order, eight creates in flight and one oms-core
   instance. It measured 187 commands per second.
 - The target is 200 orders and 1,000 executions per second. The ceilings that matter there are

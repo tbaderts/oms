@@ -17,7 +17,7 @@ import org.omslab.common.model.cmd.Command;
  * {@link CommandRegistrations}.
  *
  * <p>Lookups are by exact class: generated models and Avro records are leaf classes, and anything
- * else is treated as unregistered (501 over REST, the dead-letter topic over Kafka).
+ * else is treated as unregistered (403 over REST, the dead-letter topic over Kafka).
  */
 public class CommandRegistry {
 

@@ -2,9 +2,9 @@
 type: Requirement
 title: "Reconcile orders with their event log"
 description: "A scheduled job checks that every order that got an event is at its latest version with no gap in its log, compares a sample of orders with their latest snapshot, and reports any order whose state the log does not explain."
-tags: [functional]
-status: draft
-updated: "2026-12-28T12:28:06Z"
+tags: [functional, audit, reconciliation, event-log, consistency]
+status: stable
+updated: "2026-12-28T23:02:11Z"
 id: "FR-052"
 priority: "should"
 implementation: "implemented"
@@ -18,11 +18,14 @@ sources:
 ---
 # FR-052 Reconcile orders with their event log
 
-A scheduled job checks that every order that got an event is at its latest version with no gap in its log, compares a sample of orders with their latest snapshot, and reports any order whose state the log does not explain.
+Every 5 minutes, on one instance, a job looks for orders whose state their event log does not explain:
 
-`EventLogReconciler` detects a change made without an event (a breach of policy P-05) in production rather than only in tests (SPEC-0049). It also compares each sampled order's running
-`notional` with the sum over its applied executions (SPEC-0143). `EventLogCoverageCheck` checks the versions
-of every order that got an event since the last run, not only of the sample, and an alert fires on any
-finding (SPEC-0147).
+- **versions:** every order that got an event since the last run is at the highest version of its log,
+  and the versions have no gap;
+- **content:** a sample of orders equals the snapshot of their latest event, and their running
+  `notional` equals the sum over their applied executions.
+
+An alert fires on any finding. The job never repairs. How it works is in
+[Event Log](../../framework/event-log.md#checking-the-log-against-the-orders).
 
 Capability: [event-sourcing-and-replay](../event-sourcing-and-replay.md).

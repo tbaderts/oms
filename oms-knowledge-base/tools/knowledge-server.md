@@ -2,38 +2,43 @@
 aliases: [architecture/mcp-server]
 type: Component
 title: "Knowledge Server (MCP)"
-description: "kb-server, from the knowledge-server repository: a general-purpose MCP server that serves this knowledge base to AI assistants with search, read and overview tools."
-tags: [component, mcp, spring-ai, knowledge-base, search]
-status: draft
-updated: "2026-12-17T12:00:00Z"
+description: "kb-server, from the knowledge-server repository: a MCP server that serves this knowledge base to AI assistants with overview, search, read and related-page tools; how to start it for the OMS and what its settings do."
+tags: [component, mcp, spring-ai, knowledge-base, search, relations]
+status: stable
+updated: "2026-12-28T23:35:00Z"
 component: "kb-server"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
   - resource: "https://github.com/tbaderts/knowledge-server/blob/main/kb-server/src/main/java/io/kbserver/KbServerApplication.java"
   - resource: "https://github.com/tbaderts/knowledge-server/blob/main/kb-server/src/main/java/io/kbserver/kb/KnowledgeBaseTools.java"
-  - resource: "https://github.com/tbaderts/knowledge-server/blob/main/kb-server/src/main/java/io/kbserver/kb/PlainTextResultConverter.java"
+  - resource: "https://github.com/tbaderts/knowledge-server/blob/main/kb-server/src/main/java/io/kbserver/kb/RelatedKnowledgeTool.java"
+  - resource: "https://github.com/tbaderts/knowledge-server/blob/main/kb-server/src/main/java/io/kbserver/docs/ConceptRelations.java"
+  - resource: "https://github.com/tbaderts/knowledge-server/blob/main/docker-compose.yml"
+  - resource: "https://github.com/tbaderts/knowledge-server/blob/main/kb-server/src/main/resources/application.yml"
   - resource: "https://github.com/tbaderts/knowledge-server/blob/main/kb-server/src/main/java/io/kbserver/index/KnowledgeIndexService.java"
   - resource: "https://github.com/tbaderts/knowledge-server/blob/main/kb-server/src/main/java/io/kbserver/docs/DocumentRepository.java"
   - resource: "https://github.com/tbaderts/knowledge-server/blob/main/kb-server/src/test/java/io/kbserver/kb/KnowledgeBaseToolsTest.java"
   - resource: "https://github.com/tbaderts/knowledge-server/blob/main/kb-server/src/test/java/io/kbserver/index/RetrievalEvalTest.java"
+  - resource: "repo:.mcp.json"
+  - resource: "repo:.github/workflows/openwiki-wiki-publish.yml"
+  - resource: "repo:tools/docs-check/wiki-publish.mjs"
+  - resource: "repo:tools/agent-evals/oms-kb-agent-evals.yaml"
   - resource: "repo:tools/retrieval-evals/oms-golden-queries.yaml"
 ---
 # Knowledge Server (MCP)
 
-`kb-server` (port 8091) is how AI assistants read this knowledge base: Claude Code, Copilot and
-the developer cockpit's assistant. Capability: [Knowledge Services](../capabilities/knowledge-services.md).
+`kb-server` (port 8091) is how AI assistants read this knowledge base: Claude Code, Copilot and the developer
+cockpit's [KB Chat](developer-cockpit.md#kb-chat). People use its web UI, the [KB Explorer](kb-explorer.md).
 
-It lives in its own repository, [knowledge-server](https://github.com/tbaderts/knowledge-server),
-together with its UI, the [KB Explorer](kb-explorer.md) (`kb-explorer`).
-- **General-purpose.** Nothing in it knows about orders. `oms-knowledge-base` is one of the
-  knowledge repositories it is configured with. It moved out of this repository in SPEC-0080.
-- **Clients.** The developer cockpit's [KB Chat](developer-cockpit.md#kb-chat) uses the three KB
-  tools over `/mcp`. When the server is down, the chat falls back to the cockpit's local search.
+Both live in their own repository, [knowledge-server](https://github.com/tbaderts/knowledge-server). The server is
+general-purpose: nothing in it knows about orders, and `oms-knowledge-base` is one of the repositories it is
+configured with. It serves no live orders; use the [Query API](../domain/interfaces/query-api.md) for those.
+
+Capability: [Knowledge Services](../capabilities/knowledge-services.md).
 
 ## Running it for OMS
 
-Clone the repository next to this checkout, then start it with this knowledge base as its
-repository:
+Clone the repository next to this checkout, then start it with this knowledge base as its repository:
 
 ```bash
 git clone https://github.com/tbaderts/knowledge-server ../knowledge-server   # once
@@ -42,83 +47,68 @@ KB_REPO_NAME=oms-knowledge-base KB_REPO_PATH=../oms/oms-knowledge-base \
 KB_REPO2_NAME=openwiki KB_REPO2_PATH=../oms/openwiki docker compose up -d --build
 ```
 
-- **Two repositories.** It serves this knowledge base and `openwiki`, the generated code wiki at
-  the repository root (written for people, refreshed by the scheduled OpenWiki workflow). Search
-  spans both and labels every hit with its repository; `repository: oms-knowledge-base` or
-  `repository: openwiki` narrows it. Specifications, requirements and decisions live here, so the
-  spec workflow cites this knowledge base. openwiki pages describe the code as it is.
-- **openwiki on GitHub.** The same pages are published read-only to the repository's GitHub wiki,
-  <https://github.com/tbaderts/oms/wiki>, by `.github/workflows/openwiki-wiki-publish.yml` whenever
-  `openwiki/` changes on `main` (merging the OpenWiki update pull request) or on a manual run.
-  - `tools/docs-check/wiki-publish.mjs` flattens the pages for the wiki. `openwiki/index.md` becomes
-    `Home`, `oms-core/components.md` becomes `oms-core-components`. Links are rewritten to wiki pages
-    or GitHub URLs, front matter is dropped, and a sidebar is generated. A broken link fails the run
-    and leaves the wiki as it was.
-  - The wiki is replaced as a whole on each run, so edits made in the wiki are lost.
-  - **One-time setup.** GitHub creates the wiki's git repository only when its first page is saved:
-    open the repository's Wiki tab once and save any page before the first run.
-  - The workflow pushes with its own `GITHUB_TOKEN` (`contents: write`). If GitHub refuses that
-    push (HTTP 403), store a fine-grained token with Contents read and write on this repository as a
-    secret and use it in the workflow's `GH_TOKEN` line instead.
-
 - **Endpoints.** MCP is at `http://localhost:8091/mcp` and the UI at `http://localhost:8097`.
 - **Registration.** `.mcp.json` and `.vscode/mcp.json` register the server as `knowledge`.
-- **Paths are unchanged.** The repository name is the path prefix, so naming it
-  `oms-knowledge-base` keeps every document path, citation, alias and `kb://` resource as it was:
-  `oms-knowledge-base/domain/model/order.md` is still `oms-knowledge-base/domain/model/order.md`.
-- **Other ways to run it.** The server can also run host-natively or over stdio, and can serve
-  several repositories at once. See the knowledge-server README.
+- **Document paths** start with the repository name, for example `oms-knowledge-base/domain/model/order.md`.
+- **Two repositories.** Search covers this knowledge base and [openwiki](#openwiki-the-second-repository), and labels
+  every hit with its repository.
+- **After a change, restart the server.** It builds the search index at startup, and the links and relations
+  on their first use after it, and keeps both until the next start. Page reads, former paths and the overview use the files as they are now.
 
-## Tools
+The server can also run without Docker or over stdio; see its README.
+
+## Optional settings
+
+These variables of the server's Docker Compose file go into its `.env` or in front of the start command. The start command
+above sets none of them.
+
+| Variable | Default | Effect |
+|---|---|---|
+| `KB_RELATION_KEYS` | empty | Front matter keys to read as typed relations, comma-separated; the key becomes the relation name. `capability,actors` fit this knowledge base. Without it the server has no relations for the OMS ([Knowledge Graph](../semantic-layer/knowledge-graph.md#relations-that-the-knowledge-server-follows)) |
+| `EMBEDDINGS_ENABLED`, `OLLAMA_BASE_URL` | `true`, Ollama on the Docker host | Semantic search; it needs `ollama pull mxbai-embed-large`. Without Ollama, search is keyword only |
+| `CHAT_ENABLED`, `CHAT_PROVIDER`, `CHAT_MODEL` | `false`, `ollama`, empty | The chat of the KB Explorer. `ollama` needs a chat model with tool calling |
+| `ANTHROPIC_API_KEY` | empty | Needed for `CHAT_PROVIDER=anthropic`. Questions and the excerpts that the tools return are then sent to Anthropic |
+
+## MCP tools for search and reading
 
 | Tool | What it does |
 |---|---|
-| `getKnowledgeBaseOverview` | The repositories, then every concept with type, status, trust tier, staleness, description and top-level sections. Call it once per session. |
-| `searchKnowledgeBase` | Hybrid search over sections: BM25 plus semantic embeddings, fused by rank. Details below the table. |
-| `readKnowledgeBase` | A whole document (metadata, repository, body, outline, links and "cited by") or one section by anchor. **A former path of a moved document still works**: the answer starts with `> Moved: <old> is now <new>` (from the documents' `aliases`). |
-| `ping` | Health check. |
+| `getKnowledgeBaseOverview` | The repositories, their categories, and one line per page with title, path, type, status, trust tier and a mark for stale pages. Filters: `repository`, `category`, `type`. `detailed=true` adds tags, version, description and top-level sections. Call it once per session |
+| `searchKnowledgeBase` | Search over sections: keywords (BM25) plus meaning (embeddings), fused by rank |
+| `readKnowledgeBase` | A whole page (metadata, text, links, "cited by", relations, outline) or one section by anchor. A former path works too: the answer starts with `> Moved: <old> is now <new>`, from the page's `aliases` |
+| `getRelatedKnowledge` | The pages related to one page through typed relations, in both directions. The page is named by path, `id` (`FR-010`) or one of its `names`. Filters: `relation`, `direction`, `type`; `depth` 1 to 3 |
+| `ping` | Health check |
 
-`searchKnowledgeBase` in more detail:
-- **Filters:** `repository`, `type`, `tag`, `status`, and `category` (the top-level folder, e.g.
-  `architecture`, `capabilities`).
-- **Deprecated documents (the archive) are left out** unless `status=deprecated` is asked for.
-- **Each hit** is labelled `[repository]` and gives its citation, breadcrumb, lines, facets
-  (type · status · trust tier), and its fused score with the ranks it came from, e.g.
-  `— score 0.0325 · keyword #1 · semantic #2`. There is no semantic rank without embeddings. An
-  excerpt follows.
+## Search filters and results
 
-The tools return their Markdown as written (`PlainTextResultConverter`): clients receive the text,
-not a JSON-quoted string.
+`searchKnowledgeBase` returns 5 hits by default and at most 20 (`topK`).
 
-There is **no order tool** any more. The `searchOrders` tool was removed with the move
-(FR-034, withdrawn and removed).
-For live orders, use the [Query API](../domain/interfaces/query-api.md).
+- **Filters**, all exact: `repository`, `type`, `tag`, `status` and `category` (the top-level folder, for example
+  `architecture`). All but `repository` ignore case.
+- **`relatedTo`** limits the search to one page and the pages related to it, in both directions; `relatedDepth` (1 to 3)
+  widens it. For the OMS this finds only the page itself, until `KB_RELATION_KEYS` is set.
+- **Deprecated pages** are left out unless `status=deprecated` is asked for.
+- **Each hit** gives its citation `path#anchor`, heading path, lines, type, status and trust tier, its fused score, its rank in each
+  search and an excerpt. Without embeddings there is no semantic rank. The answer says "BM25 keyword only" only when the
+  index was built without any; if the model fails later, it still says "hybrid", and the hits just have no semantic rank.
 
-The same index serves the REST API `/api/kb` for the KB Explorer. It covers repositories,
-documents and search, each with an optional `repository` filter.
+The REST API `/api/kb` serves the same index to the KB Explorer: repositories, documents, sections, links, relations,
+search and chat.
 
 ## How the index works
 
-- **Repositories.** `DocumentRepository` walks each configured repository
-  (`knowledge.repositories`: a name and a directory; in compose, the directory is mounted
-  read-only).
-  - A repository whose directory is missing is reported as unavailable; the others are served.
-  - It reads OKF front matter (`FrontMatter`, `OkfMetadata`: type, status, tags, trust tier,
-    staleness, project keys) and the link graph (`ConceptLinks`: links and backlinks).
-  - `index.md` and `log.md` are navigation, not concepts.
-- **Chunks.** `SectionChunker` splits each document by heading, keeping line numbers, so every hit
-  is cited as `path#anchor` with its lines.
-- **Index.** `KnowledgeIndexService` keeps an in-process Lucene index: BM25 over section text and
-  titles, and k-NN over embeddings from Ollama (`EmbeddingService`, configured model
-  `mxbai-embed-large`).
-  - Embeddings are cached on disk by content hash, so a restart only embeds changed sections.
-  - Without Ollama the server falls back to BM25 only.
-- **Quality.** The golden query set for this knowledge base lives in this repository, at
-  `tools/retrieval-evals/oms-golden-queries.yaml`.
-  - It keeps recall@5 at 0.90 or better and MRR at 0.80 or better
-    ([NFR-009](../capabilities/non-functional-requirements/NFR-009-knowledge-retrieval-quality.md)),
-    with at least one query per top-level section.
-  - Run it through kb-server's eval from the knowledge-server checkout:
+- **Pages.** `DocumentRepository` walks each configured repository, which Docker mounts read-only. A repository whose
+  directory is missing is reported as unavailable; the others are served. `index.md` and `log.md` are navigation and are
+  not searched.
+- **Sections.** `SectionChunker` makes one entry per heading. A section under 200 characters is merged with a
+  neighbour; one over 6,000 is split at a blank line. One more entry per page holds its title, description and tags. Other
+  front matter keys are not searched.
+- **Search.** `KnowledgeIndexService` keeps a Lucene index in memory. Keywords match the text and, with double weight,
+  the file name and headings. Embeddings come from Ollama (`mxbai-embed-large`) and are cached on disk by content, so a restart
+  embeds only changed sections.
+- **Quality.** The golden queries are in `tools/retrieval-evals/oms-golden-queries.yaml` in this repository, at least one
+  per top-level section. kb-server's evaluation runs them with keyword search and fails below recall@5 of 0.90 or an MRR of
+  0.80 ([NFR-009](../capabilities/non-functional-requirements/NFR-009-knowledge-retrieval-quality.md)):
 
 ```bash
 cd ../knowledge-server/kb-server
@@ -127,7 +117,22 @@ cd ../knowledge-server/kb-server
   -Pkb.eval.golden=../../oms/tools/retrieval-evals/oms-golden-queries.yaml
 ```
 
-The server needs no external vector store: it moved from Qdrant to the embedded Lucene index in
-July 2026.
+`tools/agent-evals/oms-kb-agent-evals.yaml` holds questions with expected facts for the server's agent evals, in which
+Claude answers through the MCP tools. Its header has the command. The run needs the server and an API key.
 
-Context: [System Context](../architecture/context/system-context.md).
+## OpenWiki, the second repository
+
+`openwiki/` at the root of this repository is the generated code wiki. Its pages describe the code as it is;
+specifications, requirements and decisions are in this knowledge base, and the spec workflow cites this one. Use
+`repository: oms-knowledge-base` or `repository: openwiki` to search only one of them.
+
+The same pages are published read-only to the [GitHub wiki](https://github.com/tbaderts/oms/wiki) by
+`.github/workflows/openwiki-wiki-publish.yml`, when `openwiki/` changes on `main` or on a manual run.
+
+- **Conversion.** `tools/docs-check/wiki-publish.mjs` flattens the pages (`oms-core/components.md` becomes
+  `oms-core-components`), rewrites links and adds a sidebar. A broken link fails the run and leaves the wiki as it was.
+- **Edits in the wiki are lost.** Each run replaces the wiki as a whole.
+- **One-time setup.** GitHub creates the wiki's git repository when its first page is saved, so save any page in the Wiki
+  tab before the first run.
+- **If GitHub refuses the push (403),** store a fine-grained token with Contents read and write as a secret and use it
+  in the workflow's `GH_TOKEN` line.

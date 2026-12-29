@@ -2,9 +2,9 @@
 type: Requirement
 title: "Refuse commands sent against a stale version"
 description: "A command that carries the order version its sender acted on is refused, not applied, when the order has moved on."
-tags: [functional]
-status: draft
-updated: "2026-12-28T11:47:37Z"
+tags: [functional, optimistic-locking, stale-version, concurrency]
+status: stable
+updated: "2026-12-28T23:02:11Z"
 id: "FR-050"
 priority: "should"
 implementation: "implemented"
@@ -16,8 +16,12 @@ sources:
 ---
 # FR-050 Refuse commands sent against a stale version
 
-A command that carries the order version its sender acted on is refused, not applied, when the order has moved on.
+A command of any type can name the order version its sender last saw, as `expectedVersion` in its
+header. When the order has moved on, the command is refused and not retried. Without an
+`expectedVersion` there is no check.
 
-A command whose `CommandHeader.expectedVersion` differs from the current version of the order is refused, not retried (SPEC-0050). Over Kafka the refusal is acknowledged, or for a fact the venue reports kept on the dead-letter topic (SPEC-0135). Without `expectedVersion` there is no check. Clients read the version as `eventVersion` from the Query API ([Command API](../../domain/interfaces/command-api.md)).
+Over Kafka the refusal is acknowledged; a venue answer is kept for an operator instead
+([FR-068](FR-068-keep-refused-venue-facts-for-an-operator.md)). Clients read the version as `eventVersion`
+from the [Query API](../../domain/interfaces/query-api.md).
 
 Capability: [order-capture](../order-capture.md).

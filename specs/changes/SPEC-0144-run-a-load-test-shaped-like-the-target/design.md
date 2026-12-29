@@ -44,8 +44,8 @@ the running stack on 2026-12-19:
   can record with Java Flight Recorder. `pgbench` is in the `postgres` image.
 - Host ports 8090 to 8094 and 8096 to 8099 are taken; 8095 is free.
 
-**Closest examples.** The [load baseline of 2026-12-08](../../../oms-knowledge-base/architecture/assessments/load-baseline-2026-12-08.md)
-and the [create path profile of 2026-12-09](../../../oms-knowledge-base/architecture/assessments/create-path-profile-2026-12-09.md)
+**Closest examples.** The [load baseline of 2026-12-08](../../../oms-knowledge-base/architecture/performance-measurements.md)
+and the [create path profile of 2026-12-09](../../../oms-knowledge-base/architecture/performance-measurements.md)
 for the run procedure, the recorded provenance and the committed reports.
 `mission-control/test/repo/ports.test.ts` and `SchemaRegistrationConfigTest` for tests that read a
 file of another folder (`../oms-knowledge-base/…`, `../docker-compose.yml`).

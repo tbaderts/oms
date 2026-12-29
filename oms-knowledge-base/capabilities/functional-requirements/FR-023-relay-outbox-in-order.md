@@ -2,10 +2,10 @@
 aliases: [functional-requirements/FR-023-relay-outbox-in-order]
 type: Requirement
 title: "Publish staged messages in commit order"
-description: "The outbox relay publishes each aggregate's staged messages to Kafka in primary-key order, one after another, and removes each one once acknowledged."
-tags: [functional, event-publication]
-status: draft
-updated: "2026-12-28T11:47:37Z"
+description: "Order and execution changes reach Kafka in the order they were committed, for each order tree, and leave the outbox once acknowledged."
+tags: [functional, event-publication, outbox, kafka, ordering]
+status: stable
+updated: "2026-12-28T23:02:11Z"
 id: "FR-023"
 priority: "must"
 implementation: "implemented"
@@ -19,11 +19,11 @@ sources:
 ---
 # Publish staged messages in commit order
 
-The relay polls every `kafka.outbox.poll-interval-ms` (default 200 ms) and works in batches.
+A commit that staged messages wakes the outbox relay at once. The relay also polls every 200 ms
+(`kafka.outbox.poll-interval-ms`), for commits of other instances and for retries.
 
-- **Within an aggregate** (one topic and key, so one partition), messages are sent in id order.
-  Each is sent only after the broker acknowledged the previous one, which preserves the order of
-  each order's transitions on its partition.
-- **Different aggregates** are in flight together, with no order between them (SPEC-0026).
+- **Within an aggregate** (one topic and key, so one partition), messages are sent in id order, each
+  only after the broker acknowledged the one before.
+- **Different aggregates** are in flight together, with no order between them.
 
 Capability: [event-publication](../event-publication.md).

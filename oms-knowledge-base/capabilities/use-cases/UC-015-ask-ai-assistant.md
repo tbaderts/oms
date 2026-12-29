@@ -1,17 +1,17 @@
 ---
 type: Use Case
 title: "Ask an AI assistant about the OMS"
-description: "A developer asks an AI assistant a question; the assistant answers from the knowledge base and live order data through MCP."
-tags: [use-case]
-status: draft
-updated: "2026-12-11T12:00:00Z"
+description: "A developer asks an AI assistant a question about the OMS, and it answers from the knowledge base with citations."
+tags: [use-case, ai-assistant, mcp, question]
+status: stable
+updated: "2026-12-28T23:27:55Z"
 id: "UC-015"
 actors: [/capabilities/actors/ai-agent.md, /capabilities/actors/developer.md]
 capability: "/capabilities/knowledge-services.md"
 ---
 # UC-015 Ask an AI assistant about the OMS
 
-A developer asks an AI assistant a question; the assistant answers from the knowledge base and live order data through MCP.
+A developer asks an AI assistant a question about the OMS, and it answers from the knowledge base with citations.
 
 Capability: [knowledge-services](../knowledge-services.md). Actors: [AI Agent](../actors/ai-agent.md), [Developer](../actors/developer.md).
 
@@ -21,14 +21,16 @@ Capability: [knowledge-services](../knowledge-services.md). Actors: [AI Agent](.
 
 ## Main Flow
 
-1. The assistant reads the knowledge base overview, then searches it (filtered by type, section or status).
-2. It reads the cited sections, following links and "cited by".
-3. It searches orders when the question is about live data.
+1. The assistant searches the knowledge base, filtered by type, tag or status.
+2. It reads the cited sections and follows their links.
+3. It answers and names the pages it used.
 
 ## Alternative Flows
 
-- The assistant asks for a path that has moved: the server answers with the current document and says so.
-- Ollama is down: search falls back to keywords.
+- The assistant asks for a page that has moved: it gets the current page and its new path.
+- The embedding model is not available: the search uses keywords only. If it was missing when the server built its
+  index, this stays so until the server is restarted.
+- The question is about a live order: the assistant needs the query API, since the knowledge server has no order data.
 
 ## Postconditions
 
@@ -36,7 +38,7 @@ Capability: [knowledge-services](../knowledge-services.md). Actors: [AI Agent](.
 
 ## Requirements
 
-- [FR-033](../functional-requirements/FR-033-serve-knowledge-base.md)
-- [FR-045](../functional-requirements/FR-045-okf-aware-knowledge-tools.md)
-- [FR-047](../functional-requirements/FR-047-resolve-moved-knowledge-documents.md)
-- [NFR-009](../non-functional-requirements/NFR-009-knowledge-retrieval-quality.md)
+- [FR-033 Serve the knowledge base to AI agents](../functional-requirements/FR-033-serve-knowledge-base.md)
+- [FR-045 Serve OKF metadata and links to AI agents](../functional-requirements/FR-045-okf-aware-knowledge-tools.md)
+- [FR-047 Resolve moved knowledge documents](../functional-requirements/FR-047-resolve-moved-knowledge-documents.md)
+- [NFR-009 Knowledge retrieval quality](../non-functional-requirements/NFR-009-knowledge-retrieval-quality.md)

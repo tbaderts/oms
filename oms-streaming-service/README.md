@@ -197,5 +197,5 @@ Kafka. There is no mock mode, and compose always runs the service with Kafka.
 ## Further reading
 
 - [Streaming service in the system context](../oms-knowledge-base/architecture/context/streaming-service.md)
-- [Event streaming](../oms-knowledge-base/architecture/concepts/event-streaming.md)
+- [Real-time streaming](../oms-knowledge-base/capabilities/real-time-streaming.md)
 - [Kafka messaging patterns](../oms-knowledge-base/architecture/patterns/kafka-messaging.md)

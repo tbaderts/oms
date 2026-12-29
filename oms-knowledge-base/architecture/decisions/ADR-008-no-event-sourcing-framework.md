@@ -2,11 +2,11 @@
 type: Decision
 id: "ADR-008"
 title: "Decision: No Event-Sourcing Framework"
-description: "The event log, replay, projections and command dispatch stay hand-built on Spring Boot; Axon Framework 5 and other event-sourcing products were compared in December 2026 and rejected."
+description: "The event log, replay, projections and command dispatch stay hand-built on Spring Boot. Axon Framework 5, KurrentDB and Pekko were compared in December 2026 and rejected: why, and when to look again."
 decision: hand-built-event-sourcing-core
 tags: [decision, event-sourcing, axon, build-or-adopt]
-status: draft
-updated: "2026-12-28T11:47:37Z"
+status: stable
+updated: "2026-12-28T22:51:32Z"
 generated: { by: claude-code/claude-fable-5-2, at: "2026-12-16T12:00:00Z" }
 sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OrderEventAppender.java"
@@ -22,12 +22,10 @@ sources:
 
 - The OMS core is built on Spring Boot with no event-sourcing framework. The question keeps coming
   back whether Axon or a similar product would give more for less code.
-- Two decisions are easily mixed up
-  ([convergence assessment](../assessments/architecture-convergence-assessment.md), section 5):
-  - **D1, where the truth is.** Decided in [ADR-002](ADR-002-event-sourcing.md): the `orders` and
-    `executions` tables are the truth, and every change also appends an event with a full snapshot.
-  - **D4, build or adopt.** Who provides the event log, replay, projections and command handling.
-    This record decides D4.
+- Two questions are easily mixed up. Where the truth is was decided in
+  [ADR-002](ADR-002-event-sourcing.md): the `orders` and `executions` tables, with an event and a full
+  snapshot for every change. This record decides who provides the event log, replay, projections and
+  command handling: our code or a product.
 - A framework replaces little of the code. Of oms-core's 21,000 lines of main code, about 2,300 are
   what Axon would take over: the appender, replay, upcasting, the reconciler, projections, command
   dispatch and the command log. The outbox relay, the task pipeline, the state machines and the
@@ -45,21 +43,22 @@ or infrastructure component for the core still needs its own decision (policy P-
 | Capability | In the OMS | Where |
 |---|---|---|
 | Version per aggregate as the optimistic lock | built | `OrderEventAppender` |
-| Event metadata: correlation, causation, principal, source | built | SPEC-0049 |
-| Expected version on a command | built | SPEC-0050 |
-| Upcasting of stored events | built | `SnapshotUpcastChain`, SPEC-0111 |
+| Event metadata: correlation, causation, principal, source | built | `OrderEventAppender`, `order_events` |
+| Expected version on a command | built | [Command API](../../domain/interfaces/command-api.md) |
+| Upcasting of stored events | built | `SnapshotUpcastChain` |
 | State at any version | built, one lookup | `OrderReplayService` |
 | Projection in the command transaction, rebuild from the log | built | `Projection`, `ProjectionRebuilder` |
-| Dead letters and redrive | built | SPEC-0077, `CommandRedriveService`, `OutboxRedriveService` |
-| Record of refused commands | built | `command_log`, SPEC-0046 |
-| Check that state and log agree | built: versions of every changed order (SPEC-0147), full state by sampling | `EventLogReconciler` |
+| Dead letters and redrive | built | `CommandRedriveService`, `OutboxRedriveService` |
+| Record of refused commands | built | `command_log` |
+| Check that state and log agree | built: versions of every changed order, full state by sampling | `EventLogReconciler` |
 
 ### The one difference that is not a matter of taste
 
 In an event-sourced system the state is derived from the log, so the two cannot disagree. Here they
 can: a code path could change an order without appending an event. Three things guard against it:
-one appender (policy P-05), the architecture tests, and `EventLogReconciler`, which compares about
-60 orders with their log every five minutes and reports what it finds without repairing it.
+one appender (policy P-05), the architecture tests, and `EventLogReconciler`. Every five minutes it checks
+the versions of every order that changed, compares a sample of 50 recent and 10 random orders with their
+log in full, and reports what it finds without repairing it.
 
 That risk is accepted for what it buys: replay is a lookup, state is readable in SQL, the query API
 reads the tables and their replica directly ([ADR-003](ADR-003-shared-table-cqrs.md)), and a fill
@@ -106,16 +105,18 @@ The open-source part duplicates what exists. The parts that would be new need a 
   are what stand in for a framework's wider use.
 - The log is complete by discipline, not by construction. A new path that changes an order must go
   through `OrderEventAppender`.
-- The gaps a framework would have covered are in the
-  [technical debt register](../technical-debt/technical-debt-register.md): TD-19 to TD-23.
+- Three gaps that a framework would have covered are in the
+  [technical debt register](../technical-debt/technical-debt-register.md#open-debt): rebuilding a
+  projection (TD-19), a test fixture for commands (TD-20) and publishing again from the log (TD-23).
+- [Quotes](../../capabilities/quotes.md) will need two more: a second kind of aggregate in the event log,
+  and deadlines of seconds.
 
 ## Revisit when
 
 - A process has to span aggregates that cannot share a transaction: quote request and quotes, or
   allocation. A workflow engine starts to earn its cost there.
 - One relay leader becomes the limit of publication. The next step is then change data capture on
-  the outbox (Debezium), which leaves the command path as it is
-  ([Target Architecture](../concepts/target-architecture.md), section 9.1).
+  the outbox (Debezium), which leaves the command path as it is.
 
 ## External sources
 
@@ -127,9 +128,6 @@ Read on 2026-12-16:
 - [Axon Framework 4 end of life and long-term support](https://www.axoniq.io/long-term-support)
 - [Axon Framework 5.4 release notes](https://docs.axoniq.io/axon-framework-reference/5.4/release-notes/major-releases/)
 
-Earlier analysis:
-[event sourcing and CQRS review](../assessments/event-sourcing-cqrs-review-2026-11-07.md), section 7.
-
 Capability: [Event Sourcing and Replay](../../capabilities/event-sourcing-and-replay.md).
 
-Context: [System Context](../context/system-context.md).
+Context: [C4 Model](../context/c4-model.md).

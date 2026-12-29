@@ -3,8 +3,8 @@ type: Specification
 title: "Design System"
 description: "The visual language of the OMS UI: design tokens in theme/_tokens.scss (surfaces, text, brand accent, status tones, borders, spacing, shape, type), their TypeScript mirror for AG Grid, and the tests that enforce token use and contrast."
 tags: [ui, design-system, tokens, accessibility, ag-grid]
-status: draft
-updated: "2026-12-28T17:21:13Z"
+status: stable
+updated: "2026-12-28T23:12:25Z"
 sources:
   - resource: "repo:oms-ui/frontend/src/theme/_tokens.scss"
   - resource: "repo:oms-ui/frontend/src/theme/tokens.ts"
@@ -18,11 +18,10 @@ sources:
 # Design System
 
 The OMS UI is a dark, dense trading interface: slate neutrals, the OMSLab green as the one
-brand accent, and colour reserved for meaning (status, side, warnings). It was introduced in
-SPEC-0058; SPEC-0060 finished the remaining tokens (grid font sizes, the logo) and trimmed the AG Grid modules. Screens
-and behaviour are specified in [Admin UI](admin-ui.md) and [Order State Indicator](order-state-indicator.md).
+brand accent, and colour reserved for meaning (status, side, warnings). Screens and behaviour are
+specified in [Admin UI](admin-ui.md).
 
-## Tokens
+## Colour and other design tokens
 
 `oms-ui/frontend/src/theme/_tokens.scss` is **the only place colours and font sizes are written as
 values**. Everything else uses its CSS custom properties (`--oms-*`).
@@ -71,13 +70,12 @@ files, so change them together.
 
 The grids register only the AG Grid Community modules they use, listed in `theme/gridModules.ts`
 and registered by `theme/agGridModules.ts`.
-- **Size.** The list replaces `AllCommunityModule`: the main bundle went from 429.5 to 360.4 kB
-  gzipped.
+- **Size.** The list replaces `AllCommunityModule` and keeps the main bundle smaller.
 - **Development builds** also register `ValidationModule`. A feature whose module is missing then
   shows in the console as AG Grid error #200, instead of failing silently.
-- **Column filters** exist only in the order detail's Fills grid: text, number and date filters.
+- **Column filters** exist only in the grid of the order detail's Executions tab (the Fills grid): text, number and date filters.
   The date filter is for Transact Time, whose ISO strings AG Grid filters as dates. The blotters
-  have none; Filters is applied by the backend (SPEC-0132, `ui/admin-ui.md`).
+  have none; the backend applies their filter ([Admin UI](admin-ui.md#3-filter-builder-filterbuildertsx)).
 
 `theme/gridModules.test.tsx` checks the list:
 - it runs real grids with both blotters' and the Fills grid's column definitions and options, on
@@ -92,7 +90,22 @@ and registered by `theme/agGridModules.ts`.
 When you use a new grid feature in a blotter, add it to that test. The test then names the module
 to add.
 
-## Rules the tests enforce
+## Icons and badges
+
+Icons are inline SVGs in `components/icons/Icon.tsx`, stroked in the current text colour. They are
+`aria-hidden`, so each one stands next to its text or on a button with an `aria-label`.
+
+Enum values are badges with the metamodel's label. The colour comes from the meaning of the value:
+
+| Field | Tones |
+|---|---|
+| Side | buy is success, sell is danger |
+| State | new, `UNACK` and live are info, filled is success, `CXL`, `PCXL` and `PMOD` are warning, `REJ` is danger, closed and expired are neutral |
+| Execution status | applied is success, busted is danger, corrected is warning |
+| Order type | market is violet, limit is info, stop is orange |
+| Time in force | teal |
+
+## Contrast and token rules the tests enforce
 
 `theme/styleRules.test.ts`:
 - only colour tokens and font-size tokens are used outside the token file;
@@ -115,11 +128,10 @@ to add.
 
 ## Other apps
 
-None. The [KB Explorer](../tools/kb-explorer.md) used a copy of these tokens until SPEC-0080. Since it
-moved to the general-purpose knowledge-server repository, it keeps its own tokens (`--kb-*`), which
-are not synchronised with oms-ui.
+No other application uses these tokens. The [KB Explorer](../tools/kb-explorer.md) has tokens of its
+own (`--kb-*`), which are not synchronised with oms-ui.
 
-## Adding to it
+## Adding a token
 
 Add the value to `_tokens.scss` (and to `tokens.ts` if AG Grid needs it), use the custom property,
 and let the two tests prove the rest. A new colour needs a reason: prefer an existing tone.

@@ -3,9 +3,9 @@ aliases: [functional-requirements/FR-028-slice-fills]
 type: Requirement
 title: "Split executions into several fills"
 description: "A marketable quantity is split into positive slices that sum to the quantity."
-tags: [functional, exchange-simulation]
-status: draft
-updated: "2026-12-28T11:47:37Z"
+tags: [functional, exchange-simulation, fills, partial-fill]
+status: stable
+updated: "2026-12-28T23:10:26Z"
 id: "FR-028"
 priority: "should"
 implementation: "implemented"
@@ -17,10 +17,11 @@ sources:
 ---
 # Split executions into several fills
 
-This is the `fixed` fill model, the application default (SPEC-0124). `simulator.fill-slices` equal
+This is the `fixed` fill model, the application default. `simulator.fill-slices`
 slices are traded at the reference price, `simulator.fill-delay` apart.
 
-Fewer units than slices reduces the slice count; fractions go into the last slice.
+The slices are equal whole units and the last one takes the remainder: 100 in three slices is 33, 33 and 34.
+Fewer units than slices reduces the slice count.
 
 The `random` model, which mimics an exchange, is
 [FR-058](FR-058-simulate-exchange-like-fills.md).

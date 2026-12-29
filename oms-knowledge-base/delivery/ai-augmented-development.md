@@ -5,7 +5,7 @@ title: "AI-Augmented Development"
 description: "How AI agents are used in OMS development: Claude Code driven by spec tickets, the knowledge and grafana MCP servers, the skills, hooks and reviewer agent, which file configures what, and the practices that keep the results right."
 tags: [ai-assisted-development, mcp, claude-code, agents]
 status: stable
-updated: "2026-12-27T15:00:00Z"
+updated: "2026-12-28T23:28:02Z"
 sources:
   - resource: "repo:CLAUDE.md"
   - resource: "repo:.claude/settings.json"
@@ -21,7 +21,7 @@ maintainer approves the proposal and the design, and follows the work in the dev
 This page explains the setup and why it looks like this. The rules an agent has to follow are in
 `CLAUDE.md`; the process is in [Spec-Driven Development](spec-driven-development.md).
 
-## What the agent works with
+## What an AI agent works with
 
 | Piece | Where | What it does |
 |---|---|---|
@@ -30,7 +30,7 @@ This page explains the setup and why it looks like this. The rules an agent has 
 | Code examples and test commands | `specs/project.md` | The closest existing code to follow, per kind of change |
 | Skills | `.claude/skills/spec-*` | One per workflow stage, read when a ticket enters it; `/spec-run` drives a whole ticket |
 | Reviewer agent | `.claude/agents/spec-reviewer.md` | Judges a finished ticket without knowing the author's reasoning |
-| Hooks | `.claude/settings.json` | Run `spec.mjs hook` before each tool call and when the agent stops |
+| Hooks | `.claude/settings.json` | Run `spec.mjs hook` before each file edit and shell command, and when the agent stops |
 | MCP servers | `.mcp.json` | `knowledge` (this knowledge base) and `grafana` (metrics, logs, traces) |
 
 VS Code reads its own list of MCP servers, `.vscode/mcp.json`. Any other MCP client can connect to
@@ -42,13 +42,14 @@ A model knows nothing about the OMS state machine or its allocation rules, and g
 told. The knowledge base is therefore written for agents as much as for people: typed pages, one
 topic per page, and headings that a search hit can cite.
 
-The knowledge server offers it through three tools:
+The knowledge server offers it through four tools:
 
 | Tool | Use it for |
 |---|---|
-| `getKnowledgeBaseOverview` | Orientation: every page with its type, status and sections |
+| `getKnowledgeBaseOverview` | Orientation: every page with its type, status and trust tier; `detailed=true` adds the sections |
 | `searchKnowledgeBase` | Questions and exact terms alike; `repository`, `type`, `tag` and others narrow it down |
 | `readKnowledgeBase` | A page, or the one section that a search hit cites |
+| `getRelatedKnowledge` | The pages related to one page, by the relations declared in the front matter. It finds none for the OMS until the server is started with `KB_RELATION_KEYS` |
 
 It has no order tools: live orders come from the [Query API](../domain/interfaces/query-api.md). How
 to start the server and how its search works are in [Knowledge Server](../tools/knowledge-server.md).
@@ -65,10 +66,11 @@ When it is not running, the agent starts at the [index](../index.md) and searche
 The hooks hold what instructions alone do not:
 
 - An agent cannot approve, request changes on or withdraw a ticket.
-- It cannot edit generated code, a ticket's goal or its evidence.
+- Its edit tools cannot change generated code, a ticket's goal or its evidence. The hooks do not check which
+  files a shell command writes.
 - It cannot tick a task and advance the ticket in one shell line, so the progress stays visible.
-- On autopilot, it cannot touch module code before the plan gate, and is told to go on when it stops
-  too early.
+- On autopilot, its edit tools cannot change the ticket's `oms-*` modules before the plan gate, and it is told
+  to go on when it stops too early.
 
 How well the reviewer finds known defects is measured by the [Reviewer Eval](reviewer-eval.md).
 
@@ -94,4 +96,3 @@ How well the reviewer finds known defects is measured by the [Reviewer Eval](rev
 - [Software Factory](software-factory.md) — the plan for running the workflow with less supervision
 - [Knowledge Base Strategy](../semantic-layer/knowledge-base-strategy.md) — how the knowledge base is organised
 - [Developer Cockpit](../tools/developer-cockpit.md) — where the maintainer follows the tickets
-- [Manifesto](manifesto.md) — "embrace generative AI" as a team principle

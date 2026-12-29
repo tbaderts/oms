@@ -3,9 +3,9 @@ aliases: [functional-requirements/FR-011-reject-orders]
 type: Requirement
 title: "Apply market rejects"
 description: "An OrderRejectCmd on an UNACK or LIVE order moves it to REJ, closes the open quantity and stores the reason truncated to the column width."
-tags: [functional, order-rejection]
-status: draft
-updated: "2026-12-28T11:47:37Z"
+tags: [functional, order-rejection, reject, venue]
+status: stable
+updated: "2026-12-28T23:02:11Z"
 id: "FR-011"
 priority: "must"
 implementation: "implemented"

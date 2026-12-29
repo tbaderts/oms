@@ -1,68 +1,50 @@
 ---
 type: Capability
 title: "Order Acceptance"
-description: "Moving an order to LIVE when the market acknowledges it."
-tags: [order-acceptance, ack, orders]
-status: draft
-updated: "2026-12-28T19:45:00Z"
+description: "The venue acknowledges an order, and the OMS marks it as working (LIVE), so it can be filled, replaced or cancelled."
+tags: [order-acceptance, acknowledge, ack, order-lifecycle]
+status: stable
+updated: "2026-12-28T23:02:14Z"
 maturity: "implemented"
 commands: ["OrderAcceptCmd"]
+features: ["openapi:/execute"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/lifecycle/OrderLifecycleCommandProcessor.java"
-  - resource: "repo:oms-core/src/main/java/org/omslab/common/state/OrderStateMachineConfig.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/lifecycle/LifecycleAction.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/lifecycle/tasks/ValidateLifecycleActionTask.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/service/lifecycle/OrderLifecycleCommandProcessorTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/CommandListenerKafkaIntegrationTest.java"
 ---
 # Order Acceptance
 
-## Summary
+A market order waits in state UNACK until the venue acknowledges it with `OrderAcceptCmd`. Then it is LIVE.
 
-When the market acknowledges an order, the OMS marks it LIVE; only LIVE orders can be filled.
+## How an acknowledgement is applied
 
-## Actors
+- The order moves from UNACK to LIVE, and `marketAckTime` gets the time the answer arrived. The event is
+  `ACK`, and the order is published.
+- **A repeat** with the same `commandId` is refused as a duplicate: `409` over REST, acknowledged on Kafka.
+- **Any other acknowledgement** of an order that is not UNACK is refused.
+- **A client order** needs no acknowledgement: the OMS accepts it itself.
 
-The market or venue adapter (today the [exchange simulator](exchange-simulation.md)).
+## Actors and use cases of order acceptance
 
-## Behaviour
+- [UC-002 Acknowledge an order at the venue](use-cases/UC-002-acknowledge-order.md): [Venue](actors/venue.md)
 
-An acknowledgement (`OrderAcceptCmd`) is the lifecycle action `ACCEPT` (SPEC-0046). It runs the
-lifecycle pipeline in one transaction:
-1. load the order under a row lock;
-2. refuse a commandId the order already applied (409 `urn:oms:error:duplicate-command`);
-3. require UNACK and the state machine's UNACK → LIVE;
-4. move the order to LIVE and stamp the market-ack SLA with the time the command arrived;
-5. save the order, record `ACK` and stage publication.
-
-Every acknowledgement, applied or refused, is recorded in the [command log](../domain/model/command-log.md).
-The separate `OrderAcceptCommandProcessor` was removed.
-
-## Use cases
-
-- [UC-002 Acknowledge an order at the venue](use-cases/UC-002-acknowledge-order.md)
-
-## Requirements
+## Requirements of order acceptance
 
 - [FR-005 Move acknowledged orders to LIVE](functional-requirements/FR-005-acknowledge-orders.md)
 - [FR-006 Refuse invalid acknowledgements](functional-requirements/FR-006-refuse-invalid-acceptance.md)
 
-## Interfaces and domain
+## Interfaces and details of order acceptance
 
-[Command API](../domain/interfaces/command-api.md), [Kafka Topics](../domain/interfaces/message-api.md); [Order State](../domain/model/order-state.md).
-
-## Detailed specifications
-
-- [Order Lifecycle Management Specification](../domain/concepts/order-lifecycle.md)
+- [Command API](../domain/interfaces/command-api.md)
+- [Message API](../domain/interfaces/message-api.md)
+- [Order Lifecycle](../domain/concepts/order-lifecycle.md): states and transitions
 - [State Machine Framework](../framework/state-machine.md)
+- [Order State](../domain/model/order-state.md)
 
-## Known gaps
+## Known gaps of order acceptance
 
-- A repeated ack changes nothing, but it is refused, not ignored, and the answer depends on its id:
-  - a redelivery with the same commandId is refused as a duplicate (409 on the API, acknowledged
-    on Kafka);
-  - an ack with a new commandId on an order that is no longer UNACK is refused as an invalid
-    transition (400). Over Kafka that refused ack is dead-lettered (SPEC-0135): it is not a repeat
-    by its id. oms-exchange-simulator derives an accept's commandId from the order event it
-    answers (SPEC-0151), so a replayed order event is the first case, not this one.
-
-## Verification
-
-`OrderLifecycleCommandProcessorTest` (accept cases), `DuplicateCommandIntegrationTest#acceptAppliesOnceAndRefusesRepeatAndNonUnack`, `CommandListenerKafkaIntegrationTest`, `OrderLifecycleIntegrationTest`. Conventions: [Testing Patterns](../delivery/testing.md).
+None known.

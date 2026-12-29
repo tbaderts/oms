@@ -21,7 +21,7 @@ import org.mapstruct.*;
  * </ul>
  *
  * @see <a href="file:///oms-knowledge-base/architecture/patterns/contract-first-codegen.md">Contract-first Code Generation</a>
- * @see <a href="file:///oms-knowledge-base/domain/model/domain-model.md">Domain Model - Order Entity Mapping</a>
+ * @see <a href="file:///oms-knowledge-base/domain/model/order.md">Order</a>
  */
 @Mapper(componentModel = "spring")
 public interface OrderMapper {

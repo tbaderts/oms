@@ -1,43 +1,49 @@
 ---
 type: Use Case
 title: "Work orders in the admin UI"
-description: "A user views and manages orders and executions in the web UI."
-tags: [use-case]
-status: draft
-updated: "2026-12-06T12:00:00Z"
+description: "A user follows orders and executions in the web UI, looks into an order, and enters new ones."
+tags: [use-case, ui, order-entry, blotter, order-detail]
+status: stable
+updated: "2026-12-28T23:16:14Z"
 id: "UC-011"
 actors: [/capabilities/actors/trader.md, /capabilities/actors/operations-user.md]
 capability: "/capabilities/admin-ui.md"
 ---
 # UC-011 Work orders in the admin UI
 
-A user views and manages orders and executions in the web UI.
+A user follows orders and executions in the web UI, looks into an order, and enters new ones.
 
 Capability: [admin-ui](../admin-ui.md). Actors: [Trader](../actors/trader.md), [Operations User](../actors/operations-user.md).
 
 ## Preconditions
 
-- The UI can reach oms-core, the streaming service and the identity provider.
-- The user has an account at the identity provider (in the compose stack: `trader-1`).
+- The UI reaches oms-core, the streaming service and the identity provider.
+- The user is signed in (UC-023).
 
 ## Main Flow
 
-1. The user opens the UI and signs in at the identity provider (OIDC authorization code with PKCE,
-   SPEC-0097); the header shows their name and a "Sign out" button.
-1. The user opens the order or execution blotter, live or paged.
-2. Columns and filters come from the metamodel.
-3. The user opens an order's details and sends commands through the command API.
+1. The user opens the Orders or the Executions tab, live or as history, and sets columns and filters.
+2. The user opens an order: its details, its history of events and refused commands, and its executions. In an open detail
+   the fields and executions follow the stream; the history is read again with Refresh.
+3. A trader enters a new order in the Order Entry tab and gets its id.
+4. An operator looks after stuck messages in the Outbox and Dead letters tabs (UC-024).
 
 ## Alternative Flows
 
-- The session's token expires or oms-core answers `401`: the UI renews the token in the background
-  or sends the user to sign in again, back to the same page, instead of showing data errors.
+- A field of the ticket is invalid: it is marked and nothing is sent.
+- The order is refused, or the answer does not arrive: the ticket shows it and keeps the entries. A retry cannot create the order twice.
+- The user returns later: the filters and columns are still there.
 
 ## Postconditions
 
-- The user has seen and acted on the orders; every command they sent records them as its principal.
+- The user has seen the orders, and a new order carries the user as its sender.
 
 ## Requirements
 
-- [FR-031](../functional-requirements/FR-031-live-blotter.md)
-- [FR-032](../functional-requirements/FR-032-metamodel-driven-grid.md)
+- [FR-031 Show a live blotter](../functional-requirements/FR-031-live-blotter.md)
+- [FR-032 Build columns and filters from the metamodel](../functional-requirements/FR-032-metamodel-driven-grid.md)
+- [FR-082 Enter an order in the UI](../functional-requirements/FR-082-enter-an-order-in-the-ui.md)
+- [FR-083 Show an order's history and executions](../functional-requirements/FR-083-show-an-orders-history-and-executions.md)
+- [FR-084 Keep open details live](../functional-requirements/FR-084-keep-open-details-live.md)
+- [FR-085 Remember blotter filters](../functional-requirements/FR-085-remember-blotter-filters.md)
+- [NFR-025 Readable contrast in the UI](../non-functional-requirements/NFR-025-readable-contrast-in-the-ui.md)

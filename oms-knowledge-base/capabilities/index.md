@@ -6,32 +6,40 @@ Back to the [knowledge base index](../index.md).
 
 ## Implemented
 
-- [Admin UI](admin-ui.md) — The React admin tool and trade blotter for viewing and managing orders, executions, quotes and quote requests.
-- [Event Publication](event-publication.md) — Getting order and execution changes onto Kafka reliably through the transactional outbox.
-- [Event Sourcing and Replay](event-sourcing-and-replay.md) — The append-only order event log and the ability to rebuild any order from it.
-- [Execution Processing](execution-processing.md) — Applying venue fills to orders, and taking executions off again: busts, whacks and corrections (SPEC-0030).
-- [Exchange Simulation](exchange-simulation.md) — A simulated venue that acknowledges, fills, rejects and cancels OMS orders so the lifecycle runs end to end.
-- [Knowledge Services](knowledge-services.md) — Making the knowledge base and OMS data available to AI assistants (MCP) and to people (KB explorer).
-- [Order Acceptance](order-acceptance.md) — Moving an order to LIVE when the market acknowledges it.
-- [Order Cancellation](order-cancellation.md) — Client cancel requests and the market's cancel confirmations and refusals.
-- [Order Capture](order-capture.md) — Taking a new client order into the OMS: validation, identity, initial state, persistence and the first event.
-- [Order Query](order-query.md) — Reading orders, executions, event logs and entity metadata.
-- [Order Expiry and Close](order-expiry-and-close.md) — Orders expiring when their time in force runs out, and orders being closed administratively or at end of day.
-- [Order Rejection](order-rejection.md) — The market refusing an order, and what the OMS records about the refusal.
-- [Order SLA Monitoring](order-sla-monitoring.md) — Timestamping order checkpoints and exposing latency metrics for service-level monitoring.
-- [Real-time Streaming](real-time-streaming.md) — Pushing live orders and executions to the trade blotter over RSocket, after an initial snapshot.
+- [Access Control and Entitlements](access-control.md) — Who may sign in, which commands they may send and which accounts they may see: authentication, roles and permissions.
+- [Admin UI](admin-ui.md) — The web screens of the OMS: live blotters and history of orders and executions, order details, the order entry ticket, and the operator tabs.
+- [Event Publication](event-publication.md) — Getting every order and execution change onto Kafka reliably and in order, for downstream systems, through the transactional outbox.
+- [Event Sourcing and Replay](event-sourcing-and-replay.md) — The audit trail of an order: every change recorded as an event with who, when and what, from which the order can be rebuilt at any version.
+- [Exchange Simulation](exchange-simulation.md) — A simulated venue that accepts, fills, rejects, cancels and replaces market orders, so the whole order lifecycle runs without a real market.
+- [Execution Processing](execution-processing.md) — Applying the fills a venue reports, and undoing or correcting a wrong trade: bust, whack and correction.
+- [Failure Inspection and Recovery](failure-recovery.md) — Finding messages and commands that failed for good, sending them again (redrive), and rebuilding a projection.
+- [History Retention and Archive](retention-and-archive.md) — Moving old closed orders out of the primary database after the retention period, while they stay readable on an archive replica.
+- [Knowledge Services](knowledge-services.md) — Making this knowledge base available to AI assistants (MCP) and to people: search, reading, relations between pages, and the capability catalogue.
+- [Load Runs and Latency Investigation](load-testing.md) — Sending a controlled load of orders, recording how long each step took, and asking an AI agent why it was slow (Mission Control).
+- [Order Acceptance](order-acceptance.md) — The venue acknowledges an order, and the OMS marks it as working (LIVE), so it can be filled, replaced or cancelled.
+- [Order Cancellation](order-cancellation.md) — Pulling a working order from the market: the client asks to cancel, and the venue confirms or refuses.
+- [Order Capture](order-capture.md) — Taking a new order into the OMS: checking its fields, instrument, account and pre-trade limits (fat-finger and credit check), giving it an id and recording it.
+- [Order Expiry and Close](order-expiry-and-close.md) — Orders expire when their time in force runs out, by the trading calendar of their venue with its holidays, and finished orders are closed at end of day.
+- [Order Query](order-query.md) — Finding and reading orders and executions: search with filters, one order or its tree, its history, its commands and its fills.
+- [Order Rejection](order-rejection.md) — The venue refuses an order, and the OMS records that and why, so a trader sees the reject reason.
+- [Order SLA Monitoring](order-sla-monitoring.md) — Measuring the latency of orders: how long the OMS takes to accept an order, publish it, and get the answer of the venue.
+- [Real-time Streaming](real-time-streaming.md) — Pushing orders and fills live to the trade blotter over RSocket: first the current rows, then every change, filtered and limited to the entitled accounts.
+- [System Monitoring and Alerting](monitoring-and-alerting.md) — Dashboards, health checks and alerts with runbooks that tell an operator when the OMS needs attention.
+- [Working Client Orders](client-order-working.md) — Holding a client's order in the OMS and working it in the market in pieces: placing market orders from it, and rolling their fills, rejects and cancels up to it.
 
 ## Partially implemented
 
-- [Order Replace](order-replace.md) — Amending a working order's quantity or price (FIX OrderCancelReplaceRequest): built for quantity and price, on market orders through the venue and on client orders (SPEC-0023).
+- [Market and Reference Data](market-and-reference-data.md) — Finding an instrument and its price, and knowing which instruments, accounts and limits the OMS checks orders against.
+- [Order Replace](order-replace.md) — Changing the quantity or price of a working order (amend, modify, FIX cancel/replace): the venue confirms or refuses; a client order can change by itself.
 
 ## Planned
 
-- [Block Allocation and Average Pricing](block-allocation.md) — Block orders for multi-account institutional clients, allocation to accounts and average pricing.
-- [Booking Integration](booking-integration.md) — Turning OMS events into bookings in the synchronous downstream booking system.
-- [Order Grouping](order-grouping.md) — Combining many small client orders into one market order and allocating the fills back.
-- [Post-Trade Analytics](post-trade-analytics.md) — An analytics platform fed by OMS events, kept out of the OMS itself.
-- [Quotes](quotes.md) — Requesting and providing quotes (RFQ); schemas exist, nothing else.
+- [Block Allocation and Average Pricing](block-allocation.md) — Trading one block for many accounts and allocating it to them at one average price. Planned, not built.
+- [Booking Integration](booking-integration.md) — Booking every trade in the back-office system for settlement, from the events of the OMS. Planned, not built.
+- [Market Connectivity](market-connectivity.md) — Connecting the OMS to real venues over FIX in place of the simulator. Planned, not built.
+- [Order Grouping](order-grouping.md) — Combining many small client orders (bulk order, rebalance) into one market order and sharing its fills among them. Planned, not built.
+- [Post-Trade Analytics](post-trade-analytics.md) — Reporting, best-execution checks and trade cost analysis on an own platform that the OMS feeds with its events. Planned, not built.
+- [Quotes](quotes.md) — Asking for a price and answering with a quote (request for quote, RFQ). Planned: only the message schemas exist.
 
 ## Catalogue
 

@@ -18,13 +18,13 @@ To understand an order, start with the [domain model](domain/model/index.md) and
 
 - [Capabilities](capabilities/index.md) — what the OMS can do (implemented, partial, planned), with use cases, actors and functional and non-functional requirements
 - [Domain](domain/index.md) — the domain model, the domain concepts and specifications, and the interfaces (command, query, REST read and message APIs)
-- [Core OMS Framework](framework/index.md) — state machine, validation engine, task orchestrator, query engine, exception handling
-- [Architecture](architecture/index.md) — system context and components, architecture concepts, decisions (ADRs), implementation patterns, technical debt, assessments, illustrations
-- [Infrastructure](infrastructure/index.md) — local Docker stack, Cozystack/Kubernetes (planned), observability
+- [Core OMS Framework](framework/index.md) — core architecture, CQRS, event log, state machine, validation engine, task orchestrator, query engine, exception handling
+- [Architecture](architecture/index.md) — C4 model and components, architecture concepts, decisions (ADRs), implementation patterns, technical debt, performance measurements
+- [Infrastructure](infrastructure/index.md) — local Docker stack, observability
 - [User Interface](ui/index.md) — UI specifications and the design system
 - [Tools](tools/index.md) — knowledge server (MCP), KB explorer, developer cockpit, mission control
-- [Software Delivery](delivery/index.md) — spec-driven development, testing, CI/CD, release, manifesto, skills, AI-augmented development
-- [Semantic Layer](semantic-layer/index.md) — how this knowledge base is organised and checked, the knowledge graph, review records
+- [Software Delivery](delivery/index.md) — spec-driven development, testing, CI/CD and release, software factory, AI-augmented development
+- [Semantic Layer](semantic-layer/index.md) — how this knowledge base is organised and checked, the knowledge graph, suggestions for semantic search
 
 Process journeys (storyboards) live in `storyboards/`, managed by the developer cockpit; they are
 not part of the bundle.

@@ -1,56 +1,77 @@
 ---
-type: Concept Paper
+type: Reference
 title: "Knowledge Graph"
-description: "The knowledge base as a graph: typed concepts as nodes, links and front-matter references as edges, repo: sources as edges into the code; what exists today (link index, backlinks, coverage checks) and where it could go (graph export, impact queries, a graph view)."
-tags: [knowledge-graph, semantic-layer, okf, links, agents]
-status: draft
-updated: "2026-11-14T12:00:00Z"
+description: "The knowledge base as a graph: which relations between pages exist in front matter and links, which of them the knowledge server follows by default, and which it follows once relation keys are configured."
+tags: [knowledge-graph, semantic-layer, okf, links, relations, agents]
+status: stable
+updated: "2026-12-28T22:45:55Z"
 sources:
   - resource: "https://github.com/tbaderts/knowledge-server/blob/main/kb-server/src/main/java/io/kbserver/docs/ConceptLinks.java"
-  - resource: "https://github.com/tbaderts/knowledge-server/blob/main/kb-explorer/src/okf/links.ts"
+  - resource: "https://github.com/tbaderts/knowledge-server/blob/main/kb-server/src/main/java/io/kbserver/docs/ConceptRelations.java"
+  - resource: "https://github.com/tbaderts/knowledge-server/blob/main/kb-server/src/main/java/io/kbserver/docs/RelationProperties.java"
+  - resource: "https://github.com/tbaderts/knowledge-server/blob/main/kb-server/src/main/java/io/kbserver/kb/RelatedKnowledgeTool.java"
+  - resource: "https://github.com/tbaderts/knowledge-server/blob/main/kb-explorer/src/components/RelationsPanel.tsx"
   - resource: "repo:tools/okf-check/okf-check.mjs"
+  - resource: "repo:tools/okf-check/test/kb-coverage.test.mjs"
 ---
 # Knowledge Graph
 
-The knowledge base is already a graph; it is just stored as markdown. This page names its parts so
-tools and agents can rely on them, and records what a fuller semantic layer could add.
+The knowledge base is a graph stored as markdown: pages are the nodes, links and some front matter keys are
+the edges. This page says which edges exist and which tool uses them.
 
-## The graph today
+## Nodes
 
-**Nodes** are concepts, typed by their front matter `type` (the vocabulary in the
-[conventions](../okf-conventions.md)): Capability, Use Case, Actor, Requirement, Domain Concept,
-Interface, Specification, Pattern, Decision, Component, …
+A node is a concept, typed by its front matter `type`. The [conventions](../okf-conventions.md#document-types) list the
+types. The server finds a node by its path, by its `id` (`FR-001`, `UC-001`, `ADR-001`), or by one of its `names`. No page
+has `names` today.
 
-**Edges:**
+## Edges in this bundle
 
-| Edge | Stored as | Example |
-|---|---|---|
-| links to | a markdown link in the body | a capability → its specifications |
-| belongs to capability | `capability:` on a requirement or use case | FR-001 → Order Capture |
-| performed by | `actors:` on a use case | UC-001 → Trader |
-| exercises | a requirement link in a use case | UC-001 → FR-001 |
-| replaced by | `superseded_by:` on a deprecated concept | archived state-query store → Query Engine |
-| was | `aliases:` | Exchange Simulator ← `architecture/exchange-simulator` |
-| implemented in / tested by | `sources:` with `repo:` paths | FR-013 → `ExecutionCommandProcessor`, its test |
-| documents | `covers:` on an interface, `entity:` on a domain concept | Message API → `kafka:oms_orders` |
+| Edge | Stored as | Example | Points at a page |
+|---|---|---|---|
+| links to | a markdown link in the text | a capability → its specifications | yes |
+| belongs to a capability | `capability` on a requirement or use case | FR-001 → Order Capture | yes |
+| performed by | `actors` on a use case | UC-001 → Trader | yes |
+| exercises | a requirement link in a use case | UC-001 → FR-001 | yes |
+| was | `aliases` | Developer Cockpit ← `architecture/developer-cockpit` | a former path |
+| replaced by | `superseded_by` on a deprecated page | none today: superseded pages are deleted | yes |
+| described from | `sources` with `repo:` paths | FR-057 → `PreTradeLimitService.java` and its tests | no, a file |
+| documents | `covers` on an interface, `entity` on a domain concept, `component` on a component | Message API → `kafka:oms_orders` | no, a name in the code |
+| handles, offers | `commands` and `features` on a capability | Order Capture → `OrderCreateCmd` | no, a name in the code |
 
-**Who uses it:**
-- `okf-check` validates edge targets (links resolve, `capability` points to a Capability, every
-  requirement is exercised by a use case, `repo:` paths exist) and the coverage tests compare the
-  graph with the code ([Schema and Constraints](schema-and-constraints.md)).
-- The [knowledge server](../tools/knowledge-server.md) builds a link index (`ConceptLinks`) and
-  shows each document's outgoing links and "cited by" backlinks; old ids resolve through `aliases`.
-- The [KB explorer](../tools/kb-explorer.md) shows links and backlinks per document; the
-  [developer cockpit](../tools/developer-cockpit.md) walks capability → use case → requirement.
+## Relations that the knowledge server follows
 
-## Where it could go
+The [knowledge server](../tools/knowledge-server.md) knows two kinds of edges:
 
-Not built; candidates for later tickets:
-- **Export** the graph (nodes, typed edges, code sources) as one JSON document per build, so tools
-  stop re-parsing markdown.
-- **Impact queries** for agents: "which requirements and capabilities cite this file?" (reverse
-  `sources`), "what breaks if this interface changes?" (reverse `covers` and links), as MCP tools.
-- **Graph view** in the KB explorer or the cockpit (the explorer has a links panel, no
-  visualisation).
-- **Richer edge types** only where a tool needs them (for example `depends_on` between
-  capabilities); every new key goes into the conventions and the checker first.
+- **Links.** It indexes the links in the text and shows them as links and "cited by" when a page is read. They have no
+  type, and they do not limit a search.
+- **Typed relations.** They come from front matter. `getRelatedKnowledge` lists them in both directions, one to three
+  steps far, and `relatedTo` limits a search to them. The [KB Explorer](../tools/kb-explorer.md) shows them in a panel.
+
+The server reads typed relations from two places:
+
+| Place | State for the OMS |
+|---|---|
+| A `relations` block that maps a relation name to targets | Read by default; no page has one |
+| Front matter keys named in `KB_RELATION_KEYS`; the key becomes the relation name | Off: the start command does not set it. `capability` and `actors` would work as they are |
+
+**So today the server has no typed relations for this knowledge base.** `getRelatedKnowledge("FR-001")` finds the page
+and answers that no relations are declared.
+
+A target is a path from the repository root (`/capabilities/order-capture.md`), a relative path, an `id` or a name. A target
+that matches no page is shown as unresolved. That is why `covers`, `entity` and `component` are no use as relation keys.
+
+## Edges that the checks use
+
+- **`okf-check`** checks that links, `capability`, `actors`, `superseded_by` and `repo:` sources point at something that
+  exists, and that a use case exercises every requirement. It does not check a `relations` block.
+- **The coverage tests** compare `commands`, `features`, `covers` and `entity` with the code. See
+  [Schema and Constraints](schema-and-constraints.md).
+- **The [developer cockpit](../tools/developer-cockpit.md)** shows a capability with its use cases and requirements.
+
+## Known gaps
+
+- No typed relations are active, and specifications, patterns, interfaces and decisions declare none.
+- No tool answers "which pages cite this file?" from `sources`.
+
+Both are in the [Suggestions for the Semantic Layer](semantic-suggestions.md).

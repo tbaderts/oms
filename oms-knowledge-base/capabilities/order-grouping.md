@@ -1,43 +1,45 @@
 ---
 type: Capability
 title: "Order Grouping"
-description: "Combining many small client orders into one market order and allocating the fills back."
-tags: [order-grouping, execution-desk, allocation]
+description: "Combining many small client orders (bulk order, rebalance) into one market order and sharing its fills among them. Planned, not built."
+tags: [order-grouping, bulk-order, aggregation, execution-desk, rebalance, planned]
 status: draft
-updated: "2026-11-30T10:00:00Z"
+updated: "2026-12-28T23:02:15Z"
 maturity: "planned"
 commands: []
+features: []
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
-  - resource: "/domain/concepts/order-grouping.md"
+  - resource: "/domain/concepts/planned-allocation-and-booking.md"
 ---
 # Order Grouping
 
-## Summary
+Not built. A rebalance creates many small orders for the same instrument. The desk wants to work them as one.
 
-Rebalances generate many small orders for the same security; grouping lets the desk work them as one.
+## What order grouping will do
 
-## Behaviour
+The desk combines matching client orders into one market order, and each fill is shared among them.
 
-As specified; not built. It needs a market order shared by several client orders and `allocQty`. Since
-SPEC-0022 the OMS has two-level trees the other way round, one client order with several market
-orders placed from it, with `placeQty` and a straight-through ripple of fills
-([Order Capture](order-capture.md#client-orders-and-market-orders)); grouping would build on that.
+## Why order grouping needs a new design
 
-## Use cases
+Today a client order has several market orders, never the other way round. The one root of a tree is what the
+OMS locks, and it is the Kafka key. A market order with several client orders has no single root, so locking,
+partitioning and `parentOrderId` need another answer.
 
-- [UC-019 Group client orders into a market order (planned)](use-cases/UC-019-group-orders.md)
+## Actors and use cases of order grouping
 
-## Requirements
+- [UC-019 Group client orders into a market order (planned)](use-cases/UC-019-group-orders.md): [Trader](actors/trader.md)
+
+## Requirements of order grouping
 
 - [FR-039 Group client orders for the market](functional-requirements/FR-039-group-client-orders.md)
 - [FR-040 Allocate grouped fills back to client orders](functional-requirements/FR-040-allocate-group-fills.md)
 
-## Detailed specifications
+## Interfaces and details of order grouping
 
-- [Order Grouping](../domain/concepts/order-grouping.md)
-- [Order Quantity Calculations](../domain/concepts/order-quantity-calculations.md)
+- [Planned Allocation and Booking](../domain/concepts/planned-allocation-and-booking.md): grouping and its open questions
+- [Order Tree Handling](../domain/concepts/order-tree.md): the rules between client and market orders
 
-## Known gaps
+## Known gaps of order grouping
 
-None known.
+- Nothing is built.

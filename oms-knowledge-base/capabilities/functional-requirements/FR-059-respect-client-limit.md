@@ -2,13 +2,13 @@
 type: Requirement
 title: "Keep market orders within the client order's limit"
 description: "A placement, or a price replace of a placed market order, is refused when its price is worse for the client than the client order's limit, or when a placement's order type carries no limit."
-tags: [functional, order-capture, order-replace, limit-price]
-status: draft
-updated: "2026-12-28T11:47:37Z"
+tags: [functional, client-order, limit-price, placement, replace]
+status: stable
+updated: "2026-12-28T23:02:11Z"
 id: "FR-059"
 priority: "must"
 implementation: "implemented"
-capability: "/capabilities/order-capture.md"
+capability: "/capabilities/client-order-working.md"
 generated: { by: claude-code/claude-opus-5-6, at: "2026-12-28T10:16:00Z" }
 sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/tree/ClientLimit.java"
@@ -20,7 +20,7 @@ sources:
 # Keep market orders within the client order's limit
 
 A client order of type LIMIT or STOP_LIMIT may not be worked at a price that is worse for the client
-than its limit (SPEC-0178).
+than its limit.
 
 | Client order's side | Allowed price |
 |---|---|
@@ -36,4 +36,4 @@ than its limit (SPEC-0178).
 - **Not compared:** prices of type YIELD, DISCOUNT and SPREAD. The rule on order types holds for them too.
 - **Not covered:** what the venue reports. A fill beyond the limit is a fact and is booked.
 
-Capabilities: [order-capture](../order-capture.md), [order-replace](../order-replace.md).
+Capabilities: [client-order-working](../client-order-working.md), [order-replace](../order-replace.md).

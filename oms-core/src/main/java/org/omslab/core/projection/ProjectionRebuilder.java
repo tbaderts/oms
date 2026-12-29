@@ -29,8 +29,8 @@ import lombok.extern.slf4j.Slf4j;
  * deletes the rows no fill reproduced. Rows keep their ids, so the archive replica (SPEC-0052) receives
  * the rebuild as updates.
  *
- * <p>Runs in one transaction that locks the projection's table, so fills arriving meanwhile wait
- * for the rebuild instead of interleaving with it. It stages and publishes nothing: the messages a
+ * <p>Runs in one transaction that locks the projection's table, so fills arriving meanwhile
+ * cannot interleave with it: they wait up to the lock timeout, then fail and are retried. It stages and publishes nothing: the messages a
  * projection returns are discarded.
  *
  * <p>A fill event is matched to its execution by {@code order_events.exec_id} (SPEC-0044). Fills

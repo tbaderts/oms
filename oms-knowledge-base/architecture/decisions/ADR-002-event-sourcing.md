@@ -3,10 +3,10 @@ aliases: [architecture/event-sourcing]
 type: Decision
 id: "ADR-002"
 title: "Decision: Event Sourcing with Snapshots"
-description: "Orders keep current state in a table and every change as an event carrying a full snapshot."
+description: "The current order stays in a table, and every change is also appended as an event with a full snapshot of the order, in the same transaction."
 tags: [decision, event-sourcing]
-status: draft
-updated: "2026-12-28T11:47:37Z"
+status: stable
+updated: "2026-12-28T22:50:28Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OrderEventAppender.java"
@@ -24,14 +24,16 @@ command, resulting state, full snapshot) in the same transaction, through one ap
 
 ## Consequences
 - Replay is a lookup, not a fold; events are larger than deltas.
+- The `orders` table stays the truth. How the log works is in
+  [Event Sourcing](../concepts/event-sourcing.md) and [Event Log](../../framework/event-log.md).
 - The event's snapshot is the only stored copy of the order as of that change: the outbox's
-  `ORDER` and `EXECUTION` rows point at it instead of copying it (SPEC-0047).
+  `ORDER` and `EXECUTION` rows point at it instead of copying it.
 - Ids of `orders`, `executions`, `order_events` and the projection table are drawn in blocks
-  of 50 (pooled-lo, SPEC-0047). With several instances, id order is therefore not commit order
+  of 50 (pooled-lo). With several instances, id order is therefore not commit order
   across instances. Order by `(order_id, version)` where order matters; replay does
   ([Testing Patterns](../../delivery/testing.md)).
 - A path that changes an order without appending is a defect (policy P-05), detectable by replay.
 
 Capability: [Event Sourcing and Replay](../../capabilities/event-sourcing-and-replay.md).
 
-Context: [System Context](../context/system-context.md).
+Context: [C4 Model](../context/c4-model.md).

@@ -3,51 +3,67 @@ aliases: [non-functional-requirements/NFR-005-dead-letter-failed-commands]
 type: Requirement
 title: "No silently dropped commands"
 description: "A command from Kafka that keeps failing is retried and then parked on a dead-letter topic, never dropped."
-tags: [non-functional, reliability]
-status: draft
-updated: "2026-12-28T11:47:37Z"
+tags: [non-functional, reliability, kafka, dead-letter]
+status: stable
+updated: "2026-12-28T23:36:31Z"
 id: "NFR-005"
 priority: "must"
 implementation: "implemented"
-capability: "/capabilities/order-capture.md"
+capability: "/capabilities/failure-recovery.md"
 category: "reliability"
 metric: "Commands lost without trace"
 target: "0"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/config/KafkaConsumerConfig.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/config/CommandListener.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/commandlog/CommandLogWriter.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/CommandRetryBudgetIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/CommandDeadLetterIntegrationTest.java"
-  - resource: "repo:oms-core/src/main/java/org/omslab/core/config/CommandListener.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/VenueFactRefusalIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/config/CommandListenerTest.java"
-  - resource: "repo:oms-core/src/main/java/org/omslab/core/admin/CommandRedriveService.java"
-  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/CommandRedriveIntegrationTest.java"
 ---
-# No silently dropped commands
+# NFR-005 No silently dropped commands
+
+A command from Kafka that keeps failing is retried and then parked on a dead-letter topic, never dropped.
 
 | Category | Metric | Target |
 |---|---|---|
 | reliability | Commands lost without trace | 0 |
 
-Exponential back-off, then `<topic>.<service>.DLT` via `DeadLetterPublishingRecoverer`. Unsupported command
-types also reach the DLT. A command refused by its business rules is acknowledged, not
-retried. The exception is a fact the venue reports (a fill, accept, reject, cancel, cancel reject
-or replace): refused, and not a repeat of something applied, it is sent to the DLT at once with the
-reason, so that an operator can redrive or book it (SPEC-0135).
+## How it is met
 
-Every command also leaves a row in the command log (`APPLIED`, `REFUSED`, `FORBIDDEN` or `FAILED`, SPEC-0046), so
-nothing is lost without trace. Tested end to end: `CommandRetryBudgetIntegrationTest` (back-off, then
-`commands.oms-core.DLT`), `CommandDeadLetterIntegrationTest` (undecodable and unhandled records reach `commands.oms-core.DLT`
-with their bytes) and `CommandListenerTest`.
+| What happens to the command | Where it ends |
+|---|---|
+| Temporary failure | Retried with back-off for 2 minutes, then `commands.oms-core.DLT` |
+| Failure that a retry cannot cure, unknown type, undecodable bytes | `commands.oms-core.DLT` at once, with the original bytes |
+| Lost to a concurrent command | Retried without end |
+| Refused by a business rule | Acknowledged, with a `REFUSED` row in the command log |
+| Refused fact from the venue, such as a fill or an acceptance | `commands.oms-core.DLT` at once, with the reason |
+| Command of an order tree that a dead letter holds | `commands.oms-core.DLT` at once, behind that dead letter |
 
-A dead-lettered command is not stuck there (SPEC-0099). An operator with the role `oms-ops`
-**redrives** one record of `commands.oms-core.DLT` by partition and offset
-(`POST /api/command/admin/dead-letters/{topic}/records/{partition}/{offset}/redrive`, or **Redrive**
-in the Dead letters tab). Its original key, value and non-DLT headers are written back to
-`commands`, with the header `oms-redrive-of`, and the command listener processes it like any
-command. A repeated redrive is refused there as a duplicate (FR-010) and logged `REFUSED`.
-The dead letter holds its order tree until then: later commands of the tree are not applied ahead of it
-(SPEC-0149, `HeldKeyIntegrationTest`; [Kafka Messaging](../../architecture/patterns/kafka-messaging.md#held-behind-a-dead-letter)).
-Each redrive call leaves a `REDRIVE` row of its own (SPEC-0146). Tested by `CommandRedriveIntegrationTest`.
+A decoded command of a handled type also leaves a row in the
+[command log](../../domain/model/command-log.md): `APPLIED`, `REFUSED` or `FAILED`. An operator can send a
+dead letter again; until then it holds the later commands of its order tree. Both belong to
+[Failure Inspection and Recovery](../failure-recovery.md). The policy itself is
+[NFR-022](NFR-022-one-kafka-error-policy-in-every-service.md).
 
-Capability: [order-capture](../order-capture.md).
+## How it is verified
+
+- `CommandRetryBudgetIntegrationTest`: retried for the window, then dead-lettered once.
+- `CommandDeadLetterIntegrationTest`: an unhandled type, an unknown type and garbage keep their bytes, and the next
+  command is applied.
+- `VenueFactRefusalIntegrationTest`: refused venue facts are dead-lettered, repeats are acknowledged.
+- `CommandListenerTest`: which refusals are kept, per command type.
+
+## Known gaps
+
+- A command leaves no command-log row when its transaction cannot begin, for example without a database connection, or
+  when the commit of an applied command fails. Kafka delivers it again.
+- While the database is away for longer than the 2 minutes, no command with a key reaches the dead-letter topic: its hold
+  is written first, and that fails. Kafka delivers the command again until the database is back.
+- A decoded command of a type that oms-core does not handle has a dead letter, but no command-log row.
+- The log row of a refused or failed command can be lost when it cannot be written. The alert
+  `oms-command-log-write-failures` reports it. The row of an applied command is part of its transaction.
+
+Capability: [Failure Inspection and Recovery](../failure-recovery.md).

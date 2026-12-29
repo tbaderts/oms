@@ -123,5 +123,4 @@ to this service only. Without a key, quotes are end-of-day closes.
 ## Further reading
 
 - [Price service](../oms-knowledge-base/architecture/context/price-service.md): the full
-  description, the request budget and the end-of-day store
-- [Market data providers assessment](../oms-knowledge-base/architecture/assessments/market-data-providers-2026-11.md)
+  description, the choice of provider, the request budget and the end-of-day store

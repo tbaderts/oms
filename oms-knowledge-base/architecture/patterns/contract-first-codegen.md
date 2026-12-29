@@ -4,8 +4,8 @@ type: Pattern
 title: "Contract-first Code Generation"
 description: "How an API or message change flows from the OpenAPI and Avro sources in oms-contracts to generated models and interfaces, and the rules that keep every consumer compatible."
 tags: [pattern, openapi, avro, contracts, code-generation]
-status: draft
-updated: "2026-12-28T11:47:37Z"
+status: stable
+updated: "2026-12-28T23:17:55Z"
 sources:
   - resource: "repo:oms-contracts/build.gradle"
   - resource: "repo:oms-core/build.gradle"
@@ -23,21 +23,24 @@ P-01 to P-04 in `specs/policies/architecture-policies.md`). Decision:
 
 | What | Source | Generated into | By |
 |---|---|---|---|
-| Command API models | `oms-contracts/src/main/openapi/oms-cmd-api.yml` | `org.omslab.common.model.cmd` | oms-contracts `openApiGenerateCmdModels` |
+| Command API models | `oms-contracts/src/main/openapi/oms-cmd-api.yml` (+ `schema.yml`) | `org.omslab.common.model.cmd` | oms-contracts `openApiGenerateCmdModels` |
 | Query API models | `oms-contracts/src/main/openapi/oms-query-api.yml` (+ `schema.yml`) | `org.omslab.common.model.query` | oms-contracts `openApiGenerateQueryModels` |
+| Market data models | `oms-contracts/src/main/openapi/oms-marketdata-api.yml` | `org.omslab.common.model.marketdata` | oms-contracts `openApiGenerateMarketDataModels` |
 | Avro message classes | `oms-contracts/src/main/avro/*.avsc` | `org.omslab.common.model.msg` | the Avro Gradle plugin in oms-contracts |
-| API interfaces (`ExecuteApi`, `SearchApi`, `OrdersApi`, `ExecutionsApi`, `AdminApi`, `RedriveApi`) | the same two OpenAPI files | `oms-core/build/generated/` (`org.omslab.common.api`) | oms-core `openApiGenerateCmd`, `openApiGenerateQuery` |
+| API interfaces (`ExecuteApi`, `SearchApi`, `OrdersApi`, `ExecutionsApi`, `AdminApi`, `RedriveApi`, `InstrumentsApi`, `MeApi`) | the same two OpenAPI files | `oms-core/build/generated/` (`org.omslab.common.api`) | oms-core `openApiGenerateCmd`, `openApiGenerateQuery` |
 | `MarketDataApi` | `oms-marketdata-api.yml` | `build/generated/` of oms-price-service and oms-ui | `openApiGenerateMarketData` in each |
 
 - oms-contracts publishes the models as a jar. Every service includes it in its composite build,
   so a service still builds on its own.
 - A module generates only the API interfaces it implements. oms-core: `CommandController implements
   ExecuteApi`, `QueryController implements SearchApi`, `OrderQueryController implements OrdersApi`,
-  `ExecutionViewController implements ExecutionsApi`, `AdminController implements AdminApi` and
-  `RedriveController implements RedriveApi`. oms-price-service and oms-ui: `MarketDataController
+  `ExecutionViewController implements ExecutionsApi`, `AdminController implements AdminApi`,
+  `RedriveController implements RedriveApi`, `InstrumentQueryController implements InstrumentsApi` and
+  `UserQueryController implements MeApi`. oms-price-service and oms-ui: `MarketDataController
   implements MarketDataApi`. The streaming service and the simulator generate nothing.
 - A service module never has its own `src/main/openapi` or `src/main/avro`.
-  `./gradlew check` in oms-contracts (`verifyContracts`) fails if one appears.
+  `./gradlew check` in oms-contracts (`verifyContracts`) fails if one appears
+  in oms-core, the streaming service, the simulator or oms-ui. It does not check oms-price-service.
 
 ## Generator settings
 
@@ -50,7 +53,18 @@ specification or the generator options instead.
 **Build a model with its builder or setters, not with the required-args constructor.** For a model that
 extends another, such as every command, that constructor takes the required fields the model inherits
 and drops them, all but `type`: `new OrderAcceptCmd("ORD-1", "OrderAcceptCmd", "C-1")` has no
-`commandId` (SPEC-0145).
+`commandId`.
+
+The `spring` generator needs the option `useSpringBoot4: "true"`. `verifyBuildHygiene`, part of `./gradlew check` in oms-contracts, fails on a module build
+that misses the option or sets `useSpringBoot3`, that uses the deprecated `buildDir`, or that keeps a `test.*` file in
+`src/main/resources`.
+
+## Kafka messages: Avro only
+
+Every Kafka record is Avro; no topic uses Protobuf or JSON. Each command is a record of its own that starts with
+the shared `CommandHeader`, and there is no envelope. So each command has its own subject in the Schema
+Registry (`commands-org.omslab.common.model.msg.<Command>`) and evolves alone. An event topic has one subject,
+`<topic>-value` ([Message API](../../domain/interfaces/message-api.md#subjects-and-registration)).
 
 ## Making a change
 
@@ -63,13 +77,17 @@ and drops them, all but `type`: `new OrderAcceptCmd("ORD-1", "OrderAcceptCmd", "
    clean build: incremental Avro generation can leave stale embedded schemas.
 3. Regenerate the API interfaces: `cd oms-core && ./gradlew openApiGenerateCmd openApiGenerateQuery`.
 4. Map between generated models and entities with MapStruct (`oms-core/.../mapper`), never by hand.
-5. Before deploying a new Avro subject, register it: `./gradlew registerSchemas -PregistryUrl=…`.
-   The services run with `auto.register.schemas=false`
+5. Before deploying a new or changed Avro schema, register it: `./gradlew registerSchemas -PregistryUrl=…`.
+   The services run with `auto.register.schemas=false` and look up exactly the schema they were built with
    ([Message API](../../domain/interfaces/message-api.md#subjects-and-registration)).
 
 ## Related
 
 - Interfaces as documented contracts: [Command API](../../domain/interfaces/command-api.md),
   [Query API](../../domain/interfaces/query-api.md), [Message API](../../domain/interfaces/message-api.md).
-- The February 2026 guide this page replaces:
-  OpenAPI Contracts Guide (February 2026, removed in SPEC-0117; see git history).
+
+## Known gap
+
+A breaking change of an OpenAPI file is not detected automatically; the compatibility tests cover Avro only
+([TD-31](../technical-debt/technical-debt-register.md),
+[NFR-010](../../capabilities/non-functional-requirements/NFR-010-contract-compatibility.md)).

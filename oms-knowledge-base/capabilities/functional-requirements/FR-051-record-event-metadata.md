@@ -2,9 +2,9 @@
 type: Requirement
 title: "Record who, where and what changed on every event"
 description: "Every order event records the correlation and causation ids of the causing command, the principal and source, and a field-by-field diff of the change."
-tags: [functional]
-status: draft
-updated: "2026-12-28T11:47:37Z"
+tags: [functional, audit, event-log, who-changed-what]
+status: stable
+updated: "2026-12-28T23:02:11Z"
 id: "FR-051"
 priority: "should"
 implementation: "implemented"
@@ -19,6 +19,6 @@ sources:
 
 Every order event records the correlation and causation ids of the causing command, the principal and source, and a field-by-field diff of the change.
 
-Events written since changelog 016 carry `correlation_id`, `causation_id`, `principal`, `source` and `changes` (`{"field": {"from", "to"}}`), see [Order Event](../../domain/model/order-event.md) (SPEC-0049).
+Events carry `correlation_id`, `causation_id`, `principal`, `source` and `changes` (`{"field": {"from", "to"}}`), see [Order Event](../../domain/model/order-event.md).
 
 Capability: [event-sourcing-and-replay](../event-sourcing-and-replay.md).

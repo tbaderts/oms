@@ -3,9 +3,9 @@ aliases: [functional-requirements/FR-016-whack-executions]
 type: Requirement
 title: "Manually cancel (whack) executions"
 description: "An ExecutionWhackCmd lets an operator cancel an execution manually."
-tags: [functional, execution-processing]
-status: draft
-updated: "2026-12-28T11:47:37Z"
+tags: [functional, execution-processing, whack, manual-cancel, undo-a-trade]
+status: stable
+updated: "2026-12-28T23:02:11Z"
 id: "FR-016"
 priority: "could"
 implementation: "implemented"
@@ -21,8 +21,12 @@ sources:
 ---
 # Manually cancel (whack) executions
 
-Specified in [Execution Reporting](../../domain/concepts/execution-reporting.md) (whack), built in SPEC-0030 ([Execution Processing](../execution-processing.md)): same effect as a bust, recorded as `EXEC_WHACK`. Desk approval is not built.
+`ExecutionWhackCmd` has the effect of a bust, sent by an operator: the execution becomes BUSTED and the
+event is `EXEC_WHACK`. Then the order's quantities, average price and state are recomputed from what still counts, so a
+FILLED order can go back to LIVE. A record with ExecType H and `execRefId` is published. On a market
+order the client order follows.
+
+A second whack of the same execution is refused and changes nothing. The behaviour is in
+[Execution Processing](../execution-processing.md). Desk approval is not built.
 
 Capability: [execution-processing](../execution-processing.md).
-
-Recording side built in SPEC-0044: the `EXEC_WHACK` event with `exec_id`, the execution status (`BUSTED`), and the `OrderExecution` record with ExecType `H` on `oms_order_executions`, through `OrderEventAppender.appendExecutionLifecycleEvent`. Since SPEC-0030 the `OrderExecution` record is staged by the projection, and `oms_executions` receives the ExecType H record too.

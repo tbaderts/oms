@@ -2,9 +2,9 @@
 type: Requirement
 title: "Resolve moved knowledge documents"
 description: "A knowledge base document that moved can still be read under its former path; the answer names the current path."
-tags: [functional]
-status: draft
-updated: "2026-11-14T12:00:00Z"
+tags: [functional, knowledge-services, moved-page, alias]
+status: stable
+updated: "2026-12-28T23:02:11Z"
 id: "FR-047"
 priority: "should"
 implementation: "implemented"
@@ -20,6 +20,6 @@ sources:
 
 A knowledge base document that moved can still be read under its former path; the answer names the current path.
 
-When an agent asks `readKnowledgeBase` for a path that no longer exists, the knowledge server looks the path up in the `aliases` of every document. On a match it answers with the moved document under its current path, starting with `> Moved: <old> is now <new>`. An unknown path still fails with guidance (SPEC-0061). Search also leaves out deprecated (archived) documents unless asked for them.
+When an agent asks `readKnowledgeBase` for a path that no longer exists, the knowledge server looks the path up in the `aliases` of every document. On a match it answers with the moved document under its current path, starting with `> Moved: <old> is now <new>`. An unknown path still fails with guidance. Search also leaves out deprecated (archived) documents unless asked for them.
 
 Capability: [knowledge-services](../knowledge-services.md).

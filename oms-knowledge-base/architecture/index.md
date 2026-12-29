@@ -1,15 +1,17 @@
 # Architecture
 
-How the OMS is put together: system context and components, architecture concepts, decisions (ADRs), implementation patterns, technical debt, assessments and illustrations.
+How the OMS is put together: its services and their context, the concepts and patterns the code follows, the decisions behind them, measured performance and open technical debt.
 
 Back to the [knowledge base index](../index.md).
 
 ## Sections
 
-- [Architecture Assessments](assessments/index.md) — Dated reviews and measurements of the architecture. Point-in-time records
-- [Architecture Concepts](concepts/index.md) — The cross-cutting architecture ideas the code follows
-- [System Context and Components](context/index.md) — The OMS in its environment and each deployable module
+- [System Context and Components](context/index.md) — The architecture diagrams, and one page per service or library
+- [Architecture Concepts](concepts/index.md) — Idempotence, event sourcing, the state store, projections, retention and archive
+- [Implementation Patterns](patterns/index.md) — How recurring technical problems are solved in this codebase: Kafka messaging, transactions and locking, contracts, logging
 - [Architecture Decision Records](decisions/index.md) — Decisions that shape the system, one per document (ADR-nnn)
-- [Architecture Illustrations](illustrations/index.md) — Diagrams that illustrate other documents
-- [Implementation Patterns](patterns/index.md) — How recurring technical problems are solved in this codebase
-- [Technical Debt](technical-debt/index.md) — Known shortcuts and open findings, with their impact and the planned fix
+- [Technical Debt](technical-debt/index.md) — The open shortcuts and gaps, with their impact and the planned fix
+
+## Documents
+
+- [Performance Measurements](performance-measurements.md) — Measured load baseline, create latency profile and outbox relay throughput of the OMS, the machine and settings behind each number, and how to run the load suite and take a new baseline.

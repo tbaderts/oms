@@ -2,9 +2,9 @@
 type: Requirement
 title: "Fill orders the way an exchange does"
 description: "In the random fill model a marketable order trades in a random number of round-lot executions at prices a few ticks around the reference, never through its limit, at random intervals."
-tags: [functional, exchange-simulation]
-status: draft
-updated: "2026-12-28T11:47:37Z"
+tags: [functional, exchange-simulation, fills, random]
+status: stable
+updated: "2026-12-28T23:02:11Z"
 id: "FR-058"
 priority: "should"
 implementation: "implemented"
@@ -19,10 +19,10 @@ sources:
 ---
 # Fill orders the way an exchange does
 
-With `simulator.fill-model: random` (SPEC-0124; the compose stack's default), a marketable order is
+With `simulator.fill-model: random` (the default of the compose stack), a marketable order is
 traded as it would be against a real book.
 
-## Count and sizes
+## Count and sizes of random fills
 
 - **Count.** An order of *n* round lots fills in a uniformly random number of executions, from 1 to
   `min(max-fills, n)`.
@@ -30,7 +30,7 @@ traded as it would be against a real book.
 - **Sizes.** Every execution but the last is a whole number of round lots. The last takes the
   remainder, odd lot and fraction included. The executions sum to the order quantity.
 
-## Prices and timing
+## Prices and timing of random fills
 
 - **Prices.** Each execution prints at the reference rounded to its tick, moved by up to
   `price-ticks` ticks either way. A buy limit caps the price and a sell limit floors it, and no
@@ -38,7 +38,7 @@ traded as it would be against a real book.
 - **Timing.** The first execution trades at once. Each later one trades a random
   `min-delay`–`max-delay` after the previous one.
 
-## Cancels, replaces and repeatability
+## Cancels, replaces and repeatable random fills
 
 - **Cancels and replaces.** A cancel request stops the remaining executions. A replace that lowers
   the quantity caps them.

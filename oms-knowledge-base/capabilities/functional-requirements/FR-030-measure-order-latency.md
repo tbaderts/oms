@@ -3,9 +3,9 @@ aliases: [functional-requirements/FR-030-measure-order-latency]
 type: Requirement
 title: "Measure order latency at SLA checkpoints"
 description: "The OMS stamps received, ack, market-send and market-ack checkpoints on each order once and records time-to-ack, processing, market round-trip and time-to-market timers."
-tags: [functional, order-sla-monitoring]
-status: draft
-updated: "2026-12-28T11:47:37Z"
+tags: [functional, order-sla-monitoring, latency, sla, timers]
+status: stable
+updated: "2026-12-28T23:17:51Z"
 id: "FR-030"
 priority: "should"
 implementation: "implemented"
@@ -21,10 +21,10 @@ sources:
 
 Metrics `oms.order.time_to_ack`, `oms.order.oms_processing_time`, `oms.order.market_round_trip`,
 `oms.order.time_to_market`, tagged with `leg` and `venue` (a configured venue, `OTHER` or the default
-venue). Checkpoints are write-once; negative durations are dropped; a missing start checkpoint
+venue). Each checkpoint is stamped once; negative durations are dropped; a missing start checkpoint
 records no latency.
 
-Since SPEC-0139 a timer is recorded only after the transaction that stamped it commits.
+A timer is recorded only after the transaction that stamped it commits.
 `time_to_ack` runs from receipt to the create's commit; `oms_processing_time` runs from receipt to
 the broker's acknowledgement of the order's creation, recorded by the outbox relay. The definitions
 are in [Order SLA Monitoring](../order-sla-monitoring.md#behaviour).

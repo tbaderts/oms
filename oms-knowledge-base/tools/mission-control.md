@@ -3,10 +3,10 @@ aliases: [oms-concepts/mission-control]
 type: Component
 title: "Mission Control"
 description: "Local load-test tool that creates orders over REST at a set rate, follows them on Kafka, charts their latency figures and lets an AI agent investigate a run."
-tags: [mission-control, load-test, latency, testing, ai]
+tags: [mission-control, load-test, latency, kafka, testing, ai]
 status: stable
 version: "1.0"
-updated: "2026-12-25T12:00:00Z"
+updated: "2026-12-28T23:40:27Z"
 component: "mission-control"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T10:00:00Z" }
 sources:
@@ -19,27 +19,20 @@ sources:
 ---
 # Mission Control
 
-**Author:** OMS Team
-**Ticket:** SPEC-0055
-
----
-
 ## 1. Purpose
 
 Mission Control (`mission-control/`) drives a load run through oms-core and reports what the
-order flow did. Its original, broader design (April 2026, a multi-agent operations platform)
-and implementation plan are kept with the module, in `mission-control/docs/`.
+order flow did. `mission-control/docs/` holds its original, broader design, most of which is not built.
 
 **Why it follows Kafka.** In this OMS a REST create only starts the work. The order reaches the
 venue, is acknowledged and is filled through the outbox, Kafka and the
 [exchange simulator](../architecture/context/exchange-simulator.md). Timing the HTTP response therefore says little, so
 Mission Control follows every order on Kafka until it is terminal.
 
-**What it is.** A local Node server (port 8099, loopback only) and a browser UI. It replaces the
-earlier Mastra-based prototype.
+**What it is.** A local Node server (port 8099, loopback only) and a browser UI.
 
-**How it relates to the JUnit load suite.** The suite (`LoadSuiteRunnerTest`, §8 of the exchange
-simulator page) stays the fixed-shape baseline. Mission Control is the tool for:
+**How it relates to the JUnit load suite.** The suite (`LoadSuiteRunnerTest`, see
+[Exchange Simulator](../architecture/context/exchange-simulator.md)) is the fixed-shape baseline. Mission Control is the tool for:
 - configurable runs;
 - live charts;
 - digging into a run.
@@ -102,7 +95,7 @@ That pair is unique in the OMS ([FR-004](../capabilities/functional-requirements
 of the target rate, or when the p99 lateness of its sends (sent − due) exceeded 50 ms. Its figures
 then describe Mission Control rather than OMS.
 
-## 4. Tracking and Figures
+## 4. Tracking and Latency Figures
 
 Mission Control consumes `oms_orders` (`OrderMessage`) and `oms_order_executions`
 (`OrderExecution`). It decodes them by their writer schema, read from the Schema Registry, and
@@ -138,8 +131,10 @@ its first occurrence:
 **Stack figures (SPEC-0144).** After a run, Mission Control reads from Mimir what the stack did while the
 orders were being sent: executions applied, outbox publishes and dwell by topic, database commits, the
 account limit lock and the largest lag of the command topic. It waits for three metric export intervals
-first (`MC_FIGURES_SETTLE_MS`). **A figure without data shows "no data"; it is not 0.** A run that sends for less
-than 30 s has no figures, because the metrics are exported every 15 s.
+first (`MC_FIGURES_SETTLE_MS`). **A figure without data shows "no data"; it is not 0.** The metrics
+arrive every 15 s and a rate needs two values, so a run that sends for less than 15 s has no rates or
+percentiles, and one of less than 30 s may have none. The largest lag is read at every full 15 s of clock
+time, so a run that sends for less than 15 s may have none either.
 
 **Percentiles** are exact (nearest-rank over all samples).
 
@@ -154,13 +149,12 @@ None of them contributes to a figure it never reached.
 
 ## 5. AI Investigation
 
-Each run has an **Investigate** panel. The agent uses the Vercel AI SDK the same way
-developer-cockpit does:
+Each run has an **Investigate** panel. The agent uses the Vercel AI SDK:
 - a `streamText` tool loop, capped at 1–20 steps (default 8);
-- a provider set by `MC_AI_PROVIDER` (`anthropic`, `openai` or `local`);
-- a key read only from `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`.
+- a provider set by `MC_AI_PROVIDER` (`anthropic`, `openai`, `local`, or `none` to turn it off);
+- a key read only from `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`; `local` needs `MC_AI_BASE_URL` instead.
 
-Without a key, the panel says so and everything else works.
+Without it, the panel says so and everything else works.
 
 | Tool | Reads |
 |---|---|
@@ -196,13 +190,14 @@ latency figures comparable with earlier runs, start the stack with `SIMULATOR_FI
 
 ## 7. Stepped Runs and the Write-Cost Profile
 
-These scripts of SPEC-0144 (in `mission-control/scripts/`) are ready; the measurement itself is still open.
+These scripts in `mission-control/scripts/` run load in steps and measure what a write costs. The measurement itself is
+still open (SPEC-0144).
 
 | Script | What it does |
 |---|---|
 | `target-run.mjs presets/target-shape.json` | One run per rate (50, 100, 150, 200 orders/s) over two instances and 50 accounts, with one table row per step. Stops after the first step that is not sustained |
 | `write-cost-profile.mjs` | What serializing the order costs a fill, from a flight recording of oms-core |
-| `write-cost-db.mjs` | What the update of every column, the indexes of `order_events` and sending statements one by one cost a fill. It captures a real fill and compares under `pgbench`, on copies in a schema that it drops |
+| `write-cost-db.mjs` | What the update of every column, the indexes and the key trigger of `order_events` and sending statements one by one cost a fill. It compares under `pgbench`, on copies in a schema that it drops. To capture a real fill it sends five orders through a running Mission Control and makes PostgreSQL log every statement for some seconds; `--log` uses a saved log instead |
 
 **A step is sustained** when the generator kept the rate, every order was created and filled, and at least 95 %
 of the expected executions were applied per second.
@@ -223,7 +218,8 @@ script's usage, including the JVM options for the recording.
 
 ## 9. Related Documents
 
-- [Exchange Simulator](../architecture/context/exchange-simulator.md): the venue in every run; §8 is the JUnit load suite.
+- [Exchange Simulator](../architecture/context/exchange-simulator.md): the venue in every run.
+- [Performance Measurements](../architecture/performance-measurements.md#load-suite): the JUnit load suite and the measured baselines.
 - [Order SLA Monitoring](../capabilities/order-sla-monitoring.md): the OMS-side checkpoints.
 - [Kafka Topics](../domain/interfaces/message-api.md): the topics Mission Control reads.
 - `mission-control/README.md`: setup and configuration.

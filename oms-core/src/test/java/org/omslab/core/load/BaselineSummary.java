@@ -37,7 +37,7 @@ public record BaselineSummary(
         List<String> perRunVerdicts) {
 
     /**
-     * The 2026-11-08 baseline (oms-knowledge-base/architecture/assessments/load-baseline-2026-11-08.md,
+     * The 2026-11-08 baseline (oms-knowledge-base/architecture/performance-measurements.md,
      * 500 orders): throughput 79.25 commands/s and {@code oms_order_oms_processing_time} p99 24.12 ms.
      */
     public static final double REFERENCE_THROUGHPUT = 79.25;

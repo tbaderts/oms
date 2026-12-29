@@ -2,10 +2,10 @@
 aliases: [interfaces/rest-read-api]
 type: Interface
 title: "REST Read API"
-description: "The one hand-written read endpoint left outside the contracts: the entity metamodel for UI columns and filters."
-tags: [api, rest, read]
-status: draft
-updated: "2026-12-28T11:47:37Z"
+description: "The metamodel endpoint GET /api/v1/metamodel: field names, types and filter operations of the entities, from which oms-ui builds table columns and filters; the one read endpoint outside the OpenAPI contracts."
+tags: [api, rest, metamodel, filters]
+status: stable
+updated: "2026-12-28T22:52:13Z"
 covers: ["http:/api/v1/metamodel"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -15,25 +15,21 @@ sources:
 ---
 # REST Read API
 
-The read-only endpoint in oms-core that is not part of the OpenAPI contracts:
+oms-core has one read endpoint outside the OpenAPI contracts: the metamodel, which describes the entities'
+fields. oms-ui builds its table columns and filters from it.
 
 | Endpoint | Returns |
 |---|---|
-| `GET /api/v1/metamodel`, `/{entityName}`, `/entities` | Field metadata of the entities, used by the UI to build columns and filters |
+| `GET /api/v1/metamodel` | The metadata of all entities |
+| `GET /api/v1/metamodel/{entityName}` | The fields of one entity, with their type and the filter operations they allow |
+| `GET /api/v1/metamodel/entities` | The names of the entities |
 
-It describes UI columns, not orders, and reads no database, so it is served the same way by oms-core
-and by the read-only query service (SPEC-0021). Known gap: it is hand-written, not generated from a
-contract, unlike the [Command API](command-api.md) and [Query API](query-api.md). Capability:
-[Order Query](../../capabilities/order-query.md).
+It describes fields, not orders, and reads no database. oms-core and the read-only query service both serve
+it, and it needs a valid token like every other read.
 
-Orders are no longer served here. The hidden `/api/orders`, `/api/orders/{id}` and
-`/api/orders/orderId/{orderId}` were removed in SPEC-0021. One order is the contracted `getOrder`
-operation of the [Query API](query-api.md#one-order-and-its-tree)
-(`/api/query/orders/{orderId}`), and the list is `/api/query/search`.
+Orders, executions, events and logs are read through the [Query API](query-api.md).
 
-Executions are no longer served here: `/api/executions` and `/api/executions/{id}` were removed
-in SPEC-0070; stored fills are searched through the contracted execution search of the
-[Query API](query-api.md#execution-search) (`/api/query/executions/search`).
+## Known gaps
 
-An order's event log is no longer served here: it is the contracted `getOrderEvents` operation of
-the [Query API](query-api.md) (`/api/query/orders/{orderId}/events`, SPEC-0035).
+The endpoint is written by hand and not generated from a contract, unlike the [Command API](command-api.md) and
+the [Query API](query-api.md).

@@ -1,10 +1,10 @@
 ---
 type: Specification
 title: "Order Entry"
-description: "The Order Entry tab of the OMS UI: a new order's instrument, economics and account, checked before it is sent to oms-core as an OrderCreateCmd, with instrument lookup and quotes from a market data provider."
+description: "The Order Entry tab of the OMS UI: a new order's instrument, economics and account, checked before it is sent to oms-core as an OrderCreateCmd, with instrument lookup and quotes from the price service."
 tags: [ui, order-entry, market-data]
-status: draft
-updated: "2026-12-28T11:47:37Z"
+status: stable
+updated: "2026-12-28T23:40:27Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-24T18:00:00Z" }
 sources:
   - resource: "repo:oms-ui/frontend/src/components/OrderEntry.tsx"
@@ -29,10 +29,11 @@ oms-core validates and applies it, and the order appears in the order blotters l
 | Economics | Side (Buy, Sell, Sell short), order type (Limit, Market, Stop, Stop limit, Market on close), quantity, price (Limit, Stop limit), stop price (Stop, Stop limit), time in force (Day, the default; Good till date; Immediate or cancel; Fill or kill; At the opening. No Good till cancel: oms-core refuses it, SPEC-0093), expire time, settlement currency |
 | Account and routing | Account (free text; the last five used are suggested, per browser), destination, handling instruction (default Automated), text |
 
-A summary line ("BUY 100 AAPL LIMIT 170.5 DAY for ACC-1") sits above **Submit order**.
+A summary line ("BUY 100 AAPL LIMIT 170.5 DAY for ACC-1") appears next to **Submit order** once symbol, quantity and
+account are filled in.
 
 **Checked before sending** (the rules of oms-core's `ValidateOrderTask` and the contract): symbol and
-account required; quantity, price and stop price positive with at most 8 decimals and 15
+account required; quantity, price and stop price positive with at most 10 digits before the point, 8 decimals and 15
 significant digits (what a JavaScript number carries exactly); a price for Limit
 and Stop limit, a stop price for Stop and Stop limit (the other fields are hidden and not sent); an
 expire time in the future, required for Good till date ("Expire time is required for Good till
@@ -71,7 +72,7 @@ is sent while any remain.
 Typing two or more characters of a symbol or name lists matching instruments (debounced); choosing
 one fills the symbol, its name and, if empty, the settlement currency, and loads its quote: last
 price, change, day range, as-of date, bid and ask. **Use last price** copies the last price into the
-limit price.
+limit price. It is offered only for order types that need a price.
 
 The data comes from oms-ui's own backend, the [Market Data API](../domain/interfaces/market-data-api.md),
 which forwards to the [Price Service](../architecture/context/price-service.md) (SPEC-0079):
@@ -82,10 +83,8 @@ which forwards to the [Price Service](../architecture/context/price-service.md) 
   footer then says "Alpha Vantage". Its free quote has no bid or ask, so they show "n/a".
 - **Otherwise the quote is the last known close.** The footer says **End-of-day close**, "As of"
   shows its trading day, and a notice says why: limit reached, provider not configured or not
-  reachable.
-
-  **Use last price** copies the close like any last price. The simulator fills at the same price.
-  It rejects orders for symbols nobody prices.
+  reachable. There is no reason for a symbol that is not an active listing or that Alpha Vantage
+  does not know. A price from the seed data is marked as a demo price. The simulator fills at the same price, and rejects orders for symbols nobody prices.
 
 If oms-ui's backend or the price service cannot be reached (the React dev server proxies to
 oms-core), the form says "Market data unavailable" and the symbol can be typed by hand. Market data
@@ -100,7 +99,7 @@ asks oms-core which of them it accepts, through `GET /api/query/instruments`.
   be checked: oms-core did not answer". The create is still checked by oms-core's `instrument-known`
   rule, so a symbol typed by hand is refused there.
 
-## Not covered
+## Known gaps
 
-Amending or cancelling orders, order trees and baskets, derivatives fields, cash quantities,
+The form does not cover amending or cancelling orders, order trees and baskets, derivatives fields, cash quantities,
 account reference data and entitlements, streaming market data.

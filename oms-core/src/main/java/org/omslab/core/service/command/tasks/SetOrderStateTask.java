@@ -74,7 +74,7 @@ public class SetOrderStateTask implements Task<OrderTaskContext> {
 
         Instant now = Instant.now();
 
-        // A new order has executed nothing and has everything open (order-lifecycle.md §8.1).
+        // A new order has executed nothing and has everything open (order-quantities.md).
         // Fills derive leavesQty from these, and the cancel request checks leavesQty > 0.
         BigDecimal cumQty = order.getCumQty() != null ? order.getCumQty() : BigDecimal.ZERO;
         BigDecimal leavesQty =

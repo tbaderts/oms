@@ -29,7 +29,7 @@ class SetOrderStateTaskTest {
                     new org.omslab.common.state.OrderStateMachines());
 
     /**
-     * order-lifecycle.md §8.1: a NEW or UNACK order has nothing executed and everything open. Leaving
+     * order-quantities.md: a NEW or UNACK order has nothing executed and everything open. Leaving
      * the quantities null made a resting order look as if nothing were open, and the cancel request
      * precondition (leavesQty > 0) refused it.
      */

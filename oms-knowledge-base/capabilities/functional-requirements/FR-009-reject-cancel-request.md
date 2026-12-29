@@ -2,10 +2,10 @@
 aliases: [functional-requirements/FR-009-reject-cancel-request]
 type: Requirement
 title: "Apply cancel rejects"
-description: "An OrderCancelRejectCmd on an order with a pending cancel sets cancelState REJ, stores the reason and keeps the order LIVE."
-tags: [functional, order-cancellation]
-status: draft
-updated: "2026-12-28T11:47:37Z"
+description: "An OrderCancelRejectCmd on an order with a pending cancel sets cancelState REJ, stores the reason and keeps the order's state."
+tags: [functional, order-cancellation, cancel-reject, too-late]
+status: stable
+updated: "2026-12-28T23:10:26Z"
 id: "FR-009"
 priority: "must"
 implementation: "implemented"
@@ -22,5 +22,8 @@ sources:
 # Apply cancel rejects
 
 Refused when no cancel is pending (including after an earlier cancel reject). Event `CXL_REJ`.
+An order that expired while its cancel was pending still records the reject.
+
+While a replace is pending, the same command refuses the replace ([FR-036](FR-036-replace-orders.md)).
 
 Capability: [order-cancellation](../order-cancellation.md).

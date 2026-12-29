@@ -3,9 +3,9 @@ aliases: [functional-requirements/FR-004-reject-duplicate-client-order-id]
 type: Requirement
 title: "Reject duplicate client order ids"
 description: "A second order with the same clOrdId in the same session is refused and the first order is unchanged."
-tags: [functional, order-capture]
-status: draft
-updated: "2026-12-28T11:47:37Z"
+tags: [functional, order-capture, duplicate-order, idempotence]
+status: stable
+updated: "2026-12-28T23:17:51Z"
 id: "FR-004"
 priority: "must"
 implementation: "implemented"
@@ -15,6 +15,8 @@ sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/tasks/PersistOrderTask.java"
   - resource: "repo:oms-core/src/main/resources/db/changelog/002-order-idempotency-constraint.yaml"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/service/command/tasks/PersistOrderTaskTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/EventSourcingIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/CommandIdRequiredIntegrationTest.java"
 ---
 # Reject duplicate client order ids
 

@@ -1,40 +1,39 @@
 ---
 type: Use Case
 title: "Monitor order latency and processing"
-description: "Operations watches how fast and how healthily orders are processed."
-tags: [use-case]
-status: draft
-updated: "2026-11-14T12:00:00Z"
+description: "Operations watches how long orders take from receipt to the market."
+tags: [use-case, latency, sla, performance]
+status: stable
+updated: "2026-12-28T23:09:41Z"
 id: "UC-013"
 actors: [/capabilities/actors/operations-user.md]
 capability: "/capabilities/order-sla-monitoring.md"
 ---
 # UC-013 Monitor order latency and processing
 
-Operations watches how fast and how healthily orders are processed.
+Operations watches how long orders take from receipt to the market.
 
 Capability: [order-sla-monitoring](../order-sla-monitoring.md). Actors: [Operations User](../actors/operations-user.md).
 
 ## Preconditions
 
-- Telemetry export is on.
+- Metrics export is on.
 
 ## Main Flow
 
-1. The OMS timestamps checkpoints on every order and records latency histograms.
-2. Services push metrics, traces and logs to Alloy.
-3. Operations watches the OMS dashboards in Grafana (latency p99, order events, outbox health).
+1. The OMS stamps checkpoints on every order and records the time between them.
+2. Operations watches the p99 of these times on the OMS Overview dashboard.
 
 ## Alternative Flows
 
-- Telemetry is off (host-native default): nothing is exported.
+- The p99 of `time_to_ack` or `oms_processing_time` over the last 5 minutes is above its limit: the alert `oms-sla-latency` fires.
+- Metrics export is off, as in a host-native run: nothing is shown.
 
 ## Postconditions
 
-- Operations knows the latency and health of the flow.
+- Operations knows how fast orders are processed.
 
 ## Requirements
 
-- [FR-030](../functional-requirements/FR-030-measure-order-latency.md)
-- [NFR-006](../non-functional-requirements/NFR-006-order-latency-measurement.md)
-- [NFR-007](../non-functional-requirements/NFR-007-observability.md)
+- [FR-030 Measure order latency at SLA checkpoints](../functional-requirements/FR-030-measure-order-latency.md)
+- [NFR-006 Order latency is measured](../non-functional-requirements/NFR-006-order-latency-measurement.md)

@@ -1,11 +1,11 @@
 ---
-aliases: [architecture/streaming-service]
+aliases: [architecture/streaming-service, architecture/concepts/event-streaming, oms-concepts/streaming-architecture]
 type: Component
 title: "Streaming Service"
-description: "Spring Boot service that streams orders and executions to the UI over RSocket."
+description: "The service that streams orders and executions to the trade blotter over RSocket: snapshot then live events, version and filter handling, Kafka failures, running several instances, settings."
 tags: [component, rsocket, streaming]
-status: draft
-updated: "2026-12-28T11:47:37Z"
+status: stable
+updated: "2026-12-28T22:49:29Z"
 component: "streaming-service"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -18,97 +18,95 @@ sources:
   - resource: "repo:oms-streaming-service/src/main/java/org/omslab/streaming/kafka/LivePositions.java"
   - resource: "repo:oms-streaming-service/src/main/java/org/omslab/streaming/kafka/KafkaReadingHealthIndicator.java"
   - resource: "repo:oms-streaming-service/src/main/java/org/omslab/streaming/kafka/errors/RecordErrorPolicy.java"
+  - resource: "repo:oms-streaming-service/src/main/java/org/omslab/streaming/service/LateVersionFilter.java"
+  - resource: "repo:oms-streaming-service/src/test/java/org/omslab/streaming/service/KafkaEventStreamProviderTest.java"
+  - resource: "repo:oms-streaming-service/src/test/java/org/omslab/streaming/kafka/EntitledStreamIntegrationTest.java"
+  - resource: "repo:oms-streaming-service/src/test/java/org/omslab/streaming/kafka/TwoInstancesIntegrationTest.java"
 ---
 # Streaming Service
 
-Consumes `oms_orders` and `oms_executions` (Reactor Kafka), takes each subscription's initial
-snapshot from the oms-core Query API, and serves the RSocket routes `orders.stream`,
-`executions.stream` and `health` over WebSocket (port 7000). Capability:
-[Real-time Streaming](../../capabilities/real-time-streaming.md).
+`oms-streaming-service` feeds the trade blotter with live rows. It consumes `oms_orders` and
+`oms_executions`, reads each subscription's first rows from oms-core, and serves the RSocket routes
+`orders.stream`, `executions.stream` and `health` over WebSocket on port 7000. HTTP on port 8092 serves
+health and metadata. What a user sees is in
+[Real-time Streaming](../../capabilities/real-time-streaming.md); the other services are in the
+[C4 Model](c4-model.md).
 
-**It holds no orders or executions (SPEC-0071), and no past events (SPEC-0092).** Every snapshot is
-read from the database, through the query API, when a subscription asks for it, so what the blotter
-shows matches what the OMS stores: an order or fill deleted from the tables is not shown again after
-a reload. The former in-memory caches, their startup load from the order-execution projection
-(SPEC-0067) and the routes that served them (`blotter.stream`, `orders.snapshot`,
-`executions.snapshot`) were removed in SPEC-0071.
+**It stores no orders, executions or past events.** Every snapshot is read from the database through the
+query API when a subscription asks for it. A live event goes only to the subscribers connected when it
+arrives.
 
-Until SPEC-0092 the live sinks replayed their last 100 events to every new subscriber, to cover
-events published while its snapshot was read. That re-sent events of orders deleted since, or beyond
-the snapshot limit, and still lost events when more than 100 arrived during a read. Each live event
-now goes only to the subscribers connected when it arrives.
+**Access.** Each stream request carries the subscriber's bearer token. The service validates it, streams
+only the accounts of the token's `oms_accounts` claim, and reads the snapshot from oms-core with the same
+token ([ADR-007](../decisions/ADR-007-development-identity-provider.md)).
 
 ## Snapshots
 
-- **Orders:** the newest matching orders from `GET /api/query/search`, then live order messages
-  from `oms_orders`.
-- **Executions:** the newest matching stored fills from the
-  [execution search](../../domain/interfaces/query-api.md#execution-search)
-  (`GET /api/query/executions/search`, newest stored first), then live fills from `oms_executions`:
-  the `Execution` record, the fill as the venue reported it with its instrument (SPEC-0069),
-  without its order's fields.
-- **Both:** at most the client's snapshot limit, then `SNAPSHOT_END` with the matching count (the
-  search's `totalElements`).
-  - **Read on by id (SPEC-0173).** After a page the service asks for the rows with a lower id than the last one
-    (`id__lt`), not for the next page number. So orders that enter or leave the result meanwhile move no other row to
-    another page, and none is missed or read twice. See
-    [what a snapshot contains](../../capabilities/real-time-streaming.md#what-a-snapshot-contains-when-orders-change-meanwhile-spec-0173).
-  - **Deploy oms-core first.** An oms-core before query API 3.6.0 ignores `id__lt` and would answer with the first
-    page again. The service notices, logs an error, and ends the subscription with "oms-core does not support reading
-    on by id; deploy it first". Snapshots of one page (500 rows) are not affected.
-  - **Live attached first (SPEC-0092).** The live part is subscribed when the subscription starts,
-    before the snapshot is read (`Flux.mergeSequential`). Events arriving during the read are held
-    and follow `SNAPSHOT_END`, in arrival order, however many there are, within the per-subscriber
-    bound (`streaming.subscriber.max-pending`).
-  - Live events at or below the version the snapshot showed for that order or fill are dropped for
-    that subscription, including those held during the read; they are judged after `SNAPSHOT_END`.
-  - A Kafka redelivery between snapshots is not filtered on the server; oms-ui ignores a
-    version it already shows and does not count it as new. A subscription with a filter does drop a repeated fill.
-  - **With a filter (SPEC-0169)** the service remembers, for each subscription, the key and version of the rows it
-    sent (`FilteredRows`), and sends a `LEAVE` event when one stops matching. See
-    [Rows that leave a filter](../../capabilities/real-time-streaming.md#rows-that-leave-a-filter-spec-0169).
-    A change is judged when it arrives, so only what the subscriber gets takes room in its pending events.
-  - A blotter left open while the tables are cleaned keeps its rows until it reloads.
-- **oms-core unreachable:** a subscription that asks for a snapshot ends with an error (the blotter
-  says that its rows are not live and subscribes again, SPEC-0174); a live-only subscription is unaffected. There is no cached fallback.
-- **Kafka:** every start has a consumer group of its own, and both receivers start at the end of their topic
-  (executions since SPEC-0071, orders since SPEC-0092), since history comes from the snapshot. See
-  [Several instances](#several-instances-spec-0176).
-- **Kafka failures (SPEC-0077).** The receivers read values as bytes; each record is decoded and
-  handled through `RecordErrorPolicy`, one at a time, following the
-  [Kafka error policy](../patterns/kafka-messaging.md#error-policy-every-consumer-and-producer).
-  - A retryable failure is retried for `kafka.error-policy.retry-for` (`KAFKA_RETRY_FOR`, PT2M).
-  - After that, or at once for a record that cannot be decoded or a failure that cannot succeed,
-    the record goes to `oms_orders.oms-streaming-service.DLT` or
-    `oms_executions.oms-streaming-service.DLT`, created at startup.
-  - The stream carries on with the next record. Before SPEC-0077 a record that could not be
-    deserialized failed inside the Kafka client, where no error handling could reach it.
-  - An offset is acknowledged only once its record was emitted or dead-lettered.
-- Execution events carry the fill's `rootOrderId` (SPEC-0128), from the Avro `Execution` record or,
-  for snapshot rows, the execution search. It is a filter field too, so a client order's detail can
+A subscription gets the stored rows first, then `SNAPSHOT_END` with the matching count, then live events.
+
+| Stream | Snapshot from oms-core | Live events from |
+|---|---|---|
+| Orders | the newest matching orders (`GET /api/query/search`) | `oms_orders` |
+| Executions | the newest matching stored fills ([execution search](../../domain/interfaces/query-api.md#execution-search)) | `oms_executions`: the fill as the venue reported it, without its order's fields |
+
+- **Size:** at most the client's snapshot limit, read in pages of 500 rows.
+- **Read on by id.** After a page the service asks for the rows with a lower id (`id__lt`), so orders
+  that change meanwhile move no other row to another page
+  ([what a snapshot contains](../../capabilities/real-time-streaming.md#what-a-snapshot-contains-when-orders-change-meanwhile-spec-0173)).
+  An oms-core with a query API before 3.6.0 ignores that filter. The service notices, and ends the
+  subscription with an error that says to deploy oms-core first.
+- **Live attached first.** The live part is subscribed before the snapshot is read. Events that arrive
+  during the read are held and follow `SNAPSHOT_END` in arrival order.
+- **oms-core unreachable:** a subscription that asks for a snapshot ends with an error; oms-ui says that
+  its rows are not live and subscribes again. A live-only subscription is not affected.
+
+A blotter that stays open keeps its rows until it reloads, also when rows are deleted from the database.
+
+### Versions and filters of live events
+
+These rules decide which live events a subscriber gets:
+- **Old versions are dropped.** An event at or below the version that the snapshot showed is not sent.
+  `LateVersionFilter` drops late and repeated order messages; it remembers the last 100,000 orders
+  (`LATE_VERSION_FILTER_MAX_ORDERS`).
+- **Rows that stop matching.** With a filter, the service remembers the rows it sent (`FilteredRows`)
+  and sends a `LEAVE` event when one no longer matches
+  ([Rows that leave a filter](../../capabilities/real-time-streaming.md#rows-that-leave-a-filter-spec-0169)).
+- **Execution filters** apply to execution fields (`orderId`, `rootOrderId`, `symbol`, `execType`,
+  `lastMkt` and others), the same for stored and live fills. `rootOrderId` lets a client order's detail
   follow the fills of all its market orders.
-- Execution filters apply to execution fields (`orderId`, `rootOrderId`, `symbol`, `execType`, `lastMkt`, …), the
-  same for snapshot and live fills; the snapshot passes them to the search as its filters. A live
-  fill's `status` follows its FIX ExecType (H busted, G corrected, otherwise applied), as the
-  search reports it for stored fills.
+- **Slow clients.** At most 10,000 events (`SUBSCRIBER_MAX_PENDING`) wait for one subscriber. Past that,
+  its stream ends with an error and a new subscription starts with a snapshot.
+
+## Kafka failures of the streaming service
+
+A record that cannot be processed never stops the stream. The receivers read values as bytes, and
+`RecordErrorPolicy` decodes and handles one record at a time, following the
+[Kafka error policy](../patterns/kafka-messaging.md#error-policy-every-consumer-and-producer):
+- a retryable failure is retried for `KAFKA_RETRY_FOR` (PT2M);
+- after that, or at once for a record that cannot be decoded, the record goes to
+  `oms_orders.oms-streaming-service.DLT` or `oms_executions.oms-streaming-service.DLT`;
+- an offset is acknowledged only once its record was sent on or dead-lettered.
 
 ## Several instances (SPEC-0176)
 
-Any number of instances may run on one Kafka, behind a load balancer. Each one reads every order and fill, so a blotter
-sees everything whichever instance it is connected to. An instance that starts or stops costs the others nothing.
+Any number of instances may run on one Kafka, behind a load balancer. Each one reads every order and
+fill, so a blotter sees everything whichever instance it is connected to.
 
-- **A group for each start.** Kafka shares a topic out among the members of a group, so two instances in one group would each
-  get half of the events. `KafkaConfig` therefore names the group `streaming-service-<8 hex digits>` at random and logs it.
-  There is no setting for it: the former `CONSUMER_GROUP` is ignored. The groups of stopped instances stay on
-  the broker, empty, for its offset retention (7 days); the lag alert and the panels leave them out.
-- **Positions in the process.** `LivePositions` keeps the next offset of each partition. The first assignment starts at the
-  end. When a consumer is lost and built again, it goes on there, also on a partition that had no event yet, for which
-  the broker has no offset. Offsets are still committed, but only so that the lag can be measured.
-- **Refused until it reads.** Until both topics are assigned, a subscription ends with "The streaming service is starting.
-  Try again in a few seconds.", because its snapshot would be followed by a gap. oms-ui tries again by itself (SPEC-0174).
-- **Readiness.** `/actuator/health/readiness` answers 503 until then (`kafkaReading`). Point a load balancer at it. A
-  Kafka that is lost later does not make the instance unready: no event is lost by it, and all instances lose it together.
-- **Dead letters.** Each instance parks its own copy of a record that it cannot handle, with the same original topic, partition
-  and offset in the headers.
+- **A consumer group for each start.** Two instances in one group would each get half of the events.
+  `KafkaConfig` therefore names the group `streaming-service-<8 hex digits>` at random and logs it; there
+  is no setting for it. The empty groups of stopped instances stay on the broker for its offset
+  retention.
+- **Positions in the process.** `LivePositions` keeps the next offset of each partition. The first
+  assignment starts at the end of the topic, because history comes from the snapshot. A consumer that is
+  lost and built again goes on where it was. Offsets are committed only so that the lag can be measured.
+- **Refused until it reads.** Until both topics are assigned, a subscription ends with "The streaming
+  service is starting. Try again in a few seconds.", and oms-ui tries again by itself.
+- **Readiness.** `/actuator/health/readiness` answers 503 until then (`kafkaReading`); point a load
+  balancer at it. Losing Kafka later does not make the instance unready.
+- **Dead letters.** Each instance parks its own copy of a record that it cannot handle, with the same
+  original topic, partition and offset in the headers.
 
-Context: [System Context](system-context.md).
+## Known gaps of the streaming service
+
+- Its HTTP endpoints need no token. They expose metadata, health and metrics, no orders
+  ([TD-33](../technical-debt/technical-debt-register.md#open-debt)).

@@ -25,7 +25,7 @@ import lombok.extern.slf4j.Slf4j;
  * a text, number or time means is in {@link FilterPredicates}, shared with the execution search.
  *
  * @see <a href="file:///oms-knowledge-base/framework/query-engine.md">Query Engine - Order search</a>
- * @see <a href="file:///oms-knowledge-base/domain/model/domain-model.md">Domain Model - Queryable Fields</a>
+ * @see <a href="file:///oms-knowledge-base/domain/model/order.md">Order</a>
  */
 @Slf4j
 public final class OrderSpecifications {

@@ -3,9 +3,9 @@ aliases: [functional-requirements/FR-015-bust-executions]
 type: Requirement
 title: "Bust executions"
 description: "An ExecutionBustCmd reverses a previously applied execution and restores the order quantities and state."
-tags: [functional, execution-processing]
-status: draft
-updated: "2026-12-28T11:47:37Z"
+tags: [functional, execution-processing, bust, trade-break, undo-a-trade]
+status: stable
+updated: "2026-12-28T23:02:11Z"
 id: "FR-015"
 priority: "should"
 implementation: "implemented"
@@ -21,8 +21,12 @@ sources:
 ---
 # Bust executions
 
-Specified in [Execution Reporting](../../domain/concepts/execution-reporting.md) (bust workflows), built in SPEC-0030 ([Execution Processing](../execution-processing.md)): the execution becomes BUSTED, the order is recomputed from the executions still applied (FILLED reopens to LIVE), and a record with ExecType H and `execRefId` is published. On a market order the client order follows.
+`ExecutionBustCmd` marks the execution as BUSTED and records `EXEC_BUST`. Then
+the order's quantities, average price and state are recomputed from what still counts, so a
+FILLED order can go back to LIVE. A record with ExecType H and `execRefId` is published. On a market
+order the client order follows.
+
+A second bust of the same execution is refused and changes nothing. The behaviour is in
+[Execution Processing](../execution-processing.md).
 
 Capability: [execution-processing](../execution-processing.md).
-
-Recording side built in SPEC-0044: the `EXEC_BUST` event with `exec_id`, the execution status (`BUSTED`), and the `OrderExecution` record with ExecType `H` on `oms_order_executions`, through `OrderEventAppender.appendExecutionLifecycleEvent`. Since SPEC-0030 the `OrderExecution` record is staged by the projection, and `oms_executions` receives the ExecType H record too.

@@ -9,7 +9,7 @@
  * exempt from that part, since their fixtures name paths in temporary workspaces. Also fails on any
  * mention of the retired top-level folders (oms-concepts/, oms-framework/, oms-methodolgy/), tests included.
  * Historical records are excluded: archived and in-flight spec tickets, OpenWiki, the KB archive,
- * the review register and the KB log. Prints `REF <file>:<line>: <message>`; exit 0 clean, 1
+ * and the KB log. Prints `REF <file>:<line>: <message>`; exit 0 clean, 1
  * findings, 2 usage.
  */
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
@@ -25,14 +25,11 @@ export const EXCLUDED = [
   'specs/changes/',
   'openwiki/',
   'oms-knowledge-base/archive/',
-  'oms-knowledge-base/semantic-layer/kb-review-2026-11.md',
   'oms-knowledge-base/log.md',
   'oms-knowledge-base/okf-conventions.md',
   'tools/okf-check/check-kb-refs.mjs',
   'tools/okf-check/README.md',
   'tools/okf-check/test/',
-  // dated assessments are point-in-time records: they cite the paths of their day
-  'oms-knowledge-base/architecture/assessments/',
   // applied Liquibase changesets are never edited (policy P-07), comments included
   'oms-core/src/main/resources/db/changelog/',
 ];
@@ -42,32 +39,36 @@ const KB_REF = /oms-knowledge-base\/([\w./-]*[\w/-])/g;
 const TEST_SOURCE = /(^|\/)(test|tests|src\/test)\/|\.test\.[cm]?[jt]sx?$|Test\.java$/;
 const LEGACY = /\b(oms-concepts|oms-framework|oms-methodolgy)\//g;
 const CORE_DOCS = /oms-core\/docs\/([\w./-]*[\w/-])/g;
-const REGISTER = 'oms-knowledge-base/semantic-layer/kb-review-2026-11.md';
+
+/** Pages that were deleted and have no successor whose `aliases` could name them (SPEC-0184). */
+const DELETED = [
+  'agent.md', 'manifesto.md', 'skill-profiles.md', 'software-architecture-methodology.md', 'state-query-store_spec.md',
+  'architecture-convergence-assessment.md', 'architecture-review-2026-10-30.md', 'architecture-review-2026-12-16.md',
+  'event-sourcing-cqrs-review-2026-11-07.md', 'kb-review-2026-11.md',
+];
 
 /**
- * File names the review register retired: the old name of a moved or archived document, when no
- * current (non-archived) document of the knowledge base carries that name (e.g. domain-model_spec.md).
+ * Retired file names: the pages above and the last part of a concept's `aliases` (its former ids), when no current document of
+ * the knowledge base carries that name (e.g. domain-model_spec.md).
  */
 export function retiredNames(root) {
-  const reg = join(root, REGISTER);
-  if (!existsSync(reg)) return [];
   const kb = join(root, 'oms-knowledge-base');
+  if (!existsSync(kb)) return [];
   const current = new Set();
+  const former = new Set(DELETED);
   const walk = (dir) => {
     for (const e of readdirSync(dir, { withFileTypes: true })) {
-      if (e.isDirectory()) { if (!(dir === kb && e.name === 'archive')) walk(join(dir, e.name)); }
-      else current.add(e.name);
+      if (e.isDirectory()) { walk(join(dir, e.name)); continue; }
+      if (!e.name.endsWith('.md')) continue;
+      if (!join(dir, e.name).startsWith(join(kb, 'archive', '/'))) current.add(e.name);
+      const list = readFileSync(join(dir, e.name), 'utf8').match(/^aliases:\s*\[([^\]]*)\]/m)?.[1] ?? '';
+      for (const id of list.split(',').map((x) => x.trim().replace(/^["']|["']$/g, '')).filter(Boolean)) {
+        former.add(`${id.split('/').pop()}.md`);
+      }
     }
   };
   walk(kb);
-  const names = new Set();
-  for (const line of readFileSync(reg, 'utf8').split(/\r?\n/)) {
-    const cells = line.split('|').slice(1, -1).map((c) => c.trim().replace(/^`|`$/g, ''));
-    if (cells.length < 3 || !cells[0].endsWith('.md')) continue;
-    const name = cells[0].split('/').pop();
-    if (name !== 'index.md' && !current.has(name)) names.add(name);
-  }
-  return [...names];
+  return [...former].filter((n) => !current.has(n));
 }
 
 const escapeRe = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

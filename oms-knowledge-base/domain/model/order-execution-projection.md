@@ -1,10 +1,10 @@
 ---
 type: Domain Concept
 title: "Order-Execution Projection"
-description: "One row per applied fill with the order as of that fill: the read model behind GET /api/query/executions and the oms_order_executions topic, written in the fill's transaction and rebuildable from the event log."
-tags: [projection, execution, read-model, entity]
-status: draft
-updated: "2026-12-28T11:47:37Z"
+description: "One row per execution with its order as of that fill: the fields of order_execution_projection, how fills, busts and corrections change it, and who reads it (GET /api/query/executions, topic oms_order_executions)."
+tags: [projection, execution, read-model, entity, booking]
+status: stable
+updated: "2026-12-28T23:09:57Z"
 entity: "OrderExecutionProjectionRow"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
@@ -16,22 +16,43 @@ sources:
 ---
 # Order-Execution Projection
 
-Table `order_execution_projection` (entity `OrderExecutionProjectionRow`, SPEC-0020, renamed from
-`order_execution_view` in SPEC-0045). Each row is one applied fill together with the order **as of
-that fill**, so a consumer needs no join and no second message to know the order's state at the
-time.
+Each row of `order_execution_projection` is one execution together with its order **as of that fill**. A
+consumer needs no join and no second message to know the order's state at that time. The entity is
+`OrderExecutionProjectionRow`.
+
+## Fields
+
+`orderId` and `execId` identify a row.
 
 | Group | Fields |
 |---|---|
-| Identity | `orderId`, `execId` (unique together), `rootOrderId`, `parentOrderId`, `leg` |
+| Identity | `orderId`, `execId`, `rootOrderId`, `parentOrderId`, `leg` |
 | Order | `clOrdId`, `sessionId`, `account`, `side`, `symbol`, `securityId`, `ordType`, `price`, `orderQty`, `settlCurrency`, `exDestination` |
-| Fill | `lastQty`, `lastPx`, `execType`, `lastCapacity`, `lastMkt`, `transactTime` |
-| Order after the fill | `cumQty`, `leavesQty`, `avgPx`, `state`, and the order version it was projected at |
+| Execution | `lastQty`, `lastPx`, `execType`, `lastCapacity`, `lastMkt`, `transactTime`, `tradeDate` (UTC date of `transactTime`, or of the recording if there is none) |
+| Order after the change | `cumQty`, `leavesQty`, `avgPx`, `state`, `orderVersion` |
+| Record keeping | `projectedAt` |
 
-- **Written** only in the fill's command transaction by `OrderExecutionProjection`, or by a
-  rebuild from the event log (`ProjectionRebuilder`). Re-projecting a fill rewrites its row.
-- **Read** by `GET /api/query/executions` ([Query API](../interfaces/query-api.md)) and published
-  as `OrderExecution` on `oms_order_executions` ([Message API](../interfaces/message-api.md)).
-- How projections work in general: [Projections](../../architecture/concepts/projections.md).
+## When rows change
 
-Related: [Execution](execution.md), [Order Event](order-event.md).
+`OrderExecutionProjection` writes the row in the command's transaction.
+
+| Command | Effect |
+|---|---|
+| Fill | A new row |
+| Bust or whack | The execution's row is updated to `execType` H, with the order after the bust |
+| Correction | The correcting execution gets a row with `execType` G. The row of the corrected execution stays as it was |
+
+After a correction, both rows are there, and a row does not name the execution it corrects. The published
+message does, in `execRefId`.
+
+A rebuild writes the same rows again from the event log ([Projections](../../architecture/concepts/projections.md#rebuild)).
+
+## Who reads it
+
+- `GET /api/query/executions` returns the rows ([Query API](../interfaces/query-api.md#fills-with-their-order)).
+- The same record is published as `OrderExecution` on `oms_order_executions`
+  ([Message API](../interfaces/message-api.md)).
+
+## Related
+
+- [Execution](execution.md), [Order Event](order-event.md)

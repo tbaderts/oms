@@ -1,5 +1,20 @@
 # Knowledge Base Log
 
+## 2026-12-29
+
+The knowledge base describes the system as it is (SPEC-0184). Reviews, assessments, target-architecture and design papers of things that
+were never built are gone; their open points are in the
+[debt register](architecture/technical-debt/technical-debt-register.md), which holds only open debt, and their measurements in
+[Performance Measurements](architecture/performance-measurements.md). Old ids of the pages that were merged still resolve as aliases.
+
+- **New pages:** [Core Architecture](framework/core-architecture.md), [CQRS](framework/cqrs.md), [Event Log](framework/event-log.md),
+  [Idempotence](architecture/concepts/idempotence.md), [Event Sourcing](architecture/concepts/event-sourcing.md) and
+  [Order Tree Handling](domain/concepts/order-tree.md).
+- **Complete catalogue:** every endpoint, stream, job and screen belongs to a [capability](capabilities/index.md) through its new key
+  `features`, and a test checks it. Functional requirements go up to FR-102, non-functional ones up to NFR-033.
+- **New checks:** pages may name only classes that exist, and review documents are refused.
+- **Next steps for the semantic search:** [suggestions](semantic-layer/semantic-suggestions.md), ranked.
+
 ## 2026-12-28
 
 The [Order Lifecycle](domain/concepts/order-lifecycle.md) page shows the transitions the state machine has (SPEC-0183). It
@@ -130,20 +145,20 @@ A dead-lettered command holds its order's tree (SPEC-0149, changelog 035): no la
 applied until an operator has redriven the tree's dead letters, in their order. Held commands go to the dead-letter
 topic as well, REST answers `409 key-held`, and the expiry and end-of-day jobs skip the order. A
 consumer of `oms_orders` ignores a version it has passed, and the streaming service now does. This closes
-findings R-7 and R-8 of the [architecture review](architecture/assessments/architecture-review-2026-12-16.md); see
+findings R-7 and R-8 of the architecture review; see
 [Kafka Messaging](architecture/patterns/kafka-messaging.md#held-behind-a-dead-letter) and the
 [runbook](infrastructure/observability.md#oms-dead-letters).
 
 A command and what is published for it are one trace (SPEC-0148): the outbox row stores the command's
 `traceparent` (changelog 034), and the relay's publish span continues it, with its sampling decision. The consumers
 continue that trace as before. This closes finding R-12 of the
-[architecture review](architecture/assessments/architecture-review-2026-12-16.md); see
+architecture review; see
 [Logging and Tracing](architecture/patterns/logging-and-tracing.md#crossing-service-boundaries).
 
 The reconciler checks the versions of every order that got an event since its last run, not only of 60 sampled
 ones, and the alert `oms-event-log-inconsistent` fires on any finding (SPEC-0147, changelog 033). The sample stays
 for what versions do not show. This closes finding R-10 of the
-[architecture review](architecture/assessments/architecture-review-2026-12-16.md); see
+architecture review; see
 [Order Event](domain/model/order-event.md) and the
 [runbook](infrastructure/observability.md#oms-event-log-inconsistent).
 
@@ -151,7 +166,7 @@ The command log keeps what was sent for every command that was not applied, has 
 command whose sender lacks the role, and a `REDRIVE` row for every operator redrive (SPEC-0146,
 changelog 032). The query API returns the payload with the order's commands, and the order history in oms-ui
 labels the new rows. This closes findings R-9 and R-11 of the
-[architecture review](architecture/assessments/architecture-review-2026-12-16.md); see
+architecture review; see
 [Command Log](domain/model/command-log.md). Retention of rows without an order is open as TD-24.
 
 **BREAKING for REST clients of the command API:** every command except `OrderCreateCmd` must carry a
@@ -159,13 +174,13 @@ labels the new rows. This closes findings R-9 and R-11 of the
 `409 duplicate-command` like a repeated `commandId`, instead of 400. The event and outbox rows of a
 command sent without a correlation id carry the root order id. oms-ui, mission control and the scripts
 send only creates and are not affected; the request templates and the load suite's close pass were updated. This closes finding R-6 of
-the [architecture review](architecture/assessments/architecture-review-2026-12-16.md); see
+the architecture review; see
 [Command API](domain/interfaces/command-api.md).
 
 Mission Control can spread a run over several oms-core instances and accounts and stores what the stack did
 during the run, and the compose stack has an optional second oms-core on port 8095 (SPEC-0144). The load test
 these were built for is **not done yet**: the development laptop has too little memory for two instances. R-21
-and R-22 of the [architecture review](architecture/assessments/architecture-review-2026-12-16.md) stay open. See
+and R-22 of the architecture review stay open. See
 [Mission Control](tools/mission-control.md#7-stepped-runs-and-the-write-cost-profile).
 
 ## 2026-12-24
@@ -175,21 +190,21 @@ An order keeps a running notional (SPEC-0143): a fill, bust or correction adds o
 value. No execution is summed on the fill path any more, so a fill costs the same however many came
 before it. Changelog 031 backfills existing orders, replay completes older snapshots, and the
 reconciler compares the notional with the executions. This closes finding R-20 of the
-[architecture review](architecture/assessments/architecture-review-2026-12-16.md).
+architecture review.
 
 The outbox relay publishes a backlog at least twice as fast at the same batch size, measured on a
 developer's machine (SPEC-0142). It reads a batch's snapshots and executions in one query each and deletes the published
 rows in one statement, an index on `(order_id, version)` finds an event without reading the order's
 other events, and the default batch size is 500 instead of 100. This closes finding R-19 of the
-[architecture review](architecture/assessments/architecture-review-2026-12-16.md); see
-[Relay Throughput](architecture/assessments/relay-throughput-2026-12.md).
+architecture review; see
+Relay Throughput.
 
 oms-core logs one line per command (SPEC-0141): what was applied with its business facts, why a
 command was refused, or the fault with its stack trace, once. The step lines moved to DEBUG, every
 line of a dispatch carries the command's type and the ids of the order and the command, over REST,
 Kafka and the schedulers alike, and the payloads left the INFO log for a logger of their own that is
 off by default. This closes findings R-13 and R-23 of the
-[architecture review](architecture/assessments/architecture-review-2026-12-16.md); see
+architecture review; see
 [Logging and Tracing](architecture/patterns/logging-and-tracing.md#one-line-per-command-spec-0141).
 Searches for the old lines (`New command: …`, `Processed … from Kafka`, `Received command: …`,
 `Recorded …`, `Published …`, `Pipeline execution completed …`, `Task … failed`) find nothing in the
@@ -200,7 +215,7 @@ failed and refused commands by type, command-log rows that could not be written,
 outbox backlog, end-of-day failures, connection-pool timeouts and refused facts of the venue. Each
 has a [runbook](infrastructure/observability.md#runbooks); the thresholds on counts are
 provisional. Consumer lag already had its rule (SPEC-0133). This closes finding R-15 of the
-[architecture review](architecture/assessments/architecture-review-2026-12-16.md), except for the
+architecture review, except for the
 event-log gauges, whose alert comes with the completeness check (SPEC-0147).
 
 ## 2026-12-19
@@ -218,7 +233,7 @@ back records neither. A new histogram `oms_outbox_dwell{topic}` shows how long r
 outbox, the SLA histograms carry a bounded `venue` tag instead of `exDestination`, and orders by
 state are one grouped count every 15 s on the scheduler leader. This closes findings R-14, R-16
 and R-17 of the
-[architecture review](architecture/assessments/architecture-review-2026-12-16.md); see
+architecture review; see
 [Order SLA Monitoring](capabilities/order-sla-monitoring.md#behaviour) and the
 [runbook](infrastructure/observability.md#oms-sla-latency).
 
@@ -226,7 +241,7 @@ A slow price service no longer holds a database connection (SPEC-0138). A MARKET
 price is fetched before its transaction begins, once, and a circuit breaker stops calling the price
 service after 5 consecutive failures for 30 s, refusing MARKET orders at once meanwhile. This closes
 finding R-3 of the
-[architecture review](architecture/assessments/architecture-review-2026-12-16.md); see
+architecture review; see
 [FR-057](capabilities/functional-requirements/FR-057-enforce-pre-trade-limits.md#valuing-an-order),
 [Price Service](architecture/context/price-service.md) and the
 [runbook](infrastructure/observability.md#oms-pretrade-config-refusals). A separate connection budget
@@ -236,7 +251,7 @@ A refused or failed command uses one database connection, not two (SPEC-0137). T
 the command's transaction before it writes the `REFUSED` or `FAILED` row, so the order lock is
 released first and refusing commands no longer wait on each other for a second connection when
 the pool is nearly used up. This closes finding R-2 of the
-[architecture review](architecture/assessments/architecture-review-2026-12-16.md); see
+architecture review; see
 [Command Log](domain/model/command-log.md#how-it-is-written) and
 [Transaction Handling](architecture/patterns/transaction-handling.md#outcomes).
 
@@ -245,7 +260,7 @@ has a lock limit (3 s), a statement limit (30 s) and an idle-in-transaction limi
 caller waits at most 5 s for a connection. A lock timeout is retried as a concurrency failure over
 Kafka and answered `409` retryable over REST; oms-core refuses to start with limits that do not
 fit the outbox relay. This closes finding R-4 of the
-[architecture review](architecture/assessments/architecture-review-2026-12-16.md).
+architecture review.
 [Transaction Handling](architecture/patterns/transaction-handling.md#bounded-waits) has the limits
 and the rules; [Observability](infrastructure/observability.md#database-waits-lock-statement-and-pool-timeouts)
 says what an operator sees and does.
@@ -255,7 +270,7 @@ refused fill, accept, reject, cancel, cancel reject or replace that is not a rep
 applied goes to `commands.oms-core.DLT` at once, with its reason; the Dead letters view, the
 redrive and the alert `oms-dead-letters` do the rest. A repeated fill is now refused as
 `Execution already applied` before it is validated. This closes finding R-5 of the
-[architecture review](architecture/assessments/architecture-review-2026-12-16.md).
+architecture review.
 [Kafka Messaging](architecture/patterns/kafka-messaging.md#consuming-oms-core-commands) has the rule and the
 table of command types; the runbook is in
 [Observability](infrastructure/observability.md#oms-dead-letters).
@@ -263,7 +278,7 @@ table of command types; the runbook is in
 A pipeline task that fails with an exception is now a fault, not a refusal (SPEC-0134): the
 processor rolls back and throws `PipelineFaultException`, so REST answers `500` and Kafka retries
 or dead-letters the command instead of acknowledging it as `REFUSED`. This closes findings R-1 and
-R-18 of the [architecture review](architecture/assessments/architecture-review-2026-12-16.md).
+R-18 of the architecture review.
 [Task Orchestrator](framework/task-orchestrator.md#error-handling) has the rule for tasks and
 processors; [Exception Handling](framework/exception-handling.md),
 [Kafka Messaging](architecture/patterns/kafka-messaging.md),
@@ -279,11 +294,11 @@ Framework 5 and records why. The
 [Technical Debt Register](architecture/technical-debt/technical-debt-register.md) gained TD-19 to
 TD-23, the gaps a framework would have covered, and the four November review findings it carried
 unverified were checked against the code. The
-[convergence assessment](architecture/assessments/architecture-convergence-assessment.md) has a
+convergence assessment has a
 dated note with the Axon facts that are now known.
 
 A code review of oms-core against ten architecture priorities:
-[OMS Core Architecture Review (2026-12-16)](architecture/assessments/architecture-review-2026-12-16.md),
+OMS Core Architecture Review (2026-12-16),
 with findings R-1 to R-23. The most serious, R-1: a fault inside a pipeline task is answered as a
 business refusal, so a Kafka command that hits one is acknowledged and not retried.
 
@@ -302,7 +317,7 @@ A review of the whole knowledge base, together with the module documentation (SP
   something to delete. See [Knowledge Base Strategy](semantic-layer/knowledge-base-strategy.md).
 - **Drift.** Every page whose cited sources had changed since its `updated` date was re-read
   against the code, corrected where it was wrong, and re-stamped. Among the corrections:
-  - the [System Context](architecture/context/system-context.md) diagram;
+  - the System Context diagram;
   - the pipelines in [Execution Processing](capabilities/execution-processing.md);
   - the replace support in [Exchange Simulator](architecture/context/exchange-simulator.md);
   - the [Technical Debt Register](architecture/technical-debt/technical-debt-register.md).
@@ -383,7 +398,7 @@ Market data has its own service, the [Price Service](architecture/context/price-
   be had, the answer is the last known close (`source: END_OF_DAY`, with its date). Closes come
   from a seed, from operator CSV files in the `eod/` folder and from every live quote.
 - **Providers:** the comparison of free alternatives is in
-  [Market Data Providers (2026-11)](architecture/assessments/market-data-providers-2026-11.md).
+  Market Data Providers (2026-11).
 
 ## 2026-11-25
 
@@ -486,7 +501,7 @@ toolbar. See [Admin UI](ui/admin-ui.md#formatting-toolbar-and-keyboard-spec-0059
 ## 2026-11-14
 
 Reorganised and reviewed the whole knowledge base (SPEC-0061). See the
-[review register](semantic-layer/kb-review-2026-11.md) for what happened to each of the 161 earlier
+review register for what happened to each of the 161 earlier
 documents, and the [Knowledge Base Strategy](semantic-layer/knowledge-base-strategy.md) for the new
 layout.
 

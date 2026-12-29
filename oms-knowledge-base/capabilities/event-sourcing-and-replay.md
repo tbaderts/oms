@@ -1,102 +1,72 @@
 ---
 type: Capability
 title: "Event Sourcing and Replay"
-description: "The append-only order event log and the ability to rebuild any order from it."
-tags: [event-sourcing, audit, replay]
-status: draft
-updated: "2026-12-28T11:47:37Z"
+description: "The audit trail of an order: every change recorded as an event with who, when and what, from which the order can be rebuilt at any version."
+tags: [audit, audit-trail, event-sourcing, history, replay, who-changed-what]
+status: stable
+updated: "2026-12-28T23:16:14Z"
 maturity: "implemented"
 commands: []
+features: ["job:EventLogReconciler"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OrderEventAppender.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OrderReplayService.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/commandlog/CommandLogWriter.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/reconciliation/EventLogReconciler.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/EventSourcingIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/EventMetadataIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/CommandLogIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/EventLogReconcilerIntegrationTest.java"
 ---
 # Event Sourcing and Replay
 
-## Summary
+Every change of an order is recorded as an event that is never changed. The log says what happened, when, who
+caused it and by which command, and it can rebuild the order.
 
-Every change of an order is recorded as an event with a snapshot, giving a complete audit trail that can rebuild the order.
+## What the audit trail answers
 
-## Behaviour
+- **What changed?** Each event has the version of the order and a snapshot of the whole order after it.
+- **Who caused it?** Each event names the sender, the source and the command.
+- **What was tried but not applied?** The command log has the commands with their outcome, also the refused
+  and the forbidden ones.
+- **What did the order look like at a point in time?** Replay up to a version gives the order as it was.
 
-See [Order Event](../domain/model/order-event.md) and the [Event Sourcing decision](../architecture/decisions/ADR-002-event-sourcing.md).
+## How the log is kept true
 
-## Use cases
+- An event is written in the same transaction as the change. If one fails, neither remains.
+- Versions of an order have no gap, and two commands cannot write the same one.
+- A job regularly checks the versions of changed orders, compares a sample of orders with their events, and
+  raises an alert if they differ. It never repairs.
+- Events written by older versions of the software are still readable.
 
-- [UC-008 Audit and replay an order's history](use-cases/UC-008-audit-order-history.md)
+## Actors and use cases of event sourcing and replay
 
-## Requirements
+- [UC-008 Audit and replay an order's history](use-cases/UC-008-audit-order-history.md): [Operations User](actors/operations-user.md), [Developer](actors/developer.md)
+
+## Requirements of event sourcing and replay
 
 - [FR-020 Record every order change as a versioned event](functional-requirements/FR-020-append-event-per-change.md)
 - [FR-021 Reconstruct orders from their events](functional-requirements/FR-021-replay-orders.md)
 - [FR-022 Leave no partial writes on failure](functional-requirements/FR-022-atomic-command-processing.md)
-- [NFR-003 Auditability](non-functional-requirements/NFR-003-auditability.md)
-- [NFR-008 Replayability](non-functional-requirements/NFR-008-replayability.md)
 - [FR-049 Log every command and its outcome](functional-requirements/FR-049-log-every-command.md)
 - [FR-051 Record who, where and what changed on every event](functional-requirements/FR-051-record-event-metadata.md)
 - [FR-052 Reconcile orders with their event log](functional-requirements/FR-052-reconcile-event-log.md)
+- [NFR-003 Complete audit trail of order changes](non-functional-requirements/NFR-003-auditability.md)
+- [NFR-008 Orders can be rebuilt from their events](non-functional-requirements/NFR-008-replayability.md)
+- [NFR-023 Old events stay readable](non-functional-requirements/NFR-023-old-events-stay-readable.md)
 
-## Interfaces and domain
+## Interfaces and details of event sourcing and replay
 
-[Query API](../domain/interfaces/query-api.md) (`GET /api/query/orders/{orderId}/events`); [Order Event](../domain/model/order-event.md).
+- [Event Log](../framework/event-log.md): how events are written, partitioned and read
+- [Event Sourcing and Aggregates](../architecture/concepts/event-sourcing.md): the principles, replay and reconciliation
+- [Order Event](../domain/model/order-event.md): the fields
+- [Command Log](../domain/model/command-log.md)
+- [Query API](../domain/interfaces/query-api.md)
+- [Event Sourcing decision](../architecture/decisions/ADR-002-event-sourcing.md)
 
-## Detailed specifications
+## Known gaps of event sourcing and replay
 
-- [OMS State Store](../architecture/concepts/state-store.md)
-
-## Runtime reconciliation (SPEC-0049)
-
-`EventLogReconciler` checks policy P-05 in production: that the log agrees with the state.
-
-- **When and where.** Every `oms.reconciliation.interval-ms` (default 300000, 5 minutes, after
-  `oms.reconciliation.initial-delay-ms`, default 60000), on the scheduler leader only (SPEC-0048).
-  `oms.reconciliation.enabled=false` turns the schedule off.
-- **What it checks for every order that changed (SPEC-0147).** For each order that got an event since the
-  last run: the `orders` row is at the highest version of the order's keys, and the versions run from 1 with
-  no gap. This is one statement per time slice, on `order_event_keys` and `orders`
-  ([Order Event](../domain/model/order-event.md)).
-  - The first run after a start or a change of leader looks back
-    `oms.reconciliation.coverage.lookback` (default 1 h). Later runs start
-    `oms.reconciliation.coverage.overlap` (2 min) before the end of the last one, because a key carries
-    the start of its transaction, which may commit after a run.
-  - A statement covers at most `oms.reconciliation.coverage.window` (10 min). When one fails, the run
-    reports what it found until then, still does the sample, and logs the failure; the next run goes on from
-    there. A failed run can raise the gauges but not lower them.
-  - An order changed while no instance led for longer than the look-back is not checked until its next
-    event, unless the sample meets it.
-- **What it samples.** The `oms.reconciliation.recent` orders with the newest events (default 50),
-  and `oms.reconciliation.random` orders from a random starting id (default 10).
-- **What it checks, per sampled order, in one read-only snapshot.**
-  - The `orders` row equals the latest event's snapshot. Instants are compared to the microsecond,
-    because a snapshot keeps the clock's nanoseconds while Postgres stores (rounds to)
-    microseconds.
-  - The row's running `notional` equals the sum of `lastQty` × `lastPx` over its applied executions,
-    for a client order over its market orders' (SPEC-0143). Left out for a client order of which
-    retention has archived a market order.
-  - The versions run from 1 with no gap.
-- **What it reports.**
-  - Gauges `oms.event_log.inconsistent` and `oms.event_log.gaps`: distinct orders found by either check
-    in the latest run, 0 on an instance that does not lead. The alert
-    [oms-event-log-inconsistent](../infrastructure/observability.md#oms-event-log-inconsistent) fires on
-    any.
-  - Counter `oms.event_log.covered`: orders whose versions this instance checked. An order within the
-    overlap counts in both runs.
-  - Counter `oms.event_log.sampled`: orders this instance compared with their snapshot.
-  - WARN `Event log inconsistent for order <id>: the row differs from its latest event in {…}` with
-    the fields, `Event log inconsistent for order <id>: running notional <a> differs from the sum over its
-    executions <b>`, and `Event log gap for order <id>: missing versions [...]`
-    from the sample.
-  - WARN `Event log inconsistent for order <id>: txNr=… highestVersion=… keys=…` and `Event log gap for order
-    <id>: txNr=… highestVersion=… keys=…` from the check of every changed order, at most
-    `oms.reconciliation.coverage.max-logged` (20) lines per run, then one line with the number left out.
-- **It never repairs.** A non-zero gauge means a path changed an order without an event, or an
-  event went missing: investigate with the order's history.
-
-## Known gaps
-
-- Events store full snapshots rather than deltas; folding deltas, as some specs describe, is not implemented (a deliberate simplification).
-
-## Verification
-
-`EventSourcingIntegrationTest`, `ExchangeWorkflowIntegrationTest`. Conventions: [Testing Patterns](../delivery/testing.md).
+- Replay is code for developers and tests; no endpoint offers it.
+- Messages cannot be published again from the log (TD-23).
+- Some command-log rows are never deleted (TD-24).

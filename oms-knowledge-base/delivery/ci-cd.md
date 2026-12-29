@@ -1,71 +1,119 @@
 ---
+aliases: [delivery/release-and-deploy]
 type: Methodology
 title: "Continuous Integration and Delivery"
-description: "What runs automatically when the OMS changes: the build workflow that tests every module on push, the spec-gates and OpenWiki GitHub workflows, the per-module verify commands, and what does not exist yet (image publishing, deployment)."
-tags: [ci, cd, github-actions, quality-gates]
-status: draft
-updated: "2026-12-27T07:41:34Z"
+description: "What runs automatically when the OMS changes and how it is built and deployed: the GitHub Actions workflows for build, spec gates and OpenWiki, the verify commands per module, Docker images, schema registration, versions, and what does not exist yet (image publishing, a deployment pipeline)."
+tags: [ci, cd, github-actions, quality-gates, release, deploy, docker, versioning]
+status: stable
+updated: "2026-12-28T23:28:02Z"
 sources:
   - resource: "repo:.github/workflows/build.yml"
   - resource: "repo:specs/tools/ci-workflow.test.mjs"
   - resource: "repo:.github/workflows/spec-gates.yml"
   - resource: "repo:.github/workflows/openwiki-update.yml"
+  - resource: "repo:.github/workflows/openwiki-wiki-publish.yml"
   - resource: "repo:specs/config.json"
-  - resource: "repo:mission-control/vitest.config.ts"
+  - resource: "repo:oms-core/Dockerfile"
+  - resource: "repo:oms-ui/Dockerfile"
+  - resource: "repo:oms-contracts/build.gradle"
 ---
 # Continuous Integration and Delivery
 
-## What runs today
+This page covers what GitHub Actions runs, what the local quality gate runs, and how the OMS is
+built, versioned and started. There is no deployment beyond the local compose stack.
+
+## GitHub workflows
+
+Four workflow files run on GitHub.
 
 | Workflow | Trigger | Does |
 |---|---|---|
-| `build` (`build.yml`, SPEC-0096) | push to `main`; pull requests | Builds and unit-tests every module, one job per module (below) |
-| `build`, integration job | nightly 02:00 UTC, manual (Actions tab), pull request labelled `run-integration` | Additionally runs oms-core's `integrationTest` (Testcontainers Postgres and Kafka) |
-| `spec-gates` | pull request | `node specs/tools/spec.mjs ci`: the policy rules on the PR diff, and every gate that active tickets have already passed |
-| `openwiki-update` | daily 08:00 UTC, manual | Regenerates the OpenWiki pages and opens a PR with them |
+| `build.yml` | push to `main`, pull requests | Builds and unit-tests every module, one job per module |
+| `build.yml`, integration job | nightly 02:00 UTC, manual, pull request labelled `run-integration` | Also runs oms-core's `integrationTest` (Testcontainers) |
+| `spec-gates.yml` | pull request | `node specs/tools/spec.mjs ci`: the policy rules on the diff, and every gate that active tickets have passed |
+| `openwiki-update.yml` | daily 08:00 UTC, manual | Regenerates the OpenWiki pages and opens a pull request with them |
+| `openwiki-wiki-publish.yml` | push to `main` that changes `openwiki/` or the publishing script, manual | Replaces the GitHub wiki with the OpenWiki pages; the wiki must have been created once by hand |
 
-### The build workflow
+## Build workflow jobs
 
-Every module is its own job, and none waits for another. A red run names the broken module, and
-one failure does not stop the rest. A failed Gradle job uploads its test reports as an artifact.
+Every module is a job of its own and none waits for another, so a red run names the broken module.
+A failed Gradle job uploads its test reports as an artifact.
 
 | Job | Modules | Runs |
 |---|---|---|
-| `gradle` (Java 25, Temurin) | oms-contracts, oms-kafka-errors, oms-streaming-service, oms-exchange-simulator, oms-price-service, oms-ui | `./gradlew assemble check` in the module, as its `verify` |
-| `gradle` | oms-core | `./gradlew assemble test`: unit tests only, as in the root `buildAll` |
-| `npm` (Node 22) | oms-ui frontend; mission-control | `npm test` (Vitest, one run); `npm run typecheck && npm test` |
-| `node` (Node 22) | oms-knowledge-base; spec-tooling; docs | `okf-check` (errors fail it, warnings do not); `node --test` in `specs/tools` and `tools/spec-hooks/check-hooks.test.mjs`; `npm ci`, docs-check and its tests in `tools/docs-check` |
+| `gradle` (Java 25) | oms-contracts, oms-kafka-errors, oms-streaming-service, oms-exchange-simulator, oms-price-service, oms-ui | `./gradlew assemble check` |
+| `gradle` | oms-core | `./gradlew assemble test`, unit tests only |
+| `npm` (Node 22) | oms-ui frontend | `npm test` |
+| `npm` | mission-control | `npm run typecheck && npm test` |
+| `node` (Node 22) | oms-knowledge-base, spec tooling, docs | `okf-check` (errors fail it, warnings do not); the tests of `specs/tools` and the hook check; docs-check and its tests |
 | `integration` | oms-core | `./gradlew integrationTest`; not on push |
 
-The unit jobs plus the integration job together are the root `checkAll`. The streaming service's
-and the exchange simulator's Testcontainers tests are not split from their unit tests, so they run
-on every push. `specs/tools/ci-workflow.test.mjs` fails if a module in `specs/config.json` has no
-job in `build.yml`, so a new module cannot be forgotten. It also fails if `build.yml` or
-`spec-gates.yml` pins an action at any ref other than the major it expects (SPEC-0115); bump both together.
-mission-control's Vitest config has two projects (SPEC-0115): `ui` runs `test/ui/**` in jsdom, and
-`node` runs `test/server/**` and `test/repo/**` in node, so a new test folder must be added to one
-of them. oms-ui's browser end-to-end test
-(`npm run e2e`, SPEC-0110) is not in CI: it needs the compose stack, which CI does not start, so it
-is run on demand ([Testing](testing.md)).
+The streaming service and the exchange simulator run their Testcontainers tests on every push,
+because they do not split them from the unit tests ([Testing](testing.md)).
 
-The local quality gate is unchanged: each module's `verify` commands in `specs/config.json`, which
-the spec workflow runs before a ticket can be verified:
+`specs/tools/ci-workflow.test.mjs` guards the workflow. It fails when a module of
+`specs/config.json` has no job in `build.yml`, and when `build.yml` or `spec-gates.yml` pins an
+action at another major version than it expects.
+
+## Local quality gate
+
+`spec verify` runs these commands for every module a ticket changes and for the modules that
+`impacts` lists as its consumers, before the ticket can be closed. They are the `verify` entries of `specs/config.json`.
 
 | Module | Verify |
 |---|---|
 | oms-contracts, oms-kafka-errors, oms-core, oms-streaming-service, oms-exchange-simulator, oms-price-service | `./gradlew check` |
-| oms-ui | `npm test`, plus the Gradle check |
+| oms-ui | the frontend's `npm test` and `npm run lint`, then `./gradlew check` |
 | mission-control | `npm run typecheck`, `npm test` |
-| oms-knowledge-base | Run from `oms-knowledge-base/` (SPEC-0121): `okf-check` on the knowledge base, the okf-check tests, `check-kb-refs`, docs-check, and the docs-check tests. They need `npm ci --prefix tools/okf-check` and `npm ci --prefix tools/docs-check` once per checkout |
+| oms-knowledge-base | `okf-check` and its tests, `check-kb-refs`, docs-check and its tests |
+| spec-tooling | `node --test` in `specs/tools`, and the hook check |
 
-## What does not exist yet
+The knowledge base commands need `npm ci --prefix tools/okf-check` and
+`npm ci --prefix tools/docs-check` once per checkout.
 
-- **CI reports, it does not gate.** A red `build` run marks the commit and emails the pusher, but
-  nothing blocks a push: there is no branch protection or required check.
-- **`spec-gates` rarely runs.** Work goes straight to `main` without pull requests while the
-  project has one maintainer, so a pull-request trigger does not fire.
-- **No image publishing or deployment pipeline.** Images are built locally by docker-compose
-  ([Release and Deploy](release-and-deploy.md)).
+## Building images
 
-These are recorded in the [technical debt register](../architecture/technical-debt/technical-debt-register.md).
-The register's former TD-13, "no build-and-test CI", was closed by SPEC-0096.
+The root `docker-compose.yml` builds and starts every Java service together with PostgreSQL, Kafka,
+the schema registry, Keycloak and the observability stack. Mission control is not part of it. Ports and profiles are in
+[Local Docker stack](../infrastructure/local-docker-stack.md).
+
+Most Java Dockerfiles only copy the finished jar from `build/libs` into an `eclipse-temurin:25-jre`
+or `25-jre-alpine` image, so build the jar first:
+
+```bash
+./gradlew bootJarAll                    # the jars of all services
+docker compose up -d --build oms-core   # rebuild and restart one service
+```
+
+`oms-ui` is the exception: its image runs the Gradle build itself.
+
+## Schemas and database on deployment
+
+Two things must be in place before a new version of a service can work.
+
+- **Avro schemas.** The services do not register schemas by default
+  (`KAFKA_AUTO_REGISTER_SCHEMAS` is `false`). Before a service that writes a new schema starts, run
+  `./gradlew registerSchemas -PregistryUrl=<url>` in `oms-contracts`. It checks every subject for
+  compatibility before it registers any. The local compose stack switches auto-registration on and
+  needs no such step.
+- **Database.** Liquibase applies new changelogs when oms-core starts. An applied changelog is never
+  edited (policy P-07).
+
+## Versions
+
+Every Gradle module has the version `0.0.1-SNAPSHOT`. There are no tags, release notes or published
+artifacts. Contracts change compatibly (policy P-04), so services can be deployed in any order once
+the schemas are registered.
+
+## Known gaps
+
+- **CI reports, it does not block.** Work goes straight to `main`, and there is no branch protection
+  or required check.
+- **`spec-gates` rarely runs**, because it needs a pull request.
+- **CI does not run `npm run lint`** of oms-ui; only the local gate does.
+- **CI does not run the tests of `tools/okf-check`** (page content and code coverage) or `check-kb-refs`; only
+  the local gate does.
+- **No browser test in CI.** `npm run e2e` needs the compose stack, which CI does not start.
+- **No release process:** no tagging, no image publishing and no deployment pipeline or target
+  beyond the local stack. The Kubernetes platform is a decision that is not built
+  ([ADR-006](../architecture/decisions/ADR-006-local-kubernetes-platform.md)).

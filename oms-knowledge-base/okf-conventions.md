@@ -4,11 +4,11 @@ title: "Knowledge Base Conventions (OKF)"
 description: "How the OMS knowledge base follows the Open Knowledge Format: document types, required metadata, lifecycle and how to add a document."
 tags: [knowledge-base, okf, conventions]
 status: stable
-updated: "2026-12-28T11:47:37Z"
-reviewed_since: "2026-11-14T00:00:00Z"
+updated: "2026-12-29T00:37:16Z"
+reviewed_since: "2026-12-28T22:45:00Z"
 review_after_days: 180
 retired_terms: [ReadySet, Spring Boot 3, oms-methodolgy, oms-concepts/, oms-framework/]
-type_vocabulary: [Concept Paper, Specification, Diagram, Methodology, Assessment, Strategy, Reference, Capability, Requirement, Domain Concept, Glossary, Interface, Architecture, Component, Decision, Use Case, Actor, Pattern]
+type_vocabulary: [Concept Paper, Specification, Diagram, Methodology, Strategy, Reference, Capability, Requirement, Domain Concept, Glossary, Interface, Architecture, Component, Decision, Use Case, Actor, Pattern]
 ---
 # Knowledge Base Conventions (OKF)
 
@@ -16,7 +16,7 @@ The OMS knowledge base is an [Open Knowledge Format](https://github.com/GoogleCl
 bundle, version 0.2 ([SPEC.md](https://github.com/GoogleCloudPlatform/open-knowledge-format/blob/main/SPEC.md)).
 The whole `oms-knowledge-base/` folder is the bundle, except `storyboards/` (see below). Every
 markdown file except `index.md` and `log.md` is a *concept*, and its id is its path without `.md`,
-for example `oms-concepts/order-lifecycle`.
+for example `domain/concepts/order-lifecycle`.
 
 **Exception: `storyboards/` is not part of the bundle.** Storyboards (SPEC-0014) are process
 journeys in their own file format: `story.md`, one file per step, sketches and an optional evidence
@@ -37,9 +37,8 @@ checker rejects any other value, so add a type here (with a definition below) be
 | Specification | The agreed behaviour, model or design of a capability, framework or component |
 | Diagram | A document whose main content is diagrams illustrating another concept |
 | Methodology | How the team works: values, roles, processes, architecture method |
-| Assessment | An evaluation or review of the system, the knowledge base or an option |
 | Strategy | A plan for how something should evolve |
-| Reference | Lookup material such as these conventions |
+| Reference | Lookup material such as these conventions, current measurements or the technical debt register |
 | Capability | Something the OMS can do for its users, built or planned (folder `capabilities/`) |
 | Use Case | How an actor uses a capability: preconditions, main and alternative flows, postconditions, requirements exercised (folder `capabilities/use-cases/`) |
 | Actor | A person or system that interacts with the OMS (folder `capabilities/actors/`) |
@@ -47,19 +46,25 @@ checker rejects any other value, so add a type here (with a definition below) be
 | Domain Concept | A business object or value set of the domain, such as an entity or the order states (folder `domain/model/`) |
 | Glossary | Definitions of domain terms (folder `domain/model/`) |
 | Interface | An API, topic set or message catalogue other systems use (folder `domain/interfaces/`) |
-| Architecture | An overview of how the system or its platform is put together (folders `architecture/`, `infrastructure/`) |
+| Architecture | An overview of how the system or its platform is put together (folders `architecture/`, `framework/`, `infrastructure/`) |
 | Component | One deployable module or library (folders `architecture/context/`, `tools/`) |
 | Decision | An architecture decision record, `ADR-nnn`: context, decision, consequences (folder `architecture/decisions/`) |
 | Pattern | How a recurring technical problem is solved in this codebase, to follow when writing code (folder `architecture/patterns/`) |
 
+There is no type for reviews and assessments: they are not kept in the bundle
+([Layout and review](#layout-and-review)).
+
 ### Keys of the structured types
 
-These are project keys on top of the common front matter; the checker enforces them.
+These are project keys on top of the common front matter. `okf-check` enforces them, except `features`, `covers` and
+`entity`, which `kb-coverage.test.mjs` compares with the code, and `category`, `metric`, `target` and `component`,
+which nothing checks.
 
 | Type | Key | Meaning |
 |---|---|---|
 | Capability | `maturity` | `implemented`, `partial` (some behaviour missing) or `planned` |
 | Capability | `commands` | The command schemas (`*Cmd` in `oms-contracts`) this capability handles; `[]` for none. Each command belongs to exactly one capability |
+| Capability | `features` | What of it can be reached from outside: a list of `openapi:<path>`, `http:<path>` (an endpoint outside the OpenAPI contracts), `rsocket:<route>`, `job:<class>` (a scheduled job) and `screen:<tab>` (a tab of the admin tool). Every such item of the system appears in at least one capability, and every listed item exists; `[]` for none |
 | Requirement | `id` | `FR-nnn` or `NFR-nnn`, unique; FR files live in `capabilities/functional-requirements/`, NFR files in `capabilities/non-functional-requirements/` |
 | Requirement | `priority` | MoSCoW: `must`, `should`, `could`, `wont`. The priorities set in SPEC-0010 are an initial proposal by the authoring agent, not a team decision; review them |
 | Requirement | `implementation` | `implemented` (built and covered by the cited tests), `partial` (built only in part, or only partly covered by tests; the document says which) or `not-implemented` |
@@ -74,6 +79,12 @@ These are project keys on top of the common front matter; the checker enforces t
 | Actor | `kind` | `human`, `system` or `external` |
 | Decision | `id` | `ADR-nnn`, unique; the file name starts with it |
 
+An example of `features`:
+
+```yaml
+features: ["openapi:/orders/{orderId}/tree", "rsocket:orders.stream", "job:RetentionJob", "screen:deadLetters"]
+```
+
 Every Capability and Requirement links to the other (a capability lists its requirements; a
 requirement names its capability), and the file names of requirements start with their id. A
 Capability also links at least one Use Case, and every Requirement is linked from at least one Use
@@ -83,8 +94,9 @@ which the developer cockpit reads.
 
 ### Sources and provenance of the structured types
 
-Documents of the eight structured types above must carry `generated` (who produced them) and a
-non-empty `sources` list. Code and contracts are cited with the `repo:` scheme, a path relative to
+Documents of these eight types must carry `generated` (who produced them) and a non-empty `sources`
+list: Capability, Requirement, Domain Concept, Glossary, Interface, Architecture, Component and
+Decision. Code and contracts are cited with the `repo:` scheme, a path relative to
 the repository root:
 
 ```yaml
@@ -94,10 +106,12 @@ sources:
   - resource: "repo:oms-core/src/test/java/org/omslab/core/service/OutboxRelayTest.java"
 ```
 
-The checker verifies that every `repo:` path exists. A requirement that is `implemented` or
-`partial` must cite at least one main source (a file under a `src/` tree) and one test (a
-`src/test/` file, a `*.test.*` file or a `*Test.java`). Behaviour without a test is not written up
-as an implemented requirement; it is listed under the capability's *Known gaps*.
+The checker verifies that every `repo:` path exists. Code of a sibling repository is cited by its
+GitHub file address (`https://github.com/<owner>/<repo>/blob/<ref>/<path>`), which is not looked up.
+A requirement that is `implemented` or `partial` must cite at least one main source (a file under a
+`src/` tree) and one test (a `src/test/` file, a `*.test.*` file or a `*Test.java`). Behaviour
+without a test is not written up as an implemented requirement; it is listed under the capability's
+*Known gaps*.
 
 ## Front matter
 
@@ -123,14 +137,14 @@ updated: "2026-02-14T00:00:00Z"
 | `tags` | yes (project) | Non-empty list of short lowercase keywords |
 | `status` | yes (project) | `draft`, `stable` or `deprecated` (OKF lifecycle) |
 | `version` | no | Document version, quoted (`"1.0"`) |
-| `updated` | no | Last substantive change, ISO 8601 instant with offset |
+| `updated` | yes (project) | Last substantive change, ISO 8601 instant with offset |
 | `stale_after` | no | Instant after which the content should be re-checked |
 | `sources` | no | Where the content comes from (OKF provenance), e.g. code paths or tickets |
 | `generated` | no | `{ by, at }`: who produced the content (`human:<id>`, `process:<id>` or `<tool>/<version>`) |
-| `verified` | no | List of `{ by, at }` review events; a `human:` reviewer makes the document *human-reviewed* |
+| `verified` | not used yet | List of `{ by, at }` review events (OKF). The checker rejects the key; see [Trust](#trust) |
 | `aliases` | no | Former ids of a moved document (bundle path without `.md`); the MCP server resolves them. Unique across the bundle |
 | `superseded_by` | for `deprecated` | Bundle path of the document that replaced it, or `none` |
-| `point_in_time` | no | `true` for a dated record (assessment, review) that describes the system of its day; it is exempt from the retired-terms rule |
+| `point_in_time` | no | `true` for a dated record that describes the system of its day; it is exempt from the retired-terms rule. No document uses it |
 
 Timestamps are always ISO 8601 with an explicit offset (`2026-02-14T00:00:00Z`) and quoted.
 Unknown keys are allowed and must be preserved by tools.
@@ -138,40 +152,37 @@ Unknown keys are allowed and must be preserved by tools.
 The older bold header (`**Version:**`, `**Status:**`, `**Last Updated:**`) was removed in SPEC-0061;
 the front matter is the only metadata. Do not add it back.
 
-### Status mapping from the old headers
-
-| Old header | `status` |
-|---|---|
-| Active, Complete, Implementation Complete | `stable` |
-| Draft, Draft for discussion | `draft` |
-| (none) | `draft` |
-
 ### Trust
 
 The OKF trust tier comes from `verified`: no entry means *unverified*, only tool actors means
-*machine-confirmed*, any `human:` actor means *human-reviewed*. The conversion to OKF
-(SPEC-0009) added no `verified` entries; add one when you have reviewed a document against the
-code.
+*machine-confirmed*, any `human:` actor means *human-reviewed*. Today every document is
+*unverified*, because the checker rejects the key (`OMS-UNVERIFIED`): do not add it. Allowing it is
+one of the [suggestions for the semantic layer](semantic-layer/semantic-suggestions.md).
 
-## Layout, review and archive
+## Layout and review
 
 The sections of the bundle and what belongs in each are described in the
-[Knowledge Base Strategy](semantic-layer/knowledge-base-strategy.md). These settings in this page's
-front matter keep the content honest:
+[Knowledge Base Strategy](semantic-layer/knowledge-base-strategy.md).
 
-- `reviewed_since`: every document outside `archive/` must have `updated` on or after it. A full
-  review moves it forward; the last one is recorded in
-  [the November 2026 review](semantic-layer/kb-review-2026-11.md).
+**Superseded documents and reviews are not kept.** Move what is still needed to the live page, then
+delete the document; git history keeps it. Put its id into the `aliases` of the page that replaces
+it. Open findings of a review become entries of the
+[technical debt register](architecture/technical-debt/technical-debt-register.md) or tickets.
+
+These settings in this page's front matter keep the content honest:
+
+- `reviewed_since`: every document must have `updated` on or after it. A full review of the bundle
+  moves it forward.
 - `retired_terms`: words that describe things the OMS does not have or no longer uses. They may not
-  appear in prose (code spans are fine) outside `archive/` and point-in-time records.
-- Superseded documents are deleted, not archived (SPEC-0117); git history keeps them. The checker
-  still understands an `archive/` folder (each document `status: deprecated` with `superseded_by`),
-  but the bundle has none, and a deprecated document anywhere is an `OMS-DEPRECATED` warning.
-- `review_after_days` (180): a document outside `archive/` whose `updated` is older than this gets
-  an `OMS-AGE` warning. The checker also warns when `stale_after` has passed (`OMS-STALE`), when a
-  deprecated document sits outside `archive/` (`OMS-DEPRECATED`), and when a `repo:` source was
-  committed after the document was last updated or committed (`OMS-DRIFT`). Warnings do not fail
-  the check; they list the pages to review (SPEC-0064).
+  appear in prose (code spans are fine).
+- `review_after_days` (180): a document whose `updated` is older than this gets an `OMS-AGE`
+  warning. The checker also warns when `stale_after` has passed (`OMS-STALE`), for a deprecated
+  document (`OMS-DEPRECATED`), and when a `repo:` source was committed after the document was last
+  updated or committed (`OMS-DRIFT`). Warnings do not fail the check; they list the pages to review
+  (SPEC-0064).
+
+The checker still understands an `archive/` folder (each document `status: deprecated` with
+`superseded_by`, exempt from the review and age rules), but the bundle has none.
 
 Every rule the checker applies is listed in
 [Schema and Constraints](semantic-layer/schema-and-constraints.md).
@@ -191,7 +202,7 @@ Every rule the checker applies is listed in
 
 Use ordinary markdown links. Relative links (`../framework/validation-engine.md`) and
 bundle-relative links starting with `/` (`/framework/validation-engine.md`) both work. Every
-internal link must point to an existing file.
+internal link must point to an existing file inside the bundle.
 
 ## Adding or changing a document
 
@@ -200,9 +211,11 @@ internal link must point to an existing file.
 2. Add a bullet to that folder's `index.md` (create the index if the folder is new, and link it
    from the parent index).
 3. For a notable change, add a line under today's date in `log.md`.
-4. Run the checker from the repository root and fix every error:
+4. Run the checks from the repository root and fix every error:
 
    ```bash
    npm --prefix tools/okf-check install            # first time only
    node tools/okf-check/okf-check.mjs oms-knowledge-base
+   npm --prefix tools/okf-check test               # content and coverage against the code
+   node tools/okf-check/check-kb-refs.mjs          # references to moved or deleted pages
    ```

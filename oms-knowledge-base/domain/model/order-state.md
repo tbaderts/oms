@@ -2,148 +2,126 @@
 aliases: [domain/order-state]
 type: Domain Concept
 title: "Order State"
-description: "The order states and cancel states, what each means, and the transitions the state machine and lifecycle actions allow as built."
+description: "What each order state (NEW, UNACK, LIVE, FILLED, CXL, REJ, EXP, CLOSED) and cancel state (PCXL, PMOD, CXL, REJ) means, when each lifecycle action is allowed, and the state machine of a client order."
 tags: [state-machine, order-lifecycle, cancel-state]
-status: draft
-updated: "2026-12-28T20:10:00Z"
+status: stable
+updated: "2026-12-28T23:15:39Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
   - resource: "repo:oms-contracts/src/main/avro/State.avsc"
   - resource: "repo:oms-contracts/src/main/avro/CancelState.avsc"
   - resource: "repo:oms-core/src/main/java/org/omslab/common/state/OrderStateMachineConfig.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/common/state/CancelStateMachineConfig.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/common/state/OrderStateMachines.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/lifecycle/LifecycleAction.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/lifecycle/tasks/ValidateLifecycleActionTask.java"
-  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/execution/tasks/DetermineOrderStateTask.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/common/state/StateMachineTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/service/lifecycle/OrderLifecycleCommandProcessorTest.java"
 ---
 # Order State
 
 An order has two state dimensions: `state` (where the order is in its life) and `cancelState`
-(where a cancel request stands). Both are Avro enums in `oms-contracts`.
+(where a cancel or replace request stands). Both are Avro enums in `oms-contracts`. This page says what the
+values mean and which rules apply; the transitions of a market order are listed on
+[Order Lifecycle](../concepts/order-lifecycle.md).
 
 ## States
 
 | State | Meaning |
 |---|---|
-| NEW | Initial state before the OMS has taken responsibility |
-| UNACK | Accepted by the OMS, not yet acknowledged by the market |
-| LIVE | Acknowledged by the market and working |
-| FILLED | Fully executed (`leavesQty` = 0) |
-| CXL | Open quantity cancelled |
+| NEW | Starting point inside a create; never stored |
+| UNACK | Accepted by the OMS and sent, not yet acknowledged by the market (pending new) |
+| LIVE | Acknowledged by the market and working. A client order is LIVE as soon as the OMS accepts it |
+| FILLED | Fully executed (`leavesQty` = 0). A bust can make it LIVE again |
+| CXL | Cancelled: the open quantity is gone, fills stay |
 | REJ | Refused by the market |
-| CLOSED | Terminal: the state does not change again, though a bust or correction still adjusts the quantities (administrative close, or end of day for a finished order) |
-| EXP | Expired: the time in force ran out; closed at end of day |
+| EXP | Expired: the time in force ran out |
+| CLOSED | Terminal: the state does not change again, though a bust or correction still adjusts the quantities |
+
+**CLOSED is the only terminal state.** A FILLED, CXL, REJ or EXP order moves to CLOSED with `OrderCloseCmd`, at
+end of day. An operator can also close a LIVE order. There is no state for a partly filled order: it is LIVE with
+`cumQty` above 0.
 
 ## Cancel states
 
+`cancelState` is null until a request or a cancel arrives.
+
 | Cancel state | Meaning |
 |---|---|
-| PCXL | A cancel request is pending at the market (on a client order: at its market orders) |
-| CXL | The market confirmed the cancel |
-| REJ | The market refused the cancel or replace request; the order keeps its state and values |
-| PMOD | A replace request is pending, with `pendingOrderQty` and `pendingPrice` (SPEC-0023) |
+| PCXL | Pending cancel: a cancel request waits for the market (on a client order: for its market orders) |
+| PMOD | Pending replace: `pendingOrderQty` and `pendingPrice` hold the values asked for |
+| CXL | Cancelled by the market, asked for or not; a client order by the OMS, once no market order is open |
+| REJ | A cancel or replace request was refused; the order keeps its state and values. A replace that a client order applies at once does not clear it |
 
-## Transitions as built
+`CancelStateMachineConfig` holds the allowed changes, with `NONE` for null:
 
-Every processor obtains its configuration through `OrderStateMachines.forOrder(order)`, which
-chooses it by the order's `leg` (SPEC-0022). A **market order** (`leg` MKT, and any order without a
-leg) runs the product configuration (`OrderStateMachineConfig.product()`, SPEC-0029):
+| From | To | By |
+|---|---|---|
+| NONE, REJ, CXL, PMOD | PCXL | Cancel request |
+| NONE, REJ | PMOD | Replace request |
+| PCXL, PMOD | REJ | Request refused |
+| PMOD | NONE | Replace confirmed |
+| NONE, PCXL | CXL | Cancel by the market |
 
-```mermaid
-stateDiagram-v2
-  [*] --> NEW
-  NEW --> UNACK: OrderCreateCmd
-  UNACK --> LIVE: OrderAcceptCmd
-  UNACK --> REJ: OrderRejectCmd
-  LIVE --> FILLED: ExecutionCreateCmd (leavesQty = 0)
-  LIVE --> CXL: OrderCancelCmd
-  LIVE --> REJ: OrderRejectCmd
-  UNACK --> EXP: OrderExpireCmd
-  LIVE --> EXP: OrderExpireCmd
-  LIVE --> CLOSED: OrderCloseCmd
-  FILLED --> LIVE: EXEC_BUST that reopens quantity (SPEC-0044)
-  FILLED --> CLOSED: OrderCloseCmd (end of day)
-  CXL --> CLOSED: OrderCloseCmd (end of day)
-  REJ --> CLOSED: OrderCloseCmd (end of day)
-  EXP --> CLOSED: OrderCloseCmd (end of day)
-  CLOSED --> [*]
-```
+- A market order can still be cancelled while its replace is pending. A client order takes only one request at a time.
+- A cancel by the market is checked against `state` only, so it also ends an order in PMOD or REJ.
 
-- A partial fill keeps the order LIVE (no transition is asked of the state machine).
-- Lifecycle actions (`LifecycleAction`): **REJECT** → REJ and closes the open quantity, stores the
-  reason; **CANCEL** → CXL with cancelState CXL and closes the open quantity; **CANCEL_REQUEST**
-  sets cancelState PCXL on a LIVE order with open quantity and no pending cancel, state unchanged;
-  **CANCEL_REJECT** sets cancelState REJ when a cancel is pending, state unchanged (on a PMOD order
-  it is **REPLACE_REJECT**); **EXPIRE** → EXP and closes the open quantity; **CLOSE** → CLOSED and
-  closes any open quantity.
-- Replace actions (SPEC-0023): **REPLACE_REQUEST** sets cancelState PMOD with the pending values on a
-  LIVE (or, for a market order, UNACK) order with nothing pending; **REPLACE** applies the pending
-  values, clears them and the cancel state, and makes a LIVE order FILLED when nothing is left open;
-  **REPLACE_REJECT** sets cancelState REJ and drops the pending values; **REPLACE_CLIENT** applies a
-  client order's change at once. None changes the state otherwise.
-- EXP and CLOSED are reached through `OrderExpireCmd`/`OrderCloseCmd` and the scheduled expiry poll
-  (every time in force, by `expireTime`, SPEC-0089) and end of day ([Order Expiry and Close](../../capabilities/order-expiry-and-close.md)).
-- CLOSED is the only terminal state. The former `simplified()` and `extended()` configurations are
-  removed.
-- **FILLED → LIVE** (SPEC-0044) exists only for a bust that reopens quantity. The bust processing
-  that takes it is SPEC-0030. An acknowledgement never takes it: the lifecycle action `ACCEPT`
-  requires UNACK in `ValidateLifecycleActionTask` (SPEC-0046), so an ACK on a FILLED order is refused.
-- **Cancel-state rules as configuration** (SPEC-0044). `CancelStateMachineConfig` holds the
-  cancel-state transitions over a `Node` enum, where `NONE` stands for a null cancel state:
-  - NONE, REJ, CXL or PMOD → PCXL;
-  - PCXL → REJ;
-  - NONE or PCXL → CXL;
-  - NONE or REJ → PMOD, and PMOD → REJ or NONE (SPEC-0023).
+## Lifecycle actions
 
-  `ValidateLifecycleActionTask` consults it for the cancel and replace actions, together with
-  the order-level conditions: LIVE with open quantity for a request, not CLOSED for a reject.
-- **Execution status** (SPEC-0044), a third small machine in `ExecutionStatusMachineConfig`:
-  APPLIED → BUSTED or CORRECTED, then CORRECTED → BUSTED. See [Execution](execution.md).
+Each lifecycle command is a `LifecycleAction`. `ValidateLifecycleActionTask` checks it against both state
+machines; `ApplyLifecycleActionTask` applies it.
 
-### Client orders (SPEC-0022)
+| Action | State | Cancel state | Allowed when |
+|---|---|---|---|
+| ACCEPT | LIVE | | UNACK only |
+| REJECT | REJ | | UNACK or LIVE |
+| CANCEL | CXL | CXL | LIVE |
+| EXPIRE | EXP | | UNACK or LIVE |
+| CLOSE | CLOSED | | LIVE, FILLED, CXL, REJ, EXP |
+| CANCEL_REQUEST | | PCXL | LIVE with open quantity |
+| CANCEL_REJECT | | REJ | PCXL, order not CLOSED |
+| REPLACE_REQUEST | | PMOD | LIVE, or UNACK for a market order; nothing pending |
+| REPLACE | FILLED if nothing is left open | null | PMOD, order UNACK or LIVE, `pendingOrderQty` not below `cumQty` |
+| REPLACE_REJECT | | REJ | PMOD, order not CLOSED |
+| CANCEL_CLIENT | CXL | CXL | LIVE client order without open market orders |
+| REPLACE_CLIENT | FILLED if nothing is left open | | LIVE client order, change applies at once |
 
-A **client order** (`leg` CLI) is never sent to a venue; its market orders are. It runs
+REJECT, CANCEL, EXPIRE, CLOSE and CANCEL_CLIENT also set `leavesQty` to 0. The last two rows and REPLACE_REJECT
+have no command of their own: validation puts them in place of CANCEL_REQUEST, REPLACE_REQUEST and
+CANCEL_REJECT.
+
+## Market orders
+
+A market order (`leg` MKT, and any order without a leg) runs `OrderStateMachineConfig.product()`.
+`OrderStateMachines.forOrder(order)` chooses the machine by the leg. The diagram and the matrix with triggers,
+commands and FIX codes are on [Order Lifecycle](../concepts/order-lifecycle.md#6-state-transition-matrix).
+
+## Client orders (SPEC-0022)
+
+A client order (`leg` CLI) is never sent to a venue; its market orders are. It runs
 `OrderStateMachineConfig.client()`:
 
 ```mermaid
 stateDiagram-v2
   [*] --> NEW
   NEW --> LIVE: OrderCreateCmd (leg CLI)
-  LIVE --> FILLED: a market order's fill leaves nothing open
-  LIVE --> CXL: OrderCancelRequestCmd, no market order open; or the last cancel answer (SPEC-0023)
+  LIVE --> FILLED: a fill, correction or replace leaves nothing open
+  LIVE --> CXL: cancel request, once no market order is open
   LIVE --> EXP: OrderExpireCmd
   LIVE --> CLOSED: OrderCloseCmd
-  FILLED --> LIVE: kept for busts (SPEC-0030)
+  FILLED --> LIVE: bust or correction that reopens quantity
   FILLED --> CLOSED: OrderCloseCmd (end of day)
   CXL --> CLOSED: OrderCloseCmd (end of day)
   EXP --> CLOSED: OrderCloseCmd (end of day)
   CLOSED --> [*]
 ```
 
-- **No UNACK and no REJ.** Its market orders' rejects return quantity but never reject it.
-- **Venue-side actions are refused:** ACCEPT, REJECT, CANCEL, CANCEL_REJECT, REPLACE and
-  REPLACE_REJECT.
-- **A cancel request.** Without an open market order it becomes **CANCEL_CLIENT**: CXL with
-  cancelState CXL, open quantity closed, never PCXL. With open market orders it fans out (SPEC-0023):
-  the client and each open market order go PCXL.
-- **A replace request.** A quantity change applies at once; a price change with open market orders
-  fans out (PMOD with `pendingPrice`); otherwise it becomes **REPLACE_CLIENT**.
-- **Resolution** (`PendingRequestResolver`). The market order answer that leaves none pending
-  resolves the client in the same transaction: a cancel → CXL (cancelState CXL, nothing open) when no
-  market order is left open, else cancelState REJ; a replace → the pending price applies when every
-  market order still working accepted, else cancelState REJ. Any market order event under a pending
-  client may resolve it (an administrative CLOSE included), and a market order filled in full counts
-  as answered.
-- **Guards while pending.** No placement from the client, and no fan-out while an open market order
-  has its own request pending.
-- **FILLED is reached by the ripple.** `RippleToParentTask` moves the client order when a market
-  order's fill brings its `leavesQty` to 0, in that fill's transaction. A client order outside LIVE
-  keeps its state when a market order changes: only its quantities and event log record it. See
-  [Order Capture](../../capabilities/order-capture.md#client-orders-and-market-orders).
+- **No UNACK and no REJ.** A reject of a market order returns its quantity and never rejects the client order.
+- **What a venue reports is refused:** ACCEPT, REJECT, CANCEL, CANCEL_REJECT, REPLACE and REPLACE_REJECT.
+- **Cancel and replace requests** go to its open market orders and are resolved by their answers. The rules are
+  on [Order Tree Handling](../concepts/order-tree.md#cancelling-a-client-order).
 
 ## Related
 
-- [Order Lifecycle Management Specification](../concepts/order-lifecycle.md) (full specification)
-- [State Machine Framework](../../framework/state-machine.md)
-- [Order](order.md), [Glossary](glossary.md)
+[State Machine Framework](../../framework/state-machine.md), [Order](order.md), [Execution](execution.md)
+(execution status), [Glossary](glossary.md)

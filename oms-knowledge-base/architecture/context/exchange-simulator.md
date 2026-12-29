@@ -2,11 +2,10 @@
 aliases: [architecture/exchange-simulator, oms-concepts/exchange-simulator]
 type: Component
 title: "Exchange Simulator"
-description: "FIX exchange simulator that acknowledges, fills, rejects and cancels OMS market orders so the lifecycle can run end to end."
+description: "The simulated venue: which order messages it answers with accept, fill, reject, cancel or replace commands, how it prices and splits fills, its settings, metrics and limits."
 tags: [component, exchange-simulator, fix, kafka, testing]
 status: stable
-version: "1.0"
-updated: "2026-12-28T11:47:37Z"
+updated: "2026-12-28T23:27:54Z"
 component: "exchange-simulator"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-25T12:00:00Z" }
 sources:
@@ -19,29 +18,26 @@ sources:
   - resource: "repo:oms-exchange-simulator/src/main/java/org/omslab/simulator/marketdata/PriceServiceQuoteClient.java"
   - resource: "repo:oms-exchange-simulator/src/main/java/org/omslab/simulator/kafka/errors/KafkaErrorHandlingConfig.java"
   - resource: "repo:oms-exchange-simulator/src/main/java/org/omslab/simulator/kafka/CommandGateway.java"
+  - resource: "repo:oms-exchange-simulator/src/test/java/org/omslab/simulator/engine/ExchangeEngineTest.java"
+  - resource: "repo:oms-exchange-simulator/src/test/java/org/omslab/simulator/engine/ExchangeEngineReplaceTest.java"
+  - resource: "repo:oms-exchange-simulator/src/test/java/org/omslab/simulator/engine/ExchangeEngineLegTest.java"
 ---
 # Exchange Simulator
 
-The venue simulator: a separate service that plays the market for oms-core (SPEC-0001). Capability:
-[Exchange Simulation](../../capabilities/exchange-simulation.md). Context: [System Context](system-context.md).
+`oms-exchange-simulator` (port 8094) plays the venue. It reads the OMS's order stream and answers each
+market order the way an exchange does, so that the whole order lifecycle runs end to end without a
+real market. What it offers is in [Exchange Simulation](../../capabilities/exchange-simulation.md);
+its place among the services is in the [C4 Model](c4-model.md).
 
-## 1. Purpose
+## 1. Role in the OMS
 
-The OMS has no market connectivity. Without something on the other side, an order would stay in
-UNACK forever, and acks, fills, rejects and cancels could only be tested by sending each command by
-hand. `oms-exchange-simulator` plays the venue. It reads the OMS's order stream and answers each
-order the way an exchange does, with FIX semantics, so the whole order lifecycle can run end to
-end.
+The simulator is a separate service. It talks to oms-core only through Kafka and the shared contracts,
+exactly as a real venue adapter will. To test against a real venue, switch it off
+([Market Adapter](market-adapter.md)).
 
-It is a separate, independently deployable service. It talks to oms-core only through Kafka and the
-shared contracts in `oms-contracts`, exactly as a real venue adapter would. To test against a real
-venue, switch it off.
-
-**Market orders only (SPEC-0022).** The simulator works an order only when its `OrderMessage` has
-`leg` MKT: a standalone market order, or a market order placed from a client order. A client order
-(`leg` CLI) stays in the OMS. Its messages, and those of a producer that sets no leg, are ignored
-before any bookkeeping: no ack, fill or cancel reject (`ExchangeEngine.handle`,
-`ExchangeEngineLegTest`).
+**It works market orders only.** An `OrderMessage` counts when its `leg` is MKT: a standalone market
+order, or one placed from a client order. A client order (`leg` CLI) stays in the OMS. Its messages,
+and those without a leg, are ignored: no accept, fill or cancel reject (`ExchangeEngineLegTest`).
 
 ## 2. Message Flow
 
@@ -76,10 +72,10 @@ sequenceDiagram
 | FIX message from the venue | Command sent to oms-core |
 |---|---|
 | ExecutionReport ExecType=0 (New) | `OrderAcceptCmd` |
-| ExecutionReport ExecType=F (Trade) | `ExecutionCreateCmd`, execType `F`, execId a deterministic ULID per fill (SPEC-0087; formerly `<orderId>-F<n>`) |
+| ExecutionReport ExecType=F (Trade) | `ExecutionCreateCmd`, execType `F`, execId a deterministic ULID per fill |
 | ExecutionReport ExecType=8 (Rejected) | `OrderRejectCmd`; its `text` reason lands in the order's `rejectReason` |
 | ExecutionReport ExecType=4 (Canceled) | `OrderCancelCmd` |
-| ExecutionReport ExecType=5 (Replaced) | `OrderReplaceCmd` (SPEC-0023) |
+| ExecutionReport ExecType=5 (Replaced) | `OrderReplaceCmd` |
 | OrderCancelReject (35=9) | `OrderCancelRejectCmd`; its `text` reason lands in the order's `rejectReason`. On an order in PMOD it refuses the replace |
 
 All commands are keyed by orderId, so one order's commands share a partition and oms-core applies
@@ -87,50 +83,53 @@ them in the order sent: the ack is always processed before the fills.
 
 ## 3. Triggers
 
-The simulator sees every update the OMS publishes, including the OMS's own echoes of the
-simulator's answers. It reacts to exactly three triggers:
+The simulator sees every update the OMS publishes, including the echoes of its own answers. It answers
+exactly three triggers (`ExchangeEngine`):
 
-1. **New order:** the first message for an orderId with `state = UNACK`.
-. **Replace request** (SPEC-0023): a change of `cancelState` into `PMOD` compared with the last
-   message seen for that order, with `pendingOrderQty` and `pendingPrice`.
+1. **New order:** the first message for an order id, with `state` UNACK and no cancel or replace
+   pending. It is accepted or rejected, then filled if it is marketable.
+2. **Cancel request:** `cancelState` changes to PCXL compared with the last message seen for that
+   order.
+3. **Replace request:** `cancelState` changes to PMOD, with the new values in `pendingOrderQty` and
+   `pendingPrice`.
 
-Every answer carries a stable `commandId`:
-- An accept, reject, cancel, replace and cancel reject derive it from the OMS event they answer:
-  `<orderId>-ACK-<eventId>`, `<orderId>-REJ-<eventId>`, `<orderId>-CXL-<eventId>`,
-  `<orderId>-REPL-<eventId>` or `<orderId>-CXLREJ-<eventId>`.
-- A fill derives it from its `execId`: `FILL-<execId>`. The `execId` is itself derived from the order
-  and the fill's number, so it is the same on a replay (SPEC-0087).
-- An answer to a message without an event id, a fill excepted, gets a random UUID.
+A cancel or replace request for an order the simulator does not know is refused with
+`Unknown order`. A message that shows the order finished in the OMS (FILLED, CXL, REJ, EXP or CLOSED)
+gets no answer, but stops fills that are still scheduled. Everything else is ignored, so a redelivered
+order or a repeated PCXL message triggers nothing.
 
-If Kafka replays a new order after a simulator restart, the simulator accepts it again under the same
-id. oms-core refuses that accept as a duplicate and acknowledges it, so it is not dead-lettered and
-does not hold the order (SPEC-0151). Its fills behave the same as long as the fill plan is the same:
-- **`fixed` fill model:** the plan repeats, so every fill is a duplicate.
-- **`random` fill model** (the compose default): the restarted simulator draws a new plan. A fill
-  number oms-core already has is acknowledged as a duplicate, whatever its new quantity; a further one
-  is new and is applied, or dead-lettered when it exceeds the order's open quantity. An order
-  interrupted between two fills can therefore end underfilled or held.
-- **A changed reference price** can turn the repeated accept into a reject, which has an id of its own
-  and is refused by the order's state.
+### Command ids of the answers
 
-If Kafka replays a cancel request after its reject has been applied, the state precondition
-holds again, but the answer carries an id oms-core has already applied, so it is refused.
-This survives simulator restarts, because the id comes from the OMS event, not from a counter.
+Every answer carries a stable `commandId`, so oms-core recognises a repeated answer:
 
-In oms-core's event log, a cancel request appears as `CXL_REQUEST`, followed by `CXL` when the
-simulator confirms it or `CXL_REJ` when it refuses it.
+| Answer | `commandId` |
+|---|---|
+| Accept, reject, cancel, replace, cancel reject | `<orderId>-ACK-`, `-REJ-`, `-CXL-`, `-REPL-` or `-CXLREJ-`, then the id of the OMS event it answers |
+| Fill | `FILL-<execId>`; the `execId` is derived from the order and the number of the fill |
+| Answer to a message without an event id | a random UUID (fills excepted) |
 
-Everything else is ignored. This makes the simulator idempotent: a redelivered order or a repeated
-PCXL message triggers nothing. oms-core is idempotent on its side as well, because every command's
-precondition stops holding once the command has been applied (see
-[Order Lifecycle §4.9.1](../../domain/concepts/order-lifecycle.md)).
+The ids come from the OMS event, not from a counter, so they survive a restart of the simulator. How
+oms-core uses them is in [Idempotence](../concepts/idempotence.md).
+
+### Replays after a simulator restart
+
+When Kafka replays a new order after a restart, the simulator accepts it again under the same id.
+oms-core acknowledges the repeated accept as a duplicate. The fills depend on the fill model:
+- **`fixed`:** the plan is the same, so every fill is a duplicate.
+- **`random`:** the simulator draws a new plan. A fill number that oms-core already has is a
+  duplicate, whatever its new quantity. A further one is new: it is applied, or dead-lettered when it
+  exceeds the open quantity. An order interrupted between two fills can end underfilled or held.
+- **Changed reference price:** the repeated accept can become a reject. It has an id of its own, so it is
+  no duplicate. An order that is still LIVE becomes REJ. On a finished order the reject is refused,
+  dead-lettered, and holds the order tree
+  ([runbook](../../infrastructure/observability.md#a-refused-fact-of-the-venue)).
 
 ## 4. Order Economics
 
 Each symbol has one **reference price**: the price marketable quantity fills at and limit prices
 are checked against. There is no order book, bid or ask.
 
-### 4.1 Reference prices (SPEC-0073, SPEC-0079)
+### 4.1 Reference prices
 
 `ReferencePriceService` answers from, in order:
 
@@ -149,10 +148,24 @@ outage, the price service is left alone for `provider-backoff` (default 60 s). L
 engine's single thread, so this bounds how long a dead price service can hold up the venue to one
 read timeout per back-off period.
 
-The simulator has no market data provider and no key of its own (SPEC-0079). Before that, it asked
-Alpha Vantage directly, through its own client and cache, on the same key as oms-ui.
+The simulator has no market data provider and no key of its own.
 
-### 4.2 Fill models (SPEC-0124)
+### 4.2 Limit price checks
+
+Only MARKET and LIMIT orders with side BUY, SELL or SELL_SHORT are accepted; any other type or side is
+rejected.
+
+A limit order is checked against the reference price before it is accepted (`LimitPriceRules`):
+- **Tick:** the price must be a whole number of ticks: 0.01 from one dollar up, 0.0001 below.
+- **Collar:** a buy priced further above the reference, or a sell further below it, than the collar
+  allows is rejected. The collar is 10% for reference prices up to 25.00, 5% up to 50.00 and 3% above.
+  An order priced on the passive side is not collared; it rests.
+
+A limit order is marketable when a buy is priced at or above the reference, or a sell at or below it.
+Marketable quantity fills around the reference, not at the limit. An IOC order that is not marketable
+is cancelled at once.
+
+### 4.3 Fill models
 
 When a marketable order is accepted, a `FillPlanner` plans every execution it trades in. For each
 one it sets the quantity, the price and the gap after the previous execution. The engine trades the
@@ -170,20 +183,20 @@ uses one generator, which draws in a fixed order. With `seed` set, the same orde
 executions. With 6 maximum fills, about one 1,000-share order in six fills in a single execution.
 Because prices differ between executions, `avgPx` is a real weighted average.
 
-### 4.3 Cancels and replaces
+### 4.4 Cancels and replaces
 
 A cancel request for an order with open quantity cancels it. If a fill sequence is still running,
 the remaining executions are dropped. A cancel request for a filled, cancelled, rejected or unknown
 order is refused (`Too late to cancel` / `Unknown order`).
 
-A replace request (SPEC-0023) for an open order whose pending quantity, if any, is at least what it
+A replace request for an open order whose pending quantity, if any, is at least what it
 has filled is confirmed: the open quantity becomes the pending quantity less the filled, and slices
 already scheduled never fill beyond it. A price change affects only later evaluations. A replace
 request for an order with nothing open, a pending quantity below its filled quantity, or an unknown
 order is refused (`Too late to replace` / `Unknown order`). A market order placed from a client order
 receives its client's price change this way.
 
-## 5. Configuration
+## 5. Configuration of the simulator
 
 | Property | Env var | Default |
 |---|---|---|
@@ -205,11 +218,13 @@ receives its client's price change this way.
 | `simulator.command-topic` | `COMMAND_TOPIC` | commands |
 | `simulator.max-tracked-orders` | — | 100000 (oldest orders are forgotten beyond this) |
 | `spring.kafka.consumer.auto-offset-reset` | `SIMULATOR_OFFSET_RESET` | latest (a new group does not replay order history) |
-| `kafka.error-policy.retry-for` | `KAFKA_RETRY_FOR` | PT2M (SPEC-0077) |
+| `kafka.error-policy.retry-for` | `KAFKA_RETRY_FOR` | PT2M |
 | `kafka.error-policy.initial-interval` / `.max-interval` | `KAFKA_RETRY_INITIAL` / `KAFKA_RETRY_MAX` | PT0.5S / PT30S |
 | `kafka.topics.replication-factor` | `KAFKA_TOPIC_REPLICATION_FACTOR` | 1 (for the dead-letter topics it creates) |
 
-**Kafka failures (SPEC-0077).** The simulator follows the
+### Kafka failures of the simulator
+
+The simulator follows the
 [Kafka error policy](../patterns/kafka-messaging.md#error-policy-every-consumer-and-producer):
 - **Order consumer.** It reads `oms_orders` as bytes and decodes them in `OrderMessageDecoder`.
   `orderErrorHandler` retries a retryable failure for `retry-for`, then sends the record to
@@ -221,193 +236,49 @@ receives its client's price change this way.
   waits on a send.
 - Both dead-letter topics are created at startup with the partition count of their source topic.
 
-## 6. Running It
+## 6. Running the simulator
 
 ```bash
-cd oms-exchange-simulator && ./gradlew bootJar
-cd .. && docker compose up -d --build oms-core price-service exchange-simulator
+./gradlew buildAll        # the images copy the jars from build/libs, so build them first
+docker compose up -d --build oms-core price-service exchange-simulator
 ```
 
 oms-core must run with `KAFKA_ENABLED=true`. Then create an order (see `oms-core/rest.http`):
 
 - symbol AAPL, MARKET: ends FILLED, at the price service's price for it: its live price with a key, else its last end-of-day close (170.00 from the seed);
-- any other symbol the price service prices (e.g. GOOGL with a key), MARKET: ends FILLED;
-- symbol ZZZZ: ends REJ;
+- any other active instrument the price service prices (e.g. GOOGL with a key), MARKET: ends FILLED;
+- symbol ZZZZ: oms-core refuses the create with 400 (`Unknown or inactive instrument`), so no order exists;
+- LIMIT on an active instrument that has no price anywhere (e.g. ADBE without a key or a stored close): ends REJ
+  (`Unknown symbol ADBE`). oms-core refuses a MARKET order for it, because it has no price for the limits;
 - LIMIT BUY 165 on AAPL at 170.00 (no key): rests LIVE. Send `OrderCancelRequestCmd` for it and it ends CXL;
 - LIMIT BUY 175.11 on AAPL at 170.00: ends REJ (collar); 170.005 ends REJ (tick).
 
 To use live prices, put `ALPHAVANTAGE_API_KEY=<key>` in the root `.env`; compose passes it to the
-price service only (SPEC-0079).
+price service only.
 
-## 7. Observability
+## 7. Metrics and logs of the simulator
 
 - Counters in Mimir: `simulator_orders_received`, `simulator_acks`, `simulator_executions`,
-  `simulator_rejects`, `simulator_cancels`, `simulator_cancel_rejects`, `simulator_replaces`
-  (SPEC-0023). Their current values are at `http://localhost:8094/actuator/metrics/{name}`, with dots
+  `simulator_rejects`, `simulator_cancels`, `simulator_cancel_rejects`, `simulator_replaces`.
+  Their current values are at `http://localhost:8094/actuator/metrics/{name}`, with dots
   in the name (`simulator.orders.received`).
-- `simulator_reference_price_lookups{source, outcome}` (SPEC-0073), one per reference price
+- `simulator_reference_price_lookups{source, outcome}`, one per reference price
   lookup. `source` says where the price came from: `CACHE`, `PRICE_SERVICE`, `STATIC`, or `NONE`
   (rejected as unknown). `outcome` is `FOUND` when the price service's price was used, otherwise why
   it was not: `NOT_FOUND`, `NOT_CONFIGURED` or `UNREACHABLE`. A rising
   `source="STATIC",outcome="UNREACHABLE"` means the price service is down. The provider's own quota is
   watched on the price service (`oms_price_provider_budget_remaining`).
-- Every log line about an order carries `orderId` in the MDC.
+- The log lines of the listener and the engine about an order carry `orderId` in the MDC. The ERROR line of a dead-lettered
+  command names the order in its text only.
 - Kafka observation is enabled on the template and the listener, so trace context crosses the
   simulator.
 - `kafka_dead_letters{service="oms-exchange-simulator"}` counts dead letters by topic, side
   and exception; `kafka_dead_letters_failed` counts dead letters that could not be written.
 
-## 8. Load Suite
+The load suite, which measures the OMS with this simulator as the venue, is described in
+[Performance Measurements](../performance-measurements.md#load-suite). It needs the `fixed` fill model.
 
-The load suite is from SPEC-0024. It drives a scripted, repeatable order flow through oms-core
-while the simulator acks and fills, and it records the result. The simulator takes part unchanged.
-
-The suite needs the **fixed** fill model. Its validity check expects exactly one accept plus
-`SIMULATOR_FILL_SLICES` fills per order, but the compose stack defaults to `random` (SPEC-0124).
-Start the stack with `SIMULATOR_FILL_MODEL=fixed` for a load run.
-
-For runs at a configurable rate, with live latency charts and AI investigation, use
-[Mission Control](../../tools/mission-control.md) (SPEC-0055). This JUnit suite stays the fixed-shape baseline.
-
-**Where and when it runs.**
-- The suite is `LoadSuiteRunnerTest` in oms-core test scope, package `org.omslab.core.load`.
-- It is gated by `OMS_LOAD_SUITE=true`, so CI and `./gradlew check` skip it.
-- It needs the running compose stack: oms-core on 8090 with `KAFKA_ENABLED=true`, the exchange
-  simulator, and Mimir with `OTLP_EXPORT_ENABLED=true` (compose sets it).
-
-**What it does.**
-1. It checks that Mimir answers and stops with its URL if not. It finds the oms-core under test there
-   by its process start time, and stops if that instance exports no metrics. Then it reads the counters from
-   `/actuator/metrics` and the SLA histograms from Mimir (SPEC-0168).
-2. It submits `OMS_LOAD_ORDERS` MARKET orders through `POST /api/command/execute`, with
-   `OMS_LOAD_CONCURRENCY` in flight.
-3. It waits until every order is terminal (FILLED, CXL, REJ or CLOSED).
-4. It reads the metrics again. The services push every 15 s, so it waits up to 60 s until each
-   histogram in Mimir holds as many observations as oms-core counts. Figures that are still missing
-   make the run invalid: the report is written without them and names them, and the test fails.
-
-**What it measures.**
-- **Throughput:** commands applied per second of wall time, from the first submit until the last
-  order is terminal. The count is the REST creates plus the delta of
-  `oms.commands.consumed{outcome="applied"}`, which covers the accepts and fills the
-  simulator sent.
-- **Latency:** p50, p95 and p99 of each order SLA timer (`oms_order_time_to_ack`,
-  `oms_order_oms_processing_time`, `oms_order_market_round_trip`, `oms_order_time_to_market`).
-  They are interpolated from the `_bucket` deltas in Mimir of this run the way PromQL
-  `histogram_quantile` does, so earlier traffic does not count. Their precision is the bucket
-  bounds.
-
-**The report.**
-- `LoadReportWriter` writes a Markdown report to `OMS_LOAD_REPORT_DIR`, by default
-  `build/load-reports/`, named `load-baseline-<timestamp>.md`.
-- The report records the run configuration (order count, concurrency, fill slices, base URL)
-  beside the numbers.
-- It also records the run's **write volume**: the PostgreSQL WAL bytes written between the start
-  and the end of the run (`pg_current_wal_lsn()` read through `OMS_LOAD_DB_URL`), in total and
-  per order (SPEC-0047). It says `n/a` when the database cannot be reached. The figure covers
-  everything the database wrote meanwhile, so run on an otherwise idle stack.
-- The **current baseline** is [Load Baseline (2026-12-08)](../assessments/load-baseline-2026-12-08.md)
-  (SPEC-0101), measured on commit `40f1007`. Its medians of three runs are:
-  - 500 orders: 138.67 commands/s, OMS processing p99 198 ms;
-  - 5000 orders: 187.18 commands/s, OMS processing p99 153 ms.
-
-  No hop of the asynchronous leg limits it; the limit is upstream of the leg, the client's 8
-  creates in flight times the synchronous create latency (see SPEC-0116).
-- The baseline taken before SPEC-0020 and SPEC-0022,
-  [Load Baseline (2026-11-08)](../assessments/load-baseline-2026-11-08.md), stays as the historical
-  reference: 79 commands/s, with OMS processing p99 about 24 ms, on an uncommitted build.
-
-**Baseline evidence (SPEC-0101).** Each run also records what a baseline needs to be reproducible
-and diagnosable:
-- **Provenance.** The suite runs `git` and `docker` and records the commit sha and time, whether the
-  tree was clean, whether `HEAD` is on `origin/main`, and the image id and creation time of the
-  running `oms-core` and `oms-exchange-simulator` containers, plus the host.
-- **Per-hop figures for the asynchronous leg.** Before the first submit the suite waits until every
-  hop's backlog is zero (up to 60 s). During the run it samples each hop's input backlog every
-  `OMS_LOAD_SAMPLE_MS`:
-  - the outbox relay: gauge `oms.outbox.pending` (and `oms.outbox.oldest.age` as supporting
-    evidence);
-  - the exchange simulator: the lag of group `exchange-simulator` on `oms_orders`;
-  - the oms-core command consumer: the lag of group `orders-group` on `commands`.
-
-  The two lags come from a read-only Kafka Admin client (`KafkaLag`), which never joins a group.
-  Each hop's processed count is a counter delta: the count of `oms.outbox.publish` (all
-  topics), `simulator.orders.received` from the simulator's `/actuator/metrics`, and
-  `oms.commands.consumed` (all outcomes). The report gives each hop's rate, peak and end
-  backlog, and names each figure's source.
-- **Limiting hop.** A hop's backlog is significant when its peak is at least max(10, 5% of the
-  messages it processed). The limiting hop is the most downstream hop with a significant backlog
-  (`LimitingHopRule`). If no hop has one, the verdict is "none": the leg kept up, and the limit is
-  upstream of it, the client's creates in flight times the synchronous create latency.
-- **Validity.** A run is a valid baseline run only if the tree was clean and on `origin/main`, both
-  images were built after the commit, every order was FILLED, the Kafka commands applied match the
-  filled orders, and the stack was idle at the start. Otherwise the report lists why it is invalid.
-  A refused create no longer aborts the run: it is counted as `REFUSED` with the Problem `detail`.
-  A terminal order that is not FILLED is counted by state with its `rejectReason` or `text`. An order
-  still open at the timeout is counted as `NOT_TERMINAL`.
-- **JSON sidecar.** Beside each `load-baseline-<timestamp>.md` the suite writes
-  `load-baseline-<timestamp>.json` with the same figures.
-- **Summary.** `LoadBaselineSummaryRunnerTest`, gated by `OMS_LOAD_SUMMARY`, reads the `.json`
-  reports of three measured runs of one order count. It writes
-  `baseline-summary-<orders>-<timestamp>.md` and `.json` with:
-  - the medians and spreads of the figures;
-  - the median per-hop figures and the limiting hop on those medians, with each run's own verdict;
-  - the comparison with 2026-11-08.
-
-  It refuses an invalid run, a warm-up, or anything but exactly three runs (`BaselineSummary`).
-
-| Env var | Default | Meaning |
-|---|---|---|
-| `OMS_LOAD_SUITE` | (unset) | `true` runs the suite |
-| `OMS_LOAD_BASE_URL` | `http://localhost:8090` | oms-core under test |
-| `OMS_LOAD_ORDERS` | 500 | orders submitted |
-| `OMS_LOAD_CONCURRENCY` | 8 | creates in flight |
-| `OMS_LOAD_FILL_SLICES` | 1 | the simulator's `SIMULATOR_FILL_SLICES`, recorded in the report; set both together |
-| `OMS_LOAD_REPORT_DIR` | `build/load-reports` | where the report is written |
-| `OMS_LOAD_TIMEOUT_SECONDS` | 600 | how long to wait for every order to be terminal |
-| `OMS_LOAD_DB_URL` | `jdbc:postgresql://localhost:5432/postgres` | the database whose WAL position is read (the compose database) |
-| `OMS_LOAD_DB_USER` / `OMS_LOAD_DB_PASSWORD` | `postgres` / `changeme` | its credentials (the compose defaults) |
-| `OMS_LOAD_TOKEN_URI` | `http://localhost:8180/realms/oms/protocol/openid-connect/token` | the identity provider's token endpoint (SPEC-0097) |
-| `OMS_LOAD_CLIENT_ID` / `OMS_LOAD_CLIENT_SECRET` | `oms-dev-tools` / `dev-tools-secret` | client credentials of the `oms-client` token that creates and reads orders |
-| `OMS_LOAD_OPS_CLIENT_ID` / `OMS_LOAD_OPS_CLIENT_SECRET` | `oms-ops-dev` / `dev-ops-secret` | client credentials of the `oms-ops` token that closes orders and reads `/actuator/metrics` (SPEC-0098) |
-| `OMS_LOAD_OPS_TOKEN` | (unset) | an `oms-ops` token obtained elsewhere, used instead of the ops client |
-| `OMS_LOAD_RUN_LABEL` | (unset) | the run's label in the report, e.g. `500-run1`; a label ending in `warmup` marks a discarded warm-up |
-| `OMS_LOAD_SIMULATOR_URL` | `http://localhost:8094` | the exchange simulator whose `/actuator/metrics` is read |
-| `OMS_LOAD_MIMIR_URL` | `http://localhost:9009/prometheus` | the Mimir the SLA histograms are read from |
-| `OMS_LOAD_SAMPLE_MS` | 500 | how often the hops' backlogs are sampled |
-| `OMS_LOAD_RETENTION` | `true` | `false` skips the retention pass that closes every order after the run |
-| `OMS_LOAD_KAFKA_BOOTSTRAP` | `localhost:9092` | the broker the lag is read from |
-| `OMS_LOAD_SIM_GROUP` / `OMS_LOAD_ORDERS_TOPIC` | `exchange-simulator` / `oms_orders` | the simulator's consumer group and input topic |
-| `OMS_LOAD_CORE_GROUP` / `OMS_LOAD_COMMANDS_TOPIC` | `orders-group` / `commands` | oms-core's command consumer group and input topic |
-| `OMS_LOAD_SUMMARY` | (unset) | comma-separated `.json` reports: runs `LoadBaselineSummaryRunnerTest` over them |
-
-Tokens are never written to a report.
-
-```bash
-docker compose up -d --build oms-core exchange-simulator
-cd oms-core && OMS_LOAD_SUITE=true ./gradlew test --tests 'org.omslab.core.load.LoadSuiteRunnerTest'
-```
-
-**Taking a baseline (SPEC-0101).** Run it on a quiet machine, with no other session building or
-running containers, and for each order count:
-1. Commit and push the build to be measured. `git fetch`, then `git status` must show a clean
-   tree on `origin/main`.
-2. Start a fresh stack with images built after that commit:
-   `docker compose down -v && docker compose build --no-cache oms-core exchange-simulator && SIMULATOR_FILL_MODEL=fixed docker compose up -d`.
-   Wait until oms-core's and the simulator's `/actuator/health` are `UP`.
-3. Run the suite four times with `OMS_LOAD_SUITE=true OMS_LOAD_ORDERS=<n> OMS_LOAD_CONCURRENCY=8 OMS_LOAD_FILL_SLICES=1 OMS_LOAD_RETENTION=false`:
-   - first with `OMS_LOAD_RUN_LABEL=<n>-warmup` (discarded);
-   - then with `<n>-run1`, `<n>-run2` and `<n>-run3`.
-
-   A run the report marks invalid is relabelled `<n>-runN-invalid`, kept, and repeated.
-4. Summarise the three measured runs:
-   `OMS_LOAD_SUMMARY=<three .json paths> ./gradlew test --tests 'org.omslab.core.load.LoadBaselineSummaryRunnerTest'`.
-
-**Comparing runs.** The numbers depend on the machine. Compare a run only with a baseline of the
-same shape (orders, concurrency, fill slices) taken on the same host, with the stack freshly
-started.
-
-## 9. Limitations
+## 8. Limitations of the simulator
 
 - **No order book or matching.** Orders never trade against each other, and resting orders never
   fill later. In the random fill model, prices scatter around the reference rather than walking a
@@ -422,9 +293,10 @@ started.
 - **Not covered:** busts and corrections, DAY/GTD expiry (oms-core expires orders), and FOK. Other TIFs behave
   like DAY.
 
-## 10. Related Documents
+## Related documents
 
-- [Order Lifecycle](../../domain/concepts/order-lifecycle.md): states, the cancel request flow (§4.9.1) and event types
-  (§10.1)
-- [Execution Reporting](../../domain/concepts/execution-reporting.md): ExecType → OMS command mapping (§2.2)
+- [Order Lifecycle](../../domain/concepts/order-lifecycle.md): states, and the cancel and replace
+  requests with their answers
+- [Execution Reporting](../../domain/concepts/execution-reporting.md): what a fill means in FIX and in
+  the OMS
 - `oms-exchange-simulator/README.md`: build and run

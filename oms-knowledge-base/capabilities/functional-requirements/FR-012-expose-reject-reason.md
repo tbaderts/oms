@@ -3,9 +3,9 @@ aliases: [functional-requirements/FR-012-expose-reject-reason]
 type: Requirement
 title: "Expose the reject reason"
 description: "The reject reason is published on oms_orders and returned by the query API and the metamodel."
-tags: [functional, order-rejection]
-status: draft
-updated: "2026-12-28T11:47:37Z"
+tags: [functional, order-rejection, reject-reason, why-rejected]
+status: stable
+updated: "2026-12-28T23:23:17Z"
 id: "FR-012"
 priority: "should"
 implementation: "implemented"
@@ -19,19 +19,16 @@ sources:
   - resource: "repo:oms-core/src/test/java/org/omslab/core/service/MetamodelServiceTest.java"
   - resource: "repo:oms-streaming-service/src/main/java/org/omslab/streaming/service/KafkaEventStreamProvider.java"
   - resource: "repo:oms-streaming-service/src/main/java/org/omslab/streaming/client/OmsQueryClient.java"
+  - resource: "repo:oms-streaming-service/src/test/java/org/omslab/streaming/service/SnapshotFieldsTest.java"
 ---
 # Expose the reject reason
 
-Introduced by SPEC-0003: `rejectReason` is stored on the order, mapped onto `OrderMessage` and
-listed in the order metamodel so the UI can show it.
+`rejectReason` is stored on the order, published in the `OrderMessage` on `oms_orders`, returned by the
+query API and listed in the order metamodel. The trade blotter gets it in the snapshot and in every
+live update.
 
-The trade blotter stream carries it on every order, from the Query API snapshot as well as from
-live `oms_orders` messages. Snapshot orders have had it since SPEC-0172; SPEC-0114 only prepared the way, because the
-service did not read the field from the search response.
-
-`rejectReason` holds only the latest refusal and a new cancel or replace request clears it. Since
-SPEC-0094 every refusal is also appended to the order's `notices` (`VENUE_REJECT`, `CANCEL_REJECT`,
-`REPLACE_REJECT`), which are never cleared, so the order keeps the whole history. See
-[Order](../../domain/model/order.md#notices-spec-0094).
+It holds only the latest refusal, and a new cancel or replace request clears it, except a client
+order's replace that applies at once. The order's notices also keep the earlier
+refusals, up to 50 notices ([FR-079](FR-079-keep-notices-on-an-order.md)).
 
 Capability: [order-rejection](../order-rejection.md).

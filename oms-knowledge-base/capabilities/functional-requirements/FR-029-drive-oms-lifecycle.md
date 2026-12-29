@@ -3,9 +3,9 @@ aliases: [functional-requirements/FR-029-drive-oms-lifecycle]
 type: Requirement
 title: "Drive the OMS lifecycle over Kafka"
 description: "For each new UNACK order on oms_orders the simulator sends ack, fills, reject or cancel commands to the commands topic, and answers cancel and replace requests."
-tags: [functional, exchange-simulation]
-status: draft
-updated: "2026-12-28T11:47:37Z"
+tags: [functional, exchange-simulation, venue, kafka]
+status: stable
+updated: "2026-12-28T23:02:11Z"
 id: "FR-029"
 priority: "must"
 implementation: "implemented"
@@ -20,8 +20,9 @@ sources:
 ---
 # Drive the OMS lifecycle over Kafka
 
-A pending cancel (PCXL) on a resting order produces a cancel. A pending replace (PMOD) on an open
-order produces a replace (`OrderReplaceCmd`) when its pending quantity is at least what is filled,
-else a cancel reject (SPEC-0023). Single-threaded engine, so each order's events are handled in sequence.
+The simulator reads new market orders from `oms_orders` and answers with commands on `commands`, as a
+venue would. One thread works the orders, so the events of an order are handled in sequence.
+
+Its answers to cancel and replace requests are [FR-100](FR-100-answer-cancel-and-replace-requests.md).
 
 Capability: [exchange-simulation](../exchange-simulation.md).

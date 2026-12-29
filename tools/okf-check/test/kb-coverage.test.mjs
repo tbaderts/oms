@@ -3,10 +3,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { dirname, join, relative, resolve, sep } from 'node:path';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import yaml from 'js-yaml';
-import { spawnSync } from 'node:child_process';
 import { ARCHIVE_DIR, FR_DIR, NFR_DIR, SKIP_ROOT_DIRS, linkTargets, parseFrontMatter } from '../okf-check.mjs';
 
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
@@ -227,41 +226,86 @@ test('bundle root has only the target layout', () => {
   for (const legacy of ['oms-concepts', 'oms-framework', 'oms-methodolgy']) assert.ok(!existsSync(join(KB, legacy)), `${legacy} still exists`);
 });
 
-// ----- SPEC-0061 AC-2 -----
+// ----- SPEC-0184 AC-5 -----
 
-/** The commit SPEC-0061 started from: the knowledge base before the reorganisation. */
-const BASE_COMMIT = '33f4e20';
-const REGISTER = join(KB, 'semantic-layer/kb-review-2026-11.md');
-const DISPOSITIONS = new Set(['keep', 'update', 'merge', 'archive', 'delete']);
+const FEATURE_SOURCES = {
+  streaming: 'oms-streaming-service/src/main/java',
+  ui: 'oms-ui/frontend/src/App.tsx',
+};
+/** Features that serve no user or operator by themselves, each with the reason. */
+const FEATURE_EXEMPT = new Map([
+  ['rsocket:health', 'liveness probe of the streaming service'],
+  ['http:/api/health', 'liveness probe of oms-ui'],
+  ['http:/mc/health', 'liveness probe of Mission Control'],
+  ['http:/api/test/health', 'check by hand, profile dev only, no data'],
+  ['http:/api/test/ping', 'check by hand, profile dev only, no data'],
+]);
 
-/** Rows of the register table: | Old path | Disposition | New path | Notes |, cells plain or in backticks. */
-export function registerRows(text = read(REGISTER)) {
-  const rows = [];
-  for (const line of text.split(/\r?\n/)) {
-    const cells = line.split('|').slice(1, -1).map((c) => c.trim().replace(/^`|`$/g, ''));
-    if (cells.length < 3 || !/\.md$/.test(cells[0])) continue;
-    rows.push({ old: cells[0], disposition: cells[1], next: cells[2] });
-  }
-  return rows;
+const SERVICES = ['oms-core', 'oms-price-service', 'oms-streaming-service', 'oms-exchange-simulator', 'oms-ui'];
+
+/** The paths of the method-level mappings of a controller: `value` or `path` in any position, one or several. */
+export function mappedPaths(src) {
+  return [...src.matchAll(/^\s+@(?:Get|Post|Put|Delete|Patch|Request)Mapping\b(?:\(([^)]*)\))?/gm)].flatMap(([, args = '']) => {
+    const named = args.match(/\b(?:value|path)\s*=\s*(\{[^}]*\}|"[^"]*"|[\w.]+)/)?.[1];
+    const paths = named ?? (/^\s*(\w+\s*=|$)/.test(args) ? '""' : args);
+    const found = [...paths.matchAll(/"([^"]*)"/g)].map((m) => m[1]);
+    assert.ok(found.length, `a mapping without a readable path: ${args}; extend the extractor`);
+    return found;
+  });
 }
 
-const REMOVED_IN_SPEC_0117 = new Set(['capabilities/functional-requirements/FR-034-search-orders-for-agents.md']);
+test('mapped paths are read in every form', () => {
+  const src = '  @GetMapping\n  @GetMapping("/a")\n  @PostMapping(produces = "x/y", value = "/b")\n  @GetMapping({"/c", "/d"})\n  @RequestMapping(path = {"/e"}, method = GET)\n  @GetMapping(produces = "x/y")\n';
+  assert.deepEqual(mappedPaths(src), ['', '/a', '/b', '/c', '/d', '/e', '']);
+  assert.throws(() => mappedPaths('  @GetMapping(PATH)\n'), /without a readable path/);
+});
 
-test('review register covers every pre-reorganisation document', () => {
-  assert.ok(existsSync(REGISTER), 'semantic-layer/kb-review-2026-11.md is missing');
-  const r = spawnSync('git', ['ls-tree', '-r', '--name-only', BASE_COMMIT, '--', 'oms-knowledge-base'], { cwd: REPO, encoding: 'utf8' });
-  assert.equal(r.status, 0, r.stderr);
-  const before = r.stdout.split('\n').filter((f) => f.endsWith('.md')).map((f) => f.slice('oms-knowledge-base/'.length));
-  assert.ok(before.length > 100, `only ${before.length} documents at ${BASE_COMMIT}`);
-  const rows = registerRows();
-  const counts = new Map();
-  for (const row of rows) counts.set(row.old, (counts.get(row.old) || 0) + 1);
-  assert.deepEqual(before.filter((f) => counts.get(f) !== 1), [], 'documents not in the register exactly once');
-  for (const row of rows.filter((x) => before.includes(x.old))) {
-    assert.ok(DISPOSITIONS.has(row.disposition), `${row.old}: disposition "${row.disposition}"`);
-    if (row.disposition === 'delete') continue;
-    // SPEC-0117 deleted the archive and the withdrawn FR-034; the register keeps their old rows.
-    if (row.next && (row.next.startsWith('archive/') || REMOVED_IN_SPEC_0117.has(row.next))) continue;
-    assert.ok(row.next && existsSync(join(KB, row.next)), `${row.old}: new path "${row.next}" does not exist`);
+/**
+ * HTTP endpoints outside the OpenAPI contracts: hand-written mappings of the Spring services (a controller that
+ * implements a generated interface has none), their own actuator endpoints, and the routes of Mission Control.
+ */
+function otherHttpEndpoints() {
+  const items = [];
+  for (const service of SERVICES) {
+    for (const file of javaFiles(join(REPO, service, 'src/main/java'))) {
+      const src = read(file);
+      const endpoint = src.match(/^@(?:\w*Endpoint)\(\s*id\s*=\s*"([^"]+)"/m);
+      if (endpoint) items.push(`http:/actuator/${endpoint[1]}`);
+      if (!/^@(Rest)?Controller\b/m.test(src)) continue;
+      const base = src.split(/\bclass\b/)[0].match(/@RequestMapping\(\s*(?:value\s*=\s*)?"([^"]+)"/)?.[1] ?? '';
+      for (const path of mappedPaths(src)) items.push(`http:${base}${path}`);
+    }
   }
+  const server = join(REPO, 'mission-control/src/server');
+  for (const f of readdirSync(server, { recursive: true }).filter((x) => x.endsWith('.ts'))) {
+    for (const m of read(join(server, f)).matchAll(/\bapp\.(?:get|post|put|delete|patch)\(\s*'(\/mc\/[^']+)'/g)) items.push(`http:${m[1]}`);
+  }
+  return items;
+}
+
+/** What a user, a client system or an operator can reach: API paths and other endpoints, stream routes, scheduled jobs, UI tabs. */
+function expectedFeatures() {
+  const items = expectedInterfaceItems().filter((i) => i.startsWith('openapi:')).concat(otherHttpEndpoints());
+  for (const file of javaFiles(join(REPO, FEATURE_SOURCES.streaming))) {
+    for (const m of read(file).matchAll(/@MessageMapping\("([^"]+)"/g)) items.push(`rsocket:${m[1]}`);
+  }
+  for (const module of ['oms-core', 'oms-price-service', 'oms-streaming-service', 'oms-exchange-simulator']) {
+    for (const file of javaFiles(join(REPO, module, 'src/main/java'))) {
+      const src = read(file);
+      if (/^\s*@Scheduled\b/m.test(src) || /^import org\.springframework\.scheduling\.concurrent\.ThreadPoolTaskScheduler;/m.test(src)) items.push(`job:${basename(file, '.java')}`);
+    }
+  }
+  for (const m of read(join(REPO, FEATURE_SOURCES.ui)).matchAll(/activeTab === '(\w+)'/g)) items.push(`screen:${m[1]}`);
+  return [...new Set(items)];
+}
+
+test('every feature belongs to a capability', () => {
+  const expected = expectedFeatures();
+  for (const known of ['openapi:/execute', 'rsocket:orders.stream', 'job:RetentionJob', 'job:EndOfDayScheduler', 'job:OutboxRelay', 'screen:deadLetters',
+    'http:/api/v1/metamodel/{entityName}', 'http:/actuator/projections', 'http:/trade-blotter/status', 'http:/api/config', 'http:/mc/runs']) {
+    assert.ok(expected.includes(known), `the feature scan lacks ${known}`);
+  }
+  const listed = new Set(ofType('Capability').flatMap(([, { fm }]) => fm.features || []));
+  assert.deepEqual(expected.filter((f) => !listed.has(f) && !FEATURE_EXEMPT.has(f)), [], 'features without a capability');
+  assert.deepEqual([...listed].filter((f) => !expected.includes(f)), [], 'listed features that do not exist');
 });

@@ -61,20 +61,23 @@ test('aliases front matter may name former paths', () => {
 });
 
 test('a retired file name is found on its own; a current or longer name is not', () => {
-  const register = 'oms-knowledge-base/semantic-layer/kb-review-2026-11.md';
   const findings = scan({
     ...KB,
-    [register]: [
-      '| Old path | Disposition | New path | Notes |',
-      '|---|---|---|---|',
-      '| `oms-framework/domain-model_spec.md` | update | `domain/model/domain-model.md` | x |',
-      '| `oms-concepts/order-lifecycle.md` | keep | `domain/concepts/order-lifecycle.md` | x |',
-      '| `oms-methodolgy/agent.md` | archive | `archive/agent-profile-java-backend.md` | x |',
-    ].join('\n') + '\n',
+    'oms-knowledge-base/domain/model/order.md': '---\naliases: [oms-framework/domain-model_spec, oms-concepts/order-lifecycle]\n---\n# Order\n',
     'oms-knowledge-base/domain/concepts/order-lifecycle.md': '# Lifecycle\n',
     '.github/agents/a.md': 'Consult `domain-model_spec.md` and `order-lifecycle.md`; this is oms.agent.md.\n',
   });
   assert.deepEqual(findings.map((f) => f.message), ['retired knowledge base file name domain-model_spec.md']);
+});
+
+test('the name of an archived page is retired', () => {
+  const findings = scan({ ...KB, 'oms-knowledge-base/archive/foo.md': '---\naliases: [framework/foo]\n---\n', 'README.md': 'Follow `foo.md`.\n' });
+  assert.deepEqual(findings.map((f) => f.message), ['retired knowledge base file name foo.md']);
+});
+
+test('the name of a page that was deleted without a successor is found', () => {
+  const findings = scan({ ...KB, '.github/agents/a.md': 'Follow `manifesto.md`.\n' });
+  assert.deepEqual(findings.map((f) => f.message), ['retired knowledge base file name manifesto.md']);
 });
 
 test('references to moved oms-core/docs files fail', () => {
@@ -91,7 +94,6 @@ test('history and tooling are excluded, non-text files are skipped', () => {
     'openwiki/quickstart.md': stale,
     'oms-knowledge-base/archive/old.md': stale,
     'oms-knowledge-base/log.md': stale,
-    'oms-knowledge-base/semantic-layer/kb-review-2026-11.md': stale,
     'diagram.png': stale,
   });
   assert.deepEqual(findings, []);

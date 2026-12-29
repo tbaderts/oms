@@ -1,175 +1,219 @@
 ---
 type: Pattern
-title: "Transaction Handling"
-description: "One command, one database transaction: how oms-core bounds transactions, locks an order, appends events and stages outbox messages together, what happens on refusal, failure and concurrent change, and the limits on every wait for the database."
-tags: [pattern, transactions, concurrency, locking, outbox, timeouts]
-status: draft
-updated: "2026-12-28T11:47:37Z"
+title: "Transactions and Locking"
+description: "One command, one database transaction in oms-core: where the transaction begins and ends for each command, the lock order in an order tree, isolation, the version check, the limits on every database wait, what is retried, and what runs after commit."
+tags: [pattern, transactions, locking, concurrency, isolation, deadlock, timeouts, retry]
+status: stable
+updated: "2026-12-28T23:23:42Z"
 sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/CommandDispatcher.java"
-  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/CommandRegistrations.java"
-  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/lifecycle/OrderLifecycleCommandProcessor.java"
-  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/execution/ExecutionCommandProcessor.java"
-  - resource: "repo:oms-core/src/main/java/org/omslab/core/repository/OrderRepository.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/BeforeTransaction.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/commandlog/CommandLogWriter.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/tree/TreeLock.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/repository/OrderRepository.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OrderEventAppender.java"
-  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/TwoInstanceIntegrationTest.java"
-  - resource: "repo:oms-core/src/main/resources/application.yml"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/config/CommandBackOffs.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/config/DatabaseTimeoutGuard.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/config/MigrationConnection.java"
-  - resource: "repo:oms-core/src/main/java/org/omslab/core/projection/ProjectionRebuilder.java"
+  - resource: "repo:oms-core/src/main/resources/application.yml"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/OrderTreeConcurrencyIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/LockTimeoutIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/PoolAndStatementTimeoutIntegrationTest.java"
-  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/CommandLogOneConnectionIntegrationTest.java"
-  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/BeforeTransaction.java"
-  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/ReferencePriceOutsideTransactionIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/TwoInstanceIntegrationTest.java"
 ---
-# Transaction Handling
+# Transactions and Locking
 
-**Rule: one command is one database transaction.** Everything a command changes (the order, its
-executions, the event log entry, the command log entry, the outbox rows and the projection rows)
-commits together or not at all. Nothing leaves the process inside that transaction: Kafka is only
-written by the outbox relay after commit
-([ADR-005](../decisions/ADR-005-transactional-outbox.md), [State Store](../concepts/state-store.md)).
+**One command is one database transaction.** The order, its executions, the events, the command log
+entry, the outbox rows and the projection rows commit together or not at all. Kafka is written only by
+the outbox relay after the commit
+([ADR-005](../decisions/ADR-005-transactional-outbox.md)).
 
-## Where the boundary is
+## The command path
 
-- REST (`CommandController`) and Kafka (`CommandListener`) both call
-  `CommandDispatcher.dispatch`, which begins and ends the command's transaction itself, with a
-  `TransactionTemplate` (SPEC-0137). It routes through the `CommandRegistry`
-  to the processor named by the command type's entry (`OrderCreateCommandProcessor`,
-  `ExecutionCommandProcessor`, `OrderPlaceCommandProcessor`, `OrderLifecycleCommandProcessor`,
-  `ExecutionLifecycleCommandProcessor`), whose own `@Transactional` joins the same transaction. A
-  type with no entry is answered "not yet implemented" (REST 501) and logged `REFUSED` (SPEC-0106).
-- The processor runs its task pipeline inside that transaction
-  ([Task Orchestrator](../../framework/task-orchestrator.md)). A failing task fails the pipeline,
-  and the transaction rolls back. The processor then tells a refusal from a fault with
-  `PipelineResults.rollBackAndRethrowFault`: a task that returned a failed result refused the
-  command, and the processor returns an unsuccessful result; a task that threw is a fault, and the
-  processor throws `PipelineFaultException` (SPEC-0134).
-- Scheduled jobs (expiry, end of day) send the same commands through the dispatcher, so they follow
-  the same rule.
+REST, Kafka and the scheduled jobs all call `CommandDispatcher.dispatch`, which begins and ends the
+transaction itself with a `TransactionTemplate`.
+
+1. **Length limits** (`CommandStringLimits`). A command with a string that is too long is refused before
+   any transaction.
+2. **Work before the transaction** (`BeforeTransaction`). A call to another service happens here, for
+   example the reference price of a MARKET create. A slow price service holds no lock.
+3. **The transaction begins.** The dispatcher checks whether the order tree is
+   [held behind a dead letter](kafka-messaging.md#held-behind-a-dead-letter), then runs the pipeline
+   of the command's processor. The `@Transactional` on the processor joins this transaction.
+4. **It ends.** An applied command gets its `APPLIED` row in the command log, is flushed and commits.
+   Any other outcome rolls back.
+5. **After the rollback** a `REFUSED` or `FAILED` row is written in a transaction of its own.
+
+A refusal is a task that *returns* a failed result. A task that *throws* is a fault: the processor throws
+`PipelineFaultException` and the cause decides about a retry
+([Task Orchestrator](../../framework/task-orchestrator.md#error-handling)).
+
+## Locks and pipeline of each command
+
+Each pipeline runs in one transaction. This table shows what it locks and which tasks it runs, in
+order.
+
+| Command | Row locks | Tasks |
+|---|---|---|
+| Create | the account's limit row, if an exposure limit applies | `CheckExpectedVersionTask`, `ValidateOrderTask`, `AssignOrderIdTask`, `AssignExpireTimeTask`, `SetOrderStateTask`, `PersistOrderTask`, `PublishOrderEventTask` |
+| Lifecycle | tree | `LoadOrderTask` (locks), `DeduplicateCommandTask`, `CheckExpectedVersionTask`, `ValidateLifecycleActionTask`, `ApplyLifecycleActionTask`, `SaveOrderTask`, `PublishOrderEventTask`, `FanOutToChildrenTask`, `RippleToParentTask` |
+| Placement | tree | `PlaceOrderTask` (locks), `DeduplicateCommandTask`, `CheckExpectedVersionTask`, `ValidatePlacementTask`, `BuildMarketOrderTask`, `SetOrderStateTask`, `PersistOrderTask`, `PublishOrderEventTask`, `RecordPlacementTask` |
+| Fill | tree, by the processor | `DeduplicateCommandTask`, `DeduplicateExecutionTask`, `CheckExpectedVersionTask`, `ValidateExecutionTask`, `CalculateOrderQuantitiesTask`, `DetermineOrderStateTask`, `PersistExecutionTask`, `UpdateOrderTask`, `PublishExecutionEventTask`, `ProjectTask`, `RippleToParentTask` |
+| Bust, whack, correct | tree, by the processor | `DeduplicateCommandTask`, `CheckExpectedVersionTask`, `ValidateExecutionLifecycleTask`, `ApplyExecutionLifecycleTask`, `RecordExecutionLifecycleTask`, `ProjectTask`, `RippleToParentTask` |
 
 ## Outcomes
 
+This table shows what each outcome does to the transaction and the command log.
+
 | Outcome | Transaction | Command log |
 |---|---|---|
-| Applied | Commits the change, the event, the outbox and projection rows | `APPLIED` row in the same transaction, flushed before commit so a late failure is still logged as one |
-| Refused (business rule, duplicate, version mismatch: a task returned a failed result) | Marked rollback-only: nothing changes | `REFUSED` row, written by `CommandLogWriter` in a transaction of its own **after** the command's has rolled back, so it survives the rollback |
-| Failed (an exception, including one a pipeline task threw) | Rolled back | `FAILED` row per attempt, also in a transaction of its own after the rollback; Kafka retries the command or dead-letters it, REST answers with an error (`500` for a task's exception, `409` for a concurrency failure, which includes a [lock timeout](#bounded-waits)) |
-| No connection from the pool | Never begins | None: there is no connection to write one with. Kafka retries the command or dead-letters it, REST answers `500` |
+| Applied | commits | `APPLIED`, in the same transaction |
+| Refused: a business rule, a duplicate, a version mismatch, a held tree | rolled back | `REFUSED`, written after the rollback |
+| Failed: an exception | rolled back | `FAILED`, one row per attempt, written after the rollback |
+| No connection from the pool | never begins | no row |
+| The commit itself fails | unknown to the caller | no row, because it may have committed |
 
-**A repeat is a refusal, on both paths.** A command is applied at most once per order because its
-`commandId` is stored with its event under a unique key, in the command's own transaction. A Kafka
-command always has an id; a REST command must have one, except a create, which
-`(session_id, cl_ord_id)` identifies (SPEC-0145). A fill is also recognised by
-`(order_id, exec_id)`. Kafka acknowledges a repeat, REST answers `409 duplicate-command`. A client
-that got no answer can therefore send the same command again.
+**A command needs one connection.** The `REFUSED` or `FAILED` row is written after the transaction has
+ended, so the locks are free and no command waits for a second connection while it holds the first
+(`CommandLogOneConnectionIntegrationTest`).
 
-**One connection per command (SPEC-0137).** The dispatcher only decides the outcome inside the
-transaction; a `REFUSED` or `FAILED` row is written after the transaction has ended, so the order
-lock is released first and the command never waits for a second connection while it holds one.
-Connections are held by the EntityManager until it closes (Spring's Hibernate setting). Over Kafka
-and in the jobs the EntityManager closes with the transaction, and the row is written on a
-connection the pool has back. Over REST the request's open-in-view EntityManager still holds its
-connection, and the row's transaction runs on it, because no transaction is active any more. Two
-exceptions keep their earlier behaviour: an applied command whose commit fails leaves no row (it may
-have committed), and a caller that dispatched inside a transaction of its own would still see the
-row written on a second connection; no caller does. The row of an operator's
-outbox redrive follows the same rule: it is written after the redrive's transaction (SPEC-0146).
+A repeated command is refused too: [Idempotence](../concepts/idempotence.md).
 
-## Concurrency
+## Order in which rows are locked
 
-- **Lifecycle and fill commands lock the order row** (`OrderRepository.findLockedByOrderId`,
-  `PESSIMISTIC_WRITE`) before deciding anything, so two commands on one order are serialised across
-  threads and instances.
-- **The event version is the safety net.** `OrderEventAppender` writes version `txNr + 1`; a second
-  writer of the same version breaks the unique `(order_id, version)` constraint and the command is
-  retried (Kafka) or answered `409` (REST).
-- **Optimistic checks for clients.** A command may carry `expectedVersion`; if the order has moved
-  on, the command is refused (SPEC-0050).
-- **Several instances** are safe: scheduled jobs and the outbox relay run on one leader per
-  database (`service/leadership`), and ids are drawn in blocks that are unique across instances
-  (SPEC-0048).
+**A command on an existing order locks the root of its tree first, then the order itself** (`TreeLock`).
+A standalone order is its own root and is locked once.
+
+- Commands on one tree run one after the other, across threads and instances. Different trees run in
+  parallel.
+- Every transaction locks in the same direction, so two commands of a tree cannot deadlock.
+- The root's id is read without a lock, because it never changes.
+- Child orders are not locked by the fan-out; it changes them under the root's lock.
+  `RippleToParentTask` locks the parent only when it is not the root.
+
+| Other lock | Taken by | Purpose |
+|---|---|---|
+| Limit row of the account | a create with an exposure limit (`AccountLimitRepository.findLockedByAccount`) | reads the open exposure and adds to it without a race; creates of one account queue here |
+| Outbox rows | the relay, when it claims a batch | at a change of leader, the new one waits until the old one has finished its batch |
+| Order row | `RetentionJob` | checks again that the order is closed and unchanged before it is deleted |
+| Whole projection table | `ProjectionRebuilder`, `LOCK TABLE … IN EXCLUSIVE MODE` | fills wait at their projection row while it is rebuilt |
+
+A lock taken through a repository (`PESSIMISTIC_WRITE`) is `SELECT … FOR NO KEY UPDATE` on PostgreSQL;
+`RetentionJob` uses `FOR UPDATE`. Both wait for the holder and last until the transaction ends. What
+the tree commands do: [Order Tree](../../domain/concepts/order-tree.md).
+
+## Isolation level
+
+Commands run at the database's default, which is READ COMMITTED in PostgreSQL; oms-core does not set it.
+They are correct because of the row locks and unique keys, not because of the isolation level.
+
+A read that needs several queries to agree uses a read-only REPEATABLE READ transaction:
+`OrderQueryService`, `ExecutionQueryService` and the sample check of `EventLogReconciler`. A reader takes no
+row lock and does not block a command.
+
+## Optimistic check
+
+Two version checks stand behind the locks.
+
+- **The event version is the safety net.** `OrderEventAppender` writes version `txNr + 1`. If another
+  transaction already wrote it, the unique key on `(order_id, version)` fails and the command counts as
+  a concurrency failure. There is no JPA `@Version` field.
+- **`expectedVersion` is the client's check.** A command may carry the version of the order its sender saw
+  (0 for a create). `CheckExpectedVersionTask` refuses the command if the order has moved on. It is not
+  retried, because the sender has to look again.
+
+## Leader election with advisory locks
+
+Work that must run on one instance only is guarded by two PostgreSQL advisory locks
+(`service/leadership`), not by row locks.
+
+| Role | Work |
+|---|---|
+| `OUTBOX_RELAY` | draining the outbox |
+| `SCHEDULER` | expiry, end of day, retention, partition maintenance, reconciliation |
+
+The leader holds the lock on a connection of its own, outside the pool. If the session ends, the role is
+lost and another instance takes it. The metric is `oms.leadership.held{role}`.
 
 ## Bounded waits
 
-**Rule: no command waits for the database without a limit** (SPEC-0136). Every session of
-oms-core's connection pool carries three limits, and the pool has one of its own. They are
-`oms.database.*` in `application.yml`, in milliseconds, each with an environment variable:
+**No command waits for the database without a limit.** The limits are `oms.database.*` in
+`application.yml`, in milliseconds.
 
-| Wait | Setting | Variable | Default | At the limit |
+| Wait for | Setting | Variable | Default | At the limit |
 |---|---|---|---|---|
-| For a row or table lock | `lock-timeout-ms` | `DB_LOCK_TIMEOUT_MS` | 3000 | PostgreSQL fails the statement (SQLSTATE `55P03`). The command fails with `CannotAcquireLockException`, a concurrency failure: Kafka retries it with the concurrency back-off and never dead-letters it; REST answers `409` `urn:oms:error:concurrent-modification` with `retryable: true` |
-| One statement | `statement-timeout-ms` | `DB_STATEMENT_TIMEOUT_MS` | 30000 | PostgreSQL cancels it (`57014`): `QueryTimeoutException`. Kafka retries for the error policy's window, then dead-letters; REST answers `500` |
-| Idle inside a transaction | `idle-in-transaction-timeout-ms` | `DB_IDLE_IN_TRANSACTION_TIMEOUT_MS` | 60000 | PostgreSQL ends the session, which releases its locks. The caller that was stuck fails on its next statement, and the pool replaces the connection |
-| For a connection from the pool | `connection-timeout-ms` | `DB_CONNECTION_TIMEOUT_MS` | 5000 | `CannotCreateTransactionException` before the command's transaction begins. Kafka retries for the window, then dead-letters; REST answers `500` |
+| a row or table lock | `lock-timeout-ms` | `DB_LOCK_TIMEOUT_MS` | 3000 | `CannotAcquireLockException`, a concurrency failure |
+| one statement | `statement-timeout-ms` | `DB_STATEMENT_TIMEOUT_MS` | 30000 | `QueryTimeoutException` |
+| the next statement in an open transaction | `idle-in-transaction-timeout-ms` | `DB_IDLE_IN_TRANSACTION_TIMEOUT_MS` | 60000 | PostgreSQL ends the session and frees its locks |
+| a connection from the pool (8 to 32) | `connection-timeout-ms` | `DB_CONNECTION_TIMEOUT_MS` | 5000 | `CannotCreateTransactionException` before the transaction begins |
 
-- **Where the limits come from.** The pool sends the three session limits when it opens a
-  connection (`spring.datasource.hikari.data-source-properties.options`). They are the session's
-  defaults: `RESET` keeps them, and a job that needs another value for one transaction uses
-  `SET LOCAL`, as `PartitionMaintenance` does for its lock limit.
-- **0 switches a limit off**, with a WARN line at start-up. It is there for an incident, not for
-  normal running. For the connection timeout 0 means a caller waits for a connection without end.
-- **`DatabaseTimeoutGuard` refuses to start** an instance whose limits do not fit:
-  - the idle limit is not above `kafka.outbox.drain-timeout-ms`. The outbox relay awaits the
-    broker inside the transaction that claimed its rows, so PostgreSQL would end its session
-    during a slow drain. This is a floor: after the drain the relay dead-letters each failed row
-    with a send of up to 10 s before its next statement, and the default leaves 30 s for that. If
-    the session is ended all the same, the batch rolls back and is published again;
-  - the lock limit is not below the statement limit. A lock wait would then end as a cancelled
-    statement, which is not a concurrency failure;
-  - `DB_URL`, or `spring.liquibase.url` when one is set, carries an `options` parameter. The
-    driver would use it in place of the pool's, and the limits would silently not apply.
-- **A command takes its row locks through JPA** (`@Lock` on a repository query, as
-  `OrderRepository.findLockedByOrderId` and `AccountLimitRepository.findLockedByAccount` do).
-  Hibernate turns the lock timeout into the concurrency failure. Spring's JDBC translation does
-  not: through `JdbcTemplate` it is an `UncategorizedSQLException`, which the Kafka path would
-  retry only for the window and REST would answer `500`.
-- **A lock wait can also show only when the changes are written.** An insert that waits behind a
-  table lock fails at the flush, not at a repository call: a fill's projection row while the
-  projection is rebuilt. `CommandDispatcher` flushes an applied command itself and throws a
-  concurrency failure of that flush as Spring's `ConcurrencyFailureException`, so it is retried
-  or answered `409` like any other. Code that flushes an `EntityManager` directly anywhere else
-  gets the raw JPA exception and has to do the same.
-- **Liquibase migrates on a connection of its own** (`MigrationConnection`), with the same
-  credentials. It keeps the lock limit and has no statement or idle limit, so a long migration
-  statement is not cancelled, and DDL that cannot get its table lock fails instead of queueing
-  every reader behind it. `spring.liquibase.url`, `user` and `password` are used when set, for a
-  deployment that migrates with a role of its own.
-- **The query service** (profile `query`) has the same limits and stays read-only.
-- **A job that needs longer sets its own limit for its transaction.** The projection rebuild
-  reads whole tables, so it runs `SET LOCAL statement_timeout = 0` once it has its table lock; it
-  must get that lock within the lock limit, or it fails and is run again
-  ([Projections](../concepts/projections.md#rebuild),
-  [TD-19](../technical-debt/technical-debt-register.md)).
-- **Not bounded:**
-  - a transaction as a whole: many short statements can still add up;
-  - sessions outside the pool: the leader's connection (`service/leadership`), the pool to the
-    archive replica (`archive/ReplicaDatabase`), and anyone's `psql`. A `psql` session that
-    holds a row lock makes the commands on that order fail and retry until it ends.
-- **What follows for callers.** Creates of one account queue on the account's limit row. A create
-  that waits there for more than the lock limit now fails as retryable where it used to wait.
+- The pool sets the first three when it opens a connection. A job that needs another value for one
+  transaction uses `SET LOCAL`: the projection rebuild switches its statement limit off once it has the
+  table lock ([Projections](../concepts/projections.md#rebuild)).
+- 0 switches a limit off, with a WARN line at start-up. It is meant for an incident.
+- The query service (profile `query`) has the same limits.
+- **Not bounded:** a transaction as a whole, and sessions outside the pool (the leader's connection, the
+  pool to the archive replica, anyone's `psql`).
 
-## Do and don't
+### Limits that must fit together
 
-- Do put `@Transactional` on the entry point of a write path, and keep the work inside it short:
-  no remote calls, no waiting.
-- Do read with `@Transactional(readOnly = true)` on the query side
-  ([Query Engine](../../framework/query-engine.md)).
-- Don't publish to Kafka, call another service, or write a file inside a command transaction.
-  A command that needs another service's answer gets it before its transaction begins: the
-  dispatcher runs `BeforeTransaction` first and closes its scope after the transaction and the
-  command-log row. That is how a MARKET create's reference price is fetched (SPEC-0138), so a slow
-  price service holds no connection.
-- Don't catch and swallow an exception inside a pipeline: let the transaction roll back and the
-  command log record it. A task catches an exception only to turn a known failure into a refusal
-  (the unique `(session_id, cl_ord_id)` into "duplicate order").
+`DatabaseTimeoutGuard` stops the start-up if the limits contradict each other:
 
-- Do take a row lock in a command with `@Lock` on a repository query, not with `JdbcTemplate`
-  ([Bounded waits](#bounded-waits)).
+- the lock limit must be below the statement limit, or a lock wait would end as a cancelled statement,
+  which is not a concurrency failure;
+- the idle limit must be above `kafka.outbox.drain-timeout-ms` (30000), because the relay waits for the
+  broker inside its transaction (checked only with `kafka.enabled=true`);
+- `DB_URL` and `spring.liquibase.url` must not carry an `options` parameter, which would replace the pool's limits.
 
-Tests: `TwoInstanceIntegrationTest`, `OrderVersionTwoInstanceIntegrationTest` and
-`DuplicateCommandIntegrationTest` prove the concurrency rules against PostgreSQL;
-`LockTimeoutIntegrationTest`, `PoolAndStatementTimeoutIntegrationTest` and
-`DatabaseTimeoutDefaultsIntegrationTest` prove the bounded waits.
+Liquibase migrates on a connection of its own (`MigrationConnection`), with the lock limit but without the
+statement and idle limits, so a long migration is not cancelled.
+
+## What is retried
+
+This table shows how each failure is treated on the two paths. The server never retries a REST command.
+
+| Failure | Kafka | REST |
+|---|---|---|
+| Concurrency: version race, lock timeout, deadlock | retried without end, at most 5 s apart; never dead-lettered | 409 `concurrent-modification`, `retryable: true` |
+| Statement timeout, no connection, other retryable fault | retried for 2 minutes, then dead-lettered | 500 |
+| Fault that cannot succeed | dead-lettered at once | 500; 400 for an `IllegalArgumentException` thrown outside a task, such as a fill for an unknown order |
+| Refusal | acknowledged; a venue's fact is dead-lettered | the refusal's own status |
+| Repeat | acknowledged | 409 `duplicate-command`; 400 for a create |
+| Held tree | dead-lettered behind the earlier one | 409 `key-held` |
+
+The settings and the classification of exceptions are on
+[Kafka Messaging](kafka-messaging.md#consuming-oms-core-commands); the REST answers on
+[Exception Handling](../../framework/exception-handling.md).
+
+## Work after commit
+
+Some work starts only when the transaction has committed, as a Spring transaction synchronization:
+
+- `OutboxNudge` wakes the relay. If a nudge is lost, the relay finds the rows at its next poll, 200 ms later;
+- order-flow metrics (`OrderFlowMetrics`) and SLA timings are recorded, so a rollback is not counted.
+
+**The relay is the one exception to "no remote call inside a transaction".** It waits for the broker, for up
+to 30 seconds, in the transaction that claimed its rows
+([Event Publication](../../capabilities/event-publication.md)).
+
+## Rules for new code
+
+- Do keep a command's transaction short: no HTTP call, no Kafka send, no file. Fetch what it needs in
+  `BeforeTransaction`.
+- Do lock through `TreeLock`, or with `@Lock` on a repository query. With `JdbcTemplate` a lock timeout becomes
+  an uncategorised SQL exception, which is not treated as a concurrency failure.
+- Do keep the lock order: root before member, and no other order's row after that.
+- Do leave exceptions alone in a pipeline. A task catches one only to turn a known failure into a refusal, as
+  `PersistOrderTask` does for a duplicate `clOrdId`.
+- Don't flush an `EntityManager` directly. An insert that waits behind a table lock fails at the flush with
+  a raw JPA exception; `CommandDispatcher` translates it into a `ConcurrencyFailureException` for its own flush.
+- Do use `@Transactional(readOnly = true)` for queries.
+
+## Tests
+
+- Locks: `TreeLockTest`, `OrderTreeConcurrencyIntegrationTest`, `TreeRequestConcurrencyIntegrationTest`,
+  `PreTradeLimitConcurrencyIntegrationTest`, `ExecutionLifecycleConcurrencyIntegrationTest`.
+- Several instances: `TwoInstanceIntegrationTest`, `OrderVersionTwoInstanceIntegrationTest`, `LeadershipTest`.
+- Limits: `LockTimeoutIntegrationTest`, `PoolAndStatementTimeoutIntegrationTest`,
+  `DatabaseTimeoutDefaultsIntegrationTest`, `DatabaseTimeoutGuardTest`.
+- Work before the transaction: `ReferencePriceOutsideTransactionIntegrationTest`.

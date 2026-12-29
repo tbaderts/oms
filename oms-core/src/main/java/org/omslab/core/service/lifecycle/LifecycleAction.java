@@ -63,8 +63,8 @@ public enum LifecycleAction {
     /**
      * A cancel request on a client order (leg CLI) none of whose market orders is open: nothing to ask
      * a venue, so the client order is cancelled at once and never left pending (SPEC-0022). It replaces
-     * CANCEL_REQUEST during validation; with an open market order the request is refused instead,
-     * fanning it out being SPEC-0023.
+     * CANCEL_REQUEST during validation; with an open market order the request stays pending and is
+     * fanned out to the open market orders instead (SPEC-0023).
      */
     CANCEL_CLIENT(State.CXL, CancelState.CXL, Event.CXL, true, ReasonEffect.CLEAR, null),
 

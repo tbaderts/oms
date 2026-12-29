@@ -4,7 +4,7 @@ title: "Spec-Driven Development"
 description: "How a change goes from intent to verified result in the OMS: spec tickets with proposal, design, plan, implement and verify stages, gates run by specs/tools/spec.mjs, human approvals, autopilot, and where the developer cockpit fits."
 tags: [process, spec-driven, workflow, gates, agents]
 status: stable
-updated: "2026-12-27T15:00:00Z"
+updated: "2026-12-28T23:45:32Z"
 sources:
   - resource: "repo:specs/README.md"
   - resource: "repo:specs/config.json"
@@ -41,7 +41,7 @@ developer cockpit shows the same. Evidence is kept per module, so a second
 `spec verify` after a review fix re-runs only the modules that changed and their consumers, and
 runs independent modules side by side; the Gradle modules take turns (SPEC-0155). Several sessions can
 start `spec verify` at any time: a run waits in a queue for a module that another run is using in the same
-checkout, and for oms-core, marked `heavy`, in any worktree (SPEC-0158).
+checkout, for any Gradle module while another run uses one (they share a `lock`), and for oms-core, marked `heavy`, in any worktree (SPEC-0158).
 
 `node specs/tools/spec.mjs stats` shows how the workflow performs: lead time per stage, time awaiting approval,
 verify runs, reopens and blocks by cause, and how long the verify commands take (SPEC-0160). Compare a period
@@ -62,20 +62,25 @@ a policy exception needs approval whatever the configuration says.
 
 - Claude Code skills drive each stage: `/spec-new`, `/spec-propose`, `/spec-design`, `/spec-plan`,
   `/spec-implement`, `/spec-verify`, `/spec-archive`, and `/spec-run` for autopilot.
-- Autopilot runs stage after stage and stops at human gates or when blocked; hooks stop it from
-  editing code before the plan passes, editing generated code or policies, approving, or requesting
-  changes. The hooks
-  are registered in the repository's `.claude/settings.json`, so every Claude Code session in the
-  repository runs them (SPEC-0081).
+- Autopilot runs stage after stage and stops at human gates or when blocked. On autopilot, hooks stop the
+  agent from editing the ticket's `oms-*` modules before the plan passes (not `oms-knowledge-base` or
+  `mission-control`), and from editing policies, templates, the engine or its configuration. In every session,
+  on autopilot or not, they refuse edits of generated code, `ticket.md` and `evidence/`, contract files in a
+  module other than `oms-contracts`, and approving, requesting changes or withdrawing.
+  The path rules see only the edit tools: a shell command that writes such a file is not stopped. The hooks are
+  registered in the repository's `.claude/settings.json`, so every Claude Code session in the repository runs
+  them (SPEC-0081).
 - Progress is meant to be followed live: agents tick each task as soon as its check passes. The hook refuses a shell
   line that ticks a box in `tasks.md` and runs `spec advance`, on autopilot or not (SPEC-0177).
 - A ticket on autopilot has an owning session: the session that ran `/spec-run` for it. The hook
   that keeps an agent going until the ticket is done, and the block on code before the plan passes,
   act on that session and its subagents only, so several sessions can each drive a ticket in one
   checkout (SPEC-0157). `/spec-run` in another session takes the ticket over. A ticket whose
-  autopilot was switched on from a terminal or the developer cockpit has no owning session and holds
-  every session that is not already held by a ticket of its own; `spec status` shows which case
-  applies.
+  autopilot was switched on from a terminal or the developer cockpit has no owning session. Its block
+  on code then holds every session, and it keeps every session going that has no ticket of its own.
+  `spec status` shows which case applies.
+- The block on policies, templates, the engine and its configuration holds every session while any
+  ticket is on autopilot and not blocked.
 - The [knowledge server](../tools/knowledge-server.md) gives agents the specifications and
   capabilities to design against; designs cite the [capabilities](../capabilities/index.md) and
   update the knowledge base in the same ticket (policy P-19).
@@ -106,5 +111,5 @@ three repositories.
 ## Git
 
 Work happens on `main` while there is one maintainer; tickets do not create branches
-(`git.branchPerTicket: false`) and agents do not commit per task. See CLAUDE.md for the commit
-conventions.
+(`git.branchPerTicket: false`). There is no commit per task: a finished ticket is one commit, pushed
+to `main`. See `CLAUDE.md` for the commit conventions.

@@ -4,7 +4,7 @@ title: "Reviewer Eval"
 description: "How well the spec-reviewer agent finds known defects: the eval that seeds a defect into a finished ticket and scores the reviewer's report, how to run and read it, how to add a case, and the baseline of 2026-12-26."
 tags: [process, spec-driven, agents, evaluation, review]
 status: stable
-updated: "2026-12-27T15:04:00Z"
+updated: "2026-12-28T22:49:29Z"
 sources:
   - resource: "repo:specs/tools/reviewer-eval.mjs"
   - resource: "repo:specs/evals/reviewer/cases"

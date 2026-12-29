@@ -1,26 +1,29 @@
 ---
 type: Actor
 title: "Venue"
-description: "The market an order is sent to; today the exchange simulator plays it, later a market adapter will connect real venues."
-tags: [actor, external]
-status: draft
-updated: "2026-12-06T14:00:00Z"
+description: "The market an order is sent to. Today the exchange simulator plays it; later a market adapter will connect real venues."
+tags: [actor, external, exchange, market]
+status: stable
+updated: "2026-12-28T23:02:16Z"
 kind: "external"
+sources:
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/security/OmsRole.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/CommandAuthorizationIntegrationTest.java"
+  - resource: "repo:oms-exchange-simulator/src/main/java/org/omslab/simulator/engine/ExchangeEngine.java"
 ---
 # Venue
 
-The market an order is sent to; today the exchange simulator plays it, later a market adapter will connect real venues.
+The market an order is sent to. Today the exchange simulator plays it; later a market adapter will connect real venues.
 
-## Responsibilities
+## Responsibilities of the Venue
 
 - Acknowledges or rejects orders.
-- Reports fills.
-- Confirms or rejects cancels.
+- Reports fills, busts and corrections.
+- Confirms or refuses cancels and replaces.
 
-## Role
+## Role of the Venue
 
-Over REST the venue's answers need `oms-venue` (SPEC-0098): `OrderAcceptCmd`, `OrderRejectCmd`,
-`ExecutionCreateCmd`, `OrderCancelCmd`, `OrderCancelRejectCmd` and `OrderReplaceCmd`. The exchange
-simulator answers over the Kafka `commands` topic, which is not role-checked, so it needs no role. A
-person or tool acting for the venue over REST uses the dev client `oms-venue-dev`. See
-[Command API](../../domain/interfaces/command-api.md#roles-per-command-type).
+Over REST its answers need `oms-venue`: `OrderAcceptCmd`, `OrderRejectCmd`, `ExecutionCreateCmd`,
+`OrderCancelCmd`, `OrderCancelRejectCmd` and `OrderReplaceCmd`. Busts and corrections need `oms-ops`. The
+exchange simulator answers over the Kafka topic `commands`, which is not role-checked (TD-15). Identity of the
+local stack: `oms-venue-dev`. See [Command API](../../domain/interfaces/command-api.md#roles-per-command-type).

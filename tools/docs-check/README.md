@@ -41,9 +41,8 @@ the `node` job in `.github/workflows/build.yml`.
 
 ## Writing a diagram that passes
 
-Diagrams are hand-written SVG in the house style of
-`oms-knowledge-base/architecture/illustrations/target-architecture/`. Start from an existing one
-such as `.github/readme/oms-architecture.svg`:
+Diagrams are hand-written SVG in one house style. Start from an existing one, such as
+`.github/readme/oms-architecture.svg`:
 
 - a `viewBox`, `role="img"` and an `aria-label` that describes the picture;
 - a white, full-size background `<rect>` as the first drawn element;

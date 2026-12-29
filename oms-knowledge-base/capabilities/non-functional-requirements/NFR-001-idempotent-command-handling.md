@@ -3,9 +3,9 @@ aliases: [non-functional-requirements/NFR-001-idempotent-command-handling]
 type: Requirement
 title: "Idempotent command handling"
 description: "A command delivered more than once has exactly one effect."
-tags: [non-functional, reliability]
-status: draft
-updated: "2026-12-28T11:47:37Z"
+tags: [non-functional, reliability, idempotence]
+status: stable
+updated: "2026-12-28T23:11:09Z"
 id: "NFR-001"
 priority: "must"
 implementation: "implemented"
@@ -16,25 +16,43 @@ target: "0"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/lifecycle/tasks/DeduplicateCommandTask.java"
-  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/execution/tasks/PersistExecutionTask.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/execution/tasks/DeduplicateExecutionTask.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/tasks/PersistOrderTask.java"
   - resource: "repo:oms-core/src/main/resources/db/changelog/002-order-idempotency-constraint.yaml"
-  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/ExchangeWorkflowIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/DuplicateCommandIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/EventSourcingIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/service/command/tasks/PersistOrderTaskTest.java"
 ---
-# Idempotent command handling
+# NFR-001 Idempotent command handling
+
+A command delivered more than once has exactly one effect.
 
 | Category | Metric | Target |
 |---|---|---|
 | reliability | Second effects caused by a redelivered command | 0 |
 
-Kafka redelivers and clients retry, so every command type has a guard: order creation by
-`(sessionId, clOrdId)` ([FR-004](../functional-requirements/FR-004-reject-duplicate-client-order-id.md)),
-executions by `(orderId, execID)` ([FR-017](../functional-requirements/FR-017-reject-duplicate-execution.md)),
-lifecycle commands by `commandId` and state preconditions ([FR-010](../functional-requirements/FR-010-deduplicate-lifecycle-commands.md)):
-an indexed lookup of `order_events.command_id`, unique per order, with concurrent copies serialised
-by a row lock on the order.
-Acceptance relies on its state precondition (UNACK → LIVE happens once).
+## How it is met
 
-Capability: [order-capture](../order-capture.md).
+Kafka redelivers and clients retry, so every command type has a unique key that is written with its effect:
+
+| Command | Key | Guard | Requirement |
+|---|---|---|---|
+| Create | `(sessionId, clOrdId)` | `PersistOrderTask` | [FR-004](../functional-requirements/FR-004-reject-duplicate-client-order-id.md) |
+| Every other command, acceptance included | `(orderId, commandId)` | `DeduplicateCommandTask` | [FR-010](../functional-requirements/FR-010-deduplicate-lifecycle-commands.md) |
+| Fill, in addition | `(orderId, execId)` | `DeduplicateExecutionTask` | [FR-017](../functional-requirements/FR-017-reject-duplicate-execution.md) |
+
+A repeat is refused and changes nothing. The mechanism, and what a caller is told, is described in
+[Idempotence](../../architecture/concepts/idempotence.md).
+
+## How it is verified
+
+- `DuplicateCommandIntegrationTest`: a repeated fill, cancel request and acceptance each answer 409 and write no
+  event. For the cancel request also when two deliveries race past the lookup.
+- `EventSourcingIntegrationTest`: a fill with a repeated `execId` or `commandId` adds no execution, event or outbox row.
+- `PersistOrderTaskTest`: a second create with the same key is refused.
+
+## Known gaps
+
+- Archiving removes an order and its keys from the primary, so an id can be used again afterwards.
+
+Capability: [Order Capture](../order-capture.md).

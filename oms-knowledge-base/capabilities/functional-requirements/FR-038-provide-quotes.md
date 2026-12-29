@@ -3,9 +3,9 @@ aliases: [functional-requirements/FR-038-provide-quotes]
 type: Requirement
 title: "Provide quotes"
 description: "A dealer can answer a quote request with a price."
-tags: [functional, quotes]
+tags: [functional, quotes, rfq, dealer-price]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-28T23:02:11Z"
 id: "FR-038"
 priority: "could"
 implementation: "not-implemented"
@@ -17,6 +17,9 @@ sources:
 ---
 # Provide quotes
 
-Only the schemas exist.
+A dealer answers an open quote request with a price that is valid for a limited time. The client can then
+act on it or let it run out.
+
+Not built. Only the Avro schemas exist.
 
 Capability: [quotes](../quotes.md).

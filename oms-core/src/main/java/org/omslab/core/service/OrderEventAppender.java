@@ -390,7 +390,7 @@ public class OrderEventAppender {
     /**
      * The Kafka key of every message staged for the order: its root order id, or its own id when it
      * has none. Every record of one order tree then lands on one partition of each topic and is
-     * consumed in commit order. Today every order is its own root, so the key is the order id.
+     * consumed in commit order. An order outside a tree is its own root.
      */
     public static String partitionKey(Order order) {
         return OrderMessageMapper.rootOrderIdOf(order);

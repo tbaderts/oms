@@ -28,7 +28,7 @@ import lombok.extern.slf4j.Slf4j;
  * Specification pattern for flexible query construction.
  *
  * @see <a href="file:///oms-knowledge-base/framework/query-engine.md">Query Engine</a>
- * @see <a href="file:///oms-knowledge-base/domain/model/domain-model.md">Domain Model - Order Entity</a>
+ * @see <a href="file:///oms-knowledge-base/domain/model/order.md">Order</a>
  */
 @Service
 @Transactional(readOnly = true)

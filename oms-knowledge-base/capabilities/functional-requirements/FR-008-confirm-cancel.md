@@ -3,9 +3,9 @@ aliases: [functional-requirements/FR-008-confirm-cancel]
 type: Requirement
 title: "Apply market cancels"
 description: "An OrderCancelCmd moves a LIVE order to CXL with cancelState CXL, sets leavesQty to 0 and keeps cumQty."
-tags: [functional, order-cancellation]
-status: draft
-updated: "2026-12-28T11:47:37Z"
+tags: [functional, order-cancellation, cancel, unsolicited-cancel]
+status: stable
+updated: "2026-12-28T23:10:26Z"
 id: "FR-008"
 priority: "must"
 implementation: "implemented"
@@ -23,6 +23,6 @@ sources:
 
 Whether or not a cancel was requested, a market cancel closes the open quantity: state CXL,
 cancelState CXL, `leavesQty` = 0, `cumQty` unchanged. The client's `text` and the `rejectReason`
-are not touched. Refused on terminal orders. Event `CXL`.
+are not touched. Refused on an order that is not LIVE, also on UNACK. Event `CXL`.
 
 Capability: [order-cancellation](../order-cancellation.md).

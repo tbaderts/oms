@@ -2,9 +2,9 @@
 type: Requirement
 title: "Browse the capability catalogue"
 description: "People can browse capabilities with their maturity, use cases, actors and requirements, and see the implementation status of each requirement, in the developer cockpit."
-tags: [functional]
-status: draft
-updated: "2026-11-14T12:00:00Z"
+tags: [functional, knowledge-services, catalogue, requirements]
+status: stable
+updated: "2026-12-28T23:02:11Z"
 id: "FR-048"
 priority: "should"
 implementation: "implemented"
@@ -20,6 +20,6 @@ sources:
 
 People can browse capabilities with their maturity, use cases, actors and requirements, and see the implementation status of each requirement, in the developer cockpit.
 
-The Requirements view of the [developer cockpit](../../tools/developer-cockpit.md) opens on a Capabilities tab (maturity, number of use cases and requirements, details on selection) and has tabs for use cases, functional and non-functional requirements (with implementation) and actors, all read from the folders `okf-check` enforces (SPEC-0061).
+The Requirements view of the [developer cockpit](../../tools/developer-cockpit.md) opens on a Capabilities tab (maturity, number of use cases and requirements, details on selection) and has tabs for use cases, functional and non-functional requirements (with implementation) and actors, all read from the folders `okf-check` enforces.
 
 Capability: [knowledge-services](../knowledge-services.md).

@@ -3,9 +3,9 @@ aliases: [functional-requirements/FR-019-describe-entities]
 type: Requirement
 title: "Describe entities for the UI"
 description: "The metamodel endpoint lists each entity's fields, types and available operations so clients can build columns and filters."
-tags: [functional, order-query]
-status: draft
-updated: "2026-12-28T11:47:37Z"
+tags: [functional, order-query, metamodel, fields]
+status: stable
+updated: "2026-12-28T23:02:11Z"
 id: "FR-019"
 priority: "should"
 implementation: "implemented"

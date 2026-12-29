@@ -161,7 +161,7 @@ test('the placeholder package name is gone', () => {
   // In any case and also escaped, as in a regular expression: a pattern left behind matches nothing, without a word.
   const old = ['org', 'example'].join('[./\\\\]+');
   const past = ['specs/archive', 'specs/changes', 'specs/evals', 'openwiki', 'oms-knowledge-base/log.md',
-    'oms-knowledge-base/architecture/assessments', 'oms-knowledge-base/delivery/reviewer-eval-reports'];
+    'oms-knowledge-base/delivery/reviewer-eval-reports'];
   const git = (...args) => {
     const run = spawnSync('git', [...args, '--', '.', ...past.map((p) => `:!${p}`)], { cwd: REPO, encoding: 'utf8', maxBuffer: 64 << 20 });
     assert.ok(run.status === 0 || (args[0] === 'grep' && run.status === 1), run.stderr); // grep: 1 is no match

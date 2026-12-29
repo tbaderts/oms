@@ -3,9 +3,9 @@ aliases: [functional-requirements/FR-002-validate-new-orders]
 type: Requirement
 title: "Validate new orders"
 description: "A new order breaking a declared order rule (required fields, positive quantity, price and stop price, time in force, known and active instrument and account) is refused; every rule has its own test."
-tags: [functional, order-capture]
-status: draft
-updated: "2026-12-28T11:47:37Z"
+tags: [functional, order-capture, validation, order-rules, refused-order]
+status: stable
+updated: "2026-12-28T23:02:11Z"
 id: "FR-002"
 priority: "must"
 implementation: "implemented"
@@ -23,11 +23,14 @@ sources:
   - resource: "repo:oms-core/src/test/java/org/omslab/core/api/CommandModelValidationTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/api/CommandControllerWebMvcTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/OrderLifecycleIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/CommandListenerKafkaIntegrationTest.java"
 ---
 # Validate new orders
 
+## Order rules in the order they are checked
+
 A new order (`OrderCreateCmd`) is refused, writing nothing, when it breaks one of the declared
-order rules. The rules are a list in `OrderRules` (SPEC-0102): each has an id, the orders it applies
+order rules. The rules are a list in `OrderRules`: each has an id, the orders it applies
 to, a check and a refusal message. `ValidateOrderTask`, which runs first in the creation pipeline
 after the expected-version check, evaluates them in the order below and refuses on the first that
 fails.
@@ -52,19 +55,21 @@ fails.
 | 16 | `instrument-known` | all | `Unknown or inactive instrument: <symbol>` |
 | 17 | `account-known` | all | `Unknown or inactive account: <account>` |
 | 18 | `no-market-order-under-client-order` | a `parentOrderId` is given | `Order <parentOrderId> is a client order: place market orders for it with OrderPlaceCmd` |
-| 19–24 | `account-has-limits`, `limit-currency-matches`, `reference-price-available`, `max-order-qty`, `max-order-notional`, `max-open-exposure` | creates (not a resent one) | the account's pre-trade limits: see [FR-057](FR-057-enforce-pre-trade-limits.md) (SPEC-0103) |
+| 19–24 | `account-has-limits`, `limit-currency-matches`, `reference-price-available`, `max-order-qty`, `max-order-notional`, `max-open-exposure` | creates (not a resent one) | the account's pre-trade limits: see [FR-057](FR-057-enforce-pre-trade-limits.md) |
 
 Rules 16 and 17 check the [reference data](../../domain/model/reference-data.md): the symbol and
-the account must name active rows of the `instrument` and `account` tables. The instrument table
-holds the 027 seed plus the price service's US listing, imported once by changelog 029 (SPEC-0123).
-Rules 10–12 and 16–17 are new in SPEC-0102; the others keep the messages they had before.
+the account must name active rows of the `instrument` and `account` tables. The instrument table is a one-time
+copy of the price service's US listing (TD-18).
 
-A placement (`OrderPlaceCmd`) is checked by `ValidatePlacementTask`, not by this list. Since
-SPEC-0102 a price the placement carries must be positive (`price must be positive`, problem
-`placement-refused`, 400), and since SPEC-0178 it must keep to the client order's limit
-([FR-059](FR-059-respect-client-limit.md)).
+## Order rules for a placement
 
-The required fields are part of the command contract too (`oms-cmd-api.yml` 2.0.0,
+A placement (`OrderPlaceCmd`) is checked by `ValidatePlacementTask`, not by this list. A
+price it carries must be positive (`price must be positive`, problem `placement-refused`, 400), and it
+must keep to the client order's limit ([FR-059](FR-059-respect-client-limit.md)).
+
+## How REST and Kafka answer an invalid order
+
+The required fields are part of the command contract too (`oms-cmd-api.yml`,
 `Order.required`; `sessionId` and `clOrdId` must also be non-empty). The two command paths answer
 differently:
 
@@ -77,7 +82,9 @@ differently:
   order. The refusal is recorded in the [command log](../../domain/model/command-log.md) as
   `REFUSED` with the message, and acknowledged (not dead-lettered).
 
-**Implemented**, with one test per rule: `OrderRulesTest` has a passing and a refusing case for every rule
+## Tests of the order rules
+
+There is one test per rule: `OrderRulesTest` has a passing and a refusing case for every rule
 id, and its guard test fails when a rule is declared without one. `ValidateOrderTaskTest` covers
 the evaluation order, `OrderValidationIntegrationTest` the HTTP refusals and an accepted order, and
 `CommandListenerKafkaIntegrationTest` the Kafka refusal.

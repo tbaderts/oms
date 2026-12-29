@@ -1,17 +1,17 @@
 ---
 type: Use Case
 title: "Browse the knowledge base and capability catalogue"
-description: "A person reads the knowledge base and the capability catalogue in a UI rather than through an assistant."
-tags: [use-case]
-status: draft
-updated: "2026-12-01T12:00:00Z"
+description: "A person reads the knowledge base and the capability catalogue in a UI."
+tags: [use-case, browse, catalogue, documentation]
+status: stable
+updated: "2026-12-28T23:27:55Z"
 id: "UC-016"
 actors: [/capabilities/actors/developer.md]
 capability: "/capabilities/knowledge-services.md"
 ---
 # UC-016 Browse the knowledge base and capability catalogue
 
-A person reads the knowledge base and the capability catalogue in a UI rather than through an assistant.
+A person reads the knowledge base and the capability catalogue in a UI.
 
 Capability: [knowledge-services](../knowledge-services.md). Actors: [Developer](../actors/developer.md).
 
@@ -21,13 +21,13 @@ Capability: [knowledge-services](../knowledge-services.md). Actors: [Developer](
 
 ## Main Flow
 
-1. In the KB explorer, the person browses by type or folder, filtered by status and trust, and follows links.
-2. In the developer cockpit, the person browses the Knowledge Base by type or by folder. With several knowledge repositories (the bundle and the generated code wiki), the folder tree has one section per repository, as in the KB explorer, and a repository whose folder is missing is shown as unavailable.
-3. In the developer cockpit, the person opens Requirements: capabilities with maturity, their use cases, requirements and actors.
+1. In the KB explorer, the person browses by type or folder, filters by status and follows links.
+2. In the developer cockpit, the person opens the catalogue: capabilities with their maturity, use cases, requirements and actors.
 
 ## Alternative Flows
 
-- The knowledge server is down: the KB explorer shows nothing; the cockpit still reads the files.
+- The knowledge server is down: the KB explorer lists no documents and a search shows an error; the cockpit still
+  reads the files.
 
 ## Postconditions
 
@@ -35,6 +35,6 @@ Capability: [knowledge-services](../knowledge-services.md). Actors: [Developer](
 
 ## Requirements
 
-- [FR-035](../functional-requirements/FR-035-browse-knowledge-base.md)
-- [FR-046](../functional-requirements/FR-046-okf-aware-kb-explorer.md)
-- [FR-048](../functional-requirements/FR-048-browse-capability-catalogue.md)
+- [FR-035 Browse the knowledge base in a web UI](../functional-requirements/FR-035-browse-knowledge-base.md)
+- [FR-046 Browse the knowledge base by OKF type, metadata and links](../functional-requirements/FR-046-okf-aware-kb-explorer.md)
+- [FR-048 Browse the capability catalogue](../functional-requirements/FR-048-browse-capability-catalogue.md)

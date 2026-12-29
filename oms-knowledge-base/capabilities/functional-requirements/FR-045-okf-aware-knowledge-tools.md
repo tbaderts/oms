@@ -2,10 +2,10 @@
 aliases: [functional-requirements/FR-045-okf-aware-knowledge-tools]
 type: Requirement
 title: "Serve OKF metadata and links to AI agents"
-description: "The knowledge tools expose each concept's type, status, tags, trust tier and staleness, filter search by them, and list a concept's links and backlinks."
-tags: [functional, knowledge-services]
-status: draft
-updated: "2026-11-14T12:00:00Z"
+description: "The knowledge tools show each page's type, status, tags and trust tier, filter search by them, and follow links and typed relations between pages."
+tags: [functional, knowledge-services, metadata, backlinks, typed-relations]
+status: stable
+updated: "2026-12-28T23:23:17Z"
 id: "FR-045"
 priority: "should"
 implementation: "implemented"
@@ -16,20 +16,27 @@ sources:
   - resource: "https://github.com/tbaderts/knowledge-server/blob/main/kb-server/src/main/java/io/kbserver/docs/OkfMetadata.java"
   - resource: "https://github.com/tbaderts/knowledge-server/blob/main/kb-server/src/main/java/io/kbserver/docs/ConceptLinks.java"
   - resource: "https://github.com/tbaderts/knowledge-server/blob/main/kb-server/src/main/java/io/kbserver/kb/KnowledgeBaseTools.java"
+  - resource: "https://github.com/tbaderts/knowledge-server/blob/main/kb-server/src/main/java/io/kbserver/kb/RelatedKnowledgeTool.java"
   - resource: "https://github.com/tbaderts/knowledge-server/blob/main/kb-server/src/main/java/io/kbserver/index/KnowledgeIndexService.java"
   - resource: "https://github.com/tbaderts/knowledge-server/blob/main/kb-server/src/test/java/io/kbserver/docs/OkfMetadataTest.java"
   - resource: "https://github.com/tbaderts/knowledge-server/blob/main/kb-server/src/test/java/io/kbserver/kb/KnowledgeBaseToolsTest.java"
+  - resource: "https://github.com/tbaderts/knowledge-server/blob/main/kb-server/src/test/java/io/kbserver/kb/RelatedKnowledgeToolTest.java"
   - resource: "https://github.com/tbaderts/knowledge-server/blob/main/kb-server/src/test/java/io/kbserver/index/KnowledgeIndexServiceTest.java"
   - resource: "https://github.com/tbaderts/knowledge-server/blob/main/kb-server/src/test/java/io/kbserver/docs/ConceptLinksTest.java"
   - resource: "https://github.com/tbaderts/knowledge-server/blob/main/kb-server/src/test/java/io/kbserver/api/KnowledgeApiControllerTest.java"
 ---
 # Serve OKF metadata and links to AI agents
 
-Built in SPEC-0011:
+What the knowledge tools do:
 - front matter is parsed (SnakeYAML, safe constructor) and never indexed as text; title, description and tags are searchable;
 - `searchKnowledgeBase` filters by `type`, `tag` and `status` (legacy Active/Complete/Draft mapped) and shows type, status and trust tier per hit;
+- `searchKnowledgeBase` with `relatedTo` searches only one page and the pages related to it;
+- `getRelatedKnowledge` lists the pages related to a page through typed relations, in both directions, up to three steps away;
 - `readKnowledgeBase` starts with a metadata summary and ends with outgoing links (broken ones marked) and "cited by";
 - `getKnowledgeBaseOverview` lists concepts only (no `index.md`/`log.md`), with type, status, trust and staleness;
 - `GET /api/kb/documents` returns the metadata as an `okf` object for the KB explorer.
+
+Typed relations come from a page's `relations` block and from the front matter keys named in the server setting
+`KB_RELATION_KEYS`, which is empty by default. No OMS page has a `relations` block, so without the setting there are none.
 
 Capability: [knowledge-services](../knowledge-services.md).

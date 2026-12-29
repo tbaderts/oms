@@ -1,69 +1,72 @@
 ---
 type: Capability
 title: "Admin UI"
-description: "The React admin tool and trade blotter for viewing and managing orders, executions, quotes and quote requests."
-tags: [ui, react, blotter]
-status: draft
-updated: "2026-12-15T12:00:00Z"
+description: "The web screens of the OMS: live blotters and history of orders and executions, order details, the order entry ticket, and the operator tabs."
+tags: [ui, blotter, order-entry, order-ticket, order-detail, react, screens]
+status: stable
+updated: "2026-12-29T00:37:16Z"
 maturity: "implemented"
 commands: []
+features: ["screen:orders", "screen:executions", "screen:orderEntry", "http:/api/config"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
   - resource: "repo:oms-ui/frontend/src/App.tsx"
-  - resource: "repo:oms-ui/frontend/src/services/OMSApiService.ts"
+  - resource: "repo:oms-ui/frontend/src/components/StreamingBlotter.tsx"
+  - resource: "repo:oms-ui/frontend/src/components/OrderEntry.tsx"
+  - resource: "repo:oms-ui/frontend/src/components/DetailModal.tsx"
+  - resource: "repo:oms-ui/frontend/src/App.entitlements.test.tsx"
+  - resource: "repo:oms-ui/frontend/src/components/OrderEntry.test.tsx"
+  - resource: "repo:oms-ui/frontend/src/components/StreamingBlotter.test.tsx"
 ---
 # Admin UI
 
-## Summary
+Traders and operators follow orders and executions in the browser, look into one order, and enter new orders.
 
-Operators and traders see orders and executions in real time (Live) or page through them
-(History) and can send commands from the UI. Numbers are aligned and formatted, FIX codes are
-named, ids stay readable, and the blotters work from the keyboard (SPEC-0059; see
-[Formatting, Toolbar and Keyboard](../ui/admin-ui.md#formatting-toolbar-and-keyboard-spec-0059)).
+## What each tab offers
 
-An order's detail also shows its command and event history, read from the event log and command
-log. Refused commands are included, and the JSON content is rendered readably (SPEC-0074; see
-[Order History](../ui/admin-ui.md#8-order-history-orderhistorytsx-spec-0074)).
+| Tab | Who sees it | What it does |
+|---|---|---|
+| Orders, Executions | every signed-in user | a blotter, **Live** from the stream (the newest rows, 2,000 by default) or **History** page by page |
+| Order Entry | who may send `OrderCreateCmd` | a ticket for a new order, with instrument search and price |
+| Outbox, Dead letters | operators (`oms-ops`) | stuck messages, and sending them again ([Failure Inspection and Recovery](failure-recovery.md)) |
 
-It also lists the order's executions in a grid, oldest first: a client order's fills on its market
-orders, a market order's own. A click or Enter opens an execution's details over the order, and
-Escape closes the top dialog first (SPEC-0125; see
-[Executions tab](../ui/admin-ui.md#executions-tab-orderexecutionstsx-spec-0125)).
+The UI asks oms-core what the user may do and shows only those tabs. oms-core checks every request again.
 
-## Actors
+## What a user does with a blotter
 
-Traders, operations.
+- **Filter** on fields: several values of an enum, and ranges that are open on one side.
+- **Choose columns.** Columns, filters and sorting come from the metamodel. Live offers only the fields that the
+  stream carries, which the UI lists in `streamedFields.json`.
+- **Open a row.** An order's detail shows its fields, its history with the refused commands, and its
+  executions, newest first.
+- **Keep working in an outage.** A blotter without a connection keeps its rows, says that they are not live,
+  and comes back by itself.
 
-What a user may do follows its roles (SPEC-0098). A trader (`oms-client`, `oms-trader`) enters and
-works orders; the Outbox and Dead letters tabs read the Admin operations, which need `oms-ops`.
-The UI shows only the tabs oms-core says a user is entitled to (SPEC-0129, SPEC-0130; see
-[Tabs by role](../ui/admin-ui.md#1-main-application-shell-apptsx)): `trader-1` gets Order Entry but
-not Outbox or Dead letters, and `ops-1` gets Outbox and Dead letters but not Order Entry. oms-core
-still refuses anything else with `403`.
+## Actors and use cases of the admin UI
 
-## Behaviour
+- [UC-011 Work orders in the admin UI](use-cases/UC-011-work-in-admin-ui.md): [Trader](actors/trader.md), [Operations User](actors/operations-user.md)
 
-React with AG Grid; data from the [Query API](../domain/interfaces/query-api.md), [REST Read API](../domain/interfaces/rest-read-api.md) and the [streaming service](real-time-streaming.md). Component: [OMS UI](../architecture/context/oms-ui.md).
-
-## Use cases
-
-- [UC-011 Work orders in the admin UI](use-cases/UC-011-work-in-admin-ui.md)
-
-## Requirements
+## Requirements of the admin UI
 
 - [FR-031 Show a live blotter](functional-requirements/FR-031-live-blotter.md)
 - [FR-032 Build columns and filters from the metamodel](functional-requirements/FR-032-metamodel-driven-grid.md)
+- [FR-081 Reconnect live views by themselves](functional-requirements/FR-081-reconnect-live-views-by-themselves.md)
+- [FR-082 Enter an order in the UI](functional-requirements/FR-082-enter-an-order-in-the-ui.md)
+- [FR-083 Show an order's history and executions](functional-requirements/FR-083-show-an-orders-history-and-executions.md)
+- [FR-084 Keep open details live](functional-requirements/FR-084-keep-open-details-live.md)
+- [FR-085 Remember blotter filters](functional-requirements/FR-085-remember-blotter-filters.md)
+- [NFR-025 Readable contrast in the UI](non-functional-requirements/NFR-025-readable-contrast-in-the-ui.md)
+- [NFR-031 The live blotter keeps up](non-functional-requirements/NFR-031-the-live-blotter-keeps-up.md)
 
-## Detailed specifications
+## Interfaces and details of the admin UI
 
-- [User Interface Specification: OMS Admin Tool](../ui/admin-ui.md)
-- [Order State Indicator](../ui/order-state-indicator.md)
-- [Design System](../ui/design-system.md) — tokens, AG Grid theme and the tests that enforce them
+- [User Interface Specification](../ui/admin-ui.md): every screen in detail
+- [Order Entry](../ui/order-entry.md): the fields of the ticket
+- [Design System](../ui/design-system.md)
+- [OMS UI](../architecture/context/oms-ui.md): the component
+- [Query API](../domain/interfaces/query-api.md)
 
-## Known gaps
+## Known gaps of the admin UI
 
-- Quotes and quote requests appear in the UI specification but have no backend ([Quotes](quotes.md)).
-
-## Verification
-
-`RSocketStreamingService.test.ts`, `BlotterStateService.test.ts`, `MetamodelService.test.ts`, `filterUtils.test.ts`, `OMSApiService.test.ts`, `DetailPanel.test.tsx`, `DetailModal.test.tsx`, `OrderHistory.test.tsx`, `OrderExecutions.test.tsx`, `App.entitlements.test.tsx`, `entitlements.test.ts`, `orderHistory.test.ts`, `JsonTree.test.tsx`. Conventions: [Testing Patterns](../delivery/testing.md).
+- **The only business command the UI sends is `OrderCreateCmd`.** There is no screen to cancel, replace or place an order, or to bust or correct an execution. Those need an API client.
+- The Quotes and Quote Requests tabs are placeholders behind flags that are off ([Quotes](quotes.md)).

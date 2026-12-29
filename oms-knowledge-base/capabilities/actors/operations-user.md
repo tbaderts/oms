@@ -1,29 +1,31 @@
 ---
 type: Actor
 title: "Operations User"
-description: "A middle-office or support person who monitors the order flow, investigates problems and corrects data."
-tags: [actor, human]
-status: draft
-updated: "2026-12-26T18:58:00Z"
+description: "A middle-office or support person who monitors the order flow, investigates and repairs failures, and corrects trades."
+tags: [actor, human, support, middle-office]
+status: stable
+updated: "2026-12-28T23:02:16Z"
 kind: "human"
+sources:
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/security/OmsRole.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/CommandAuthorizationIntegrationTest.java"
 ---
 # Operations User
 
-A middle-office or support person who monitors the order flow, investigates problems and corrects data.
+A middle-office or support person who monitors the order flow, investigates and repairs failures, and corrects trades.
 
-## Responsibilities
+## Responsibilities of the Operations User
 
-- Monitors latency, throughput and the outbox.
-- Investigates an order through its event and command log.
-- Corrects executions (planned) and allocates blocks (planned).
+- Monitors latency, throughput and the outbox, and responds to alerts.
+- Investigates an order through its event log and command log.
+- Redrives stuck messages and dead-lettered commands.
+- Busts, whacks and corrects executions; expires and closes orders.
+- Looks up archived orders.
+- Allocates blocks (planned).
 
-## Role
+## Role of the Operations User
 
-Holds `oms-ops` (SPEC-0098): busts, whacks and corrections (`ExecutionBustCmd`,
-`ExecutionWhackCmd`, `ExecutionCorrectCmd`), `OrderExpireCmd` and `OrderCloseCmd`, the Admin views
-(`/api/query/admin/**`, oms-ui's Outbox and Dead letters tabs) and the actuator's operator endpoints
-(`/actuator/metrics`, `/actuator/projections`). Dev user: `ops-1`; dev client
-`oms-ops-dev`. See [Command API](../../domain/interfaces/command-api.md#roles-per-command-type).
-In oms-ui it sees Orders, Executions, Outbox and Dead letters, but not Order Entry: oms-core's
-`GET /api/query/me` reports it `admin` without `OrderCreateCmd`, which needs `oms-client`
-(SPEC-0129, SPEC-0130).
+Holds `oms-ops`: `ExecutionBustCmd`, `ExecutionWhackCmd`, `ExecutionCorrectCmd`, `OrderExpireCmd` and
+`OrderCloseCmd`, the admin views, the redrives and the operator endpoints. In the UI it sees Orders,
+Executions, Outbox and Dead letters, but not Order Entry, which needs `oms-client`. The corrections have no
+screen. Identities of the local stack: `ops-1` and `oms-ops-dev`. See [Command API](../../domain/interfaces/command-api.md#roles-per-command-type).

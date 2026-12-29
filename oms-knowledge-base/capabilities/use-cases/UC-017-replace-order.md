@@ -1,18 +1,17 @@
 ---
 type: Use Case
 title: "Replace a working order"
-description: "The client amends a working order's quantity or price (FIX OrderCancelReplaceRequest); a client order's price change fans out to its market orders (SPEC-0023)."
-tags: [use-case, replace]
-status: draft
-updated: "2026-12-28T10:17:00Z"
+description: "The client changes the quantity or price of a working order; the venue confirms or refuses."
+tags: [use-case, replace, amend, modify-order]
+status: stable
+updated: "2026-12-28T23:09:41Z"
 id: "UC-017"
 actors: [/capabilities/actors/trader.md, /capabilities/actors/client-system.md, /capabilities/actors/venue.md]
 capability: "/capabilities/order-replace.md"
 ---
 # UC-017 Replace a working order
 
-The client amends a working order's quantity or price (FIX OrderCancelReplaceRequest). Built for
-quantity and price (SPEC-0023).
+The client changes the quantity or price of a working order; the venue confirms or refuses.
 
 Capability: [order-replace](../order-replace.md). Actors: [Trader](../actors/trader.md), [Client System](../actors/client-system.md), [Venue](../actors/venue.md).
 
@@ -22,29 +21,22 @@ Capability: [order-replace](../order-replace.md). Actors: [Trader](../actors/tra
 
 ## Main Flow
 
-1. The client sends `OrderReplaceRequestCmd` with a new `orderQty`, `price`, or both.
-2. **A market order:** the OMS marks the replace pending (PMOD with the pending values), and the venue
-   sees it on the orders topic.
-3. The venue confirms (`OrderReplaceCmd`); the OMS applies the new quantity and price and records
-   `REPLACE`.
+1. The client sends `OrderReplaceRequestCmd` with a new `orderQty`, a new `price`, or both.
+2. The OMS marks the replace of a market order as pending (PMOD), and the venue sees it on `oms_orders`.
+3. The venue confirms with `OrderReplaceCmd`; the new values apply.
 
 ## Alternative Flows
 
-- **The venue refuses** (`OrderCancelRejectCmd` while PMOD): the order keeps its old terms, cancelState
-  REJ, `REPLACE_REJ`.
-- **The price of a placed market order goes beyond its client order's limit:** the OMS refuses the
-  request, and nothing changes (SPEC-0178).
-- **A fill arrives while the replace is pending:** it is booked; the confirmed quantity is never below
-  what is filled (the venue refuses such a replace).
-- **A client order's quantity:** applies at once, never below its placed or executed quantity.
-- **A client order's price, with open market orders:** each is asked; the client takes the price only
-  if every one accepts, otherwise it keeps its price with cancelState REJ.
+- The venue refuses with `OrderCancelRejectCmd`: the order keeps its values and a notice says why.
+- The new price is worse than the limit of the client order: the request is refused.
+- A fill arrives while the replace is pending: it is applied. A quantity below what is filled is refused by the venue.
+- The order is a client order: a new quantity applies at once; a new price is asked of its open market orders and applies unless one that is still working refuses it.
 
 ## Postconditions
 
-- The order works with its new terms, or with its old ones and the refusal recorded.
+- The order works with its new values, or with its old ones and the refusal recorded.
 
 ## Requirements
 
-- [FR-036](../functional-requirements/FR-036-replace-orders.md)
-- [FR-059](../functional-requirements/FR-059-respect-client-limit.md)
+- [FR-036 Replace (amend) orders](../functional-requirements/FR-036-replace-orders.md)
+- [FR-059 Keep market orders within the client order's limit](../functional-requirements/FR-059-respect-client-limit.md)

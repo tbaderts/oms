@@ -3,9 +3,9 @@ aliases: [functional-requirements/FR-035-browse-knowledge-base]
 type: Requirement
 title: "Browse the knowledge base in a web UI"
 description: "The KB explorer lists, searches and renders knowledge base documents without showing their front matter."
-tags: [functional, knowledge-services]
-status: draft
-updated: "2026-11-14T12:00:00Z"
+tags: [functional, knowledge-services, browse, kb-explorer]
+status: stable
+updated: "2026-12-28T23:02:11Z"
 id: "FR-035"
 priority: "could"
 implementation: "implemented"

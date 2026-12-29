@@ -3,9 +3,9 @@ aliases: [functional-requirements/FR-033-serve-knowledge-base]
 type: Requirement
 title: "Serve the knowledge base to AI agents"
 description: "The knowledge server (kb-server) offers knowledge base search, section reads by anchor and an overview with metadata."
-tags: [functional, knowledge-services]
-status: draft
-updated: "2026-11-14T12:00:00Z"
+tags: [functional, knowledge-services, search, mcp]
+status: stable
+updated: "2026-12-28T23:02:11Z"
 id: "FR-033"
 priority: "should"
 implementation: "implemented"
@@ -20,6 +20,6 @@ sources:
 
 Tools `searchKnowledgeBase`, `readKnowledgeBase`, `getKnowledgeBaseOverview`; hybrid keyword and semantic search with `path#anchor` citations. OKF metadata, filters and links: [FR-045](FR-045-okf-aware-knowledge-tools.md).
 
-Served by [kb-server](../../tools/knowledge-server.md) from the knowledge-server repository, which can serve several named knowledge repositories (search can be limited to one); OMS configures it with `oms-knowledge-base`, so document paths keep that prefix (SPEC-0080).
+Served by [kb-server](../../tools/knowledge-server.md) from the knowledge-server repository, which can serve several named knowledge repositories (search can be limited to one); OMS configures it with `oms-knowledge-base`, so document paths keep that prefix.
 
 Capability: [knowledge-services](../knowledge-services.md).

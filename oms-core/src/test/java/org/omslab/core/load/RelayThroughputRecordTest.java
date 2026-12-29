@@ -25,7 +25,7 @@ import tools.jackson.databind.json.JsonMapper;
 class RelayThroughputRecordTest {
 
     private static final Path REPORTS =
-            Path.of("../oms-knowledge-base/architecture/assessments/relay-throughput-2026-12-reports");
+            Path.of("src/test/resources/relay-throughput-2026-12");
 
     @Test
     void theRateAfterIsNotLowerThanBefore() throws IOException {

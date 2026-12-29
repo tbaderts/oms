@@ -8,8 +8,8 @@ import org.omslab.core.model.Event;
 import org.omslab.core.service.execution.Notional;
 
 /**
- * What a market order's change does to its client order (SPEC-0022), following the quantity
- * calculation paper (domain/concepts/order-quantity-calculations.md §4 and §7):
+ * What a market order's change does to its client order (SPEC-0022); see
+ * oms-knowledge-base/domain/concepts/order-tree.md:
  *
  * <ul>
  *   <li>a fill, partial or full, adds its lastQty to the client's cumQty (straight-through allocation);

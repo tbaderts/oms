@@ -13,8 +13,8 @@ import lombok.RequiredArgsConstructor;
 
 /**
  * Operator trigger for {@link ProjectionRebuilder} (SPEC-0020):
- * {@code POST /actuator/projections/{name}/rebuild}. Exposed like the other management endpoints,
- * which have no authentication today; that was accepted at proposal approval.
+ * {@code POST /actuator/projections/{name}/rebuild}. Needs the role
+ * {@code oms-ops} (SPEC-0098).
  */
 @Component
 @Profile("!query") // a rebuild writes: not on the read-only query service (SPEC-0021)

@@ -1,10 +1,11 @@
 ---
+aliases: [architecture/assessments/market-data-providers-2026-11]
 type: Component
 title: "Price Service"
-description: "Owns market data for the other services: instrument search from a local list, quotes from Alpha Vantage within a request budget, and end-of-day closes from files as the fallback."
+description: "Owns market data for the other services: instrument search from a local list, quotes from Alpha Vantage within a daily request budget, end-of-day closes as the fallback, and why this provider was chosen."
 tags: [component, price-service, market-data, alpha-vantage, reference-data]
-status: draft
-updated: "2026-12-28T11:47:37Z"
+status: stable
+updated: "2026-12-28T23:01:36Z"
 component: "price-service"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-26T15:00:00Z" }
 sources:
@@ -19,44 +20,56 @@ sources:
   - resource: "repo:tools/stooq-eod/stooq_eod.py"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/limits/CircuitBreakingReferencePriceSource.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/limits/ReferencePricePrefetch.java"
+  - resource: "repo:oms-price-service/src/test/java/org/omslab/price/service/PriceServiceTest.java"
 ---
 # Price Service
 
-`oms-price-service` (port **8098**) owns market data for the other services (SPEC-0079). It holds
-the market data provider's key and the only cache of its answers. It serves the
-[Market Data API](../../domain/interfaces/market-data-api.md) to
-[oms-ui](oms-ui.md), for order entry, and to the [Exchange Simulator](exchange-simulator.md), for
-reference prices. Neither of those calls a provider any more. Context:
-[System Context](system-context.md).
+`oms-price-service` (port **8098**) owns market data for the other services. It is the only one with the
+key of the market data provider, and it keeps the only cache of the provider's answers. It serves the
+[Market Data API](../../domain/interfaces/market-data-api.md) to three callers:
+- [oms-ui](oms-ui.md), for order entry;
+- the [Exchange Simulator](exchange-simulator.md), for reference prices;
+- [oms-core](oms-core.md), for the pre-trade limits of MARKET orders.
 
-Since SPEC-0103 **oms-core** is a consumer too: it values a MARKET order for the
-[pre-trade limits](../../capabilities/functional-requirements/FR-057-enforce-pre-trade-limits.md) at
-the quote's `last` (`GET /api/market-data/quotes/{symbol}`, `PriceServiceReferencePriceSource`).
-- Only MARKET orders are priced this way; priced orders never call the service.
-- Timeouts connect 1 s, read 3 s (`oms.pre-trade.price-service.*`, URL `OMS_PRICE_SERVICE_URL`,
-  `http://price-service:8098` in compose).
+## 1. Why one service owns market data
+
+Alpha Vantage's free key allows **25 requests a day and 5 a minute**, and its free quotes are
+end-of-day-level data: real-time and 15-minute-delayed US quotes are a paid feature. One service with
+one budget, one cache and a local instrument list makes that quota last. Once it is spent, the last
+closes answer.
+
+### Choice of the market data provider
+
+Alpha Vantage is kept, behind the interface `MarketDataProvider` (`isConfigured()`, `listings()`,
+`quote()`). Another provider is one class plus configuration; the callers do not change. The free plans,
+as read on 2026-11-26 (check them again before relying on them):
+
+| Provider | Free limits | Fit |
+|---|---|---|
+| Alpha Vantage | 25 a day, 5 a minute | in use; `LISTING_STATUS` returns every active US listing in one request |
+| Finnhub | 60 a minute, real-time quotes | the candidate if more live quotes are needed |
+| Twelve Data | 8 a minute, 800 a day | delayed quotes |
+| Tiingo | 50 an hour, 1,000 a day | end-of-day data, internal use only |
+| Stooq | no API; downloads sit behind a browser check | manual end-of-day files only, through `tools/stooq-eod` |
+
+Most free plans allow only personal or internal use, so none fits showing prices to customers.
+
+### How oms-core uses the quotes
+
+oms-core values a MARKET order at the quote's `last` for the
+[pre-trade limits](../../capabilities/functional-requirements/FR-057-enforce-pre-trade-limits.md)
+(`PriceServiceReferencePriceSource`). Priced orders never call this service.
 - **Fail closed:** a 404, a quote without a positive `last`, an error or no answer refuses the order.
-  No retry and no cache in oms-core; this service's own cache and end-of-day closes keep it cheap.
-- **Asked before the transaction** (SPEC-0138): oms-core fetches the quote before the create's
-  database transaction begins (`ReferencePricePrefetch`), so waiting for this service holds no
-  database connection.
-- **Circuit breaker** (SPEC-0138, `CircuitBreakingReferencePriceSource`): after 5 consecutive
-  failures (`OMS_PRICE_SERVICE_CIRCUIT_FAILURES`; 0 = off) oms-core stops calling for 30 s
-  (`OMS_PRICE_SERVICE_CIRCUIT_OPEN_FOR`) and refuses MARKET orders as unavailable at once; then one
-  trial call decides. A 404 is an answer, not a failure. Gauge
-  `oms_pretrade_price_service_circuit_open`; runbook in
+  oms-core neither retries nor caches.
+- **Before the transaction:** the quote is fetched before the create's database transaction begins
+  (`ReferencePricePrefetch`), so waiting holds no database connection. Timeouts: connect 1 s, read
+  3 s.
+- **Circuit breaker** (`CircuitBreakingReferencePriceSource`): after 5 failures in a row
+  (`OMS_PRICE_SERVICE_CIRCUIT_FAILURES`; 0 = off) oms-core stops calling for 30 s
+  (`OMS_PRICE_SERVICE_CIRCUIT_OPEN_FOR`) and refuses MARKET orders at once. Then one trial call
+  decides. A 404 is an answer, not a failure. The gauge is
+  `oms_pretrade_price_service_circuit_open`; the runbook is in
   [Observability](../../infrastructure/observability.md#oms-pretrade-config-refusals).
-
-## 1. Why it exists
-
-Alpha Vantage's free key allows **25 requests a day and 5 a minute**. Real-time and 15-minute-delayed
-US quotes are premium-only, so free quotes are end-of-day-level data anyway. Before this service,
-oms-ui and the simulator each spent the same quota through their own clients:
-- every new search term cost a `SYMBOL_SEARCH`;
-- a symbol was quoted twice, once for the trader and once for the venue.
-
-Once the quota ran out, only five hard-coded symbols were left. The choice of provider is recorded
-in [Market Data Providers (2026-11)](../assessments/market-data-providers-2026-11.md).
 
 ## 2. How it answers
 
@@ -103,7 +116,7 @@ afresh.
 
 - **File:** `<data-dir>/instruments.csv`, with columns `symbol,name,type,region,currency`.
 - **Search:** case-insensitive. An exact symbol ranks first, then symbols starting with the query,
-  then names containing it. At most 25 results.
+  then symbols or names containing it. At most 25 results.
 - **Refresh:** `ReferenceDataRefresher` runs hourly. When the list is older than
   `reference.refresh-interval` (default a day), it replaces it with Alpha Vantage `LISTING_STATUS`:
   every active US listing, about 12,000 rows, in **one request**.
@@ -136,7 +149,7 @@ The closes quotes fall back to come from three origins:
 - **No downloads:** the service doesn't download end-of-day files itself. Stooq has no API, and its
   terms are unclear.
 
-## 3. Configuration
+## 3. Configuration of the price service
 
 | Property | Environment | Default |
 |---|---|---|
@@ -163,7 +176,7 @@ The closes quotes fall back to come from three origins:
 - **`oms.price.requests{kind, source, outcome}`:**
   - kind: `search`, `quote` or `refresh`;
   - source: `REFERENCE_DATA`, `ALPHA_VANTAGE`, `END_OF_DAY`, or `NONE` (404);
-  - outcome: `FOUND`, `CACHE`, `PROVIDER`, `NOT_FOUND`, `NOT_CONFIGURED`, `BUDGET_SPENT`,
+  - outcome: `FOUND`, `CACHE`, `PROVIDER`, `NOT_FOUND`, `NOT_LISTED`, `FAILED`, `NOT_CONFIGURED`, `BUDGET_SPENT`,
     `RATE_LIMITED` or `UNREACHABLE`.
 - **`oms.price.provider.budget.remaining`:** provider requests left today.
 
@@ -181,5 +194,9 @@ services.
 | Provider | `provider/AlphaVantageProvider` | `AlphaVantageProviderTest` |
 | Compose | `docker-compose.yml` service `price-service` | `ComposeEnvironmentTest` |
 
-Another provider plugs in as a `MarketDataProvider` (`listings()`, `quote()`). The callers don't
-change.
+## Known gaps of the price service
+
+- Its API needs no token, so anyone who reaches port 8098 can spend the daily budget
+  ([TD-33](../technical-debt/technical-debt-register.md#open-debt)).
+- oms-core's tradable instruments are not synchronised with its instrument list
+  ([TD-18](../technical-debt/technical-debt-register.md#open-debt)).

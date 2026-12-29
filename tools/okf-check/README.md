@@ -39,7 +39,7 @@ have their own file format and their own check, `npm run check:storyboards` in t
 [developer cockpit](https://github.com/tbaderts/developer-cockpit)'s checkout (SPEC-0014). A folder named `storyboards` deeper in the bundle is checked as usual.
 
 ```bash
-cd tools/okf-check && npm test               # fixtures + the real bundle
+npm --prefix tools/okf-check test             # fixtures + the real bundle
 ```
 
 ## Rules
@@ -53,7 +53,7 @@ cd tools/okf-check && npm test               # fixtures + the real bundle
 | `OMS-VOCAB` | project | `type` is listed in `type_vocabulary` of `<bundle>/okf-conventions.md` |
 | `OKF-TIME` | OKF §5 | `updated`, `stale_after`, `generated.at`, `verified[].at`, `sources[].last_modified` are ISO 8601 instants with an offset |
 | `OKF-ACTOR` | OKF §7 | `generated.by`, `verified[].by` are `human:<id>`, `process:<id>` or `<producer>/<version>` |
-| `OMS-UNVERIFIED` | project | no `verified` key; the conversion must not claim a review (relax once reviews are recorded) |
+| `OMS-UNVERIFIED` | project | no `verified` key; a tool must not claim a review (relax once reviews are recorded) |
 | `OKF-INDEX-ROOT` | OKF §8, §12 | root `index.md` exists with front matter exactly `okf_version: "0.2"` |
 | `OKF-INDEX` | OKF §8 | other `index.md` files have no front matter; every folder with concepts has an `index.md` linking each concept and child folder index |
 | `OKF-LOG` | OKF §9 | `log.md` has no front matter and `## YYYY-MM-DD` headings, newest first |
@@ -86,26 +86,40 @@ YAML is parsed with the JSON schema, so timestamps and versions stay strings and
 node tools/okf-check/check-kb-refs.mjs        # from the repository root; exit 0 clean, 1 findings
 ```
 
-`check-kb-refs.mjs` (SPEC-0061) scans every tracked and untracked, not ignored text file for
-`oms-knowledge-base/<path>` and fails when the path does not exist, and on any mention of the retired
-folders `oms-concepts/`, `oms-framework/`, `oms-methodolgy/`. Excluded: archived and in-flight spec
-tickets, OpenWiki, the knowledge base archive, dated assessments, the review register, the log, the
-conventions, applied Liquibase changelogs and this tool's own README and tests. Test sources are checked for the
-retired folders only, since their fixtures name paths in temporary workspaces; `aliases:` lines are
-skipped.
+`check-kb-refs.mjs` scans every tracked and untracked, not ignored text file and fails on:
+
+- `oms-knowledge-base/<path>` or `oms-core/docs/<path>`, when the path does not exist;
+- the retired folders `oms-concepts/`, `oms-framework/` and `oms-methodolgy/`;
+- a retired file name: the last part of an id in a page's `aliases`, when no current page has that
+  name. `aliases` must be an inline list (`aliases: [a/b, c/d]`) for this. The names of pages that were deleted
+  without a successor are in the list `DELETED` of the script.
+
+Excluded: archived and in-flight spec tickets, OpenWiki, an `archive/` folder of the knowledge base,
+the log, the conventions, applied Liquibase changelogs, and this tool's own README, tests and
+`check-kb-refs.mjs`. Test sources are checked only for the retired folders and file names, since their
+fixtures name paths in temporary workspaces. `aliases:` lines are skipped.
 
 ## Tests
 
-- `test/okf-check.test.mjs` — each rule against variants of `test/fixtures/valid/`, the CLI, and
+- `test/okf-check.test.mjs`: each rule against variants of `test/fixtures/valid/`, the CLI, and
   the real bundle.
-- `test/kb-coverage.test.mjs` — the structured content against the code and contracts: every
-  command schema in exactly one capability (and not `implemented` unless dispatched), every OpenAPI
-  path, controller base path, Avro schema and Kafka topic in exactly one `Interface`, every entity
-  and state symbol documented, every document reachable from the root index, every specification
-  in a product folder (domain, framework, ui) linked from a capability, every requirement
-  found by the developer cockpit's scan, the agreed root layout, and the November 2026 review
-  register covering every document that existed before SPEC-0061.
-- `test/check-kb-refs.test.mjs` — the reference check against throw-away repositories.
-
-The SPEC-0009 metadata baseline test was removed in SPEC-0061: it compared the legacy bold headers,
-which that ticket removed, keyed by paths that no longer exist.
+- `test/kb-content.test.mjs`: what the pages say (SPEC-0184).
+  - There is no review or assessment document and no such type.
+  - Each required topic has one page, linked from its folder's index.
+  - Pages name only classes that exist in the source code. Planned pages are exempt, and so are pages
+    about the sibling repositories (`OTHER_REPOSITORIES` in the test).
+  - The debt register holds only open debt, with a place, an impact and a fix.
+  - The suggestions for the semantic layer have every column filled.
+- `test/kb-coverage.test.mjs`: the structured content against the code and contracts.
+  - Every command schema is in exactly one capability, which is not `implemented` unless the command is
+    dispatched.
+  - Every OpenAPI path, other HTTP endpoint, RSocket route, scheduled job and UI tab is in the `features` of a capability,
+    and every listed feature exists. Exemptions carry a reason (`FEATURE_EXEMPT`).
+  - Every OpenAPI path, controller base path, Avro schema and Kafka topic is in exactly one `Interface`.
+  - Every entity and state symbol is documented.
+  - Every document is reachable from the root index, and every specification in a product folder
+    (domain, framework, ui) is linked from a capability.
+  - The developer cockpit's scan finds every requirement, and the bundle root has the agreed layout.
+- `test/check-kb-refs.test.mjs`: the reference check against throw-away repositories.
+- `test/fix-indexes.test.mjs` and `test/report.test.mjs`: `--fix-indexes`, and the warnings and
+  statistics of `--json`.

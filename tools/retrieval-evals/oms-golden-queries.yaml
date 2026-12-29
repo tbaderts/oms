@@ -19,17 +19,19 @@ queries:
 
   - query: "how do I cancel an order"
     expected:
-      - oms-knowledge-base/domain/concepts/order-replace.md
+      - oms-knowledge-base/capabilities/order-cancellation.md
+      - oms-knowledge-base/capabilities/use-cases/UC-003-cancel-order.md
       - oms-knowledge-base/domain/concepts/order-lifecycle.md
 
   - query: "replace an order that is partially filled"
     expected:
-      - oms-knowledge-base/domain/concepts/order-replace.md
+      - oms-knowledge-base/capabilities/order-replace.md
+      - oms-knowledge-base/capabilities/functional-requirements/FR-036-replace-orders.md
+      - oms-knowledge-base/capabilities/use-cases/UC-017-replace-order.md
 
   - query: "leavesQty cumQty calculation partial fill"
     expected:
       - oms-knowledge-base/domain/model/order-quantities.md
-      - oms-knowledge-base/domain/concepts/order-quantity-calculations.md
       - oms-knowledge-base/domain/concepts/order-lifecycle.md
 
   - query: "execution bust workflow"
@@ -55,6 +57,7 @@ queries:
 
   - query: "idempotency keys and error recovery"
     expected:
+      - oms-knowledge-base/architecture/concepts/idempotence.md
       - oms-knowledge-base/framework/exception-handling.md
 
   - query: "which validations run when a new order is submitted"
@@ -65,34 +68,30 @@ queries:
 
   - query: "block order allocation to client accounts"
     expected:
-      - oms-knowledge-base/domain/concepts/block-order-allocation.md
       - oms-knowledge-base/capabilities/block-allocation.md
-      - oms-knowledge-base/domain/concepts/order-grouping.md
-      - oms-knowledge-base/architecture/illustrations/order-allocation-diagrams.md
-      - oms-knowledge-base/domain/concepts/order-quantity-calculations.md
+      - oms-knowledge-base/domain/concepts/planned-allocation-and-booking.md
 
   - query: "kafka topics event streaming design"
     expected:
       - oms-knowledge-base/domain/interfaces/message-api.md
       - oms-knowledge-base/architecture/patterns/kafka-messaging.md
-      - oms-knowledge-base/architecture/concepts/event-streaming.md
 
   - query: "event sourcing CQRS separate read model"
     expected:
+      - oms-knowledge-base/framework/cqrs.md
       - oms-knowledge-base/architecture/decisions/ADR-003-shared-table-cqrs.md
+      - oms-knowledge-base/architecture/concepts/event-sourcing.md
       - oms-knowledge-base/architecture/concepts/state-store.md
-      - oms-knowledge-base/capabilities/event-sourcing-and-replay.md
-      - oms-knowledge-base/framework/query-engine.md
-      - oms-knowledge-base/architecture/concepts/event-streaming.md
-      - oms-knowledge-base/domain/concepts/order-lifecycle.md
 
   - query: "MapStruct mapping between entities and DTOs"
     expected:
-      - oms-knowledge-base/domain/model/domain-model.md
+      - oms-knowledge-base/domain/model/order.md
+      - oms-knowledge-base/architecture/patterns/contract-first-codegen.md
+      - oms-knowledge-base/architecture/patterns/service-template.md
 
-  - query: "Order entity fields and sub-domain extension"
+  - query: "Order entity fields and identifiers"
     expected:
-      - oms-knowledge-base/domain/model/domain-model.md
+      - oms-knowledge-base/domain/model/order.md
 
   - query: "generate code from OpenAPI specification gradle"
     expected:
@@ -102,7 +101,6 @@ queries:
     expected:
       - oms-knowledge-base/domain/interfaces/message-api.md
       - oms-knowledge-base/architecture/patterns/contract-first-codegen.md
-      - oms-knowledge-base/architecture/concepts/event-streaming.md
 
   - query: "task orchestration pipeline with context passing"
     expected:
@@ -116,7 +114,7 @@ queries:
     expected:
       - oms-knowledge-base/delivery/testing.md
 
-  - query: "test data builder pattern"
+  - query: "how are tests that need Docker kept apart from unit tests"
     expected:
       - oms-knowledge-base/delivery/testing.md
 
@@ -125,9 +123,10 @@ queries:
       - oms-knowledge-base/framework/query-engine.md
       - oms-knowledge-base/architecture/concepts/state-store.md
 
-  - query: "team values and engineering principles"
+  - query: "who approves a ticket before an agent implements it"
     expected:
-      - oms-knowledge-base/delivery/manifesto.md
+      - oms-knowledge-base/delivery/spec-driven-development.md
+      - oms-knowledge-base/delivery/ai-augmented-development.md
 
   - query: "how should AI agents be used in development"
     expected:
@@ -168,7 +167,6 @@ queries:
       - oms-knowledge-base/capabilities/functional-requirements/FR-036-replace-orders.md
       - oms-knowledge-base/capabilities/order-replace.md
       - oms-knowledge-base/capabilities/use-cases/UC-017-replace-order.md
-      - oms-knowledge-base/domain/concepts/order-replace.md
 
   - query: "MCP tools for searching and reading the knowledge base"
     expected:
@@ -196,7 +194,7 @@ queries:
 
   - query: "kubernetes platform with postgres and kafka operators"
     expected:
-      - oms-knowledge-base/infrastructure/cozystack.md
+      - oms-knowledge-base/architecture/decisions/ADR-006-local-kubernetes-platform.md
 
   - query: "UI colour tokens and contrast rules"
     expected:
@@ -210,3 +208,60 @@ queries:
     expected:
       - oms-knowledge-base/semantic-layer/schema-and-constraints.md
       - oms-knowledge-base/okf-conventions.md
+
+  # SPEC-0184: the topics that must have a page of their own, and the new capabilities
+
+  - query: "what happens when the same command is delivered twice"
+    expected:
+      - oms-knowledge-base/architecture/concepts/idempotence.md
+      - oms-knowledge-base/capabilities/non-functional-requirements/NFR-001-idempotent-command-handling.md
+      - oms-knowledge-base/capabilities/functional-requirements/FR-010-deduplicate-lifecycle-commands.md
+
+  - query: "in which order are rows locked when a market order changes its client order"
+    expected:
+      - oms-knowledge-base/architecture/patterns/transaction-handling.md
+      - oms-knowledge-base/domain/concepts/order-tree.md
+
+  - query: "rebuild the state of an order from its history"
+    expected:
+      - oms-knowledge-base/architecture/concepts/event-sourcing.md
+      - oms-knowledge-base/capabilities/event-sourcing-and-replay.md
+      - oms-knowledge-base/capabilities/functional-requirements/FR-021-replay-orders.md
+      - oms-knowledge-base/capabilities/non-functional-requirements/NFR-008-replayability.md
+
+  - query: "how do fills of a market order reach the client order"
+    expected:
+      - oms-knowledge-base/domain/concepts/order-tree.md
+      - oms-knowledge-base/capabilities/client-order-working.md
+      - oms-knowledge-base/capabilities/functional-requirements/FR-072-roll-market-order-changes-up-to-the-client-order.md
+
+  - query: "which exceptions are retried and which go to the dead letter topic"
+    expected:
+      - oms-knowledge-base/architecture/patterns/kafka-messaging.md
+
+  - query: "path of one command from the request to the Kafka message"
+    expected:
+      - oms-knowledge-base/framework/core-architecture.md
+
+  - query: "partitions and immutability of the order_events table"
+    expected:
+      - oms-knowledge-base/framework/event-log.md
+      - oms-knowledge-base/architecture/concepts/retention-and-archive.md
+
+  - query: "which roles may send which commands"
+    expected:
+      - oms-knowledge-base/capabilities/access-control.md
+      - oms-knowledge-base/domain/interfaces/command-api.md
+      - oms-knowledge-base/capabilities/functional-requirements/FR-061-authorise-commands-by-role.md
+
+  - query: "send a dead-lettered command again"
+    expected:
+      - oms-knowledge-base/capabilities/failure-recovery.md
+      - oms-knowledge-base/capabilities/functional-requirements/FR-066-redrive-a-dead-lettered-command.md
+      - oms-knowledge-base/capabilities/use-cases/UC-024-recover-a-stuck-message-or-dead-lettered-command.md
+      - oms-knowledge-base/architecture/patterns/kafka-messaging.md
+      - oms-knowledge-base/infrastructure/observability.md
+
+  - query: "limits on order size and exposure of an account"
+    expected:
+      - oms-knowledge-base/capabilities/functional-requirements/FR-057-enforce-pre-trade-limits.md

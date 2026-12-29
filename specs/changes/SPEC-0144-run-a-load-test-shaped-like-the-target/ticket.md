@@ -33,3 +33,4 @@ Measure the ceilings that are only reasoned today. Run the load suite with many 
 - 2026-12-19 16:45 — design → plan
 - 2026-12-19 17:09 — plan → implement
 - 2026-12-25 08:40 — blocked: Load test (T-8 to T-13) needs a machine with about 8 GB for Docker; the maintainer chose to skip it on this laptop and run it later on another setup
+- 2026-12-28 22:42 — SPEC-0184 removed oms-knowledge-base/architecture/assessments and the type Assessment. The result of this ticket goes into a section of architecture/performance-measurements.md, its reports into architecture/performance-reports/load-target-<date>/. The design (step 6, The assessment, Knowledge Base Updates) and T-9 and T-11 still name the old folder: change them when the ticket is unblocked. Findings R-21 and R-22 are TD-27 in the debt register.

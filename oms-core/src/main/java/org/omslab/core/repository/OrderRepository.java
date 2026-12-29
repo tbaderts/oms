@@ -29,7 +29,7 @@ import org.springframework.stereotype.Repository;
  * </ul>
  *
  * @see <a href="file:///oms-knowledge-base/architecture/concepts/state-store.md">State Store</a>
- * @see <a href="file:///oms-knowledge-base/domain/model/domain-model.md">Domain Model - Order Entity</a>
+ * @see <a href="file:///oms-knowledge-base/domain/model/order.md">Order</a>
  */
 @Repository
 public interface OrderRepository

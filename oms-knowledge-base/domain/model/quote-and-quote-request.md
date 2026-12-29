@@ -2,10 +2,10 @@
 aliases: [domain/quote-and-quote-request]
 type: Domain Concept
 title: "Quote and Quote Request"
-description: "Quote requests and quotes as they exist today: Avro schemas and commands only, with no entity, processor or API behind them."
+description: "Quote request (RFQ, request for quote) and quote: today only Avro schemas and create commands, with no entity, processor or API behind them."
 tags: [quotes, rfq, schema-only]
 status: draft
-updated: "2026-11-14T12:00:00Z"
+updated: "2026-12-28T22:49:40Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
   - resource: "repo:oms-contracts/src/main/avro/Quote.avsc"

@@ -2,10 +2,10 @@
 aliases: [domain/order-event]
 type: Domain Concept
 title: "Order Event"
-description: "Append-only log entry recording each order state change with a per-order version, the command, the resulting state and a snapshot of the order."
-tags: [event-sourcing, audit, entity]
-status: draft
-updated: "2026-12-28T11:47:37Z"
+description: "The fields of an order_events row: version, event type, command, resulting state, order snapshot, changed fields, principal, correlation and tree links, with the list of all 25 event types."
+tags: [event-sourcing, order-events, audit, entity, event-types]
+status: stable
+updated: "2026-12-28T23:28:12Z"
 entity: "OrderEvent"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -19,100 +19,87 @@ sources:
 ---
 # Order Event
 
-Every change to an order appends one row to `order_events` in the same transaction as the change
-itself. The log is the audit trail and the source for replay.
+An order event is one row of `order_events`: one change of one order, with the command that caused it and the
+order after it. This page describes the fields. How the table works is on
+[Event Log](../../framework/event-log.md).
 
-## Structure
+## Fields
+
+The entity is `OrderEvent`. The query API returns nearly the same fields as `OrderEventDto`.
 
 | Field | Meaning |
 |---|---|
-| `orderId`, `version` | The order and a contiguous per-order sequence starting at 1; unique `(order_id, version)` (`uq_order_events_order_id_version`, held on `order_event_keys` since the table is partitioned: SPEC-0052) |
-| `event` | What happened: `NEW_ORDER`, `ACK`, `PARTIAL_FILL`, `FILL`, `CXL`, `REJ`, `CXL_REQUEST`, `CXL_REJ`, `EXP`, `CLOSE` (SPEC-0029), the execution lifecycle events `EXEC_BUST`, `EXEC_CORRECT`, `EXEC_WHACK` (SPEC-0044), and on a client order `PLACE`, `CHILD_REJ`, `CHILD_CXL`, `CHILD_EXP` (SPEC-0022); replace `REPLACE_REQUEST`, `REPLACE`, `REPLACE_REJ`, and on a client order `CHILD_CXL_REJ`, `CHILD_REPLACE`, `CHILD_REPLACE_REJ` (SPEC-0023); on a client order `CHILD_EXEC_BUST`, `CHILD_EXEC_CORRECT` (SPEC-0030) |
-| `rootOrderId`, `causedByOrderId`, `causedByVersion` | The order's tree, and the event in the tree that caused this one: a market order's answer on its client order (SPEC-0022), or a client order's request on its market orders (SPEC-0023); below |
-| `execId` (`exec_id`) | The execution the event is about, when it is about one: a fill, bust, correction or whack (SPEC-0044). Indexed with `order_id` (`idx_order_events_order_id_exec_id`). Older fills were backfilled from the stored command, or by position for fills recorded without one. The query API filters on it: `GET /api/query/orders/{orderId}/events?execId=…` |
-| `transaction` | The command that caused it, as received over REST or Kafka (fills included). Null only for events recorded by internal callers that have no command |
-| `commandId` (`command_id`) | The command's `commandId`, when it has one: over REST every command but a create must (SPEC-0145), and over Kafka the header carries it. Unique per order (`uq_order_events_order_id_command_id`); it is what [de-duplication](../../capabilities/functional-requirements/FR-010-deduplicate-lifecycle-commands.md) looks up. Null otherwise; rows written before the column existed were backfilled from `transaction` |
-| `resultingState`, `orderSnapshot` | The state and the full order after the change |
-| `timeStamp` | When it was recorded |
-| `correlationId`, `causationId` (`correlation_id`, `causation_id`) | The causing command's ids, from the Kafka header or the REST body (SPEC-0049). A command sent without a correlation id is recorded under the order's root order id, so new events always have one (SPEC-0145); events recorded before that may have none. `correlation_id` is indexed (`idx_order_events_correlation_id`), so every event of one business flow can be found |
-| `principal`, `source` | Who sent the causing command and where it entered: `KAFKA` with the header's `producer`, `SCHEDULER` with the job (`oms-core:expiry`, `oms-core:end-of-day`), `REST` with the authenticated caller the bearer token names (`preferred_username`, else `sub`; SPEC-0097). REST events recorded before SPEC-0097 have no principal (SPEC-0049) |
-| `changes` | What the event changed, as jsonb `{"<field>": {"from": old, "to": new}}`: the difference between the order as the command loaded it and as it saved it (SPEC-0049). Only changed fields are listed; numbers compare by value. A first event lists every field set at creation with `from` null. A partial fill, for example, lists `cumQty`, `leavesQty` and `txNr`, not `state`, which stays `LIVE` |
+| `orderId`, `version` | The order, and its sequence of changes from 1 without gaps. The order's `txNr` is the version of its latest event |
+| `event` | What happened, see [below](#event-types) |
+| `transaction` | The command that caused the change, as JSON |
+| `commandId` | The command's id; unique per order. Empty for a create sent without one and for the event that settles a client order's pending request |
+| `execId` | The execution, for a fill, bust, whack or correction. A correction names the corrected execution, not the new one. Empty on the event a client order gets from it |
+| `resultingState` | The order state after the change |
+| `orderSnapshot`, `schemaVersion` | The full order after the change as JSON, and the version of that JSON |
+| `changes` | The fields that changed, as `{"cumQty": {"from": 0, "to": 40}}`. The first event lists every field that was set |
+| `timeStamp` | When it was recorded; decides the partition |
+| `correlationId`, `causationId` | The business flow, and the event that caused the command. Without a correlation id, the root order id is recorded |
+| `principal`, `source` | Who sent the command, and where it came in: `REST`, `KAFKA` or `SCHEDULER` |
+| `rootOrderId` | The root of the order's tree; the order itself when it is the root |
+| `causedByOrderId`, `causedByVersion` | The event of another order in the tree that caused this one |
 
-The five SPEC-0049 columns are null on events recorded before changelog 016; there is no backfill.
-The query API returns them on every entry of `GET /api/query/orders/{orderId}/events`.
+The principal is the token's user on REST, the producer named in the header on Kafka, and `oms-core:expiry` or
+`oms-core:end-of-day` for a job.
 
-**Order trees (SPEC-0022, changelog 023).**
-- **`root_order_id`.** Set on every new event: the client order for a market order placed from it,
-  the order itself for a root. Indexed with `id` (`idx_order_events_root_order_id`), so a tree's
-  history is one query: `where root_order_id = ? order by id`. Null on events recorded before
-  changelog 023, where it means the order's own id (every such order is its own root).
-- **`caused_by_order_id` and `caused_by_version`.** On a client order's event that one of its market
-  orders' events caused, they name that event.
-- **New events on a client order:**
-  - `PLACE`: a market order placed, `placeQty` up;
-  - `CHILD_REJ`, `CHILD_CXL`, `CHILD_EXP`: a market order rejected, cancelled or expired, its open
-    quantity returned;
-  - `PARTIAL_FILL` and `FILL`: a market order's fill.
-  - `CHILD_CXL_REJ`, `CHILD_REPLACE_REJ`: a market order refused a cancel or replace, nothing moves;
-  - `CHILD_REPLACE`: a market order replaced, `placeQty` moved by its `orderQty` change (SPEC-0023).
-  - `CHILD_EXEC_BUST`, `CHILD_EXEC_CORRECT`: an execution of a market order busted, whacked or corrected;
-    `cumQty`, `avgPx` and the state follow, and `placeQty` when the market order is finished (SPEC-0030).
-- **Requests downward (SPEC-0023).** A client order's cancel or price replace that fans out appends
-  a `CXL_REQUEST` or `REPLACE_REQUEST` on each open market order, caused by the client's request
-  event, in the same transaction.
-- **Resolution (SPEC-0023).** The market order answer that leaves none pending appends a second
-  client event, `CXL`, `CXL_REJ`, `REPLACE` or `REPLACE_REJ`, caused by the same answer. It is
-  recorded with `command_id` null (`appendFollowUpEvent`): the command's key is already on the
-  client's `CHILD_*` event, and a redelivered answer is refused on the market order's own key.
-- **One transaction.** The client order's event is appended in the market order's transaction,
-  right after the market order's own. Both carry the causing command; their `(order_id, command_id)`
-  keys differ, so a redelivered `OrderPlaceCmd` collides on the client order's and rolls back whole.
-- **The API.** All three fields are on `OrderEventDto`.
+## Event types
 
-`OrderEventAppender` is the only writer. It takes the next version from the order itself
-(`txNr + 1`, no query), sets it on the order, writes the event and stages an
-[outbox message](outbox-message.md) in the caller's transaction (SPEC-0027). The order's `txNr` is
-therefore always the version of its latest event. A concurrent writer that took the same version
-makes the insert fail on `uq_order_events_order_id_version`, and the appender reports it as a
-concurrent modification. Because every event carries a snapshot, `OrderReplayService`
-reconstructs the order at any version with a single lookup, with the event's version as `txNr`,
-and can check that the log has no gaps. Both the replay and the outbox relay find an event through the
-index `idx_order_events_order_id_version` on `(order_id, version)` (changelog 030, SPEC-0142), which
-every partition has. It is not unique; `order_event_keys` is what keeps versions unique.
+The enum `Event` has 25 values.
 
-**Completeness (SPEC-0147).** `order_event_keys` also says when a key was recorded: `recorded_at`, set by
-the column's default (on the primary; the replica receives the value) to the start of the command's transaction, on the database's clock (changelog 033,
-index `idx_order_event_keys_recorded_at`). Keys from before the changelog have none.
-- **The check.** Every few minutes the reconciler takes the orders whose keys are newer than its last run,
-  and checks in one statement per time slice that `orders.tx_nr` is their highest version and that the
-  versions run from 1 without a gap. It reads the keys and `orders`, never the events or their snapshots.
-- **What it does not see.** An `orders` row changed without an event has no new key, so it is left to the
-  reconciler's sample. So is a row whose version is right but whose other fields are not, and an order
-  whose only recent event was deleted, because its key goes with the event.
-- **What it costs.** One more index entry per event.
-- See [Event Sourcing and Replay](../../capabilities/event-sourcing-and-replay.md).
+| Group | Events |
+|---|---|
+| Creation and end | `NEW_ORDER`, `ACK`, `REJ`, `EXP`, `CLOSE` |
+| Fills | `PARTIAL_FILL`, `FILL` |
+| Cancel | `CXL_REQUEST`, `CXL`, `CXL_REJ` |
+| Replace | `REPLACE_REQUEST`, `REPLACE`, `REPLACE_REJ` |
+| Execution taken off or corrected | `EXEC_BUST`, `EXEC_WHACK`, `EXEC_CORRECT` |
+| On a client order: placement | `PLACE` |
+| On a client order: a market order's change | `CHILD_REJ`, `CHILD_CXL`, `CHILD_EXP`, `CHILD_CXL_REJ`, `CHILD_REPLACE`, `CHILD_REPLACE_REJ`, `CHILD_EXEC_BUST`, `CHILD_EXEC_CORRECT` |
 
-**Partitions and retention (SPEC-0052).**
-- **Partitioning.** `order_events` is partitioned by month on `time_stamp`. Its two uniqueness rules
-  sit on `order_event_keys`, which triggers keep equal to the events' keys, so the failures above
-  are unchanged.
-- **Legacy rows.** Events from before time stamps were always set carry `1970-01-01T00:00Z`, the
-  migration's marker for an unknown time, in the default partition.
-- **Retention.** An order closed longer than the retention period is archived: its events are
-  deleted here after a logical replica is verified to hold them, and remain there.
-- See [Retention and Archive](../../architecture/concepts/retention-and-archive.md).
+A client order also gets `PARTIAL_FILL` and `FILL` for the fills of its market orders. Which state change goes
+with which event is on [Order Lifecycle](../concepts/order-lifecycle.md).
 
-An execution is an entity inside the order, not a stream of its own (SPEC-0044):
-- **Creation and reversal.** It is created by a fill event and busted, corrected or whacked by a
-  later order event naming it in `exec_id`, through
-  `OrderEventAppender.appendExecutionLifecycleEvent`.
-- **Ordering.** "Was EX-1 busted before EX-2 filled?" is answered by the versions, because both are
-  in the one stream.
-- **Executions at a version.** `OrderReplayService.executionsAt(orderId, version)` returns the
-  executions in force at any version, from `executions.order_version` and `busted_at_version`.
+## Events in an order tree
+
+One command can append events on several orders in one transaction. `causedByOrderId` and `causedByVersion` link
+them.
+
+- **Upward.** A market order's change appends an event on its client order, for example `CHILD_REJ`. An
+  acknowledgement, a request and a close do not.
+- **Downward.** A client order's cancel appends a `CXL_REQUEST` on each open market order. Its price replace
+  appends a `REPLACE_REQUEST` on each open market order whose type carries a price.
+- **Resolution.** The answer that settles a client order's pending request appends one more event on it, such as
+  `CXL` or `REPLACE`. This one never has a `commandId`, because the event before it usually holds the command's
+  id. When a market order's close settles the request, it is the client order's only event of that command.
+
+The history of a tree is one query on `rootOrderId`, in the order of the database id. The rules are on
+[Order Tree Handling](../concepts/order-tree.md).
+
+## Executions in the log
+
+An [execution](execution.md) belongs to its order and has no log of its own. A fill event creates it, and a
+later event of the same order takes it off or corrects it, named in `execId`. A correction also creates the
+execution that replaces it; `transaction` holds its data. So the order's versions answer
+questions such as "was this fill busted before the next one came?".
+
+## Older rows
+
+Rows written by earlier builds can lack some fields.
+
+| Empty field | Read it as |
+|---|---|
+| `schemaVersion` | Version 1; the snapshot is upcast on read |
+| `rootOrderId` | The order itself |
+| `correlationId`, `causationId`, `principal`, `source`, `changes` | Not recorded |
+
+A `timeStamp` of 1970-01-01 marks an unknown time.
 
 ## Related
 
-- [Event Sourcing and Replay](../../capabilities/event-sourcing-and-replay.md)
-- Decision: [Event Sourcing](../../architecture/decisions/ADR-002-event-sourcing.md)
-- [Order State](order-state.md)
+- [Event Sourcing](../../architecture/concepts/event-sourcing.md), [Event Log](../../framework/event-log.md)
+- [Order State](order-state.md), [Outbox Message](outbox-message.md), [Command Log](command-log.md)
+- Capability: [Event Sourcing and Replay](../../capabilities/event-sourcing-and-replay.md)

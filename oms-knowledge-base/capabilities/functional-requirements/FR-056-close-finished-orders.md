@@ -2,9 +2,9 @@
 type: Requirement
 title: "Close finished orders at end of day"
 description: "At end of day every order that can do nothing more (filled, cancelled, rejected, expired) is closed, so only working orders remain open."
-tags: [functional]
-status: draft
-updated: "2026-12-28T11:47:37Z"
+tags: [functional, order-close, end-of-day, housekeeping]
+status: stable
+updated: "2026-12-28T23:02:11Z"
 id: "FR-056"
 priority: "must"
 implementation: "implemented"
@@ -18,6 +18,6 @@ sources:
 
 At end of day every order that can do nothing more (filled, cancelled, rejected, expired) is closed, so only working orders remain open.
 
-The end-of-day job sends `OrderCloseCmd` through the command dispatcher on one leader instance (SPEC-0029, SPEC-0048).
+The end-of-day job sends `OrderCloseCmd` through the command dispatcher on one leader instance.
 
 Capability: [order-expiry-and-close](../order-expiry-and-close.md).
