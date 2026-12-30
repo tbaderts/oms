@@ -1,6 +1,6 @@
 // Tests for the build-and-test workflow (SPEC-0096): .github/workflows/build.yml must run on push,
 // nightly, manually and on labelled pull requests, cover every module in specs/config.json, and let
-// modules fail independently. OMS-only: `spec install` does not copy this file.
+// modules fail independently. Every verify command of specs/config.json must run in it too (SPEC-0187). OMS-only: `spec install` does not copy this file.
 // Run with `node --test` in specs/tools. Needs `npm ci --prefix tools/okf-check` (for js-yaml).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -172,4 +172,97 @@ test('an old action pin is reported (SPEC-0115 AC-1)', () => {
   }
   // all five actions appear in build.yml, and spec-gates.yml adds at least one more case
   assert.ok(cases > Object.keys(REQUIRED_PINS).length, `${cases} reverted-pin cases`);
+});
+
+// --- every verify command runs in CI (SPEC-0187) ------------------------------------------------------
+
+/** oms-core's `check` is split: its unit tests run on every push, its integration tests nightly. */
+const SPLIT = {
+  'oms-core: ./gradlew check': { push: 'oms-core: ./gradlew test', integration: 'oms-core: ./gradlew integrationTest' },
+};
+
+/**
+ * The commands of a shell line in one form, so that the same check compares equal from any folder:
+ * `<folder>: npm test`, `<folder>: ./gradlew check`, or `node <paths from the repository root>`.
+ * What it does not know (`|| true`, a pipe, `-x test`) stays in the text, and then matches nothing.
+ */
+function canonical(line, folder) {
+  const out = [];
+  let dir = folder;
+  for (const part of line.split(/&&|\n/)) {
+    const [program, ...args] = part.trim().split(/\s+/).map((w) => w.replace(/^(["'])(.*)\1$/, '$2'));
+    const at = (p) => path.posix.join(dir, p);
+    if (!program) continue;
+    if (program === 'cd') {
+      dir = at(args[0]);
+    } else if (program === 'npm') {
+      const k = args.indexOf('--prefix');
+      const where = k < 0 ? dir : at(args.splice(k, 2)[1]);
+      if (args[0] === 'run' && args[1] === 'test') args.shift();
+      out.push(`${path.posix.normalize(where)}: npm ${args.join(' ')}`);
+    } else if (program === './gradlew' && args.every((a) => a === '--no-daemon' || /^\w+$/.test(a))) {
+      out.push(...args.filter((a) => a !== '--no-daemon').map((task) => `${dir}: ./gradlew ${task}`));
+    } else if (program === 'node' && args.some((a) => !a.startsWith('-'))) {
+      out.push(`node ${args.map((a) => (a.startsWith('-') ? a : at(a))).join(' ')}`);
+    } else {
+      out.push(`${dir}: ${[program, ...args].join(' ')}`);
+    }
+  }
+  return out;
+}
+
+/** The commands of a job that can fail it, for each entry of its matrix. */
+function jobCommands(job) {
+  return (job.strategy?.matrix?.include ?? [{}]).flatMap((entry) => {
+    const fill = (text) => text.replace(/\$\{\{ matrix\.(\w+) \}\}/g, (_, key) => entry[key] ?? '');
+    return (job.steps ?? []).filter((s) => s.run && !s.if && !s['continue-on-error'])
+      .flatMap((s) => canonical(fill(s.run), fill(s['working-directory'] ?? '.')));
+  });
+}
+/** What every push runs: the jobs without a condition. */
+const pushCommands = (wf) => new Set(Object.values(wf.jobs).filter((j) => !j.if && !j['continue-on-error']).flatMap(jobCommands));
+
+/** Every verify command that the workflow does not run, as "<module>: <command>". */
+function uncoveredCommands(cfg, wf) {
+  const onPush = pushCommands(wf), integration = new Set(jobCommands(wf.jobs.integration ?? {}));
+  const covered = (c) => onPush.has(c) || (Object.hasOwn(SPLIT, c) && onPush.has(SPLIT[c].push) && integration.has(SPLIT[c].integration));
+  return Object.entries(cfg.modules).flatMap(([name, m]) => (m.verify ?? [])
+    .filter((command) => !canonical(command, m.cwd ?? name).every(covered)).map((command) => `${name}: ${command}`));
+}
+/** A copy of the workflow in which `from` is replaced by `to`; fails when it has no `from`. */
+function edited(from, to) {
+  const text = JSON.stringify(workflow());
+  assert.ok(text.includes(from), `build.yml contains ${from}`);
+  return JSON.parse(text.replaceAll(from, to));
+}
+
+test('every verify command runs in CI (SPEC-0187 AC-7)', () => {
+  assert.deepEqual(uncoveredCommands(config(), workflow()), []);
+});
+
+test('a verify command missing from CI is reported (SPEC-0187 AC-7)', () => {
+  const lint = ['oms-ui: npm --prefix frontend run lint'];
+  assert.deepEqual(uncoveredCommands(config(), edited(' && npm run lint', '')), lint, 'removed');
+  assert.deepEqual(uncoveredCommands(config(), edited('npm run lint', 'npm run lint || true')), lint, 'its failure ignored');
+  const skipped = workflow();
+  skipped.jobs.npm['continue-on-error'] = true;
+  assert.ok(uncoveredCommands(config(), skipped).includes(lint[0]), 'the job may fail');
+
+  const cfg = config();
+  cfg.modules['mission-control'].verify.push('npm run extra');
+  assert.deepEqual(uncoveredCommands(cfg, workflow()), ['mission-control: npm run extra']);
+
+  const core = ['oms-core: ./gradlew check'];
+  assert.deepEqual(uncoveredCommands(config(), edited('./gradlew integrationTest', './gradlew other')), core, 'no integration tests');
+  assert.deepEqual(uncoveredCommands(config(), edited('assemble test', 'assemble')), core, 'no unit tests');
+  assert.deepEqual(uncoveredCommands(config(), edited('integrationTest --no-daemon', 'integrationTest --no-daemon || true')), core, 'their failure ignored');
+  assert.ok(uncoveredCommands(config(), edited('assemble check', 'assemble check -x test')).includes('oms-contracts: ./gradlew check'), 'tests left out');
+  assert.ok(uncoveredCommands(config(), edited('matrix.tasks }}', 'matrix.tasks }} || true')).includes('oms-ui: ./gradlew check'), 'a failed build ignored');
+});
+
+test('the added checks run on every push (SPEC-0187 AC-6)', () => {
+  const onPush = pushCommands(workflow());
+  for (const command of ['oms-ui/frontend: npm run lint', 'tools/okf-check: npm test', 'node tools/okf-check/check-kb-refs.mjs .']) {
+    assert.ok(onPush.has(command), command);
+  }
 });

@@ -2448,9 +2448,10 @@ test('this repository declares the inputs of spec-tooling and oms-knowledge-base
     'oms-knowledge-base/delivery/reviewer-eval-reports', 'oms-knowledge-base/delivery/reviewer-eval.md', 'oms-knowledge-base/delivery/spec-driven-development.md',
     'oms-ui/frontend/eslint.config.mjs', 'oms-ui/frontend/package.json', 'oms-ui/frontend/src',
     'specs/README.md', 'specs/config.json', 'specs/docs', 'specs/evals', 'specs/policies', 'specs/project.md', 'specs/templates',
-    'tools/okf-check/package.json', 'tools/spec-hooks',
+    'tools/ci-status', 'tools/okf-check/package.json', 'tools/spec-hooks',
   ]);
-  assert.deepEqual(modules['spec-tooling'].verify, ['node --test', 'node --test ../../tools/spec-hooks/check-hooks.test.mjs'], 'the registered hooks are checked too (SPEC-0165 AC-12)');
+  assert.deepEqual(modules['spec-tooling'].verify, ['node --test', 'node --test ../../tools/spec-hooks/check-hooks.test.mjs', 'node --test ../../tools/ci-status/ci-status.test.mjs'],
+    'the registered hooks (SPEC-0165 AC-12) and the CI status command (SPEC-0187) are checked too');
   assert.deepEqual([...modules['oms-knowledge-base'].inputs].sort(), [
     '.github/workflows', 'oms-contracts/src/main/avro', 'oms-contracts/src/main/openapi', 'oms-core/src/main', 'openwiki',
     'specs/config.json', 'specs/templates', 'tools/docs-check', 'tools/okf-check',

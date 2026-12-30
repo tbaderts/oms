@@ -4,7 +4,7 @@ name: build
 # integration tests nightly, on a manual run, or on a pull request labelled run-integration.
 # Every module is its own job and none waits for another, so one failing module names itself and
 # does not stop the rest. specs/tools/ci-workflow.test.mjs checks that every module in
-# specs/config.json has a job here.
+# specs/config.json has a job here, and that every verify command listed there runs here (SPEC-0187).
 on:
   push:
     branches: [main]
@@ -60,7 +60,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { module: oms-ui,          dir: oms-ui/frontend, run: "npm test" }
+          - { module: oms-ui,          dir: oms-ui/frontend, run: "npm test && npm run lint" }
           - { module: mission-control, dir: mission-control, run: "npm run typecheck && npm test" }
     steps:
       - uses: actions/checkout@v7
@@ -85,9 +85,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { module: oms-knowledge-base, run: "node tools/okf-check/okf-check.mjs oms-knowledge-base" }
-          - { module: spec-tooling,       run: "cd specs/tools && node --test && node --test ../../tools/spec-hooks/check-hooks.test.mjs" }
-          - { module: docs,               run: "npm ci --prefix tools/docs-check && node tools/docs-check/docs-check.mjs && npm --prefix tools/docs-check test" }
+          - { module: oms-knowledge-base, run: "node tools/okf-check/okf-check.mjs oms-knowledge-base && npm --prefix tools/okf-check test && node tools/okf-check/check-kb-refs.mjs ." }
+          - { module: spec-tooling,       run: "cd specs/tools && node --test && node --test ../../tools/spec-hooks/check-hooks.test.mjs && node --test ../../tools/ci-status/ci-status.test.mjs" }
+          - { module: docs,               run: "npm ci --prefix tools/docs-check && node tools/docs-check/docs-check.mjs --root . && npm --prefix tools/docs-check test" }
     steps:
       - uses: actions/checkout@v7
         with:

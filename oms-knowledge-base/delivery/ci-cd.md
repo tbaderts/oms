@@ -5,10 +5,11 @@ title: "Continuous Integration and Delivery"
 description: "What runs automatically when the OMS changes and how it is built and deployed: the GitHub Actions workflows for build, spec gates and OpenWiki, the verify commands per module, Docker images, schema registration, versions, and what does not exist yet (image publishing, a deployment pipeline)."
 tags: [ci, cd, github-actions, quality-gates, release, deploy, docker, versioning]
 status: stable
-updated: "2026-12-28T23:28:02Z"
+updated: "2026-12-30T11:43:52Z"
 sources:
   - resource: "repo:.github/workflows/build.yml"
   - resource: "repo:specs/tools/ci-workflow.test.mjs"
+  - resource: "repo:tools/ci-status/ci-status.mjs"
   - resource: "repo:.github/workflows/spec-gates.yml"
   - resource: "repo:.github/workflows/openwiki-update.yml"
   - resource: "repo:.github/workflows/openwiki-wiki-publish.yml"
@@ -43,17 +44,44 @@ A failed Gradle job uploads its test reports as an artifact.
 |---|---|---|
 | `gradle` (Java 25) | oms-contracts, oms-kafka-errors, oms-streaming-service, oms-exchange-simulator, oms-price-service, oms-ui | `./gradlew assemble check` |
 | `gradle` | oms-core | `./gradlew assemble test`, unit tests only |
-| `npm` (Node 22) | oms-ui frontend | `npm test` |
+| `npm` (Node 22) | oms-ui frontend | `npm test` and `npm run lint` |
 | `npm` | mission-control | `npm run typecheck && npm test` |
-| `node` (Node 22) | oms-knowledge-base, spec tooling, docs | `okf-check` (errors fail it, warnings do not); the tests of `specs/tools` and the hook check; docs-check and its tests |
+| `node` (Node 22) | oms-knowledge-base | `okf-check` (errors fail it, warnings do not) and its tests, `check-kb-refs` |
+| `node` | spec-tooling | the tests of `specs/tools`, the hook check and the tests of `tools/ci-status` |
+| `node` | docs | docs-check and its tests |
 | `integration` | oms-core | `./gradlew integrationTest`; not on push |
 
 The streaming service and the exchange simulator run their Testcontainers tests on every push,
 because they do not split them from the unit tests ([Testing](testing.md)).
 
 `specs/tools/ci-workflow.test.mjs` guards the workflow. It fails when a module of
-`specs/config.json` has no job in `build.yml`, and when `build.yml` or `spec-gates.yml` pins an
-action at another major version than it expects.
+`specs/config.json` has no job in `build.yml`, when a push does not run one of the `verify` commands
+listed there, and when `build.yml` or `spec-gates.yml` pins an action at another major version than
+it expects. The one exception is oms-core's `check`: its unit tests run on every push, its
+integration tests nightly.
+
+## After a push
+
+CI does not block a push, so whoever pushes looks at the result:
+
+```bash
+node tools/ci-status/ci-status.mjs push <commit>   # waits for the runs of a commit, HEAD by default
+node tools/ci-status/ci-status.mjs nightly         # the last completed nightly build
+```
+
+| Exit code | Meaning |
+|---|---|
+| 0 | Every run passed |
+| 1 | A run failed. The output names the workflow, the failed jobs and steps, and the command that shows the log |
+| 2 | Unknown: no answer from GitHub, no run within 2 minutes, not finished after 30 minutes, or cancelled |
+
+The command needs the GitHub CLI `gh`, signed in. An agent runs it after each push and starts the next
+ticket only on exit code 0; the rule is in the Git Workflow section of `CLAUDE.md`.
+
+When a Claude Code session starts, a hook in `.claude/settings.json` runs the `nightly` form. It adds a
+failed nightly to the session's context and says nothing when the nightly passed. It never stops a
+session from starting. The warning comes back until a nightly passes, also when a later commit has
+fixed the cause.
 
 ## Local quality gate
 
@@ -66,7 +94,7 @@ action at another major version than it expects.
 | oms-ui | the frontend's `npm test` and `npm run lint`, then `./gradlew check` |
 | mission-control | `npm run typecheck`, `npm test` |
 | oms-knowledge-base | `okf-check` and its tests, `check-kb-refs`, docs-check and its tests |
-| spec-tooling | `node --test` in `specs/tools`, and the hook check |
+| spec-tooling | `node --test` in `specs/tools`, the hook check and the tests of `tools/ci-status` |
 
 The knowledge base commands need `npm ci --prefix tools/okf-check` and
 `npm ci --prefix tools/docs-check` once per checkout.
@@ -110,9 +138,6 @@ the schemas are registered.
 - **CI reports, it does not block.** Work goes straight to `main`, and there is no branch protection
   or required check.
 - **`spec-gates` rarely runs**, because it needs a pull request.
-- **CI does not run `npm run lint`** of oms-ui; only the local gate does.
-- **CI does not run the tests of `tools/okf-check`** (page content and code coverage) or `check-kb-refs`; only
-  the local gate does.
 - **No browser test in CI.** `npm run e2e` needs the compose stack, which CI does not start.
 - **No release process:** no tagging, no image publishing and no deployment pipeline or target
   beyond the local stack. The Kubernetes platform is a decision that is not built

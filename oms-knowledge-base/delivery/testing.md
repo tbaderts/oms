@@ -337,7 +337,6 @@ tools are described in [Load testing](../capabilities/load-testing.md), and the 
 - Coverage is reported but not enforced; there is no threshold.
 - The browser end-to-end test is not in CI, because CI does not start the compose stack
   ([CI and delivery](ci-cd.md)).
-- `npm run lint` of oms-ui runs in `spec verify` but not in CI.
 
 ## Related
 

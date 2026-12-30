@@ -5,7 +5,7 @@ title: "OMS UI"
 description: "The web application of the OMS: a React frontend for order entry, blotters and administration, served by a small Spring Boot backend that forwards market data; how it is built and tested."
 tags: [component, react, ui, frontend, vite]
 status: stable
-updated: "2026-12-28T23:42:07Z"
+updated: "2026-12-30T12:33:20Z"
 component: "oms-ui"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -51,7 +51,7 @@ The frontend builds with **Vite** and tests with **Vitest**.
   settings, and order entry has no instrument search or quotes.
 - `npm test` runs the unit tests once. `npm run e2e` runs the Playwright browser test against the
   compose stack ([Testing](../../delivery/testing.md)).
-- `npm run lint` runs on demand and in oms-ui's `spec verify`, where an error fails the ticket. It is
-  not part of the Gradle build or CI.
+- `npm run lint` runs in CI on every push and in oms-ui's `spec verify`; an error fails both. It is not
+  part of the Gradle build.
 - The rsocket libraries need a global `Buffer`. `vite.config.mts` aliases `buffer` to the npm package,
   and `src/polyfills.ts`, imported first by `src/index.tsx`, sets `globalThis.Buffer`.

@@ -1,0 +1,145 @@
+{
+  "ranAt": "2026-12-30T17:15:22.552Z",
+  "result": "pass",
+  "queuedSeconds": 0,
+  "modules": [
+    "spec-tooling",
+    "oms-knowledge-base",
+    "oms-ui"
+  ],
+  "policy": {
+    "errors": [],
+    "warnings": [],
+    "scope": "changes since main (merge-base 350511e0)"
+  },
+  "commands": [
+    {
+      "module": "spec-tooling",
+      "command": "node --test",
+      "exitCode": 0,
+      "seconds": 226,
+      "log": "evidence/spec-tooling-1.log",
+      "ranAt": "2026-12-30T17:11:24.510Z"
+    },
+    {
+      "module": "spec-tooling",
+      "command": "node --test ../../tools/spec-hooks/check-hooks.test.mjs",
+      "exitCode": 0,
+      "seconds": 2,
+      "log": "evidence/spec-tooling-2.log",
+      "ranAt": "2026-12-30T17:11:24.510Z"
+    },
+    {
+      "module": "spec-tooling",
+      "command": "node --test ../../tools/ci-status/ci-status.test.mjs",
+      "exitCode": 0,
+      "seconds": 10,
+      "log": "evidence/spec-tooling-3.log",
+      "ranAt": "2026-12-30T17:11:24.510Z"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "node ../tools/okf-check/okf-check.mjs .",
+      "exitCode": 0,
+      "seconds": 2,
+      "log": "evidence/oms-knowledge-base-1.log",
+      "ranAt": "2026-12-30T17:11:24.514Z"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "npm --prefix ../tools/okf-check test",
+      "exitCode": 0,
+      "seconds": 9,
+      "log": "evidence/oms-knowledge-base-2.log",
+      "ranAt": "2026-12-30T17:11:24.514Z"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "node ../tools/okf-check/check-kb-refs.mjs ..",
+      "exitCode": 0,
+      "seconds": 2,
+      "log": "evidence/oms-knowledge-base-3.log",
+      "ranAt": "2026-12-30T17:11:24.514Z"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "node ../tools/docs-check/docs-check.mjs --root ..",
+      "exitCode": 0,
+      "seconds": 1,
+      "log": "evidence/oms-knowledge-base-4.log",
+      "ranAt": "2026-12-30T17:11:24.514Z"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "npm --prefix ../tools/docs-check test",
+      "exitCode": 0,
+      "seconds": 9,
+      "log": "evidence/oms-knowledge-base-5.log",
+      "ranAt": "2026-12-30T17:11:24.514Z"
+    },
+    {
+      "module": "oms-ui",
+      "command": "npm --prefix frontend test",
+      "exitCode": 0,
+      "seconds": 78,
+      "log": "evidence/oms-ui-1.log",
+      "ranAt": "2026-12-30T12:33:40.117Z",
+      "reused": true
+    },
+    {
+      "module": "oms-ui",
+      "command": "npm --prefix frontend run lint",
+      "exitCode": 0,
+      "seconds": 5,
+      "log": "evidence/oms-ui-2.log",
+      "ranAt": "2026-12-30T12:33:40.117Z",
+      "reused": true
+    },
+    {
+      "module": "oms-ui",
+      "command": "./gradlew check",
+      "exitCode": 0,
+      "seconds": 68,
+      "log": "evidence/oms-ui-3.log",
+      "ranAt": "2026-12-30T12:33:40.117Z",
+      "reused": true
+    }
+  ],
+  "moduleRuns": {
+    "spec-tooling": {
+      "fingerprint": "fbf422d520c1d454",
+      "commands": [
+        "node --test",
+        "node --test ../../tools/spec-hooks/check-hooks.test.mjs",
+        "node --test ../../tools/ci-status/ci-status.test.mjs"
+      ],
+      "result": "pass",
+      "ranAt": "2026-12-30T17:11:24.510Z",
+      "reused": false
+    },
+    "oms-knowledge-base": {
+      "fingerprint": "c13a3115839fd63c",
+      "commands": [
+        "node ../tools/okf-check/okf-check.mjs .",
+        "npm --prefix ../tools/okf-check test",
+        "node ../tools/okf-check/check-kb-refs.mjs ..",
+        "node ../tools/docs-check/docs-check.mjs --root ..",
+        "npm --prefix ../tools/docs-check test"
+      ],
+      "result": "pass",
+      "ranAt": "2026-12-30T17:11:24.514Z",
+      "reused": false
+    },
+    "oms-ui": {
+      "fingerprint": "38b774e9f7eba36e",
+      "commands": [
+        "npm --prefix frontend test",
+        "npm --prefix frontend run lint",
+        "./gradlew check"
+      ],
+      "result": "pass",
+      "ranAt": "2026-12-30T12:33:40.117Z",
+      "reused": true
+    }
+  }
+}

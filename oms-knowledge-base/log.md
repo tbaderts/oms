@@ -2,6 +2,11 @@
 
 ## 2026-12-30
 
+A push is followed up until CI has passed (SPEC-0187): `node tools/ci-status/ci-status.mjs push` waits for the runs of a commit and
+names what failed, and a new Claude Code session is told when the last nightly build failed. See
+[After a push](delivery/ci-cd.md#after-a-push). CI now also runs the oms-ui lint, the `okf-check` tests and `check-kb-refs`, and a test
+fails when a command of the local gate is missing there.
+
 Search with embeddings is measured (SPEC-0186, with the figures of KS-0019): of 30 queries in everyday words, keyword search answers
 33 % and hybrid search 70 %; golden queries reach 100 % with both. See
 [Measuring search quality](tools/knowledge-server.md#measuring-search-quality). Folders can be

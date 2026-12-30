@@ -48,15 +48,15 @@ function registeredCommand(event) {
 }
 
 /** Runs a registered hook command through bash, as Claude Code does, with a JSON payload on stdin. */
-function runHook(event, projectDir, payload) {
+function runHook(event, projectDir, payload, env = {}) {
   const r = spawnSync(BASH, ['-c', registeredCommand(event)], {
     cwd: projectDir,
-    env: { ...process.env, CLAUDE_PROJECT_DIR: projectDir },
+    env: { ...process.env, CLAUDE_PROJECT_DIR: projectDir, ...env },
     input: JSON.stringify(payload),
     encoding: 'utf8',
   });
   if (r.error) throw r.error;
-  return { status: r.status, stderr: r.stderr };
+  return { status: r.status, stdout: r.stdout, stderr: r.stderr };
 }
 
 const edit = (file) => ({ hook_event_name: 'PreToolUse', tool_name: 'Edit', tool_input: { file_path: file, old_string: 'a', new_string: 'b' } });
@@ -110,7 +110,10 @@ function fixture({ status, autopilot, awaiting = '' }) {
 test('settings.json registers the reference hooks and keeps existing permissions', () => {
   const settings = readJson(SETTINGS); // throws if not valid JSON
   const reference = readJson(REFERENCE);
-  assert.deepEqual(settings.hooks, reference.hooks, 'hooks must equal specs/tools/settings-hooks.json');
+  // SessionStart belongs to oms alone (SPEC-0187); every other event is the shared block.
+  const { SessionStart, ...shared } = settings.hooks;
+  assert.deepEqual(shared, reference.hooks, 'hooks must equal specs/tools/settings-hooks.json');
+  assert.equal(reference.hooks.SessionStart, undefined, 'the shared block has no SessionStart hook');
   for (const entry of [...reference.permissions.allow, ...PREVIOUS_ALLOW]) {
     assert.ok(settings.permissions?.allow?.includes(entry), `permissions.allow lacks ${entry}`);
   }
@@ -183,4 +186,32 @@ test('stop lets an autopilot session end while its ticket awaits approval or is 
     const r = runHook('Stop', dir, { hook_event_name: 'Stop', stop_hook_active: false });
     assert.equal(r.status, 0, `Stop must allow ${JSON.stringify(state)}: ${r.stderr}`);
   }
+});
+
+// --- SPEC-0187: the nightly at session start ----------------------------------------------------
+
+test('session start reports the nightly (SPEC-0187 AC-4, AC-5)', () => {
+  const [entry, ...more] = readJson(SETTINGS).hooks.SessionStart ?? [];
+  assert.deepEqual(more, []);
+  assert.equal(entry?.matcher, 'startup|resume|clear', 'not after a compaction');
+  assert.equal(entry.hooks[0].timeout, 10);
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'spec-hooks-'));
+  fixtures.push(dir);
+  const start = (gh) => {
+    fs.writeFileSync(path.join(dir, 'gh'), `#!/bin/sh\n${gh}\n`, { mode: 0o755 });
+    return runHook('SessionStart', ROOT, { hook_event_name: 'SessionStart', source: 'startup' }, { PATH: `${dir}${path.delimiter}${process.env.PATH}` });
+  };
+  const nightly = (conclusion) => `case "$2" in
+    view) echo '{"jobs":[{"name":"docs","conclusion":"failure","steps":[]}]}';;
+    *) echo '[{"databaseId":7,"conclusion":"${conclusion}","createdAt":"2026-12-25T08:30:26Z","headSha":"a9b3babb55","url":"https://github.com/o/r/actions/runs/7"}]';;
+  esac`;
+
+  const failed = start(nightly('failure'));
+  assert.equal(failed.status, 0);
+  assert.match(failed.stdout, /FAILED \(2026-12-25, commit a9b3babb\): docs\.\nhttps:\/\/github\.com\/o\/r\/actions\/runs\/7\n/);
+  assert.deepEqual(start(nightly('success')), { status: 0, stdout: '', stderr: '' });
+  const signedOut = start('exit 4');
+  assert.equal(signedOut.status, 0);
+  assert.match(signedOut.stdout, /^The last nightly build could not be read: [^\n]+\n$/);
 });

@@ -135,7 +135,8 @@
       "cwd": "specs/tools",
       "verify": [
         "node --test",
-        "node --test ../../tools/spec-hooks/check-hooks.test.mjs"
+        "node --test ../../tools/spec-hooks/check-hooks.test.mjs",
+        "node --test ../../tools/ci-status/ci-status.test.mjs"
       ],
       "inputs": [
         "specs/config.json",
@@ -153,6 +154,7 @@
         "CLAUDE.md",
         "tools/okf-check/package.json",
         "tools/spec-hooks",
+        "tools/ci-status",
         "oms-knowledge-base/architecture/technical-debt/technical-debt-register.md",
         "oms-knowledge-base/delivery/ci-cd.md",
         "oms-knowledge-base/delivery/spec-driven-development.md",

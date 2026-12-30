@@ -125,6 +125,12 @@ One maintainer, so all work happens on `main`: no feature branches, no pull requ
 
 - **A finished ticket** (`spec verify` passed, status `done`): commit it and push to `main` before
   you start the next one. One ticket per commit, without changes that are not the ticket's.
+- **After each push,** run `node tools/ci-status/ci-status.mjs push <commit>` in the background and
+  do not start the next ticket before it exits 0.
+  - Exit 1, caused by your push: fix it, commit the fix with the same ticket id, push, and check
+    again. No need to ask. After three failed fixes, stop and report.
+  - Exit 1 for another reason (a flaky test, someone else's commit), or exit 2 (no result): tell the
+    maintainer what it printed and ask how to go on.
 - **Anything else:** commit only when the maintainer asks.
 - **Before a commit,** check for secrets, build output and media.
 - **Message:** Conventional Commits with the module as scope and the ticket id, for example
