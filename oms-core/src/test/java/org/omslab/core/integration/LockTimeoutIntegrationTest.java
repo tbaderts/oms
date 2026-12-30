@@ -172,21 +172,21 @@ class LockTimeoutIntegrationTest extends AbstractFillFlowIntegrationTest {
     }
 
     /**
-     * A lock wait that only shows when the command's changes are written at the end: a projection
-     * rebuild holds the projection table in EXCLUSIVE mode, which lets a fill read it but not insert
+     * A lock wait that only shows when the command's changes are written at the end: another
+     * session holds the executions table in EXCLUSIVE mode, which lets a fill read it but not insert
      * its row. That lock timeout is a concurrency failure like the one on the order's row: 409
      * retryable over REST, and over Kafka retried past the retry window without a dead letter.
      */
     @Test
-    void fillDuringAProjectionRebuildIsRetriedNotDeadLettered() throws Exception {
+    void fillBehindALockedTableIsRetriedNotDeadLettered() throws Exception {
         String orderId = createLiveOrder();
         ExecutionCreateCmd fill = fill(orderId + "-E1", orderId, "10");
         String commandId = fill.getHeader().getCommandId();
 
-        try (Connection rebuild = DriverManager.getConnection(databaseUrl, postgres.getUsername(), postgres.getPassword())) {
-            rebuild.setAutoCommit(false);
-            try (java.sql.Statement lock = rebuild.createStatement()) {
-                lock.execute("lock table order_execution_projection in exclusive mode");
+        try (Connection holder = DriverManager.getConnection(databaseUrl, postgres.getUsername(), postgres.getPassword())) {
+            holder.setAutoCommit(false);
+            try (java.sql.Statement lock = holder.createStatement()) {
+                lock.execute("lock table executions in exclusive mode");
             }
 
             assertRetryable(execute(fillJson(orderId + "-R1", orderId)), "fill over REST");
@@ -198,13 +198,13 @@ class LockTimeoutIntegrationTest extends AbstractFillFlowIntegrationTest {
             Await.until("attempts for longer than the retry window", TIMEOUT,
                     () -> Duration.between(firstAttempt, lastAttempt(commandId)).compareTo(retryFor.plusSeconds(1)) > 0);
             assertThat(outcomes(commandId)).containsOnly(CommandOutcome.FAILED.name());
-            assertThat(executionCount(orderId)).as("nothing applied during the rebuild").isZero();
+            assertThat(executionCount(orderId)).as("nothing applied while the table is locked").isZero();
             assertThat(deadLetters(orderId)).as("not dead-lettered after the retry window").isEmpty();
 
-            rebuild.rollback();
+            holder.rollback();
         }
 
-        awaitUntil(() -> executionCount(orderId) == 1, "the fill applied after the rebuild");
+        awaitUntil(() -> executionCount(orderId) == 1, "the fill applied once the table is free");
         assertThat(deadLetters(orderId)).as("no dead letter").isEmpty();
         assertThat(executionCount(orderId)).as("applied exactly once").isEqualTo(1);
         assertThat(outcomes(commandId).stream().filter(CommandOutcome.APPLIED.name()::equals)).as("one APPLIED row").hasSize(1);

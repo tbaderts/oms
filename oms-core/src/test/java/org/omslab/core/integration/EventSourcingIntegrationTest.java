@@ -20,7 +20,6 @@ import org.omslab.core.model.Event;
 import org.omslab.core.model.OrderEvent;
 import org.omslab.core.model.OutboxMessage;
 import org.omslab.core.repository.ExecutionRepository;
-import org.omslab.core.repository.OrderExecutionProjectionRepository;
 import org.omslab.core.repository.OrderRepository;
 import org.omslab.core.repository.OutboxRepository;
 import org.omslab.core.service.ConstraintViolations;
@@ -52,12 +51,11 @@ class EventSourcingIntegrationTest extends AbstractKafkaOffIntegrationTest {
     @Autowired private ExecutionCommandProcessor executionCommandProcessor;
     @Autowired private OrderReplayService orderReplayService;
     @Autowired private TransactionTemplate transactionTemplate;
-    @Autowired private OrderExecutionProjectionRepository orderExecutionViewRepository;
     @Autowired private AvroPayloadCodec payloadCodec;
 
     /**
      * SPEC-0020 AC-4. The relay is off in this class (no Kafka), so the staged rows stay: the fill
-     * stages its order and execution messages as before, then the projection's OrderExecution as a
+     * stages its order and execution messages as before, then the OrderExecution as a
      * generic payload that decodes to the record the topic receives.
      */
     @Test
@@ -72,7 +70,7 @@ class EventSourcingIntegrationTest extends AbstractKafkaOffIntegrationTest {
                 List.of(OutboxMessage.AggregateType.ORDER, OutboxMessage.AggregateType.ORDER,
                         OutboxMessage.AggregateType.EXECUTION, OutboxMessage.AggregateType.PROJECTION),
                 staged.stream().map(OutboxMessage::getAggregateType).toList(),
-                "ack, then the fill's order, execution and projection messages");
+                "ack, then the fill's order, execution and order-execution messages");
 
         OutboxMessage projected = staged.getLast();
         assertEquals("org.omslab.common.model.msg.OrderExecution", projected.getPayloadType());
@@ -89,7 +87,6 @@ class EventSourcingIntegrationTest extends AbstractKafkaOffIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        orderExecutionViewRepository.deleteAll();
         outboxRepository.deleteAll();
         orderEventRepository.deleteAll();
         executionRepository.deleteAll();

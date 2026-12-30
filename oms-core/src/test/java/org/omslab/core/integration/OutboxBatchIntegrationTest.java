@@ -142,7 +142,7 @@ class OutboxBatchIntegrationTest extends AbstractSqlCountingIntegrationTest {
     }
 
     /**
-     * Rows of every kind a fill stages, the projection's payload row included, leave in one delete:
+     * Rows of every kind a fill stages, the OrderExecution's payload row included, leave in one delete:
      * the deleted entities stay managed until the commit, and must not be flushed as updates.
      */
     @Test

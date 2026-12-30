@@ -46,7 +46,6 @@ $MayBeEmpty = @(
     'Streaming subscriber overflow (5 min)',
     'API authentication failures (5 min)',
     'Admin redrives (24 h)',
-    'Projection rebuilds (24 h)',
     'Replica heartbeat failures (5 min)'
 )
 

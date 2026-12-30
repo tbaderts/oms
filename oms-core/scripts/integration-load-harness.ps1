@@ -17,7 +17,7 @@ param(
         'org.omslab.core.integration.ReplicaIntegrationTest',
         'org.omslab.core.integration.PointerOutboxIntegrationTest',
         'org.omslab.core.integration.OutboxNudgeIntegrationTest',
-        'org.omslab.core.integration.ProjectionIntegrationTest'),
+        'org.omslab.core.integration.OrderExecutionStagingIntegrationTest'),
     [string]$Tests = '',
     [int]$Runs = 5,
     [int]$Spinners = 8,

@@ -5,7 +5,7 @@ title: "C4 Model"
 description: "The architecture diagrams of the OMS: system context, containers with ports, the component list, Kafka topics with producers and consumers, storage and replication, and the round trip of an order."
 tags: [architecture, c4, system-context, containers, components, kafka, diagrams]
 status: stable
-updated: "2026-12-29T08:22:54Z"
+updated: "2026-12-30T21:07:49Z"
 generated: { by: claude/claude-opus-5-5, at: "2026-12-01T12:00:00Z" }
 sources:
   - resource: "repo:docker-compose.yml"
@@ -249,7 +249,6 @@ flowchart LR
     exec[("executions")]
     outbox[("outbox")]
     clog[("command_log")]
-    proj[("order_execution_projection")]
   end
 
   outbox -->|OutboxRelay| kafka[("Kafka")]
@@ -264,14 +263,14 @@ flowchart LR
 - **Event log plus current state** ([ADR-002](../decisions/ADR-002-event-sourcing.md)): every change
   appends to `order_events` with a per-order version, in the same transaction as the `orders` row.
   State can be replayed from the log.
-- **One transaction per command** writes the order, its event, the fill if there is one, the
-  projection, the outbox rows and the command-log row. The log row of a refused command is written in a
+- **One transaction per command** writes the order, its event, the fill if there is one,
+  the outbox rows and the command-log row. The log row of a refused command is written in a
   transaction of its own, because the command's transaction rolls back.
 - **Commands and queries share the tables** ([ADR-003](../decisions/ADR-003-shared-table-cqrs.md)).
   The replica keeps the full history after the `RetentionJob` has deleted closed orders from the
   primary ([Retention and Archive](../concepts/retention-and-archive.md)).
 - **Replicated:** `orders`, `order_events`, `order_event_keys`, `executions`, `command_log`,
-  `order_execution_projection`, `replication_heartbeat` and the instruments (`symbol`, `name`, `active`).
+  `replication_heartbeat` and the instruments (`symbol`, `name`, `active`).
 - **Not replicated:** the outbox, the reference tables `account` and `account_limit`,
   and `held_command_keys`, which a dead-lettered command fills to stop later commands of the same
   order tree. All tables are described in [State Store](../concepts/state-store.md).

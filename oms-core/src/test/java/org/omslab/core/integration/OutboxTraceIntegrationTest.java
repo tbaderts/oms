@@ -139,7 +139,7 @@ class OutboxTraceIntegrationTest extends AbstractFillFlowIntegrationTest {
         exportedUpToNow();
         Set<String> topics = exporter.inTrace(trace).stream().filter(s -> s.getName().startsWith("outbox publish "))
                 .map(s -> attribute(s, "topic")).collect(Collectors.toSet());
-        assertThat(topics).as("the order, the execution and the projection's message").hasSize(3);
+        assertThat(topics).as("the order, the execution and the fill with its order").hasSize(3);
         assertThat(exporter.spans()).filteredOn(s -> s.getName().startsWith("outbox publish ") && orderId.equals(attribute(s, "oms.order_id")))
                 .as("no publish of the order in a trace of its own")
                 .allSatisfy(s -> assertThat(s.getTraceId()).isIn(createTrace, acceptTrace, trace));

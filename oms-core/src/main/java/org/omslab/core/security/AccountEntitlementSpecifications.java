@@ -2,7 +2,6 @@ package org.omslab.core.security;
 
 import org.omslab.common.model.Execution;
 import org.omslab.common.model.Order;
-import org.omslab.core.model.OrderExecutionProjectionRow;
 import org.springframework.data.jpa.domain.Specification;
 
 import jakarta.persistence.criteria.Subquery;
@@ -45,19 +44,6 @@ public final class AccountEntitlementSpecifications {
             var order = entitledOrders.from(Order.class);
             entitledOrders.select(order.get("orderId")).where(order.get("account").in(entitlement.accounts()));
             return root.get("orderId").in(entitledOrders);
-        };
-    }
-
-    /** The order-execution projection carries the order's account on each row. */
-    public static Specification<OrderExecutionProjectionRow> projection(AccountEntitlement entitlement) {
-        return (root, query, cb) -> {
-            if (entitlement.all()) {
-                return cb.conjunction();
-            }
-            if (entitlement.none()) {
-                return cb.disjunction();
-            }
-            return root.get("account").in(entitlement.accounts());
         };
     }
 }

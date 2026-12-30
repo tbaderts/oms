@@ -244,7 +244,7 @@ class CommandIdRequiredIntegrationTest extends AbstractKafkaOffIntegrationTest {
         return outboxRepository.findAll().stream().filter(row -> orderId.equals(row.getOrderId())).toList();
     }
 
-    /** The rows the event appender stages; a projection's row names no command. */
+    /** The rows the event appender stages; a PROJECTION row names no command. */
     private List<OutboxMessage> pointers(String orderId) {
         return outbox(orderId).stream().filter(row -> row.getAggregateType() != OutboxMessage.AggregateType.PROJECTION).toList();
     }

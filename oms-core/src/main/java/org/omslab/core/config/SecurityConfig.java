@@ -38,8 +38,8 @@ import com.nimbusds.jose.util.DefaultResourceRetriever;
  *       JWT bearer token: signature from the issuer's JWKS, {@code iss}, {@code aud} and expiry.
  *   <li>The OpenAPI document, Swagger UI, {@code /actuator/health} (with its groups and components) and
  *       {@code /actuator/info} stay open.
- *   <li>Every other actuator endpoint ({@code metrics}, {@code projections}, the
- *       discovery page) and every Admin operation ({@link #ADMIN_PATHS}) need the role {@code oms-ops}
+ *   <li>Every other actuator endpoint ({@code metrics}, the discovery page) and every Admin operation
+ *       ({@link #ADMIN_PATHS}) need the role {@code oms-ops}
  *       (SPEC-0098). An authenticated caller without it gets 403 {@code urn:oms:error:forbidden}
  *       ({@link ForbiddenAccessHandler}).
  *   <li>Without a valid token the answer is 401 with {@code WWW-Authenticate: Bearer} and an RFC 7807

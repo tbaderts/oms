@@ -55,7 +55,7 @@ class MessagePublisherTest {
                         payloadCodec);
     }
 
-    // SPEC-0020: a projection's message is decoded from the generic payload and sent with the row's key.
+    // SPEC-0020: a message with its own payload is decoded from the generic payload and sent with the row's key.
     @Test
     void publish_sendsProjectionPayload() throws Exception {
         OrderExecution record = OrderExecution.newBuilder()

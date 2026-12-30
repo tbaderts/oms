@@ -6,7 +6,7 @@ description: "How the OMS is tested: the unit and integration Gradle tasks, the 
 tags: [testing, junit, testcontainers, vitest, playwright, archunit, jacoco, replay]
 status: stable
 version: "2.0"
-updated: "2026-12-30T13:01:51Z"
+updated: "2026-12-30T21:07:49Z"
 sources:
   - resource: "repo:oms-core/build.gradle"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/testsupport/TestTierGuard.java"
@@ -137,7 +137,7 @@ takes seconds, so the integration classes share these few.
 | World (base class) | Database, topic | For |
 |---|---|---|
 | default (`AbstractKafkaPostgresIntegrationTest`, `AbstractFillFlowIntegrationTest`) | `oms`, `commands` | most Kafka classes |
-| spied (`AbstractSpiedWorldIntegrationTest`) | `oms_spied`, `commands-spied` | spies on the dispatcher, publishers or projection |
+| spied (`AbstractSpiedWorldIntegrationTest`) | `oms_spied`, `commands-spied` | spies on the dispatcher, the publishers or `StageOrderExecutionTask` |
 | shared (`AbstractSharedWorldIntegrationTest`) | `oms_shared`, `commands-shared` | classes that must stay apart from the default world, without spies |
 | archive (`AbstractSharedArchiveWorldIntegrationTest`) | `oms_archive` and a replica, `commands-archive` | archive and replica classes without properties of their own |
 | Kafka-off (`AbstractKafkaOffIntegrationTest`) | `oms_kafka_off`, Kafka off | classes that need only the database |

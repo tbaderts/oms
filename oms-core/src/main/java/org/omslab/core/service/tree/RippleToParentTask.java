@@ -67,7 +67,7 @@ public class RippleToParentTask implements ConditionalTask<OrderTaskContext> {
     public TaskResult execute(OrderTaskContext context) throws TaskExecutionException {
         Order child = context.getOrder();
         Order before = context.<Order>get(TreeLock.ORIGINAL).orElse(child);
-        // A bust, whack or correction names its own event; it also carries an execution, for the projection.
+        // A bust, whack or correction names its own event; it also carries an execution, for the OrderExecution.
         Event childEvent = EXECUTION_LIFECYCLE.contains(context.getEvent())
                 ? context.getEvent()
                 : context.getExecution() != null

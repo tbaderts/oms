@@ -4,13 +4,12 @@ title: "CQRS"
 description: "How the OMS separates commands from queries: two code paths on shared tables, what each side may do, how fresh a read is, read-your-writes with eventVersion, and the read-only query service on the replica."
 tags: [cqrs, query, command-processing, consistency, replica, read-model]
 status: stable
-updated: "2026-12-28T22:52:13Z"
+updated: "2026-12-30T21:07:49Z"
 generated: { by: claude-code/claude-opus-5-6, at: "2026-12-28T22:52:13Z" }
 sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/CommandDispatcher.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OrderQueryService.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/ExecutionQueryService.java"
-  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OrderExecutionProjectionQueryService.java"
   - resource: "repo:oms-core/src/main/resources/application-query.yml"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/config/QueryProfileGuard.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/architecture/CommandQuerySeparationArchitectureTest.java"
@@ -42,8 +41,8 @@ What belongs to each side, and what it may do.
 | | Command side | Query side |
 |---|---|---|
 | Contract | `oms-cmd-api.yml`, topic `commands` | `oms-query-api.yml` |
-| Entry | `CommandController`, `CommandListener`, scheduled jobs | `QueryController`, `OrderQueryController`, `ExecutionViewController` and others |
-| Code | `CommandDispatcher`, processors, task pipelines | `OrderQueryService`, `ExecutionQueryService`, `OrderEventReadService`, `CommandLogReadService`, `OrderExecutionProjectionQueryService` |
+| Entry | `CommandController`, `CommandListener`, scheduled jobs | `QueryController`, `OrderQueryController`, `ExecutionQueryController` and others |
+| Code | `CommandDispatcher`, processors, task pipelines | `OrderQueryService`, `ExecutionQueryService`, `OrderEventReadService`, `CommandLogReadService` |
 | Transaction | Read-write, one per command | Read-only |
 | Answer | `CommandResult`: ids, status and version, not the order | Orders, executions, events, logs |
 
@@ -53,13 +52,11 @@ checks this (policy P-09). The reasons for shared tables are in
 
 ## Read models
 
-Queries read three kinds of tables.
+There is no table made only for reading.
 
-- **Write tables**: `orders`, `executions`, `order_events` and `command_log` are read as they are.
-- **Projection**: `order_execution_projection` holds each execution with the order as of that fill. It is
-  written in the command's transaction, so it is never behind the order. See
-  [Projections](../architecture/concepts/projections.md).
-- **Consumer copies**: the trade blotter and other consumers build their own view from the Kafka topics.
+- **Queries** read the tables the commands write: `orders`, `executions`, `order_events` and `command_log`.
+- **Consumers** such as the trade blotter build their own view from the Kafka topics. Booking gets each fill with
+  its order in one message ([`OrderExecution`](../domain/interfaces/message-api.md#execution-messages)).
 
 ## How fresh a read is
 

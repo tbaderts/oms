@@ -147,6 +147,90 @@ class OrderExecutionPublicationIntegrationTest extends AbstractKafkaPostgresInte
         }
     }
 
+    /**
+     * SPEC-0191 AC-1: each step on a market order publishes one OrderExecution, keyed by the root order,
+     * with the fill and the order as of that step. The values are written out here, not taken from the
+     * mapper, so that this test pins the message.
+     */
+    @Test
+    void bustWhackAndCorrection_publishOneOrderExecutionEach() throws Exception {
+        String rootId = createLiveOrder(null);
+        String orderId = createLiveOrder(rootId);
+        String e1 = orderId + "-E1";
+        String e2 = orderId + "-E2";
+        String e3 = orderId + "-E3";
+        String e3c = orderId + "-E3C";
+
+        postFill(e1, orderId, "40", "2026-10-30T23:30:00.123Z", "170");
+        postFill(e2, orderId, "30", "2026-10-31T10:00:00Z", "171");
+        postReversal("ExecutionBustCmd", orderId, "\"executionId\":\"" + e1 + "\"");
+        postReversal("ExecutionWhackCmd", orderId, "\"executionId\":\"" + e2 + "\"");
+        postFill(e3, orderId, "20", "2026-11-02T10:00:00Z", "172");
+        postReversal("ExecutionCorrectCmd", orderId, "\"execRefId\":\"" + e3 + "\",\"execId\":\"" + e3c
+                + "\",\"lastQty\":10,\"lastPx\":173,\"transactTime\":\"2026-11-03T10:00:00Z\"");
+
+        List<ConsumerRecord<Object, Object>> published = orderExecutions(
+                consumeUntil(List.of(ORDER_EXECUTIONS), rs -> orderExecutions(rs, orderId).size() == 6), orderId);
+
+        assertEquals(6, published.size(), "one OrderExecution per step");
+        published.forEach(r -> assertEquals(rootId, String.valueOf(r.key()), "key"));
+        List<OrderExecution> records = published.stream().map(r -> (OrderExecution) r.value()).toList();
+        //                                       version execId type ref  qty   px     cum   leaves avgPx           trade time
+        assertPublished(records.get(0), orderId, 3, e1, "F", null, "40", "170", "40", "60", "170", "2026-10-30T23:30:00.123Z");
+        assertPublished(records.get(1), orderId, 4, e2, "F", null, "30", "171", "70", "30", "170.42857143", "2026-10-31T10:00:00Z");
+        assertPublished(records.get(2), orderId, 5, e1, "H", e1, "40", "170", "30", "70", "171", "2026-10-30T23:30:00.123Z");
+        assertPublished(records.get(3), orderId, 6, e2, "H", e2, "30", "171", "0", "100", null, "2026-10-31T10:00:00Z");
+        assertPublished(records.get(4), orderId, 7, e3, "F", null, "20", "172", "20", "80", "172", "2026-11-02T10:00:00Z");
+        assertPublished(records.get(5), orderId, 8, e3c, "G", e3, "10", "173", "10", "90", "173", "2026-11-03T10:00:00Z");
+    }
+
+    private void assertPublished(OrderExecution actual, String orderId, long version, String execId, String execType,
+            String execRefId, String lastQty, String lastPx, String cumQty, String leavesQty, String avgPx, String transactTime) {
+        Order order = org.omslab.core.model.OrderSnapshots.decode(event(orderId, version));
+        java.util.Set<String> compared = new java.util.TreeSet<>();
+        java.util.function.BiConsumer<String, Object> field = (name, expected) -> {
+            compared.add(name);
+            Object value = actual.get(name);
+            if (expected instanceof BigDecimal number) {
+                assertNotNull(value, "v" + version + " " + name);
+                assertEquals(0, number.compareTo((BigDecimal) value), "v" + version + " " + name + ": " + value);
+            } else {
+                assertEquals(expected, value instanceof Enum<?> e ? e.name() : value, "v" + version + " " + name);
+            }
+        };
+        field.accept("orderVersion", version);
+        field.accept("execId", execId);
+        field.accept("execType", execType);
+        field.accept("execRefId", execRefId);
+        field.accept("lastQty", new BigDecimal(lastQty));
+        field.accept("lastPx", new BigDecimal(lastPx));
+        field.accept("lastMkt", "XSIM");
+        field.accept("lastCapacity", null);
+        field.accept("transactTime", Instant.parse(transactTime));
+        field.accept("tradeDate", LocalDate.ofInstant(Instant.parse(transactTime), ZoneOffset.UTC));
+        field.accept("cumQty", new BigDecimal(cumQty));
+        field.accept("leavesQty", new BigDecimal(leavesQty));
+        field.accept("avgPx", avgPx != null ? new BigDecimal(avgPx) : null);
+        field.accept("state", "LIVE");
+        field.accept("orderId", orderId);
+        field.accept("rootOrderId", order.getRootOrderId());
+        field.accept("parentOrderId", order.getParentOrderId());
+        field.accept("leg", "MKT");
+        field.accept("clOrdId", order.getClOrdId());
+        field.accept("sessionId", "SES-OE");
+        field.accept("account", "ACC-OE");
+        field.accept("side", "BUY");
+        field.accept("symbol", "AAPL");
+        field.accept("securityId", order.getSecurityId());
+        field.accept("ordType", "LIMIT");
+        field.accept("price", new BigDecimal("170"));
+        field.accept("orderQty", new BigDecimal("100"));
+        field.accept("settlCurrency", "USD");
+        field.accept("exDestination", "XSIM");
+        assertEquals(actual.getSchema().getFields().stream().map(org.apache.avro.Schema.Field::name)
+                .collect(Collectors.toCollection(java.util.TreeSet::new)), compared, "every field of the message is compared");
+    }
+
     // AC-3
     @Test
     void executionRecords_carryRootOrderIdAndOrderVersion() throws Exception {
@@ -281,7 +365,7 @@ class OrderExecutionPublicationIntegrationTest extends AbstractKafkaPostgresInte
                 .filter(e -> execId.equals(e.getExecId()))
                 .findFirst()
                 .orElseThrow();
-        // Since SPEC-0020 the projection stages it as a generic payload: the encoded record.
+        // Since SPEC-0020 it is staged as a generic payload: the encoded record.
         var snapshot = org.omslab.core.model.OrderSnapshots.decode(event(orderId, version));
         var record = orderExecutionMessageMapper.toOrderExecutionMessage(fill, snapshot, version, Instant.now());
         messagePublisher.publishAsync(OutboxMessage.builder()
@@ -343,6 +427,8 @@ class OrderExecutionPublicationIntegrationTest extends AbstractKafkaPostgresInte
                         .price(new BigDecimal("170"))
                         .orderQty(new BigDecimal("100"))
                         .timeInForce(TimeInForce.DAY)
+                        .settlCurrency("USD")
+                        .exDestination("XSIM")
                         .rootOrderId(rootOrderId)
                         .parentOrderId(rootOrderId);
         var result =
@@ -355,13 +441,27 @@ class OrderExecutionPublicationIntegrationTest extends AbstractKafkaPostgresInte
         return orderId;
     }
 
+    /** Posts a bust, whack or correction with the command's own fields as JSON. */
+    private void postReversal(String type, String orderId, String fields) throws Exception {
+        mockMvc()
+                .perform(post("/api/command/execute")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"" + type + "\",\"commandId\":\"" + UUID.randomUUID() + "\",\"orderId\":\"" + orderId
+                                + "\"," + fields + "}"))
+                .andExpect(status().isOk());
+    }
+
     private void postFill(String execId, String orderId, String lastQty, String transactTime) throws Exception {
+        postFill(execId, orderId, lastQty, transactTime, "170");
+    }
+
+    private void postFill(String execId, String orderId, String lastQty, String transactTime, String lastPx) throws Exception {
         mockMvc()
                 .perform(post("/api/command/execute")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"type\":\"ExecutionCreateCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"execution\":{\"symbol\":\"AAPL\","
                                 + "\"execId\":\"" + execId + "\",\"orderId\":\"" + orderId + "\","
-                                + "\"lastQty\":" + lastQty + ",\"lastPx\":170,"
+                                + "\"lastQty\":" + lastQty + ",\"lastPx\":" + lastPx + ","
                                 + "\"execType\":\"F\",\"lastMkt\":\"XSIM\""
                                 + (transactTime != null ? ",\"transactTime\":\"" + transactTime + "\"" : "")
                                 + "}}"))

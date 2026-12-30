@@ -35,6 +35,8 @@ class OrderExecutionProjectionRenameMigrationTest {
 
     private static final String CHANGELOG = "db/changelog/db.changelog-master.yaml";
     private static final String TAG = "before-012-order-execution-projection";
+    /** Changelog 038 drops the table (SPEC-0191), so the rename is checked just before it. */
+    private static final String LAST = "before-038-drop-order-execution-projection";
 
     private static final List<String> OLD_NAMES = List.of(
             "order_execution_view", "order_execution_view_seq", "pk_order_execution_view",
@@ -78,7 +80,7 @@ class OrderExecutionProjectionRenameMigrationTest {
         List<String> before = rows("order_execution_view");
         long maxId = queryLong("select max(id) from order_execution_view");
 
-        liquibase("update", Map.of());
+        liquibase("updateToTag", Map.of("tag", LAST));
 
         assertEquals(before, rows("order_execution_projection"), "same rows under the new name");
         for (String name : NEW_NAMES) {
@@ -96,7 +98,7 @@ class OrderExecutionProjectionRenameMigrationTest {
     @Test
     void rollbackRestoresTheOriginalNames() throws Exception {
         List<String> before = rows("order_execution_view");
-        liquibase("update", Map.of());
+        liquibase("updateToTag", Map.of("tag", LAST));
 
         liquibase("rollback", Map.of("tag", TAG));
 

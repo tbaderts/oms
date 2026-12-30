@@ -32,7 +32,7 @@ the live blotter, the dashboards.
 - **Executions.** Fills are applied with exact quantity arithmetic, plus busts, whacks and
   corrections. Duplicate deliveries are refused by command id and by `execId`.
 - **Event sourcing.** Each order has an append-only `order_events` log with versions. Orders can be
-  replayed and their snapshots upcast, and projections can be rebuilt.
+  replayed as of any version, and older snapshots are upcast.
 - **Reliable publication.** A transactional outbox is drained in order by a leader-elected relay.
   Rows that keep failing are parked and can be redriven, as can dead-lettered commands.
 - **Queries.** A contracted search API covers orders, executions, order trees, event history and

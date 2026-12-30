@@ -4,7 +4,7 @@ title: "Logging and Tracing"
 description: "How a service logs, traces and correlates work in the OMS: one outcome line per command, the correlation block on every log line, the command's ids in the MDC, the payload logger, OTLP export of traces, logs and metrics to Alloy, and how a trace crosses Kafka and the outbox."
 tags: [pattern, logging, tracing, opentelemetry, correlation, observability]
 status: stable
-updated: "2026-12-29T00:15:59Z"
+updated: "2026-12-30T21:07:49Z"
 sources:
   - resource: "repo:oms-core/src/main/resources/application.yml"
   - resource: "repo:oms-core/src/main/resources/logback-spring.xml"
@@ -94,7 +94,7 @@ jobs, and the Kafka retry listener's line per attempt. Switch one package on to 
   dead letters that cannot be read.
 - **Price service:** failed quotes, a symbol without a price, the circuit opening and closing.
 - **Jobs:** summaries and failures, each reconciliation finding, each order archived or not archived, each order
-  skipped because it is held, partitions dropped or not created, projection rebuilds, each
+  skipped because it is held, partitions dropped or not created, each
   `[instrument-sync]` run that changed instruments, found no listing, refused one or failed.
 - **The instance:** start-up lines, topics created, leadership gained or lost, the replica's state.
 - **Fallbacks:** a command-log row or payload that could not be written, a gauge that could not be read, an

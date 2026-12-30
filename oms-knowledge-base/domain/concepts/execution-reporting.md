@@ -6,7 +6,7 @@ description: "How a FIX execution report becomes an OMS command, how a fill is v
 tags: [executions, fills, execution-report, bust, trade-correction, fix]
 status: stable
 version: "2.0"
-updated: "2026-12-28T22:59:45Z"
+updated: "2026-12-30T21:07:49Z"
 sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/execution/ExecutionCommandProcessor.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/execution/ExecutionLifecycleCommandProcessor.java"
@@ -69,7 +69,7 @@ list in its `pipeline()` method is the only place that sets the order; `CommandP
 | 7 | `PersistExecutionTask` | Saves the execution |
 | 8 | `UpdateOrderTask` | Saves the order |
 | 9 | `PublishExecutionEventTask` | Appends the order event and stages the messages |
-| 10 | `ProjectTask` | Writes the order-execution row and stages its message |
+| 10 | `StageOrderExecutionTask` | Stages the message with the execution and its order |
 | 11 | `RippleToParentTask` | Carries the fill up to the client order |
 
 Messages leave through the outbox, never directly from the pipeline. Topics are on
@@ -113,7 +113,7 @@ correction also brings its own `execId`, `lastQty` and `lastPx`.
 
 `ExecutionLifecycleCommandProcessor` handles the three commands with one pipeline: `DeduplicateCommandTask`,
 `CheckExpectedVersionTask`, `ValidateExecutionLifecycleTask`, `ApplyExecutionLifecycleTask`,
-`RecordExecutionLifecycleTask`, `ProjectTask`, `RippleToParentTask`.
+`RecordExecutionLifecycleTask`, `StageOrderExecutionTask`, `RippleToParentTask`.
 
 **Refused when** the execution is unknown or not `APPLIED`. A correction is also refused when its `execId` already
 exists on the order, its values are not positive, or it would overfill the order or its client order. After a
@@ -159,6 +159,6 @@ If every fill is busted, `cumQty` is 0 and `avgPx` is null.
 ## Related documents
 
 [Execution Processing](../../capabilities/execution-processing.md),
-[Projections](../../architecture/concepts/projections.md),
+[Message API](../interfaces/message-api.md#execution-messages),
 [Task Orchestrator](../../framework/task-orchestrator.md),
 [Glossary](../model/glossary.md)

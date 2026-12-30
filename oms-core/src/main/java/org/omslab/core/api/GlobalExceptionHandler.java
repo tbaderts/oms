@@ -202,7 +202,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     /**
-     * "getExecutions.limit" → "limit": the method name means nothing to the caller. Only that first
+     * "searchExecutions.size" → "size": the method name means nothing to the caller. Only that first
      * segment goes, so a nested path keeps its context ("execute.cmd.order.price" → "cmd.order.price").
      */
     private static String parameterName(ConstraintViolation<?> violation) {

@@ -20,7 +20,7 @@ import lombok.extern.slf4j.Slf4j;
  * Records the bust, whack or correction (SPEC-0030): the order event naming the execution taken off,
  * its status, the correcting execution, and the record on {@code oms_executions}
  * ({@link OrderEventAppender#recordExecutionLifecycle}). The record execution is left in the context for
- * {@code ProjectTask}, which stages the {@code OrderExecution}.
+ * {@link StageOrderExecutionTask}, which stages the {@code OrderExecution}.
  */
 @Component
 @Slf4j

@@ -124,20 +124,13 @@ class LiquibaseMigrationIntegrationTest {
         assertEquals("NO", nullable);
     }
 
-    /** SPEC-0020: the outbox carries any typed payload, and the fill projection has its table (renamed in SPEC-0045). */
+    /** SPEC-0020: the outbox carries any typed payload. SPEC-0191: no table holds a fill with its order. */
     @Test
-    void projectionSchemaIsApplied() {
+    void outboxCarriesTypedPayloads() {
         assertColumnType("outbox", "payload", "bytea");
         assertColumnType("outbox", "payload_type", "character varying");
-        assertTableExists("order_execution_projection");
         assertTableDoesNotExist("order_execution_view");
-        assertConstraintExists("uq_order_execution_projection_order_id_execid");
-        assertColumnType("order_execution_projection", "trade_date", "date");
-        String nullable = jdbcTemplate.queryForObject(
-                "select is_nullable from information_schema.columns "
-                        + "where table_schema = 'public' and table_name = 'order_execution_projection' and column_name = 'order_version'",
-                String.class);
-        assertEquals("NO", nullable);
+        assertTableDoesNotExist("order_execution_projection");
     }
 
     /** SPEC-0039: every price and quantity column has the one precision of every layer. */
@@ -147,9 +140,7 @@ class LiquibaseMigrationIntegrationTest {
                 "orders", List.of("order_qty", "cash_order_qty", "place_qty", "cum_qty", "leaves_qty", "alloc_qty",
                         "strike_price", "price", "stop_px"),
                 "executions", List.of("avg_px", "cum_qty", "last_px", "last_qty", "leaves_qty", "day_order_qty",
-                        "day_cum_qty", "day_avg_px"),
-                "order_execution_projection", List.of("price", "order_qty", "last_qty", "last_px", "cum_qty", "leaves_qty",
-                        "avg_px"));
+                        "day_cum_qty", "day_avg_px"));
         columns.forEach((table, names) -> names.forEach(column -> assertEquals(
                 "18,8",
                 jdbcTemplate.queryForObject(

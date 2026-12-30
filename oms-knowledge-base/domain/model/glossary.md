@@ -5,7 +5,7 @@ title: "Glossary"
 description: "What the terms of the OMS mean, with the everyday and industry words for them: client and market order, fill, bust, whack, replace, leaves quantity, pending cancel, exposure, outbox, replay and more."
 tags: [glossary, terms, synonyms, fix]
 status: stable
-updated: "2026-12-28T23:21:35Z"
+updated: "2026-12-30T21:07:49Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
   - resource: "repo:oms-contracts/src/main/avro/State.avsc"
@@ -286,8 +286,9 @@ published afterwards, so neither can exist without the other. See [Outbox Messag
 
 ### Projection (read model)
 
-A table built from the changes of orders for one kind of question, and rebuildable from the event log. The OMS has
-one: orders with their executions. See [Projections](../../architecture/concepts/projections.md).
+A table built from the changes of orders for one kind of question. The OMS has none: queries read the tables that
+the commands write. The outbox type `PROJECTION` names messages that carry their own content
+([Outbox Message](outbox-message.md#messages-with-their-own-payload)).
 
 ### Replay
 

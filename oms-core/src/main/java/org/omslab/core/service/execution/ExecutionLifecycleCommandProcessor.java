@@ -15,8 +15,8 @@ import org.omslab.core.service.PipelineResults;
 import org.omslab.core.service.ProcessorResult;
 import org.omslab.core.service.command.tasks.CheckExpectedVersionTask;
 import org.omslab.core.service.execution.tasks.ApplyExecutionLifecycleTask;
-import org.omslab.core.service.execution.tasks.ProjectTask;
 import org.omslab.core.service.execution.tasks.RecordExecutionLifecycleTask;
+import org.omslab.core.service.execution.tasks.StageOrderExecutionTask;
 import org.omslab.core.service.execution.tasks.ValidateExecutionLifecycleTask;
 import org.omslab.core.service.lifecycle.tasks.DeduplicateCommandTask;
 import org.omslab.core.service.tree.RippleToParentTask;
@@ -31,7 +31,8 @@ import lombok.extern.slf4j.Slf4j;
 /**
  * Processes a bust, whack or correction of one execution of an order (SPEC-0030), with one pipeline
  * beside the fill and lifecycle pipelines: lock the tree's root → deduplicate → expected version →
- * validate → recompute the order → record the event → project → ripple to the client order.
+ * validate → recompute the order → record the event → stage the {@code OrderExecution} → ripple to
+ * the client order.
  *
  * <p>A refusal (no orderId, unknown order or execution, an execution no longer applied, an unsound
  * correction, a duplicate delivery) is a result, rolled back, with its reason. A lost race for the next
@@ -50,7 +51,7 @@ public class ExecutionLifecycleCommandProcessor {
     private final ValidateExecutionLifecycleTask validateTask;
     private final ApplyExecutionLifecycleTask applyTask;
     private final RecordExecutionLifecycleTask recordTask;
-    private final ProjectTask projectTask;
+    private final StageOrderExecutionTask stageOrderExecutionTask;
     private final RippleToParentTask rippleToParentTask;
 
     @Transactional
@@ -143,7 +144,7 @@ public class ExecutionLifecycleCommandProcessor {
                 validateTask,
                 applyTask,
                 recordTask,
-                projectTask,
+                stageOrderExecutionTask,
                 rippleToParentTask);
     }
 

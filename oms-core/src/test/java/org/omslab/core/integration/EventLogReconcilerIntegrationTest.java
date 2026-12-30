@@ -133,7 +133,7 @@ class EventLogReconcilerIntegrationTest extends AbstractOrderTreeIntegrationTest
         fillMarket(market + "-E1", market, "10", "170");
         Await.until("the market order's outbox rows were published", TIMEOUT,
                 () -> jdbc.queryForObject("select count(*) from outbox where order_id = ?", Long.class, market) == 0);
-        for (String table : List.of("order_execution_projection", "command_log", "executions", "order_event_keys", "order_events", "orders")) {
+        for (String table : List.of("command_log", "executions", "order_event_keys", "order_events", "orders")) {
             jdbc.update("delete from " + table + " where order_id = ?", market); // as RetentionJob does
         }
 

@@ -2725,7 +2725,7 @@
       "gridPos": {
         "x": 12,
         "y": 95,
-        "w": 6,
+        "w": 12,
         "h": 8
       },
       "fieldConfig": {
@@ -2758,65 +2758,6 @@
           },
           "expr": "sum by (kind, outcome) (increase(oms_admin_redrive{service_name=\"oms-core\"}[1d])) or on() vector(0)",
           "legendFormat": "{{kind}} {{outcome}}",
-          "range": true
-        }
-      ]
-    },
-    {
-      "id": 124,
-      "type": "timeseries",
-      "title": "Projection rebuilds (24 h)",
-      "description": "oms.projection.rebuild: projection rebuilds and their mean duration. (SPEC-0133)",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "oms-mimir"
-      },
-      "gridPos": {
-        "x": 18,
-        "y": 95,
-        "w": 6,
-        "h": 8
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "custom": {
-            "lineWidth": 1,
-            "fillOpacity": 10
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "oms-mimir"
-          },
-          "expr": "sum by (projection) (increase(oms_projection_rebuild_count{service_name=\"oms-core\"}[1d])) or on() vector(0)",
-          "legendFormat": "{{projection}} rebuilds",
-          "range": true
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "oms-mimir"
-          },
-          "expr": "sum by (projection) (increase(oms_projection_rebuild_sum{service_name=\"oms-core\"}[1d])) / sum by (projection) (increase(oms_projection_rebuild_count{service_name=\"oms-core\"}[1d]))",
-          "legendFormat": "{{projection}} mean",
           "range": true
         }
       ]

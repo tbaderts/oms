@@ -27,7 +27,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 /**
- * SPEC-0020: a projection's message is stored in the outbox's bytea payload as its binary Avro
+ * SPEC-0020: a message with its own payload is stored in the outbox's bytea payload as its binary Avro
  * encoding and decoded again by the publisher. Proven against a real Postgres column, with a decimal
  * whose bytes contain zeros: Avro's JSON encoding of such a value is what jsonb rejected.
  */

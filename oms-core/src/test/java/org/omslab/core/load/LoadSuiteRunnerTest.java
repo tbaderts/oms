@@ -475,7 +475,7 @@ class LoadSuiteRunnerTest {
 
     /** The order-history tables: those archiving deletes from. */
     private static final List<String> HISTORY_TABLES =
-            List.of("orders", "order_events", "order_event_keys", "executions", "command_log", "order_execution_projection");
+            List.of("orders", "order_events", "order_event_keys", "executions", "command_log");
 
     /** The orders the OMS database holds, by state. */
     private Map<String, Long> ordersHeldByState() throws SQLException {
@@ -519,7 +519,7 @@ class LoadSuiteRunnerTest {
                 Statement statement = db.createStatement();
                 ResultSet row = statement.executeQuery(
                         "select coalesce(sum(pg_total_relation_size(c.oid)), 0) from pg_class c"
-                                + " where c.relname in ('orders', 'order_event_keys', 'executions', 'command_log', 'order_execution_projection')"
+                                + " where c.relname in ('orders', 'order_event_keys', 'executions', 'command_log')"
                                 + " or c.oid in (select relid from pg_partition_tree('order_events'))")) {
             row.next();
             return row.getLong(1);

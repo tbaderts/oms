@@ -4,7 +4,7 @@ title: "Query Engine"
 description: "How oms-core answers searches: filter parameters turned into JPA Specifications, paging and sorting, account entitlements in SQL, the service behind each read, and how to add a query."
 tags: [query, filters, jpa, specification, entitlements, paging]
 status: stable
-updated: "2026-12-28T23:22:21Z"
+updated: "2026-12-30T21:07:49Z"
 sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OrderQueryService.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OrderSpecifications.java"
@@ -14,7 +14,7 @@ sources:
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/FilterCasesIntegrationTest.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/api/QueryController.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/api/OrderQueryController.java"
-  - resource: "repo:oms-core/src/main/java/org/omslab/core/api/ExecutionViewController.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/api/ExecutionQueryController.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/api/InstrumentQueryController.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/OrderSpecificationsIntegrationTest.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/security/AccountEntitlementResolver.java"
@@ -101,7 +101,6 @@ Which service and table answer each operation.
 | Event log of an order | `/orders/{orderId}/events` | `OrderEventReadService` | `order_events` |
 | Command log of an order | `/orders/{orderId}/commands` | `CommandLogReadService` | `command_log` |
 | Execution search | `/executions/search` | `ExecutionQueryService` | `executions` |
-| Executions with their order | `/executions` | `OrderExecutionProjectionQueryService` | `order_execution_projection` |
 | Tradable instruments | `/instruments` | `ReferenceDataService` | `instrument` |
 | Caller entitlements | `/me` | `CommandAuthorizer` | none |
 | Outbox views | `/admin/outbox/**` | `OutboxInspector` | `outbox` |

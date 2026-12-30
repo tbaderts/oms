@@ -160,7 +160,11 @@ class ExecutionSearchIntegrationTest extends AbstractFillFlowIntegrationTest {
     /** AC-4 */
     @Test
     void rejectsOversizedPageAndUnknownSort() throws Exception {
-        assertEquals(400, get(SEARCH + "?size=501").getStatus());
+        MockHttpServletResponse oversized = get(SEARCH + "?size=501");
+        assertEquals(400, oversized.getStatus());
+        JsonNode problem = JSON.readTree(oversized.getContentAsString());
+        assertEquals("urn:oms:error:validation-failed", problem.get("type").asString());
+        assertEquals(List.of("size"), List.copyOf(problem.get("errors").propertyNames()), "the parameter, not its method");
         MockHttpServletResponse badSort = get(SEARCH + "?sort=price,ASC");
         assertEquals(400, badSort.getStatus());
         assertTrue(badSort.getContentAsString().contains("price"), badSort.getContentAsString());

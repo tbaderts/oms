@@ -126,7 +126,7 @@ class ExecutionLifecycleIntegrationTest extends AbstractKafkaOffIntegrationTest 
     /**
      * AC-3: busting EX-1 of a filled order is one order event naming EX-1. EX-1 stops counting from
      * that version, and the order and a trade-cancel record on oms_executions are staged under the order's key. The OrderExecution on
-     * oms_order_executions is the projection's since SPEC-0030 (D2).
+     * oms_order_executions is staged by a later task (SPEC-0030 D2).
      */
     @Test
     void bustRecordsEventStatusAndStagesReversal() {
@@ -381,7 +381,7 @@ class ExecutionLifecycleIntegrationTest extends AbstractKafkaOffIntegrationTest 
                 }));
     }
 
-    /** A fill's OrderExecution, staged by the projection. */
+    /** A fill's OrderExecution, staged by StageOrderExecutionTask. */
     OrderExecution stagedOrderExecution(String orderId, long version) {
         OutboxMessage row = outboxRepository.findAll().stream()
                 .filter(m -> orderId.equals(m.getAggregateId()) && m.getAggregateVersion() == version

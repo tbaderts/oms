@@ -66,9 +66,11 @@ class QueryServiceReplicaIntegrationTest extends AbstractSharedArchiveWorldInteg
         String orderId = closedFilledOrder();
         awaitReplicated(orderId);
         awaitUntil(() -> status(queryMvc(), "/api/query/orders/" + orderId) == 200, orderId + " on the query service");
+        assertEquals(1, json(queryMvc(), "/api/query/search?orderId=" + orderId).get("content").size(), "the order, by the order search");
         JsonNode eventsBefore = json(queryMvc(), "/api/query/orders/" + orderId + "/events");
-        JsonNode executionsBefore = json(queryMvc(), "/api/query/executions?orderId=" + orderId);
-        assertTrue(eventsBefore.size() > 0 && executionsBefore.size() > 0);
+        JsonNode executionsBefore = json(queryMvc(), "/api/query/executions/search?orderId=" + orderId);
+        assertTrue(eventsBefore.size() > 0);
+        assertEquals(1, executionsBefore.get("content").size(), "the fill, by the execution search");
 
         Map<String, Outcome> outcomes = archiver().run();
 
@@ -78,7 +80,7 @@ class QueryServiceReplicaIntegrationTest extends AbstractSharedArchiveWorldInteg
         assertEquals(orderId, order.get("orderId").asString());
         assertEquals("CLOSED", order.get("state").asString());
         assertEquals(eventsBefore, json(queryMvc(), "/api/query/orders/" + orderId + "/events"));
-        assertEquals(executionsBefore, json(queryMvc(), "/api/query/executions?orderId=" + orderId));
+        assertEquals(executionsBefore, json(queryMvc(), "/api/query/executions/search?orderId=" + orderId));
     }
 
     /** AC-9: health shows the lag, goes DOWN when replication stops, and recovers. */

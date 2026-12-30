@@ -16,7 +16,6 @@ import org.omslab.core.model.Event;
 import org.omslab.core.model.OrderEvent;
 import org.omslab.core.model.OrderEventSchemaVersion;
 import org.omslab.core.model.OutboxMessage;
-import org.omslab.core.projection.StagedMessage;
 import org.omslab.core.repository.ExecutionRepository;
 import org.omslab.core.repository.OrderEventRepository;
 import org.omslab.core.repository.OutboxRepository;
@@ -90,7 +89,7 @@ public class OrderEventAppender {
     }
 
     /**
-     * Stages a projection's message for publication, in the caller's transaction (SPEC-0020). The
+     * Stages a message that carries its own payload, in the caller's transaction (SPEC-0020). The
      * outbox stays written in this one place; the payload is the record's Avro encoding and its type
      * the record's schema name, so the publisher needs no column or case per message type.
      */
@@ -237,7 +236,7 @@ public class OrderEventAppender {
      *
      * <p>Both are published: consumers tracking fills read the executions topic, consumers tracking
      * order state read the orders topic. The fill with its order (the order-executions topic) is
-     * staged afterwards by the order-execution projection, through {@link #stageMessage}.
+     * staged afterwards by {@code StageOrderExecutionTask}, through {@link #stageMessage}.
      *
      * <p>The execution is staged under the order's partition key, not its execId, because the
      * aggregate id is the Kafka key: all fills of one order tree then land on one partition and are
@@ -287,8 +286,8 @@ public class OrderEventAppender {
      *       pointer like a fill (SPEC-0030 D10).
      * </ul>
      *
-     * The {@code OrderExecution} record on {@code oms_order_executions} is the projection's to stage
-     * ({@code ProjectTask}), from {@link LifecycleRecord#record()}, as for fills (SPEC-0030 D2).
+     * The {@code OrderExecution} record on {@code oms_order_executions} is staged by
+     * {@code StageOrderExecutionTask}, from {@link LifecycleRecord#record()}, as for fills (SPEC-0030 D2).
      *
      * <p>The caller has already applied the quantity and state change to the order and saved it. The
      * execution is looked up and its status transition checked before anything is written, so a
@@ -374,7 +373,7 @@ public class OrderEventAppender {
 
     /**
      * What a bust, whack or correction recorded: the event's version, and the execution consumers are
-     * told about (the H copy, or the correcting execution) for the projection.
+     * told about (the H copy, or the correcting execution), for the {@code OrderExecution}.
      */
     public record LifecycleRecord(long version, Execution record) {}
 

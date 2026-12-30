@@ -161,7 +161,7 @@ class CommandLogOneConnectionIntegrationTest extends AbstractFillFlowIntegration
     /**
      * AC-3: when the REFUSED or FAILED row is written, the command's transaction has ended and the
      * order is unlocked. A refused REST command, a refused Kafka command, and a REST fill that locked
-     * its order and then failed at the flush, behind a lock on the projection table.
+     * its order and then failed at the flush, behind a lock on the executions table.
      */
     @Test
     void orderIsUnlockedWhenTheRowIsWritten() throws Exception {
@@ -181,12 +181,12 @@ class CommandLogOneConnectionIntegrationTest extends AbstractFillFlowIntegration
         String fillOrder = createLiveOrder();
         String failedFill = "F-" + UUID.randomUUID();
         watched.put(fillOrder, true);
-        try (Connection rebuild = outside()) {
-            try (Statement lock = rebuild.createStatement()) {
-                lock.execute("lock table order_execution_projection in exclusive mode");
+        try (Connection holder = outside()) {
+            try (Statement lock = holder.createStatement()) {
+                lock.execute("lock table executions in exclusive mode");
             }
             assertThat(execute(fillJson(fillOrder + "-E1", fillOrder, failedFill)).answer().getStatus()).isEqualTo(409);
-            rebuild.rollback();
+            holder.rollback();
         }
 
         assertThat(probes.get(refusedRest)).isEqualTo(new Probe(CommandOutcome.REFUSED.name(), false, "locked"));

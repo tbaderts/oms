@@ -73,7 +73,7 @@ class EventLogCoverageIntegrationTest extends AbstractOrderTreeIntegrationTest {
 
     @BeforeEach
     void emptyHistory() {
-        for (String table : List.of("outbox", "order_execution_projection", "command_log", "executions", "order_events",
+        for (String table : List.of("outbox", "command_log", "executions", "order_events",
                 "order_event_keys", "orders")) {
             jdbc.update("delete from " + table);
         }

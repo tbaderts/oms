@@ -4,7 +4,7 @@ title: "Search and inspect orders"
 description: "A user finds orders or executions with filters and looks at an order, its tree, its history and its fills."
 tags: [use-case, search, find-orders, order-status]
 status: stable
-updated: "2026-12-28T23:27:55Z"
+updated: "2026-12-30T21:07:49Z"
 id: "UC-007"
 actors: [/capabilities/actors/trader.md, /capabilities/actors/operations-user.md]
 capability: "/capabilities/order-query.md"
@@ -41,7 +41,6 @@ Capability: [order-query](../order-query.md). Actors: [Trader](../actors/trader.
 - [FR-018 Search orders with dynamic filters](../functional-requirements/FR-018-search-orders.md)
 - [FR-019 Describe entities for the UI](../functional-requirements/FR-019-describe-entities.md)
 - [FR-053 Read the event log of an order](../functional-requirements/FR-053-read-order-history.md)
-- [FR-054 Serve fills with the order as of each fill](../functional-requirements/FR-054-serve-fills-with-order.md)
 - [FR-076 Read an order and its tree](../functional-requirements/FR-076-read-an-order-and-its-tree.md)
 - [FR-077 Search executions](../functional-requirements/FR-077-search-executions.md)
 - [FR-079 Keep notices on an order](../functional-requirements/FR-079-keep-notices-on-an-order.md)

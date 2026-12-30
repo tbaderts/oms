@@ -5,7 +5,7 @@ title: "oms-core"
 description: "The command and query service of the OMS: what it owns, its packages and command processors, its run profiles (oms-core and the read-only oms-query), and which page describes each part."
 tags: [component, spring-boot, core, command-service, query-service, packages]
 status: stable
-updated: "2026-12-28T23:21:34Z"
+updated: "2026-12-30T21:07:49Z"
 component: "oms-core"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -36,7 +36,7 @@ Spring Kafka with Avro. Its place among the other services is in the [C4 Model](
 | Runs each command as a task pipeline in one transaction | [Core Architecture](../../framework/core-architecture.md), [Task Orchestrator](../../framework/task-orchestrator.md) |
 | Validates orders and state changes | [Validation Engine](../../framework/validation-engine.md), [State Machine](../../framework/state-machine.md) |
 | Appends every change to the event log | [Event Log](../../framework/event-log.md) |
-| Stores orders, executions and projections | [State Store](../concepts/state-store.md), [Projections](../concepts/projections.md) |
+| Stores orders and executions | [State Store](../concepts/state-store.md) |
 | Publishes to `oms_orders`, `oms_executions` and `oms_order_executions` | [Message API](../../domain/interfaces/message-api.md) |
 | Answers searches and reads | [Query API](../../domain/interfaces/query-api.md), [Query Engine](../../framework/query-engine.md) |
 | Expires and closes orders, archives old ones | [Order Expiry and Close](../../capabilities/order-expiry-and-close.md), [Retention and Archive](../concepts/retention-and-archive.md) |
@@ -62,7 +62,7 @@ The code is in `org.omslab.core`; the generic framework (pipelines, state machin
 | `service/endofday`, `service/reconciliation`, `service/leadership` | Expiry and close jobs, the check of the event log, one runner across instances |
 | `service/commandlog`, `service/eventlog` | The command log and the reading of the event log |
 | `service/notice`, `service/metrics` | Notices on orders, order-flow metrics |
-| `projection`, `archive`, `admin` | Read models, archiving and the replica, outbox and dead-letter administration |
+| `archive`, `admin` | Archiving and the replica, outbox and dead-letter administration |
 | `model`, `repository`, `mapper`, `health` | JPA entities, repositories, MapStruct mappers, health indicators |
 
 `LayeringArchitectureTest` and its neighbours in the test package `architecture` check the rules

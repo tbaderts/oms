@@ -4,7 +4,7 @@ title: "Transactions and Locking"
 description: "One command, one database transaction in oms-core: where the transaction begins and ends for each command, the lock order in an order tree, isolation, the version check, the limits on every database wait, what is retried, and what runs after commit."
 tags: [pattern, transactions, locking, concurrency, isolation, deadlock, timeouts, retry]
 status: stable
-updated: "2026-12-30T17:35:40Z"
+updated: "2026-12-30T21:07:49Z"
 sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/CommandDispatcher.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/BeforeTransaction.java"
@@ -27,7 +27,7 @@ relations:
 # Transactions and Locking
 
 **One command is one database transaction.** The order, its executions, the events, the command log
-entry, the outbox rows and the projection rows commit together or not at all. Kafka is written only by
+entry and the outbox rows commit together or not at all. Kafka is written only by
 the outbox relay after the commit
 ([ADR-005](../decisions/ADR-005-transactional-outbox.md)).
 
@@ -61,8 +61,8 @@ order.
 | Create | the account's limit row, if an exposure limit applies | `CheckExpectedVersionTask`, `ValidateOrderTask`, `AssignOrderIdTask`, `AssignExpireTimeTask`, `SetOrderStateTask`, `PersistOrderTask`, `PublishOrderEventTask` |
 | Lifecycle | tree | `LoadOrderTask` (locks), `DeduplicateCommandTask`, `CheckExpectedVersionTask`, `ValidateLifecycleActionTask`, `ApplyLifecycleActionTask`, `SaveOrderTask`, `PublishOrderEventTask`, `FanOutToChildrenTask`, `RippleToParentTask` |
 | Placement | tree | `PlaceOrderTask` (locks), `DeduplicateCommandTask`, `CheckExpectedVersionTask`, `ValidatePlacementTask`, `BuildMarketOrderTask`, `SetOrderStateTask`, `PersistOrderTask`, `PublishOrderEventTask`, `RecordPlacementTask` |
-| Fill | tree, by the processor | `DeduplicateCommandTask`, `DeduplicateExecutionTask`, `CheckExpectedVersionTask`, `ValidateExecutionTask`, `CalculateOrderQuantitiesTask`, `DetermineOrderStateTask`, `PersistExecutionTask`, `UpdateOrderTask`, `PublishExecutionEventTask`, `ProjectTask`, `RippleToParentTask` |
-| Bust, whack, correct | tree, by the processor | `DeduplicateCommandTask`, `CheckExpectedVersionTask`, `ValidateExecutionLifecycleTask`, `ApplyExecutionLifecycleTask`, `RecordExecutionLifecycleTask`, `ProjectTask`, `RippleToParentTask` |
+| Fill | tree, by the processor | `DeduplicateCommandTask`, `DeduplicateExecutionTask`, `CheckExpectedVersionTask`, `ValidateExecutionTask`, `CalculateOrderQuantitiesTask`, `DetermineOrderStateTask`, `PersistExecutionTask`, `UpdateOrderTask`, `PublishExecutionEventTask`, `StageOrderExecutionTask`, `RippleToParentTask` |
+| Bust, whack, correct | tree, by the processor | `DeduplicateCommandTask`, `CheckExpectedVersionTask`, `ValidateExecutionLifecycleTask`, `ApplyExecutionLifecycleTask`, `RecordExecutionLifecycleTask`, `StageOrderExecutionTask`, `RippleToParentTask` |
 
 ## Outcomes
 
@@ -99,7 +99,6 @@ A standalone order is its own root and is locked once.
 | Limit row of the account | a create with an exposure limit (`AccountLimitRepository.findLockedByAccount`) | reads the open exposure and adds to it without a race; creates of one account queue here |
 | Outbox rows | the relay, when it claims a batch | at a change of leader, the new one waits until the old one has finished its batch |
 | Order row | `RetentionJob` | checks again that the order is closed and unchanged before it is deleted |
-| Whole projection table | `ProjectionRebuilder`, `LOCK TABLE … IN EXCLUSIVE MODE` | fills wait at their projection row while it is rebuilt |
 
 A lock taken through a repository (`PESSIMISTIC_WRITE`) is `SELECT … FOR NO KEY UPDATE` on PostgreSQL;
 `RetentionJob` uses `FOR UPDATE`. Both wait for the holder and last until the transaction ends. What
@@ -151,8 +150,7 @@ lost and another instance takes it. The metric is `oms.leadership.held{role}`.
 | a connection from the pool (8 to 32) | `connection-timeout-ms` | `DB_CONNECTION_TIMEOUT_MS` | 5000 | `CannotCreateTransactionException` before the transaction begins |
 
 - The pool sets the first three when it opens a connection. A job that needs another value for one
-  transaction uses `SET LOCAL`: the projection rebuild switches its statement limit off once it has the
-  table lock ([Projections](../concepts/projections.md#rebuild)).
+  transaction uses `SET LOCAL`.
 - 0 switches a limit off, with a WARN line at start-up. It is meant for an incident.
 - The query service (profile `query`) has the same limits.
 - **Not bounded:** a transaction as a whole, and sessions outside the pool (the leader's connection, the

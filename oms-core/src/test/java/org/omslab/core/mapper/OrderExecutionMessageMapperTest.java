@@ -81,7 +81,7 @@ class OrderExecutionMessageMapperTest {
 
     /**
      * The record carries timestamp-millis on the wire. A REST fill may send microseconds; the
-     * record (and so the projection row built from it) holds the same milliseconds the topic does.
+     * record holds the same milliseconds the topic does.
      */
     @Test
     void transactTimeIsTruncatedToMillis() {

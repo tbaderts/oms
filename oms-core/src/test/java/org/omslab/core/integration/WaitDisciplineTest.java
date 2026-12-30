@@ -29,7 +29,7 @@ class WaitDisciplineTest {
             "ReplicaIntegrationTest",
             "TwoInstanceIntegrationTest",
             "PointerOutboxIntegrationTest",
-            "ProjectionIntegrationTest");
+            "OrderExecutionStagingIntegrationTest");
 
     /** The support the named classes extend or call; the world bases (Abstract*) are added by name. */
     static final List<String> SUPPORT = List.of(

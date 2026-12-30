@@ -2,11 +2,11 @@
 aliases: [interfaces/query-api]
 type: Interface
 title: "Query API"
-description: "The read API under /api/query: order search, one order and its tree, event and command logs, execution search, fills with their order, instruments, caller entitlements, and the operator views of outbox and dead letters, with filters, paging and access rules."
+description: "The read API under /api/query: order search, one order and its tree, event and command logs, execution search, instruments, caller entitlements, and the operator views of outbox and dead letters, with filters, paging and access rules."
 tags: [api, query, search, filters, entitlements, rest]
 status: stable
-updated: "2026-12-28T23:01:28Z"
-covers: ["openapi:/search", "openapi:/orders/{orderId}", "openapi:/orders/{orderId}/tree", "openapi:/admin/outbox/summary", "openapi:/admin/outbox/messages", "openapi:/admin/outbox/messages/{id}", "openapi:/admin/dead-letters", "openapi:/admin/dead-letters/{topic}/records", "openapi:/orders/{orderId}/commands", "openapi:/orders/{orderId}/events", "openapi:/executions", "openapi:/executions/search", "openapi:/instruments", "openapi:/me", "http:/api/query"]
+updated: "2026-12-30T21:07:49Z"
+covers: ["openapi:/search", "openapi:/orders/{orderId}", "openapi:/orders/{orderId}/tree", "openapi:/admin/outbox/summary", "openapi:/admin/outbox/messages", "openapi:/admin/outbox/messages/{id}", "openapi:/admin/dead-letters", "openapi:/admin/dead-letters/{topic}/records", "openapi:/orders/{orderId}/commands", "openapi:/orders/{orderId}/events", "openapi:/executions/search", "openapi:/instruments", "openapi:/me", "http:/api/query"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
   - resource: "repo:oms-contracts/src/main/openapi/oms-query-api.yml"
@@ -14,8 +14,8 @@ sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/config/SecurityConfig.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/api/InstrumentQueryController.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/api/OrderQueryController.java"
-  - resource: "repo:oms-core/src/main/java/org/omslab/core/api/ExecutionViewController.java"
-  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/ExecutionViewQueryIntegrationTest.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/api/ExecutionQueryController.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/ExecutionSearchIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/OrderEventQueryIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/OrderCommandQueryIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/OrderTreeQueryIntegrationTest.java"
@@ -52,7 +52,6 @@ Every operation is a `GET`. All need a valid token.
 | `/orders/{orderId}/events` | `getOrderEvents` | The event log of an order |
 | `/orders/{orderId}/commands` | `getOrderCommands` | The command log of an order |
 | `/executions/search` | `searchExecutions` | A page of executions that match the filters |
-| `/executions` | `getExecutions` | Executions with their order as of the fill |
 | `/instruments` | `getInstruments` | Which of the given symbols can be traded |
 | `/me` | `getMe` | What the caller may do |
 | `/admin/outbox/…`, `/admin/dead-letters…` | five operations | Outbox and dead letters, for operators |
@@ -128,18 +127,8 @@ Each `ExecutionDto` has these fields and `execRefId`, which names the execution 
 has no order fields. Sorting by an unknown field answers 400. The execution blotter of oms-ui and the
 streaming service use this search.
 
-## Fills with their order
-
-`GET /api/query/executions` returns executions from the
-[order-execution projection](../model/order-execution-projection.md), each with its order as of that fill. It
-is meant for booking and other downstream systems.
-
-| Parameter | Meaning |
-|---|---|
-| `orderId`, `rootOrderId`, `account` | Equals |
-| `transactTimeFrom`, `transactTimeTo` | From inclusive, to exclusive |
-| `order` | `oldest` (default) or `newest` first |
-| `limit` | 1 to 5000, default 1000; with `newest` it keeps the most recent |
+A system that needs each fill together with its order as of that fill, such as booking, reads the topic
+[`oms_order_executions`](message-api.md#execution-messages). The API does not offer that view.
 
 ## Tradable instruments
 

@@ -26,8 +26,6 @@ import org.omslab.common.model.msg.OrderAcceptCmd;
 import org.omslab.common.model.msg.OrderCreateCmd;
 import org.omslab.common.model.msg.OrderExecution;
 import org.omslab.common.model.msg.OrderMessage;
-import org.omslab.core.model.OrderExecutionProjectionRow;
-import org.omslab.core.repository.OrderExecutionProjectionRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -37,7 +35,7 @@ import com.jayway.jsonpath.JsonPath;
 
 /**
  * SPEC-0039 AC-5, AC-6: a value with 8 decimal places is carried exactly, unrounded, through every
- * layer: the command API and the commands topic, the order, execution and projection tables, the
+ * layer: the command API and the commands topic, the order and execution tables, the
  * query API, and the three outbound topics.
  */
 class DecimalPrecisionIntegrationTest extends AbstractFillFlowIntegrationTest {
@@ -47,7 +45,6 @@ class DecimalPrecisionIntegrationTest extends AbstractFillFlowIntegrationTest {
     private static final BigDecimal REST_QTY = new BigDecimal("0.12345678");
     private static final BigDecimal KAFKA_QTY = new BigDecimal("0.00000001");
 
-    @Autowired private OrderExecutionProjectionRepository viewRepository;
     @Autowired private ConsumerFactory<Object, Object> consumerFactory;
 
     // AC-5
@@ -81,16 +78,6 @@ class DecimalPrecisionIntegrationTest extends AbstractFillFlowIntegrationTest {
             assertExact(rest ? REST_QTY : cum, e.getCumQty(), "executions.cum_qty");
             assertExact(rest ? restLeaves : leaves, e.getLeavesQty(), "executions.leaves_qty");
         }
-        for (OrderExecutionProjectionRow v : viewRepository.findAll().stream().filter(v -> orderId.equals(v.getOrderId())).toList()) {
-            boolean rest = v.getExecId().equals(restExec);
-            assertExact(PRICE, v.getLastPx(), "view.last_px");
-            assertExact(PRICE, v.getPrice(), "view.price");
-            assertExact(ORDER_QTY, v.getOrderQty(), "view.order_qty");
-            assertExact(rest ? REST_QTY : KAFKA_QTY, v.getLastQty(), "view.last_qty");
-            assertExact(rest ? REST_QTY : cum, v.getCumQty(), "view.cum_qty");
-            assertExact(rest ? restLeaves : leaves, v.getLeavesQty(), "view.leaves_qty");
-        }
-
         String search = mockMvc().perform(get("/api/query/search").param("orderId", orderId))
                 .andReturn().getResponse().getContentAsString();
         assertTrue(search.contains("\"price\":170.12345678"), search);

@@ -4,6 +4,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
  * The archive replica (SPEC-0052), when {@code oms.replica.enabled} is true. Off by default: without
@@ -24,7 +25,7 @@ public class ReplicaConfig {
     }
 
     @Bean
-    ReplicaSchema replicaSchema(ReplicaDatabase replica) {
-        return new ReplicaSchema(replica);
+    ReplicaSchema replicaSchema(ReplicaDatabase replica, JdbcTemplate primary) {
+        return new ReplicaSchema(replica, primary);
     }
 }

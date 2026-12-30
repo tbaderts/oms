@@ -1,11 +1,11 @@
 ---
-aliases: [interfaces/kafka-topics, interfaces/avro-messages]
+aliases: [interfaces/kafka-topics, interfaces/avro-messages, domain/model/order-execution-projection]
 type: Interface
 title: "Message API"
 description: "The Kafka topics the OMS consumes and publishes and the Avro schemas on them: keys, ordering, command header, order and execution messages, sequence numbers, decimal precision, subjects and registration."
 tags: [kafka, topics, events, avro, schemas, contracts]
 status: stable
-updated: "2026-12-28T23:23:42Z"
+updated: "2026-12-30T21:07:49Z"
 covers: ["kafka:oms_orders", "kafka:oms_executions", "kafka:oms_order_executions", "kafka:commands", "avro:CommandHeader", "avro:CommandResult", "avro:CommandStatus", "avro:OrderCreateCmd", "avro:OrderAcceptCmd", "avro:OrderRejectCmd", "avro:OrderCancelCmd", "avro:OrderCancelRequestCmd", "avro:OrderCancelRejectCmd", "avro:OrderExpireCmd", "avro:OrderCloseCmd", "avro:OrderPlaceCmd", "avro:OrderReplaceRequestCmd", "avro:OrderReplaceCmd", "avro:ExecutionCreateCmd", "avro:ExecutionBustCmd", "avro:ExecutionWhackCmd", "avro:ExecutionCorrectCmd", "avro:QuoteCreateCmd", "avro:QuoteRequestCreateCmd", "avro:Order", "avro:OrderMessage", "avro:OrderNotice", "avro:NoticeSeverity", "avro:Execution", "avro:OrderExecution", "avro:Quote", "avro:QuoteRequest", "avro:State", "avro:CancelState", "avro:Side", "avro:OrdType", "avro:TimeInForce", "avro:PriceType", "avro:ExecInst", "avro:HandlInst", "avro:PositionEffect", "avro:SecurityIDSource"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T10:00:00Z" }
 sources:
@@ -16,6 +16,8 @@ sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OutboxRelay.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OrderEventAppender.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/MessagePublisher.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/mapper/OrderExecutionMessageMapper.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/OrderExecutionPublicationIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/CommandListenerKafkaIntegrationTest.java"
   - resource: "repo:oms-contracts/src/main/avro/CommandHeader.avsc"
   - resource: "repo:oms-contracts/src/main/avro/OrderMessage.avsc"
@@ -178,10 +180,18 @@ The exchange simulator works only messages with `leg` MKT, and reads a change to
 ### Execution messages
 
 `Execution` (`oms_executions`) is the fill as the venue reported it, with `rootOrderId`, `orderVersion` and the
-order's `account`. `OrderExecution` (`oms_order_executions`) adds the order's identity, instrument, price and
-quantities after the fill, its `state`, and `tradeDate`, the UTC date of `transactTime`, or of the
-processing time if the fill has none. All fields of both are optional with a `null` default
-([Execution](../model/execution.md)).
+order's `account`. All its fields are optional with a `null` default ([Execution](../model/execution.md)).
+
+`OrderExecution` (`oms_order_executions`) is the same execution with its order **as of that change**, so a system
+such as booking needs no query and no second message. The OMS only publishes it and keeps no copy; who
+needs fills later reads the [execution search](query-api.md#execution-search). Its fields, all optional too:
+
+| Group | Fields |
+|---|---|
+| Identity | `orderId`, `execId`, `execRefId`, `rootOrderId`, `parentOrderId`, `leg` |
+| Order | `clOrdId`, `sessionId`, `account`, `side`, `symbol`, `securityId`, `ordType`, `price`, `orderQty`, `settlCurrency`, `exDestination` |
+| Execution | `lastQty`, `lastPx`, `execType`, `lastCapacity`, `lastMkt`, `transactTime`, `tradeDate` (UTC date of `transactTime`, or of the processing time if there is none) |
+| Order after the change | `cumQty`, `leavesQty`, `avgPx`, `state`, `orderVersion` |
 
 **Busts, whacks and corrections** are published as records too, and `execRefId` tells them apart:
 

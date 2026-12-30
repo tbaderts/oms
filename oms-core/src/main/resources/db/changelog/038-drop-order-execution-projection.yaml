@@ -1,0 +1,113 @@
+databaseChangeLog:
+  # ---------------------------------------------------------------------------
+  # SPEC-0191: the table only held a copy of each OrderExecution message, and
+  # nobody reads it. The message is still published through the outbox.
+  #
+  # Upgrade: stop every instance of the old code before this runs. An old
+  # instance writes to the table with each fill, so its fills would fail.
+  #
+  # The replica: changes the primary wrote before the drop may still be on their
+  # way. A replica that gets one for a table it no longer has stops replication
+  # of ALL tables. So context "replica" leaves the table in place, and
+  # ReplicaSchema adds context "replica_drained" once the replica has caught up.
+  # A later changeset that drops a published table must do the same.
+  #
+  # Rollback: let the replica catch up, then roll back first the replica (contexts
+  # "replica,replica_drained") and then the primary, which publishes the table
+  # again. Before the second step the replica's table must be empty; TRUNCATE it if
+  # the replica missed the upgrade and still has its rows. The old
+  # version fills them with POST /actuator/projections/order_execution/rebuild.
+  # ---------------------------------------------------------------------------
+  - changeSet:
+      id: 038-tag-before-drop-order-execution-projection
+      author: oms
+      changes:
+        - tagDatabase:
+            tag: before-038-drop-order-execution-projection
+  # Does nothing until a rollback, where it runs after the one of 038-drop. A replica that was behind still
+  # has the table with its rows, while the primary counts its ids from 1 again: they would clash.
+  - changeSet:
+      id: 038-empty-order-execution-projection-on-rollback
+      author: oms
+      context: replica
+      changes:
+        - empty: {}
+      rollback:
+        - sql:
+            sql: TRUNCATE TABLE order_execution_projection
+  - changeSet:
+      id: 038-unpublish-order-execution-projection
+      author: oms
+      context: primary
+      preConditions:
+        - onFail: MARK_RAN
+        - sqlCheck:
+            expectedResult: 1
+            sql: >-
+              SELECT count(*) FROM pg_publication_tables
+              WHERE pubname = 'oms_history' AND tablename = 'order_execution_projection'
+      changes:
+        - sql:
+            sql: ALTER PUBLICATION oms_history DROP TABLE order_execution_projection
+      rollback:
+        - sql:
+            sql: ALTER PUBLICATION oms_history ADD TABLE order_execution_projection
+  - changeSet:
+      id: 038-drop-order-execution-projection
+      author: oms
+      context: primary or replica_drained
+      changes:
+        # This runs at start-up, on the replica in ReplicaSchema: a reader of the table must not hold it up for
+        # ever. There the table stays until the next start. On the primary the start fails, and the next one
+        # goes on from here.
+        - sql:
+            sql: SET LOCAL lock_timeout = '5s'
+        - sql:
+            sql: DROP TABLE order_execution_projection
+        - sql:
+            sql: DROP SEQUENCE order_execution_projection_seq
+      # The structure after changelog 037, column order included: ReplicaVerifier compares whole rows.
+      rollback:
+        - sql:
+            sql: CREATE SEQUENCE order_execution_projection_seq INCREMENT BY 50
+        - sql:
+            sql: >-
+              CREATE TABLE order_execution_projection (
+                id BIGINT NOT NULL CONSTRAINT pk_order_execution_projection PRIMARY KEY,
+                order_id VARCHAR(255) NOT NULL,
+                execid VARCHAR(255) NOT NULL,
+                root_order_id VARCHAR(255),
+                parent_order_id VARCHAR(255),
+                leg VARCHAR(255),
+                cl_ord_id VARCHAR(255),
+                session_id VARCHAR(255),
+                account VARCHAR(255),
+                side VARCHAR(255),
+                symbol VARCHAR(255),
+                security_id VARCHAR(255),
+                ord_type VARCHAR(255),
+                price NUMERIC(18, 8),
+                order_qty NUMERIC(18, 8),
+                settl_currency VARCHAR(255),
+                ex_destination VARCHAR(255),
+                last_qty NUMERIC(18, 8),
+                last_px NUMERIC(18, 8),
+                exec_type VARCHAR(255),
+                last_capacity VARCHAR(255),
+                last_mkt VARCHAR(255),
+                transact_time TIMESTAMP WITH TIME ZONE,
+                cum_qty NUMERIC(18, 8),
+                leaves_qty NUMERIC(18, 8),
+                avg_px NUMERIC(18, 8),
+                state VARCHAR(255),
+                order_version BIGINT NOT NULL,
+                trade_date DATE,
+                projected_at TIMESTAMP WITH TIME ZONE NOT NULL,
+                CONSTRAINT uq_order_execution_projection_order_id_execid UNIQUE (order_id, execid)
+              )
+        - sql:
+            sql: CREATE INDEX idx_order_execution_projection_root_order_id ON order_execution_projection (root_order_id)
+        - sql:
+            sql: CREATE INDEX idx_order_execution_projection_account ON order_execution_projection (account)
+        - sql:
+            sql: CREATE INDEX idx_order_execution_projection_transact_time ON order_execution_projection (transact_time)

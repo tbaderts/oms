@@ -5,7 +5,7 @@ title: "Contract-first Code Generation"
 description: "How an API or message change flows from the OpenAPI and Avro sources in oms-contracts to generated models and interfaces, and the rules that keep every consumer compatible."
 tags: [pattern, openapi, avro, contracts, code-generation]
 status: stable
-updated: "2026-12-28T23:17:55Z"
+updated: "2026-12-30T21:07:49Z"
 sources:
   - resource: "repo:oms-contracts/build.gradle"
   - resource: "repo:oms-core/build.gradle"
@@ -36,7 +36,7 @@ P-01 to P-04 in `specs/policies/architecture-policies.md`). Decision:
   so a service still builds on its own.
 - A module generates only the API interfaces it implements. oms-core: `CommandController implements
   ExecuteApi`, `QueryController implements SearchApi`, `OrderQueryController implements OrdersApi`,
-  `ExecutionViewController implements ExecutionsApi`, `AdminController implements AdminApi`,
+  `ExecutionQueryController implements ExecutionsApi`, `AdminController implements AdminApi`,
   `RedriveController implements RedriveApi`, `InstrumentQueryController implements InstrumentsApi` and
   `UserQueryController implements MeApi`. oms-price-service and oms-ui: `MarketDataController
   implements MarketDataApi`. The streaming service and the simulator generate nothing.

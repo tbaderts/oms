@@ -20,7 +20,7 @@ abstract class AbstractArchiveIntegrationTest extends AbstractFillFlowIntegratio
 
     /** The order-history tables, as published to the replica and archived together. */
     static final List<String> HISTORY_TABLES =
-            List.of("orders", "order_events", "order_event_keys", "executions", "command_log", "order_execution_projection");
+            List.of("orders", "order_events", "order_event_keys", "executions", "command_log");
 
     @Autowired JdbcTemplate jdbc;
     @Autowired ReplicaDatabase replica;

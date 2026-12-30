@@ -12,7 +12,6 @@ import org.omslab.core.archive.ArchivePreconditions;
 import org.omslab.core.archive.PartitionMaintenance;
 import org.omslab.core.archive.ReplicaVerifier;
 import org.omslab.core.archive.RetentionJob;
-import org.omslab.core.projection.ProjectionRebuilder;
 import org.omslab.core.service.leadership.Leadership;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -144,7 +143,6 @@ class ReplicaIntegrationTest extends AbstractSharedArchiveWorldIntegrationTest {
 
     @Autowired PlatformTransactionManager transactionManager;
     @Autowired Leadership leadership;
-    @Autowired ProjectionRebuilder projectionRebuilder;
 
     private RetentionJob archiver() {
         return new RetentionJob(jdbc, transactionManager, leadership, Optional.of(new ReplicaVerifier(jdbc, replica.jdbc())),
@@ -174,22 +172,6 @@ class ReplicaIntegrationTest extends AbstractSharedArchiveWorldIntegrationTest {
         String constraint = "select count(*) from pg_constraint where conname = 'uq_orders_session_cl_ord_id'";
         assertEquals(1, jdbc.queryForObject(constraint, Integer.class));
         assertEquals(0, replica.jdbc().queryForObject(constraint, Integer.class));
-    }
-
-    /**
-     * A projection rebuild must replicate as what it is, rows rewritten in place: with fresh row ids
-     * for the same natural keys the replica could not hold them, and replication would halt.
-     */
-    @Test
-    void replicationSurvivesAProjectionRebuild() throws Exception {
-        String before = closedFilledOrder();
-        awaitReplicated(before);
-
-        projectionRebuilder.rebuild("order_execution");
-
-        String later = closedFilledOrder();
-        awaitReplicated(later);
-        awaitReplicated(before); // the rebuilt rows of an earlier order still match, row for row
     }
 
     /** AC-8 end to end: partition maintenance drops a partition emptied the way archiving empties it, and the replica keeps its rows. */

@@ -4,7 +4,7 @@ title: "Event Log"
 description: "The order_events table: how OrderEventAppender appends an event, how versions and command ids stay unique, monthly partitions, append-only rules, who reads the log and the check that it matches the orders."
 tags: [event-log, event-sourcing, order-events, partitioning, reconciliation, audit]
 status: stable
-updated: "2026-12-28T23:16:15Z"
+updated: "2026-12-30T21:07:49Z"
 generated: { by: claude-code/claude-opus-5-6, at: "2026-12-28T22:52:13Z" }
 sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OrderEventAppender.java"
@@ -92,8 +92,7 @@ These parts of oms-core read events. The reconciler is described below.
   ([Query API](../domain/interfaces/query-api.md#order-event-log)).
 - **The outbox relay** builds an order message from the event a row points at. An execution message comes from the
   stored execution, with the account from the event.
-- **Replay and rebuild.** `OrderReplayService` returns an order as of any version, and `ProjectionRebuilder`
-  fills a projection again.
+- **Replay.** `OrderReplayService` returns an order as of any version.
 - **Commands.** The repeat check looks for the command id, and `PendingRequestResolver` for the client's latest
   replace request. Neither decodes a snapshot.
 - **Retention.** `RetentionJob` finds the orders to delete by the time of their `CLOSE` event.

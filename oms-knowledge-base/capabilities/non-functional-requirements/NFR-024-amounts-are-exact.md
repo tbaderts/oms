@@ -4,7 +4,7 @@ title: "Amounts are exact"
 description: "Prices and quantities with eight decimal places pass from command to storage, query and message without rounding."
 tags: [non-functional, correctness, decimal, precision]
 status: stable
-updated: "2026-12-28T23:11:09Z"
+updated: "2026-12-30T21:07:49Z"
 id: "NFR-024"
 priority: "must"
 implementation: "implemented"
@@ -35,7 +35,7 @@ binary floating point number for them.
 ## How it is verified
 
 `DecimalPrecisionIntegrationTest#eightDecimalsSurviveEveryLayer` sends values with eight decimals over REST and Kafka and
-compares them in the order, execution and projection tables, the query API and the three topics.
+compares them in the order and execution tables, the query API and the three topics.
 `DecimalPrecisionContractTest` checks the contracts.
 
 ## Known gaps

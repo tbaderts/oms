@@ -130,9 +130,6 @@ class QueryEntitlementIntegrationTest extends AbstractFillFlowIntegrationTest {
     /** AC-4 */
     @Test
     void restrictedReaderSeesOnlyEntitledExecutions() throws Exception {
-        assertEquals(List.of(execId(o1)), execIds(ok(r1, "/api/query/executions")), "projection");
-        assertEquals(List.of(), execIds(ok(r1, "/api/query/executions?account=" + a2)), "projection, A2 filter");
-
         JsonNode page = ok(r1, "/api/query/executions/search?size=500");
         assertEquals(List.of(execId(o1)), execIds(page.get("content")), "stored fills");
         assertEquals(1, page.get("page").get("totalElements").asLong());
@@ -185,7 +182,6 @@ class QueryEntitlementIntegrationTest extends AbstractFillFlowIntegrationTest {
         JsonNode noFills = ok(r0, "/api/query/executions/search");
         assertEquals(List.of(), execIds(noFills.get("content")));
         assertEquals(0, noFills.get("page").get("totalElements").asLong());
-        assertEquals(List.of(), execIds(ok(r0, "/api/query/executions")));
         assertEquals(404, get(r0, "/api/query/orders/" + o1).getResponse().getStatus());
     }
 

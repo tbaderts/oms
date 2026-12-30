@@ -91,7 +91,7 @@ class DecimalPrecisionContractTest {
                 "org.omslab.common.model.cmd.Order",
                 "org.omslab.common.model.cmd.Execution",
                 "org.omslab.common.model.query.OrderDto",
-                "org.omslab.common.model.query.ExecutionViewDto")) {
+                "org.omslab.common.model.query.ExecutionDto")) {
             for (Field field : Class.forName(model).getDeclaredFields()) {
                 if (!BigDecimal.class.equals(field.getType())) {
                     continue;

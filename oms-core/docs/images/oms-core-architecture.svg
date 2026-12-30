@@ -98,7 +98,7 @@
     <rect x="306" y="458" width="140" height="50" rx="8" fill="#FFFFFF" stroke="#CBD5E1"/>
     <text x="316" y="478" class="t" font-size="12">OrderQueryService</text><text x="316" y="496" class="m">search, one order, tree</text>
     <rect x="452" y="458" width="140" height="50" rx="8" fill="#FFFFFF" stroke="#CBD5E1"/>
-    <text x="462" y="478" class="t" font-size="12">ExecutionQuery</text><text x="462" y="496" class="m">fills with their order</text>
+    <text x="462" y="478" class="t" font-size="12">ExecutionQuery</text><text x="462" y="496" class="m">search of executions</text>
     <rect x="598" y="458" width="140" height="50" rx="8" fill="#FFFFFF" stroke="#CBD5E1"/>
     <text x="608" y="478" class="t" font-size="12">History reads</text><text x="608" y="496" class="m">events, command log</text>
     <rect x="744" y="458" width="140" height="50" rx="8" fill="#FFFFFF" stroke="#CBD5E1"/>
@@ -118,9 +118,8 @@
       <text x="956" y="194">executions</text>
       <text x="956" y="212">outbox</text>
       <text x="956" y="230">command_log</text>
-      <text x="956" y="248">order_execution_projection</text>
-      <text x="956" y="266">instrument · account</text>
-      <text x="956" y="284">account_limit</text>
+      <text x="956" y="248">instrument · account</text>
+      <text x="956" y="266">account_limit</text>
     </g>
     <text x="956" y="312" class="m">ddl-auto: validate</text>
 

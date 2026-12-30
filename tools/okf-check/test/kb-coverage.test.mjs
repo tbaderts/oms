@@ -302,7 +302,7 @@ function expectedFeatures() {
 test('every feature belongs to a capability', () => {
   const expected = expectedFeatures();
   for (const known of ['openapi:/execute', 'rsocket:orders.stream', 'job:RetentionJob', 'job:EndOfDayScheduler', 'job:OutboxRelay', 'screen:deadLetters',
-    'http:/api/v1/metamodel/{entityName}', 'http:/actuator/projections', 'http:/trade-blotter/status', 'http:/api/config', 'http:/mc/runs']) {
+    'http:/api/v1/metamodel/{entityName}', 'http:/trade-blotter/status', 'http:/api/config', 'http:/mc/runs']) {
     assert.ok(expected.includes(known), `the feature scan lacks ${known}`);
   }
   const listed = new Set(ofType('Capability').flatMap(([, { fm }]) => fm.features || []));

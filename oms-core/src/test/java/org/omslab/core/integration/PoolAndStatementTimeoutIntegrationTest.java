@@ -23,12 +23,6 @@ import org.apache.kafka.common.serialization.StringDeserializer;
 import org.omslab.common.model.msg.ExecutionCreateCmd;
 import org.omslab.kafka.errors.ErrorClassifier;
 import org.omslab.core.model.CommandOutcome;
-import org.omslab.core.projection.Projection;
-import org.omslab.core.projection.ProjectionContext;
-import org.omslab.core.projection.ProjectionRebuilder;
-import org.omslab.core.projection.StagedMessage;
-import org.omslab.core.repository.OrderEventRepository;
-import org.omslab.core.service.eventlog.OrderSnapshotCodec;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.NestedExceptionUtils;
@@ -78,8 +72,6 @@ class PoolAndStatementTimeoutIntegrationTest extends AbstractFillFlowIntegration
     @Autowired TransactionTemplate transactionTemplate;
     @Autowired PlatformTransactionManager transactionManager;
     @Autowired MeterRegistry meterRegistry;
-    @Autowired OrderEventRepository orderEventRepository;
-    @Autowired OrderSnapshotCodec snapshotCodec;
     @Autowired liquibase.integration.spring.SpringLiquibase liquibase;
 
     /** AC-1: the values set by environment variable are the pool's limits. */
@@ -192,56 +184,6 @@ class PoolAndStatementTimeoutIntegrationTest extends AbstractFillFlowIntegration
             statement.execute("select pg_sleep(1.5)");
             assertThat(Duration.ofNanos(System.nanoTime() - started)).as("ran past the pool's statement limit")
                     .isGreaterThan(STATEMENT_TIMEOUT);
-        }
-    }
-
-    /**
-     * A projection rebuild reads whole tables, so it lifts the statement limit for its own
-     * transaction (the lock limit stays). Here a rebuild whose last step takes 1.5 s completes under
-     * the pool's limit of one second, and every connection of the pool has its limit afterwards.
-     */
-    @Test
-    void rebuildIsNotCancelledByTheStatementLimit() throws SQLException {
-        Projection slow = new Projection() {
-            @Override
-            public String name() {
-                return "slow";
-            }
-
-            @Override
-            public String table() {
-                return "order_execution_projection";
-            }
-
-            @Override
-            public List<StagedMessage> project(ProjectionContext context) {
-                return List.of();
-            }
-
-            @Override
-            public void retainOnly(java.util.Set<Fill> fills) {
-                entityManager.createNativeQuery("select 1 from pg_sleep(1.5)").getSingleResult();
-            }
-        };
-        ProjectionRebuilder rebuilder = new ProjectionRebuilder(
-                List.of(slow), orderEventRepository, executionRepository, entityManager, meterRegistry, snapshotCodec);
-
-        long started = System.nanoTime();
-        transactionTemplate.executeWithoutResult(status -> rebuilder.rebuild("slow"));
-
-        assertThat(Duration.ofNanos(System.nanoTime() - started)).as("ran past the statement limit").isGreaterThan(STATEMENT_TIMEOUT);
-        List<Connection> pool = new ArrayList<>();
-        try {
-            takeEveryConnection(pool);
-            for (Connection connection : pool) {
-                try (java.sql.Statement statement = connection.createStatement()) {
-                    assertThat(shown(statement, "statement_timeout")).as("the limit is back on the pool").isEqualTo("1s");
-                }
-            }
-        } finally {
-            for (Connection connection : pool) {
-                connection.close();
-            }
         }
     }
 

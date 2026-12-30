@@ -15,8 +15,8 @@ import org.omslab.core.service.execution.tasks.CalculateOrderQuantitiesTask;
 import org.omslab.core.service.execution.tasks.DeduplicateExecutionTask;
 import org.omslab.core.service.execution.tasks.DetermineOrderStateTask;
 import org.omslab.core.service.execution.tasks.PersistExecutionTask;
-import org.omslab.core.service.execution.tasks.ProjectTask;
 import org.omslab.core.service.execution.tasks.PublishExecutionEventTask;
+import org.omslab.core.service.execution.tasks.StageOrderExecutionTask;
 import org.omslab.core.service.execution.tasks.UpdateOrderTask;
 import org.omslab.core.service.execution.tasks.ValidateExecutionTask;
 import org.omslab.core.service.lifecycle.tasks.DeduplicateCommandTask;
@@ -43,7 +43,7 @@ import lombok.extern.slf4j.Slf4j;
  *   <li>PersistExecutionTask - Saves execution to database</li>
  *   <li>UpdateOrderTask - Updates order with new quantities and state</li>
  *   <li>PublishExecutionEventTask - Publishes event to outbox</li>
- *   <li>ProjectTask - Updates the projections and stages their messages (SPEC-0020)</li>
+ *   <li>StageOrderExecutionTask - Stages the fill with its order for downstream systems (SPEC-0020)</li>
  *   <li>RippleToParentTask - Carries the fill up to the client order</li>
  * </ol>
  *
@@ -66,7 +66,7 @@ public class ExecutionCommandProcessor {
     private final PersistExecutionTask persistExecutionTask;
     private final UpdateOrderTask updateOrderTask;
     private final PublishExecutionEventTask publishExecutionEventTask;
-    private final ProjectTask projectTask;
+    private final StageOrderExecutionTask stageOrderExecutionTask;
     private final RippleToParentTask rippleToParentTask;
 
     /**
@@ -154,7 +154,7 @@ public class ExecutionCommandProcessor {
                 persistExecutionTask,
                 updateOrderTask,
                 publishExecutionEventTask,
-                projectTask,
+                stageOrderExecutionTask,
                 rippleToParentTask);
     }
 

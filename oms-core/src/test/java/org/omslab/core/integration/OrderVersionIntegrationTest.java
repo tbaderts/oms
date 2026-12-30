@@ -97,8 +97,7 @@ class OrderVersionIntegrationTest extends AbstractFillFlowIntegrationTest {
 
     // AC-3: two writers read the order at the same version; exactly one commits, the other fails as a
     // whole, and its retry applies on top. Each writer appends to the order's text, a read-modify-write
-    // like a fill's quantities, under a non-fill event so the projection tests' rebuild of the shared
-    // database does not look for an execution.
+    // like a fill's quantities.
     @Test
     void concurrentWritersAppliedOnceThenRetried() throws Exception {
         String orderId = createLiveOrder();

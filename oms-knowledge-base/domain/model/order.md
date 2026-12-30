@@ -5,7 +5,7 @@ title: "Order"
 description: "The fields of the Order entity with their FIX tags: identity, instrument, price, quantities, state, notices and timestamps, plus its version, database ids and the mapping to commands, messages and DTOs."
 tags: [order, entity, aggregate, mapstruct, fix]
 status: stable
-updated: "2026-12-30T17:35:40Z"
+updated: "2026-12-30T21:07:49Z"
 entity: "Order"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -102,7 +102,7 @@ There is one `Order` for all asset classes, with no subclass per class.
 
 ## Database ids are not in commit order
 
-`Order`, `Execution`, `OrderEvent` and `OrderExecutionProjectionRow` draw their `id` in blocks of 50 from a
+`Order`, `Execution` and `OrderEvent` draw their `id` in blocks of 50 from a
 sequence (`allocationSize = 50`, Hibernate's pooled-lo optimizer), to save a database call per row. With several
 instances the blocks interleave. Order by `(orderId, version)` or by time where order matters, not by `id`.
 `OutboxMessage` and `CommandLogEntry` take ids one by one. A sequence's increment and the annotation change

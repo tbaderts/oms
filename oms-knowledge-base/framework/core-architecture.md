@@ -5,7 +5,7 @@ title: "Core Architecture"
 description: "How oms-core is built and how one command travels through it: entry points, dispatcher, transaction, task pipeline, event log, transactional outbox and relay, with a worked order example and the failure modes."
 tags: [architecture, command-processing, event-sourcing, cqrs, outbox, dispatcher]
 status: stable
-updated: "2026-12-28T23:53:09Z"
+updated: "2026-12-30T21:07:49Z"
 generated: { by: claude-code/claude-opus-5-6, at: "2026-12-28T22:52:13Z" }
 sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/api/CommandController.java"
@@ -40,7 +40,6 @@ These are the parts of oms-core that every command passes through or relies on.
 | Validation | What a command must satisfy | [Validation](validation-engine.md) |
 | Event log | Every change with a full snapshot | [Event Log](event-log.md) |
 | Outbox and relay | Reliable publication to Kafka | [Kafka Messaging](../architecture/patterns/kafka-messaging.md) |
-| Projections | Read models written with the change | [Projections](../architecture/concepts/projections.md) |
 | Query services | The read side, on the same tables | [CQRS](cqrs.md), [Query Engine](query-engine.md) |
 
 ```mermaid
@@ -49,7 +48,7 @@ flowchart LR
   KIN["Kafka topic commands<br/>CommandListener"] --> D
   JOB["Expiry and end-of-day jobs"] --> D
   D["CommandDispatcher"] --> P["Command processor<br/>and task pipeline"]
-  P --> DB[("PostgreSQL<br/>orders, executions, order_events,<br/>projections, outbox, command_log")]
+  P --> DB[("PostgreSQL<br/>orders, executions, order_events,<br/>outbox, command_log")]
   DB --> R["OutboxRelay"]
   R --> KOUT["Kafka topics<br/>oms_orders, oms_executions,<br/>oms_order_executions"]
   DB --> Q["Query services"]
@@ -103,8 +102,8 @@ One market order for 100 shares, filled twice and closed at end of day, leaves t
 | 5 | `OrderCloseCmd` from the end-of-day job | `CLOSE` | CLOSED |
 
 Each version is one row in `order_events` and one `oms_orders` message whose `eventId` is the version. A fill
-also adds a row to `executions` and to `order_execution_projection`, and stages three messages: the order, the
-execution and the order-execution.
+also adds a row to `executions` and stages three messages: the order, the execution, and the execution with its
+order.
 
 ```mermaid
 sequenceDiagram
@@ -137,7 +136,6 @@ What is left behind when a part fails, and how it recovers.
 | Relay stops between sending and deleting | The message is sent again | Consumers drop repeats by order id and version |
 | Relay leader stops | Another instance takes the `OUTBOX_RELAY` lock | Automatic |
 | Command that no retry can cure, or a refused fact of the venue | It goes to `commands.oms-core.DLT` and holds its order tree | An operator redrives it |
-| Bug in a projection | Wrong rows in the read model | Fix it, then rebuild the projection |
 | Replica behind | The query service gives older answers and reports DOWN | Automatic, once the replica has caught up |
 
 See [Idempotence](../architecture/concepts/idempotence.md) for the repeat checks and

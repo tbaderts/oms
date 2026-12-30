@@ -19,8 +19,7 @@ public class ReplicaVerifier {
             new String[] {"order_events", "id"},
             new String[] {"order_event_keys", "version"},
             new String[] {"executions", "id"},
-            new String[] {"command_log", "id"},
-            new String[] {"order_execution_projection", "id"});
+            new String[] {"command_log", "id"});
 
     /** One table's summary of an order's rows. */
     public record Summary(long rows, String checksum) {

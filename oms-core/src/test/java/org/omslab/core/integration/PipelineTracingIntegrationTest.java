@@ -306,7 +306,7 @@ class PipelineTracingIntegrationTest extends AbstractFillFlowIntegrationTest {
             "DeduplicateCommandTask", "DeduplicateExecutionTask", // SPEC-0135
             "CheckExpectedVersionTask", "ValidateExecutionTask",
             "CalculateOrderQuantitiesTask", "DetermineOrderStateTask", "PersistExecutionTask",
-            "UpdateOrderTask", "PublishExecutionEventTask", "ProjectTask",
+            "UpdateOrderTask", "PublishExecutionEventTask", "StageOrderExecutionTask",
             // SPEC-0022: the ripple to the client order, skipped for a standalone order but still a span
             "RippleToParentTask");
 

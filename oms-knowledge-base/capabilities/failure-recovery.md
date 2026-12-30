@@ -1,13 +1,13 @@
 ---
 type: Capability
 title: "Failure Inspection and Recovery"
-description: "Finding messages and commands that failed for good, sending them again (redrive), and rebuilding a projection."
+description: "Finding messages and commands that failed for good, and sending them again (redrive)."
 tags: [operations, support, dead-letter, redrive, resend, stuck-message, stuck-order, repair]
 status: stable
-updated: "2026-12-29T00:37:16Z"
+updated: "2026-12-30T21:07:49Z"
 maturity: "implemented"
 commands: []
-features: ["openapi:/admin/outbox/summary", "openapi:/admin/outbox/messages", "openapi:/admin/outbox/messages/{id}", "openapi:/admin/outbox/messages/{id}/redrive", "openapi:/admin/dead-letters", "openapi:/admin/dead-letters/{topic}/records", "openapi:/admin/dead-letters/{topic}/records/{partition}/{offset}/redrive", "screen:outbox", "screen:deadLetters", "http:/actuator/projections"]
+features: ["openapi:/admin/outbox/summary", "openapi:/admin/outbox/messages", "openapi:/admin/outbox/messages/{id}", "openapi:/admin/outbox/messages/{id}/redrive", "openapi:/admin/dead-letters", "openapi:/admin/dead-letters/{topic}/records", "openapi:/admin/dead-letters/{topic}/records/{partition}/{offset}/redrive", "screen:outbox", "screen:deadLetters"]
 generated: { by: claude-code/claude-opus-5-6, at: "2026-12-28T23:02:15Z" }
 sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/admin/OutboxInspector.java"
@@ -15,12 +15,10 @@ sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/admin/OutboxRedriveService.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/admin/CommandRedriveService.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/HeldKeys.java"
-  - resource: "repo:oms-core/src/main/java/org/omslab/core/projection/ProjectionRebuilder.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/OutboxInspectorIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/OutboxRedriveIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/CommandRedriveIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/HeldKeyIntegrationTest.java"
-  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/ProjectionRebuildIntegrationTest.java"
 ---
 # Failure Inspection and Recovery
 
@@ -50,12 +48,6 @@ What to do step by step is in the runbooks of the alerts
 ([oms-dead-letters](../infrastructure/observability.md#oms-dead-letters),
 [oms-outbox-stuck](../infrastructure/observability.md#oms-outbox-stuck)).
 
-## How a projection is rebuilt
-
-`POST /actuator/projections/{name}/rebuild` computes the rows of a projection again from the event log and
-publishes nothing. The projection's table is locked meanwhile: a fill that waits longer than 3 s for it fails,
-and Kafka retries it ([Projections](../architecture/concepts/projections.md)).
-
 ## Actors and use cases of failure inspection and recovery
 
 - [UC-024 Recover a stuck message or dead-lettered command](use-cases/UC-024-recover-a-stuck-message-or-dead-lettered-command.md): [Operations User](actors/operations-user.md)
@@ -67,7 +59,6 @@ and Kafka retries it ([Projections](../architecture/concepts/projections.md)).
 - [FR-066 Redrive a dead-lettered command](functional-requirements/FR-066-redrive-a-dead-lettered-command.md)
 - [FR-067 Hold later commands behind a dead letter](functional-requirements/FR-067-hold-later-commands-behind-a-dead-letter.md)
 - [FR-068 Keep refused venue facts for an operator](functional-requirements/FR-068-keep-refused-venue-facts-for-an-operator.md)
-- [FR-069 Rebuild a projection from the event log](functional-requirements/FR-069-rebuild-a-projection-from-the-event-log.md)
 - [NFR-005 No silently dropped commands](non-functional-requirements/NFR-005-dead-letter-failed-commands.md)
 - [NFR-022 One Kafka error policy in every service](non-functional-requirements/NFR-022-one-kafka-error-policy-in-every-service.md)
 - [NFR-032 A lost instance does not stop the service](non-functional-requirements/NFR-032-a-lost-instance-does-not-stop-the-service.md)
@@ -78,12 +69,10 @@ and Kafka retries it ([Projections](../architecture/concepts/projections.md)).
 - [Query API: outbox and dead letters](../domain/interfaces/query-api.md#operations-outbox-and-dead-letters)
 - [Kafka Messaging](../architecture/patterns/kafka-messaging.md): retries, dead letters and holds
 - [Outbox Message](../domain/model/outbox-message.md)
-- [Projections](../architecture/concepts/projections.md)
 - [Observability](../infrastructure/observability.md): metrics, alerts and runbooks
 
 ## Known gaps of failure inspection and recovery
 
 - Dead letters of the simulator, of the streaming service and of the event topics can be looked at but not redriven.
 - A command that must never be applied can be released only by SQL (TD-30), and an outbox message cannot be discarded.
-- A rebuild loads the whole log into memory and holds up fills (TD-19).
 - No alert watches the number of held order trees.

@@ -101,9 +101,9 @@
 
     <rect x="790" y="228" width="170" height="72" rx="10" fill="#EDE9FE" stroke="#7C3AED"/>
     <circle cx="808" cy="246" r="10" fill="#7C3AED"/><text x="808" y="250" class="n" text-anchor="middle">9</text>
-    <text x="824" y="251" class="t">Project</text>
-    <text x="804" y="274" class="m">order_execution_</text>
-    <text x="804" y="288" class="m">projection read rows</text>
+    <text x="824" y="251" class="t">StageOrderExec.</text>
+    <text x="804" y="274" class="m">fill with its order,</text>
+    <text x="804" y="288" class="m">outbox row only</text>
 
     <rect x="976" y="228" width="170" height="72" rx="10" fill="#EDE9FE" stroke="#7C3AED"/>
     <circle cx="994" cy="246" r="10" fill="#7C3AED"/><text x="994" y="250" class="n" text-anchor="middle">10</text>

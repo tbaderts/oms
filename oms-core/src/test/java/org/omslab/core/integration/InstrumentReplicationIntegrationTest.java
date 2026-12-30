@@ -90,7 +90,7 @@ class InstrumentReplicationIntegrationTest {
         migratePrimary("update", Map.of());
         migrateReplica("update", Map.of());
         ReplicaDatabase.ReplicaProperties p = replica.properties();
-        ReplicaSchema second = new ReplicaSchema(replica);
+        ReplicaSchema second = new ReplicaSchema(replica, jdbc);
         CompletableFuture<Void> start;
         try (Connection first = DriverManager.getConnection(p.url(), p.username(), p.password());
                 Statement statement = first.createStatement()) {
@@ -160,8 +160,8 @@ class InstrumentReplicationIntegrationTest {
         startOmsCore();
         assertChangesReachTheReplica("F", "NEWCO");
 
+        migrateReplica("rollback", BEFORE, "replica,replica_drained");
         migratePrimary("rollback", BEFORE);
-        migrateReplica("rollback", BEFORE);
         migratePrimary("update", Map.of());
         startOmsCore();
 
@@ -169,7 +169,11 @@ class InstrumentReplicationIntegrationTest {
         assertChangesReachTheReplica("F", "NEXTCO");
     }
 
-    /** AC-15: the old version's start drops the table from the subscription; the replica keeps its rows and changelog. */
+    /**
+     * AC-15: the old version's start drops the table from the subscription; the replica keeps its rows and
+     * its changelog. Except for changelog 038 (SPEC-0191), which must be rolled back on the replica first:
+     * the primary publishes a table again that the replica would lack.
+     */
     @Test
     void upgradeAfterRollbackOfThePrimary() throws Exception {
         start("instrument_repl_primary");
@@ -177,6 +181,7 @@ class InstrumentReplicationIntegrationTest {
         startOmsCore();
         assertChangesReachTheReplica("F", "NEWCO");
 
+        migrateReplica("rollback", Map.of("tag", "before-038-drop-order-execution-projection"), "replica,replica_drained");
         migratePrimary("rollback", BEFORE);
         refreshAsBefore();
         jdbc.update("update instrument set active = false where symbol = 'IBM'");
@@ -196,7 +201,7 @@ class InstrumentReplicationIntegrationTest {
 
     /** What oms-core does with the replica at start-up, up to the end of the initial copy. */
     private void startOmsCore() throws Exception {
-        ReplicaSchema schema = new ReplicaSchema(replica);
+        ReplicaSchema schema = new ReplicaSchema(replica, jdbc);
         schema.run(null);
         assertTrue(schema.ready());
         awaitCopy();
@@ -270,8 +275,12 @@ class InstrumentReplicationIntegrationTest {
     }
 
     private void migrateReplica(String command, Map<String, Object> arguments) throws Exception {
+        migrateReplica(command, arguments, "replica");
+    }
+
+    private void migrateReplica(String command, Map<String, Object> arguments, String contexts) throws Exception {
         ReplicaDatabase.ReplicaProperties p = replica.properties();
-        migrate(p.url(), p.username(), p.password(), command, "replica", arguments);
+        migrate(p.url(), p.username(), p.password(), command, contexts, arguments);
     }
 
     private static void migrate(String url, String user, String password, String command, String context,

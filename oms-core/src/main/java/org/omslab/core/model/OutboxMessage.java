@@ -46,10 +46,10 @@ public class OutboxMessage {
         EXECUTION,
         /**
          * A fill with the order it changed; reads both payload columns (SPEC-0019). Only rows staged
-         * before SPEC-0020 have this type; the projection now stages the message as PROJECTION.
+         * before SPEC-0020 have this type; the message is now staged as PROJECTION.
          */
         ORDER_EXECUTION,
-        /** A message staged by a projection: {@link #payloadType} and {@link #payload} (SPEC-0020). */
+        /** A message that carries its own content: {@link #payloadType} and {@link #payload} (SPEC-0020). */
         PROJECTION
     }
 
@@ -84,7 +84,7 @@ public class OutboxMessage {
     /**
      * The correlation id of the command that staged the row, carried onto the relay's publish span
      * so a business flow can be found across the outbox (SPEC-0082); the root order id when the
-     * command had none (SPEC-0145). Null on projection rows and on rows staged before SPEC-0082.
+     * command had none (SPEC-0145). Null on PROJECTION rows and on rows staged before SPEC-0082.
      */
     @Column(name = "correlation_id")
     private String correlationId;

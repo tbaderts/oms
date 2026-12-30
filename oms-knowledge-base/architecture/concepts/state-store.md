@@ -2,16 +2,15 @@
 aliases: [oms-framework/oms-state-store]
 type: Architecture
 title: "State Store"
-description: "Which PostgreSQL tables oms-core keeps its state in (orders, executions, order_events, command_log, outbox, projections), what one command writes, and how the read-only query service runs on the replica."
+description: "Which PostgreSQL tables oms-core keeps its state in (orders, executions, order_events, command_log, outbox), what one command writes, and how the read-only query service runs on the replica."
 tags: [state-store, persistence, tables, postgresql, replica, query-service]
 status: stable
-updated: "2026-12-28T23:01:28Z"
+updated: "2026-12-30T21:07:49Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OrderEventAppender.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OutboxRelay.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/commandlog/CommandLogWriter.java"
-  - resource: "repo:oms-core/src/main/java/org/omslab/core/projection/Projection.java"
   - resource: "repo:oms-core/src/main/resources/db/changelog/db.changelog-master.yaml"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/service/OrderEventAppenderTest.java"
   - resource: "repo:oms-core/src/main/resources/application-query.yml"
@@ -26,7 +25,7 @@ relations:
 # State Store
 
 oms-core keeps its state in one PostgreSQL database, with a schema managed by Liquibase. A command that
-changes an order writes the order, its event, projections, messages and log row in one transaction, so these
+changes an order writes the order, its event, messages and log row in one transaction, so these
 tables cannot disagree.
 
 ## Tables
@@ -40,7 +39,6 @@ What each table holds and where it is described.
 | Event log | `order_events`, `order_event_keys` | One row per change with a full snapshot; the unique keys | [Event Log](../../framework/event-log.md) |
 | Command log | `command_log` | Every command and its outcome | [Command Log](../../domain/model/command-log.md) |
 | Outbox | `outbox` | Messages to publish, deleted once sent | [Outbox Message](../../domain/model/outbox-message.md) |
-| Projections | `order_execution_projection` | Read models that can be rebuilt from the log | [Projections](projections.md) |
 | Held trees | `held_command_keys` | Order trees that wait behind a dead-lettered command | [Kafka Messaging](../patterns/kafka-messaging.md#held-behind-a-dead-letter) |
 | Reference data and limits | `instrument` and others | Tradable instruments, accounts, pre-trade limits | [Reference Data](../../domain/model/reference-data.md) |
 
@@ -50,8 +48,7 @@ The database holds open orders and orders closed within the retention period. Ol
 ## What one command writes
 
 The processor locks the order's tree and runs its pipeline. `OrderEventAppender` appends the event and stages
-the outbox rows. The projections add their rows, and the command log records the command as applied. The commit
-makes all of it visible at once. The steps are on
+the outbox rows, and the command log records the command as applied. The commit makes all of it visible at once. The steps are on
 [Core Architecture](../../framework/core-architecture.md#path-of-one-command), the locks on
 [Transaction Handling](../patterns/transaction-handling.md).
 
@@ -72,7 +69,7 @@ admin views, and also has the orders archived from the primary. What it means fo
 - Kafka: no listener, relay, dead-letter publisher or topic creation;
 - Liquibase: the primary's oms-core migrates the replica;
 - scheduled jobs, and so the leadership locks;
-- the command API, the admin views and the `projections` endpoint, which answer 404;
+- the command API and the admin views, which answer 404;
 - partitions, retention, reconciliation and the replica connection.
 
 `QueryProfileGuard` stops the start-up when `kafka.enabled`, `spring.liquibase.enabled`, `oms.replica.enabled`

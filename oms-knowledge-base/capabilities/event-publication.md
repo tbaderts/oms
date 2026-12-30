@@ -4,7 +4,7 @@ title: "Event Publication"
 description: "Getting every order and execution change onto Kafka reliably and in order, for downstream systems, through the transactional outbox."
 tags: [kafka, outbox, events, publication, ordering, at-least-once]
 status: stable
-updated: "2026-12-28T23:22:01Z"
+updated: "2026-12-30T21:07:49Z"
 maturity: "implemented"
 commands: []
 features: ["job:OutboxRelay"]
@@ -70,7 +70,7 @@ parked has waited. `oms.outbox.dwell` measures the time a message spends in the 
 - [Message API](../domain/interfaces/message-api.md)
 - [Outbox Message](../domain/model/outbox-message.md): the table and the states of a row
 - [Kafka Messaging: failures of the outbox relay](../architecture/patterns/kafka-messaging.md#failures-of-the-outbox-relay): the retry window and outages
-- [Projections](../architecture/concepts/projections.md): where `oms_order_executions` comes from
+- [Messages with their own payload](../domain/model/outbox-message.md#messages-with-their-own-payload): where `oms_order_executions` comes from
 - [Streaming Service](../architecture/context/streaming-service.md): a consumer of the topics
 - [Transactional Outbox decision](../architecture/decisions/ADR-005-transactional-outbox.md)
 - [Observability](../infrastructure/observability.md): metrics, alerts and runbooks

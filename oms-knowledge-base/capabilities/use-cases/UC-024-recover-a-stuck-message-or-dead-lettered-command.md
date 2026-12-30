@@ -4,7 +4,7 @@ title: "Recover a stuck message or dead-lettered command"
 description: "An operator finds a message that failed for good, removes the cause and sends it again."
 tags: [use-case, support, dead-letter, redrive, stuck-order]
 status: stable
-updated: "2026-12-28T23:16:14Z"
+updated: "2026-12-30T21:07:49Z"
 id: "UC-024"
 actors: [/capabilities/actors/operations-user.md]
 capability: "/capabilities/failure-recovery.md"
@@ -33,7 +33,6 @@ Capability: [failure-recovery](../failure-recovery.md). Actors: [Operations User
 - The cause is still there: the message is parked or dead-lettered again.
 - A redrive out of order is refused.
 - The venue reported a fill that the order can never take, for example after it expired: the operator books it outside the OMS and releases the hold.
-- A projection is wrong: the operator rebuilds it from the event log.
 
 ## Postconditions
 
@@ -46,6 +45,5 @@ Capability: [failure-recovery](../failure-recovery.md). Actors: [Operations User
 - [FR-066 Redrive a dead-lettered command](../functional-requirements/FR-066-redrive-a-dead-lettered-command.md)
 - [FR-067 Hold later commands behind a dead letter](../functional-requirements/FR-067-hold-later-commands-behind-a-dead-letter.md)
 - [FR-068 Keep refused venue facts for an operator](../functional-requirements/FR-068-keep-refused-venue-facts-for-an-operator.md)
-- [FR-069 Rebuild a projection from the event log](../functional-requirements/FR-069-rebuild-a-projection-from-the-event-log.md)
 - [NFR-005 No silently dropped commands](../non-functional-requirements/NFR-005-dead-letter-failed-commands.md)
 - [NFR-022 One Kafka error policy in every service](../non-functional-requirements/NFR-022-one-kafka-error-policy-in-every-service.md)

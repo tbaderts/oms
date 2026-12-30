@@ -64,7 +64,7 @@ class CommandPipelineSequenceTest {
                 "ExecutionProcessingPipeline",
                 List.of("DeduplicateCommandTask", "DeduplicateExecutionTask", "CheckExpectedVersionTask",
                         "ValidateExecutionTask", "CalculateOrderQuantitiesTask", "DetermineOrderStateTask", "PersistExecutionTask",
-                        "UpdateOrderTask", "PublishExecutionEventTask", "ProjectTask", "RippleToParentTask"));
+                        "UpdateOrderTask", "PublishExecutionEventTask", "StageOrderExecutionTask", "RippleToParentTask"));
     }
 
     @Test
@@ -72,7 +72,7 @@ class CommandPipelineSequenceTest {
         assertRuns(ExecutionLifecycleCommandProcessor.class, ExecutionLifecycleCommandProcessor::pipeline,
                 "ExecutionLifecyclePipeline",
                 List.of("DeduplicateCommandTask", "CheckExpectedVersionTask", "ValidateExecutionLifecycleTask",
-                        "ApplyExecutionLifecycleTask", "RecordExecutionLifecycleTask", "ProjectTask",
+                        "ApplyExecutionLifecycleTask", "RecordExecutionLifecycleTask", "StageOrderExecutionTask",
                         "RippleToParentTask"));
     }
 

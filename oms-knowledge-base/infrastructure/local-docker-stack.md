@@ -4,7 +4,7 @@ title: "Local Docker Stack"
 description: "The root docker-compose.yml: every OMS service and its infrastructure with ports, how to start, rebuild and reset it, the development users and clients of Keycloak, host-native runs and the smoke tests."
 tags: [infrastructure, docker, docker-compose, local-development]
 status: stable
-updated: "2026-12-28T23:46:56Z"
+updated: "2026-12-30T21:07:49Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
   - resource: "repo:docker-compose.yml"
@@ -147,8 +147,7 @@ oms-core answers `401` and logs a WARN.
 
 **Actuator access.** On oms-core (8090) and the query service (8093)
 `/actuator/health` (with `/actuator/health/leadership` and `/actuator/health/replica`) and
-`/actuator/info` need no token. Every other actuator endpoint (`metrics`, `projections`,
- the `/actuator` index) answers `401` without a token and `403` without `oms-ops`.
+`/actuator/info` need no token. Every other actuator endpoint (`metrics`, the `/actuator` index) answers `401` without a token and `403` without `oms-ops`.
 
 ## Two instances and JVM options
 

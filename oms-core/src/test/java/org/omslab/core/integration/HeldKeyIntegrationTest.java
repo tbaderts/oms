@@ -36,7 +36,6 @@ import org.omslab.core.model.CommandLogEntry;
 import org.omslab.core.model.CommandOutcome;
 import org.omslab.core.model.Event;
 import org.omslab.core.model.OrderEvent;
-import org.omslab.core.projection.OrderExecutionProjection;
 import org.omslab.core.repository.CommandLogRepository;
 import org.omslab.core.repository.OrderEventRepository;
 import org.omslab.core.security.OmsRole;
@@ -46,6 +45,7 @@ import org.omslab.core.service.command.CommandOrigin;
 import org.omslab.core.service.command.HeldKeys;
 import org.omslab.core.service.command.RecordPosition;
 import org.omslab.core.service.endofday.OrderExpiryService;
+import org.omslab.core.service.execution.tasks.StageOrderExecutionTask;
 import org.omslab.core.testsupport.TestJwtIssuer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -79,7 +79,7 @@ class HeldKeyIntegrationTest extends AbstractFillFlowIntegrationTest {
         registry.add("spring.kafka.consumer.group-id", () -> "oms-held");
     }
 
-    @MockitoSpyBean OrderExecutionProjection projection;
+    @MockitoSpyBean StageOrderExecutionTask stageOrderExecution;
     @MockitoSpyBean(name = "deadLetterTemplate") org.springframework.kafka.core.KafkaTemplate<String, byte[]> deadLetterTemplate;
     @Autowired CommandDispatcher dispatcher;
     @Autowired OrderExpiryService expiry;
@@ -91,12 +91,12 @@ class HeldKeyIntegrationTest extends AbstractFillFlowIntegrationTest {
     private final Set<String> broken = ConcurrentHashMap.newKeySet();
 
     @BeforeEach
-    void nothingHeldAndOneFault() {
+    void nothingHeldAndOneFault() throws Exception {
         jdbc.update("delete from held_command_keys");
         doAnswer(invocation -> {
             throw new NullPointerException("order.avgPx");
-        }).when(projection).project(argThat(change -> change != null && change.execution() != null
-                && broken.contains(change.execution().getExecId())));
+        }).when(stageOrderExecution).execute(argThat(context -> context != null && context.getExecution() != null
+                && broken.contains(context.getExecution().getExecId())));
     }
 
     /** AC-1 */

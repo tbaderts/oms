@@ -15,7 +15,7 @@ import org.apache.avro.specific.SpecificData;
 import org.apache.avro.Schema;
 
 /**
- * Stores a projection's Avro message in the outbox's generic payload and reads it back (SPEC-0020).
+ * Stores an Avro message in the outbox's generic payload and reads it back (SPEC-0020).
  *
  * <p>The payload is the record's binary Avro encoding, and the type is its schema full name. Writing
  * and reading through the record's own class keeps its logical-type conversions (decimals, dates,

@@ -29,7 +29,7 @@ import org.omslab.core.config.KafkaTopicProvisioner;
 import org.omslab.core.model.CommandLogEntry;
 import org.omslab.core.model.CommandOutcome;
 import org.omslab.core.model.OrderEvent;
-import org.omslab.core.projection.ProjectionContext;
+import org.omslab.core.model.OrderTaskContext;
 import org.omslab.core.repository.CommandLogRepository;
 import org.omslab.core.repository.OrderEventRepository;
 import org.omslab.kafka.errors.DeadLetterMetrics;
@@ -219,7 +219,7 @@ class CommandErrorPolicyIntegrationTest extends AbstractSpiedWorldIntegrationTes
                 throw new QueryTimeoutException("canceling statement due to statement timeout");
             }
             return invocation.callRealMethod();
-        }).when(projection).project(argThat(projects(execId)));
+        }).when(stageOrderExecution).execute(argThat(applies(execId)));
 
         send(orderId, fill(execId, orderId, "10"));
 
@@ -254,7 +254,7 @@ class CommandErrorPolicyIntegrationTest extends AbstractSpiedWorldIntegrationTes
         doAnswer(invocation -> {
             calls.incrementAndGet();
             throw new NullPointerException("order.avgPx");
-        }).when(projection).project(argThat(projects(broken)));
+        }).when(stageOrderExecution).execute(argThat(applies(broken)));
         double before = deadLettered("NullPointerException");
         long sent = System.nanoTime();
 
@@ -298,9 +298,9 @@ class CommandErrorPolicyIntegrationTest extends AbstractSpiedWorldIntegrationTes
                 && orderId.equals(fill.getExecution().getOrderId()) && execId.equals(fill.getExecution().getExecId());
     }
 
-    /** The projection's change for the fill {@code execId}. */
-    private static org.mockito.ArgumentMatcher<ProjectionContext> projects(String execId) {
-        return change -> change != null && change.execution() != null && execId.equals(change.execution().getExecId());
+    /** The pipeline's context for the fill {@code execId}. */
+    private static org.mockito.ArgumentMatcher<OrderTaskContext> applies(String execId) {
+        return context -> context != null && context.getExecution() != null && execId.equals(context.getExecution().getExecId());
     }
 
     /** The outcomes of the order's fill commands in the command log, one per attempt, oldest first. */

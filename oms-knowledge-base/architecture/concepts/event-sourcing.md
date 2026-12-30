@@ -4,7 +4,7 @@ title: "Event Sourcing and Aggregates"
 description: "How the OMS applies event sourcing: current state and an append-only event log written together, a full snapshot in every event, the order as the aggregate with its executions inside it, the order tree as the consistency boundary, replay, reconciliation, and schema versions with upcasting."
 tags: [event-sourcing, aggregate, order-events, snapshot, replay, upcasting, schema-version, reconciliation]
 status: stable
-updated: "2026-12-28T23:23:42Z"
+updated: "2026-12-30T21:07:49Z"
 generated: { by: claude-code/claude-opus-5-6, at: "2026-12-28T22:47:25Z" }
 sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OrderEventAppender.java"
@@ -83,7 +83,6 @@ One transaction holds all of this, so none of it can exist without the rest:
 - the rows in `orders` and `executions`;
 - the events, with their keys in `order_event_keys`;
 - the [outbox messages](../../domain/model/outbox-message.md) that announce them;
-- the [projection](projections.md) rows;
 - the `APPLIED` row of the command log.
 
 `OrderEventAppender` gives the event the version `txNr + 1` and sets it on the order. Two writers that
@@ -101,10 +100,9 @@ start from the same version cannot both commit: the unique key on `(order_id, ve
 | `history(orderId)` | all events, in order |
 | `isContiguous(orderId)` | whether the versions run from 1 without a gap |
 
-Four production readers decode stored snapshots, all through `OrderSnapshotCodec`: replay, the event
-history of the [Query API](../../domain/interfaces/query-api.md) (`OrderSnapshotDtoConverter`), the
-projection rebuild (`ProjectionRebuilder`) and the outbox relay (`OutboxPayloads`). `ReplayHarnessIntegrationTest`
-checks in the build that the log reproduces the state.
+Three production readers decode stored snapshots, all through `OrderSnapshotCodec`: replay, the event
+history of the [Query API](../../domain/interfaces/query-api.md) (`OrderSnapshotDtoConverter`) and the
+outbox relay (`OutboxPayloads`). `ReplayHarnessIntegrationTest` checks in the build that the log reproduces the state.
 
 ## The log is not a feed
 
@@ -167,7 +165,6 @@ An older build can meet newer rows, for example during a rollback. `OrderSnapsho
 |---|---|
 | Query API | 500 `urn:oms:error:unsupported-event-schema-version`, with `storedVersion` and `currentVersion` |
 | Outbox relay | the message is retried, then dead-lettered and parked; nothing wrong is published |
-| Projection rebuild | fails and rolls back |
 | Reconciliation | the run fails and is logged |
 
 ## Changing the shape of the order

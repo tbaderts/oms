@@ -58,7 +58,6 @@ management:
   endpoints:
     web:
       exposure:
-        # no "projections": a rebuild writes
         include: health,info,metrics
   opentelemetry:
     resource-attributes:

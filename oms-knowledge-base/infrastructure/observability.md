@@ -4,7 +4,7 @@ title: "Observability"
 description: "How to watch the OMS: how services send traces, logs and metrics to the Grafana LGTM stack, useful queries, the dashboards, and every alert rule with its runbook."
 tags: [infrastructure, observability, telemetry, grafana, opentelemetry, logs, traces, metrics, alerting]
 status: stable
-updated: "2026-12-29T08:22:54Z"
+updated: "2026-12-30T21:07:49Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
   - resource: "repo:docker-compose.yml"
@@ -69,7 +69,7 @@ all three signals over OTLP/HTTP to Alloy.
   logs of the services arrive over OTLP. Alloy drops the stdout of `oms-core`, `streaming-service` and
   `exchange-simulator`, but not that of `oms-query`, `oms-core-2` and `price-service`, whose lines are
   therefore in Loki twice.
-- **Reading `/actuator/metrics`** on oms-core and oms-query, and `/actuator/projections` (oms-core only), needs a
+- **Reading `/actuator/metrics`** on oms-core and oms-query needs a
   token with the role `oms-ops` (`401` without a token, `403` without the role). `/actuator/health` and
   `/actuator/info` are open.
 
@@ -283,7 +283,7 @@ without histogram buckets shows no value ([Percentiles](#pipeline-and-task-metri
   - orders sampled and covered by the event-log reconciler, retention failures and dropped
     partitions, and a **Services** row: exchange simulator activity and reference price lookups,
     price service requests and provider budget, streaming subscriber overflow, API authentication
-    failures, admin redrives and projection rebuilds.
+    failures and admin redrives.
 - **OMS Services** (`oms-services`): per service, HTTP requests, errors and p95 latency (*no value*), JVM
   memory, CPU, threads, Kafka records consumed and lag, the DB connection pool and Kafka producer
   record errors.
@@ -877,10 +877,6 @@ one order mean something holds its row.
     limit (60 s), which releases its locks; nothing to do.
   - A session from outside the pool (`psql`, a tool) has no limit. Ask its owner to commit, or end
     it: `select pg_terminate_backend(<pid>);`.
-  - A projection rebuild holds a table lock on purpose; fills retry until it is done and are not
-    dead-lettered. "lock timeout" from the rebuild itself means it could not get its table lock
-    within 3 s: run it again. It has no statement limit
-    ([Projections](../architecture/concepts/projections.md#rebuild)).
 
 #### Pool timeouts
 

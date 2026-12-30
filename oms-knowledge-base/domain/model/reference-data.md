@@ -4,7 +4,7 @@ title: "Reference Data"
 description: "The tradable instruments, the accounts and the pre-trade limits per account that oms-core checks a new order against: tables instrument, account and account_limit, how the instruments follow the price service's listing, and how to change each table."
 tags: [reference-data, instrument, account, pre-trade-limits, validation]
 status: stable
-updated: "2026-12-29T08:53:29Z"
+updated: "2026-12-30T21:45:32Z"
 entity: "Instrument, Account, AccountLimit"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-12-05T14:00:00Z" }
 sources:
@@ -102,8 +102,9 @@ first (`ReplicaSchema`), also when an earlier copy failed on them. If the replic
 oms-core starts again. Orders are checked on the primary and are not affected.
 
 **After a rollback to `before-036-instrument-sync`**, the instruments that the sync had deactivated are active again.
-A second upgrade works whether or not the replica was rolled back too. The symbols that the sync had added then count
-as an operator's, so they stay active when they are delisted. Mark them again with
+Such a rollback also brings back the table that changelog 038 dropped, so **roll back the replica first**
+([Dropping a replicated table](../../architecture/concepts/retention-and-archive.md#dropping-a-replicated-table)). The
+symbols that the sync had added then count as an operator's, so they stay active when they are delisted. Mark them again with
 `UPDATE instrument SET listed = true WHERE symbol IN (…)`.
 
 **If the replica's instruments differ from the primary's**, let them be copied again. This can happen when someone changed

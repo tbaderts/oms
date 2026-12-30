@@ -35,23 +35,22 @@ final class CommandStringColumns {
 
     private static final List<String> ORDER_ID = List.of(
             "orders.order_id", "executions.order_id", "order_events.order_id", "order_event_keys.order_id",
-            "outbox.order_id", "order_execution_projection.order_id", "command_log.order_id",
+            "outbox.order_id", "command_log.order_id",
             // As the parent of an order placed from it, and as the cause of another order's event.
-            "orders.parent_order_id", "order_execution_projection.parent_order_id", "order_events.caused_by_order_id",
+            "orders.parent_order_id", "order_events.caused_by_order_id",
             // As the root of its tree, the Kafka key, and the correlation id of a command sent without one.
-            "orders.root_order_id", "executions.root_order_id", "order_events.root_order_id",
-            "order_execution_projection.root_order_id", "outbox.aggregate_id",
+            "orders.root_order_id", "executions.root_order_id", "order_events.root_order_id", "outbox.aggregate_id",
             "order_events.correlation_id", "outbox.correlation_id");
 
     private static final List<String> EXEC_ID = List.of(
-            "executions.execid", "order_events.exec_id", "outbox.exec_id", "order_execution_projection.execid");
+            "executions.execid", "order_events.exec_id", "outbox.exec_id");
 
     /** Every string property of every command, with the columns it is written to. */
     static final Map<String, List<String>> COLUMNS = columns();
 
     /** The tables a command is stored in. */
     static final Set<String> TABLES = Set.of("orders", "executions", "order_events", "order_event_keys", "outbox",
-            "order_execution_projection", "command_log");
+            "command_log");
 
     /** Their text columns that hold no string of the command API. */
     static final Set<String> OTHER_COLUMNS = Set.of(
@@ -62,8 +61,7 @@ final class CommandStringColumns {
             "orders.leg", "orders.position_effect", "orders.price_type", "orders.ord_type", "orders.side", "orders.time_in_force",
             "executions.status", "executions.security_id_source",
             "order_events.event", "order_events.resulting_state", "order_events.source",
-            "order_execution_projection.leg", "order_execution_projection.side", "order_execution_projection.ord_type",
-            "order_execution_projection.state", "command_log.source", "command_log.outcome", "outbox.aggregate_type",
+            "command_log.source", "command_log.outcome", "outbox.aggregate_type",
             // Written by the OMS from its own values, or by nothing.
             "command_log.reason", "outbox.topic", "outbox.dead_letter_topic", "outbox.payload_type", "outbox.last_error",
             "outbox.trace_parent", "executions.execution_id", "executions.secondary_execid");
@@ -80,31 +78,31 @@ final class CommandStringColumns {
                 entry("Command.causationId", List.of("order_events.causation_id")),
 
                 entry("Order.orderId", ORDER_ID),
-                entry("Order.parentOrderId", List.of("orders.parent_order_id", "order_execution_projection.parent_order_id")),
+                entry("Order.parentOrderId", List.of("orders.parent_order_id")),
                 entry("Order.rootOrderId", List.of("orders.root_order_id", "executions.root_order_id",
-                        "order_events.root_order_id", "order_execution_projection.root_order_id", "outbox.aggregate_id",
+                        "order_events.root_order_id", "outbox.aggregate_id",
                         "order_events.correlation_id", "outbox.correlation_id")),
-                entry("Order.sessionId", List.of("orders.session_id", "order_execution_projection.session_id")),
-                entry("Order.clOrdId", List.of("orders.cl_ord_id", "order_execution_projection.cl_ord_id")),
-                entry("Order.account", List.of("orders.account", "order_execution_projection.account")),
+                entry("Order.sessionId", List.of("orders.session_id")),
+                entry("Order.clOrdId", List.of("orders.cl_ord_id")),
+                entry("Order.account", List.of("orders.account")),
                 entry("Order.origClOrdId", List.of("orders.orig_cl_ord_id")),
                 entry("Order.securityDesc", List.of("orders.security_desc")),
                 entry("Order.securityType", List.of("orders.security_type")),
                 entry("Order.maturityMonthYear", List.of("orders.maturity_month_year")),
                 entry("Order.underlyingSecurityType", List.of("orders.underlying_security_type")),
-                entry("Order.securityId", List.of("orders.security_id", "order_execution_projection.security_id")),
-                entry("Order.symbol", List.of("orders.symbol", "order_execution_projection.symbol")),
-                entry("Order.exDestination", List.of("orders.ex_destination", "order_execution_projection.ex_destination")),
-                entry("Order.settlCurrency", List.of("orders.settl_currency", "order_execution_projection.settl_currency")),
+                entry("Order.securityId", List.of("orders.security_id")),
+                entry("Order.symbol", List.of("orders.symbol")),
+                entry("Order.exDestination", List.of("orders.ex_destination")),
+                entry("Order.settlCurrency", List.of("orders.settl_currency")),
                 entry("Order.securityExchange", List.of("orders.security_exchange")),
                 entry("Order.text", List.of("orders.text")),
 
                 entry("Execution.execId", EXEC_ID),
                 entry("Execution.orderId", ORDER_ID),
-                entry("Execution.execType", List.of("executions.exec_type", "order_execution_projection.exec_type")),
+                entry("Execution.execType", List.of("executions.exec_type")),
                 entry("Execution.execRefId", List.of("executions.exec_ref_id")),
-                entry("Execution.lastMkt", List.of("executions.last_mkt", "order_execution_projection.last_mkt")),
-                entry("Execution.lastCapacity", List.of("executions.last_capacity", "order_execution_projection.last_capacity")),
+                entry("Execution.lastMkt", List.of("executions.last_mkt")),
+                entry("Execution.lastCapacity", List.of("executions.last_capacity")),
                 entry("Execution.symbol", List.of("executions.symbol")),
                 entry("Execution.securityId", List.of("executions.security_id")),
 
@@ -116,7 +114,7 @@ final class CommandStringColumns {
                 entry("OrderCloseCmd.text", NOT_STORED),
                 entry("OrderReplaceCmd.text", NOT_STORED),
 
-                entry("OrderPlaceCmd.exDestination", List.of("orders.ex_destination", "order_execution_projection.ex_destination")),
+                entry("OrderPlaceCmd.exDestination", List.of("orders.ex_destination")),
                 entry("ExecutionBustCmd.executionId", EXEC_ID),
                 entry("ExecutionWhackCmd.executionId", EXEC_ID),
                 entry("ExecutionCorrectCmd.execId", EXEC_ID),

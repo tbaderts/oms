@@ -53,7 +53,7 @@ public class RetentionJob {
 
     /** The tables an archived order's rows are deleted from, most dependent first. */
     private static final List<String> DELETE_ORDER =
-            List.of("order_execution_projection", "command_log", "executions", "order_event_keys", "order_events", "orders");
+            List.of("command_log", "executions", "order_event_keys", "order_events", "orders");
 
     private final JdbcTemplate jdbc;
     private final TransactionTemplate tx;

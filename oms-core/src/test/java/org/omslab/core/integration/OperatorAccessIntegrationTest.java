@@ -119,14 +119,13 @@ class OperatorAccessIntegrationTest extends AbstractKafkaPostgresIntegrationTest
 
     /** AC-6: command instance, operator endpoints. */
     @Test
-    void metricsAndRebuildNeedOps() throws Exception {
+    void metricsNeedOps() throws Exception {
         // SecurityConfig matches the actuator by path: moving it would let any caller through.
         assertEquals("/actuator", environment.getProperty("management.endpoints.web.base-path", "/actuator"),
                 "SecurityConfig.OPERATOR_ACTUATOR_PATHS assume the actuator base path /actuator");
         assertEquals(null, environment.getProperty("management.server.port"),
                 "SecurityConfig.OPERATOR_ACTUATOR_PATHS assume the actuator on the application port");
         operatorOnly(secured, "GET", "/actuator/metrics");
-        operatorOnly(secured, "POST", "/actuator/projections/order_execution/rebuild");
         operatorOnly(secured, "GET", "/actuator");
     }
 
@@ -143,6 +142,16 @@ class OperatorAccessIntegrationTest extends AbstractKafkaPostgresIntegrationTest
         // The Admin operations do not exist there (SPEC-0021): an operator gets 404, anyone else 403.
         forbidden(answer(querySecured, get("/api/query/admin/outbox/summary"), CLIENT), "query admin");
         assertEquals(404, answer(querySecured, get("/api/query/admin/outbox/summary"), OPS).getStatus());
+    }
+
+    /** SPEC-0191 AC-7: the fills are read through /executions/search, and there is nothing left to rebuild. */
+    @Test
+    void projectionEndpointsAreGone() throws Exception {
+        assertEquals(200, answer(secured, get("/api/query/executions/search"), OPS).getStatus(), "the token suffices");
+        assertEquals(404, answer(secured, get("/api/query/executions"), OPS).getStatus());
+        assertEquals(404, answer(secured, post("/actuator/projections/order_execution/rebuild"), OPS).getStatus());
+        MockMvc querySecured = MockMvcBuilders.webAppContextSetup(queryInstance()).apply(springSecurity()).build();
+        assertEquals(404, answer(querySecured, get("/api/query/executions"), OPS).getStatus());
     }
 
     /** SPEC-0168 AC-1: neither instance serves the Prometheus endpoint, not even to an operator. */

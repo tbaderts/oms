@@ -1,11 +1,11 @@
 ---
-aliases: [domain/outbox-message]
+aliases: [domain/outbox-message, architecture/concepts/projections, oms-concepts/projections]
 type: Domain Concept
 title: "Outbox Message"
 description: "The outbox row that announces a change on Kafka: staged in the transaction of the change, usually as a pointer to the stored event, published and deleted by the relay; its fields, states, redrive, and the measured relay throughput behind the default batch size."
 tags: [outbox, kafka, entity, relay, throughput, batch-size]
 status: stable
-updated: "2026-12-28T23:12:34Z"
+updated: "2026-12-30T21:07:49Z"
 entity: "OutboxMessage"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -16,6 +16,8 @@ sources:
   - resource: "repo:oms-core/src/main/resources/db/changelog/021-outbox-correlation-id.yaml"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/service/OutboxRelayTest.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OutboxPayloads.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/StagedMessage.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/execution/tasks/StageOrderExecutionTask.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/admin/OutboxRedriveService.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/load/RelayThroughputRecordTest.java"
 relations:
@@ -51,13 +53,26 @@ change and the message exist, or neither does.
 
 `ORDER` and `EXECUTION` rows carry no message. They point at stored data, and the relay builds the message when
 it publishes (`OutboxPayloads`): the order from `order_events` by order and version, the execution from
-`executions` by order and `execId`. So an order's snapshot is stored once per change. A `PROJECTION`
-row carries its payload: the message of a [projection](../../architecture/concepts/projections.md), or the
-`Execution` record of an execution that was busted, whacked or corrected, whose stored row keeps the venue's values.
+`executions` by order and `execId`. So an order's snapshot is stored once per change.
 
 - **A missing target is a defect and not a race**, because it is committed together with the row. The message is
   retried for the retry window, then dead-lettered.
 - **An unreadable event or execution fails only its own messages**, not the batch.
+
+## Messages with their own payload
+
+A `PROJECTION` row carries its message as Avro bytes, with the record's name and the id of its schema
+(`OrderEventAppender.stageMessage`). Two messages are staged this way, because no table holds them as they are
+published:
+
+- **`OrderExecution`**, an execution with its order as of that change. `StageOrderExecutionTask` builds it for
+  every fill, bust, whack and correction, after the event is appended, because it needs the version. It is only
+  published: no table keeps it. If building or staging fails, the command rolls back.
+- **`Execution` of an execution that was busted, whacked or corrected**, whose stored row keeps the venue's values.
+
+The relay reads the payload with the schema it was written with, so a compatible change of the record between
+staging and publishing does no harm. A row whose schema id was not known when it was staged is read with the
+current schema. Before deploying an incompatible change, let the relay publish all pending `PROJECTION` rows.
 
 ## States of a row
 

@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Digital Assets OMS Query API
-  version: 3.7.0
+  version: 4.0.0
   description: |
     Query (read-only) API for searching Orders with dynamic filtering, pagination, and sorting.
     
@@ -50,8 +50,6 @@ info:
         lastCapacity; Numeric id, lastQty, lastPx, cumQty, leavesQty, avgPx, orderVersion;
         DateTime transactTime; Enum status, securityIdSource.
       - Read a large result as described above, with the fill's `id`.
-      - `/executions` is a different read model: each fill with its order, for booking and
-        downstream systems.
 
     Event log:
       - `/orders/{orderId}/events` returns every event-log entry of one order, oldest first.
@@ -299,87 +297,6 @@ paths:
             application/problem+json:
               schema:
                 type: object
-        '500':
-          description: Internal server error
-
-  /executions:
-    get:
-      operationId: getExecutions
-      summary: Fills with the order as of each fill
-      description: |
-        One entry per applied fill, from the order-execution projection, oldest first by default,
-        newest first with `order=newest` (`transactTime`, or when the fill was recorded if it has
-        none; then storage order). Filters
-        combine with AND; the time filters apply to `transactTime` only, so fills without one never
-        match them. Returns an empty array when nothing matches. Only fills of orders whose account
-        the reader is entitled to are returned; an `account` filter is intersected with the
-        entitlement (SPEC-0105).
-      tags:
-        - Executions
-      parameters:
-        - name: orderId
-          in: query
-          required: false
-          schema:
-            type: string
-          description: Business order id
-        - name: rootOrderId
-          in: query
-          required: false
-          schema:
-            type: string
-          description: Root of the order tree; an order without a root is its own root
-        - name: account
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: transactTimeFrom
-          in: query
-          required: false
-          schema:
-            type: string
-            format: date-time
-          description: Inclusive lower bound on the fill's transactTime
-        - name: transactTimeTo
-          in: query
-          required: false
-          schema:
-            type: string
-            format: date-time
-          description: Exclusive upper bound on the fill's transactTime
-        - name: limit
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int32
-            minimum: 1
-            maximum: 5000
-            default: 1000
-          description: Maximum number of fills returned
-        - name: order
-          in: query
-          required: false
-          schema:
-            type: string
-            enum: [oldest, newest]
-            default: oldest
-          description: >-
-            Sort direction: `oldest` (default) or `newest` first, by transactTime (the projection
-            time for fills without one), then storage order. With `newest`, `limit` keeps the most
-            recent fills (SPEC-0067).
-      responses:
-        '200':
-          description: Matching fills, oldest first by default, newest first with `order=newest`
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/ExecutionViewDto'
-        '400':
-          description: Invalid parameter
         '500':
           description: Internal server error
 
@@ -910,87 +827,6 @@ components:
           description: Every header, binary values in hex.
           additionalProperties:
             type: string
-    ExecutionViewDto:
-      type: object
-      description: One applied fill with the order as of that fill (the order-execution projection).
-      required: [orderId, execId, orderVersion]
-      properties:
-        orderId:
-          type: string
-        execId:
-          type: string
-        rootOrderId:
-          type: string
-        parentOrderId:
-          type: string
-        leg:
-          type: string
-        clOrdId:
-          type: string
-        sessionId:
-          type: string
-        account:
-          type: string
-        side:
-          type: string
-        symbol:
-          type: string
-        securityId:
-          type: string
-        ordType:
-          type: string
-        price:
-          type: number
-          description: At most 10 integer digits and 8 decimal places
-          x-field-extra-annotation: "@jakarta.validation.constraints.Digits(integer = 10, fraction = 8)"
-        orderQty:
-          type: number
-          description: At most 10 integer digits and 8 decimal places
-          x-field-extra-annotation: "@jakarta.validation.constraints.Digits(integer = 10, fraction = 8)"
-        settlCurrency:
-          type: string
-        exDestination:
-          type: string
-        lastQty:
-          type: number
-          description: At most 10 integer digits and 8 decimal places
-          x-field-extra-annotation: "@jakarta.validation.constraints.Digits(integer = 10, fraction = 8)"
-        lastPx:
-          type: number
-          description: At most 10 integer digits and 8 decimal places
-          x-field-extra-annotation: "@jakarta.validation.constraints.Digits(integer = 10, fraction = 8)"
-        execType:
-          type: string
-        lastCapacity:
-          type: string
-        lastMkt:
-          type: string
-        transactTime:
-          type: string
-          format: date-time
-          x-java-type: java.time.Instant
-        cumQty:
-          type: number
-          description: At most 10 integer digits and 8 decimal places
-          x-field-extra-annotation: "@jakarta.validation.constraints.Digits(integer = 10, fraction = 8)"
-        leavesQty:
-          type: number
-          description: At most 10 integer digits and 8 decimal places
-          x-field-extra-annotation: "@jakarta.validation.constraints.Digits(integer = 10, fraction = 8)"
-        avgPx:
-          type: number
-          description: At most 10 integer digits and 8 decimal places
-          x-field-extra-annotation: "@jakarta.validation.constraints.Digits(integer = 10, fraction = 8)"
-        state:
-          type: string
-        orderVersion:
-          type: integer
-          format: int64
-          description: The order's event-log version this fill produced
-        tradeDate:
-          type: string
-          format: date
-          description: UTC date of transactTime
     ExecutionStatus:
       type: string
       description: Whether a fill still counts (SPEC-0044)

@@ -4,7 +4,7 @@ title: "Old events stay readable"
 description: "Stored events of every older schema version can be read by the current code, and the stored rows are never rewritten."
 tags: [non-functional, maintainability, schema-evolution, event-log]
 status: stable
-updated: "2026-12-28T22:47:40Z"
+updated: "2026-12-30T21:07:49Z"
 id: "NFR-023"
 priority: "must"
 implementation: "implemented"
@@ -38,7 +38,7 @@ How to add a version: [Event Sourcing](../../architecture/concepts/event-sourcin
 
 ## How it is verified
 
-`SnapshotUpcastIntegrationTest`: event history, replay and projection rebuild read an old row correctly, the stored rows
+`SnapshotUpcastIntegrationTest`: event history and replay read an old row correctly, the stored rows
 stay as they are, and every reader refuses a newer row. `SnapshotUpcastChainTest` covers the chain itself.
 
 Capability: [Event Sourcing and Replay](../event-sourcing-and-replay.md).

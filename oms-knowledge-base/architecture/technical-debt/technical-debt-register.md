@@ -4,13 +4,12 @@ title: "Technical Debt Register"
 description: "The open technical debt of the OMS: known shortcuts and gaps, each with its severity, the class or file it is in, its impact and the planned fix or ticket."
 tags: [technical-debt, architecture, backlog, known-gaps]
 status: stable
-updated: "2026-12-29T00:37:16Z"
+updated: "2026-12-30T21:07:49Z"
 sources:
   - resource: "repo:docker-compose.yml"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/config/CommandListener.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/lifecycle/tasks/ValidateLifecycleActionTask.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/limits/PreTradeLimitService.java"
-  - resource: "repo:oms-core/src/main/java/org/omslab/core/projection/ProjectionRebuilder.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OrderEventAppender.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/endofday/OrderExpiryService.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/archive/RetentionJob.java"
@@ -48,7 +47,6 @@ grows slowly.
 | TD-37 | H | Closing a LIVE market order does not lower the client order's `placeQty` (read in the code, not tested) | `RippleToParentTask`, `ParentEffects` | The open quantity of the closed market order can never be placed again | Return the open quantity to the client order on a close, as on an expiry |
 | TD-38 | H | A market order that is filled, rejected, expired or closed while a replace to a higher quantity is pending stays in PMOD, and the increase still counts as pending (read in the code, not tested) | `OrderRepository.sumPendingIncreases`, `LifecycleAction` | The client order has that much less to place, for good once the market order is CLOSED | Count increases of working orders only, or end the pending replace with the order |
 | TD-39 | H | A cancel may follow a replace that the venue has not answered. If the venue then confirms the replace, the confirmation is refused, because the order is in PCXL (read in the code, not tested) | `ValidateLifecycleActionTask` | The OMS keeps the old quantity and price, and the dead letter holds the order tree, the answer to the cancel included | Accept the venue's replace while a cancel is pending |
-| TD-19 | M | Rebuilding a projection takes an exclusive lock on its table and loads every event and execution into memory | `ProjectionRebuilder.rebuild` | Fills fail with a lock timeout and are retried for the whole rebuild; memory grows with the log | Read by order with keyset pagination, fill a shadow table, swap it in by rename |
 | TD-26 | M | Creates of one account queue on its limit row, and each sums all open orders of the account under that lock | `PreTradeLimitService`, `OrderRepository.sumOpenExposure` | At 8 concurrent creates for one account, the lock wait was 78% of the median create (107 of 137 ms, [measured 2026-12-09](../performance-measurements.md#create-path-profile)). A wait above the lock limit (3 s) fails as retryable | Keep a running exposure on `account_limit` and update it conditionally |
 | TD-27 | M | Capacity at the target load (200 orders and 1,000 executions per second) is reasoned, not measured. The write cost per event is not profiled either: three serializations of the order, updates of every column, the indexes of `order_events`, and `saveAndFlush`, which defeats JDBC batching | `OrderEventAppender`, `LoadedOrders`, `Order`, `LoadSuiteRunnerTest` | A deployment would be sized on assumptions. The best measured run is 187 commands per second on one instance with one account ([Performance Measurements](../performance-measurements.md)) | SPEC-0144, blocked until a larger machine is available |
 | TD-28 | M | The OMS expires a working order by itself and does not cancel it at the venue first. A fill that crosses the expiry is refused, and no command can apply it later | `OrderExpiryService`, `ValidateExecutionTask` | The trade happened but the OMS position is wrong until an operator books it outside the OMS. The fill is kept as a dead letter with an alert (SPEC-0135) | Before a real venue is connected: cancel at the venue and wait, or accept late fills on an expired order |

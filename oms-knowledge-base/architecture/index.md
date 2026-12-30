@@ -7,7 +7,7 @@ Back to the [knowledge base index](../index.md).
 ## Sections
 
 - [System Context and Components](context/index.md) — The architecture diagrams, and one page per service or library
-- [Architecture Concepts](concepts/index.md) — Idempotence, event sourcing, the state store, projections, retention and archive
+- [Architecture Concepts](concepts/index.md) — Idempotence, event sourcing, the state store, retention and archive
 - [Implementation Patterns](patterns/index.md) — How recurring technical problems are solved in this codebase: Kafka messaging, transactions and locking, contracts, logging
 - [Architecture Decision Records](decisions/index.md) — Decisions that shape the system, one per document (ADR-nnn)
 - [Technical Debt](technical-debt/index.md) — The open shortcuts and gaps, with their impact and the planned fix

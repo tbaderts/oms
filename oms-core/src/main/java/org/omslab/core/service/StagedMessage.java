@@ -1,9 +1,9 @@
-package org.omslab.core.projection;
+package org.omslab.core.service;
 
 import org.apache.avro.specific.SpecificRecord;
 
 /**
- * A message a projection wants published, staged in the outbox in the command transaction.
+ * A message that carries its own payload, staged in the outbox in the command transaction.
  *
  * @param topic the target topic
  * @param key the Kafka key (the order's partition key)

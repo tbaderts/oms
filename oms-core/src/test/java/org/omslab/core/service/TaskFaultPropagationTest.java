@@ -4,25 +4,25 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
-import java.util.List;
 
 import org.omslab.common.model.Execution;
 import org.omslab.common.model.Order;
 import org.omslab.common.model.State;
 import org.omslab.common.orchestration.Task;
 import org.omslab.core.model.OrderTaskContext;
-import org.omslab.core.projection.Projection;
+import org.omslab.core.mapper.OrderExecutionMessageMapper;
 import org.omslab.core.repository.ExecutionRepository;
 import org.omslab.core.repository.OrderRepository;
 import org.omslab.core.service.command.tasks.PersistOrderTask;
 import org.omslab.core.service.command.tasks.PublishOrderEventTask;
 import org.omslab.core.service.execution.tasks.PersistExecutionTask;
-import org.omslab.core.service.execution.tasks.ProjectTask;
 import org.omslab.core.service.execution.tasks.PublishExecutionEventTask;
+import org.omslab.core.service.execution.tasks.StageOrderExecutionTask;
 import org.omslab.core.service.execution.tasks.UpdateOrderTask;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -99,12 +99,11 @@ class TaskFaultPropagationTest {
     }
 
     @Test
-    void projectTask() {
-        Projection projection = mock(Projection.class);
-        when(projection.name()).thenReturn("order_execution");
-        when(projection.project(any())).thenThrow(timeout);
+    void stageOrderExecutionTask() {
+        OrderExecutionMessageMapper mapper = mock(OrderExecutionMessageMapper.class);
+        when(mapper.toOrderExecutionMessage(any(), any(), anyLong(), any())).thenThrow(timeout);
 
-        assertThrownAsItself(new ProjectTask(List.of(projection), appender), fillContext());
+        assertThrownAsItself(new StageOrderExecutionTask(mapper, appender, "oms_order_executions"), fillContext());
     }
 
     private void assertThrownAsItself(Task<OrderTaskContext> task, OrderTaskContext context) {

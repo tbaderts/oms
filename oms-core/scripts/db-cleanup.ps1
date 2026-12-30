@@ -1,8 +1,7 @@
 # Clears order data from the OMS database so a local stack starts from an empty blotter.
 #
 # Truncates the transactional tables: orders, executions, the event log (order_events with its
-# partitions and order_event_keys), the order-execution projection, the outbox (dead letters
-# included) and the command log.
+# partitions and order_event_keys), the outbox (dead letters included) and the command log.
 # Keeps the reference data (account, account_limit, instrument), the Liquibase tables and
 # replication_heartbeat.
 #
@@ -40,7 +39,6 @@ $Tables = @(
     'executions',
     'order_events',
     'order_event_keys',
-    'order_execution_projection',
     'outbox',
     'command_log'
 )

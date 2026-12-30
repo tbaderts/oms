@@ -154,7 +154,7 @@ public class OutboxInspector {
 
     private record Row(Entry entry, Integer payloadSchemaId) {}
 
-    /** Whether the row carries its record (projection and legacy rows), unlike a pointer row. */
+    /** Whether the row carries its record (PROJECTION and legacy rows), unlike a pointer row. */
     private static boolean carriesPayload(OutboxMessage message) {
         return message.getPayload() != null || message.getOrderPayload() != null || message.getExecutionPayload() != null;
     }

@@ -2,17 +2,16 @@
 type: Decision
 id: "ADR-008"
 title: "Decision: No Event-Sourcing Framework"
-description: "The event log, replay, projections and command dispatch stay hand-built on Spring Boot. Axon Framework 5, KurrentDB and Pekko were compared in December 2026 and rejected: why, and when to look again."
+description: "The event log, replay and command dispatch stay hand-built on Spring Boot. Axon Framework 5, KurrentDB and Pekko were compared in December 2026 and rejected: why, and when to look again."
 decision: hand-built-event-sourcing-core
 tags: [decision, event-sourcing, axon, build-or-adopt]
 status: stable
-updated: "2026-12-28T22:51:32Z"
+updated: "2026-12-30T21:07:49Z"
 generated: { by: claude-code/claude-fable-5-2, at: "2026-12-16T12:00:00Z" }
 sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OrderEventAppender.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OrderReplayService.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/reconciliation/EventLogReconciler.java"
-  - resource: "repo:oms-core/src/main/java/org/omslab/core/projection/ProjectionRebuilder.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OutboxRelay.java"
   - resource: "repo:specs/policies/architecture-policies.md"
 ---
@@ -24,7 +23,7 @@ sources:
   back whether Axon or a similar product would give more for less code.
 - Two questions are easily mixed up. Where the truth is was decided in
   [ADR-002](ADR-002-event-sourcing.md): the `orders` and `executions` tables, with an event and a full
-  snapshot for every change. This record decides who provides the event log, replay, projections and
+  snapshot for every change. This record decides who provides the event log, replay and
   command handling: our code or a product.
 - A framework replaces little of the code. Of oms-core's 21,000 lines of main code, about 2,300 are
   what Axon would take over: the appender, replay, upcasting, the reconciler, projections, command
@@ -47,7 +46,7 @@ or infrastructure component for the core still needs its own decision (policy P-
 | Expected version on a command | built | [Command API](../../domain/interfaces/command-api.md) |
 | Upcasting of stored events | built | `SnapshotUpcastChain` |
 | State at any version | built, one lookup | `OrderReplayService` |
-| Projection in the command transaction, rebuild from the log | built | `Projection`, `ProjectionRebuilder` |
+| Projections | not needed: queries read the tables the commands write. One existed until SPEC-0191 and was only published | [CQRS](../../framework/cqrs.md#read-models) |
 | Dead letters and redrive | built | `CommandRedriveService`, `OutboxRedriveService` |
 | Record of refused commands | built | `command_log` |
 | Check that state and log agree | built: versions of every changed order, full state by sampling | `EventLogReconciler` |
@@ -105,9 +104,9 @@ The open-source part duplicates what exists. The parts that would be new need a 
   are what stand in for a framework's wider use.
 - The log is complete by discipline, not by construction. A new path that changes an order must go
   through `OrderEventAppender`.
-- Three gaps that a framework would have covered are in the
-  [technical debt register](../technical-debt/technical-debt-register.md#open-debt): rebuilding a
-  projection (TD-19), a test fixture for commands (TD-20) and publishing again from the log (TD-23).
+- Two gaps that a framework would have covered are in the
+  [technical debt register](../technical-debt/technical-debt-register.md#open-debt): a
+  test fixture for commands (TD-20) and publishing again from the log (TD-23).
 - [Quotes](../../capabilities/quotes.md) will need two more: a second kind of aggregate in the event log,
   and deadlines of seconds.
 

@@ -8,7 +8,7 @@
 # The secret comes from OMS_DEV_TOOLS_CLIENT_SECRET, else the compose stack's dev default.
 #
 # oms-dev-tools holds the role oms-client (SPEC-0098): enough to create orders and read. The
-# actuator's operator endpoints (/actuator/metrics, /actuator/projections) and the Admin views need
+# actuator's operator endpoint /actuator/metrics and the Admin views need
 # oms-ops: Get-OmsOpsAuthHeader signs in as the client oms-ops-dev (secret OMS_OPS_DEV_SECRET, else
 # the dev default).
 #

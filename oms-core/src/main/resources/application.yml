@@ -272,7 +272,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info,metrics,projections
+        include: health,info,metrics
   # @Observed on the command processors becomes a span and a timer (SPEC-0082). The orchestrator's
   # pipeline and task observations and the outbox publish observation are programmatic.
   observations:

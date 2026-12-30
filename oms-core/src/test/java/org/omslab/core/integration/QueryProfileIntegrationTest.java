@@ -184,7 +184,7 @@ class QueryProfileIntegrationTest extends AbstractFillFlowIntegrationTest {
         for (String path : List.of(
                 "/api/query/search",
                 "/api/query/search?rootOrderId=" + root,
-                "/api/query/executions?orderId=" + root,
+                "/api/query/executions/search?orderId=" + root,
                 "/api/query/executions/search",
                 "/api/query/orders/" + root + "/events",
                 "/api/query/orders/" + root + "/commands",

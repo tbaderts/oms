@@ -4,7 +4,7 @@ title: "Idempotence"
 description: "How the OMS makes sure that a command, fill or message that arrives twice takes effect once: the identity and unique key at each layer, what the sender of a duplicate is told, and what a Kafka consumer must do."
 tags: [idempotence, duplicate, retry, at-least-once, command-id, deduplication]
 status: stable
-updated: "2026-12-28T23:29:22Z"
+updated: "2026-12-30T21:07:49Z"
 generated: { by: claude-code/claude-opus-5-6, at: "2026-12-28T22:46:49Z" }
 sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/CommandDispatcher.java"
@@ -35,7 +35,6 @@ This table lists what identifies a repeat at each layer.
 | Create | `(sessionId, clOrdId)` | `PersistOrderTask` | `uq_orders_session_cl_ord_id` |
 | Every other command | `(orderId, commandId)` | `DeduplicateCommandTask` | `uq_order_events_order_id_command_id`, on `order_event_keys` |
 | Fill, in addition | `(orderId, execId)` | `DeduplicateExecutionTask` | `uq_executions_order_id_execid` |
-| Projection row | `(orderId, execId)` | the row is updated in place | `uq_order_execution_projection_order_id_execid` |
 | Outbox to Kafka | none | the row is deleted after the broker's acknowledgement | nothing: a crash in between publishes the message again |
 | Kafka producer | the client's sequence numbers | the broker | `enable.idempotence`; covers the client's own resends only |
 | Streaming service | `(orderId, eventId)` | `LateVersionFilter`, in memory | nothing after a restart; each subscription's snapshot judges the message then |

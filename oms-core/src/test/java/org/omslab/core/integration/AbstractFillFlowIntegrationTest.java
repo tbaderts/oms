@@ -33,7 +33,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 /**
- * Order and fill helpers for the projection tests (SPEC-0020): create a live order, apply fills over
+ * Order and fill helpers (SPEC-0020): create a live order, apply fills over
  * REST or Kafka, wait for them.
  */
 abstract class AbstractFillFlowIntegrationTest extends AbstractKafkaPostgresIntegrationTest {

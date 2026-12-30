@@ -108,15 +108,9 @@ class ExecutionBlotterIntegrationTest extends AbstractFillFlowIntegrationTest {
 
     // AC-3
     @Test
-    void avgPxReachesProjectionAndMessages() throws Exception {
+    void avgPxReachesTheMessages() throws Exception {
         String orderId = createLiveOrder();
         applyTwoFills(orderId);
-
-        JsonNode view = getJson("/api/query/executions?orderId=" + orderId);
-        assertEquals(2, view.size());
-        assertEquals(orderId + "-1", view.get(0).get("execId").asString());
-        assertPrice("10", view.get(0).get("avgPx").decimalValue());
-        assertPrice("10.6", view.get(1).get("avgPx").decimalValue());
 
         List<ConsumerRecord<Object, Object>> records = consumeUntil(
                 List.of(EXECUTIONS, ORDER_EXECUTIONS),

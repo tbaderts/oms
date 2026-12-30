@@ -17,7 +17,6 @@ import org.omslab.common.model.Order;
 import org.omslab.common.model.State;
 import org.omslab.core.model.Event;
 import org.omslab.core.model.OrderEvent;
-import org.omslab.core.model.OrderExecutionProjectionRow;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -49,10 +48,7 @@ class PooledSequenceIntegrationTest extends AbstractSqlCountingIntegrationTest {
                         .lastQty(BigDecimal.ONE).lastPx(BigDecimal.TEN).build(),
                 "order_event_seq", i -> OrderEvent.builder()
                         .orderId("ORD-" + run + "-" + i).version(1).event(Event.NEW_ORDER)
-                        .timeStamp(Instant.now()).build(),
-                "order_execution_projection_seq", i -> OrderExecutionProjectionRow.builder()
-                        .orderId("ORD-" + run).execId("E-" + run + "-" + i).orderVersion(i + 1)
-                        .projectedAt(Instant.now()).build());
+                        .timeStamp(Instant.now()).build());
 
         for (Map.Entry<String, IntFunction<Object>> entity : entities.entrySet()) {
             SqlCounter.reset();
@@ -95,7 +91,6 @@ class PooledSequenceIntegrationTest extends AbstractSqlCountingIntegrationTest {
             case Order order -> order.getId();
             case Execution execution -> execution.getId();
             case OrderEvent event -> event.getId();
-            case OrderExecutionProjectionRow row -> row.getId();
             default -> throw new IllegalArgumentException(String.valueOf(entity));
         };
     }

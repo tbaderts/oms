@@ -15,7 +15,6 @@ Part of [Domain](../index.md). Back to the [knowledge base index](../../index.md
 
 - [Order Event](order-event.md) — The append-only log entry of each order change, with version, command, resulting state and snapshot
 - [Command Log](command-log.md) — Every command the OMS received and what became of it, and every operator redrive
-- [Order-Execution Projection](order-execution-projection.md) — One row per fill with the order as of that fill: the read model behind the executions query
 - [Outbox Message](outbox-message.md) — A message for Kafka, stored in the transaction of the change
 
 ## Reference data and terms

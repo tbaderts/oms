@@ -301,8 +301,8 @@ public class CommandDispatcher {
     /**
      * Writes the command's pending changes. A concurrency failure that only shows here is thrown as
      * Spring's {@link ConcurrencyFailureException}, as a repository would throw it (SPEC-0136): a
-     * lock timeout or deadlock on a deferred insert, for instance a fill's projection row while the
-     * projection is being rebuilt, or an optimistic conflict. The injected EntityManager translates
+     * lock timeout or deadlock on a deferred insert, for instance a fill's execution while its table
+     * is locked, or an optimistic conflict. The injected EntityManager translates
      * nothing, and the entry points know a concurrency failure only by that type: Kafka retries it
      * without a dead letter, REST answers 409 retryable. Any other failure is rethrown as it is.
      */

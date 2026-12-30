@@ -2,6 +2,14 @@
 
 ## 2026-12-30
 
+**Breaking:** a fill with its order is only published on `oms_order_executions` and no longer stored (SPEC-0191). The table
+`order_execution_projection`, `GET /api/query/executions` and `POST /actuator/projections/{name}/rebuild` are gone; the query API is
+4.0.0. Fills are read with `/executions/search`; the messages did not change. **Stop every oms-core instance before the upgrade**, because an old one still
+writes to the dropped table. The replica drops it once it has caught up
+([Dropping a replicated table](architecture/concepts/retention-and-archive.md#dropping-a-replicated-table)). FR-054, FR-069 and TD-19 are gone with it, and so are the
+pages on projections: see [Messages with their own payload](domain/model/outbox-message.md#messages-with-their-own-payload) and the
+[Message API](domain/interfaces/message-api.md#execution-messages).
+
 A push is followed up until CI has passed (SPEC-0187): `node tools/ci-status/ci-status.mjs push` waits for the runs of a commit and
 names what failed, and a new Claude Code session is told when the last nightly build failed. See
 [After a push](delivery/ci-cd.md#after-a-push). CI now also runs the oms-ui lint, the `okf-check` tests and `check-kb-refs`, and a test

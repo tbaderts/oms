@@ -4,7 +4,7 @@ title: "Retention and Archive"
 description: "How oms-core keeps its database to a retention window: order_events partitioned by month, closed orders archived after verifying a logical replica holds them, and emptied partitions dropped. The replica keeps the full history."
 tags: [retention, archive, partitioning, replica, state-store, cqrs]
 status: stable
-updated: "2026-12-28T23:53:09Z"
+updated: "2026-12-30T21:07:49Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-17T12:00:00Z" }
 sources:
   - resource: "repo:oms-core/src/main/resources/db/changelog/017-partition-order-events.yaml"
@@ -17,6 +17,7 @@ sources:
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/RetentionJobIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/PartitionMaintenanceIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/ReplicaIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/ProjectionTableRemovalIntegrationTest.java"
 relations:
   specifies: [/capabilities/retention-and-archive.md]
   decidedBy: [ADR-003]
@@ -63,7 +64,7 @@ regulatory periods) is out of scope.
 
 - **Compose service** `postgres-replica` (port 5433, database `oms_replica`).
 - **Publication.** The primary publishes `oms_history`: `orders`, `order_events`,
-  `order_event_keys`, `executions`, `command_log` and `order_execution_projection`.
+  `order_event_keys`, `executions` and `command_log`.
   - `publish = 'insert, update'`: **no deletes, no truncates**, so rows archived here stay there.
     Partition DDL is not replicated either.
   - `publish_via_partition_root`: `order_events` arrives as one table. The replica has monthly
@@ -88,6 +89,7 @@ regulatory periods) is out of scope.
   2. It creates the subscription once, copying existing history (`copy_data`). When the
      subscription exists, it runs `REFRESH PUBLICATION`, so a table added to the
      publication later, such as the heartbeat, is subscribed and copied too.
+  3. It drops tables that the primary no longer publishes ([below](#dropping-a-replicated-table)).
   - A replica that can't be reached is logged and does not stop oms-core; archiving then refuses.
 - **Keys the replica must not enforce.** The replica keeps every row ever written, so a key that is
   unique only among the orders the OMS still holds can't hold there. Inserting a row it refuses
@@ -99,10 +101,9 @@ regulatory periods) is out of scope.
     archived order: its first event would clash on the replica and stop replication
     ([TD-35](../technical-debt/technical-debt-register.md#open-debt)).
   - **Rewrite rows in place, never delete and re-insert them.** An update replicates by row id; a
-    delete does not replicate, so a re-inserted row arrives as a second copy. Projection rebuilds
-    therefore upsert in place and delete only the rows they no longer produce
-    (`Projection.retainOnly`). A row such a rebuild deletes stays on the replica, and its order fails
-    verification (`replica-mismatch`) until it is resolved by hand.
+    delete does not replicate, so a re-inserted row arrives as a second copy. A row deleted only on the
+    primary stays on the replica, and its order fails verification (`replica-mismatch`) until it is resolved by
+    hand.
 - **Read access.** oms-core reads the replica through a read-only pool (`ReplicaDatabase`). It
   connects as the replica database's owner, because it creates the subscription: read-only is a
   session default there, not a privilege boundary.
@@ -166,6 +167,26 @@ one already archived, such as a late message from the venue
     from the first row with that column, until the replica is migrated.
   - Archiving fails safe meanwhile, because verification sees the replica behind.
 
+### Dropping a replicated table
+
+A change to a table that the replica lacks stops replication of **every** table. So the replica may drop a table
+only after it has applied everything the primary wrote before dropping it. Changelog 038 is the example:
+
+- **On the primary**, context `primary`: take the table out of the publication, then drop it. If someone reads the
+  table for more than 5 s, the start fails; the next one goes on from there.
+- **On the replica**, context `replica_drained`: `ReplicaSchema` runs these changesets only once the replica has
+  caught up. It writes a heartbeat on the primary and waits up to 10 s for it to arrive. A new replica has
+  nothing to wait for and runs them at once.
+- **When the replica is behind**, or someone reads the table there for more than 5 s, a WARN says that the table
+  stays. It does no harm, and the next start of oms-core tries again.
+- **All instances stop for the upgrade.** An old one would still write to the dropped table.
+- **To roll back**, stop every instance and let the replica catch up. Roll back the replica first, with the contexts
+  `replica,replica_drained`, then the primary. The other way round, the primary publishes a table that the replica
+  does not have. The tables come back empty, also on a replica that had kept its rows: the primary counts the ids from
+  1 again, and an old row would clash with a new one and stop replication. A replica that missed the upgrade
+  altogether has nothing to roll back: **check that its `order_execution_projection` is empty before you roll back
+  the primary**, and `TRUNCATE` that table if not.
+
 ### Recovering from an invalidated slot
 
 `pg_replication_slots` on the primary shows the slot with `wal_status = 'lost'`. Then:
@@ -182,7 +203,7 @@ one already archived, such as a late message from the venue
 5. start `oms-query` once every row of `pg_subscription_rel` on the replica has `srsubstate = 'r'`. The log
    line `[replica] subscription … active` does not mean that the copy is complete.
 
-**Never truncate the replica's tables or re-create its database** once an order has been archived: the
+**Never truncate the replica's history tables or re-create its database** once an order has been archived: the
 replica holds the only copy of archived orders. Only a stack whose archive may be lost, such as a
 local one, can start again with an empty replica. The steps are derived from the code: nobody has run
 them and no test covers them, so try them on a copy first.

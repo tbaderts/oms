@@ -28,7 +28,6 @@ class OrderTreeRippleIntegrationTest extends AbstractOrderTreeIntegrationTest {
 
     @Autowired JdbcTemplate jdbc;
     @Autowired OrderReplayService replay;
-    @Autowired org.omslab.core.projection.ProjectionRebuilder projectionRebuilder;
 
     /** AC-6. */
     @Test
@@ -63,22 +62,6 @@ class OrderTreeRippleIntegrationTest extends AbstractOrderTreeIntegrationTest {
 
         assertEquals(0, count("select count(*) from executions where order_id = ?", client), "a client order has no executions");
         assertEquals(3, count("select count(*) from executions where root_order_id = ?", client));
-        assertEquals(0, count("select count(*) from order_execution_projection where order_id = ?", client),
-                "only the market orders' fills are projected and published");
-        List<Map<String, Object>> projected = jdbc.queryForList(
-                "select root_order_id, leg from order_execution_projection where order_id = ?", m1);
-        assertEquals(2, projected.size());
-        projected.forEach(row -> {
-            assertEquals(client, row.get("root_order_id"));
-            assertEquals("MKT", row.get("leg"));
-        });
-
-        // A rebuild reproduces the market orders' rows and skips the client order's fill events, which
-        // record its market orders' fills and have no execution of their own.
-        projectionRebuilder.rebuild("order_execution");
-        assertEquals(0, count("select count(*) from order_execution_projection where order_id = ?", client));
-        assertEquals(2, count("select count(*) from order_execution_projection where order_id = ?", m1));
-
         // On the topic: one OrderExecution per market order fill, none for the client order.
         List<org.omslab.common.model.msg.OrderExecution> published = orderExecutions(List.of(client, m1, m2), 3);
         assertEquals(3, published.size(), published.toString());

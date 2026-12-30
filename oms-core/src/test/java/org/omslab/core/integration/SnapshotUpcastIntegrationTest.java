@@ -17,7 +17,6 @@ import org.omslab.common.model.Order;
 import org.omslab.common.model.State;
 import org.omslab.core.mapper.OrderMessageMapper;
 import org.omslab.core.model.OutboxMessage;
-import org.omslab.core.projection.ProjectionRebuilder;
 import org.omslab.core.service.OrderReplayService;
 import org.omslab.core.service.OutboxPayloads;
 import org.omslab.core.service.eventlog.OrderSnapshotCodec;
@@ -35,8 +34,8 @@ import tools.jackson.databind.json.JsonMapper;
  * SPEC-0111: every production reader of {@code order_events.order_snapshot} decodes it through the
  * upcasting codec; stored rows are never rewritten; a row of a newer schema version is refused.
  *
- * <p>Runs in the shared world (SPEC-0113), apart from the default one: projection rebuilds read every
- * order's events, and one test stores a row of a newer schema version for a while.
+ * <p>Runs in the shared world (SPEC-0113), apart from the default one: one test stores a row of a newer
+ * schema version for a while.
  */
 class SnapshotUpcastIntegrationTest extends AbstractSharedWorldIntegrationTest {
 
@@ -51,7 +50,6 @@ class SnapshotUpcastIntegrationTest extends AbstractSharedWorldIntegrationTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired OrderSnapshotCodec codec;
     @Autowired OrderReplayService replayService;
-    @Autowired ProjectionRebuilder projectionRebuilder;
     @Autowired OutboxPayloads outboxPayloads;
     @Autowired OrderMessageMapper orderMessageMapper;
 
@@ -112,11 +110,10 @@ class SnapshotUpcastIntegrationTest extends AbstractSharedWorldIntegrationTest {
 
     /**
      * AC-2: with every event of the order a legacy row (its latest one included), replay gives the
-     * latest version as txNr, and a projection rebuild reproduces the rows it built from the same
-     * history stored as version 2.
+     * latest version as txNr.
      */
     @Test
-    void replayAndRebuildReadALegacyRowAsItsVersion() throws Exception {
+    void replayReadsALegacyRowAsItsVersion() throws Exception {
         String orderId = createLiveOrder(null, "ACC-UPCAST");
         assertEquals(201, postFill("EX-" + UUID.randomUUID(), orderId, "40", "2025-06-21T10:15:31.123Z", "170.25"));
         assertEquals(201, postFill("EX-" + UUID.randomUUID(), orderId, "60", "2025-06-21T10:15:32.456Z", "170.5"));
@@ -124,17 +121,11 @@ class SnapshotUpcastIntegrationTest extends AbstractSharedWorldIntegrationTest {
         awaitPublished(orderId);
         long latest = latestVersion(orderId);
 
-        projectionRebuilder.rebuild("order_execution");
-        List<Map<String, Object>> fromCurrent = projectionRows(orderId);
-        assertEquals(2, fromCurrent.size(), "one projection row per fill");
-
         for (long v = 1; v <= latest; v++) {
             makeLegacy(orderId, v);
         }
 
         assertEquals(latest, replayService.replay(orderId).orElseThrow().getTxNr(), "replay reads the event version");
-        projectionRebuilder.rebuild("order_execution");
-        assertEquals(fromCurrent, projectionRows(orderId), "the rebuild from legacy rows equals the one from v2 rows");
     }
 
     /**
@@ -180,24 +171,11 @@ class SnapshotUpcastIntegrationTest extends AbstractSharedWorldIntegrationTest {
             assertEquals(orderMessageMapper.toOrderMessage(asStored, v), resolution.record(),
                     "the pointer to v" + v + " publishes the stored snapshot");
         }
-
-        // The projection rebuild reads the fill's v2 snapshot as stored too.
-        projectionRebuilder.rebuild("order_execution");
-        List<Map<String, Object>> rows = projectionRows(orderId);
-        assertEquals(1, rows.size(), "one fill, one projection row");
-        Map<String, Object> row = rows.get(0);
-        JsonNode fillSnapshot = JSON.readTree(storedSnapshot(orderId, ((Number) row.get("order_version")).longValue()));
-        assertEquals(fillSnapshot.get("clOrdId").asString(), row.get("cl_ord_id"));
-        assertEquals(fillSnapshot.get("account").asString(), row.get("account"));
-        assertEquals(fillSnapshot.get("state").asString(), row.get("state"));
-        assertEquals(0, fillSnapshot.get("orderQty").decimalValue().compareTo((java.math.BigDecimal) row.get("order_qty")));
-        assertEquals(0, fillSnapshot.get("cumQty").decimalValue().compareTo((java.math.BigDecimal) row.get("cum_qty")));
-        assertEquals(0, fillSnapshot.get("avgPx").decimalValue().compareTo((java.math.BigDecimal) row.get("avg_px")));
     }
 
     /**
      * AC-5: reads that upcast never write: the legacy rows' stored snapshot text and schema version
-     * are byte-for-byte the same after the events endpoint, replay, replayAt and a projection rebuild.
+     * are byte-for-byte the same after the events endpoint, replay and replayAt.
      */
     @Test
     void upcastingReadsLeaveStoredRowsUnchanged() throws Exception {
@@ -214,7 +192,6 @@ class SnapshotUpcastIntegrationTest extends AbstractSharedWorldIntegrationTest {
         for (long v = 1; v <= latest; v++) {
             replayService.replayAt(orderId, v).orElseThrow();
         }
-        projectionRebuilder.rebuild("order_execution");
 
         assertEquals(before, storedRows(orderId), "the stored rows are unchanged");
         assertTrue(before.stream().allMatch(row -> row.get("schema_version") == null), "still legacy rows: " + before);
@@ -222,15 +199,12 @@ class SnapshotUpcastIntegrationTest extends AbstractSharedWorldIntegrationTest {
 
     /**
      * AC-6: a row of a newer schema version than this build reads is refused by every reader: the
-     * query API answers a 500 problem naming both versions, replay throws, and a rebuild fails and
-     * leaves the projection as it was.
+     * query API answers a 500 problem naming both versions, and replay throws.
      */
     @Test
     void aNewerRowIsRefusedByEveryReader() throws Exception {
         String orderId = filledOrder();
         awaitPublished(orderId);
-        projectionRebuilder.rebuild("order_execution");
-        List<Map<String, Object>> projected = projectionRows(orderId);
         long latest = latestVersion(orderId);
         int newer = codec.currentVersion() + 1;
 
@@ -254,9 +228,6 @@ class SnapshotUpcastIntegrationTest extends AbstractSharedWorldIntegrationTest {
             assertEquals(newer, replay.storedVersion());
             assertEquals(codec.currentVersion(), replay.currentVersion());
             assertTrue(replay.getMessage().contains(orderId), replay.getMessage());
-
-            assertThrows(UnsupportedEventSchemaVersionException.class, () -> projectionRebuilder.rebuild("order_execution"));
-            assertEquals(projected, projectionRows(orderId), "the failed rebuild changed nothing");
         } finally {
             jdbc.update("update order_events set schema_version = ? where order_id = ? and version = ?",
                     codec.currentVersion(), orderId, latest);
@@ -286,10 +257,6 @@ class SnapshotUpcastIntegrationTest extends AbstractSharedWorldIntegrationTest {
 
     long latestVersion(String orderId) {
         return jdbc.queryForObject("select max(version) from order_events where order_id = ?", Long.class, orderId);
-    }
-
-    List<Map<String, Object>> projectionRows(String orderId) {
-        return jdbc.queryForList("select * from order_execution_projection where order_id = ? order by id", orderId);
     }
 
     /** Waits until the relay has published every outbox row of the order, so no pointer reads it later. */

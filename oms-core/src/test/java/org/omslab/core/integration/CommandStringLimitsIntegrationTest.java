@@ -38,7 +38,7 @@ import io.micrometer.core.instrument.MeterRegistry;
  * SPEC-0150: a command string longer than its column is refused at the boundary, over REST and over
  * Kafka, and a data exception of the database that gets past it is dead-lettered without a retry.
  *
- * <p>In the spied world (SPEC-0113), for the projection that raises the data exception.
+ * <p>In the spied world (SPEC-0113), for the task that raises the data exception.
  */
 class CommandStringLimitsIntegrationTest extends AbstractSpiedWorldIntegrationTest {
 
@@ -145,8 +145,8 @@ class CommandStringLimitsIntegrationTest extends AbstractSpiedWorldIntegrationTe
             calls.incrementAndGet();
             throw new DataIntegrityViolationException("could not execute statement",
                     new SQLException("value too long for type character varying(255)", "22001"));
-        }).when(projection).project(argThat(
-                change -> change != null && change.execution() != null && execId.equals(change.execution().getExecId())));
+        }).when(stageOrderExecution).execute(argThat(
+                context -> context != null && context.getExecution() != null && execId.equals(context.getExecution().getExecId())));
 
         var sent = send(orderId, fill(execId, orderId, "10"));
 

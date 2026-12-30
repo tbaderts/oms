@@ -38,8 +38,8 @@ public class OrderExecutionMessageMapper {
                 .setExecRefId(execution.getExecRefId())
                 .setLastCapacity(execution.getLastCapacity())
                 .setLastMkt(execution.getLastMkt())
-                // timestamp-millis on the wire; truncated here so everything built from this record
-                // (the projection row included) holds what the topic carries.
+                // timestamp-millis on the wire; truncated here so that the record equals what a
+                // consumer reads.
                 .setTransactTime(execution.getTransactTime() != null
                         ? execution.getTransactTime().truncatedTo(ChronoUnit.MILLIS)
                         : null)

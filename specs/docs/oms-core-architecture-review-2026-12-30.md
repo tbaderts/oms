@@ -317,7 +317,10 @@ messages without waiting in between is therefore possible, if a failure still st
 
 ## 9. Projections
 
-There is one projection, `order_execution`: one row per fill with the order as it was at that fill.
+**Resolved by SPEC-0191:** the table, its endpoint, the rebuild and the projection classes are removed. The message is
+staged by `StageOrderExecutionTask`. The rest of this section describes the state at the time of the review.
+
+There was one projection, `order_execution`: one row per fill with the order as it was at that fill.
 
 1. The fill pipeline runs `ProjectTask` after the event is appended, in the same transaction.
 2. The projection looks up the row by `(orderId, execId)` and inserts or updates it.
@@ -335,8 +338,7 @@ There is one projection, `order_execution`: one row per fill with the order as i
 **Finding 16: the table is not needed (Read).** An earlier version of this report advised keeping it. That was wrong.
 
 - **The Kafka message does not use it.** `OrderExecution` is built in memory from the order and the execution. The row is
-  then filled from that message, not the other way round
-  ([OrderExecutionProjection.java](../../oms-core/src/main/java/org/omslab/core/projection/OrderExecutionProjection.java)).
+  then filled from that message, not the other way round (`OrderExecutionProjection.java`, removed since).
 - **Only `GET /api/query/executions` reads it.** I found no caller of that endpoint in this repository, the developer
   cockpit or the knowledge server, apart from tests. The UI and the streaming service use `/executions/search`, which
   reads `executions`.
@@ -358,7 +360,7 @@ transaction. TD-19 then disappears instead of being fixed. If a reader needs fil
 | TD-37 | Closing a market order does not return its quantity | Quantity can never be placed again |
 | TD-38 | A finished order can stay in pending replace | Same effect |
 | TD-39 | A replace confirmed after a cancel request is refused | The OMS and the venue disagree |
-| TD-19 | Projection rebuild locks and loads everything | Goes away with T-15 |
+| TD-19 | Projection rebuild locks and loads everything | Gone with T-15 (SPEC-0191) |
 | TD-26, TD-27 | Account lock, unmeasured capacity | Scaling |
 | TD-28, TD-36 | Fill after expiry, registry outage | A real trade or a valid command needs manual work |
 
@@ -367,7 +369,7 @@ TD-35 and T-13 share a fix: a unique, non-null `order_id`.
 ## 11. Suggested tickets
 
 `T-n` are placeholders until a ticket exists. Created so far: T-1 is SPEC-0188 (done on 2026-12-30), T-2 is SPEC-0189
-(done on 2026-12-30) and T-15 is SPEC-0191. The naming cleanup from section 2 is SPEC-0190.
+(done on 2026-12-30) and T-15 is SPEC-0191 (done, finding 16). The naming cleanup from section 2 is SPEC-0190.
 
 | Ticket | Type | Priority | Size | Depends on |
 |---|---|---|---|---|

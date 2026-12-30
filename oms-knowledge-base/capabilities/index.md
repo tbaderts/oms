@@ -12,7 +12,7 @@ Back to the [knowledge base index](../index.md).
 - [Event Sourcing and Replay](event-sourcing-and-replay.md) — The audit trail of an order: every change recorded as an event with who, when and what, from which the order can be rebuilt at any version.
 - [Exchange Simulation](exchange-simulation.md) — A simulated venue that accepts, fills, rejects, cancels and replaces market orders, so the whole order lifecycle runs without a real market.
 - [Execution Processing](execution-processing.md) — Applying the fills a venue reports, and undoing or correcting a wrong trade: bust, whack and correction.
-- [Failure Inspection and Recovery](failure-recovery.md) — Finding messages and commands that failed for good, sending them again (redrive), and rebuilding a projection.
+- [Failure Inspection and Recovery](failure-recovery.md) — Finding messages and commands that failed for good, and sending them again (redrive).
 - [History Retention and Archive](retention-and-archive.md) — Moving old closed orders out of the primary database after the retention period, while they stay readable on an archive replica.
 - [Knowledge Services](knowledge-services.md) — Making this knowledge base available to AI assistants (MCP) and to people: search, reading, relations between pages, and the capability catalogue.
 - [Load Runs and Latency Investigation](load-testing.md) — Sending a controlled load of orders, recording how long each step took, and asking an AI agent why it was slow (Mission Control).
