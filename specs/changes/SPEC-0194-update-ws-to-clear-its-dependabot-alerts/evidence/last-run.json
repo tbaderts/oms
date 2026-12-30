@@ -1,0 +1,79 @@
+{
+  "ranAt": "2026-12-30T22:51:52.114Z",
+  "result": "pass",
+  "queuedSeconds": 1078,
+  "modules": [
+    "oms-ui",
+    "mission-control"
+  ],
+  "policy": {
+    "errors": [],
+    "warnings": [],
+    "scope": "changes since main (merge-base 98dd5900)"
+  },
+  "commands": [
+    {
+      "module": "oms-ui",
+      "command": "npm --prefix frontend test",
+      "exitCode": 0,
+      "seconds": 63,
+      "log": "evidence/oms-ui-1.log",
+      "ranAt": "2026-12-30T22:50:21.404Z"
+    },
+    {
+      "module": "oms-ui",
+      "command": "npm --prefix frontend run lint",
+      "exitCode": 0,
+      "seconds": 4,
+      "log": "evidence/oms-ui-2.log",
+      "ranAt": "2026-12-30T22:50:21.404Z"
+    },
+    {
+      "module": "oms-ui",
+      "command": "./gradlew check",
+      "exitCode": 0,
+      "seconds": 23,
+      "log": "evidence/oms-ui-3.log",
+      "ranAt": "2026-12-30T22:50:21.404Z"
+    },
+    {
+      "module": "mission-control",
+      "command": "npm run typecheck",
+      "exitCode": 0,
+      "seconds": 19,
+      "log": "evidence/mission-control-1.log",
+      "ranAt": "2026-12-30T22:50:21.411Z"
+    },
+    {
+      "module": "mission-control",
+      "command": "npm test",
+      "exitCode": 0,
+      "seconds": 26,
+      "log": "evidence/mission-control-2.log",
+      "ranAt": "2026-12-30T22:50:21.411Z"
+    }
+  ],
+  "moduleRuns": {
+    "oms-ui": {
+      "fingerprint": "dcbda1dd9bb0a073",
+      "commands": [
+        "npm --prefix frontend test",
+        "npm --prefix frontend run lint",
+        "./gradlew check"
+      ],
+      "result": "pass",
+      "ranAt": "2026-12-30T22:50:21.404Z",
+      "reused": false
+    },
+    "mission-control": {
+      "fingerprint": "634dc6605ce075b5",
+      "commands": [
+        "npm run typecheck",
+        "npm test"
+      ],
+      "result": "pass",
+      "ranAt": "2026-12-30T22:50:21.411Z",
+      "reused": false
+    }
+  }
+}
