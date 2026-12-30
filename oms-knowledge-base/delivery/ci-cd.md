@@ -5,7 +5,7 @@ title: "Continuous Integration and Delivery"
 description: "What runs automatically when the OMS changes and how it is built and deployed: the GitHub Actions workflows for build, spec gates and OpenWiki, the verify commands per module, Docker images, schema registration, versions, and what does not exist yet (image publishing, a deployment pipeline)."
 tags: [ci, cd, github-actions, quality-gates, release, deploy, docker, versioning]
 status: stable
-updated: "2026-12-30T11:43:52Z"
+updated: "2026-12-30T18:14:19Z"
 sources:
   - resource: "repo:.github/workflows/build.yml"
   - resource: "repo:specs/tools/ci-workflow.test.mjs"
@@ -32,7 +32,7 @@ Four workflow files run on GitHub.
 | `build.yml` | push to `main`, pull requests | Builds and unit-tests every module, one job per module |
 | `build.yml`, integration job | nightly 02:00 UTC, manual, pull request labelled `run-integration` | Also runs oms-core's `integrationTest` (Testcontainers) |
 | `spec-gates.yml` | pull request | `node specs/tools/spec.mjs ci`: the policy rules on the diff, and every gate that active tickets have passed |
-| `openwiki-update.yml` | daily 08:00 UTC, manual | Regenerates the OpenWiki pages and opens a pull request with them |
+| `openwiki-update.yml` | Mondays 08:00 UTC, manual | Regenerates the OpenWiki pages and opens a pull request with them |
 | `openwiki-wiki-publish.yml` | push to `main` that changes `openwiki/` or the publishing script, manual | Replaces the GitHub wiki with the OpenWiki pages; the wiki must have been created once by hand |
 
 ## Build workflow jobs
