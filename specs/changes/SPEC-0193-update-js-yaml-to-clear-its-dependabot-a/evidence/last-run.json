@@ -1,0 +1,142 @@
+{
+  "ranAt": "2026-12-30T22:13:04.543Z",
+  "result": "pass",
+  "queuedSeconds": 0,
+  "modules": [
+    "oms-ui",
+    "oms-knowledge-base",
+    "spec-tooling"
+  ],
+  "policy": {
+    "errors": [],
+    "warnings": [],
+    "scope": "changes since main (merge-base 1851e4d0)"
+  },
+  "commands": [
+    {
+      "module": "oms-ui",
+      "command": "npm --prefix frontend test",
+      "exitCode": 0,
+      "seconds": 121,
+      "log": "evidence/oms-ui-1.log",
+      "ranAt": "2026-12-30T22:07:39.486Z"
+    },
+    {
+      "module": "oms-ui",
+      "command": "npm --prefix frontend run lint",
+      "exitCode": 0,
+      "seconds": 7,
+      "log": "evidence/oms-ui-2.log",
+      "ranAt": "2026-12-30T22:07:39.486Z"
+    },
+    {
+      "module": "oms-ui",
+      "command": "./gradlew check",
+      "exitCode": 0,
+      "seconds": 65,
+      "log": "evidence/oms-ui-3.log",
+      "ranAt": "2026-12-30T22:07:39.486Z"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "node ../tools/okf-check/okf-check.mjs .",
+      "exitCode": 0,
+      "seconds": 4,
+      "log": "evidence/oms-knowledge-base-1.log",
+      "ranAt": "2026-12-30T22:07:39.507Z"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "npm --prefix ../tools/okf-check test",
+      "exitCode": 0,
+      "seconds": 23,
+      "log": "evidence/oms-knowledge-base-2.log",
+      "ranAt": "2026-12-30T22:07:39.507Z"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "node ../tools/okf-check/check-kb-refs.mjs ..",
+      "exitCode": 0,
+      "seconds": 4,
+      "log": "evidence/oms-knowledge-base-3.log",
+      "ranAt": "2026-12-30T22:07:39.507Z"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "node ../tools/docs-check/docs-check.mjs --root ..",
+      "exitCode": 0,
+      "seconds": 2,
+      "log": "evidence/oms-knowledge-base-4.log",
+      "ranAt": "2026-12-30T22:07:39.507Z"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "npm --prefix ../tools/docs-check test",
+      "exitCode": 0,
+      "seconds": 17,
+      "log": "evidence/oms-knowledge-base-5.log",
+      "ranAt": "2026-12-30T22:07:39.507Z"
+    },
+    {
+      "module": "spec-tooling",
+      "command": "node --test",
+      "exitCode": 0,
+      "seconds": 263,
+      "log": "evidence/spec-tooling-1.log",
+      "ranAt": "2026-12-30T22:08:29.522Z"
+    },
+    {
+      "module": "spec-tooling",
+      "command": "node --test ../../tools/spec-hooks/check-hooks.test.mjs",
+      "exitCode": 0,
+      "seconds": 1,
+      "log": "evidence/spec-tooling-2.log",
+      "ranAt": "2026-12-30T22:08:29.522Z"
+    },
+    {
+      "module": "spec-tooling",
+      "command": "node --test ../../tools/ci-status/ci-status.test.mjs",
+      "exitCode": 0,
+      "seconds": 10,
+      "log": "evidence/spec-tooling-3.log",
+      "ranAt": "2026-12-30T22:08:29.522Z"
+    }
+  ],
+  "moduleRuns": {
+    "oms-ui": {
+      "fingerprint": "ea9925e44edb193a",
+      "commands": [
+        "npm --prefix frontend test",
+        "npm --prefix frontend run lint",
+        "./gradlew check"
+      ],
+      "result": "pass",
+      "ranAt": "2026-12-30T22:07:39.486Z",
+      "reused": false
+    },
+    "oms-knowledge-base": {
+      "fingerprint": "97da011c17552127",
+      "commands": [
+        "node ../tools/okf-check/okf-check.mjs .",
+        "npm --prefix ../tools/okf-check test",
+        "node ../tools/okf-check/check-kb-refs.mjs ..",
+        "node ../tools/docs-check/docs-check.mjs --root ..",
+        "npm --prefix ../tools/docs-check test"
+      ],
+      "result": "pass",
+      "ranAt": "2026-12-30T22:07:39.507Z",
+      "reused": false
+    },
+    "spec-tooling": {
+      "fingerprint": "ed90d1e863b677a0",
+      "commands": [
+        "node --test",
+        "node --test ../../tools/spec-hooks/check-hooks.test.mjs",
+        "node --test ../../tools/ci-status/ci-status.test.mjs"
+      ],
+      "result": "pass",
+      "ranAt": "2026-12-30T22:08:29.522Z",
+      "reused": false
+    }
+  }
+}
