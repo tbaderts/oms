@@ -5,16 +5,28 @@ description: How the OMS Gradle composite build is assembled and how oms-contrac
 tags: [build, gradle, contracts, openapi, avro, schema-registry, codegen]
 verified:
   - by: openwiki/0.11.0
-    at: 2026-12-28T18:47:55.067Z
+    at: 2026-12-30T17:27:07.520Z
 sources:
   - id: openwiki-source-18fdeaac7d12c7b7f20e3a74
     resource: repo://build.gradle
+  - id: openwiki-source-a2371d6362e5db4bc834ad03
+    resource: repo://CLAUDE.md
   - id: openwiki-source-9178d2a6c4e092249af654c9
     resource: repo://oms-contracts/build.gradle
+  - id: openwiki-source-1bf403beb1855227e2e51176
+    resource: repo://oms-contracts/README.md
   - id: openwiki-source-80455826718d116796c8931b
     resource: repo://oms-contracts/src/main/avro/Execution.avsc
   - id: openwiki-source-3a07fa411a09056086c4b32b
     resource: repo://oms-contracts/src/main/avro/OrderMessage.avsc
+  - id: openwiki-source-3e604f983856116751c8776a
+    resource: repo://oms-contracts/src/main/avro/Quote.avsc
+  - id: openwiki-source-54844e2aeac476e659c6c9e9
+    resource: repo://oms-contracts/src/main/avro/QuoteCreateCmd.avsc
+  - id: openwiki-source-09ba227fa012697905041d71
+    resource: repo://oms-contracts/src/main/avro/QuoteRequest.avsc
+  - id: openwiki-source-5eb4936130b48d2a3f18592a
+    resource: repo://oms-contracts/src/main/avro/QuoteRequestCreateCmd.avsc
   - id: openwiki-source-fc3e80f863835d4d7331dc3b
     resource: repo://oms-contracts/src/main/openapi/oms-cmd-api.yml
   - id: openwiki-source-f1635bed3da682a2783fadf6
@@ -33,13 +45,19 @@ sources:
     resource: repo://oms-core/build.gradle
   - id: openwiki-source-53880cf760903c7540ed8ddf
     resource: repo://oms-core/settings.gradle
+  - id: openwiki-source-c84bacfe40a9ab234dc56ff0
+    resource: repo://oms-core/src/main/java/org/omslab/common/util/JsonHelper.java
+  - id: openwiki-source-ed1e667fbdc50144ae4c72ac
+    resource: repo://oms-core/src/main/java/org/omslab/core/mapper/CommandJsonConverter.java
+  - id: openwiki-source-80b381c4325f3e0bfdfa3866
+    resource: repo://oms-core/src/main/resources/db/changelog/db.changelog-master.yaml
   - id: openwiki-source-28ef12a85522c2b447d34996
     resource: repo://oms-price-service/build.gradle
   - id: openwiki-source-27af4f4a9085b6eac555cc04
     resource: repo://oms-ui/build.gradle
   - id: openwiki-source-12eccab9eb2d86aae390f578
     resource: repo://settings.gradle
-generated: { by: "claude-code", at: "2026-12-28T18:47:55.067Z" }
+generated: { by: "openwiki/0.11.0", at: "2026-12-30T17:27:07.520Z" }
 ---
 
 # Build and Shared Contracts
@@ -169,8 +187,8 @@ The shared generator options set `enumPropertyNaming: original`, an empty `model
 `@SuperBuilder @Jacksonized` to every model. That is why services build commands with
 `OrderCreateCmd.builder()…` and deserialize them through Jackson. The Avro plugin compiles the
 `.avsc` files into `org.omslab.common.model.msg`: commands (`*Cmd`), `CommandHeader`,
-`OrderMessage`, `Execution`, `OrderExecution`, the enums, and the not-yet-implemented `Quote` and
-`QuoteRequest`.
+`OrderMessage`, `Execution`, `OrderExecution`, the enums, and the not-yet-implemented `Quote`,
+`QuoteRequest`, `QuoteCreateCmd` and `QuoteRequestCreateCmd`.
 
 `processResources` also copies the raw specs and schemas into the jar under
 `META-INF/oms-contracts/{openapi,avro}`, so a consumer resolved from a repository can still read
@@ -243,6 +261,25 @@ Replace a baseline only when a new major version has actually been released.
 3. Give an added Avro field a `"default"`. Renames and removals are breaking even if they compile.
 4. After editing an `.avsc` that other schemas embed, do a clean build of oms-contracts.
    Incremental Avro generation can leave stale embedded schemas.
+
+## Code rules across the services
+
+The contracts module only publishes model classes; the service modules carry the rest of the
+code conventions. They come from `oms-core`, the reference service:
+
+- **Jackson 3** (`tools.jackson.databind`), not `com.fasterxml.jackson.databind`. oms-core's JSON
+  helpers, command converter and admin readers all import `tools.jackson.databind`; the
+  `com.fasterxml.jackson.core:jackson-databind` coordinate that appears in `oms-contracts/build.gradle`
+  is only the OpenAPI generator's compile-surface dependency on the generated models, not the
+  application JSON library.
+- **Lombok** for boilerplate (`compileOnly` + annotation processor) and **MapStruct 1.6.3** for
+  entity-to-DTO mapping (`implementation` + `mapstruct-processor`), both wired in `oms-core/build.gradle`.
+  Prefer editing an existing file to creating one, and the simplest code that works.
+- **Database schema changes are a new numbered Liquibase changelog.** oms-core manages its schema
+  with `spring-boot-starter-liquibase` and a master changelog that `include`s one numbered file per
+  change (`001` … `036` at present). Never edit an applied changelog; add the next number.
+- **Never edit generated code** or hand-write a model that a contract covers. Generated models live
+  under `build/generated` and are wiped on `clean`; the source of truth is the spec or `.avsc`.
 
 Related: [System Overview](system-overview.md), [Command Intake and Dispatch](../oms-core/command-processing.md),
 [Testing Strategy](../testing/testing-strategy.md).

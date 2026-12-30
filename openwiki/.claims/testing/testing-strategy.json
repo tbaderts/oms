@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:de83d50794388a56ec739f189fbbc44d4cc2db72c585b74bf13a00d6158db3d6",
+  "pageVersion": "sha256:fdcf4a99d1d14a88b07eb6219676b194c6a194db7b574eb1c7e3ca999a5deb5b",
   "claims": [
     {
       "id": "claim_d887fe75a87b4dfa95d905306490a829",
       "statement": "specs/config.json defines per-module verify commands (./gradlew check for Java modules; frontend tests, lint and the Gradle check for oms-ui; typecheck and tests for mission-control; page, reference and documentation checks for oms-knowledge-base; node --test for the spec tooling) and declares that oms-contracts changes impact oms-core, the streaming service, the exchange simulator and the price service.",
       "evidence": [
         {
-          "resource": "repo://specs/config.json#L49-L174",
-          "version": "repo-lines-v1:sha256:1f439c6790ca66b58e30e7d5b834bb239653229e64839dcb7f6f75413e4d1f19:eyJzZWxlY3RlZExpbmVDb3VudCI6MTI2LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIyNjkwYTVlNDY4Nzk0MWYyYWEyMWRhZGQ1YjkxOTFiZjc5YjczOTdhYjhiMjlhNTAxMmJiNWE4YWM1YmNhMTAzIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJiZTdkYmZiZDNjZjcyMzIzNWE2MDYyYWZiZGUyMWU0NmIwOTJhOTRkOWM0ZDhiYTBlZGQ3NGE3NzNkMzQ5YTgwIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIxOWYxZmZlYTZhYjI1ZjMxYzk4MmQ1NGVhZWM0MzM5YWI1YjA4MTNkMWEwZTNlYmY5Mzc0ODg3MzkxOWQ0YjNjIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJiMzQ0Nzk2YjZlMGMyZjgyNDM1N2VlOTYyZjFmY2M4ZDcyOThiNWVhNjEwM2RkNTM5ZjIwZjNlNGRlMTA3ZDc2In0"
+          "resource": "repo://specs/config.json#L49-L176",
+          "version": "repo-lines-v1:sha256:52e46d1e3cde17a1e201f8018d700cb73f2a825ec66b204612b8f972cd99526a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTI4LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIyNjkwYTVlNDY4Nzk0MWYyYWEyMWRhZGQ1YjkxOTFiZjc5YjczOTdhYjhiMjlhNTAxMmJiNWE4YWM1YmNhMTAzIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJiZTdkYmZiZDNjZjcyMzIzNWE2MDYyYWZiZGUyMWU0NmIwOTJhOTRkOWM0ZDhiYTBlZGQ3NGE3NzNkMzQ5YTgwIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIxOWYxZmZlYTZhYjI1ZjMxYzk4MmQ1NGVhZWM0MzM5YWI1YjA4MTNkMWEwZTNlYmY5Mzc0ODg3MzkxOWQ0YjNjIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJiMzQ0Nzk2YjZlMGMyZjgyNDM1N2VlOTYyZjFmY2M4ZDcyOThiNWVhNjEwM2RkNTM5ZjIwZjNlNGRlMTA3ZDc2In0"
         }
       ]
     },
@@ -52,7 +52,7 @@
         },
         {
           "resource": "repo://oms-core/src/test/java/org/omslab/core/load/LoadSuiteRunnerTest.java#L40-L69",
-          "version": "repo-lines-v1:sha256:7fdfc483e5789ab443ce1eb50c46c7bd73cae0c735517eb1883a69d5528bd485:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhNjg4OWZlNTU0MmIyOThjOTY3ZjYxYjVmZWRmN2ZlZTU3ZGIxYzBlN2M1ZTkwODRlY2JkMTE1ZmZlZDI5MDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQwNzQ5OWU4YmJiY2ViYmI0NWU3MmZlYzg1ZjU4ZmZkMzRmZTdiYzUyZTc4ZGRiMjkyMjdhMzgwYWMzODZjNGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc2MmExZTQ5NmJlOTFkOTJkNjE4N2VjMTE3MzU5MDQxYzY0OTA0MGQwODZjMzVkMDI3ZmJkMGQ5YjY1OTU1YmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA5MWIxMTExMWJjYjI2MTc3NDg3ZjhkOGQ1Mjk3Y2Q5MDViZmIzZTgzZDMwNjVmNGI2ZjMwZjlhODk2NjJlMTUifQ"
+          "version": "repo-lines-v1:sha256:be1b2407208bd38ca3435bd5303fc6f0bc7128921f10ccbc6b8c74aca2789b11:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhNjg4OWZlNTU0MmIyOThjOTY3ZjYxYjVmZWRmN2ZlZTU3ZGIxYzBlN2M1ZTkwODRlY2JkMTE1ZmZlZDI5MDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQwNzQ5OWU4YmJiY2ViYmI0NWU3MmZlYzg1ZjU4ZmZkMzRmZTdiYzUyZTc4ZGRiMjkyMjdhMzgwYWMzODZjNGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc2MmExZTQ5NmJlOTFkOTJkNjE4N2VjMTE3MzU5MDQxYzY0OTA0MGQwODZjMzVkMDI3ZmJkMGQ5YjY1OTU1YmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA5MWIxMTExMWJjYjI2MTc3NDg3ZjhkOGQ1Mjk3Y2Q5MDViZmIzZTgzZDMwNjVmNGI2ZjMwZjlhODk2NjJlMTUifQ"
         }
       ]
     },
@@ -86,7 +86,7 @@
       "evidence": [
         {
           "resource": "repo://oms-core/build.gradle#L202-L240",
-          "version": "repo-lines-v1:sha256:919f604f3731cfec28b100600dcf54ad90c8bbe01c7ba4d2b6a4fe294aa96c0d:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4ZGNlZDA5MTA0NTU0ZGU3NzQ4OTcxZDBhY2IxZTE5Mjc0Mjc3ZThkZjVhNmNjODczYmM4NmJjMzU4MjI2YWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkyMjRlZmQ0NWU2YTA1OTI4YzNmZDdlZjE2MTBhYWU1YjEyMDUwZmE1ZDQ3ZjdlZDM5Y2Q4NTJjMTQ2MTI3Y2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwOWJkNTM3YTU2YzNjOTRiYTA0Y2E2ODhiODlkZTNkOWEyZDljMjM3NjZmMmM2MjQ0MjRhOWNmNjY5Y2U5OTkifQ"
+          "version": "repo-lines-v1:sha256:2b204a7729fdadf46551b2508c662d49bccd97fa6ee4d3402fbeb47fe9885682:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4ZGNlZDA5MTA0NTU0ZGU3NzQ4OTcxZDBhY2IxZTE5Mjc0Mjc3ZThkZjVhNmNjODczYmM4NmJjMzU4MjI2YWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkyMjRlZmQ0NWU2YTA1OTI4YzNmZDdlZjE2MTBhYWU1YjEyMDUwZmE1ZDQ3ZjdlZDM5Y2Q4NTJjMTQ2MTI3Y2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwOWJkNTM3YTU2YzNjOTRiYTA0Y2E2ODhiODlkZTNkOWEyZDljMjM3NjZmMmM2MjQ0MjRhOWNmNjY5Y2U5OTkifQ"
         },
         {
           "resource": "repo://oms-core/build.gradle#L258-L262",
@@ -120,17 +120,39 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/build.yml#L1-L36",
-          "version": "repo-lines-v1:sha256:41164f8ad802da5c41277261499359f231bc77823268ca83999c27bf13427039:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJjYjQwNjE3N2Q4ZGNhYmY4ZjQ2ZmI3OWJkOTliNDIwMjQ0OTE3ODU5NDM5MGRiYjlkMTZhYjdjYTBlOTZmYTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM2ZTZmY2U5NjUxNzdkYmU5YTBlYjdhYWU5ZDczNGIzNjc3NjE2Zjk4ZWMzNjJmNGIzNjAzN2U1MDUyMzM3NWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVjM2MyOGU4ZDM0YjIxYjI3MjBmZWUzNmE0Njk0ZGIzMzU1ZmU2NDZhNTg4ZGIzOGEwZmI0ZTdjNTY1OWJiZWQifQ"
+          "version": "repo-lines-v1:sha256:5b91f2e1efde0691e4cf3be6a22e24d59543566af4807baf0f5c167e0870d273:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJjYjQwNjE3N2Q4ZGNhYmY4ZjQ2ZmI3OWJkOTliNDIwMjQ0OTE3ODU5NDM5MGRiYjlkMTZhYjdjYTBlOTZmYTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM2ZTZmY2U5NjUxNzdkYmU5YTBlYjdhYWU5ZDczNGIzNjc3NjE2Zjk4ZWMzNjJmNGIzNjAzN2U1MDUyMzM3NWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVjM2MyOGU4ZDM0YjIxYjI3MjBmZWUzNmE0Njk0ZGIzMzU1ZmU2NDZhNTg4ZGIzOGEwZmI0ZTdjNTY1OWJiZWQifQ"
         },
         {
           "resource": "repo://.github/workflows/build.yml#L103-L111",
           "version": "repo-lines-v1:sha256:5c32e248754d0d05014f7d20d5a7307d52b97a9e7b2a7441f0d1b0c666192330:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2M2YzgyMjBlODZmMTVhZmI0MjFhZjZkMGRkMWRhOGNjYjdiYTg4OTkwNDVhZWQwOGVjZTk2MTkzMzIxOGI4ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzg5OTkxMTAzZjZiYTg4OGUzZGU3NjUxYzVhMzA1Yzc3ZTU1NDc2NzczYWJhODM5NTkxZWNjNWJkMGYyYWIxZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTEyNDZhMjA1NzI3Mzk0YjU5MjQzZWU5OGU1MDUyMWZiNDZlMTI1N2MwNzNjNjVhNGQ3OGNhZmQzZDc2ZWU0ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmFlMjcwY2FiMDc4NzYxMzUxYjIyY2Y2NGVjYjE1ZTY3ZGEwMGNmOTMzMzM0MTdjNTkxMDdjYjljNTNjYzIxOSJ9"
         }
       ]
+    },
+    {
+      "id": "claim_ea5b5e34eb134ed3bbf12efefe4a3e3e",
+      "statement": "oms-core ships two PowerShell/Node check scripts in oms-core/scripts: coverage-report-check.mjs (SPEC-0109) verifies the combined JaCoCo report exists and that the integration-only class OrderSpecifications has covered lines > 0 (no threshold gate), and test-split-check.ps1 (SPEC-0091) verifies the unit/integration split end to end — that unit tests pass with no Docker containers created (AC-1), that a failing canary integration test fails the integrationTest task and check depends on it (AC-3), and that root buildAll/build omit :oms-core:integrationTest while checkAll runs it (AC-4).",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/scripts/coverage-report-check.mjs#L1-L19",
+          "version": "repo-lines-v1:sha256:88ccc47a34b52dfe8b1f3e87a13651a7ba6e7ab1866e03f43abda5a9bb77dd42:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1OWM0Nzg3MmI3MWYxMjU4OTk0Mjg5MjQ2NGU3NjRjMGRiMzUwYzIwYjcyMjI4NjQ1NjE1Y2MzNmUwYTA3MjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliZjYyNmE0ZTIxNzc1MTJjOWYwMTcxMzU5Y2M1ZTdkMjBkZmYwYjIyYzdkZjdiMmJmZWY1NWIwMzc0MDc0NWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIzNGU3MWZlMDIwZGViMDk4ZGUxNDZkOGI5NGU4NjhlZDJkMzk4MWQwNDcyZTYzYzNiMzhlMDYzYjM2MGFkYzMifQ"
+        },
+        {
+          "resource": "repo://oms-core/scripts/coverage-report-check.mjs#L37-L52",
+          "version": "repo-lines-v1:sha256:abda513cab46b4e29a251f462abde3bd9295fefd122a697042c722d6e6c83ef7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5NmNjY2FlMjViN2U5YjgxMGIyM2JkZThhZDM3OTVkNTA2OTU1ODBjMTI0ZDQ2ZDU3ZmM2ODA4NGRjNmQ4NmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJiMjZmNTYzOWE0ZmRjN2FlN2RmNjRjZGQzYzNjZGMxOTc1ZjhhMmFkNWRhYjNmMWEyY2YwMzFlMTgyN2NmNzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhmODkzODkxMjI4ZmM1NDg4NmM2MzQxZmE1YWFlNjIyYWZlNmM1ZjliZDM4ZTdiYmZhZDgwNzcwZjhiMTk4OGQifQ"
+        },
+        {
+          "resource": "repo://oms-core/scripts/test-split-check.ps1#L1-L16",
+          "version": "repo-lines-v1:sha256:6b250fd37c50a3be1f86d6305708f00afdca337acd36e6b6845a5449b8d85756:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljMDkyNzE0NWZiYzI4NDc4YTU2YjJhZTMzYThkZmI1OGFjZDdmMmQ2M2IwMDBlNjJiYmZhNmQxY2IwYzcxNjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY3MDFkNzEyODNjOWMxZGIwMGEyMjZhOWRjNzY3OTlhYjBjYTg4ZjMwYzM1ZjAwZjViZTdhOTZjMGJmYzIyODYifQ"
+        },
+        {
+          "resource": "repo://oms-core/scripts/test-split-check.ps1#L47-L82",
+          "version": "repo-lines-v1:sha256:83915ee017f529d546807a0248c789f5c847c29d1121e3760dcce97cd9a83303:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk0ZTVmMTYyNzkyMzlhNWQ1NzhiNGVjNWRjY2U4OWQwNDU4MTFjYmVlMWRkZDk4NzUxYWQ5NzkwYjNhMGM0MzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIxMjYzN2JkYmE3MDNhN2UwYzY3MWY2NTE0ZDk4NmU0OGZjZGIzZDk1NDk3YzI3MTczZDdhM2Q4YTliNDBkNGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc4YWMxYzJlNGEyN2VhMjAwNjQ2YTZlNmI1NDliMWIzZjMwMDVkZGU1MWZkNWYzNmY3OWQ2NWRlZTlhMTZiNTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.11.0",
-    "at": "2026-12-28T18:47:55.067Z"
+    "at": "2026-12-30T17:27:07.520Z"
   }
 }

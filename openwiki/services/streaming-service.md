@@ -5,14 +5,24 @@ description: oms-streaming-service pushes live order and execution blotters to t
 tags: [streaming-service, rsocket, websocket, kafka, reactor, blotter, real-time]
 verified:
   - by: openwiki/0.11.0
-    at: 2026-12-28T18:47:55.067Z
+    at: 2026-12-30T17:27:07.520Z
 sources:
+  - id: openwiki-source-8e82fdc5ffb30680c09ee332
+    resource: repo://oms-knowledge-base/architecture/context/c4-model.md
+  - id: openwiki-source-8fe8486a7ecb86d7f1f77bdc
+    resource: repo://oms-streaming-service/.env
+  - id: openwiki-source-396de383a1762d0508a32bdd
+    resource: repo://oms-streaming-service/build.gradle
+  - id: openwiki-source-41648b19a75724bf2893eecc
+    resource: repo://oms-streaming-service/README.md
   - id: openwiki-source-af2e97149591d812d0f02108
     resource: repo://oms-streaming-service/src/main/java/org/omslab/streaming/client/OmsQueryClient.java
   - id: openwiki-source-26b08560c2b63a3382981d92
     resource: repo://oms-streaming-service/src/main/java/org/omslab/streaming/config/KafkaConfig.java
   - id: openwiki-source-f0b9241e19f66b64b3b16cfd
     resource: repo://oms-streaming-service/src/main/java/org/omslab/streaming/controller/TradeBlotterController.java
+  - id: openwiki-source-ca8f95896fb509afa224e8d2
+    resource: repo://oms-streaming-service/src/main/java/org/omslab/streaming/kafka/errors/RecordErrorPolicy.java
   - id: openwiki-source-373509657a01714d3c82336f
     resource: repo://oms-streaming-service/src/main/java/org/omslab/streaming/mapper/ExecutionMessageMapper.java
   - id: openwiki-source-44ab14cf241671703862c301
@@ -31,7 +41,7 @@ sources:
     resource: repo://oms-streaming-service/src/test/java/org/omslab/streaming/model/StreamedFieldsTest.java
   - id: openwiki-source-0892134bb62d57ee9fad1932
     resource: repo://oms-ui/frontend/src/services/streamedFields.ts
-generated: { by: "claude-code", at: "2026-12-28T18:47:55.067Z" }
+generated: { by: "openwiki/0.11.0", at: "2026-12-30T17:27:07.520Z" }
 ---
 
 # Streaming Service
@@ -50,41 +60,59 @@ The container view is in the knowledge base's
 ```mermaid
 flowchart LR
   ui["oms-ui SPA"]:::container
-  core["oms-core :8090"]:::container
+  core["oms-core :8090"]:::oms
+  kc["Keycloak (token keys)"]:::ext
   ord(["Kafka oms_orders"]):::topic
   exe(["Kafka oms_executions"]):::topic
   dlt(["TOPIC.oms-streaming-service.DLT"]):::topic
-  subgraph api["API"]
-    ctl["RSocketSecurityConfig, TradeBlotterController orders.stream, executions.stream"]
+
+  subgraph api["API layer"]
+    sec["RSocketSecurityConfig (token per request)"]
+    ctl["TradeBlotterController orders.stream, executions.stream, health"]
+    meta["MetadataController /trade-blotter/metadata"]
   end
-  subgraph app["Application"]
-    prov["KafkaEventStreamProvider version map, dedupe, account filter"]
+  subgraph app["Application layer"]
+    prov["KafkaEventStreamProvider snapshot-then-live, dedup, back-pressure"]
+  end
+  subgraph dom["Domain layer"]
     filt["FilterService, FilteredRows"]
     late["LateVersionFilter"]
+    sf["StreamFilter"]
   end
-  subgraph msg["Messaging and clients"]
-    rcv["KafkaReceivers + hot sinks (keep nothing)"]
-    dec["AvroRecordDecoder, Order/ExecutionMessageMapper"]
-    pol["RecordErrorPolicy"]
+  subgraph pers["Persistence layer (external)"]
     qc["OmsQueryClient"]
   end
+  subgraph msg["Messaging layer"]
+    rcv["KafkaReceiver + hot sinks (keep nothing)"]
+    dec["AvroRecordDecoder, Order/ExecutionMessageMapper"]
+    pol["RecordErrorPolicy"]
+    pos["LivePositions"]
+  end
+
   ui --"RSocket over WebSocket :7000, bearer token per request" --> ctl
+  ui --"HTTP metadata" --> meta
   ctl --> prov
   prov --> filt
+  prov --> sf
   prov --"snapshot" --> qc
-  qc --"REST /api/query/search, /executions/search, the subscriber's token" --> core
+  qc --"REST /api/query/search, /api/query/executions/search, the subscriber's token" --> core
+  sec --"validates token" --> kc
   ord --"OrderMessage (Avro)" --> rcv
   exe --"Execution (Avro)" --> rcv
   rcv --> dec --> late --> prov
+  rcv --> pos
   rcv --> pol
   pol -."retries exhausted" .-> dlt
 
   classDef container fill:#438dd5,stroke:#2e6295,color:#fff
+  classDef oms fill:#1168bd,stroke:#0b4884,color:#fff
+  classDef ext fill:#8a8a8a,stroke:#6b6b6b,color:#fff
   classDef topic fill:#f5a623,stroke:#b87a14,color:#000
 ```
 
 The service keeps no state between subscriptions: each one reads its own snapshot from oms-core and
-then follows Kafka.
+then follows Kafka. There is no persistence layer of its own; the persistence subgraph above is the
+external oms-core query API the snapshot reads through.
 
 ## RSocket routes
 
@@ -96,11 +124,12 @@ then follows Kafka.
 | `executions.stream` | request-stream | `StreamFilter` in, `ExecutionEvent`s out |
 | `health` | request-response | liveness |
 
-HTTP routes are `GET /trade-blotter/metadata[/orders|/executions]`, which returns the field metadata
-of the streamed DTOs, and `GET /trade-blotter/status`.
+HTTP routes are `GET /trade-blotter/metadata[/orders|/executions]` (served by `MetadataController`),
+which returns the field metadata of the streamed DTOs, and `GET /trade-blotter/status`.
 
 **Authentication (SPEC-0105).** Both streams need a valid token in the metadata of the request; `health` and
-the HTTP routes do not. The token decides which accounts the subscriber sees. See
+the HTTP routes do not. The token travels on each request, not only at setup, so every subscription presents a
+current token. The token decides which accounts the subscriber sees. See
 [Security and Entitlements](../oms-core/security-and-entitlements.md).
 
 ## A subscription, step by step
@@ -136,8 +165,8 @@ Nothing published in between can be missed, and the version check removes the ov
 
 `KafkaEventStreamProvider` handles each subscription:
 
-1. **Ready?** Until the instance reads both topics, a subscription ends with an error, because it would
-   miss events (SPEC-0176).
+1. **Ready?** Until the instance reads both topics, a subscription ends with a `NotReadingYetException`,
+   because it would miss events (SPEC-0176).
 2. **Filter check.** A filter that the live side cannot answer exactly as the search does is refused before
    anything is sent (SPEC-0170).
 3. **Live events held.** The subscription joins the hot sink at once. The sinks keep nothing for later
@@ -160,7 +189,8 @@ Nothing published in between can be missed, and the version check removes the ov
    the snapshot included. Past that, its stream **ends with an error** rather than growing server memory.
 
 Before the sinks, `LateVersionFilter` drops an order message at or below the last version sent for that
-order, so a redelivery or a late message reaches nobody (SPEC-0149).
+order, so a redelivery or a late message reaches nobody (SPEC-0149). The filter is bounded at
+`streaming.late-version-filter.max-orders` (100 000), forgetting the orders used longest ago first.
 
 ## Filtering
 
@@ -179,6 +209,15 @@ is no OR. A condition means exactly what it means in oms-core's search, which an
 code `0x301`; other failures use `0x201`. `FilterCasesTest` runs the same cases as oms-core, from
 `filters/filter-cases.json` in oms-contracts.
 
+The fields a stream can be filtered on:
+
+| | Orders | Executions |
+|---|---|---|
+| Text | `orderId`, `rootOrderId`, `parentOrderId`, `clOrdId`, `account`, `symbol`, `securityId` | `execId`, `orderId`, `rootOrderId`, `symbol`, `securityId`, `execType`, `lastMkt` |
+| Number | `price`, `orderQty`, `cashOrderQty` | `lastQty`, `lastPx`, `cumQty`, `leavesQty`, `avgPx` |
+| Time (ISO-8601) | `sendingTime`, `transactTime`, `expireTime` | `transactTime` |
+| Enum | `side`, `ordType`, `state`, `cancelState` | `status` |
+
 ## Kafka
 
 | Setting | Value |
@@ -192,8 +231,7 @@ code `0x301`; other failures use `0x201`. `FilterCasesTest` runs the same cases 
 corrections (ExecType G) since SPEC-0030. `ExecutionMessageMapper.statusOf` gives live records the
 same status the execution search reports: a record naming another execution in `execRefId` is the
 correcting execution and counts as APPLIED; otherwise H is BUSTED, G is CORRECTED, and anything else
-APPLIED. The booking-oriented
-`oms_order_executions` is not streamed. See
+APPLIED. The booking-oriented `oms_order_executions` is not streamed. See
 [Transactional Outbox and Kafka Publishing](../oms-core/outbox-and-kafka-publishing.md).
 
 **Several instances** can run on one Kafka (SPEC-0176). Every instance has its own consumer group and
@@ -215,6 +253,7 @@ The service needs Kafka. There is no mock mode: with `KAFKA_ENABLED=false` it re
 | `LATE_VERSION_FILTER_MAX_ORDERS` | 100000 orders whose last version is remembered |
 | `OMS_AUTH_ISSUER_URI`, `OMS_AUTH_JWK_SET_URI`, `OMS_AUTH_AUDIENCE` | As in oms-core |
 | `OMS_SECURITY_ACCOUNTS_CLAIM` | `oms_accounts` |
+| `KAFKA_RETRY_FOR` | PT2M |
 | OTLP | as for every service. See [Observability](../operations/observability.md) |
 
 `oms-streaming-service/.env` (committed) targets host-native runs. Compose overrides it.

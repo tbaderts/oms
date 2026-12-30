@@ -1,9 +1,9 @@
 {
-  "updatedAt": "2026-12-28T19:07:57.179Z",
+  "updatedAt": "2026-12-30T18:00:23.434Z",
   "command": "update",
-  "gitHead": "550ac285741b0b4a3ce4c54d5ea6f5d050aa22f0",
-  "model": "host-agent/claude",
+  "gitHead": "81857a8d098e76c316b596dfc6c2d44f26301946",
+  "model": "z-ai/glm-5.2",
   "status": "complete",
-  "layoutFingerprint": "fd8cd79fa97ed00a2ab096e82ce2b025171fb422feb3a92dd416f38f33d4983a",
+  "layoutFingerprint": "b54d89a2b3384bc01107b2f6003c9adbc17fb5865c4cde2ad6aa1ba0a0db4d0f",
   "language": "en"
 }

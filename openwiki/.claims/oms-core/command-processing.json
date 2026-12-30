@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:c5a29da0927575b46491f42ebb556cabc7f304bd937b3c00ba5ebeac9ce2028d",
+  "pageVersion": "sha256:7fd555f951a548d2f11b300cf040b6a257800e275e9a4335bd96080700b82c9b",
   "claims": [
     {
       "id": "claim_aa8149b1043547fdb75245084c03eaf0",
@@ -223,7 +223,7 @@
           "version": "repo-lines-v1:sha256:26b063bb5224cf4db8f5e0bb0748862592ed902b2ddeda89706e5f7e2afad2f0:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmNDcwZjdlOTczZTA5NjE4YzNjYjkyY2VjNTZlNWQ3MzgwODc0YmZjOTczZDZlZDAyY2VlNzMxOTZjNDI4OWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5YjRiNjAxNzg1MWU2MGZhOTY1MWQ4ZmJiNGJjY2Q5MTBjZmVjOGVmNzg0ZTk5MjRmNTIxMGY3OTI1ZGFkZTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRjYmZmNTliOWE4MDI5NmMzY2Q3Yzk5ODc1MWRiMzRkNmUyNDhkNTdkZjQ0OWM2YmU4ZjFjN2E1Njc5OTZjNmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNiNTgyMjFlY2M4MzE5YTdjM2IzMDZjNmUzNTNmM2U5ZjdlMWFiNzc2Njk4ZTQyZmRkNDBkYTYzNDIxZDk2Y2EifQ"
         },
         {
-          "resource": "repo://oms-core/src/main/resources/application.yml#L164-L176",
+          "resource": "repo://oms-core/src/main/resources/application.yml#L165-L177",
           "version": "repo-lines-v1:sha256:28d2af231ba316d6ea4a7ec3d047bde585cfd9bddb759919bcf8f85a3985d737:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1MzgyZjZmNzQ2NDU4NzYxYWU5MmZiOTY1YThkZjdmODI2YjNmMzU3OWU0OWQ3YTQ2MGMyZThiMzIwNjcxYTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk2YTIyNDJiYTdkMTU2Y2E2YTJjMjgzNWEzMDI3NDhhZGJjMTNjODE4OTgzMzQ3OTIyZjQwZjJlMmM5Yjk3MTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY0MGZkNDNmZTJmMmNhNDExM2VkNzI3ZDBjMDJkZTU3MGFiOGYxNDY0MzdhMjRmMmNlOThlNDM4NTE4ZmNjMzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU1MDhhZGQzZWY1ODUyMTZkNTk3MDY4OGI1MjY4YjA0ZDFlZjgyNmZlN2ZhM2YwODMxNDAzYTVmOTBiYzZlYzcifQ"
         }
       ]
@@ -241,10 +241,82 @@
           "version": "repo-lines-v1:sha256:ede4431979f6d00f83c4d42c38db488ee21fb8f914759af059e93ab4bea526cc:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTI0M2RmNzIzNjFmODlhYjc1OTJjNzEwMmU5M2FlNGExZWI2ZmFlMThiMzFhZGY3MGJjYmNjYjVjYzU2ODYyMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjhmYTFlOWY0NDk0OWZhODlhM2I0MmIwNDkyZGRiZGZmYTJlYjc2NDg0OGQzNTc3OGM5ZmI1M2MyMDdlYmRiZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTZjMjZlYjQ2YzkyYjUyOWY0MjdlYmQ4YzcyMThhYzhlNDI1ODMxM2Q0Y2ZiY2NjMzgxNmQ5Mjk2OGRlY2E0MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTg2YTc2MWNhNGFlNWUwODQ5NjhiZDUxZjFiZDkyNjVkNzg0NzFhYTkyYjkzYjkzNWVmMDRkODRmM2M0YmM0NyJ9"
         }
       ]
+    },
+    {
+      "id": "claim_c2c6b74e890e4e6ebb596b6938c5bf16",
+      "statement": "OrderCreateCommandProcessor runs a TaskOrchestrator pipeline of CheckExpectedVersionTask, ValidateOrderTask, AssignOrderIdTask, AssignExpireTimeTask, SetOrderStateTask, PersistOrderTask and PublishOrderEventTask, in that declared order, and rolls back and rethrows a task fault (PipelineFaultException) while a business refusal is returned as an unsuccessful result.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/command/OrderCreateCommandProcessor.java#L73-L113",
+          "version": "repo-lines-v1:sha256:61a356f7f4aa2b30ab3a858d2f3b1b92a97b5da27110a2eb3057abc1ec0d6b71:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNiNTE0ZTkyZjMzYzhiZTVmYjhiNTNhMGIwMGQ2NDdmMzdmYjEyNzc0NTI2OGU3OGE3Y2RmZGVmZWM5NTc5NjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJjZDUwMzZiMzBmNmJiNGI5NjYyZjYzMGFjNDYzMTk5MTIxNzYzNWRiMjM3ZGQ4M2NmZjYwMjA0Mjg1MzU0NWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA1MDRhNTE5YmU4YzNkMzcxZDBjYzcyOTllNWVhZmZkZTdmZTVmMWVmYzM2M2RhNGNjYzhiMWRjOWIzNzU0OTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdiMjUwM2RlNzhhYjMwNmNjZjVmMDZiNjU4ZWY3Njc5OWUyNDVjOWRlMmU3N2E3NjIwZTg3MDZhMTYwYzljOTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_55514a6b1a8c4c3cac076d91e9d9c029",
+      "statement": "An operator redrives a dead-lettered command via POST /api/command/dead-letters/{topic}/records/{partition}/{offset}/redrive (RedriveController -> CommandRedriveService): it reads the dead letter raw bytes, checks the kafka_dlt-original-topic header names the command topic, and writes the original key/value/non-DLT headers back to the command topic through CommandRedriveSender, the one sanctioned direct Kafka write outside OutboxRelay (P-06 exception); a repeated redrive is refused downstream as a duplicate and the call is logged as a command_log row with source REDRIVE.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/admin/CommandRedriveService.java#L152-L182",
+          "version": "repo-lines-v1:sha256:459393e55421a7fcd199864f1988513244443ddc54b0c1c620a15e34d7d1ad63:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM3MjA1ZWI5ODBjMWIzYjUwN2NhNDIwMTZhM2JhNTI2ZjNhMWVmOTA0NGYyZDMyMzlmNTkyMjM1NWE0NDk5NjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5NjEwOTc0ZjUyMzJiY2ZmYmNmYTQ3Nzc1ZTUxODVjZTY2ZjFjZjcyMjAzMjk5YTVlODYwNTZiNjgxMjdlYTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE5NzUyOTQ1NjI1NzQwMDhiN2Y5MGU1MDY3ODdkNmFjMzAyMzI5NmYzNWJkYWE1YmM1ZjdiM2I4YWQ0OGJlOTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgxYzMyODg3ODM3NTc3Njc0MDBiYjA0NzFjNDAzMzk4Nzg2ZTk3MGM0MTMxNjMwNGViMmYzMWU3YzYyYWM3ZjYifQ"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/admin/CommandRedriveService.java#L29-L62",
+          "version": "repo-lines-v1:sha256:a0aff99f93ae03430c4042945531bdf5aade29906e3ed43dc1905e3aea01fcd4:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImViOWFiYzE4OTFiYjlkYmMwMDYzZGMwMDVlMzE4Yjg0ZjVhNTNhZTMzNWVlZDc2NTk2NGRjODMxNzY4NGI3MzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM3NTllNWRlZjAxYjkxYTdiYjEwMzkwN2RiMjc3MDE0NjVmMDU5MjEzMzU4NDJhNmM0NjI4MzdiMWFiOTU0MzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA4NWJmMjkzODU0YTQwZjVmMGRjNzY0MzYyMTZhNmI3NTU2MDc4MzVlNDM2YTZmMGI5NzU1ZGMzZjc1ZGNkZDkifQ"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/api/RedriveController.java#L21-L41",
+          "version": "repo-lines-v1:sha256:78d09699d85971d70ca55371b430dcc153cbdf3842fb7c4f4945379cc207e197:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc4ZTY4ZTY0NGYyM2IwYjk1MjVmMWRhMDdmZDNhYzBmNTM3OTgxOWE1MGQ1NjMwODU4OTBlYjFiY2QwMDg1ZDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM2ZmYyYTNiZTc1ODhjZjAzYmQ5MGNlN2NhZWQyOGZmODY0NGQ1MmI3YjIyOThmMDFhNTc0YWYzMzRhZTNkMzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/kafka/CommandRedriveSender.java#L12-L20",
+          "version": "repo-lines-v1:sha256:e496848bc42c7307e8f12dabcae1e0fd055fa14563bc625933bf7a69870426e7:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTBlZDhjZjBmZTA3NjgyNTY0MTQ1ZjBlZjdkZTAwYTkyNWEwMTFmMDliZjdiZDIxNWIyNjEwNDg3YmM2NDQ0OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmI5MGRiODRkYmM5OTAxNzAxYjRiYjYxMDdhMTFmMjcxY2U3MWU2NDA1MThkN2NlMTY1N2I5Mjc4ZGNiNzc4MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_5ddda887b115499ba1d75bce0e58a164",
+      "statement": "A dead letter that holds its order's tree is redriven only when no earlier dead letter of that tree is still first: CommandRedriveService asks HeldKeys.earlierHold and answers 422 not-redrivable otherwise; the redriven record carries the oms-redrive-hold header so HeldKeys.heldBehind sees redriveOf and lets it pass the hold, and once handled CommandListener releases both the redrive-of hold and the record's own position.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/admin/CommandRedriveService.java#L151-L187",
+          "version": "repo-lines-v1:sha256:80756afb50293f35b644cbf07faefb89d2ffd260dcad973e4d20d826670b1b72:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiNTQ5N2ZlMTVjZDBhYjZmYWNkZTA0YTEyMGJkODIwNzlmNzdiNWRkNWUxMjljYTVhYjZiOWY3NGU5ZDI2ZGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE0MDY4NmMzNjk3OWViNjBkZTljZmU5M2I5ZGQxZWY2ZDczMmQ5NDQzNDU4ZTY2YzFkM2U1Y2M4OGQ3Y2UzODYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUxZjBjNjExMmQ0N2M1MjExMzE2YTc4OTAxODJkOTk1ODc1YzZmZmQ3Y2RjMWMzNmUwMDk2ZDgwNGJhNDhjZjgifQ"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/config/CommandListener.java#L86-L96",
+          "version": "repo-lines-v1:sha256:c495a2a92daf982cbe7b582a39c95112b265659e3900f20c0dcd9a6e4b64b2d8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxYzkwNWRjOTgzMzJjNWU5YzRhY2NhODgwNmQ3NWE2N2IzYzRiNzBiN2UwOWZkYTE4MDQ5MjFkNDNmODVlMTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA5NDU2MDI5NzlkMjY0YmIwYzc2MmViYTQyMmY1ZmQ4Yzk2NjBjZDA2YmIwMTgwMzQ1ZGRkNjBlOGM1ZGQ5ZGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQxMjJmYWZiNTliNmMxNjRmY2UwYWZiMWNmMTA1YjI3ZDg5NDhiYjQ2ZjY0MjBlNTdjMTA5YWY4ZGEzNmRhNmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVlMmI5ZTIxZmRjODZmYzJjMmVlNDQ3MjE4NWQ2NzY0NjdiZGQxY2JmMmUyNGI0ZGM2NDRhYjFhYmIzMzI1NDcifQ"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/command/HeldKeys.java#L122-L158",
+          "version": "repo-lines-v1:sha256:49c626e76119f66bb462ed46155b58be9ad6cb519268d0bc73f279059c426a17:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkNTJkMjMwZmJhOWY5NzJlOTU4OGFjMjQxNzQ1YjNmZTQ4ZTkxZGM3MmJjYzcyMzBjNzE2YzMwNjdhZDIwMDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyYTRjYWZkOTczODFhYTY5OTJmMGM2N2VjMDE0ZGYzZDg3MDVmN2E4MmI5Njg5ZmRiMmNmNDRkM2Y5ZTYxZDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcyZmQ5NDFlYjZjZjJjMjhhNmQzYWM4N2MzOTc0YThhMmIwYTM3ZjM4MjgwNTI3NDE4MGY2MGQ5NDRhMmQxZjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY2MzZiZDZhMzBjNjhmZTJkNTgzNjhlMTQ1MTJlMWFhYTZkMzE1Y2MyYWU3YmM1MmY2YTY0YjEyNmY1MWJkMzUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d551f27626ed4e35ac45958418601a42",
+      "statement": "A command dead-letter redrive answers 200 with where the record landed, 422 urn:oms:error:not-redrivable when the record is not redrivable (wrong topic, no original-topic header, no value, or an earlier hold still first), 404 not-found when no dead letter is at that position, and 503 urn:oms:error:kafka-unavailable when Kafka is disabled or the send cannot be confirmed (a retry is safe because a duplicate is refused).",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/admin/CommandRedriveService.java#L194-L214",
+          "version": "repo-lines-v1:sha256:c2ff97f2934b63961066028d412e051746e168077436ed8f4229148ba154fe27:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE2MjIyMjJlNThjN2ZhMjMxYjJmNDU0ZGJjNzNlNmZiNmYyNTBkNDRkM2M1MjI5ZTY5Zjg1YjYyMzA1YzU1NzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5YzEzNTkwNjY1NjMyM2QxYzVlYTQxNjU0ZWU2NmFmYjU4NWFjZGNmYWVhY2ExMjFkNWUzMGJmMTkzZWVkZDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk1Y2I4YTFjMjU0MzEzMWM5Y2ZlYjQ2NGUzNzkxNTE4ZDY5OWU4NDIyN2FiMjU5NDM4ZjQwMmRjZjVmNjdlNDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYwNTQ3NzQ0MmI4NDkyYjBlZDEyYzVkNTg3NTAzMDE0NGNiZDkxYTQxY2MxMjFiYWFmNDMwODhmZGU3MDA4MTEifQ"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/admin/NotRedrivableException.java#L5-L7",
+          "version": "repo-lines-v1:sha256:e84f66181af673ad76063924eab78b9b23a03f3c9254d1ee2f995479034b0a64:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzRmYmRlZjdmODNiN2I4ZWViNWJjMTYzZDU3MmM3OTdiNGVhMTg1YzI3ZDhjNTZjZWU5YmRjN2JhNWZkMGQxMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcyYTQyOTM4MmIyZTE0NzE4ZTBlMzdiMDU3MGE4YTE3MDI5OTFmY2Q4NDk4Y2Q4NDA2MGE4YmY0ZjA1MDE3YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzNkNzVkZWU0ODExMjI4NzgzZjM5MjZkNWZkMjU5YzA4ZThiMDdmYjA1ZGJlZTNmZjFiZTgwMzdiMTFlM2ZlZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmJlNThhNDdkNTM1ZDNlZGExMDQ2NTFmNDI3YzY0ZjgwZjE3NTc2MWNhZWE1ODQyNGU0ZmM1NTRkMjBiNWMyMiJ9"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/api/GlobalExceptionHandler.java#L80-L127",
+          "version": "repo-lines-v1:sha256:f207652350364aff99610cf7034e2e5cd94a6c4d1dc2589a5a9df535e86b76f4:eyJzZWxlY3RlZExpbmVDb3VudCI6NDgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3NjFjZWUxMzZjYTE3NWQ2YTNlYWY4MjA2OTlhYzBmMWZlYTIyYzMwMGRjOTZhMjEyMTIwOTFkN2JmNzRjODYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUxMjQyOTI4YTNiNjY2M2QyOWEzZmFlOGRjODZlMDYwZjlhOTdkOWIxNGQ2NGE3YmMwZGIwMjdiZmM1MGNkMGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ4ODA1ZWI2ZjU4MWUzZjc4ZTg2ZTI3NzU2NjYzNDJiMGUzZTczMDM1YmM0ZWNlNWQ1YWFhYjdlODlkZjBjYWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRlZjEyZTgzYTMyNGYwZTIxZjg1M2QzMjhkOGU5M2M5ZWRkZDNkYzIyNDI4MGZkZGM3YWI0YjQzODU0ZGM5NTcifQ"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/api/RedriveController.java#L19-L41",
+          "version": "repo-lines-v1:sha256:f2dcb1a04489c9d3cc70da8d7736c51368105c6e3eb478df348bd4ce4c92d971:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY4MzA5ZDIwMDUxOTJjNTUxMTE2M2VlOTFkZDc5YWRiYzVlMjU3MTFjOTA2ZmI5ZjkwNzM3YmQzYWQ1YmI0ZWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg3YTZkNTVhNDNjZGJkNmY3MTY1NDc2ODM3ODgyNzFkOThkYzI2OGVjMWM1MjFmYjcxMDZhM2YzMmE0NGUwZjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.11.0",
-    "at": "2026-12-28T18:47:55.067Z"
+    "at": "2026-12-30T17:27:07.520Z"
   }
 }

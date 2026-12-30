@@ -4,6 +4,8 @@ title: Kafka Error Policy and Dead Letters
 description: The single Kafka error policy shared by oms-core, the exchange simulator and the streaming service. Covers which failures are retried and for how long, how dead-letter topics are named and measured, how a dead letter holds its order tree, and how operators inspect and redrive.
 tags: [kafka, error-handling, dead-letter, retry, operations, spec-0077]
 sources:
+  - id: openwiki-source-b79fbbd921df689b4bbdc82f
+    resource: repo://docker-compose.yml
   - id: openwiki-source-2f9630bab913c33dd4bda7fb
     resource: repo://mission-control/src/server/config.ts
   - id: openwiki-source-f1635bed3da682a2783fadf6
@@ -22,6 +24,10 @@ sources:
     resource: repo://oms-core/src/main/java/org/omslab/core/config/CommandListener.java
   - id: openwiki-source-a34b338238065f4668744aa6
     resource: repo://oms-core/src/main/java/org/omslab/core/config/KafkaConsumerConfig.java
+  - id: openwiki-source-26d74e80c1556109b0093770
+    resource: repo://oms-core/src/main/java/org/omslab/core/kafka/errors/DeadLetterSender.java
+  - id: openwiki-source-0eec3d324bb3e2a68e116b8d
+    resource: repo://oms-core/src/main/java/org/omslab/core/kafka/errors/ErrorPolicyConfig.java
   - id: openwiki-source-885445c340bae7408a9987f1
     resource: repo://oms-core/src/main/java/org/omslab/core/service/command/HeldKeys.java
   - id: openwiki-source-53384690e644cd1cda08edfa
@@ -30,12 +36,16 @@ sources:
     resource: repo://oms-core/src/main/java/org/omslab/core/service/OutboxDeadLetterPublisher.java
   - id: openwiki-source-d39741f92723b09cca47f09a
     resource: repo://oms-core/src/main/resources/application.yml
+  - id: openwiki-source-54c14dd8084d641f0557db65
+    resource: repo://oms-exchange-simulator/README.md
   - id: openwiki-source-350c93f9314305377eb3440b
     resource: repo://oms-exchange-simulator/src/main/java/org/omslab/simulator/kafka/OrderMessageListener.java
   - id: openwiki-source-cde645e1b3ca03e65aab196c
     resource: repo://oms-exchange-simulator/src/main/resources/application.yml
   - id: openwiki-source-f6feb61c49358f4bad6984a3
     resource: repo://oms-kafka-errors/build.gradle
+  - id: openwiki-source-0b6b0a5100b74c95a2b573d3
+    resource: repo://oms-kafka-errors/README.md
   - id: openwiki-source-cd2597acf16d908ebd6075fe
     resource: repo://oms-kafka-errors/src/main/java/org/omslab/kafka/errors/DeadLetterMetrics.java
   - id: openwiki-source-0e774c49142b1e431f062eed
@@ -48,14 +58,16 @@ sources:
     resource: repo://oms-kafka-errors/src/main/java/org/omslab/kafka/errors/ErrorPolicyProperties.java
   - id: openwiki-source-d3064a2871777ec857833207
     resource: repo://oms-kafka-errors/src/test/java/org/omslab/kafka/errors/NoServiceCopiesTest.java
+  - id: openwiki-source-41648b19a75724bf2893eecc
+    resource: repo://oms-streaming-service/README.md
   - id: openwiki-source-ca8f95896fb509afa224e8d2
     resource: repo://oms-streaming-service/src/main/java/org/omslab/streaming/kafka/errors/RecordErrorPolicy.java
   - id: openwiki-source-b15618877503b8f612b512d3
     resource: repo://oms-streaming-service/src/main/resources/application.yml
-generated: { by: "claude-code", at: "2026-12-28T18:47:55.067Z" }
+generated: { by: "openwiki/0.11.0", at: "2026-12-30T17:27:07.520Z" }
 verified:
   - by: openwiki/0.11.0
-    at: 2026-12-28T18:47:55.067Z
+    at: 2026-12-30T17:27:07.520Z
 ---
 
 # Kafka Error Policy and Dead Letters
@@ -102,10 +114,14 @@ flowchart LR
   str["oms-streaming-service"]:::container
   mc["mission-control"]:::container
   book["booking adapter"]:::planned
-  simDlt(["oms_orders.oms-exchange-simulator.DLT"]):::topic
-  strDlt(["TOPIC.oms-streaming-service.DLT"]):::topic
-  outDlt(["TOPIC.oms-core.DLT"]):::topic
   core["oms-core OutboxRelay"]:::container
+
+  simOrdDlt(["oms_orders.oms-exchange-simulator.DLT"]):::topic
+  strOrdDlt(["oms_orders.oms-streaming-service.DLT"]):::topic
+  strExeDlt(["oms_executions.oms-streaming-service.DLT"]):::topic
+  outOrdDlt(["oms_orders.oms-core.DLT"]):::topic
+  outExeDlt(["oms_executions.oms-core.DLT"]):::topic
+  outOexDlt(["oms_order_executions.oms-core.DLT"]):::topic
 
   ord --"OrderMessage (MKT legs worked)" --> sim
   ord --"OrderMessage" --> str
@@ -113,9 +129,12 @@ flowchart LR
   ord --"OrderMessage" --> mc
   oex --"OrderExecution" --> mc
   oex -.-> book
-  sim -."poison record" .-> simDlt
-  str -."poison record" .-> strDlt
-  core -."unpublishable outbox row" .-> outDlt
+  sim -."poison record" .-> simOrdDlt
+  str -."poison record (orders)" .-> strOrdDlt
+  str -."poison record (executions)" .-> strExeDlt
+  core -."unpublishable row" .-> outOrdDlt
+  core -."unpublishable row" .-> outExeDlt
+  core -."unpublishable row" .-> outOexDlt
 
   classDef container fill:#438dd5,stroke:#2e6295,color:#fff
   classDef planned fill:#8a8a8a,stroke:#6b6b6b,color:#fff,stroke-dasharray:5 5
@@ -140,9 +159,23 @@ SPEC-0107): `ErrorClassifier`, `ErrorPolicyProperties`, `DeadLetters`, `DeadLett
 | oms-exchange-simulator | `simulator.kafka.errors` and its listener configuration |
 | oms-streaming-service | `streaming.kafka.errors`: `RecordErrorPolicy` (Reactor Kafka variant), `StreamingDeadLetterPublisher` |
 
-The library has no Spring Kafka at runtime, because the streaming service has none. Never copy its
-classes into a service: `NoServiceCopiesTest` scans the sibling modules and fails on a copy.
-`ErrorClassifierTest` pins the classification table.
+`oms-kafka-errors` is a plain Java library with no Spring Boot auto-configuration and nothing to
+run. A service includes it as a composite build and declares it as a dependency, so the service
+still builds on its own. oms-core's wiring is the reference: `ErrorPolicyConfig` enables
+`ErrorPolicyProperties` and exposes the shared `DeadLetters` and `DeadLetterMetrics` beans;
+`DeadLetterSender` is the outbox's own interface so a producer-side dead letter still reaches Kafka
+through one component only (policy P-06). The library has no Spring Kafka at runtime, because the
+streaming service has none. Never copy its classes into a service: `NoServiceCopiesTest` scans the
+sibling modules and fails on a copy. `ErrorClassifierTest` pins the classification table.
+
+### In the compose stack
+
+The same `kafka.error-policy` block, with the same keys and defaults, appears in each service's
+`application.yml`; only `service-name` changes (`oms-core`, `oms-exchange-simulator`,
+`oms-streaming-service`). In `docker-compose.yml` the three services talk to one broker and one
+schema registry — `oms-core`, `exchange-simulator` and `streaming-service` all set
+`KAFKA_BROKERS: broker:29092` and a `REGISTRY_URL`/`SCHEMA_REGISTRY_URL` of
+`http://schema-registry:8081` — so the one policy runs against the one cluster the stack brings up.
 
 ## Configuration
 

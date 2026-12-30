@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b6f40e412f6bf439e3d68bedbbcb98fe137ac304d45c15527e18cddddb74f0dd",
+  "pageVersion": "sha256:50e0bfcf76dfd642fae0eb9f4772a7987b6b1aa74d96eb4094873c784713e4e2",
   "claims": [
     {
       "id": "claim_45ea45a1b55449dc80189f622e073d07",
@@ -42,7 +42,7 @@
       "evidence": [
         {
           "resource": "repo://oms-core/src/main/java/org/omslab/core/service/tree/ParentEffects.java#L11-L110",
-          "version": "repo-lines-v1:sha256:048576d38f91477a81d0c522c697421efbf83d85971e715baaf6475c0f9ab900:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAwLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJjZTliNjk3YjljMzQ2ZDM3NjVhYmUzNmI3NzA1NzNhZmI2NGZkMjM1MzEyZjQ0ZDk5MjNhMjZiMmE3ZGVmNjBkIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI0NmY0NGRhMTIxZDg5MzJkMWU3ODFlMDE1YjdhNjgyNmQwMWFmYjIwMjMxNGQyMTJmMWE5YTFlY2NlZmE1MjdkIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+          "version": "repo-lines-v1:sha256:38a3bc139786396684d4d1e0daeceadd45e96727492245e9efc9e6733b83e5ab:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAwLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJhNmFmNDk4NzM3N2I3MWU0NjVlYTI5MDc4OTI4ODgxODFjMDUyMWM1NDk3YTYxOWJiMGQyZTM3NmNlOTNhNTRmIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI0NmY0NGRhMTIxZDg5MzJkMWU3ODFlMDE1YjdhNjgyNmQwMWFmYjIwMjMxNGQyMTJmMWE5YTFlY2NlZmE1MjdkIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
         },
         {
           "resource": "repo://oms-core/src/main/java/org/omslab/core/service/tree/RippleToParentTask.java#L25-L140",
@@ -65,8 +65,8 @@
       "statement": "PendingRequestResolver resolves a client order's pending cancel or replace in the transaction of the answer that leaves no market order pending: a cancel becomes CXL if no market order is open, else cancelState REJ; a replace applies the pending price unless a working market order refused.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/tree/PendingRequestResolver.java#L28-L114",
-          "version": "repo-lines-v1:sha256:ac68440a9013cc6739492c62234ec165b7876aae6c89a467fe571d4d4bc2e7e3:eyJzZWxlY3RlZExpbmVDb3VudCI6ODcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmZTNlOTRiZDkyY2EyNTM3NTM5NDEzNDIxZGI4NTllNjJiMjg5MGExYTgxMmY3NzlkZTk0NDUxMTkwYjVkNjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRjYmZmNTliOWE4MDI5NmMzY2Q3Yzk5ODc1MWRiMzRkNmUyNDhkNTdkZjQ0OWM2YmU4ZjFjN2E1Njc5OTZjNmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/tree/PendingRequestResolver.java#L29-L115",
+          "version": "repo-lines-v1:sha256:03d96b0dbaaf16dd2ccd3286d5bdb2e50bc4fcb535a9e26103517f734838106e:eyJzZWxlY3RlZExpbmVDb3VudCI6ODcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmZTNlOTRiZDkyY2EyNTM3NTM5NDEzNDIxZGI4NTllNjJiMjg5MGExYTgxMmY3NzlkZTk0NDUxMTkwYjVkNjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRjYmZmNTliOWE4MDI5NmMzY2Q3Yzk5ODc1MWRiMzRkNmUyNDhkNTdkZjQ0OWM2YmU4ZjFjN2E1Njc5OTZjNmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -107,10 +107,30 @@
           "version": "repo-lines-v1:sha256:c799047226354ebf7b74f8ec069c21a49d604e306692f879df9717c3fa521460:eyJzZWxlY3RlZExpbmVDb3VudCI6NjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1NjAzN2U3MjQyNzQwYTEwODMwMDFkMjI2Y2Q1MjE3M2E4N2Q3NDAwODgyYzZiNTgyNmQwY2FhN2MxMzk4ZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI2YmE1MGY1OTVlYWM3M2Y3ZmI0M2Y4NmQxNzFkZDQxZDEwYWU1MDYwNzlkNTJkOTY4YjU2ZmZjNDAyYmYxNDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
+    },
+    {
+      "id": "claim_d91cd505ecd04b0b8d9a8a80758814a4",
+      "statement": "TreeLock.lock takes the tree root's row lock before the member's, for every command that changes a tree member, so writes to one tree serialise while different trees run in parallel and no transaction can wait on another in reverse; a standalone order is its own root and is locked once. The order's txNr remains the safety net against a stale read.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/tree/TreeLock.java#L13-L30",
+          "version": "repo-lines-v1:sha256:344a0042e5c6c23b2ef7d5a52b14433e2db9857a49635f1c36116a70ef7e1487:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc5MmU4NTA1YmU3MGZiZTM4ZDM0MTY5MmM4YTRmNmViYjg2NWRkNWI0NDExZmQ0NzM2NmQwOWUxMjc5OGQ2MTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI5ZTA5YmMwMGJkNTcwOTgwMGM1MmNhNmU1YTBlYTQ4MDAzMzQ0MmM2OTc5N2YyZDA1MmU4MDZlMDMyODRmYmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMxODYxMmU2YjM5MmY2NzE1YTE4YzkwY2EyZDNjZGQ4ODk5ZTg2YWU5MTMwZGNhYmZlNTNhNGU3ZjExNDg5MWUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_acedadf7bf014d7d8c312f87425bd422",
+      "statement": "Across the command boundary, a dead-lettered command holds its whole order tree: while held_command_keys carries a row for a tree's root, later commands for that tree are not applied, so none runs ahead of the dead-lettered one. The row is released when the dead letter has been redriven and handled, and a redriven command is applied although its tree is held.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/command/HeldKeys.java#L13-L30",
+          "version": "repo-lines-v1:sha256:99b22102fb8f49a0ea73f09374e2c0b937826dd1e71edfa6533f6a354be5ed99:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlYzgyM2ZhYjAzY2EzN2UxOGEyNTAwZGRmYjM5MmRkYTc4NjhhZTU1Mjc4YjA2N2VlNjBiYmFhNmU4MzIxY2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkOGU1MWI2ZjI2OTEzN2M5OTA2Nzc2MjcyZmM0Mzk4NmQ3YWU2NDQzNWQzOTdjMzI5OTA2Mzg1NmZhMTMyY2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJkMGQ0ZTM2ZDc4YTBiODViOTVkZmYxOGFkNmU4NmM4ZGM3OGYwNWMzMDlmODgxNTBkMDc5MzdlZTRjOWY3YzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkyZDhhOTY3YmFmMTc5NmI5MDVmNjdkZDdkODRmYzVlZWM3ZTFiZDkwMGM4MzlkY2Q4ZmExMDdjOGY3ZDQwZmEifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.11.0",
-    "at": "2026-12-28T18:47:55.067Z"
+    "at": "2026-12-30T17:27:07.520Z"
   }
 }

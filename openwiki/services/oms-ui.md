@@ -5,7 +5,7 @@ description: The oms-ui module. A thin Spring Boot shell serves the React admin 
 tags: [oms-ui, react, frontend, oidc, blotter, rsocket, ag-grid, order-entry, metamodel]
 verified:
   - by: openwiki/0.11.0
-    at: 2026-12-28T18:47:55.067Z
+    at: 2026-12-30T17:27:07.520Z
 sources:
   - id: openwiki-source-27af4f4a9085b6eac555cc04
     resource: repo://oms-ui/build.gradle
@@ -41,14 +41,16 @@ sources:
     resource: repo://oms-ui/src/main/java/org/omslab/ui/controller/ConfigController.java
   - id: openwiki-source-9e1d7bc01ff396f8788ebef1
     resource: repo://oms-ui/src/main/java/org/omslab/ui/marketdata/MarketDataController.java
-generated: { by: "claude-code", at: "2026-12-28T18:47:55.067Z" }
+generated: { by: "openwiki/0.11.0", at: "2026-12-30T17:27:07.520Z" }
 ---
 
 # OMS UI
 
 `oms-ui` (port **8080**) serves the **OMS Admin Tool**, a React 19 + TypeScript single-page app built
 with Vite and AG Grid. The Spring Boot side is a **thin shell**: it never proxies business data. The browser
-calls **oms-core** directly over REST and the **streaming service** directly over RSocket/WebSocket.
+calls **oms-core** directly over REST and the **streaming service** directly over RSocket/WebSocket. The UI
+specification lives in the knowledge base: [Admin Tool spec](../../oms-knowledge-base/ui/admin-ui.md),
+[Order Entry](../../oms-knowledge-base/ui/order-entry.md) and the [Design System](../../oms-knowledge-base/ui/design-system.md).
 
 The container view is in the knowledge base's
 [C4 Model](../../oms-knowledge-base/architecture/context/c4-model.md). Inside it:
@@ -169,7 +171,8 @@ See [Streaming Service](streaming-service.md).
 
 ### Order entry (SPEC-0072)
 
-`OrderEntry` and `orderTicket.ts` hold the order ticket. The ticket validates the same rules as
+`OrderEntry` and `orderTicket.ts` hold the order ticket; the form's fields and economics are
+specified in the knowledge base's [Order Entry](../../oms-knowledge-base/ui/order-entry.md). The ticket validates the same rules as
 oms-core's `ValidateOrderTask`: required fields, a positive quantity, a price for LIMIT orders and a
 stopPx for STOP orders. GOOD_TILL_DATE needs an expire time; GOOD_TILL_CANCEL is not offered. Invalid
 tickets never leave the browser. The ticket becomes an

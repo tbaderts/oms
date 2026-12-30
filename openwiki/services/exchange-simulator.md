@@ -31,7 +31,7 @@ sources:
 generated: { by: "claude-code", at: "2026-12-28T18:47:55.067Z" }
 verified:
   - by: openwiki/0.11.0
-    at: 2026-12-28T18:47:55.067Z
+    at: 2026-12-30T17:27:07.520Z
 ---
 
 # Exchange Simulator

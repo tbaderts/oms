@@ -5,7 +5,7 @@ description: Component view of oms-core by layer (API, command processors, domai
 tags: [oms-core, architecture, components, profiles, query-service]
 verified:
   - by: openwiki/0.11.0
-    at: 2026-12-28T18:47:55.067Z
+    at: 2026-12-30T17:27:07.520Z
 sources:
   - id: openwiki-source-6880b887275ddfcf2001aa8f
     resource: repo://oms-core/src/main/java/org/omslab/core/admin/CommandRedriveService.java
@@ -27,7 +27,7 @@ sources:
     resource: repo://oms-core/src/main/java/org/omslab/core/service/OutboxRelay.java
   - id: openwiki-source-68bac3d0aa89ffc2500e4774
     resource: repo://oms-core/src/main/resources/application-query.yml
-generated: { by: "claude-code", at: "2026-12-28T18:47:55.067Z" }
+generated: { by: "openwiki/0.11.0", at: "2026-12-30T17:27:07.520Z" }
 ---
 
 # oms-core Components
@@ -146,7 +146,7 @@ The query profile turns the write side off. `application-query.yml` sets the swi
 | `/api/query/**` orders, executions, events, command log | on | on |
 | Kafka listener and `OutboxRelay` | when `kafka.enabled=true` | off, guard enforces `kafka.enabled=false` |
 | Liquibase migrations | on | off, guard enforces |
-| `@Scheduled` jobs (relay poll, partitions, retention, reconciliation, end of day) | on | off (`SchedulingConfig` is `!query`) |
+| `@Scheduled` jobs (relay poll, partitions, retention, reconciliation, end of day, instrument sync) | on | off (`SchedulingConfig` is `!query`) |
 | Projection rebuild actuator endpoint | on | off |
 | Datasource | read-write | read-only sessions: `SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY` |
 | Health | leadership and others | adds `replication` (lag, heartbeat, subscription) at `/actuator/health/replica` |

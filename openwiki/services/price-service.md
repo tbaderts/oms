@@ -5,7 +5,7 @@ description: oms-price-service is the only holder of the market-data provider ke
 tags: [price-service, market-data, alpha-vantage, quotes, end-of-day, rate-limit]
 verified:
   - by: openwiki/0.11.0
-    at: 2026-12-28T18:47:55.067Z
+    at: 2026-12-30T17:27:07.520Z
 sources:
   - id: openwiki-source-1d6a612d3cb9e543972db53a
     resource: repo://oms-contracts/src/main/openapi/oms-marketdata-api.yml
@@ -13,6 +13,8 @@ sources:
     resource: repo://oms-core/src/main/java/org/omslab/core/service/limits/PriceServiceReferencePriceSource.java
   - id: openwiki-source-6709039864b9669b5f092222
     resource: repo://oms-price-service/README.md
+  - id: openwiki-source-781aba53b6447df83617ae18
+    resource: repo://oms-price-service/src/main/java/org/omslab/price/api/ReferenceDataController.java
   - id: openwiki-source-826694fb58453fe2d57f80fc
     resource: repo://oms-price-service/src/main/java/org/omslab/price/budget/RequestBudget.java
   - id: openwiki-source-8e474d5b3b4ff7f3dcdcb0a2
@@ -31,7 +33,7 @@ sources:
     resource: repo://oms-price-service/src/main/resources/application.yml
   - id: openwiki-source-0a4d97f265e69eca02b3196d
     resource: repo://tools/stooq-eod/README.md
-generated: { by: "claude-code", at: "2026-12-28T18:47:55.067Z" }
+generated: { by: "openwiki/0.11.0", at: "2026-12-30T17:27:07.520Z" }
 ---
 
 # Price Service
@@ -52,7 +54,7 @@ flowchart LR
   av["Alpha Vantage"]:::ext
   vol[("volume price-data /data instruments, closes, eod/*.csv")]:::ext
   subgraph api["API"]
-    ctl["MarketDataController PriceExceptionHandler"]
+    ctl["MarketDataController ReferenceDataController PriceExceptionHandler"]
   end
   subgraph app["Application"]
     svc["PriceService TtlCache"]
@@ -98,7 +100,13 @@ oms-contracts, and this module generates only the server interface.
 | Endpoint | Answer |
 |---|---|
 | `GET /api/market-data/instruments?query=` | Instruments matching the query, from the **local instrument list**. Never a provider call |
-| `GET /api/market-data/quotes/{symbol}` | A `Quote` with a `source` and an optional `notice` |
+| `GET /api/market-data/quotes/{symbol}` | A `Quote` with a `source` and an optional `notice`; **404** when neither a live quote nor the store has a price |
+| `GET /api/market-data/instruments/listing` | The whole downloaded listing (SPEC-0182, tag `ReferenceData`), never from the provider; **404** while only the seed is in use, since the seed is not a listing |
+
+`MarketDataController` serves search and quotes; `ReferenceDataController` serves the listing. Both
+implement the generated `oms-contracts` API interfaces, and `PriceExceptionHandler` renders errors
+as Problem+JSON (`urn:oms:error:not-found`, `urn:oms:error:validation-failed`). Only oms-ui can
+answer **503** (`urn:oms:error:price-service-unavailable`), when it cannot reach this service.
 
 `source` is one of:
 
@@ -169,7 +177,12 @@ simulator's symbols. Search therefore works with no key and no network.
 
 `ReferenceDataRefresher` replaces the list atomically with one `LISTING_STATUS` request (every active
 US listing as CSV) when the list is older than `refresh-interval` (1 day) and the budget allows. If the
-provider cannot answer, the current list stays.
+provider cannot answer, the current list stays; a rate limit also spends the rest of the day's budget.
+
+`PriceService.listing()` serves the whole downloaded listing (SPEC-0182) at
+`GET /api/market-data/instruments/listing` for oms-core's hourly instrument sync. It returns the
+downloaded list with its `downloadedAt` time, and is empty while only the seed is used — the seed is
+not a statement about what is listed, so the controller answers **404** until a download succeeds.
 
 `PriceSchedule` checks hourly, first shortly after startup. It also watches the EOD folder. Disable it
 with `oms.price.reference.scheduled=false`, which tests use to count provider requests.
@@ -187,8 +200,8 @@ with `oms.price.reference.scheduled=false`, which tests use to count provider re
 
 `PriceMetrics` registers:
 
-- `oms.price.requests{kind,source,outcome}`: every search or quote, by where its answer came from and
-  why.
+- `oms.price.requests{kind,source,outcome}`: every search, quote, listing and refresh, by where its
+  answer came from and why.
 - `oms.price.provider.budget.remaining`: provider requests left today, as a gauge.
 
 They appear as `oms_price_*`. The service exports telemetry over OTLP like the other services. See

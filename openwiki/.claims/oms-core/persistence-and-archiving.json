@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f5f1109039a8559f41cf0320fa12fe41e401cb8460a575cd865e1d092f35f357",
+  "pageVersion": "sha256:7947789c518f9502b253c0967dbd38da40c536770287a650a4bc46224cb7f69a",
   "claims": [
     {
       "id": "claim_3bf2ccd772514e6494e83e4f88ffa3cd",
@@ -11,7 +11,7 @@
           "version": "repo-lines-v1:sha256:11e5aa312a236c16f26900a7344d5d74bb21bd96a4030eef02540ce4a9cce33b:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmY0MmJmNjM1NzdjOGI5Y2I1MGU3NjZiYmE4M2I4ODNiM2JlOTNhN2FmMDI3YjRiNmNmYThhM2I4YmQ1OTI4OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzg2MTJhYjY1Yzk2MTM1ODhkNzdlOGQ5MWY4NjJlZDNlY2E2MmJlMDQ1MmNhNWJhNzY5ZDdkN2U4MGRiNTFlOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDdiMjdhN2U3ZmVjODFkMWQ4YjM1OGJiNzdjMGViMGIxY2Y1M2YwMDFkZDExNzBkNjJlMGQ3YTUxMDczNDE1OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2E2NzRjOTE5ZjkwMDEzMzM4MzhlYjM2YTYwMzJkNDVhNmRhZTBkNzIxMWUzODVhYmNkMmIzMzViNjljNGU3MCJ9"
         },
         {
-          "resource": "repo://oms-core/src/main/resources/application.yml#L56-L58",
+          "resource": "repo://oms-core/src/main/resources/application.yml#L57-L59",
           "version": "repo-lines-v1:sha256:aafb765eaeaba594eb2656878ff6efa85d05ecf54dbb13acdc53942b3cb5620a:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2ZlMDU2OTk4ZjA1ZGE0MTBjNzliNjc3ODMwNjExMGY3YTA2ODIwOTY4OTc2YzY2NDZhY2RiMWM2ZmIwNGY0MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzBjNGI4ZmE2MWFkYmY2MjVjMWMxMGM5MGE4OWNmZWMyNzA2OTQ1NWI5MTI3ODFmZWZlY2VjMDkzNzIzZDVhNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTU3YTg3YTRiYzRiYTViOGYyY2Y1ZTcwYzIxNzk1NDgzNDMwNjZmNDllYWU2M2ViYmI1Y2RkZGFkZTk3Y2YxMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjQ3NWQxNWIwODU0ODgyOTg5MGQzNmZkMzhkMWRjYjdlMzZiMGEwNDU3NGRjNTE1MjE2OWYwNTQ3MjZkMzY3MyJ9"
         },
         {
@@ -36,7 +36,7 @@
       "evidence": [
         {
           "resource": "repo://oms-core/src/main/java/org/omslab/core/repository/OrderRepository.java#L23-L46",
-          "version": "repo-lines-v1:sha256:b6f195c59803d5ef734dd0f2fbe1a3125b0de02a3c0cf385052aa4733b97e7a6:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwMTU5NjQ5NWM3YjZiNmI2MjEyYWM3YzUwOWNlYzBlZmIyYzg3NjBkYTc2NWU4NzQ5NDc0ODdkYTZhNzY5NjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljMWQzNjkxZmVhY2M4ZmMwNTg3ODg2ZmYyZWJkZjliYTEwNGNmNGE3NGI0YmZmMDAwNzQxYmM0YzJiODkwOGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkwNTA1MjJjMDVhNGU5MjZkOGEzMzlhZWZjMjA2NjI1MTE1NTFiN2JlZWU4MjYzOTdhN2NmNTIzZDUzMDU4OWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc2M2RmZGJhNDZkZjVjODJkYzYwMDhjY2ZlNmY4MjA1ODVhMjk5NTE3MmQ5ZDNkNDg5MGIyZjVjNjM5Y2M5OWEifQ"
+          "version": "repo-lines-v1:sha256:e93aa0ff68c55e834fd11141778f1524e43a3c96ee6d6543ef5be695c75c8613:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwMTU5NjQ5NWM3YjZiNmI2MjEyYWM3YzUwOWNlYzBlZmIyYzg3NjBkYTc2NWU4NzQ5NDc0ODdkYTZhNzY5NjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljMWQzNjkxZmVhY2M4ZmMwNTg3ODg2ZmYyZWJkZjliYTEwNGNmNGE3NGI0YmZmMDAwNzQxYmM0YzJiODkwOGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkwNTA1MjJjMDVhNGU5MjZkOGEzMzlhZWZjMjA2NjI1MTE1NTFiN2JlZWU4MjYzOTdhN2NmNTIzZDUzMDU4OWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc2M2RmZGJhNDZkZjVjODJkYzYwMDhjY2ZlNmY4MjA1ODVhMjk5NTE3MmQ5ZDNkNDg5MGIyZjVjNjM5Y2M5OWEifQ"
         }
       ]
     },
@@ -45,7 +45,7 @@
       "statement": "order_seq and execution_seq allocate ids in blocks of 50 using the pooled-lo optimizer, with JDBC batching of 50 and ordered inserts/updates.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/resources/application.yml#L61-L72",
+          "resource": "repo://oms-core/src/main/resources/application.yml#L62-L73",
           "version": "repo-lines-v1:sha256:034e4eba2437ae91c589f82988cb441902a4fc48b1bb88fe35ae293534ee4030:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQyYThiMmI0ZWFhNjZhM2ZlZjJlYTE1ZWRlNTc2NzQ3ZWJjY2ZlYzM3NmFiMmU3Njc4MWU3MDY3YmE3ZGJjZjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhNDA1OWMxZmU4MzM1MjM4N2IyM2I2ZDIwMjE2ZGIyNGU2MGM3OWU5ZjhlNDUxMWEyZTBkMjk2MDVjMDQ4ZDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlhOWU0ZWIyNDMwOWU0MTg4Mzc4ODU5MjY4MzI5NGQzN2Q2NTAyZDI4MDI0NzNmNTUzZTA1YjI0ZjMzY2IyNjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYyZjljODBlNGMxYTA3OWI1MzliYmRlODY4Y2RkODg5Zjc2ZTlkZDE3ZDE2MDZhMjE2ZjA3NjExNmY3ODdhZTUifQ"
         },
         {
@@ -66,11 +66,19 @@
     },
     {
       "id": "claim_1c0e8a72600845c8915d96de1a164d98",
-      "statement": "The primary publishes oms_history for orders, order_events, order_event_keys, executions, command_log and order_execution_projection with inserts and updates only, so deletes are not replicated to the archive replica.",
+      "statement": "The primary publishes oms_history for orders, order_events, order_event_keys, executions, command_log and order_execution_projection with inserts and updates only, and later changesets add instrument (selected columns) and replication_heartbeat to the same publication, so deletes are not replicated to the archive replica.",
       "evidence": [
         {
           "resource": "repo://oms-core/src/main/resources/db/changelog/017-partition-order-events.yaml#L193-L200",
           "version": "repo-lines-v1:sha256:3791c78ac03683a4cae1d668a61506b2b36ca2aa16c41d05c06b38834239302e:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzhiY2MxYTE3Yjg1ZTBkZTEwN2RlMDg4YTIwNWI2NzQ0NzEzYjIzZmQzOTg5MzllNWYxYTQwYjljYWI0ZTYzMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTc0NDcyYjFiNmE5ZTNmMzk2YmM5YjQ2NzAzMWI0NDY1M2Y5NTQyYzc1NzNjMmI4MGQ1NWM5YTY4OWU2ZmI2NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2Q3ZGU0MzYwYWY3MjU1YzUxYjVlZDUxZDY3NzhlMjljOTdmNGI4Y2RmZDlkNGVhODI1M2NlOWE1NzM3NWQ4OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        },
+        {
+          "resource": "repo://oms-core/src/main/resources/db/changelog/022-replication-heartbeat.yaml#L35-L41",
+          "version": "repo-lines-v1:sha256:2421efdec37dc203c3e5ce83125ea6b7e9a8bbed847de808b3925d30d766847f:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjkwNjU1OWU1M2QyOTU1MGIwNGY3NzBjMjU1NDVlNDA2NGYwNWM5YWE4ZWNjNTVjMGUyNzA5NDViNmVlNmNkOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzM2MjdhZjU5NGQ4OWMwNWY1YzBhMTVmNTRmMTE2YjgxY2Y2YTI5ZjM3ZjU2ZmQ4NDkyNDZkNWFmODY5MTcyOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmZhNzE2YTI2ODVlOTEwMDg3YWNmNTFjYzdkYmVhZmE4NDM4ZWU3Y2Q4Mzc3ZjdlZjUyZmJmZjc0ZGU2MmZkNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        },
+        {
+          "resource": "repo://oms-core/src/main/resources/db/changelog/036-instrument-sync.yaml#L92-L105",
+          "version": "repo-lines-v1:sha256:64886669fe206dd0e7a8de4058bfed0e2e4feebeec1b5ba9c6b7e86fc31a6753:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIxZjZiZjBjYTQxYjdmNjIzYjczZmJkMTkzNjg2ZTJmMTRhMDI0NGU4NGExZjg2N2QxYWFhMzEzNDY0YjYwODYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyYzNiZDI4ZWY2N2UwYTBmODA0ZmNjZDNiNzkzNTZkNDY5MjY3MzQ5MDc5YjQ4YzY5NzNiZWE5OThhZDUwZDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg2MTE0YTJiZDc5MmJjNzE5ZTc3OWMyYjAwZDc5ZjEwY2E5NDQ4YWNhNDU5ZDNkNjZkYjNlOWVmNDY2NTY0NTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI1NzQxMTM5NDVjNDQ0OTc4YzQxMzBjNWExNmQxMmU1YzdiMTkzZTk3OWU0ZWM0MTJhMWQ5NTk3ODk4Y2JhNmQifQ"
         }
       ]
     },
@@ -79,11 +87,11 @@
       "statement": "ReplicaSchema migrates the replica with the primary's changelog in the replica context, subscribes it once to oms_history and refreshes an existing subscription so newly published tables are picked up; an unreachable replica does not stop oms-core but makes archiving refuse.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/omslab/core/archive/ReplicaSchema.java#L20-L115",
-          "version": "repo-lines-v1:sha256:524130f23d20b7d952281ed0bc3c58a3c011dffbea0e9903f844550d8e2a0fe4:eyJzZWxlY3RlZExpbmVDb3VudCI6OTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjczY2RlNzZjOWVkMTQxYTA2OTkyNTc0MDZkMDhmODUzOGEzMmJhNWM0ZjU3ODBiZjVkNGJjOGQwNTc4NDY1NmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFlZDNjYTI0NzYyYTk0MDhlNjIwNjA0N2U0OGY3NzhjZGQ4MTU3MTAyYzFiMGNiMGVkODAwNzI4YzQzYTk4ZDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/archive/ReplicaSchema.java#L20-L159",
+          "version": "repo-lines-v1:sha256:63e7108c1b7e0f8f4ab3608be3c31bcfe17e9bc833d1c621e0ac6b01e7eddb2b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQwLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI3M2NkZTc2YzllZDE0MWEwNjk5MjU3NDA2ZDA4Zjg1MzhhMzJiYTVjNGY1NzgwYmY1ZDRiYzhkMDU3ODQ2NTZlIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0ODkzZjQwZTM3ODFlYjg5NmM4MmQwNDZhMDgwNjdhMTFlMzVjZGYyZjFkZmFmMjZmZWE5MGI4ZGI2Njc2NDEzIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIxZWQzY2EyNDc2MmE5NDA4ZTYyMDYwNDdlNDhmNzc4Y2RkODE1NzEwMmMxYjBjYjBlZDgwMDcyOGM0M2E5OGQxIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MSwiZm9sbG93aW5nQ29udGV4dEhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIn0"
         },
         {
-          "resource": "repo://oms-core/src/main/resources/application.yml#L211-L220",
+          "resource": "repo://oms-core/src/main/resources/application.yml#L212-L221",
           "version": "repo-lines-v1:sha256:d04741f9b1ed3dda239d0944ceab38c4f97562e2b2e23783f9a927a02177e885:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhNjU2ODcyMjY2ZTE1YmYwOTc4ZmMzMDgyOGVkZjgxMWFiZmIyMTZiYzE0OTNhZGFhNDUzOTcxMmQ3ZGMzZDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0Njk4ZDFkN2UxNDYyMjMxMzg5ZDZhZTU1NDYzYzYyYzJiMThmZWRlY2I3NTE0ZmE1Njg3NTQ3ZWUwODliODMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImExOTMxZDk1MjM2OGZiMWI2ZTc2OGY5NTlmMTg0MzAzYTdmZjU3MDJjYzlmY2M2ZGY3YzE1ZGIyMzZlYTA2NGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNlMmFhOTRmMGZlMzViOTZkZjViODRiMzJlOWUzNGJmMWFhYTFmYzQwMzg3NzZjZWQ0MzEwYzBmNDRiODMxMDYifQ"
         }
       ]
@@ -131,7 +139,7 @@
       "statement": "Instance leadership roles are exposed at /actuator/health/leadership without authorization.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/resources/application.yml#L224-L234",
+          "resource": "repo://oms-core/src/main/resources/application.yml#L225-L235",
           "version": "repo-lines-v1:sha256:e406e833452e75956ff1c76718c1fb0233af9205ee98ff6c5713bd29ec6f0281:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFiZWZlMWM3MzZmNDI1M2I2ZThkMzFiM2QwZjJkNDE1NTFlZWQ5MDI1NTg5OWQ3YTE5ZjM1YjQ5NTU5ZGZlMzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ5YzY4MjZiNzZmMTc0ZDRkZmJjYzUzZjZlOTkzODZhMGQwNGYzOWM1ZGNmM2VhZWI5MmU4YjI5NTQwMWQ4YTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNlMmFhOTRmMGZlMzViOTZkZjViODRiMzJlOWUzNGJmMWFhYTFmYzQwMzg3NzZjZWQ0MzEwYzBmNDRiODMxMDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImViNzQyNjM4NzVmYjc0NWI0YTkyODIxYzFmOTY5NWY3NzczYjZhODU5OGZlZmU4NmIzOTZlNzUyNmJlOGYxYmYifQ"
         }
       ]
@@ -159,8 +167,8 @@
           "version": "repo-lines-v1:sha256:74132f2d5032f1d50d653b98e5744298047678829b017a8d456dafde1a5e6d8a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTE5LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJlYWYyMmNmMDczMjU5MmMyNDcxNDFjYmU2MWVmYTExMDEyNjEyZjVhMzEyMmI5YWY5YmJhZjUyZjU3MjRkMTk0IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJkNWZiMGU3ZDgxYTVlNmEwYzljNDk5NGZlMmViM2Q0NGQ5ZWU5NTBhYTMxOTY3NjQ0OWVmZjhmOWM0ZWNmN2IyIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
         },
         {
-          "resource": "repo://oms-core/src/main/resources/application-query.yml#L1-L63",
-          "version": "repo-lines-v1:sha256:d2cba7409ef7caa6b02a46e4aa8017b6fcbb7b7b993c5579486c786af73b2903:eyJzZWxlY3RlZExpbmVDb3VudCI6NjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmODc4MzhhNjE2N2YzYTYzNThlNjMzZTU1OGYwMWNhMzIzYWJmMmExNzA0MWM1YTNmNTBiMmUyZGVjZGI3YjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4Mzk3Yjc5OTQxMjg3ZWUwYzgxNTRkNTE4MjlhODkxNmVjMWZhOTc3ZDdkNzM5MmZmMjhjZjc5NGYwMTI4ZDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://oms-core/src/main/resources/application-query.yml#L1-L65",
+          "version": "repo-lines-v1:sha256:3d61096e084175bfe8fbf37cd5f134663e173dcca332965a894d7918df1fc6a8:eyJzZWxlY3RlZExpbmVDb3VudCI6NjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmODc4MzhhNjE2N2YzYTYzNThlNjMzZTU1OGYwMWNhMzIzYWJmMmExNzA0MWM1YTNmNTBiMmUyZGVjZGI3YjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4Mzk3Yjc5OTQxMjg3ZWUwYzgxNTRkNTE4MjlhODkxNmVjMWZhOTc3ZDdkNzM5MmZmMjhjZjc5NGYwMTI4ZDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -179,7 +187,7 @@
       "statement": "Every pooled database session has a lock timeout of 3 s, a statement timeout of 30 s and an idle-in-transaction timeout of 60 s, and waits at most 5 s for a pool connection; the idle limit must exceed the outbox drain timeout.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/resources/application.yml#L162-L179",
+          "resource": "repo://oms-core/src/main/resources/application.yml#L163-L180",
           "version": "repo-lines-v1:sha256:e80b10bb9f924ac9d8b3c04a9a760da6dcd8312ed1bccee24ac692ba8a6c6299:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljNTQ2N2I2ZjIzNjFkMzAyNjc1ZjM3ZDg0ZTAwZjJiNjAwMDcxZTk0MTUzOWE0NjVjZDJhZGZjMmIxZDk0MzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVkYjAzM2UxMGVlODc3OGFhMmQ0ZWY1MTA0Mjg2YWEyMzk0OGI1M2NhZjBkMzQ3OTIzZmIyYTA1Mzk2ZTY1N2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYwNzAyYjY0MTg5MWExNWY4YzUwODZhN2E2ZDllMTY4YmYyNDQ3ZmZkOGU1MTZmNjhiYzI2ODI2MjJhNzQ1M2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAwYjE1NWIzMjZkNTg0OTE0Yzk4MGZkYzNlYjdhYjU5YzU2NTVmNTVlYmQ0Yjc5OTRlMDg0NTcxODhhNTRhZDkifQ"
         },
         {
@@ -197,10 +205,42 @@
           "version": "repo-lines-v1:sha256:a0c548b3ad930f47c58d97cf679d76f4f35ec1696a118e7344eda65c069e58f7:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3MGRmNWUwNTRmZTIwOGEwYmYwMjE3MGFlNDMxMjM4Mjg2MjJhYzhiZjRiZTE4YzJhZDZhYjZlMDFlMGMwOTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk0ZGQ0YmZlMzVmZGI5YmRhNmY4NGVkNWYxNWE3ZTgxZmVhNDY1NWZjZGQ2NjE3NzEwM2Y3M2RiZTE0MDBiZjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJjNzQ2NjNiNDkxNWE4MmJkNmIxMDNmNjliYTAzNWNiYmIzZTEyYTkwYWVmZDcxZmFiMDI2ZTg2Zjg1ZmFiZDEifQ"
         }
       ]
+    },
+    {
+      "id": "claim_1624444e5b5d466b9563219e0e9ebeb0",
+      "statement": "ReplicaSchema empties the replica's instrument rows before the subscription copies the table (at creation, first publication, or after a rollback that removed it from the publication), so the copy's primary key does not collide with rows the changelog already seeded; an advisory lock serializes this across starting instances, and a database that itself publishes oms_history is never emptied.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/archive/ReplicaSchema.java#L78-L115",
+          "version": "repo-lines-v1:sha256:a6c5db4888e546594de23876983cf348cfe842b98203f30694a930e19adc1877:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmYWQ1Y2Q5MDQ2MDUyMjRjZTBiNTZiM2ZmM2Y3Y2ZhM2EwMjUwMGJjMWU0NjAzZjcwYmNiNTFhNDcyZTcwOTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNkMDc4NmNhYWQzMjk5OGYxYmY5NWU5Zjg2NDYwMzQ0ZmRhYmE0YjczMTk4YjZmODQ3MmI3YTA0NzM5YWJkZTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY2NGIzOGJlMzE3NmJlNWVhNjkzODE0YTJmZGQ3YTRlYzYzMDJlY2Y5MTlkYWQxMmJhYzU1ZjZhN2Y1ZWJhZTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRlOGZlZTQwYjg0NWExNjMwNmZlZDU3YjQ3MGM2OTY3Yjc5YjUwNDQ0NjE2ZWE0NDdkY2NlMzViMDhmY2ZiZWMifQ"
+        },
+        {
+          "resource": "repo://oms-core/src/main/resources/db/changelog/027-reference-data.yaml#L9-L12",
+          "version": "repo-lines-v1:sha256:6df99e5a086a3e9a001e3ce823b562232ebda862d1ed6835d15ea60af337321d:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2YzNTYxY2UwNjE0ZjQ4OGI5YWY4ZWU1OTA3YTY3ZTUyY2I0Y2E2ZTUyNmEwOWQ1NzUxMjBjYmRmMjdjYzQ3NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTM2MjRmMDg4ZDI3ZDcwMzc4ZjYxODg4N2NkNzdiOGI0NGRmZGQ4NWYwNTA4NjY5ODNiYTI1OTQ3YjkyZjE2OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWFiNzhlYzhlY2VlNjYwNGI5OTZmNzkxNjQ5NjNiNTZlODQxNjE2YzRmMzU4YjZmNzdlMzQxY2Q0MmY3MWIyNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjFkYTExMjlkNGIyYTlkNmYwZGEyN2VmY2NhZGQwY2I3ZWU2ZjcxZjIxODhlMWQ0Yjc5OGNlYTUwMDVjNjk4OSJ9"
+        },
+        {
+          "resource": "repo://oms-core/src/main/resources/db/changelog/036-instrument-sync.yaml#L8-L14",
+          "version": "repo-lines-v1:sha256:ccd041753804bde99e5664e929fe3052320f8f8cc50f2234d9976b7b95d077fb:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDRjMTI4OWQyNjEwYzQ4MmM5ZDAxZmU5OWVlZTEzZDgyZGM4NjQ3Y2FhZTE2ODQ4MDM5YmM2NzNiYzE5ZWQ3ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTM2MjRmMDg4ZDI3ZDcwMzc4ZjYxODg4N2NkNzdiOGI0NGRmZGQ4NWYwNTA4NjY5ODNiYTI1OTQ3YjkyZjE2OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWNiOGQ1ZGViMzJjZmUxMTViNjM1MjYwZDY4OTYyOThiODA4ZjkyOWRhNTdhZjAxMTcwM2EzYjI1YTJkNjJiNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGQ5ZTVjN2RlODlkZDY2MjFjM2FiZDQ3YmNmMDg3Y2Y2MjQ5OTk5YmE2MjNlMWVmMTRlZjcyOGYxN2JlY2Q1MyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_f3712882ffd74b7caa98e10a44a8ab3f",
+      "statement": "LeadershipMetrics exposes oms.leadership.held{role} as 1 while this instance holds the role and 0 otherwise, so summed over instances it should be exactly 1 per role; LeadershipHealthIndicator reports the held roles at /actuator/health/leadership, always UP since a follower is healthy.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/leadership/LeadershipHealthIndicator.java#L9-L28",
+          "version": "repo-lines-v1:sha256:cb025c68b09bac9ab231276864498db74804b310fe7dcc0e7bfe5e381c00accf:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEyMWMzMTQ0MGZjYTI0YjE1ODI5NWYyYzNlOTZiMDQ3YTkyNjc4MDk3Y2RkYTVjOTc4NDdmNzNhMzUyNWFkYzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/leadership/LeadershipMetrics.java#L1-L24",
+          "version": "repo-lines-v1:sha256:d8ef76efc030b275f0b4cdf3a1ac616166ddd8ef48a11428fc9faeefe06f4e4b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlZWVkNDBiNDA4YjExNGVmZGRjMmUzNzRiNDZhNDU0ZDQ3Yzg2ZWZmNWVlOTY4MjRjOGZmOWJiZmZmMzY2YjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.11.0",
-    "at": "2026-12-28T18:47:55.067Z"
+    "at": "2026-12-30T17:27:07.520Z"
   }
 }

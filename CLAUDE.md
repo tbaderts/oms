@@ -142,6 +142,6 @@ One maintainer, so all work happens on `main`: no feature branches, no pull requ
 
 ## OpenWiki
 
-See [AGENTS.md](AGENTS.md) for OpenWiki agent instructions.
+@AGENTS.md
 
 <!-- OPENWIKI:END -->

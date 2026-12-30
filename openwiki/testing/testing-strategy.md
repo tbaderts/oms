@@ -14,6 +14,10 @@ sources:
     resource: repo://oms-contracts/src/test/java/org/omslab/common/contracts/OrderMessageCompatibilityTest.java
   - id: openwiki-source-3f0cc136d8445fa6465b15ad
     resource: repo://oms-core/build.gradle
+  - id: openwiki-source-d1f5701c5ef8e1e815bbcaef
+    resource: repo://oms-core/scripts/coverage-report-check.mjs
+  - id: openwiki-source-125d89b1a6c66a23e1a157b0
+    resource: repo://oms-core/scripts/test-split-check.ps1
   - id: openwiki-source-ec2eaecbb2787b97a702e7a9
     resource: repo://oms-core/src/test/java/org/omslab/core/integration/AbstractKafkaPostgresIntegrationTest.java
   - id: openwiki-source-509fd61f817b7996b5e1d45f
@@ -26,10 +30,10 @@ sources:
     resource: repo://oms-core/src/test/java/org/omslab/core/testsupport/TestTierGuard.java
   - id: openwiki-source-2d80bf6ec21955352d958b4f
     resource: repo://specs/config.json
-generated: { by: "claude-code", at: "2026-12-28T18:47:55.067Z" }
+generated: { by: "openwiki/0.11.0", at: "2026-12-30T17:27:07.520Z" }
 verified:
   - by: openwiki/0.11.0
-    at: 2026-12-28T18:47:55.067Z
+    at: 2026-12-30T17:27:07.520Z
 ---
 
 # Testing Strategy
@@ -95,7 +99,27 @@ oms-core has two test tasks (SPEC-0091), and `check` runs both:
 - **`integrationTest`** runs the classes tagged `@Tag("integration")`. Classes that extend
   `AbstractKafkaPostgresIntegrationTest` inherit the tag.
 
-`check` also writes one JaCoCo coverage report for the two tasks. It sets no threshold.
+`check` also writes one JaCoCo coverage report (SPEC-0109) for the two tasks together — XML at
+`build/reports/jacoco/test/jacocoTestReport.xml` and HTML at `build/reports/jacoco/test/html/`. It
+sets no threshold: no coverage value fails the build. `buildAll` runs only `test`, so it produces
+neither this report nor the integration tests.
+
+Two scripts in `oms-core/scripts` check the split and the coverage report after a local `check`
+(they need PowerShell — `pwsh` on Linux):
+
+- **`coverage-report-check.mjs`** (SPEC-0109) confirms both report files exist and that the
+  integration-only class `org/omslab/core/service/OrderSpecifications` has covered lines > 0 in the
+  XML. That class is exercised only by an integration test (its `Specifications` run against
+  Postgres), so covered lines prove `integrationTest`'s execution data is in the report. The
+  module's line totals are printed for information only.
+- **`test-split-check.ps1`** (SPEC-0091) verifies the split end to end, needing Docker:
+  - **unit-no-docker** — `gradlew test --rerun` passes with no failure and no unexpected skip, and
+    `docker events` reports no Testcontainers container created during the run (AC-1);
+  - **canary** — `gradlew integrationTest --tests *TestSplitCanaryTest check -x test -PtestSplitCanary`
+    fails, the failure is the `integrationTest` task's, and a dry run shows `check` depends on
+    `integrationTest` (AC-3);
+  - **aggregates** — a dry run shows root `buildAll` (and root `build`) run each module's `assemble`
+    and `test` but not `:oms-core:integrationTest`, while `checkAll` does run it (AC-4).
 
 ### Unit tests
 

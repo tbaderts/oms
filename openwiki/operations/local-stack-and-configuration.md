@@ -16,10 +16,10 @@ sources:
     resource: repo://oms-core/src/main/resources/application.yml
   - id: openwiki-source-97a9d6505ddd5bc5e5b5eeed
     resource: repo://oms-ui/Dockerfile
-generated: { by: "claude-code", at: "2026-12-28T18:47:55.067Z" }
+generated: { by: "openwiki/0.11.0", at: "2026-12-30T17:27:07.520Z" }
 verified:
   - by: openwiki/0.11.0
-    at: 2026-12-28T18:47:55.067Z
+    at: 2026-12-30T17:27:07.520Z
 ---
 
 # Local Stack and Configuration
@@ -150,6 +150,7 @@ orders are refused.
 The `dev` profile (`application-dev.yml`) is for throwaway experiments only:
 
 - Liquibase is **off** and Hibernate uses `ddl-auto: create-drop`. It drops the schema on shutdown.
+  `oms.instrument-sync.enabled` is also `false` in this profile (SPEC-0182).
 - Health details are always shown, and tracing samples every request.
 
 ## oms-core configuration reference
@@ -175,10 +176,11 @@ All of these are set in `application.yml` and can be overridden by environment v
 | Telemetry | `OTLP_EXPORT_ENABLED` (false), `OTLP_ENDPOINT` (http://localhost:4318), `TRACING_SAMPLING_PROBABILITY` (0.1), `DEPLOYMENT_ENVIRONMENT` (local) | See [Observability](observability.md) |
 
 Spring's task scheduler has 4 threads: the relay's poll, reconciliation, partition maintenance,
-retention and the replication heartbeat share it, and a long retention run must not delay the
-heartbeat, which the query service would read as lag. `management.observations.annotations.enabled`
-is on, so the processors' `@Observed` annotations produce spans and timers, and the pipeline, task,
-publish and processor timers publish histogram buckets for percentiles (SPEC-0082).
+retention, the replication heartbeat and the instrument sync share it, so a long reconciliation,
+retention or sync run must not delay the relay's fallback poll or the heartbeat (which the query
+service would read as lag). `management.observations.annotations.enabled` is on, so the processors'
+`@Observed` annotations produce spans and timers, and the pipeline, task, outbox publish, outbox
+dwell and processor timers publish histogram buckets for percentiles (SPEC-0082).
 
 In compose, `SPRING_APPLICATION_JSON` adds the simulated venue `XSIM` as a venue that trades every day, so
 the smoke scripts and load runs work at any hour.

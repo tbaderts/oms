@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:887632e3d99326bebb5a2c41ee9166ec0a566e5e81f0583be8410435e9224465",
+  "pageVersion": "sha256:044e61a8872899c1808781adf19e72235c40e79428db6a1a31f2b507f115b65b",
   "claims": [
     {
       "id": "claim_10980bd0abc74684b6d163622bb945e6",
@@ -31,7 +31,7 @@
       "statement": "oms-core exports traces, logs and metrics over OTLP only when OTLP_EXPORT_ENABLED is true, to OTLP_ENDPOINT, with service.name oms-core, a service.instance.id per instance, a 15 s metric step and 10% default trace sampling, and exposes no Prometheus endpoint.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/resources/application.yml#L261-L324",
+          "resource": "repo://oms-core/src/main/resources/application.yml#L275-L338",
           "version": "repo-lines-v1:sha256:5e2b872091c4e8c5f10fa40744c1d419b2d5f8fa2791f6b5e83717d936612c16:eyJzZWxlY3RlZExpbmVDb3VudCI6NjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM1NWFiN2EyNWYxMDBlZGI5MTBkZDE4NDhiNGJlZmRhNWFiMmEwN2M2NDI3NTQ2YmNjYzFkYzA2ZjQ5YzNiOWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhiZjg4ZGE3MDM3ZDBhYzdlOTBhMGNhM2RhMGIzNzk3YmEzMmRiODFmNWU1NmM5Y2Y2ZDQ0YjMwYmViNTc4ZjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAxYjNjMDc1OThjZTVhZmMxM2JiZDQ4MjljZTYzOTAyNmUxZmU2NDkyOTlmODk2ZjhiYWE4ODcyZGYwZGM5NjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRjNzg0Y2FmODY3NDM1MzM3ZDNmYzYxNWQzMzBkNWIzMGU0NWY5ODUyZTQ1MDY1ZjIxNGI4NzAyYmE5OGQ2NzgifQ"
         }
       ]
@@ -45,7 +45,7 @@
           "version": "repo-lines-v1:sha256:37e017a7f02b499e5f6dc0edd4b0c3e7fda62fb4d6f69e168a9c6ff617bec272:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU1MjcxMjM2NzE0Yjk0N2RiZTBhMGIwMzRiOWQ4YmZlOWYyMzQ3YTliNWU3MDgwZWQ3M2JiNzhiZjU4ZjllMjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://oms-core/src/main/resources/application.yml#L321-L329",
+          "resource": "repo://oms-core/src/main/resources/application.yml#L335-L343",
           "version": "repo-lines-v1:sha256:72d3c24b1b3b8be18fb21d7fe78818389d3cf0e9a3385bd35e912822e284dcee:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjVkZGViMTg2ZTI1NGI5YmJmNWJhMTU5ZjhjMWU3NmExZmM0ZDM0MDY5NmM4MGE5MTZiZWVkZTkyNjE5ZGFhZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjY2ZTczNzZlMGU3MWFjNWVlODI5M2M2MWEwNzU5NDdkMGZiZDI4ZDFkYTYzOGIwOTM3ZjVjOGExMzUwZjczZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzU1OGUxZTM2MDQ3MGE3ZTNiYTQwNTBjMDg4OGIzZDQ5NTY5YWYyN2Y1OWQ4NzYzMzRhZDQyZDRiOThmZDI3NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGJlNTE1NzRiN2IxM2VjNDU4OTY5MWNmZjljZGM0OWJjN2Q5Y2I0ODk0YTVkNTNhYWU1MzllNTdiNDdjYzM5OCJ9"
         },
         {
@@ -93,8 +93,8 @@
       "statement": "OrderSlaRecorder stamps orderReceivedTime, ackTime, marketSendTime and marketAckTime and records its latencies only after commit: time_to_ack to the commit of the create, oms_processing_time to the broker's acknowledgement of the creation's publication, tagged by leg and resolved venue.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/sla/OrderSlaRecorder.java#L20-L190",
-          "version": "repo-lines-v1:sha256:19edbc323553c2f8d5aae4272eacbc4ffc74642bf50839068765aad04c74561c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcxLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJkMWYxYTU3MzMzOTJiYjUyNDg2YjI1ZTJmMGRkNTg0M2JmNDZhYjhjZTNiMTQzY2QwNWQ0MGMxZTQwMzM5MjYxIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIwMWJhNDcxOWM4MGI2ZmU5MTFiMDkxYTdjMDUxMjRiNjRlZWVjZTk2NGUwOWMwNThlZjhmOTgwNWRhY2E1NDZiIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJmYjI0NzZjNjc1YzcwMjFjY2Y1MjNjYTM0NmRlODU5MjIyNGFhZmE1YjI1M2YyNGE0MGZjM2Y5ZWNkNWM3ZjE5IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJhYzMzODEwN2IwNDU5MGNmODkxNWM0ZjU0YzM4MmFhOTE0NjQ3ODFjMGRlYmNhZTM2YzQ3ODMwNGJmYzBkMGY5In0"
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/sla/OrderSlaRecorder.java#L20-L189",
+          "version": "repo-lines-v1:sha256:cec6a822b8d6d739837a9a332cbe709bba195cc88296a4d9b079db303e3dd0ec:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcwLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJkMWYxYTU3MzMzOTJiYjUyNDg2YjI1ZTJmMGRkNTg0M2JmNDZhYjhjZTNiMTQzY2QwNWQ0MGMxZTQwMzM5MjYxIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIwMWJhNDcxOWM4MGI2ZmU5MTFiMDkxYTdjMDUxMjRiNjRlZWVjZTk2NGUwOWMwNThlZjhmOTgwNWRhY2E1NDZiIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJmYjI0NzZjNjc1YzcwMjFjY2Y1MjNjYTM0NmRlODU5MjIyNGFhZmE1YjI1M2YyNGE0MGZjM2Y5ZWNkNWM3ZjE5IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJhYzMzODEwN2IwNDU5MGNmODkxNWM0ZjU0YzM4MmFhOTE0NjQ3ODFjMGRlYmNhZTM2YzQ3ODMwNGJmYzBkMGY5In0"
         }
       ]
     },
@@ -123,8 +123,8 @@
       "statement": "dashboard-panel-check.ps1 runs every panel query of the provisioned dashboards through Grafana and exits 1 on any failing query or on an empty panel not listed as legitimately empty.",
       "evidence": [
         {
-          "resource": "repo://oms-core/scripts/dashboard-panel-check.ps1#L1-L45",
-          "version": "repo-lines-v1:sha256:90fc08e74424b9c9ce2ab1508bb1d0b038a8d5fee961eb194c875e4c6b16052c:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVmYjEwYjhmMjRlYTI2MWRlM2FiZTFhOTVmMGJlMTkyOTdjMGE5MTAxZjc1MTdjNjFjYTgwNTlhNTc4ZWZjMjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4ZWZhMjBiYWU5NjRmZWY1MWJmYzQ4MDhkMjBhMTMyNjFkZTRmOTQ3ZTM3NTM4Yjc3NWNhNjA1ZjBhOTM0Y2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQwNGI2ZGJjY2JhMmQzMDM1N2ZlMjRkZjcwOWJjNzY1YWZjODJjYmEzYWEzOWRkYjJiOTQzNWE3MjRmYjQ1ZjEifQ"
+          "resource": "repo://oms-core/scripts/dashboard-panel-check.ps1#L1-L46",
+          "version": "repo-lines-v1:sha256:6f70416cb82af55d09822c634c312c1370abfa9dad94bc3d54d0a5cced3ce23a:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVmYjEwYjhmMjRlYTI2MWRlM2FiZTFhOTVmMGJlMTkyOTdjMGE5MTAxZjc1MTdjNjFjYTgwNTlhNTc4ZWZjMjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4ZWZhMjBiYWU5NjRmZWY1MWJmYzQ4MDhkMjBhMTMyNjFkZTRmOTQ3ZTM3NTM4Yjc3NWNhNjA1ZjBhOTM0Y2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQwNGI2ZGJjY2JhMmQzMDM1N2ZlMjRkZjcwOWJjNzY1YWZjODJjYmEzYWEzOWRkYjJiOTQzNWE3MjRmYjQ1ZjEifQ"
         }
       ]
     },
@@ -169,10 +169,46 @@
           "version": "repo-lines-v1:sha256:50d283785c952c116826418ca42fd122bf0d78c8a607c902def63a0df7f71770:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhOWQzNTIyNmNlYzdkNzMwMDk0NDQzZjdmYzc2MjNmZTMxODdmNmYyYjUxZjQzNjkzZjA0MmVhNjdiZTNkYWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyYzM4Y2E1NjE2NjUyYzJiNWJlZTk1NDAyNjMxYzA3ZGU2OWNjZTc3MTY0YWU3YmYwNjA3NzAyYThjYzZkYTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZkZjM1MWRhZWJmM2RhMjA0OTNiNzFhMjI0ZjNhODNkMGU5Zjg4NDk0YjI5M2M0MGFlNGRkYjc0ZWFmZjU0N2YifQ"
         }
       ]
+    },
+    {
+      "id": "claim_501f26d6a1424b9682046fea81065628",
+      "statement": "infrastructure-monitoring-check.ps1 reads the real panel queries from the dashboard JSON, stops and restarts exchange-simulator and postgres-replica (always restarting them in a finally block) to verify a down service reads 0 rather than empty within 120 s, that its consumer group lags on the broker while down, and that the OMS database unreachable alert fires for postgres-replica and reaches alert-sink; it fetches oms-core's bearer token via its OmsAuth module and exits 1 on any failed check.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/scripts/infrastructure-monitoring-check.ps1#L1-L20",
+          "version": "repo-lines-v1:sha256:f7aded62838e5ea5ec6ae478bbba91baf6bb84f83c4885216021985a4cd2a8d8:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk0ZTg1OTQ2YzVmMmI1ZjM4MTdhZGJkODY5MjlmYTY0MGZmOTczNTI1NDY4NzI5NWJmMDA2NTBkOGI2ODUzNzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM3OTA1OTJjYzNlYjVjMTQxNWZjY2I3YmI0Y2Y5N2Y1NDFkYWQwMzRlNGY5OTE1NjEwNTEzMjkwYTA1MWZlNzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVlMTlmNDIyZjMyYjhmZjRlNjA1MzYwM2NjNTM4MTNhMmQ5MWE3MjBmOWU5NmY0ODA0N2M5YTc2OGFmNGQ5ZDQifQ"
+        },
+        {
+          "resource": "repo://oms-core/scripts/infrastructure-monitoring-check.ps1#L126-L189",
+          "version": "repo-lines-v1:sha256:98ba85e3a2c520eb53eb7ea0bf59aa53a267ec528c6fdc2b8931fab43f3bde54:eyJzZWxlY3RlZExpbmVDb3VudCI6NjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlOGMxMGI5NzgyNDg1MjYyMTljNzY2NzRkMGJkYTBlMTcxNDA3ODJhOWVhNmE2MzUzYTc0OGYwZDI0YzA5MDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhNmVmNmIwODgxNmE1YzA1NzQwZWRlMTcwN2RmNGE0ZjIwNzg1YjJjYTlmYjVkYzhlODNmY2IxY2RlNDU1YWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhlNjcyZjBjYzY0MjJjMWZmOTZkYmVlMTUwYmQ5MDZjMDczZmJiYzc0MGY2ZDE5NGQ2ZmIwYjA5ZjcxODJiODQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg5MWE4NTRlNjJmM2Q3YzVmMDVkN2I2ZWQzM2M0ZWVhY2EzNGZmOGI0NDYwMjZiMDkzODdlNzMxNTc3MzQxMjAifQ"
+        },
+        {
+          "resource": "repo://oms-core/scripts/infrastructure-monitoring-check.ps1#L196-L206",
+          "version": "repo-lines-v1:sha256:45b78c1f4130b535be1712b694bab149b5cc7ae13a4b849df0a1da94592db887:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhY2JlNmU5ZTQ2NjFiMzA0MWIzNzFkZmM2NmJkYzcxNjY4NzZlMTZmOGUzZmM5NDRmNzFjMTBhOTVlNmFjMTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4ZDNiOWU4ODBhNzc5NzU0OTNkYzdlMzU5MTQ0YzAyOTVhNGY2OTRjZmUwYWY0ZjkyOGMyMjMwN2JjNWMzMjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjViNjc2MmI1NjIwMzQwMGQ2Y2U4MWExMjQwMmZlYTI5N2IwMGYzZjA3OTJjYjgxMzQwOTliMzQzZTdlMDhjZmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_948a0cd8c0d04dcd9cd3eed6cb3d0401",
+      "statement": "dashboard-panel-check.ps1 strips the 'or on() vector(0)' fallback from each panel expression before running it through Grafana so that PASS means the metric itself has series, and exits 1 on any FAIL or on an EMPTY panel whose title is not in the $MayBeEmpty list of rare-event panels.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/scripts/dashboard-panel-check.ps1#L119-L136",
+          "version": "repo-lines-v1:sha256:332c7c43f9bc3b1f3217b2a6c446aec92b6f09e0ac0b34c2c26ee8ba82a2fc48:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4ZDNiOWU4ODBhNzc5NzU0OTNkYzdlMzU5MTQ0YzAyOTVhNGY2OTRjZmUwYWY0ZjkyOGMyMjMwN2JjNWMzMjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhjMmJjN2Q4ZjNiMWE5MGU4ZmQ5NzBmZjg4NmE2Y2JkNjE0YzVkNjY2NGM5OTVlOWU2MjRiOWNlMGJiNWY3MjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://oms-core/scripts/dashboard-panel-check.ps1#L60-L67",
+          "version": "repo-lines-v1:sha256:3d6f157370e1652428f2bb4046709c749d9630745d71a9047f79aeac4b1a7296:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWE3ZDZmOTVhNjZmOTk0NmQ2NDVjYzEyMWQ3ZGU3MjUwYjIzODVlM2EzNmI4ODQzOTEwNGQxOWE1NjZmNjc2ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTZlYTA5NDEyMTBkYzcxYTBiYzg0ZTY3MDIzYjlhMjEzYTZjNTU1NTdmMTU0NjRiMjM3NjQwNGVhNDMzZTE0ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDgzNGYzNzAwNzIyMjFlYjQ0MGQzMzk4YzRkNmY3MWRjMDJmMjhmNDk1MTE0OWQ4ZGJjODZjZmQyNGVmN2Y3OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2NjNjIxMDZjMjY2Y2RiNGJmNzYxNzU3NzA4YjM3MDk0OWI1N2VkMzM1NmRiNzliNGNhMWI3ZDA0MjMzMTk5OCJ9"
+        },
+        {
+          "resource": "repo://oms-core/scripts/dashboard-panel-check.ps1#L7-L9",
+          "version": "repo-lines-v1:sha256:15e76fc41c0ce23892f19c30d550bb72e564fb06c6552dbf2335aebe1ed1b719:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzBjN2IyOTYwZjMzYzFhYWE5ZWVjOGM4Yjk4YjQ2MTA0YTAwZjM1NDY5N2IzYzI1NDZlMGI5YTM2YjU1ZThjOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDM2YTdlOTA3NWMzM2M2NzdmNzI4NmE0ZWEyYzEyZGRiZjA1YjhlNTc2ZjdmMjZmODhkNzYxZjU0MDkyMzQxYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTUzY2Y3MDhjMmI0NWI2NDQyZmYxNzM0MDc1NzMzYTNkYTBjMjM0MGMxMmRkNzkxYjE1YTY2MGE2MGRiMTcxYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDM0Mjg0YWFkYWE2MjQ1Y2VlMmFlMTQ1MDJlZjRkMThjNTdkMGI0NTE2ZTkyOWIwNjBjODVkZmFkMGFjNzJmMSJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.11.0",
-    "at": "2026-12-28T18:47:55.067Z"
+    "at": "2026-12-30T17:27:07.520Z"
   }
 }

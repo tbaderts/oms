@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:715438a3e2bf69238b11806c7fe9fc60e43d173f435908768818af79ca48b97a",
+  "pageVersion": "sha256:662ae13b4b827808b8b6b20fe6f9e5aefc062fe24209fc35b3d0721861f1b8cf",
   "claims": [
     {
       "id": "claim_a9c1008397a44ac8a2c5a096d66381dd",
@@ -77,11 +77,11 @@
       "statement": "With kafka.enabled false (the default), oms-core still records events and stages outbox rows, but neither the command listener nor the outbox relay runs.",
       "evidence": [
         {
-          "resource": "repo://oms-core/README.md#L132-L165",
-          "version": "repo-lines-v1:sha256:f07a46ec33e668b512ff150ae75d5291137d0942334d7467585d16567d3ae777:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxOTU5YzViYzEzODBjZjZkNjEyZjI0NDIzZmNkNDE0NTg5NzExNTg5NjdhYTQ0ODczODU5NmVkZGZiNDQ1MGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkZTQ4YTQ5NmViOTRkN2FkZGNkYzNjMzZiOTdiMWRjZjlmZjJiMDIwNjNiZTQzZWExMjM3YTNjOWI4NDUwNDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkzNTljYjdkMzQzZGU3Mzg4OGI2ZWQwOTVjYjUwZjY1MTI1NjA3NTk1ODIyYTRmMzYwNWQyNjA5ZTI1YjNkYmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwMmEyMDc3YzE1NDE1ZjY0ZWJhYTIwNjc3YzczODgyMzE3OTU1OTViOTAwNjVhOGJlMjMyM2ExMTA0MzE2NjUifQ"
+          "resource": "repo://oms-core/README.md#L132-L171",
+          "version": "repo-lines-v1:sha256:2a8b15913059aed233e8a046ac8d311b4a3da792d685a400bb153fd88ff07c6a:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxOTU5YzViYzEzODBjZjZkNjEyZjI0NDIzZmNkNDE0NTg5NzExNTg5NjdhYTQ0ODczODU5NmVkZGZiNDQ1MGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkZTQ4YTQ5NmViOTRkN2FkZGNkYzNjMzZiOTdiMWRjZjlmZjJiMDIwNjNiZTQzZWExMjM3YTNjOWI4NDUwNDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkzNTljYjdkMzQzZGU3Mzg4OGI2ZWQwOTVjYjUwZjY1MTI1NjA3NTk1ODIyYTRmMzYwNWQyNjA5ZTI1YjNkYmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwMmEyMDc3YzE1NDE1ZjY0ZWJhYTIwNjc3YzczODgyMzE3OTU1OTViOTAwNjVhOGJlMjMyM2ExMTA0MzE2NjUifQ"
         },
         {
-          "resource": "repo://oms-core/src/main/resources/application.yml#L105-L107",
+          "resource": "repo://oms-core/src/main/resources/application.yml#L106-L108",
           "version": "repo-lines-v1:sha256:16dd70e869c4de49211bc51f612c29f26db75fb4aa66a8fc418e1e65e0e3f4b7:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzIxYWE0M2RkMzIzYzk3ZDBjNTMwZWUyMzdkNmRjZjZmM2E3OGIwMGQ4MjY4OTljNWU1ZTliZTQzODNmMzZlMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGI2NDIyOGIwY2NjNWE4ODZjZGQzZTkxNmVmY2VlZmIxZmZlMzI3MmRkYjE1YTE4YzM4ZWIwYTM4MWRlOTgwMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWJmOGVhYjllZDRhZjc5OWU3OTU5ZThkMmJjODM3ZjdiNzY2YjcyYjBkYjUwNTU3YjAyYTMzODliNGQ3NWYyNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWVmYTdlYjFjYjliYzZhZWVmMjQyYjg4M2UwY2IzNDE0NDQzNzEwYzkwYzVjNGM4MmJlMjg1NzI1NDY1MGQxZCJ9"
         }
       ]
@@ -149,10 +149,66 @@
           "version": "repo-lines-v1:sha256:68ae5292891b850b0e31823a3bef0e621ab165790e606df1eaa6322c783af163:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc2MTAwYWYzYjQyNDcxNTJmOWYyMWI4ODdiOTkwZDg5ZjFkZmIzZDhhNGUzNmNlYjJhYjdjNjg4ZmI0NjdhMTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIyMDJmYTk2NjM1NTA4NzUwMWZhZThmMGE2NTJkMWE1MGUwOWIzYjgxYzM3N2VlNWIyYzI4NDVkZDRiNzgxMTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRjYmZmNTliOWE4MDI5NmMzY2Q3Yzk5ODc1MWRiMzRkNmUyNDhkNTdkZjQ0OWM2YmU4ZjFjN2E1Njc5OTZjNmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUzN2ZkZjE3N2NiYzQzZTZmOTdjYWU0Njk4Y2RkOGZiNGMxYzk1OGFmMGE5OTk2ZjM2MTUxODQ2ZmYzNTY1ZjYifQ"
         }
       ]
+    },
+    {
+      "id": "claim_7763ede40a2c443b9012a4b6edde6818",
+      "statement": "oms-contracts is the only copy of the OpenAPI specs and Avro schemas and the models generated from them, and oms-kafka-errors is the shared Kafka error-policy library (classify, retry, dead-letter) used by the Kafka services; the Gradle build is a composite where each module builds alone.",
+      "evidence": [
+        {
+          "resource": "repo://CLAUDE.md#L24-L32",
+          "version": "repo-lines-v1:sha256:9a2ef94b963a55a1ff1b6851ad77d6709e9abdd017c492680e52bd68a1e71a6b:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWJmOGJlNTI2MGY5MmExZDZkMWJmMGNhZTUwNzlhODA2MTIzMmU5Mjg5MDZhZDk3ZWQwNTEyOTk2MmFjMTBkOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGU3ZmU5YjIzNmIxNDllNmJiNDM4YmZjODYwYmNjMzE3NWRlZjE0ODcwODFkM2Q2NDgxMGY2NTIzOTA2OTdhOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjEyYzFmMThjOTk2Mjg4MjFiOTJhMjVhNDI5MTg1MjQ5NTJjOGMwMDljZjY4NGZjZWUyZjlhZDIyZWQzMzVlOSJ9"
+        },
+        {
+          "resource": "repo://README.md#L70-L89",
+          "version": "repo-lines-v1:sha256:13877c5d413ae260bec71fa0ee74fbd696c429e3931991b31733a791f129338f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyMjNmMTJlYmNiMjg3ZDhjYmU4N2MwNjVlZjE0MjEyMjM2ODUwNTZhNTM2OTY0M2IwNDcwN2YwNWIxMDA3MjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMzMmMwNWRmYjM2ZDU5NzkyZWRiN2JlNjQ2YWFmZmNmODA5ODkyYTc3MGRlNTgwYTYzYmI2NTkzZDUyMWM2NmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg2MjEwMGZjY2UxMTEyZTU5ZTU0YzE0ODM2ODBlN2EyODMyNzI0NTBlZDg2MWIxNDRkOGE2Y2FmMmJlNjJjYjIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ae752094089945b09de4bf8a41ffc54c",
+      "statement": "State changes go through the state machine and a task pipeline and append to order_events, and Kafka is reached only through the transactional outbox; OpenAPI specs and Avro schemas are changed first in oms-contracts and the generated models consumed by every service.",
+      "evidence": [
+        {
+          "resource": "repo://CLAUDE.md#L88-L95",
+          "version": "repo-lines-v1:sha256:44fab7bfb6c8a2329125b7d3e0f0d3e918e6883d3a55809dcd7208fee964c3e4:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjIwOTQ2OGFlNDQ0MjgwZDU5Mzk0MDlhYTFmMDYzNTY1OGJhMDUzMjgxOWYyNmM2NjNkOTA5MjJkYTlhNmQ4ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGU2NjRhZTRiZThiMDM4NDZjYjFmNjYzYjMyMmNmYjQwNjlhNjE2ZThiZDk4N2ZhNjFjYmVmMzkzNzZjODAyNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGQ5ZGE5OTdmZDIxNTEzNjI0MDY5ODNmMDBjZWEzZDQ5MTE1Njg0MzhiMTQxMjM1NmNjMWU1NGRhNjU1MDczMiJ9"
+        },
+        {
+          "resource": "repo://README.md#L53-L62",
+          "version": "repo-lines-v1:sha256:ea0cdfcc85284232a09d4ed718a099e28896d41d41b95b36372aaa19eb790b91:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4M2IzNTYyNDgwOTk3NDM3YTQ2NjlmMmRjNzY0NGRhYzQ5NmQ1ZDE0Y2JmYWMzODE5OTcwOWQyMjQ3ZDNkMWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmYTY3YzczYjMyOTk0MWUyMGRkYmJiMTJiNzYwM2ZiNzBmYTZjNjg2NDdjZDI3NjQzYzkyZDhkZDk4YTgzMWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUxZjQyOGY2MGYwMWFlYWZhOTZmMzIyMTQ4NDJmMWY1OTcxMmU5OGY1MDVjNDY4ZThjYTNjYjc0MjM4NjAxMTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNjOTBmZmYzZTg0NzhhZDZjZDNlZmVlNzFkOTMwMDMwZjlkNmM5MjJjZTNiM2ZiNmZiMGE0Y2YzYjk5YTc3ODAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_29b2bedf650b4aaaa6514c6a95e213d1",
+      "statement": "oms-knowledge-base holds the OMS capabilities, requirements, domain model, framework, architecture decisions (ADRs), implementation patterns and infrastructure how-tos, and is the page's source for system context/containers and deeper architecture beyond the container level.",
+      "evidence": [
+        {
+          "resource": "repo://oms-knowledge-base/index.md#L1-L35",
+          "version": "repo-lines-v1:sha256:d9eee51ee25fde533ba3001c59259f6fb2dc840daff4d5f3c3529733dfc459a7:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1MmQ3MTExMDNkNTBhNDM3ODMwYzZmYmNkMDRmYjRiYWI0OWEwZjgyZjZkMjZkMWM3OTFjNmU4NDg4ZGQwOTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5ZThiNWI5NTJiODBkMTU0NjUzYjY5MTMwNDc1NzhmYmJhYzdhMTZlYmNiOGI3MGE4YzQ3NjMxNzg1Mjc1NDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_6d42a9b5c1db404b904f93f85109be6a",
+      "statement": "The market adapter and booking consumer are planned, not built. The market adapter reuses the same oms_orders/commands Kafka contract as the exchange simulator to route market orders to real venues over FIX; the booking consumer will read oms_order_executions (fills joined with their order, SPEC-0019), which today only Mission Control reads.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/resources/application.yml#L112-L114",
+          "version": "repo-lines-v1:sha256:1a8e24e54ef7d9ed25dcf72e8295c2023b8140d8d90eddabf235787cf255de73:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmIwNzMxOGIzNzBhMWI0MDk5OTMwMzQ3YjE1YTU4OTI5NWFhOGVmYjlhZWY1Njg4YTRlNmRkOTE3NGIwMjRjOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTEyODcyMDExZDE1YmE0ZTFhNGMxNDU2YzliZGM0OTczOWQ5MzE5MzdlY2ZkYmQ0ODg4OTc5NTU1OTEyNjk4ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWVmYTdlYjFjYjliYzZhZWVmMjQyYjg4M2UwY2IzNDE0NDQzNzEwYzkwYzVjNGM4MmJlMjg1NzI1NDY1MGQxZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmIyNmRlOWM4ODdkZTJhYTY3NTg1ZDFlNWJiNWZiODQ5NTE5MzI4NjY4Mzg4MjMxNjZkMzAzYzNhMGZlYzM0YiJ9"
+        },
+        {
+          "resource": "repo://oms-knowledge-base/architecture/context/c4-model.md#L209-L217",
+          "version": "repo-lines-v1:sha256:f8853cc45b13b614f9cf891c12fed5332724229fca196f7384f37de6ed2fece0:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTM4ZDcyNmI2NTg0ZWZhNjVjZmRkMDMwMWE5N2U0MDcyMmYyMmM2MWFjMGZjNGJkOGE4OTY2MjM3MjEwMmMzOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzY3YmJiNzkwZThiNDg4NTdjMmYyNmZhN2VhMzFmYzQxZjk1NzQyNDRmNGM1NGRhY2ViOGIxZmU3ZjViYjRiZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDkyNDRhMTYyZmVmZTRlZTFiNDA3MzMzYzdkYmUzODkyNTZhYjExNjUyZjNjM2I4NTlkN2MxNDhiZjBhOTliNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTJiNDI3YjZkMjhkN2RiMzczODQ3OGExNzZkOTk0MTcxNzg1NzAwMmM0M2MxOGJiMGExZGY5Zjg5ZWZkNTNmMiJ9"
+        },
+        {
+          "resource": "repo://oms-knowledge-base/architecture/context/c4-model.md#L40-L48",
+          "version": "repo-lines-v1:sha256:6228ecc0f08ba762375fb51f10e2c2c14754e6211428c8b774a9537959f95387:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTI1OWMyMGMxZDdhZDI3N2I0MDg2ZmYyNTA5YmZiNzMxMDE4ODkyZmY2MGE5OTNmNTc5MzY2YjE3NTU2N2MwNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWE3ZTkwMDUyODljOWMwYzM3N2EwMDJjMzA3ZjRkMTFiNTQ0NTNiMGZkNTlhZTdlZWY4ZTNjYTM0YzVhNjJiYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTIwNmNhYjdmMGZlNDY2YTk2ZDllMjA5MzNlMzM5N2JhOWE2Y2QxYTllM2VhZGMyOTFmYTQzZTNjMTIyYzVjOSJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.11.0",
-    "at": "2026-12-28T18:47:55.067Z"
+    "at": "2026-12-30T17:27:07.520Z"
   }
 }

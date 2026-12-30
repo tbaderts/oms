@@ -24,6 +24,10 @@ sources:
     resource: repo://oms-core/src/main/java/org/omslab/core/repository/OrderRepository.java
   - id: openwiki-source-86cfd1b3456c050a3290e300
     resource: repo://oms-core/src/main/java/org/omslab/core/service/leadership/Leadership.java
+  - id: openwiki-source-f406abb79ef17979767dda6a
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/leadership/LeadershipHealthIndicator.java
+  - id: openwiki-source-0f38325bc1d5e6e1cc55e021
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/leadership/LeadershipMetrics.java
   - id: openwiki-source-72f69bb7f35c67b8ded1d575
     resource: repo://oms-core/src/main/java/org/omslab/core/service/leadership/Role.java
   - id: openwiki-source-68bac3d0aa89ffc2500e4774
@@ -38,14 +42,18 @@ sources:
     resource: repo://oms-core/src/main/resources/db/changelog/018-replica-relaxed-keys.yaml
   - id: openwiki-source-39e97b2b6913b9a855eb7d17
     resource: repo://oms-core/src/main/resources/db/changelog/022-replication-heartbeat.yaml
+  - id: openwiki-source-ce704ace130973b537889203
+    resource: repo://oms-core/src/main/resources/db/changelog/027-reference-data.yaml
   - id: openwiki-source-c06033dc160d15eac5428745
     resource: repo://oms-core/src/main/resources/db/changelog/031-order-notional.yaml
+  - id: openwiki-source-ee1eface3e7b408503a2007d
+    resource: repo://oms-core/src/main/resources/db/changelog/036-instrument-sync.yaml
   - id: openwiki-source-80b381c4325f3e0bfdfa3866
     resource: repo://oms-core/src/main/resources/db/changelog/db.changelog-master.yaml
-generated: { by: "claude-code", at: "2026-12-28T18:47:55.067Z" }
+generated: { by: "openwiki/0.11.0", at: "2026-12-30T17:27:07.520Z" }
 verified:
   - by: openwiki/0.11.0
-    at: 2026-12-28T18:47:55.067Z
+    at: 2026-12-30T17:27:07.520Z
 ---
 
 # Persistence, Partitioning and Archiving
@@ -58,13 +66,14 @@ oms-core keeps all of its state in one PostgreSQL database. Liquibase owns the s
 - To change the schema, add a new numbered changelog file and include it from the master. Never edit
   an applied changeset.
 
-```mermaid
+<!-- openwiki: mermaid parse failed and this diagram was converted to a text fence so it does not break rendering. Fix the diagram source and restore the mermaid fence. Parser error: Heuristic: a semicolon inside a label breaks rendering; rephrase the label. -->
+```text
 flowchart LR
   core["oms-core (default profile)"]:::container
   ret["RetentionJob (SCHEDULER leader)"]
   hb["ReplicationHeartbeat (every instance, 1 s)"]
   pri[("postgres primary orders, order_events, executions, command_log, projection, replication_heartbeat")]:::ext
-  pub(["publication oms_history insert, update only"])
+  pub(["publication oms_history insert, update; +instrument (selected columns)"])
   rep[("postgres-replica keeps every order")]:::ext
   q["oms-query (profile query, port 8093)"]:::container
   clients["oms-ui / API clients"]:::ext
@@ -172,12 +181,20 @@ docker-compose turns it on.
   context `replica`. The primary runs context `primary`, so primary-only changesets such as the
   publication are skipped there. DDL is not replicated.
 - **Replication.** The primary publishes `oms_history` for `orders`, `order_events`,
-  `order_event_keys`, `executions`, `command_log` and `order_execution_projection` with
+  `order_event_keys`, `executions`, `command_log`, `order_execution_projection`, `instrument`
+  (only the `symbol`, `name`, `active` columns) and `replication_heartbeat`, all with
   `publish = 'insert, update'`. **Deletes are not replicated**, so the replica keeps what the
   primary archives. `ReplicaSchema` subscribes the replica once, using
   `oms.replica.primary-conninfo`. On later starts it runs `ALTER SUBSCRIPTION … REFRESH PUBLICATION`,
   because a subscription never picks up tables added to the publication by itself (such as
-  `replication_heartbeat`).
+  `replication_heartbeat` or `instrument`).
+- **Instrument copy.** The changelog seeds `instrument` on both databases, so when the subscription
+  is about to copy the table — at creation, when it is first published, or after a rollback that took
+  it out of the publication — `ReplicaSchema` empties the replica's `instrument` rows first, so the
+  copy's primary key does not collide with rows already there. A table that has been copied is never
+  copied again, so it stays. It never empties a database that itself publishes `oms_history` (a
+  primary, whatever the URL says). An advisory lock serializes this across starting instances, so a
+  second one does not empty the table after the first has filled it.
 - **Relaxed keys.** Changelog 018 drops the `(session_id, cl_ord_id)` uniqueness on the replica only.
   After archiving, a client may reuse a clOrdId on the primary, and the replica must accept that row.
   Every other natural key includes the order id, which is never reused.
@@ -253,8 +270,10 @@ How it works:
 - On graceful shutdown the roles are released after the relay has stopped. See the relay's lifecycle
   in [Transactional Outbox](outbox-and-kafka-publishing.md).
 
-`/actuator/health/leadership` shows which roles this instance holds. The `LeadershipMetrics` and
-`LeadershipHealthIndicator` classes expose the same information.
+`/actuator/health/leadership` shows which roles this instance holds (`LeadershipHealthIndicator`,
+always UP: a follower is healthy). The `oms.leadership.held{role}` gauge (`LeadershipMetrics`) is 1
+while this instance holds a role and 0 otherwise; summed over instances it should be exactly 1 per
+role.
 
 ## Configuration summary
 

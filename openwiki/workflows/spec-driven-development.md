@@ -10,24 +10,30 @@ sources:
     resource: repo://.github/workflows/openwiki-wiki-publish.yml
   - id: openwiki-source-869419d728d2df2e5f02aac5
     resource: repo://.github/workflows/spec-gates.yml
+  - id: openwiki-source-a2371d6362e5db4bc834ad03
+    resource: repo://CLAUDE.md
   - id: openwiki-source-8ca78e5d4d9c6d1486ac7479
     resource: repo://oms-knowledge-base/index.md
+  - id: openwiki-source-2d8e00abb0739e42973241b9
+    resource: repo://oms-knowledge-base/okf-conventions.md
   - id: openwiki-source-2d80bf6ec21955352d958b4f
     resource: repo://specs/config.json
   - id: openwiki-source-cdeae249cb9a83b1860fc918
     resource: repo://specs/policies/architecture-policies.md
   - id: openwiki-source-d16d2853950721acd60b5268
     resource: repo://specs/policies/rules.json
+  - id: openwiki-source-082d575179a0d621e9eacb7a
+    resource: repo://specs/project.md
   - id: openwiki-source-041a906960c3a2419b4580ad
     resource: repo://specs/README.md
   - id: openwiki-source-4398e303333347f49ba55f02
     resource: repo://specs/tools/settings-hooks.json
   - id: openwiki-source-f4789cae8e61ac7f6a84f98f
     resource: repo://specs/tools/spec.mjs
-generated: { by: "claude-code", at: "2026-12-28T18:47:55.067Z" }
+generated: { by: "openwiki/0.11.0", at: "2026-12-30T17:27:07.520Z" }
 verified:
   - by: openwiki/0.11.0
-    at: 2026-12-28T18:47:55.067Z
+    at: 2026-12-30T17:27:07.520Z
 ---
 
 # Spec-Driven Development Workflow
@@ -222,15 +228,27 @@ v0.2** bundle; start at `oms-knowledge-base/index.md`. Its sections are:
 - infrastructure, UI, tools, and delivery (including the team manifesto);
 - the semantic layer, which says how the knowledge base is organised and checked.
 
-Policy P-19 requires the knowledge base to be updated in the ticket that changes the behaviour.
-`spec verify` checks it as the module `oms-knowledge-base` (SPEC-0121). To check it by hand:
+Policy P-19 requires the knowledge base to be updated **in the ticket that changes the behaviour**,
+not afterwards. The procedure (`CLAUDE.md`):
+
+1. List the affected pages in `design.md` → Knowledge Base Updates, give each a task in `tasks.md`,
+   and add `oms-knowledge-base` to the ticket's modules, so `spec verify` checks them (SPEC-0121).
+2. Edit the existing page — one topic has one page — and set `updated` in its front matter. For a
+   new page, follow `oms-knowledge-base/okf-conventions.md` (document type from its controlled
+   vocabulary and the required front matter) and link it from the folder's `index.md`. A moved page
+   keeps its old id in `aliases`; a superseded page is deleted, and git keeps its history.
+3. For a notable change, add an entry under today's date at the top of `oms-knowledge-base/log.md`.
+4. Run both checks from the repository root:
 
 ```bash
 node tools/okf-check/okf-check.mjs oms-knowledge-base
+node tools/docs-check/docs-check.mjs
 ```
 
-A moved document keeps its old path in `aliases`. Superseded documents are deleted, and git keeps
-their history.
+`okf-check` validates the OKF bundle: document types, required metadata, lifecycle (`draft` /
+`stable` / `deprecated`), `aliases` for moved pages, code-reference drift and age warnings.
+`docs-check` validates the documentation references. Both run as part of the `oms-knowledge-base`
+module in `spec verify`.
 
 AI assistants read the knowledge base through the **knowledge server** (`kb-server`, MCP
 `http://localhost:8091/mcp`, registered as `knowledge` in `.mcp.json`), which lives in its own

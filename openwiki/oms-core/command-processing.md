@@ -6,16 +6,24 @@ tags: [oms-core, commands, rest, kafka, idempotency, command-log, transactions]
 sources:
   - id: openwiki-source-fc3e80f863835d4d7331dc3b
     resource: repo://oms-contracts/src/main/openapi/oms-cmd-api.yml
+  - id: openwiki-source-6880b887275ddfcf2001aa8f
+    resource: repo://oms-core/src/main/java/org/omslab/core/admin/CommandRedriveService.java
+  - id: openwiki-source-7cc62a2500ed1c109347b84a
+    resource: repo://oms-core/src/main/java/org/omslab/core/admin/NotRedrivableException.java
   - id: openwiki-source-559142d697eecef039eb2fc4
     resource: repo://oms-core/src/main/java/org/omslab/core/api/CommandController.java
   - id: openwiki-source-4bd6a5be2d19d53005a21d5b
     resource: repo://oms-core/src/main/java/org/omslab/core/api/GlobalExceptionHandler.java
+  - id: openwiki-source-c7a8b33f897543db671ca629
+    resource: repo://oms-core/src/main/java/org/omslab/core/api/RedriveController.java
   - id: openwiki-source-5fdeeec2c361d0bea97425e7
     resource: repo://oms-core/src/main/java/org/omslab/core/config/CommandDecoder.java
   - id: openwiki-source-da9155150b360d9080bf9380
     resource: repo://oms-core/src/main/java/org/omslab/core/config/CommandListener.java
   - id: openwiki-source-be9c97bb946a85fb014850ec
     resource: repo://oms-core/src/main/java/org/omslab/core/config/DatabaseTimeoutGuard.java
+  - id: openwiki-source-5345a53de273acb270203877
+    resource: repo://oms-core/src/main/java/org/omslab/core/kafka/CommandRedriveSender.java
   - id: openwiki-source-204e539a2b45d946eed69d67
     resource: repo://oms-core/src/main/java/org/omslab/core/model/CommandOutcome.java
   - id: openwiki-source-c235e27c86cfd836e2d81d85
@@ -26,6 +34,10 @@ sources:
     resource: repo://oms-core/src/main/java/org/omslab/core/service/command/CommandRegistrations.java
   - id: openwiki-source-a67d1f9c055b60609c0566a1
     resource: repo://oms-core/src/main/java/org/omslab/core/service/command/CommandType.java
+  - id: openwiki-source-885445c340bae7408a9987f1
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/command/HeldKeys.java
+  - id: openwiki-source-ca683493d30712e7860111b7
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/command/OrderCreateCommandProcessor.java
   - id: openwiki-source-d6eb7afc2e5203c11953688e
     resource: repo://oms-core/src/main/java/org/omslab/core/service/command/tasks/CheckExpectedVersionTask.java
   - id: openwiki-source-ac1b8312275f5274ed452f91
@@ -46,10 +58,10 @@ sources:
     resource: repo://oms-core/src/main/java/org/omslab/core/service/place/OrderPlaceCommandProcessor.java
   - id: openwiki-source-d39741f92723b09cca47f09a
     resource: repo://oms-core/src/main/resources/application.yml
-generated: { by: "claude-code", at: "2026-12-28T18:47:55.067Z" }
+generated: { by: "openwiki/0.11.0", at: "2026-12-30T17:27:07.520Z" }
 verified:
   - by: openwiki/0.11.0
-    at: 2026-12-28T18:47:55.067Z
+    at: 2026-12-30T17:27:07.520Z
 ---
 
 # Command Intake and Dispatch
@@ -129,6 +141,29 @@ have the policy `KEPT`. When the rules refuse one that is not a repeat, the list
 `VenueFactRefusedException` and the record goes to the dead-letter topic for an operator, because the
 venue's fact happened anyway.
 
+### Redrive intake
+
+A dead-lettered command is not lost, only parked. An operator with the `oms-ops` role redrives one
+dead letter back to the command topic at
+`POST /api/command/dead-letters/{topic}/records/{partition}/{offset}/redrive` (SPEC-0099), handled by
+`api/RedriveController` -> `CommandRedriveService`. The service reads the dead letter raw, checks it
+originated from the command topic, and writes it back with its original key, value and non-DLT
+headers plus `oms-redrive-of = <topic>/<partition>/<offset>`. oms-core then consumes it like any
+command, and a repeated redrive is refused there as a duplicate (FR-010).
+
+The write is the one sanctioned direct Kafka write outside `OutboxRelay` — an approved P-06
+exception — through `kafka/CommandRedriveSender`, because a redrive stages nothing in the database and
+the operator needs the partition and offset in the answer. Every refusal happens before the write, so
+a call answered 4xx has written nothing; a send whose acknowledgement was lost answers 503 and is safe
+to retry. The call is itself an audit row in the command log (source `REDRIVE`, SPEC-0146).
+
+Ordering against held trees is preserved (SPEC-0149). A dead letter that holds its order's tree is
+redriven only when no earlier dead letter of that tree is still parked or in flight: redrive of one
+that has a predecessor answers `422 not-redrivable`. When the redriven record carries its hold's
+position, the listener passes it through the hold (`HeldKeys.REDRIVE_HOLD_HEADER`), and
+`heldKeys.handled` releases the hold once it has been applied or acknowledged. The re-consumed record
+is refused as a repeat if it had already applied, so the redrive is idempotent.
+
 ## CommandDispatcher
 
 `dispatch` begins and ends the command's transaction itself, with a `TransactionTemplate`, and the
@@ -196,6 +231,8 @@ sequenceDiagram
   end
 ```
 
+REST and Kafka intake through CommandDispatcher, the task pipeline, and the single transaction.
+
 The change, its events, its outbox rows and the `APPLIED` log row commit or roll back together. Only
 the refused and failed log rows are written outside the command's transaction, so they survive its
 rollback.
@@ -205,6 +242,66 @@ rollback-only when a pipeline fails. A **refusal** (a business rule said no) com
 **fault** (a task failed with an exception) is thrown on as `PipelineFaultException`, so REST answers
 500 and Kafka retries or dead-letters (SPEC-0134). The business flows themselves are described in
 [Order Lifecycle and Execution Processing](order-and-execution-flows.md).
+
+### Redrive: a dead letter back to the command topic
+
+```mermaid
+sequenceDiagram
+  participant Op as Operator (oms-ops)
+  participant RC as RedriveController
+  participant CRS as CommandRedriveService
+  participant S as CommandRedriveSender
+  participant DLT as Command DLT topic
+  participant Cmd as Command topic
+  participant CL as CommandListener
+  participant D as CommandDispatcher
+  participant HK as HeldKeys
+  participant Log as CommandLogWriter
+
+  Op->>RC: POST /api/command/dead-letters/.../redrive
+  RC->>CRS: redrive(topic, partition, offset, principal)
+  CRS->>DLT: read raw dead letter (original topic header)
+  CRS->>HK: earlierHold? an earlier dead letter of this tree still first?
+  alt earlier hold exists
+    CRS-->>RC: 422 not-redrivable
+  else clear to redrive
+    CRS->>S: send(record with oms-redrive-of + REDRIVE_HOLD_HEADER)
+    S->>Cmd: write original bytes back to command topic
+    CRS->>HK: markRedriven(hold)
+    CRS->>Log: REDRIVE row (audit, own tx)
+    CRS-->>RC: 200 where it landed
+    Cmd->>CL: re-deliver the redriven record
+    CL->>HK: heldBehind? redriveOf set, so pass the hold
+    CL->>D: dispatch(cmd, origin with redriveOf)
+    alt applied
+      CL->>HK: handled -> release(redriveOf) and release(position)
+    else refused as repeat
+      CL->>HK: handled -> release holds
+    end
+  end
+```
+
+A dead-lettered command redriven to the command topic, re-consumed past its hold, and released.
+
+An operator redrives a dead-lettered command back to its original command topic through the
+`POST /api/command/dead-letters/{topic}/records/{partition}/{offset}/redrive` endpoint (SPEC-0099),
+handled by `api/RedriveController` -> `admin/CommandRedriveService`. The redrive reads the dead
+letter's raw bytes, verifies its `kafka_dlt-original-topic` header names the command topic, and writes
+the original key, value and non-DLT headers back through `kafka/CommandRedriveSender` — the one
+sanctioned direct Kafka write outside `OutboxRelay` (an approved P-06 exception), because the redrive
+stages nothing in the database and the answer must carry where the record landed. A repeated redrive
+is then refused downstream as a duplicate (FR-010). The call is recorded in the command log as its own
+row with source `REDRIVE`.
+
+Ordering of a held tree is preserved. A dead letter that holds its order's tree is redriven only when
+no earlier dead letter of that tree is still first: `CommandRedriveService` asks `HeldKeys` for an
+`earlierHold` and answers 422 `not-redrivable` if one is pending or only on its way back. The redriven
+record carries the `oms-redrive-hold` header, so when `CommandListener` redelivers it,
+`HeldKeys.heldBehind` sees the `redriveOf` position and lets it pass the hold; once the redriven
+command is applied or refused as a repeat, `CommandListener.heldKeys.handled(...)` releases both the
+redrive-of hold and the record's own position, freeing the commands behind it. A redrive whose send
+cannot be confirmed answers 503 `kafka-unavailable` (the write may have happened, and a retry is safe
+because a duplicate is refused).
 
 ### Outcomes and the command log
 
@@ -282,6 +379,9 @@ to RFC 7807 problem details:
 | `StateTransitionException` | 409 | `urn:oms:error:invalid-state-transition` |
 | `DataIntegrityViolationException` | 409 | `urn:oms:error:conflict` |
 | `ConcurrencyFailureException` | 409 | `urn:oms:error:concurrent-modification` |
+| Redrive: not the command DLT, wrong original topic, no value, or an earlier hold still first | 422 | `urn:oms:error:not-redrivable` |
+| Redrive: no dead letter at that position | 404 | `urn:oms:error:not-found` |
+| Redrive: Kafka disabled or send unconfirmed | 503 | `urn:oms:error:kafka-unavailable` |
 | anything else | 500 | `urn:oms:error:internal` |
 
 ## Tests
@@ -299,6 +399,8 @@ Relevant tests in `oms-core/src/test/java/org/omslab/core`:
   writers and bounded waits.
 - `integration/HeldKeyIntegrationTest`, `integration/VenueFactRefusalIntegrationTest`: held trees and
   kept refusals.
+- `integration/CommandRedriveIntegrationTest`: dead-letter redrive back to the command topic and the
+  held-tree ordering it preserves.
 - `integration/CommandAuthorizationIntegrationTest`, `integration/CommandIdRequiredIntegrationTest`.
 - `integration/OrderPlaceIntegrationTest`, `integration/ExecutionLifecycleKafkaIntegrationTest`: the
   newer commands over REST and Kafka.

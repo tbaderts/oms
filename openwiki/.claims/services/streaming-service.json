@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:03a0e5b7153d5eb9593e672ed18616960d100b64acd5764aba0f7b0affe9a2d7",
+  "pageVersion": "sha256:54755bc345050176c0b4e688c5a9ecfef0c5f83585913213da93c92206c0f7fb",
   "claims": [
     {
       "id": "claim_0631eadde28248afa27bb61748dbdc07",
@@ -149,10 +149,94 @@
           "version": "repo-lines-v1:sha256:72587e97cd6d904b51c663d03d45c78589b263f5a0cc298a552d60a509a0eab6:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNhNmM3Y2RkMDE2NTU3MjUzMTJjZmFhYTA4OTY4YjI5NDkzYTM3ZGYzOWI1YWY1MzI1NGMxNjI2ZGZhYWNmNzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
+    },
+    {
+      "id": "claim_de3e00cf07224cf1b96cd0aa05e4ffd1",
+      "statement": "LateVersionFilter remembers the last sent version of each order in a bounded, access-ordered LRU map: once it holds more than streaming.late-version-filter.max-orders (100000) orders, those used longest ago are forgotten first, and all of them are lost at a restart; a forgotten order's first message passes and is then judged by the subscriber's snapshot.",
+      "evidence": [
+        {
+          "resource": "repo://oms-streaming-service/src/main/java/org/omslab/streaming/service/LateVersionFilter.java#L24-L31",
+          "version": "repo-lines-v1:sha256:dc0798791d7cae98371639f87722dc8bec827113bcb02cc72f1755601f88ddb0:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZiMDQ0OTE0Njk3MjJlODM2M2E5NGU0MDQ0NTM4ZTAxM2EyYTIxN2UzNmIxZTU2OGJhNjBhY2I3YjRjOGYyZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWNjMzZkNWNjNDUxZjZiNWQ4NWE1OWQzOWU5YjM1YjFlMGY3NzFmZjM0YTYwYjhlNTlhM2VkMGE3ZGM0NTAxZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWNjZmRhMWQ2MGJlYzBiZGExZjYyODY3M2Y3MmZhMThlM2JkYzVhNjljNTQzOGViYmYxMjMzNTZkMzM4Njc0NSJ9"
+        },
+        {
+          "resource": "repo://oms-streaming-service/src/main/resources/application.yml#L65-L70",
+          "version": "repo-lines-v1:sha256:b15ed29c713bac80ccbfd8ea22f1a71854a112a13126912b8439eb8c28cb1206:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGViZDZjMjViMjE2M2YxNGExZWE0NjM0NDNiYjA0MWU3NTk0MDIwMzk0ZGIxMTgyODViMDJkZTA0MjIwZTFiNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGVhYjY4Yzc0OGRlNzQyZTIxMThmYWY2ZTgwZWIzZmRmZTVkNGVjYmM3NzZiZDU1ZGE4MTI0ODUxNDRmZjNmMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTgzY2E2N2U0NDczMWZmNDliY2Y0NmM1MTAzOWJlY2U5ZDU0YjdmMjY4NjExODUyZjMzMTVlMTQzZTJhNTBmYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTczMTc1MmVhNzBhYzhjZjAzZTVjZjdkNTQ1YzI5Y2FmODgzODQxMDFhMDM5MzQ5OGE4OTVmNjk5NDNiOTUyYSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_85316751105b44a5bf7dec9311b54eda",
+      "statement": "Each consumed record passes through the shared RecordErrorPolicy: retryable failures back off until kafka.error-policy.retry-for (PT2M) has passed, then are dead-lettered to <topic>.oms-streaming-service.DLT; failures that cannot succeed on a retry go there at once. A record's offset is acknowledged only after it is handled or dead-lettered, and the receiver keeps order with concatMap.",
+      "evidence": [
+        {
+          "resource": "repo://oms-streaming-service/src/main/java/org/omslab/streaming/kafka/errors/RecordErrorPolicy.java#L33-L44",
+          "version": "repo-lines-v1:sha256:7806f34d21f60ae5d4929dfb694f5077cbb98bd48b5f28be5c331c9cd8f3fc46:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3NzZiM2EwNzgxYTVlZDljNDE0ZmQ3M2Y1ZjA3MTY2M2M3ODM3YTFjYTYxZGEzYzNlNDBmMTI0NDMzMDE0YWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdiMDFkMDdhOTgxN2UxZWVjMWU0NTIyZDUzOTFhYjkwYTI5OGFjNTRmZDVlNmY0NzA5YjA2Y2Y4NWNkOTAzMjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhmZTVhNTkzYjE0NzA4YWEyYzRlYWVhYWJkZGU2M2Q1ZmZjMzFkNjkxNDdmZjFiZGQ1ZDRiMmIzYzMwODNjOGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM3OTRkMDJhODEyMTk0NGQxNzZkMjY1ZTliYjljYzU5ZjZhYjg5MGJjYWRmOGFlZmRlYmRiYmI0ZjJlYTg0NDQifQ"
+        },
+        {
+          "resource": "repo://oms-streaming-service/src/main/java/org/omslab/streaming/service/KafkaEventStreamProvider.java#L139-L152",
+          "version": "repo-lines-v1:sha256:aeab36b63054fefc984f0fdb6ce38164048af41fbc6f34c4c7a0c3e089f389e0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI2MDJjOTJiNWY3NDRlZGNmZTk1YzA3NGViMmYxZWEyNDJiZjk4NjlkOTNjYjkyZGZiNzMwZDc1YzFjNzI5YjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYzYjY5MDRlMzFjMGI0NWUxM2JiOTA5MTFhYjZmZTdhYzUzMTc4NTgyNjMzMmQ3ZjI4MDRlNjkwMWE1OWYzNDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk1YjcwMmNmMjA2MWM5N2MxNWIyZmM4NjFmMmU5N2RjYWMwNWQzMGMyOGIxY2IzZmFkNDgwMzNkYmM0YTY0MTkifQ"
+        },
+        {
+          "resource": "repo://oms-streaming-service/src/main/resources/application.yml#L83-L90",
+          "version": "repo-lines-v1:sha256:b067fbf5cbb524443b231cbfb2399b590688f44a55129adadc88da3479092394:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTkxNjM0YmZhMGFiYTc5OTVjMDhkYmU2N2Q0M2QxNWUzMDFkOGY3YTg4NWUyYjk0MzFkNTkwODQwNGUzMDM0YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2EwNmJmYzI4MDBjNDM0M2E1ZTcwNTU4NWZiYjZjYjIzMDY4ZmZkOTgwYjZhYTI4NjExMDY0NTRlM2RkYjI0YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGFjYzM3YzczYzMyZTQxMmU1N2UzNjYzMTU3MjE2NDBhMjA5OWIwNGE3YjAyZDIwOWY2MzczYzhjZTBhOTNjNSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_723bbebd9d364caa84deffa039e04276",
+      "statement": "oms-streaming-service is built on Java 25 and Spring Boot 4.1 (WebFlux, RSocket, Reactor Kafka, Avro), exposes HTTP on 8092 and RSocket over WebSocket on 7000 at /trade-blotter/stream, and talks to Kafka + Schema Registry, the oms-core query API, and Keycloak for token keys.",
+      "evidence": [
+        {
+          "resource": "repo://oms-streaming-service/README.md#L1-L12",
+          "version": "repo-lines-v1:sha256:0851214628ba0f8e989bf450262cebfe9f46166bb27fbff6ced1e728425cdea3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJlNGQ1MGRmNGMwMjM2YWQ1YjYzNjQ4ZDM0Y2E3OWVjMWYzMWU3NDQzMWU2YjUzZGRjMDAwZDc3ZDRmMjFjOGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2N2ExNjczYWMxNDFkYzNjY2IwYmFiZjNiMDBmNGQxZWEwOWNhZjg2NDJiZDQ5Y2U5YTYyOTYwN2VjNWE0MjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVlODMzOWUzMjNiMDY1OTNkOGRjODZjZjQyNzIxYzc3YjQ3ZDAyOTZhNzEzOGNmNGMzZTAyNzBlMGEwMzc0MDYifQ"
+        },
+        {
+          "resource": "repo://oms-streaming-service/build.gradle#L1-L12",
+          "version": "repo-lines-v1:sha256:bbc579d335d2ecc8a15bb03a5a8ba9e5c25283efda289683cdcedec488ac06db:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0MDQwMTAzMTViZGJiMGZlYTBmZDZmZjAyMTRkOGJjOTIxY2UyODM2ZDFjYzZiY2I4ODQ5ZjM1NzZjZjVhNjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY0MTBkNzAzY2E3M2Y4NmUxY2JjOTdmMGNjMzQ0OGFhOWQ5Mjg4YWI4MzI5MmZjZjNjMjM2MWU4MTM2MDcxZTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE5ZTc2MzU1Y2YxMTk5NDgwYzNmOTk4MzZiMTQ4NmM4NDFkODkxZmFhZDkwNGM2MDhlMDkzMDIyZDM3NTdhZWUifQ"
+        },
+        {
+          "resource": "repo://oms-streaming-service/src/main/resources/application.yml#L8-L12",
+          "version": "repo-lines-v1:sha256:e605b7a3edbe025e089277923cedc5544c8a0959c2a53412573177096133386e:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmEwOGQzZjdhZjFiN2VhZGNmYjllNTBkOWM2NTJlNzkzMjc5MmY1ODgyMmYxNzYzMGE4YWNkNGY0ODJhMTE2YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDhhNjI0YjVjZWI3N2M5NTVlYjY4MTA0Mjc5YTAxNGM5N2NhNDQ2YzA3OGVkMTlmMmE2NzhhMmM1NTA1Njg4NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGE0ZTc4NzA4YTFmNGI5MzUzNTgzZWY3MGEwMGE3NWVlNTU4NDNhZWRkMDg4MDgwNWZjNzU1NWUzMDI0NGNjNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWY3ZDkxYmZiNmY5YzdjNzk0ODU0YTE5MWVhNDhjMmEwMjgwYmQ0MzgxNTAwYzU0NjlkNTJhYWU0ZWE3NDQwZSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_88aed878e0004a5f8dbbdc1e34b3f1a9",
+      "statement": "The build enforces two runtime-classpath constraints as verification tasks: Spring Kafka must not be on the runtime classpath (the service uses Reactor Kafka only, with the oms-kafka-errors dependency providing the shared policy), and no Prometheus metrics library may be present (metrics leave over OTLP only). Both tasks are wired into check, so a transitive dependency bringing either fails the build.",
+      "evidence": [
+        {
+          "resource": "repo://oms-streaming-service/build.gradle#L1-L12",
+          "version": "repo-lines-v1:sha256:bbc579d335d2ecc8a15bb03a5a8ba9e5c25283efda289683cdcedec488ac06db:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0MDQwMTAzMTViZGJiMGZlYTBmZDZmZjAyMTRkOGJjOTIxY2UyODM2ZDFjYzZiY2I4ODQ5ZjM1NzZjZjVhNjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY0MTBkNzAzY2E3M2Y4NmUxY2JjOTdmMGNjMzQ0OGFhOWQ5Mjg4YWI4MzI5MmZjZjNjMjM2MWU4MTM2MDcxZTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE5ZTc2MzU1Y2YxMTk5NDgwYzNmOTk4MzZiMTQ4NmM4NDFkODkxZmFhZDkwNGM2MDhlMDkzMDIyZDM3NTdhZWUifQ"
+        },
+        {
+          "resource": "repo://oms-streaming-service/build.gradle#L93-L124",
+          "version": "repo-lines-v1:sha256:167f8103e434fe1c02401d1d740cab5af539ed0a8e3c8a4d09cfdb387f6bf74e:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhNDNiMmE5OWJlNTRmNTdhMGViZTU5N2FkMDc1YzhlMWFjMDMxNTU5NjMxY2FhNzI0NDMxNDFlM2RjYTk5M2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI0YzJiY2IzMmRmN2JkYTgzMDE1NGY1MTUyYjZiNjkzOTIyZmFiZmM2NGUzNzMyN2YyMjhkOGQxMmRlMTFhZGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_fa797849d4d5485697b8a48c195fb395",
+      "statement": "In the C4 container model oms-streaming-service is a Spring Boot container exposing :7000 RSocket and :8092 HTTP for filtered live blotters, the system view this page's component flow links to.",
+      "evidence": [
+        {
+          "resource": "repo://oms-knowledge-base/architecture/context/c4-model.md#L97-L100",
+          "version": "repo-lines-v1:sha256:203a69271d75d922b0ffb1e9a42787ea401bc8747588d3a57cacaf009f23b34b:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWVmNzE2ZmY3Njc0YjNmZmIxNjkwNzM4YWJhODE3NDcxNDE0NDA0ZDQ2YzA1NzkxZDNlZDViNzM0ZWM2MzY3ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjA2Yjk1M2E4NDlkNWY5MWM1M2VkOGRkZDIxZmEzY2YwM2M1OTViZDE5YjdjMTExMGJlNTUxOWQ0ZTg1YjY5MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjhlNmUzYWYyZjBkNWU3NTk2OTI0MGFkZTcxODFiMGU0Zjk3NGIyZDVmZTM4ZTQwNTQ0NWQ2ODUzOTEzNTBhMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjcyYjU4OGI0Yjg1N2NmOTJkZjYzMGM3MjFmMTRiY2E3NzE0ODY0NGFjZTBmMGNlNWNkMDBiOGU0MjQ3NGM5YiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_ffb289e6295744a6afd9bf606fc2c2df",
+      "statement": "The committed oms-streaming-service/.env targets host-native runs with KAFKA_ENABLED=true, SERVER_PORT=8092, ORDER_TOPIC=oms_orders, EXECUTION_TOPIC=oms_executions and the local Kafka broker; it also carries DB_URL/DB_USER/DB_PASSWORD that the service does not itself use (compose overrides it).",
+      "evidence": [
+        {
+          "resource": "repo://oms-streaming-service/.env#L1-L8",
+          "version": "repo-lines-v1:sha256:02fec2668dc0831a0f8c75211eb1f64a9f1da090a0f0b8d88ccdfa2eb8c3093d:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjYzMDE2YzFlYjE2OGYzZDE0MTFmYWM3MmEyYzc2MGIwNTI0ZGE2ZDU1YTA0YzZiMDNkOTQxODNmYWY5NjVjMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjg2OGY3YWExNTY5ZTI2MDE5MTY3ZmZkM2ZmNDQ5YmY3ZDVhZGE4ZGFjZGI1MDU0MDRmZjgwN2M0ZmYxMDM0YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.11.0",
-    "at": "2026-12-28T18:47:55.067Z"
+    "at": "2026-12-30T17:27:07.520Z"
   }
 }
