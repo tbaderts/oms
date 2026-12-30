@@ -2,6 +2,12 @@
 
 ## 2026-12-30
 
+Search with embeddings is measured (SPEC-0186, with the figures of KS-0019): of 30 queries in everyday words, keyword search answers
+33 % and hybrid search 70 %; golden queries reach 100 % with both. See
+[Measuring search quality](tools/knowledge-server.md#measuring-search-quality). Folders can be
+[left out of search](tools/knowledge-server.md#leaving-folders-out-of-search): **set `KB_REPO_SEARCH_EXCLUDE=storyboards`** in the
+`.env` of the knowledge server.
+
 The pages are connected by typed relations (SPEC-0185): `specifies`, `decidedBy` and `dependsOn` in a `relations` block. An agent
 or a reader gets from a capability to its specification and from there to the decision behind it; see
 [Knowledge Graph](semantic-layer/knowledge-graph.md#from-a-capability-to-the-decision-behind-it). The checker verifies names,

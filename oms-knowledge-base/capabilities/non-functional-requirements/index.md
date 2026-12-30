@@ -14,7 +14,7 @@ Part of [the parent section](../index.md). Back to the [knowledge base index](..
 - [NFR-006 Order latency is measured](NFR-006-order-latency-measurement.md) — Time to acknowledge, OMS processing time, market round trip and time to market are measured for orders. *(implemented)*
 - [NFR-007 Observable command processing](NFR-007-observability.md) — Every service exports traces, metrics and logs, and a command can be followed from its entry through its tasks to the published message. *(partial)*
 - [NFR-008 Orders can be rebuilt from their events](NFR-008-replayability.md) — Replaying the event log reproduces every order exactly. *(implemented)*
-- [NFR-009 Knowledge retrieval quality](NFR-009-knowledge-retrieval-quality.md) — Knowledge base search returns the right document among the top five results for the evaluation queries. *(implemented)*
+- [NFR-009 Knowledge retrieval quality](NFR-009-knowledge-retrieval-quality.md) — Knowledge base search returns the right document among the top five results for the golden queries with keyword search. *(implemented)*
 - [NFR-010 Backward-compatible contracts](NFR-010-contract-compatibility.md) — Avro schemas and OpenAPI contracts change only in backward-compatible ways, unless a breaking change is versioned and announced. *(partial)*
 - [NFR-011 Run several oms-core instances safely](NFR-011-several-instances.md) — oms-core can run as several instances against one database without losing ordering, duplicating scheduled work or applying a command twice. *(implemented)*
 - [NFR-012 Every API needs a token](NFR-012-every-api-needs-a-token.md) — An API answers only a caller with a valid bearer token; health, build information and the API documentation are the exceptions. *(partial)*

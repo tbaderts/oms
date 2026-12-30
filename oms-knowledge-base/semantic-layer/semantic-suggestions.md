@@ -4,7 +4,7 @@ title: "Suggestions for the Semantic Layer"
 description: "Ranked suggestions for how the knowledge base can support the knowledge server's search, typed relations, scoped search and trust tiers, with the measurements behind them and a check for each."
 tags: [semantic-layer, knowledge-server, search, relations, retrieval, strategy]
 status: draft
-updated: "2026-12-30T07:50:11Z"
+updated: "2026-12-30T10:50:00Z"
 sources:
   - resource: "https://github.com/tbaderts/knowledge-server/blob/main/kb-server/src/main/java/io/kbserver/docs/ConceptRelations.java"
   - resource: "https://github.com/tbaderts/knowledge-server/blob/main/kb-server/src/main/java/io/kbserver/docs/OkfMetadata.java"
@@ -19,8 +19,13 @@ sources:
 # Suggestions for the Semantic Layer
 
 What the knowledge base could do to get more out of the [knowledge server](../tools/knowledge-server.md).
-**These are suggestions.** Items 1, 2 and 5 are carried out and no longer in the table; the others are open. The maintainer picks. A change of the server
-needs a `KS` ticket in the knowledge-server repository.
+**These are suggestions.** The maintainer picks. A change of the server needs a `KS` ticket in the knowledge-server repository.
+
+No longer in the table:
+
+- **Carried out:** items 1, 2 and 5 (SPEC-0185), items 9 and 13 (KS-0019), and the everyday-word queries of item 4 (SPEC-0186).
+  Item 9 has no floors for semantic and hybrid search. Item 13 leaves storyboards out of search; the overview still lists them.
+- **Tried and rejected:** items 11 and 12 (KS-0019), see [Experiments with embeddings](#rejected-experiments-with-embeddings).
 
 ## Where the semantic layer stands
 
@@ -28,21 +33,47 @@ needs a `KS` ticket in the knowledge-server repository.
 pages are split into named sections, each glossary term has its own heading, and dated reviews are not
 in the bundle. Checked pages about built behaviour are `stable`.
 
-**Since SPEC-0185** (30 December 2026):
+**New on 30 December 2026** (SPEC-0185, KS-0019):
 
 - **Relations are active.** The `relations` block connects specifications, interfaces, domain concepts, patterns, components,
   architecture pages and decisions, and the start command of the server names `capability` and `actors`. `okf-check` checks names, targets and types. See
   [Knowledge Graph](knowledge-graph.md#relations-that-the-knowledge-server-follows).
+- **Folders can be left out of search**, for the OMS [`storyboards`](../tools/knowledge-server.md#leaving-folders-out-of-search).
+- **Search with embeddings is measured**, see [below](#measured-with-embeddings).
 - **Reviews can be recorded** in `verified`. No page has an entry yet, so each hit still says *unverified*.
 
 **Not used yet.** Synonyms have one way in: search reads the title, description, tags and body, but not `names`, `id`
 or `aliases`.
 
+## Measured with embeddings
+
+KS-0019 measured this knowledge base on 30 December 2026 with `baai/bge-m3`, without `storyboards`:
+
+| Queries | Keyword recall@5 | Semantic recall@5 | Hybrid recall@5 |
+|---|---|---|---|
+| 52 golden | 1.000 | 0.962 | 1.000 |
+| 30 everyday-word | 0.333 | 0.700 | 0.700 |
+
+So the open problem is everyday words, and embeddings solve about half of it. The remaining 30 % are the ones to work on,
+first of all with item 3. The queries and the commands are in
+[Measuring search quality](../tools/knowledge-server.md#measuring-search-quality).
+
+## Rejected experiments with embeddings
+
+KS-0019 tried two changes of the index with the same queries and took both out again:
+
+- **The page title and heading path in front of every embedded section** (item 11). Hybrid recall@5 of the everyday-word
+  queries rose from 0.700 to 0.767, but the MRR of the golden queries fell by 0.026. The limit set beforehand was 0.010. Look at
+  it again if everyday words count for more than exact ones.
+- **`names` and `id` in the indexed metadata** (item 12). No gain. For the everyday-word queries, hybrid
+  recall@5 stayed at 0.700 and MRR at 0.476, where a rise of at least 0.02 was required; semantic recall@5 fell from 0.700 to
+  0.667. No page had `names`, so only the id was tested. Measure again once pages have names (item 8); until then, synonyms belong in the description and tags (item 3).
+
 ## Measurements behind the ranking
 
 Measured on 28 December 2026, on copies of both repositories, **before** the overhaul of SPEC-0184 and the relations of
-SPEC-0185. The server's own index code and its `RetrievalEvalTest` ran offline. **All search figures are keyword search (BM25) only.** Ollama was
-not running, so nothing here measures semantic search.
+SPEC-0185. The server's own index code and its `RetrievalEvalTest` ran offline. **All search figures in this section are keyword search (BM25) only**;
+for embeddings see [above](#measured-with-embeddings).
 
 **Relations:**
 
@@ -83,20 +114,16 @@ about a fifth of the text had no vector. Nobody has checked this on a running se
 ## Ranked suggestions
 
 Ranked by value for effort. The numbers are those of the first version, because pages and tickets refer to them. Items 3 to
-8 need only this repository; items 9 to 14 need a `KS` ticket.
+8 need only this repository; items 10 and 14 need a `KS` ticket.
 
 | # | Change | Server feature | Server change | Check |
 |---|---|---|---|---|
-| 3 | Put the reader's words into descriptions and tags: everyday and industry terms next to ours | Metadata section of each page, keyword and semantic search | none | Item 4 |
-| 4 | Add about 15 everyday-word queries to the golden queries, written by someone who did not choose the synonyms, and relationship questions to the agent evals | Retrieval evaluation, agent evals | none | Recall@5 and MRR stay above the floors with the new queries included |
+| 3 | Put the reader's words into descriptions and tags: everyday and industry terms next to ours | Metadata section of each page, keyword and semantic search | none | The [everyday-word queries](../tools/knowledge-server.md#measuring-search-quality) |
+| 4 | Add relationship questions to the agent evals, such as which decision is behind a capability | `getRelatedKnowledge` | none | The agent evals pass with the new questions |
 | 6 | Keep sections short: warn above 6,000 characters first, then lower the limit | Section search, citations, embeddings | none | New `okf-check` warning for long sections |
 | 7 | Reduce tags to a listed vocabulary: merge variants (`execution` / `executions`, `logs` / `logging`) and drop tags that repeat the type (`functional`, `use-case`). Before the overhaul 142 of 260 tags were used once | `tag` filter, which matches exactly | none | A `tag_vocabulary` in the conventions, enforced like `type_vocabulary` |
-| 8 | Give pages that agents look up by a term unique `names` | Lookup in `getRelatedKnowledge` and `relatedTo`, "Also known as" in the KB Explorer | none, but search ignores `names` until item 12 | New `okf-check` rule: a name belongs to one page |
-| 9 | Extend the retrieval evaluation to embeddings and to `relatedTo` per query. Do this before items 10 to 12 | Retrieval evaluation | Test and golden file format | The evaluation reports figures per search mode and fails when they drop |
-| 10 | Fit sections to the embedding model: a limit of about 1,800 characters, or a model with a longer context | Semantic search | Pass `max-section-chars` through Docker Compose, or change the model | First confirm the cut on a running server; then item 9 |
-| 11 | Put the page title and heading path in front of every embedded section, so that "Known gaps" says whose gaps | Semantic search | Text given to the embedding model | Item 9 with embeddings |
-| 12 | Index `names` and `id` with the page's metadata, so that synonyms have a place of their own | Keyword and semantic search | Metadata section of the index | Golden queries plus the queries of item 4 |
-| 13 | Leave folders out of the index per repository, here `storyboards/`, which is not part of the bundle and holds templates | Index, overview | A setting per repository | The overview lists no storyboard; golden queries do not drop |
+| 8 | Give pages that agents look up by a term unique `names` | Lookup in `getRelatedKnowledge` and `relatedTo`, "Also known as" in the KB Explorer | none; search ignores `names` | New `okf-check` rule: a name belongs to one page |
+| 10 | Fit sections to the embedding model: a limit of about 1,800 characters, or a model with a longer context | Semantic search | Pass `max-section-chars` through Docker Compose, or change the model | First confirm the cut on a running server; then the evaluation with embeddings |
 | 14 | Answer "which pages describe this file?" from `sources`, for the updates that P-19 asks for | A new tool or a filter of `getRelatedKnowledge` | Reverse index of `sources` | A tool test; `okf-check` could offer the same without the server |
 
 ## Examples for the front matter

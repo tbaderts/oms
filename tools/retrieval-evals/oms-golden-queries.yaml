@@ -3,7 +3,11 @@
 #   cd ../knowledge-server/kb-server
 #   ./gradlew test --tests '*RetrievalEvalTest' \
 #     -Pkb.eval.repository=oms-knowledge-base=../../oms/oms-knowledge-base \
-#     -Pkb.eval.golden=../../oms/tools/retrieval-evals/oms-golden-queries.yaml
+#     -Pkb.eval.golden=../../oms/tools/retrieval-evals/oms-golden-queries.yaml \
+#     -Pkb.eval.search-exclude=storyboards
+# `queries` are the golden queries, which mostly use the words of the pages. `everyday` (at the end) asks in
+# the words of someone who does not know our terms; it is reported separately and has no floor (SPEC-0186).
+# With embeddings: oms-knowledge-base/tools/knowledge-server.md, "Measuring search quality".
 # Floors from NFR-009; folders not searched by default or outside the bundle are not required to have a query.
 baseline:
   recallAt5: 0.90
@@ -265,3 +269,164 @@ queries:
   - query: "limits on order size and exposure of an account"
     expected:
       - oms-knowledge-base/capabilities/functional-requirements/FR-057-enforce-pre-trade-limits.md
+
+everyday:
+  - query: "someone typed ten times too many shares by accident, is that stopped"
+    expected:
+      - oms-knowledge-base/capabilities/functional-requirements/FR-057-enforce-pre-trade-limits.md
+      - oms-knowledge-base/capabilities/order-capture.md
+      - oms-knowledge-base/framework/validation-engine.md
+      - oms-knowledge-base/domain/model/reference-data.md
+  - query: "two people edit the same thing at the same moment, whose change wins"
+    expected:
+      - oms-knowledge-base/capabilities/non-functional-requirements/NFR-002-optimistic-concurrency.md
+      - oms-knowledge-base/capabilities/functional-requirements/FR-050-refuse-stale-version-commands.md
+      - oms-knowledge-base/architecture/patterns/transaction-handling.md
+  - query: "take back a deal that was entered wrongly"
+    expected:
+      - oms-knowledge-base/capabilities/use-cases/UC-006-correct-execution.md
+      - oms-knowledge-base/capabilities/functional-requirements/FR-015-bust-executions.md
+      - oms-knowledge-base/capabilities/functional-requirements/FR-016-whack-executions.md
+      - oms-knowledge-base/capabilities/functional-requirements/FR-074-correct-executions.md
+      - oms-knowledge-base/capabilities/execution-processing.md
+      - oms-knowledge-base/domain/concepts/execution-reporting.md
+  - query: "how much is still left to buy after part of it went through"
+    expected:
+      - oms-knowledge-base/domain/model/order-quantities.md
+      - oms-knowledge-base/capabilities/functional-requirements/FR-013-apply-fills.md
+  - query: "I want to pay a different price for something I already sent"
+    expected:
+      - oms-knowledge-base/capabilities/order-replace.md
+      - oms-knowledge-base/capabilities/use-cases/UC-017-replace-order.md
+      - oms-knowledge-base/capabilities/functional-requirements/FR-036-replace-orders.md
+  - query: "the exchange said no, where can I see why"
+    expected:
+      - oms-knowledge-base/capabilities/order-rejection.md
+      - oms-knowledge-base/capabilities/use-cases/UC-004-reject-order.md
+      - oms-knowledge-base/capabilities/functional-requirements/FR-011-reject-orders.md
+      - oms-knowledge-base/capabilities/functional-requirements/FR-012-expose-reject-reason.md
+  - query: "find out who did what to an order last month"
+    expected:
+      - oms-knowledge-base/capabilities/use-cases/UC-008-audit-order-history.md
+      - oms-knowledge-base/capabilities/non-functional-requirements/NFR-003-auditability.md
+      - oms-knowledge-base/capabilities/functional-requirements/FR-053-read-order-history.md
+      - oms-knowledge-base/capabilities/event-sourcing-and-replay.md
+      - oms-knowledge-base/capabilities/functional-requirements/FR-051-record-event-metadata.md
+  - query: "a message keeps failing, how do I get it going again"
+    expected:
+      - oms-knowledge-base/capabilities/use-cases/UC-024-recover-a-stuck-message-or-dead-lettered-command.md
+      - oms-knowledge-base/capabilities/failure-recovery.md
+      - oms-knowledge-base/capabilities/functional-requirements/FR-065-redrive-a-stuck-outbox-message.md
+      - oms-knowledge-base/capabilities/functional-requirements/FR-066-redrive-a-dead-lettered-command.md
+  - query: "the screen should update by itself without pressing refresh"
+    expected:
+      - oms-knowledge-base/capabilities/real-time-streaming.md
+      - oms-knowledge-base/capabilities/functional-requirements/FR-031-live-blotter.md
+      - oms-knowledge-base/capabilities/use-cases/UC-010-watch-blotter.md
+      - oms-knowledge-base/capabilities/functional-requirements/FR-084-keep-open-details-live.md
+      - oms-knowledge-base/capabilities/functional-requirements/FR-080-send-a-snapshot-then-live-changes.md
+  - query: "what happens to orders nobody finished when the market shuts for the night"
+    expected:
+      - oms-knowledge-base/capabilities/order-expiry-and-close.md
+      - oms-knowledge-base/capabilities/use-cases/UC-014-end-of-day.md
+      - oms-knowledge-base/capabilities/functional-requirements/FR-055-expire-orders.md
+      - oms-knowledge-base/capabilities/functional-requirements/FR-056-close-finished-orders.md
+  - query: "does it know about bank holidays"
+    expected:
+      - oms-knowledge-base/capabilities/functional-requirements/FR-075-set-the-expire-time-from-the-venues-trading-calendar.md
+      - oms-knowledge-base/capabilities/order-expiry-and-close.md
+  - query: "how do people log on and what are they allowed to do"
+    expected:
+      - oms-knowledge-base/capabilities/access-control.md
+      - oms-knowledge-base/capabilities/use-cases/UC-023-sign-in-and-work-within-entitlements.md
+      - oms-knowledge-base/capabilities/functional-requirements/FR-060-authenticate-every-caller.md
+      - oms-knowledge-base/capabilities/functional-requirements/FR-061-authorise-commands-by-role.md
+      - oms-knowledge-base/architecture/decisions/ADR-007-development-identity-provider.md
+  - query: "can one customer see the business of another customer"
+    expected:
+      - oms-knowledge-base/capabilities/non-functional-requirements/NFR-013-account-data-stays-separate.md
+      - oms-knowledge-base/capabilities/functional-requirements/FR-062-show-only-entitled-accounts.md
+      - oms-knowledge-base/capabilities/access-control.md
+  - query: "pretend stock exchange for trying things out"
+    expected:
+      - oms-knowledge-base/capabilities/exchange-simulation.md
+      - oms-knowledge-base/architecture/context/exchange-simulator.md
+      - oms-knowledge-base/capabilities/use-cases/UC-012-simulate-venue.md
+  - query: "where do the share prices come from"
+    expected:
+      - oms-knowledge-base/architecture/context/price-service.md
+      - oms-knowledge-base/capabilities/market-and-reference-data.md
+      - oms-knowledge-base/capabilities/functional-requirements/FR-087-quote-a-price-with-an-end-of-day-fallback.md
+      - oms-knowledge-base/domain/interfaces/market-data-api.md
+  - query: "look up a company by its name to get the ticker"
+    expected:
+      - oms-knowledge-base/capabilities/functional-requirements/FR-086-search-instruments.md
+      - oms-knowledge-base/capabilities/use-cases/UC-026-look-up-an-instrument-and-its-price.md
+      - oms-knowledge-base/domain/interfaces/market-data-api.md
+      - oms-knowledge-base/capabilities/market-and-reference-data.md
+  - query: "the price feed is down, can we still trade"
+    expected:
+      - oms-knowledge-base/capabilities/non-functional-requirements/NFR-016-a-price-outage-cannot-stall-commands.md
+      - oms-knowledge-base/architecture/context/price-service.md
+      - oms-knowledge-base/capabilities/functional-requirements/FR-087-quote-a-price-with-an-end-of-day-fallback.md
+  - query: "what is thrown away after a few years and what is kept"
+    expected:
+      - oms-knowledge-base/capabilities/retention-and-archive.md
+      - oms-knowledge-base/architecture/concepts/retention-and-archive.md
+      - oms-knowledge-base/capabilities/functional-requirements/FR-091-archive-closed-orders-after-the-retention-period.md
+      - oms-knowledge-base/capabilities/non-functional-requirements/NFR-020-history-is-never-lost-by-archiving.md
+      - oms-knowledge-base/capabilities/use-cases/UC-027-archive-closed-orders-and-read-them-later.md
+  - query: "the same request arrives twice because the network hiccuped"
+    expected:
+      - oms-knowledge-base/architecture/concepts/idempotence.md
+      - oms-knowledge-base/capabilities/non-functional-requirements/NFR-001-idempotent-command-handling.md
+      - oms-knowledge-base/capabilities/functional-requirements/FR-010-deduplicate-lifecycle-commands.md
+      - oms-knowledge-base/capabilities/functional-requirements/FR-004-reject-duplicate-client-order-id.md
+  - query: "who gets paged at night when something breaks"
+    expected:
+      - oms-knowledge-base/capabilities/monitoring-and-alerting.md
+      - oms-knowledge-base/capabilities/use-cases/UC-028-respond-to-an-alert.md
+      - oms-knowledge-base/capabilities/functional-requirements/FR-094-alert-an-operator.md
+      - oms-knowledge-base/infrastructure/observability.md
+  - query: "how fast is it and how many can it handle per second"
+    expected:
+      - oms-knowledge-base/architecture/performance-measurements.md
+      - oms-knowledge-base/capabilities/non-functional-requirements/NFR-017-sustained-throughput.md
+      - oms-knowledge-base/capabilities/non-functional-requirements/NFR-006-order-latency-measurement.md
+  - query: "buy a big lot once and split it fairly over several customers"
+    expected:
+      - oms-knowledge-base/capabilities/block-allocation.md
+      - oms-knowledge-base/capabilities/use-cases/UC-020-allocate-block.md
+      - oms-knowledge-base/capabilities/functional-requirements/FR-041-allocate-block-executions.md
+      - oms-knowledge-base/capabilities/functional-requirements/FR-042-average-price.md
+      - oms-knowledge-base/domain/concepts/planned-allocation-and-booking.md
+  - query: "break a large purchase into smaller bites"
+    expected:
+      - oms-knowledge-base/capabilities/client-order-working.md
+      - oms-knowledge-base/capabilities/use-cases/UC-025-work-a-client-order-with-market-orders.md
+      - oms-knowledge-base/capabilities/functional-requirements/FR-071-place-market-orders-from-a-client-order.md
+      - oms-knowledge-base/domain/concepts/order-tree.md
+  - query: "tell the accounting department about finished deals"
+    expected:
+      - oms-knowledge-base/capabilities/booking-integration.md
+      - oms-knowledge-base/capabilities/use-cases/UC-021-book-executions.md
+      - oms-knowledge-base/capabilities/functional-requirements/FR-043-book-executions.md
+      - oms-knowledge-base/domain/concepts/planned-allocation-and-booking.md
+  - query: "I am new, how do I get everything running on my machine"
+    expected:
+      - oms-knowledge-base/infrastructure/local-docker-stack.md
+  - query: "what do all these abbreviations mean"
+    expected:
+      - oms-knowledge-base/domain/model/glossary.md
+  - query: "what do we do if the data centre burns down"
+    expected:
+      - oms-knowledge-base/capabilities/non-functional-requirements/NFR-029-backup-and-disaster-recovery.md
+  - query: "things we know are not done properly yet"
+    expected:
+      - oms-knowledge-base/architecture/technical-debt/technical-debt-register.md
+  - query: "rounding errors with money"
+    expected:
+      - oms-knowledge-base/capabilities/non-functional-requirements/NFR-024-amounts-are-exact.md
+  - query: "why did you not just buy a ready-made product for storing the history"
+    expected:
+      - oms-knowledge-base/architecture/decisions/ADR-008-no-event-sourcing-framework.md

@@ -4,7 +4,7 @@ title: "Schema and Constraints"
 description: "Every automatic check of the knowledge base, what it protects and which tool runs it: okf-check rules, content and coverage tests against the code, check-kb-refs, the retrieval evaluation and the storyboard check."
 tags: [semantic-layer, okf, checker, constraints, quality]
 status: stable
-updated: "2026-12-30T07:49:16Z"
+updated: "2026-12-30T10:50:00Z"
 sources:
   - resource: "repo:tools/okf-check/okf-check.mjs"
   - resource: "repo:tools/okf-check/check-kb-refs.mjs"
@@ -121,7 +121,8 @@ These checks live in the sibling repositories.
   keyword search. It fails below recall@5 of 0.90 or an MRR of 0.80, when an expected page does not exist, or when a
   top-level section has no query
   ([NFR-009](../capabilities/non-functional-requirements/NFR-009-knowledge-retrieval-quality.md)). The command is in
-  [Knowledge Server](../tools/knowledge-server.md#how-the-index-works). CI of this repository does not run it.
+  [Knowledge Server](../tools/knowledge-server.md#measuring-search-quality). CI of this repository does not run it.
+  Everyday-word queries, and semantic and hybrid search on request, are reported without a floor.
 - **`npm run check:storyboards`** ([developer cockpit](../tools/developer-cockpit.md#storyboards)) checks the storyboards, which
   are not part of the bundle.
 
