@@ -96,3 +96,7 @@ specs/*/*/.autopilot.json
 # Live progress of a verification (SPEC-0154): local working state, written by spec verify and spec step.
 specs/*/*/evidence/progress.json
 
+
+### Claude Code ###
+# Personal settings; the shared ones are in .claude/settings.json.
+.claude/settings.local.json
