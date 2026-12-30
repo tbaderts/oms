@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:5c4bc4a81ed52e85253da54df44d9702a254489b99e3acccfa8e78d28b3a9116",
+  "pageVersion": "sha256:ce61bd8a8f049ae64e00f8b5395a49253519925d8816a83dc6b775f68a6325d1",
   "claims": [
     {
       "id": "claim_5a5e2c6e4ee842cca48688d3669fcda0",
@@ -84,11 +84,11 @@
     },
     {
       "id": "claim_f5b96fbad1e04e1fafd0c2ba937ccb71",
-      "statement": "The dev profile disables Liquibase and uses Hibernate create-drop, with full health details and 100% trace sampling.",
+      "statement": "The dev profile disables Liquibase and uses Hibernate create-drop, disables the instrument sync, and shows full health details with 100% trace sampling.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/resources/application-dev.yml#L1-L16",
-          "version": "repo-lines-v1:sha256:bc7bd4630890e9f61889c741a3c055d976ee242c065ba882de533ee1cca04291:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFiM2NkZjRmZDRiNmMxZWNlYWYzNDMxNWRkYjkyZDcxMTFiNTBhNTBjYjc3MTRmYjNiNGQ2NjQxNjBiMjBjNDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJkYjFhOGM5ZGE2YmI2NGJlZDBlYTMyZWI5ZmFkMTY1NzQ0NmEzMjYxMDM3YWYxZjBhYTgwMjhkNzcwYjViYWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://oms-core/src/main/resources/application-dev.yml#L1-L21",
+          "version": "repo-lines-v1:sha256:9dce271aa0756806fdeac67081c8e6819f083a0b00e52228675b052c42c23f51:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFiM2NkZjRmZDRiNmMxZWNlYWYzNDMxNWRkYjkyZDcxMTFiNTBhNTBjYjc3MTRmYjNiNGQ2NjQxNjBiMjBjNDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJkYjFhOGM5ZGE2YmI2NGJlZDBlYTMyZWI5ZmFkMTY1NzQ0NmEzMjYxMDM3YWYxZjBhYTgwMjhkNzcwYjViYWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -97,7 +97,7 @@
       "statement": "oms-core configuration is environment-overridable, with defaults including KAFKA_ENABLED false, REPLICA_ENABLED false, a 1000 ms replication heartbeat, end of day at 17:00 America/New_York, retention after 30 days and OTLP export off.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/resources/application.yml#L100-L240",
+          "resource": "repo://oms-core/src/main/resources/application.yml#L101-L241",
           "version": "repo-lines-v1:sha256:44f6877f48d58d4ece41ac85a70c74801f0b780eba114ddcde01c714c41750d3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQxLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI3NmZjOGIwNjYyNjY3NjEwZDM2ZDI4MDQzYWU1ODY5YTJkNGY3MDY1MzgwNGY1NWMyNjhiNDViYTQ2NTgxMDVmIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI3ZThjNzU5NGExZjc1MmNhNjljMzBlODQ1YWI0YWE0MTdhNDdmOTMyMGQ5ZTc3MmI0MDIwMzdkM2FmYTk4MGIxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJiOTBjYzY1Y2ZhZGU2MTVmODhjYTI3M2M5NDIzZGYwNzA3Mjg3YjljMzExZjBhZWJkNDJhNzZkMWY1N2ZkMDZmIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI2NzU3MzQyZjczMTFiOWU2NWI0YmFmOWQ1MmU2MGQ4YTI0MWM5MDQ0ZGJlZjEyODAzNzVkYzFkYTNiY2ZlZWNiIn0"
         }
       ]
@@ -114,15 +114,15 @@
     },
     {
       "id": "claim_6bb99bf8916c4e8eadbacd848c49f34b",
-      "statement": "oms-core's Spring task scheduler has four threads shared by the relay poll, reconciliation, partition maintenance, retention and the replication heartbeat, and processor, pipeline, task and outbox publish timers publish percentile histograms.",
+      "statement": "oms-core's Spring task scheduler has four threads shared by the relay poll, reconciliation, partition maintenance, retention, the replication heartbeat and the instrument sync, and processor, pipeline, task, outbox publish and outbox dwell timers publish percentile histograms.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/resources/application.yml#L267-L283",
-          "version": "repo-lines-v1:sha256:6a18fccb44f6a07e2963f1036aacb683aec61d3486c527b5419ad9fc216ed659:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2ODVmYTZkZGUyZjUxMjE5M2E4NTU1MTY0Yjk1OWVhM2Y5NzJmYjk1NTk5MGYwMjU1MTI0YTcxYjQ4ZjZlZTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQzMjljNGEyNDM3NDkwZTZmNDYwNjVjMjhlYTU3ZjZmY2ZhZjM5MDAxM2VmZWY1NzYwYjA4YTM3ZTZhYmRmMTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZjYmYzOGVmOTEyMDk1NDI2MjgxMGE4ZmM2YzQ1YzUwZjRkN2YyMGMyOWI0MmFhYTRiZGQ2YjFhZDAxNzMwM2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjljMmZhODFkNjJiNjY5NTkwNjNiY2ZiNGMxMTYwMzBiZGZmODU2ZjBkNTUwNTE5Yjk2MTkxYjQwMGZhOGEyZGUifQ"
+          "resource": "repo://oms-core/src/main/resources/application.yml#L267-L285",
+          "version": "repo-lines-v1:sha256:52cf8714fd045355aa858a04979f69a3e68558c28e5819c2db2bcfedf47401d8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA4ZTE5MGI5ZDU5NjIwODllMDc2NTU0ZTA0YTMwZTE1NDQxNTc4NDdiMjMwNjMzOWE4ZWI4NGJmNmU0Yzg1NGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIzNjRmMTdkNzdhNzdjY2EyZWI3YzI2MjgxNjhmOTY4ZjA1MzcyNGQ3ZWQ1OWVlZmUzMjI5YzM0MDA4ODM1MTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg5ZGQ3M2NmNTA2OGJhZWRjM2YyY2U5Nzk4M2ZlODQ2N2FiMDgxMzIwYWU4OTk2MTgwMTI0YTU0ZGU1ODEwZTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRmOGM0Mzc3ZjkzYzFiMGRhNGE0ZTZmODcxN2UzY2FmMzM3MTBkYmI3ZmQ4ODAyNGRiZTU4ZjJhNGUxYTVjZjYifQ"
         },
         {
-          "resource": "repo://oms-core/src/main/resources/application.yml#L47-L54",
-          "version": "repo-lines-v1:sha256:0d0f6b8500bfeb9cfd9234a163db4f5c0ac7d606924ca7ecea910966b6bd3cb4:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODZlMGMzM2UzMGJiODFkODU0YmQ2YmIxMDMyZDFhMmU3OTQ5ZDUyODk0NmE4YjQ4MGY0OTBkN2Q0ZDAyZDI2ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGU4NTY5M2FjYzNjNjJhZTAwZDlkN2UzMzk5YzdkYzhkNjdmYWI1Yjk3NGI4M2IyYzY0OWE0NDBmMGRiOWYyYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmY3OGNhNGUxY2I4NDU4ZDlhZmIyMDEyYjNhYjIwYzM3ZjI1N2EyNDAxZmU3YWI0OGU0MDgzODhjMGRiNzE2NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDhlZDcwODc4YjNhODg5ZWVhOTI4ZDEzZjk4OTZiYTYxNjVmZjI1ZTM3ZWIzYTBkYzhkZTFmNjdkYjZhZDcxZiJ9"
+          "resource": "repo://oms-core/src/main/resources/application.yml#L47-L56",
+          "version": "repo-lines-v1:sha256:5105ab99a2155730a578770f94e17cebc907ad97efd6242354a8ca18867325cd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg2ZTBjMzNlMzBiYjgxZDg1NGJkNmJiMTAzMmQxYTJlNzk0OWQ1Mjg5NDZhOGI0ODBmNDkwZDdkNGQwMmQyNmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRhZjE4NGJiZTIyOTQwMGVkOWRmYzY1NTM2MzFmMDI1NWUwOWVmNGY5YjA4M2Q1M2JkMjhiYTA2YWRjNWE5MTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJmNzhjYTRlMWNiODQ1OGQ5YWZiMjAxMmIzYWIyMGMzN2YyNTdhMjQwMWZlN2FiNDhlNDA4Mzg4YzBkYjcxNjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFhZmI3NjVlYWVhYmE1OTRlYjI2NTY4NzhmZjZlZmE4NWQwNWVjZjU0ZGJiMTNhY2RjNTM5NDJiM2NiNTYyMGEifQ"
         }
       ]
     },
@@ -153,6 +153,6 @@
   ],
   "verification": {
     "by": "openwiki/0.11.0",
-    "at": "2026-12-28T18:47:55.067Z"
+    "at": "2026-12-30T17:27:07.520Z"
   }
 }

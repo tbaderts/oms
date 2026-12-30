@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e452d18495cce841ee105945b63233d5c4f4e8c46e6f322b969ce1eccd115f02",
+  "pageVersion": "sha256:4b04782db4db0cb1d0358106fafa3eb7ab12e930504ad41b908dc98d56c5a6b1",
   "claims": [
     {
       "id": "claim_95b42b34ca8d494db8df066b299a2862",
@@ -27,7 +27,7 @@
       "statement": "The error policy defaults to a two-minute retry window with exponential back-off from 0.5 s, multiplier 2, capped at 30 s.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/resources/application.yml#L115-L126",
+          "resource": "repo://oms-core/src/main/resources/application.yml#L116-L127",
           "version": "repo-lines-v1:sha256:af6918708b8908446abd632d9ba88909abf28b7721550b33c43b0ccb1f489754:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhNTMzOTM5ZjQ2NDA3NGQ1MTVhZGIyMmY1MGI3OGVjNDQyYTNhMTM0OGJkNDkyZGU3YmNlYzA3NDQyYjcyYTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFhOWM2NTMwNzY0N2YyN2QxMTM0MzcxOTA1NTc3OTgzYzU5N2IwMjM2MTIxNTM1YmVkOTRkODM2ZDk1N2RhMTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY3ZDllN2RhNzg0MWJkZTE0NWJjNjM0MjViNTM5MThmMmM2MDI4ODhkYzU2OGY5MzA0ZTVmZTIwNGQ2MWVjNTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU1OTEwYTMzMTUxZWJjMzFhOTg3NjRkMmNlOTI2Nzg5YzIwZWYzZWY0NTA2M2ViZmZhMDBhODQ3OTJhZjFiMTcifQ"
         },
         {
@@ -129,7 +129,7 @@
       "statement": "oms-core's topics are configured as commands, oms_orders, oms_executions and oms_order_executions, overridable through COMMAND_TOPIC, ORDER_TOPIC, EXECUTION_TOPIC and ORDER_EXECUTION_TOPIC.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/resources/application.yml#L111-L123",
+          "resource": "repo://oms-core/src/main/resources/application.yml#L112-L124",
           "version": "repo-lines-v1:sha256:367535ffab88fb0f352a2a29d45bbc5b47d533917e6180a754f2d0d3b954c0b8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiMDczMThiMzcwYTFiNDA5OTkzMDM0N2IxNWE1ODkyOTVhYThlZmI5YWVmNTY4OGE0ZTZkZDkxNzRiMDI0YzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxYzJlZmExYzQ1MDA5Y2VjY2Q2NzNkMWNkNDlmYzQ2ZjQzMjg0MjE4ZTY1YjJhNGU2NjU4YTM5YmI1N2Y4M2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVlZmE3ZWIxY2I5YmM2YWVlZjI0MmI4ODNlMGNiMzQxNDQ0MzcxMGM5MGM1YzRjODJiZTI4NTcyNTQ2NTBkMWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg5MjA0ZWU4ZWE0ODRiYTQyNzE2ZTlhZDdmODM4NTUwOTE1NWJiYzQ5M2IwNWMzYWMzM2U2MmQ2YzJiMzVmM2MifQ"
         }
       ]
@@ -231,10 +231,104 @@
           "version": "repo-lines-v1:sha256:bb7db153c4fd33d8bb25ff84950f8a150b7d4fc280ad540d0653fe4433bada59:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDk3YWJjNmQ2MTEwODc1NWQ0NzA4MjE3MWYyYmI3NmQ2YThhYjFiZmE2M2YxMmYyYmNhMmU5ZTJiZjRmNGMwNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmIzMzZjNDJiMmY1MjA3Yjc3NWU1MGE4ZGFjZTJkNmQxNWIyNmY2MWU4Y2RhMmNhNGQ0M2ZjZTRhZTQ4NDRmOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjBiYzc5MDIwNjhkZDU5MTM4NWQyNmIxMmE0OTFjZGU2ODMyNjIyNGJlN2NmMDg2ZWUxODliOTAyNjc5ZGRmYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWUxMDc1NTIzM2EwZjZmMmY0ZTg3MjlhNzFiN2Y3MTJlMDJjYTg4ZWJlN2QzMGMxMmQ3MzY5MWM1MWU5MWQxMCJ9"
         }
       ]
+    },
+    {
+      "id": "claim_310441380f2d4729bd17f45382f904ec",
+      "statement": "oms-kafka-errors is a plain Java library with no Spring Boot auto-configuration; a service includes it as a composite build and declares it as a dependency, and the README names the five policy classes (ErrorClassifier, ErrorPolicyProperties, DeadLetters, DeadLetterTopicProvisioner, DeadLetterMetrics) as the single copy to change.",
+      "evidence": [
+        {
+          "resource": "repo://oms-kafka-errors/README.md#L1-L36",
+          "version": "repo-lines-v1:sha256:de42e1f8a923d37ac2bad3de722dd0b5a3cacab3aac48ab6e1b8bfe378254a1a:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhNjkzMDcxODdjNzE2ODE2MTU0ODRhZmU2Y2NlOGNjNTA4ZDJlODA0NzY0MmZlZDczNDNhNzQwMzFhZTVkYjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5MjYwNGFhZTc3NmRjNTkxOGU2YWZkYzZhNzhmMjM2NDZjOWU5MjBiZjZhOWZhMzljY2YwNjYxZTUwMTlkYzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjljMjA5OGQxOTY2YTc0NGU5NDdjMGVkMWE4Y2QxYTQ0NThlMmFkMTVhNTcxYzAyOTQyZjA5MDJjMDI4ODg1YmIifQ"
+        },
+        {
+          "resource": "repo://oms-kafka-errors/README.md#L38-L58",
+          "version": "repo-lines-v1:sha256:f714089d938c46dde18f65edfdf11c7d35563cb085eb008eb423b6ef2327bf82:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI2MThiMTlkNjJjNWYwMjE1YjU4OGM5YTU2NGM3NGY1YWE1NGE2NThmNjQ2YTJmYzg2ODYxNTNkNjVlMTlmY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE4MDBiZGNjMWFkZDQwNWY5NTA3ODkwM2I4MGYwYmNjYjBmMjc1MDZlYWMyZDc3NjkwY2E0NDkwOGNkZDFjMDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI5ZTRjMDFiZjdmMTM3NjRhOWUyOGFkMjdlYjAxMWMxZGIxODY5OTFjNzhmNTQyNTUxNzE0ODFmMjhkOWNiNTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_87ef879cd318470d84b68e5ca606a03c",
+      "statement": "oms-core wires the shared policy through ErrorPolicyConfig, which enables ErrorPolicyProperties and exposes the shared DeadLetters and DeadLetterMetrics beans, and through DeadLetterSender, the interface the outbox uses to publish a producer-side dead letter so Kafka is reached through one component only (policy P-06).",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/kafka/errors/DeadLetterSender.java#L9-L16",
+          "version": "repo-lines-v1:sha256:26378a5f1f02b1a0b386433ec14f67d1cc5ac1eaec0c0bed81f90099121b8be2:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjU1Yzg5ZjQyMTgyZTQ0ZGMwOTdmYjc0ODRjYmEwOWNkZThkMWI3YmQ2NTVkZjgwNmQyM2M3NjUzNjMwY2JmOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODRmNjUxOTYxZmQxN2MwYjFlNmJmMWU2YTRlMThkZjMzNmEwY2Y2MGM3YWFlZmZiOTRlNGRjNGU5Mjg0MGE0YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/kafka/errors/ErrorPolicyConfig.java#L14-L26",
+          "version": "repo-lines-v1:sha256:b8de91034e9393ceee95320b31073f001ab89cd74c0f0056bdf90f159ca67645:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNiZjA0OWY0OGQ1ZGFkMDEwZjZhMTAyNmVlNjllMGVkYmM4ODk5Mjk2NzFhNzQ1MWQyODUxYTVhOTY1M2RlYTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU5ZmI4ODA3NmM0ZDRmMTQ2NmVkYmI3OGJjNmY5NTc0NDk5M2ZjMjRhYmI2YWZjN2JlZjkzZjc2YTNhNzNlODEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_469c544d1f2540b0aa0960d01f82bd18",
+      "statement": "In docker-compose.yml oms-core, exchange-simulator and streaming-service all point at the single broker (KAFKA_BROKERS: broker:29092) and the single schema registry (http://schema-registry:8081), and each service's application.yml carries the same kafka.error-policy block differing only in service-name (oms-core, oms-exchange-simulator, oms-streaming-service), so the one error policy runs against the one cluster the stack brings up.",
+      "evidence": [
+        {
+          "resource": "repo://docker-compose.yml#L114-L120",
+          "version": "repo-lines-v1:sha256:49476e0012d8ca5c11e79d3173d988a89b7d0d6c4eb72e95656dced4cb38e163:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmVlNTYyYWNiYmQ0ZmY4NGFiNDk3MWM3YTFhZGY5OGFmNmFkN2RkYTIzMDAyOWQzZDYwNTgxOGNiMjFhNTMzYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDMxZDNiMGMxMjMyZTQ1NDkxNDc2YzY0Y2YxNDM2ODc4NjgyNDg3MzQ1M2U3ZjVhMGZlYmU0MDUxNGQ3N2IyNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGY5N2M0NzdkNDBiODZjOTBkZmViM2ExN2NiZWJhNDE3OWViM2FiNmM3ZWUzZDQ2M2M5OTkwY2YxMDJiOTkxMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGNiYzQ5YTkwMzg4MjQzNDZkMzUwYjZiNWI3NTc4NjMwOTgyNDg2NjlhZGMyYjc3M2NiNThmOThhZmRiZjAzMyJ9"
+        },
+        {
+          "resource": "repo://docker-compose.yml#L147-L168",
+          "version": "repo-lines-v1:sha256:857c91fefe882b5d848de5640b44ec2380e1a353a1f2c5888ceaae411da01e4d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyZmYyODA0MDgyNmMzOWM2N2M1M2VlNGI4MDQ2MjE1ODIyZTJhY2I1MTE1NmUxY2ZhOTg0OTgyZWY3ZWQ2ODciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiN2ViZmUwMWRkNTRmNGNhNWFjMDI4M2ViNTVlOTAwZmMxODg2MzM2OGI5MzZkNDhlNmUyNDZmYTNhZDVkMDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY4NWUyNWQ3OTA4MTBiZTJkOWQ5MjFmNWIzMzc5YmRiMzdkOTA5OWQ5YjViMDY0ZWYzYTc1ZTRlMzhjYjBkYTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ2NDQ2NzIyOGU0NWZiZDRmM2VmZWU4YTA3MzRjYjQ0MTVhMzRlYzc2MGUzMzE4YjA0ODcyMjYzYTVhOGZkNTUifQ"
+        },
+        {
+          "resource": "repo://docker-compose.yml#L35-L47",
+          "version": "repo-lines-v1:sha256:0255cb48453683d9aa85a3d4921657a13d7b7ba0759dd9bc37481af6a5e54b0f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIxMDVlNjI1ZGYyZTAwNDU5YzEzYWE1ZDk2MjA3ZmVmOGM0MTRjMzYxODRkZDc0OGNlMDI2ZTBhYjU5NjY0MTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkYWE0Nzc4MTA5NTg3OTExMDU4ZWUyZjFhNzEwN2IwMWUyMTIwYzE4Y2JjZTE0MTNmMjdlZWQyMWI2ZmIxOGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYzMjIyYzQ4N2Y0ZTljOGVjZTBlNDkzYmM0ZDI4ZTZhNzBiMTJjYjE4MmEyZDA0YWRlODNjZmE3NzRmZjE4NDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZkZWE5ZjQwYzAxMzYxODQxZjY1MGUwYWExYWFmM2EwZjFjNzNmOGQyNDJmOGY1ZDU3NjJkMmJkMzE4ZmI5MjIifQ"
+        },
+        {
+          "resource": "repo://oms-core/src/main/resources/application.yml#L119-L126",
+          "version": "repo-lines-v1:sha256:2f358cdb39fa9955e424422ba5f80c1709fd3a60dec897c7a132daf595738fff:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzg3MWZjYWQyY2FiMTAxZTBkY2ZlNTk0ZTgxYzdiM2Q0M2U0MzM0MWEzYTQ1ZTUzZTZmZTU1MGY2Yjc5YmNkNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjQwOWY5NTgwYWNlOGZhMzdmOGQzNzZiZWRiYWJmOWJlNzI2MDBjZTEzNzU0ZDQzOWQ3YzJlNTNmYTlkNGJlZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjc5YTUxYTJhOGE3NDA3NTg2ZTQ5NDU1NzcwNWNhNDhiYjhmMWY4MDkxYWVkZmJiMjczZDBjYzk5ODMzYmZjZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjE1MzdhNzZmODBjMmVkNDQ0N2ZkNmRkMTVmODljOThmNzFmNGUzODc3YjI3ZjdiYmM0MzZlM2FiNTVmOThmNiJ9"
+        },
+        {
+          "resource": "repo://oms-exchange-simulator/src/main/resources/application.yml#L45-L51",
+          "version": "repo-lines-v1:sha256:e2026f49267d3051b788f26d36c43913a93d2fb71e510e8dd0da13db844c2679:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2Q3MTgyM2E1NTJiMDczZDkyY2NlM2I5MjY4MjNhN2E4OTA4NzU3ZjNhZDU0ZWY4NTZiMDUyNzhiOTQ0NjA3NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmQ0YWQ2YTAwMWM5YzllZDRiOTM1YjBhYjgyYjk2NDcwODJiNTA3MmRiZWQxNjFmODkyOTIzY2EzNjIwZGI5ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTc5YTQyY2ZiZTNlNGQ1Y2Q5MmNlODQyZWFhZDFkZWFlZDUwNjFkZjY5MGMxZDQ1ODY4MzIwYzQyZDBhNGViOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjZmNzE5NzViMzQ3ODU0NDI3ZTc2NWU1M2VhNGViMjI4NGMyOTc3ZTYyY2U3OWE5ZGQ1MGQ1ZjQ1YzJiMzMzZCJ9"
+        },
+        {
+          "resource": "repo://oms-streaming-service/src/main/resources/application.yml#L78-L86",
+          "version": "repo-lines-v1:sha256:56d69cd1192879a2fd77306a5e6a1ca749d85b85f7fa8ab09cd839131532adb8:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTJjNDFmOWVjNGMyODM1N2RmZDI0OGJkYjk2OGExMWZiMjgxMzliNDhhMzVjN2Q3ZWJlNDQ0ZDc1NTY0YWZhZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjE5Y2Q2M2M3NWRlMGRmMGZjMTBiZjI4MDgyMTczODk4MzlhNDQ2NGRmYzQ0MDk4OTUwODEzNDllMzkxYTcwNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTgxNTlhZTY5MzU5NmQ1NGVhMzAwOTI0MDhlOWRiNWRlM2IxZjNhYTU2NzJkOWY4MWE1ZWI4NTE0OTYzMTdiMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2I1ZWU2NDVjOTVhNjY1MTBlZTAwNjE1YzlkZmI2NzgzYzhhNzEwMjVlNGM4ZjMyZGE4NmQ2OGY1YzhiOGQwMSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_e1a4863922414ec1a8a1f88322ab6c99",
+      "statement": "The streaming service consumes oms_orders and oms_executions as its live stream (snapshot comes from the oms-core query API) and dead-letters poison records to <topic>.oms-streaming-service.DLT, giving one DLT per source topic; its service-name is oms-streaming-service.",
+      "evidence": [
+        {
+          "resource": "repo://oms-streaming-service/README.md#L16-L24",
+          "version": "repo-lines-v1:sha256:e3ab8ed13a79abab9bc5c80021c2028ff62b0c980e14ea01a29b5f37e762dd0b:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmNjZWE4ZjljMWFjNmZhYjc4M2IxYTA1ZTg5Y2MyZTE2NjllNjlmYjlmYTVmOTIyOGM3OTUxM2Y4NTc1MmEwMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWU4MzM5ZTMyM2IwNjU5M2Q4ZGM4NmNmNDI3MjFjNzdiNDdkMDI5NmE3MTM4Y2Y0YzNlMDI3MGUwYTAzNzQwNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTdhNzU3OTk3M2ZiMDZkZGEzZjcwYzIyMzhjNDIxYTFlMDBkZjE2MjEwZGUzMjY3ZGJhYTgyZDRhZTZmNjJkYSJ9"
+        },
+        {
+          "resource": "repo://oms-streaming-service/README.md#L46-L48",
+          "version": "repo-lines-v1:sha256:a593442fde36bbb39124623ee7737fa0eaabfcbb7dca135e31fe6a0fbdfd2688:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDI3YmNkOTcyNGRiMTVmY2IzZjRlMmNlNjllMzg2MzgzM2IxNjRjNjlmNTg1NzFhZjg3Y2YxOGQzN2IwYzgyNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTVlOWEzNWYyYjQ2MThmMDIxYzY4Y2M4NzVjN2MwMTI5YTA3M2ZmMTQ1YTllM2E4ZDUyMTUyYTU0NjBiYmI5YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmFiOTZiMTk1ZWI1ZWYyY2Y2NTc3ZWU0M2FjYjc4YWQwZjJkZTc1ZDY4ZjE5MDM5MTQ1NTNmZGY2MDQ0ZmY1ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWJkZDRkMDBjMmY3ZDk1MzUzZGQwNTVlYjNhM2JiMjY4NTQ1NTEzMjUxMzYyNWVlNTRmM2Y5YmUxNzhmYmNiMCJ9"
+        },
+        {
+          "resource": "repo://oms-streaming-service/src/main/resources/application.yml#L40-L44",
+          "version": "repo-lines-v1:sha256:e8fa68ed70eeabaabab3c34fdfa8077c6bc0754a986d9208302dce060d1e7f7e:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGQ2MGU0NWIwNzI3ZjcxODFlMzhiMjRiNDVlNzFlOTQ2MGY0M2UwMTJhNGY1NzI3NDAwYzg1YmM5YmIwZGM4YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWRjOGNkNGE5YTJhYTRlNDZkMWIxMjBiNTNiZmVmNTkwNTcwOWY3YzgyNGUyYTI5NjgzNTI5NjZjZDFlZjM1YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjliYTA5ZTM2ZDdhNzE3YzI4MWM0ZDNmZGIzZTkzNGJiMTQ0M2Y5YTE1ZWQxODE2YzVhY2M4MWJhNzEzZTM0YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODM1ZGZiODE0ZTUxY2QyOTI2YWVhOTQ5Yjc1MDVhMjRlOWFjMDQ1NWVmMzYxZTJjOWFjMDdlZThiYjIyMGJlZSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_7d0f24d0abc74da9b3d3b574db2b94a9",
+      "statement": "The exchange simulator consumes oms_orders (working only MKT legs) and publishes its answers to commands; its service-name is oms-exchange-simulator, so its consumer dead-letter topic is oms_orders.oms-exchange-simulator.DLT.",
+      "evidence": [
+        {
+          "resource": "repo://oms-exchange-simulator/README.md#L24-L42",
+          "version": "repo-lines-v1:sha256:1c32d83159738a236042e989be3411d510869c2287e1a9f367c6eee466c0c4d9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZmMGMzM2UxNDlkZmE3OWM2ZjI0YjQ2ZDFlMTNmNDlmYzU5YmQ1NThlZDFiYzc2ZGEyNjM0MTAxZmQxNGNjNmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjViYjcxM2Q4NGM4MGUwZjc1NzlmYmFiN2ZiOTk2MzUzMWQ4NDgwNzkxOTMzNjA1NjRlMzIxMGUzMTk2OTg2OGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImExNTNiMjM3NGE2MGZmNzAyZjIxMzcwMGIxMDQ2YzNiNGM5ZWNkNWUwZWMzZTZkNmRhZmFkZjk2MjI0OTdhY2QifQ"
+        },
+        {
+          "resource": "repo://oms-exchange-simulator/src/main/resources/application.yml#L45-L51",
+          "version": "repo-lines-v1:sha256:e2026f49267d3051b788f26d36c43913a93d2fb71e510e8dd0da13db844c2679:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2Q3MTgyM2E1NTJiMDczZDkyY2NlM2I5MjY4MjNhN2E4OTA4NzU3ZjNhZDU0ZWY4NTZiMDUyNzhiOTQ0NjA3NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmQ0YWQ2YTAwMWM5YzllZDRiOTM1YjBhYjgyYjk2NDcwODJiNTA3MmRiZWQxNjFmODkyOTIzY2EzNjIwZGI5ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTc5YTQyY2ZiZTNlNGQ1Y2Q5MmNlODQyZWFhZDFkZWFlZDUwNjFkZjY5MGMxZDQ1ODY4MzIwYzQyZDBhNGViOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjZmNzE5NzViMzQ3ODU0NDI3ZTc2NWU1M2VhNGViMjI4NGMyOTc3ZTYyY2U3OWE5ZGQ1MGQ1ZjQ1YzJiMzMzZCJ9"
+        },
+        {
+          "resource": "repo://oms-exchange-simulator/src/main/resources/application.yml#L62-L64",
+          "version": "repo-lines-v1:sha256:2f6f43c849ba9789d7e8a33148c6b886805054fb29a63d21398733174bf3adfa:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2M5OTYyMGRkMWZjZmUxZDQ1ZmRkMzE2M2EwNmI0YTBhNWZlNWVjNmYyOTBmYzE4NWQzYTczNjUxMGIwOTMxYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTU5MGEwYzU2NzhlM2VhMjBlNTgxYzE4OTM4MjNmYjJjMDE3ODc4N2U1MWY0YTU3M2U1MjkxNjIxOGU4ZGZjMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTM3NTJiMWFlMzc1OTNjN2NjZTk0YmRiMDljZTdlY2NiN2M0MDlmMzEzNWU1YzU0Yzc5YTg3ZjE2ZmVmNGNiMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzZkY2NmYTNlYjU1YmJhNjE4NmQ4Yjc3MGRlZjk5ZWJkYjk0OTM0YWNmY2I2M2MzYTAxZWMzZGMxMzk0ZTQwNCJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.11.0",
-    "at": "2026-12-28T18:47:55.067Z"
+    "at": "2026-12-30T17:27:07.520Z"
   }
 }

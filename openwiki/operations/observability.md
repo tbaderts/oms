@@ -22,6 +22,8 @@ sources:
     resource: repo://oms-core/grafana/provisioning/datasources/oms.yml
   - id: openwiki-source-e75de9c5e440696d97f3febc
     resource: repo://oms-core/scripts/dashboard-panel-check.ps1
+  - id: openwiki-source-b8628eac26c370fc0048c48f
+    resource: repo://oms-core/scripts/infrastructure-monitoring-check.ps1
   - id: openwiki-source-159453e81fdd633cea19b311
     resource: repo://oms-core/scripts/lgtm-smoke-test.ps1
   - id: openwiki-source-eb37a9299061cffa43eb5f67
@@ -36,10 +38,10 @@ sources:
     resource: repo://oms-core/src/main/resources/logback-spring.xml
   - id: openwiki-source-509fd61f817b7996b5e1d45f
     resource: repo://oms-core/src/test/java/org/omslab/core/integration/GrafanaDashboardsTest.java
-generated: { by: "claude-code", at: "2026-12-28T18:47:55.067Z" }
+generated: { by: "openwiki/0.11.0", at: "2026-12-30T17:27:07.520Z" }
 verified:
   - by: openwiki/0.11.0
-    at: 2026-12-28T18:47:55.067Z
+    at: 2026-12-30T17:27:07.520Z
 ---
 
 # Observability
@@ -294,11 +296,21 @@ PASS or FAIL per criterion and exits 0 only if all pass.
 pwsh oms-core/scripts/dashboard-panel-check.ps1 [-Minutes 15]
 ```
 
-Runs every panel query of the provisioned dashboards through Grafana and prints PASS, EMPTY or FAIL
-per panel. It exits 1 on any FAIL, and on any EMPTY panel that is not on its list of rare-event
-panels (dead letters, failures, end of day).
+Runs every panel query of the provisioned dashboards through Grafana over the last `-Minutes` minutes
+and prints PASS, EMPTY or FAIL per panel. It strips the `or on() vector(0)` fallback from each
+expression before running it, so a PASS means the metric itself has series rather than the fallback
+zero. It exits 1 on any FAIL, and on any EMPTY panel that is not on its `$MayBeEmpty` list of
+rare-event panels (dead letters, failures, end of day). Run it after some traffic — `lgtm-smoke-test.ps1`
+calls it for that reason.
 
-`oms-core/scripts/infrastructure-monitoring-check.ps1` checks the Kafka and Postgres metrics (SPEC-0133).
+`oms-core/scripts/infrastructure-monitoring-check.ps1` checks the cockpit health tiles, broker-side
+consumer lag and the Postgres and replication panels of SPEC-0133 against the running stack. It reads
+the real panel queries from the dashboard JSON, stops and restarts `exchange-simulator` and
+`postgres-replica` (always starting them again) to verify that a down service reads `0` rather than
+empty within 120 s, that its consumer group lags on the broker while it is down, and that the
+`OMS database unreachable` alert fires for `postgres-replica` and reaches `alert-sink`. Run it in a
+quiet window (no load run, no other session's verify); oms-core's API needs a bearer token, which the
+script fetches via its `OmsAuth` module.
 
 `oms-core/scripts/instrumentation-overhead.ps1` measures what the instrumentation costs: p99 of
 `oms_order_oms_processing_time` over a run of `OrderCreateCmd`s, compared with a baseline

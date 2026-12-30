@@ -3,6 +3,9 @@ type: quickstart
 title: OMS Quickstart
 description: Entry point to the OMS repository wiki. Covers what the order management system is, which modules it contains, how to build, run and test it, and where to read next for any task.
 tags: [quickstart, overview, onboarding, navigation]
+verified:
+  - by: openwiki/0.11.0
+    at: 2026-12-30T17:27:07.520Z
 sources:
   - id: openwiki-source-18fdeaac7d12c7b7f20e3a74
     resource: repo://build.gradle
@@ -20,10 +23,7 @@ sources:
     resource: repo://README.md
   - id: openwiki-source-12eccab9eb2d86aae390f578
     resource: repo://settings.gradle
-generated: { by: "claude-code", at: "2026-12-28T18:47:55.067Z" }
-verified:
-  - by: openwiki/0.11.0
-    at: 2026-12-28T18:47:55.067Z
+generated: { by: "openwiki/0.11.0", at: "2026-12-30T17:27:07.520Z" }
 ---
 
 # OMS Quickstart
@@ -32,12 +32,20 @@ verified:
 event sourcing, CQRS and a transactional outbox to Kafka. Signed-in clients create orders over REST. A simulated exchange acknowledges
 and fills them over Kafka. Live blotters in a React UI show the result as it happens.
 
+It is also a platform for AI-augmented development: non-trivial changes go through spec tickets in
+`specs/`, and `oms-knowledge-base` is served to AI assistants over MCP. See
+[Spec-Driven Development Workflow](workflows/spec-driven-development.md).
+
 ## Modules
+
+The Gradle build is a composite: each module is its own build and must also build alone. The root
+`settings.gradle` includes `oms-contracts`, `oms-kafka-errors`, `oms-core`, `oms-streaming-service`,
+`oms-exchange-simulator`, `oms-ui` and `oms-price-service`.
 
 | Module | What it is | Port |
 |---|---|---|
-| `oms-contracts` | OpenAPI specs and Avro schemas, and the models generated from them. The only home of contracts | — |
-| `oms-kafka-errors` | The Kafka error policy (classify, retry, dead-letter), a library the Kafka services share | — |
+| `oms-contracts` | OpenAPI specs and Avro schemas, and the models generated from them. The only home of contracts | — (library) |
+| `oms-kafka-errors` | The Kafka error policy (classify, retry, dead-letter), a library the Kafka services share | — (library) |
 | `oms-core` | Command and query service: limits, state machine, event log, outbox, end of day, archiving | 8090 |
 | `oms-query` (compose service) | The same oms-core jar in profile `query`: read-only query API on the archive replica | 8093 |
 | `oms-streaming-service` | Live blotter streams over RSocket/WebSocket | 8092 / 7000 |
@@ -48,6 +56,8 @@ and fills them over Kafka. Live blotters in a React UI show the result as it hap
 | `oms-knowledge-base` | Requirements, domain, ADRs, patterns (OKF bundle) | — |
 | `specs` | Spec tickets, policies and the gate CLI | — |
 | `tools` | Knowledge-base and documentation checkers, evaluation datasets, REST templates, Stooq converter, `rsc` | — |
+
+A second oms-core (`oms-core-2`, port 8095) starts only with the compose profile `two-instances`.
 
 The knowledge server that serves `oms-knowledge-base` and this wiki to AI assistants, and the
 developer cockpit, live in separate repositories (`knowledge-server`, `developer-cockpit`). The
@@ -60,12 +70,18 @@ hand-maintained context and container diagrams are in
 ./gradlew buildAll           # every module: compile, package, unit tests (no Docker)
 ./gradlew checkAll           # every test, oms-core's integration tests included (needs Docker)
 docker compose up -d         # whole stack: services, Kafka, Postgres (+ replica), Keycloak, LGTM observability
+docker compose up -d --build oms-core   # rebuild and restart one service
 #   UI http://localhost:8080 · Swagger http://localhost:8090/swagger-ui.html · Grafana http://localhost:3000
 
 cd oms-core && ./gradlew bootRun      # host-native; KAFKA_ENABLED=false by default
 cd oms-core && ./gradlew test         # unit tests of one module
 cd oms-ui/frontend && npm test && npm run lint
 ```
+
+`buildAll` runs each build's `assemble` and `test` task; `checkAll` runs `check` everywhere, which in
+oms-core includes the Testcontainers integration tests (a running Docker daemon, ~11 min). `bootRun`
+needs PostgreSQL, Keycloak and, for the outbox relay and command listener, Kafka with the Schema
+Registry — start them first with `docker compose up -d postgres broker schema-registry keycloak`.
 
 Sign in to the UI as `trader-1` (password `trader-1`), or as `ops-1` (password `ops-1`) for the
 operations tabs. These are development users in Keycloak (http://localhost:8180).
@@ -129,7 +145,8 @@ The full picture is in [System Overview](architecture/system-overview.md).
 
 ## Conventions worth knowing
 
-- **Contracts first.** Edit `oms-contracts`, rebuild, and never hand-write generated models.
+- **Contracts first.** Edit `oms-contracts`, rebuild (`cd oms-contracts && ./gradlew build`), and
+  never hand-write generated models.
 - **Jackson 3** (`tools.jackson.databind`) in services. Lombok and MapStruct throughout.
 - **Every order change appends an event.** The event log's unique `(order_id, version)` key is the
   optimistic lock.

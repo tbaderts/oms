@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d29a0ab900905939cc5f0180f93e756472605c3cfbd139b31cca299c1df5c5d2",
+  "pageVersion": "sha256:80ea9f9bd5a0cab97c5441a46dba647ac2deccc5966127c68f6d94796a99364b",
   "claims": [
     {
       "id": "claim_13810b2730d44fafac2532d89e3edfd0",
@@ -49,8 +49,8 @@
           "version": "repo-lines-v1:sha256:383d8a87550cd10e2d4935ed5c24a9fa4e25fa8bca2c44e4397f82e09c24e201:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJhOTU5YzlkNTExODc0ZDZhMGQ5YmE4NWMwNmQxYzYyNmNkNjlhODQ4ZjIxMDQ2ZmZmYTk5ZmFlNGIyNTk2OTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5ZTMxNzY4OWJkMmZmOTY0ZTVlOGJlZmY0YTMzYzdkNTA3MGRhNmJiZmI3ZDRjZTA1YWMyNzM1NzFmZWY4ZGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgyMTFkODhhM2Y1NTM2NzY0YjRjNDE4Njg3ZDcwZmZlOThkOWJjZWRhZDdhYjIwY2M1YTcxMDUzODVjNTQ5ZTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFhYWE3ODZkNmMyMmQxMzE4MGY3ZmEzYzM2MzYwZTI3OWZmZDUyMDI4ZDllMTdmMjA3NDNlMGI0NzVhNGYzMzkifQ"
         },
         {
-          "resource": "repo://specs/policies/architecture-policies.md#L24-L176",
-          "version": "repo-lines-v1:sha256:be137c5aa48224cac5ef039f87795259496ab2912cbe8e9af4fd6e128069adb9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUzLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI0ZTc3OWE3NTZlN2I1ZDMxNTVmNWI3NjE4NWRkMTBiZGFjYzU5NjljOGJkZThmYTc0ZjZjZTExM2FmZTAxNTdjIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIwNTc5ZGI2N2U2ZDhmOWRjMDZlM2I2Zjg3MjQ1M2UzMTc0NGY1NTE3ZjE4ZWFmYTk0M2U3MjA1OTA2OGM3NDQ1IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIwMDFmMmVjMTc1OTNjMTA1NGViNDYzNjdkODQ1M2VmMjRhMTczY2U5NmI3MTE3ZDkxZjlhNjhkNDRmZWY4YjAxIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+          "resource": "repo://specs/policies/architecture-policies.md#L24-L177",
+          "version": "repo-lines-v1:sha256:c5d800c3b8a946f4335c0600f5dedef690248b6bc6dc57416e5dcfb97e8e9cad:eyJzZWxlY3RlZExpbmVDb3VudCI6MTU0LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI0ZTc3OWE3NTZlN2I1ZDMxNTVmNWI3NjE4NWRkMTBiZGFjYzU5NjljOGJkZThmYTc0ZjZjZTExM2FmZTAxNTdjIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIwNTc5ZGI2N2U2ZDhmOWRjMDZlM2I2Zjg3MjQ1M2UzMTc0NGY1NTE3ZjE4ZWFmYTk0M2U3MjA1OTA2OGM3NDQ1IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIwMDFmMmVjMTc1OTNjMTA1NGViNDYzNjdkODQ1M2VmMjRhMTczY2U5NmI3MTE3ZDkxZjlhNjhkNDRmZWY4YjAxIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
         },
         {
           "resource": "repo://specs/policies/rules.json#L1-L20",
@@ -63,8 +63,8 @@
       "statement": "The spec workflow's PreToolUse and Stop hooks are registered in the committed .claude/settings.json and run spec.mjs hook pre-tool and hook stop; specs/tools/settings-hooks.json is the reference copy kept in step by a test.",
       "evidence": [
         {
-          "resource": "repo://.claude/settings.json#L1-L31",
-          "version": "repo-lines-v1:sha256:6394e00f10106a48d0d22ee75022f264db2d2d97688d8c2d8a0f2c8b7c35f61d:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2ZmIwOGZkYTFhY2I5NTdiNjExNmJkMzc4MTFhMWZlNDFhMDE2MTFjMDYzMWVkYmY3ODZkNjg4OWEyN2E1NWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://.claude/settings.json#L1-L43",
+          "version": "repo-lines-v1:sha256:cdd30b4d65de5157423bf633869ca6c810e9cce880ad4a3a0ecbcdab152811f7:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2ZmIwOGZkYTFhY2I5NTdiNjExNmJkMzc4MTFhMWZlNDFhMDE2MTFjMDYzMWVkYmY3ODZkNjg4OWEyN2E1NWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
           "resource": "repo://specs/README.md#L453-L462",
@@ -102,7 +102,7 @@
       "evidence": [
         {
           "resource": "repo://oms-knowledge-base/index.md#L1-L32",
-          "version": "repo-lines-v1:sha256:171ca09a1c1a2040634018615489d9d14dc4e36dc951047b202af404c57500f2:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1MmQ3MTExMDNkNTBhNDM3ODMwYzZmYmNkMDRmYjRiYWI0OWEwZjgyZjZkMjZkMWM3OTFjNmU4NDg4ZGQwOTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkxMjliZWJlNzJmNDgzMWNkZWFkNGU2MDdlNTdjYmE4NTExMWYwOGQxZWM0OGYxYWMzYjZmODdhYzIxMTA0ZjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNjODUxYmMxNjUwMmU2ZWQyYzhkMmI4YjQ0OWMyOTQyZDMzYmIxZmZlOTk5NTE3MTViMzliNDYzY2NlZWU0NmYifQ"
+          "version": "repo-lines-v1:sha256:8dafa52367700c8fd0680856ddb65e0f4299679cfbd66bda981e5eaa7d7d6cec:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1MmQ3MTExMDNkNTBhNDM3ODMwYzZmYmNkMDRmYjRiYWI0OWEwZjgyZjZkMjZkMWM3OTFjNmU4NDg4ZGQwOTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkxMjliZWJlNzJmNDgzMWNkZWFkNGU2MDdlNTdjYmE4NTExMWYwOGQxZWM0OGYxYWMzYjZmODdhYzIxMTA0ZjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNjODUxYmMxNjUwMmU2ZWQyYzhkMmI4YjQ0OWMyOTQyZDMzYmIxZmZlOTk5NTE3MTViMzliNDYzY2NlZWU0NmYifQ"
         }
       ]
     },
@@ -111,7 +111,7 @@
       "statement": "specs/config.json declares hook deny rules that block edits under build/generated and contract folders outside oms-contracts, and an early rule that blocks oms-* module edits on autopilot before the plan gate.",
       "evidence": [
         {
-          "resource": "repo://specs/config.json#L167-L184",
+          "resource": "repo://specs/config.json#L169-L186",
           "version": "repo-lines-v1:sha256:2cab0b5d701c67d50e8e1f3f4310cb1ca2c6f3965ef2e1446421faf570e8f75a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRhMmI4NWIxOTc1M2Y2MGRkODliZmY3NWUwN2Q3MjU1NGJhN2E2Mzg0YjVlZWExZjhiN2U3YjQxZTU4MWY0MzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNhMmViZmNkMzEwNmQ1NWQ5ZjVlZjg2NzBlZjk5MWY5OWEyYTkwYTEyZjg3ZjE2YTk0MDYxZGI1MDRjM2FmOTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
         }
       ]
@@ -181,10 +181,50 @@
           "version": "repo-lines-v1:sha256:5eb1392778f7a979bbc6c20643bbdc13dad318b9444a60c06338b5c81d5766b3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwMjYyOTI5YjE3OTdkMDQyMGJkZTRlOThiNjIzN2Q1MmVjZWZjN2Y0MzRlYzE3Y2M2ZDU1MjRmOTNhNmFlMjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNmMmZhNzNmMDcwNDg5ZDk3MjRhMDI5ZGZiNTAyYWEwODg1MDdkMDg1NzliYmJjYzk0ZWQ5MzVjMWEwNTMzMTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM5NDYyZDVmMmMyMDdlNmI0ZjgyODQzZDkxNTRmZjBiYmFkMDM0MzkyNGIyYzNjNGJhYmQ5OWI4N2NjZDRiODIifQ"
         }
       ]
+    },
+    {
+      "id": "claim_e107512cfcde4ec6b870d67fff82c29f",
+      "statement": "P-19 requires updating oms-knowledge-base in the same ticket that changes behaviour: list pages in design.md, add tasks and the oms-knowledge-base module, edit pages following okf-conventions.md (controlled document types, required front matter, aliases for moved pages), add a notable change to log.md, and run okf-check and docs-check, which are the module's verify commands in config.json.",
+      "evidence": [
+        {
+          "resource": "repo://CLAUDE.md#L73-L91",
+          "version": "repo-lines-v1:sha256:d8995d0d45ab439f42cc66b46354a68c0760528ab5d63b7f0b76e4e506d551ae:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhMmI5NzE5NmQxMzkzZDdkYTA4YzA4ZDg0YjkxMjdlNDhhNWI1Y2QyOWFmNzQ1MjQ1ODQ0Nzc3OGQ0MzU3NzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY3YTU3Nzg5ZDU0YmU0OTJjOWFjZDRhMmExMDZiNTE4M2IwZGE1NGRiYmI5ZjY2OWE4MjFlYTVhYzFiOTNlN2EiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhlYmI4M2UxNGU1ZTUzOTZmMDNjZWZmNjkwYTc1ODA4YjljYTA0N2ZhOTVhMzczNDVmMjY4ZTk2YmQ2YWMwYTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU4YjI0MGFkNmJiMTM1MzhjZWU2MmM1Yzc5Mzc5ZDY2NzY5Yjg1NzNiN2I5OTFiMWUwYWNlZTE3M2Q3NjE3MTIifQ"
+        },
+        {
+          "resource": "repo://oms-knowledge-base/okf-conventions.md#L1-L40",
+          "version": "repo-lines-v1:sha256:2831252f69b1f622516b4b815f2f5548a49291ca43e57eff9c16b51d19c36da5:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1MmQ3MTExMDNkNTBhNDM3ODMwYzZmYmNkMDRmYjRiYWI0OWEwZjgyZjZkMjZkMWM3OTFjNmU4NDg4ZGQwOTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIxODYxZTNhYmQ4Y2JjNjk2OGZiMGIxYTcwNzhiODZiZjllNGJmMmM0ZjFkYzU0ZGE3NTJhNWM2MzFmNThkYTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBlMmFiYThhMjZlMzY2ZTA2ZDNhNDQ0NDNkODM3YzU4NWYzOTI3M2IwMmI5MTMyYmQyYjYxYWMxN2ZlNzNiM2QifQ"
+        },
+        {
+          "resource": "repo://oms-knowledge-base/okf-conventions.md#L108-L180",
+          "version": "repo-lines-v1:sha256:2da9e2dafa4de712fdeb8723ebbd0169404923fd3b32f98ffa03ab99bf725dbd:eyJzZWxlY3RlZExpbmVDb3VudCI6NzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3YzA2YzU2MWQ1YzMyNzM0MzY4NTI2OGE0NmIzMzkxZjM5OThlZWU4OTBkMmJlNTFmMGQyMWNjNGE1M2FlNmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM1YTFmZTRiMDM4MjRmNjQ3MWRhYzNjZWZmYzg2NmE3ZmRjZDIyMjI1MTI2MDBkNDZlZWU5YTFiNDBkODZmNGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJjYjhjYTU2YzYwNGNjZGFkMDVhNjk2MWQ0N2YyZmJlY2VjZjM2MzE4MWI0N2M4Njk1NWM4MGIxNTNiMTZiNTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjExYzk4YTk2Yzg1NTU5MTExYzdiZmFiZGM2MmYxZDFhY2UyYTdmNjBkN2IxNzU4MTFiY2YwNjgyMzI5YjY3NTEifQ"
+        },
+        {
+          "resource": "repo://specs/config.json#L139-L155",
+          "version": "repo-lines-v1:sha256:e1e0c11b359ca2a8969dc779a24ccdf1c5f99826657b1c0107d170de72a79eee:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5ZmE0YjFlZmNiYzI3ZDMzYjNiZGJhMGVjYjYwMTFhNTEzOTY4OGRjNTcxOWI1MmJjNjQwMmI4MjEwZmQyYjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQwOTFkOWI3ZTBmNjk1OTU2ZGNkN2IzYTI1MjFiZmVlMzEwMTkyNmQ3Mjg3MzUzMzQ5MTIzNDdmNmM4YTdiMjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVmNDhhY2NmY2Y3M2I0Y2I3NDM2Y2M2YTI3ZjI4YzlmZDgyMzVhMWU5ZWE5N2QxZTM5MTRmODY2NWM2MDNkMjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAwOTYxZGY5YzU2Zjc2MzA5NzkxODE5MzlkMmE2NjU2YzgxMjBkY2YxMjliYjEyZmQzZTUxYWRlZTA2ZGM1ZTAifQ"
+        },
+        {
+          "resource": "repo://specs/policies/architecture-policies.md#L173-L177",
+          "version": "repo-lines-v1:sha256:137f7c55a0bd6d3fca46bc921ac6b183c721d5999b764a4b4b6114e8eb4e2a4c:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDU3OWRiNjdlNmQ4ZjlkYzA2ZTNiNmY4NzI0NTNlMzE3NDRmNTUxN2YxOGVhZmE5NDNlNzIwNTkwNjhjNzQ0NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmZkMjA0YWFmZmFhNzRlODZjZDg3OTdhZTA5ZTk4N2JhNTBlOTViZDUwMjljMTUzNWE2NDY2Y2ZjYzg3MjFkNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_0edc43ffe79945fabbd3cb436f7e6f5e",
+      "statement": "specs/project.md is this repository's guide for the spec-* skills and the spec-reviewer: what to read first, the closest code examples, contract and code-generation commands, and testing conventions, kept out of the generic skills (SPEC-0086).",
+      "evidence": [
+        {
+          "resource": "repo://specs/README.md#L5-L12",
+          "version": "repo-lines-v1:sha256:c5b257e4d7abab89adfa5d454b4dec9d6988a43ca7f2e54889f65b8306ce7bb9:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGM3NTgxY2M1NGY1MThjNWEwMjU5NjE5NjhiYWZlYTUyYTBkNjUwY2MwOGMzNmE1MWUzNjBiYWQyNDZiYTEwOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDdjMDZjNTYxZDVjMzI3MzQzNjg1MjY4YTQ2YjMzOTFmMzk5OGVlZTg5MGQyYmU1MWYwZDIxY2M0YTUzYWU2ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODI0ODcwNWU1MzZmNmMxMTJjZDdjYzMyZjY2NjQxNmEzMmJiYWI4MDUzYmJkZmI0ZWFhMjQ5ZGY3YTQwNDUxNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjk2YTA2NWY4MWQ1NzliYjc3YWE1OTlmMDQ0OTI1Y2FjY2M0NDUxY2Y3NDZkOTBiZmE5YjlhNzFlYzI5OTk4NiJ9"
+        },
+        {
+          "resource": "repo://specs/project.md#L1-L60",
+          "version": "repo-lines-v1:sha256:1193891d131b8e7dc1432566691fa37410e1a2d9b44d31d8f67defa62394b467:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyODgwNzE1ZjMyZDIyOGQ4OTU4ZmJlOTU4MzdjNzhjMmEwODMzODk1N2FlMjJiNWIwYzk1NjQ0NmRhNjY2NDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIxNDI1M2E1MWNkY2ZmZjcxNWYzOTkxZjhhMWRlN2M2MmIxYzU4OTUyOGFjNDdlYjM5ZGFmY2NhZWY1ZTM2MGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA2N2YyYzVhODBkNTVlOGZkOTE3ZjFmYTg0ODJiNTkyMjMxYzMzMjVhNTUyNjUyZWM5MTJjZTliODczYzY3NzgifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.11.0",
-    "at": "2026-12-28T18:47:55.067Z"
+    "at": "2026-12-30T17:27:07.520Z"
   }
 }

@@ -5,7 +5,7 @@ description: How oms-core and the streaming service authenticate callers with JW
 tags: [oms-core, security, oauth2, jwt, keycloak, roles, entitlements, spec-0097, spec-0098, spec-0105]
 verified:
   - by: openwiki/0.11.0
-    at: 2026-12-28T18:47:55.067Z
+    at: 2026-12-30T17:27:07.520Z
 sources:
   - id: openwiki-source-77bf02083fc5faf1d8f13192
     resource: repo://oms-core/keycloak/oms-realm.json

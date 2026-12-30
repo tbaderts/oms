@@ -5,8 +5,10 @@ description: How oms-core models desk-worked orders as a client order (leg CLI) 
 tags: [oms-core, order-trees, client-order, market-order, placement, cancel, replace, concurrency]
 verified:
   - by: openwiki/0.11.0
-    at: 2026-12-28T18:47:55.067Z
+    at: 2026-12-30T17:27:07.520Z
 sources:
+  - id: openwiki-source-885445c340bae7408a9987f1
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/command/HeldKeys.java
   - id: openwiki-source-ee9c6b66a65bbe2d84a0ca10
     resource: repo://oms-core/src/main/java/org/omslab/core/service/lifecycle/tasks/ValidateLifecycleActionTask.java
   - id: openwiki-source-5d9413fe471502adb2f51b2f
@@ -27,7 +29,9 @@ sources:
     resource: repo://oms-core/src/main/java/org/omslab/core/service/tree/PendingRequestResolver.java
   - id: openwiki-source-2174109f7063346e6ec6e77f
     resource: repo://oms-core/src/main/java/org/omslab/core/service/tree/RippleToParentTask.java
-generated: { by: "claude-code", at: "2026-12-28T18:47:55.067Z" }
+  - id: openwiki-source-9b34b954f9c01adf9d215554
+    resource: repo://oms-core/src/main/java/org/omslab/core/service/tree/TreeLock.java
+generated: { by: "openwiki/0.11.0", at: "2026-12-30T17:27:07.520Z" }
 ---
 
 # Order Trees: Client and Market Orders
@@ -106,6 +110,16 @@ member (create, place, accept, fill, bust, reject, cancel, replace, expire, clos
 
 The order version (`txNr`) stays as the safety net against a stale read. The locked root is kept in
 the task context (`TreeLock.ROOT`) for the ripple.
+
+### Held trees
+
+`TreeLock` serialises writes within a transaction. Across the command boundary, a command that is
+dead-lettered holds its whole tree: while `held_command_keys` carries a row for a tree's root, later
+commands for that tree are not applied, so none runs ahead of the dead-lettered one (`HeldKeys`,
+SPEC-0149). The row goes when the dead letter has been redriven and handled; a redriven command is
+applied although its tree is held. This is a command-intake concern — see
+[Command Intake and Dispatch](command-processing.md) — but it is tree-granular, so it complements the
+root lock for ordering a tree's commands.
 
 ## Upward: a market order's change ripples to its client
 
@@ -194,9 +208,10 @@ sequenceDiagram
 so exactly one answer resolves the request: the one that leaves no market order pending.
 
 - **Cancel (PCXL):** no market order open and the client LIVE → the client is cancelled (CXL,
-  cancelState CXL, `leavesQty` 0, `CXL` event). A market order still open (its cancel was refused) →
-  the client stays LIVE with cancelState REJ and a `CXL_REJ` event, its `placeQty` reflecting what
-  was cancelled. A new cancel request then fans out to the still-open market orders only.
+  cancelState CXL, `leavesQty` 0, `CXL` event). Otherwise — a market order still open (its cancel was
+  refused, or a bust reopened one) or the client no longer LIVE — the client takes cancelState REJ
+  with a `CXL_REJ` event, its `placeQty` reflecting what was cancelled. A new cancel request then
+  fans out to the still-open market orders only.
 - **Replace (PMOD):** a working market order that refused → the client keeps its price, cancelState
   REJ. Otherwise the pending price becomes the client's price.
 - A market order filled in full while its cancel is pending counts as answered.

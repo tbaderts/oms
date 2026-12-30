@@ -4,6 +4,8 @@ title: System Overview
 description: Runtime topology of the OMS. Covers oms-core, the streaming service, exchange simulator, price service and UI, the identity provider and infrastructure they share, and how an order flows between them over REST, Kafka and RSocket.
 tags: [architecture, topology, kafka, rsocket, docker-compose, order-flow]
 sources:
+  - id: openwiki-source-a2371d6362e5db4bc834ad03
+    resource: repo://CLAUDE.md
   - id: openwiki-source-b79fbbd921df689b4bbdc82f
     resource: repo://docker-compose.yml
   - id: openwiki-source-f4991365e0db5af567cfa6f4
@@ -28,14 +30,20 @@ sources:
     resource: repo://oms-exchange-simulator/src/main/java/org/omslab/simulator/kafka/OrderMessageListener.java
   - id: openwiki-source-cde645e1b3ca03e65aab196c
     resource: repo://oms-exchange-simulator/src/main/resources/application.yml
+  - id: openwiki-source-8e82fdc5ffb30680c09ee332
+    resource: repo://oms-knowledge-base/architecture/context/c4-model.md
+  - id: openwiki-source-8ca78e5d4d9c6d1486ac7479
+    resource: repo://oms-knowledge-base/index.md
   - id: openwiki-source-41648b19a75724bf2893eecc
     resource: repo://oms-streaming-service/README.md
   - id: openwiki-source-b15618877503b8f612b512d3
     resource: repo://oms-streaming-service/src/main/resources/application.yml
-generated: { by: "claude-code", at: "2026-12-28T18:47:55.067Z" }
+  - id: openwiki-source-23775c3de52f3ab95a13cb8b
+    resource: repo://README.md
+generated: { by: "openwiki/0.11.0", at: "2026-12-30T17:27:07.520Z" }
 verified:
   - by: openwiki/0.11.0
-    at: 2026-12-28T18:47:55.067Z
+    at: 2026-12-30T17:27:07.520Z
 ---
 
 # System Overview
@@ -135,6 +143,45 @@ A desk-worked order adds one level. A **client order** (leg `CLI`) never goes to
 places **market orders** from it with `OrderPlaceCmd`, never at a price worse than the client's limit
 (SPEC-0178), and their fills, rejects and cancels ripple up to the client order in the same
 transaction. See [Order Trees](../oms-core/order-trees.md).
+
+## Planned extensions
+
+Two parts of the topology are designed but not built. Each reuses an existing Kafka contract, so
+going live is a deployment change, not an OMS change. The full producer-and-consumer view is in the
+[C4 Model](../../oms-knowledge-base/architecture/context/c4-model.md#3-messaging-topology); the
+diagram below marks the planned parts with the C4 `planned` class and dashed edges.
+
+```mermaid
+flowchart LR
+  core["oms-core"]
+  sim["exchange-simulator (built)"]
+  adapter["market adapter (planned)"]
+  booking["booking consumer (planned)"]
+  tOrders[("oms_orders")]
+  tCmd[("commands")]
+  tOexec[("oms_order_executions")]
+
+  core -->|"outbox relay"| tOrders
+  tOrders --> sim
+  sim -->|"accept, fill, reject, cancel, replace"| tCmd
+  tCmd --> core
+  core -->|"outbox relay"| tOexec
+  tOrders -.->|"same contract"| adapter
+  adapter -.->|"commands"| tCmd
+  tOexec -.-> booking
+
+  classDef svc fill:#438dd5,stroke:#2e6295,color:#fff
+  classDef topic fill:#f5a623,stroke:#b87a14,color:#000
+  classDef planned fill:#8a8a8a,stroke:#6b6b6b,color:#fff,stroke-dasharray:5 5
+  class core,sim svc
+  class tOrders,tCmd,tOexec topic
+  class adapter,booking planned
+```
+
+The **market adapter** will replace the exchange simulator behind the same `oms_orders` /
+`commands` contract, routing market orders to real venues over FIX. A **booking consumer** will
+read `oms_order_executions` (fills joined with their order, SPEC-0019) into the back office; today
+only Mission Control reads that topic.
 
 ## Architectural properties
 

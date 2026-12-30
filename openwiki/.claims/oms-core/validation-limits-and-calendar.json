@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b02b0c90d2a4adc951dcc8d3a13c9e6a2a4b337336afa0df4691fe610a913738",
+  "pageVersion": "sha256:01994e01bdb4d6579cc9d273bf3aaecd2b1a390ad3ed48fe2b095b02bf1eeac7",
   "claims": [
     {
       "id": "claim_e9f16497d416435ba01638130ec39396",
@@ -41,7 +41,7 @@
       "statement": "Open exposure is the open quantity times the check price of the account's open orders, leaving out market orders placed from a client order.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/java/org/omslab/core/repository/OrderRepository.java#L132-L149",
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/repository/OrderRepository.java#L135-L152",
           "version": "repo-lines-v1:sha256:4ffa067be86d689bbf753897622c88ab68371afc6e882f091ae67425421dc790:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ5OGFlNjZlNDM1YmVkODRhZGU3ODEyMGQ3OGM2MjVmYWUwNGI0NGJiNDM0MWRiMjRjMThlMTBiZTA3NjVjM2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRjMDk3YTNjZDEyMDkyNjgxMTYzNmE0N2Y2ZTM1OTJmY2FlZjUzZjlhNjY4Nzc5NTlmMDQxYmFiNzA0MDA4MDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAzMGZkYWE4YmU1OWQ1OTdjNjNiYzU5NGY1YmM2NjY2OTA5ZTU2YWQ1YWNmMTE1OTljNzM3MzkwN2U1NmM4YzgifQ"
         }
       ]
@@ -65,8 +65,8 @@
           "version": "repo-lines-v1:sha256:755b9bd8867ec4fd094f08b8b541ed7f9ae2ec6dd06830f215e79aaa1adb24c4:eyJzZWxlY3RlZExpbmVDb3VudCI6NjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkOGNiNGJkZWZiOWZmYmRmMTNkNWIxYzY1MDM3YTVmNmMzZTk5YjZkYzQ5ODRmOTk0ZGZiMmQxOGI5YjM3YWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU3ZmQ5Y2I2YTIyNTQ3OTBmNTI4YzZiODNiZDJkNDgzZTk2MzIxNTE3NGYzZWQ3ZGRjOWZiNWQ0NGVkNjVlNzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRjYmZmNTliOWE4MDI5NmMzY2Q3Yzk5ODc1MWRiMzRkNmUyNDhkNTdkZjQ0OWM2YmU4ZjFjN2E1Njc5OTZjNmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE3NzY5MzBjOTg0MGJhMWVmMGY0MmE1OTBhZWQxNmVhYjAwNWNjY2Y2YjhkMDQ5ZWQ0YmI1NGJhODU2ZjJkZDEifQ"
         },
         {
-          "resource": "repo://oms-core/src/main/resources/application.yml#L237-L247",
-          "version": "repo-lines-v1:sha256:4b6af682069f1c65e94461fe4b1e80e7a150bafd01c8e024d9a6340069ad0ddc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdmM2NkNWJlNjVjYWZmYjFjOTE2OTlkNDM4YjcyMWQ3YTM4MzI5ZDNkZTNiNjhmNjI1OTZmZDUwYWIwZWRmM2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNhNjNhMjEzMDJiN2UwMThiYTE0N2NkODdmYzNiYzVjN2E4MGE2NTE2NjI2MzBjNTAxY2YyZjc5ZDAwOTUzNTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhmMjU1OWRhMzUwOWQzMzg2ZjliY2Q5NmM3YTYzNjRmOTdiZWM0ZDViMDIwOTdjNzcyNWMwYzcwNDcyODQ1ZjQifQ"
+          "resource": "repo://oms-core/src/main/resources/application.yml#L238-L261",
+          "version": "repo-lines-v1:sha256:b79c91fb4ad713b3b3d7e586cd2a1bcb8930f2bf29a78b63726ee39cc5bad7ad:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdmM2NkNWJlNjVjYWZmYjFjOTE2OTlkNDM4YjcyMWQ3YTM4MzI5ZDNkZTNiNjhmNjI1OTZmZDUwYWIwZWRmM2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNhNjNhMjEzMDJiN2UwMThiYTE0N2NkODdmYzNiYzVjN2E4MGE2NTE2NjI2MzBjNTAxY2YyZjc5ZDAwOTUzNTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhmMjU1OWRhMzUwOWQzMzg2ZjliY2Q5NmM3YTYzNjRmOTdiZWM0ZDViMDIwOTdjNzcyNWMwYzcwNDcyODQ1ZjQifQ"
         }
       ]
     },
@@ -113,10 +113,60 @@
           "version": "repo-lines-v1:sha256:90563f8109f2f4de91925dc58646c3dbc0e6f666de42b36465b801c75a858169:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE5ZDk5Njc5ZTEyN2QzZjMxNjZmNWE0NTk0ODQzMGMwZWQwNjAxZjBiNGZhMDI2ZTY2MjI4ZmI1MmMxZWQxMTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM5OWIwNWE1YTA1ZmVhYzQxZTc3ZmJiOGU1YTlmNWM3NjRkNWRhM2NmOTY3ZjYzMDY2OTZjYTAyYzAwZGUxMDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE2ZWNiZDJkOTM1MDBmMzVjZmVmZTgyY2JiNjQwNmFiMTlhNzgxMGE2NmJmMmNlMDZmNmNjYjY3YWEwNjE2YzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMzYWJhZjQ0YjU5YzNhODg3OWE3MjE0MDM2Y2ViNDQ0NGQ0NzM3NDczZTMxZTQyNmMyZDQ2OWMyZDc3NTU3ZmUifQ"
         }
       ]
+    },
+    {
+      "id": "claim_bb059c9bfdd944e299a0713f36f4181e",
+      "statement": "InstrumentSync is a scheduler-leader job (SPEC-0182) that reconciles the instrument table with the price service's listing every oms.instrument-sync.interval (default PT1H) with PT1M initial delay; only the instance holding Role.SCHEDULER runs it, and a follower returns at once.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/instrument/InstrumentSync.java#L148-L160",
+          "version": "repo-lines-v1:sha256:f55f06e6e2eaa32b073596da40314d6ddbbe102b56fb91e7f19dfb8bcb39bc87:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVjOTMxNjlkNThhNGZjNTc2OTRjYzUxNTQ1YTZiZjY1ZWYwOGNhMzM4YWY0OTUxNTJmNzY0ODhmNTk5YmExMTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZjMTBkODc1YTIxNTU4NmI1OThjMzU0NjY2NzUzNzQ2Y2U5YzM3NmM2ZjFhYzY0NzVkYTY0N2Q2MTYwNjI5ZjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhjMTQwZjM2MTljZWI5ZTZhY2RiOGU5MmIzYmU1OGQzNDU2M2MyMWVkOTUzZDhkMDRmNWI5MGQ1YWQ5NGQwZGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFlN2QyZDBkYzFjMzQxZTViMzg4NzlmMTNjYzRiMDI4YmI2MjhkMzA1ZDEwZjM1ZmZjODFjY2JkNDU2ZDE1MjgifQ"
+        },
+        {
+          "resource": "repo://oms-core/src/main/resources/application.yml#L249-L251",
+          "version": "repo-lines-v1:sha256:fc103824486e25eff4e6e057cfff2bcd606e34d12705461f425b0e23a301514a:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDgyMjQ5MWFkZWJmM2EwYWQ0M2U1ZGRhOGQxOWViZmNlYWEyNjU2MmZhYjk0YWZmMWVjMmNjN2E1YTk4ZWZkYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjdmYzUxNTUxODAzNTA4NWM0NDRjOTcxM2JlZjNiMTM2ZTM0ZTIzMWIzNDM4Zjk3MjgxNDcwOTE4YmZmOWMxMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmE5MjMyODQ5YTc2MTMwMzU3NTg5OGQ5NzdjNjJiNGEzMTJlZTNhYjRkZjdmYWI4MTU2MDllZmZiMTRhMDMzZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWYyZmU3ZTdjNWMxYTg0NzZhMWNjOTkyZmQ4YzU2NjUyZDVhMDFmNTEwZmI1ZDg4YzA3Njk3ZGNmN2E2YjEwNCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_a0ea8224ae344b3a9d67e2861108cf4c",
+      "statement": "InstrumentSync.run never throws for a failing price service or database. It fetches GET /api/market-data/instruments/listing (a 404 = NO_LISTING, other failures = UNAVAILABLE, no retry), refuses a listing older than max-listing-age (STALE) or one that would deactivate more than max-deactivated-share (default 10%) of active listed instruments or is empty (REFUSED), and otherwise in one transaction deactivates delisted instruments, reactivates previously-deactivated ones with the listing's name, and adds new symbols (APPLIED, or UNCHANGED if nothing changed); instruments added or deactivated by a changeset are left alone.",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/instrument/InstrumentListingClient.java#L26-L51",
+          "version": "repo-lines-v1:sha256:448fe39a5ad7550ef859d39b9e5aa5a43662fb6c334b58e0330796a50ff20ddf:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk3ZTlmMDk2MDc5YWUwNDhkM2VhNGVlMDVlYmQzNjJkZDAwMWRiMDEzMmZjNDlmNWMzYTljNzY0ZjdjOGVjMDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/instrument/InstrumentSync.java#L163-L236",
+          "version": "repo-lines-v1:sha256:7aef3d9556ba34e63d25eda5504190d81de829ccd16575ee898a331c6077672f:eyJzZWxlY3RlZExpbmVDb3VudCI6NzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxNzNiMzk3ZjY1ZjUyNTM4ODEyZWYxODczOTZmNGNhOTY3NTBkNTIyOWM5Y2MzZTMxMTlkOTU4MjdmMDUzOTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRiZGI3MjI1YmY4MTU5OTQyOWU5YjExYzMyNTIwOTNhYjNlZjU0NmFhODRjN2ZkZGY2ZTMzNzA2NzFiYTU2NGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg0MjhiZjg3OGMwMGRlN2RkMTFlNjAwM2ZhZDI1ZjMxNjZiMmEzNWEwZGMxN2RhNWFjMzcxMzFhNzY1ZjQ3YzEifQ"
+        },
+        {
+          "resource": "repo://oms-core/src/main/resources/application.yml#L255-L258",
+          "version": "repo-lines-v1:sha256:7e01df5257b9190528468e3f17e2c462227529398a8fb103aed2d104a74fbdc2:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODQ0MGUyNzk2ZWQ3YzU0OGNhOGU4M2RlZjdlYjE3ZTkyMmQxNDliYTljZjg4ZDJlOTU4MmMwNGIzNjIxN2Q0YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjNkYzlhNmMxZDYyOGY1MTgzYmUyNmE1MjMwMWY3ZTcxYjdmMWQ2YWUzMzNlOTU1YjI4YzkxNWYwYjJhZGMyMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWYyZmU3ZTdjNWMxYTg0NzZhMWNjOTkyZmQ4YzU2NjUyZDVhMDFmNTEwZmI1ZDg4YzA3Njk3ZGNmN2E2YjEwNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDU2YjA4YjNjYjRkNzUxYjBhNTQ2MjYwNTM4MmNiNmI1YzI4OTIyNGI3ZTczZWU2NzlhODNhNjY3NWM2NDk3NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_a2d4ce16d0b1480d85b192b8999643cf",
+      "statement": "InstrumentSync emits oms.instrument_sync.runs{outcome} (a counter per Outcome) and oms.instrument_sync.listing.age (seconds since the applied listing was downloaded, NaN on a follower or before the first run).",
+      "evidence": [
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/instrument/InstrumentSync.java#L112-L120",
+          "version": "repo-lines-v1:sha256:af3b768127e4fad4eea3432e36b91cd39128586e9f904fbb45375bd2a3ce1d4f:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjQ1NzQwNmRjMzU0NTI1MzY3NDNhMjFhMWM1ZDA3ZjAxOTNjMDE2YmJiYWZhYjA4NWJlOTgxYjQ5NWE2YzNjMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcyN2U3NDhhYTM1NjA0ZWRiODZkZmRjYmYyMzNjOTRhODgzYmY5OWZmZDVjNzNhMjU5Zjk5MjVjN2I0OTI3MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDk3MjA3N2ExNTExYzY3ZTY1YTk5N2NjMjZjNGZhNTg0OTIwYmUzYThjNDEwYzRjZjBmZDE1YTc1NDdiYmNjNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzJhY2M4YzY3NjFmZTAyYzg1MjYwNmUzNjU2ZmY3ZDFmOGRjMTg0MDc1YWRiMzQ5NTljZWFiODc5ZWI4MTJiYiJ9"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/instrument/InstrumentSync.java#L238-L244",
+          "version": "repo-lines-v1:sha256:1099ac6e8979760089d593ae5acfa39458908751ee733205828804a4815d007b:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2E3MjRhZmMwNWIwZWE2MjkwNmM4MDMxYmViZmU4NWE0NjQ5MjQzOTgxZDIxMzMzZjg1NzBhYzE0N2Q2NjA5ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZiMDQ0OTE0Njk3MjJlODM2M2E5NGU0MDQ0NTM4ZTAxM2EyYTIxN2UzNmIxZTU2OGJhNjBhY2I3YjRjOGYyZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmU1MWQ0MzNhZjc5OTVjMGU0MTc2Mzc1ZmQxMjNjYTYwNjYwYzQ1ODNmODc5MWZjZjNmMDRlNDZjMjJhMzM5NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGQ4YjU5MmM5ZWY1YjJlZDMyMTdiNTI4M2Y4NmY5N2RkYTliOTJiZDA2YTM3YzI4NTMzM2NjYjg1MzMwZjNhZCJ9"
+        },
+        {
+          "resource": "repo://oms-core/src/main/java/org/omslab/core/service/instrument/InstrumentSync.java#L43-L44",
+          "version": "repo-lines-v1:sha256:6b1980eea3034a9ba6074a210abeff434e5fedff7c77b1ccb95cb61128aacd07:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTlhMzFhZTg2YTFlMWFiYjc3MjNkMGNhZTI2NjNmYTlmODNlNjllMmM4OTUwNWE3ZTZkZGIzNjU3OWNlZDFjMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2E5MTQ0ZGRmZmIyYzY3YWViNTEwNmQxOGQxNzRkYWJiM2E5YWViMTM5NDkwZWM4NDJmYjVkOGZjZmY0OTEzYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGE4YTViZDBjNWE5MmE4OTZhNDNjOWI4ZDc5ZmE2MzkzZTJhZDU1NDVhZDRmZmJkNDIxODZjYWI1ODNjOWRiNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2VkMGZhYjgwMTUxYjRmM2Y5Nzc1ZjQ2NDlmODkwYTBmZjBmZWVkNTMxZGJkMDE3ODc4ZTk1OTQ2OTBlNGE2MyJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.11.0",
-    "at": "2026-12-28T19:07:54.453Z"
+    "at": "2026-12-30T17:27:07.520Z"
   }
 }

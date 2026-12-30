@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:c1656b60643c0fa3c3fb4c87f1906b74aee159291d7ddcfaaad5b21524c8f1c4",
+  "pageVersion": "sha256:e5e350e911e340a6a0eed2f2a25cf02b6d1bb3fa4100cd4109ec2c54ca340a93",
   "claims": [
     {
       "id": "claim_ec148eddacaf4f4db178c6ff24cc590a",
@@ -14,11 +14,11 @@
     },
     {
       "id": "claim_4ed289fbd8c7499a97a00ce3cf6697ff",
-      "statement": "The query profile names the service oms-query, disables Kafka, Liquibase, end-of-day, partitions, retention, reconciliation and replica set-up, makes every session read-only, and exposes replication health at /actuator/health/replica.",
+      "statement": "The query profile names the service oms-query, disables Kafka, Liquibase, end-of-day, partitions, retention, reconciliation, replica set-up and instrument sync, makes every session read-only, and exposes replication health at /actuator/health/replica.",
       "evidence": [
         {
-          "resource": "repo://oms-core/src/main/resources/application-query.yml#L1-L63",
-          "version": "repo-lines-v1:sha256:d2cba7409ef7caa6b02a46e4aa8017b6fcbb7b7b993c5579486c786af73b2903:eyJzZWxlY3RlZExpbmVDb3VudCI6NjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmODc4MzhhNjE2N2YzYTYzNThlNjMzZTU1OGYwMWNhMzIzYWJmMmExNzA0MWM1YTNmNTBiMmUyZGVjZGI3YjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4Mzk3Yjc5OTQxMjg3ZWUwYzgxNTRkNTE4MjlhODkxNmVjMWZhOTc3ZDdkNzM5MmZmMjhjZjc5NGYwMTI4ZDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://oms-core/src/main/resources/application-query.yml#L1-L65",
+          "version": "repo-lines-v1:sha256:3d61096e084175bfe8fbf37cd5f134663e173dcca332965a894d7918df1fc6a8:eyJzZWxlY3RlZExpbmVDb3VudCI6NjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmODc4MzhhNjE2N2YzYTYzNThlNjMzZTU1OGYwMWNhMzIzYWJmMmExNzA0MWM1YTNmNTBiMmUyZGVjZGI3YjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4Mzk3Yjc5OTQxMjg3ZWUwYzgxNTRkNTE4MjlhODkxNmVjMWZhOTc3ZDdkNzM5MmZmMjhjZjc5NGYwMTI4ZDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -87,6 +87,6 @@
   ],
   "verification": {
     "by": "openwiki/0.11.0",
-    "at": "2026-12-28T18:47:55.067Z"
+    "at": "2026-12-30T17:27:07.520Z"
   }
 }

@@ -5,7 +5,7 @@ description: The developer tooling in the repository. Mission Control runs paced
 tags: [tooling, mission-control, load-testing, latency, rest-client, knowledge-base, developer-experience]
 verified:
   - by: openwiki/0.11.0
-    at: 2026-12-28T19:06:54.350Z
+    at: 2026-12-30T17:27:07.520Z
 sources:
   - id: openwiki-source-ea70eb6c045047448e446296
     resource: repo://.gitignore
@@ -13,6 +13,8 @@ sources:
     resource: repo://.mcp.json
   - id: openwiki-source-eb3821bb9aee7834a67f9434
     resource: repo://.vscode/mcp.json
+  - id: openwiki-source-a2371d6362e5db4bc834ad03
+    resource: repo://CLAUDE.md
   - id: openwiki-source-8e5859bf1a9d05a09518f40e
     resource: repo://cockpit.yaml
   - id: openwiki-source-c36bee3e3e66299770e4f287
@@ -35,6 +37,8 @@ sources:
     resource: repo://tools/agent-evals/oms-kb-agent-evals.yaml
   - id: openwiki-source-57f16db50ceb4d2ba72b670f
     resource: repo://tools/api-templates/orders.http
+  - id: openwiki-source-7a126aa336103978b8c1a94d
+    resource: repo://tools/ci-status/ci-status.mjs
   - id: openwiki-source-eaad4b29aea0e9d9e3b451e4
     resource: repo://tools/docs-check/docs-check.mjs
   - id: openwiki-source-9e939ffb8b3c78885a07c8e1
@@ -45,7 +49,7 @@ sources:
     resource: repo://tools/retrieval-evals/oms-golden-queries.yaml
   - id: openwiki-source-e2e1748690417b5e95dfb7cc
     resource: repo://tools/spec-hooks/check-hooks.test.mjs
-generated: { by: "claude-code", at: "2026-12-28T19:06:54.350Z" }
+generated: { by: "openwiki/0.11.0", at: "2026-12-30T17:27:07.520Z" }
 ---
 
 # Mission Control and Developer Tools
@@ -216,6 +220,21 @@ and knowledge-base coverage of every module. Run `npm ci --prefix tools/docs-che
 
 `wiki-publish.mjs`, in the same folder, turns this wiki into flat GitHub wiki pages (SPEC-0152). The
 workflow `openwiki-wiki-publish.yml` runs it when `openwiki/` changes on `main`.
+
+## CI status
+
+`tools/ci-status/ci-status.mjs` (SPEC-0187) says whether GitHub's CI passed, using the GitHub CLI
+(`gh`, signed in). It has two commands:
+
+- `push [<commit>]` waits for the push runs of a commit (default `HEAD`) and prints one line per run.
+  Exit `0` passed, `1` a run failed, `2` unknown (no answer, no run, not finished, or cancelled).
+  After a push to `main`, run it in the background and start the next ticket only after it exits 0;
+  see the [Git workflow in CLAUDE.md](../../CLAUDE.md).
+- `nightly [--hook]` reports the newest completed nightly build. As the SessionStart hook it is
+  silent on success and always exits 0; otherwise it prints the run and exits `1` when the nightly
+  failed.
+
+Options: `--start-limit`, `--time-limit`, `--interval` (seconds) for the `push` wait.
 
 ## Retrieval and agent evaluations
 
