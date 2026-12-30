@@ -33,7 +33,9 @@ describe('OMSApiService', () => {
 
     mockGet = vi.fn();
     mockPost = vi.fn();
-    MockedApiClient.mockImplementation(() => ({ get: mockGet, post: mockPost }) as unknown as ApiClient);
+    MockedApiClient.mockImplementation(function () {
+      return { get: mockGet, post: mockPost } as unknown as ApiClient;
+    });
 
     apiService = await OMSApiService.getInstance();
   });

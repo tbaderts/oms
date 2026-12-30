@@ -67,7 +67,7 @@ describe('validateTicket (SPEC-0072 AC-2)', () => {
 
   // A JavaScript number keeps 15 significant digits safely: more would be sent as a different value.
   it.each([['0'], ['-5'], ['abc'], ['1.123456789'], [''], ['1234567890.12345678'], ['9999999999.999999']])(
-    'rejects quantity %p', qty => {
+    'rejects quantity %s', qty => {
       expect(validateTicket(limitTicket({ orderQty: qty }), NOW).orderQty).toBeDefined();
     });
 

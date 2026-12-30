@@ -1,0 +1,84 @@
+{
+  "ranAt": "2026-12-30T21:22:26.692Z",
+  "result": "pass",
+  "queuedSeconds": 0,
+  "modules": [
+    "oms-ui",
+    "mission-control"
+  ],
+  "policy": {
+    "errors": [],
+    "warnings": [
+      "[R10 P-17] oms-ui/frontend/package.json: build or dependency change: record the decision in design.md (Alternatives & Decisions)"
+    ],
+    "scope": "changes since main (merge-base 5f8e1121)"
+  },
+  "commands": [
+    {
+      "module": "oms-ui",
+      "command": "npm --prefix frontend test",
+      "exitCode": 0,
+      "seconds": 119,
+      "log": "evidence/oms-ui-1.log",
+      "ranAt": "2026-12-30T20:57:39.984Z",
+      "reused": true
+    },
+    {
+      "module": "oms-ui",
+      "command": "npm --prefix frontend run lint",
+      "exitCode": 0,
+      "seconds": 8,
+      "log": "evidence/oms-ui-2.log",
+      "ranAt": "2026-12-30T20:57:39.984Z",
+      "reused": true
+    },
+    {
+      "module": "oms-ui",
+      "command": "./gradlew check",
+      "exitCode": 0,
+      "seconds": 103,
+      "log": "evidence/oms-ui-3.log",
+      "ranAt": "2026-12-30T20:57:39.984Z",
+      "reused": true
+    },
+    {
+      "module": "mission-control",
+      "command": "npm run typecheck",
+      "exitCode": 0,
+      "seconds": 17,
+      "log": "evidence/mission-control-1.log",
+      "ranAt": "2026-12-30T21:21:43.639Z"
+    },
+    {
+      "module": "mission-control",
+      "command": "npm test",
+      "exitCode": 0,
+      "seconds": 26,
+      "log": "evidence/mission-control-2.log",
+      "ranAt": "2026-12-30T21:21:43.639Z"
+    }
+  ],
+  "moduleRuns": {
+    "oms-ui": {
+      "fingerprint": "30e52d6b4e30f1e7",
+      "commands": [
+        "npm --prefix frontend test",
+        "npm --prefix frontend run lint",
+        "./gradlew check"
+      ],
+      "result": "pass",
+      "ranAt": "2026-12-30T20:57:39.984Z",
+      "reused": true
+    },
+    "mission-control": {
+      "fingerprint": "52c96b607d6ba88e",
+      "commands": [
+        "npm run typecheck",
+        "npm test"
+      ],
+      "result": "pass",
+      "ranAt": "2026-12-30T21:21:43.639Z",
+      "reused": false
+    }
+  }
+}
