@@ -17,6 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.omslab.common.api.ExecuteApi;
@@ -29,6 +30,7 @@ import org.omslab.common.orchestration.Task;
 import org.omslab.core.kafka.CommandRedriveSender;
 import org.omslab.core.kafka.errors.DeadLetterSender;
 import org.omslab.core.mapper.OutboxRecordMapper;
+import org.omslab.core.model.OrderEvent;
 import org.omslab.core.model.OutboxMessage;
 import org.omslab.core.repository.OutboxRepository;
 import org.omslab.core.service.MessagePublisher;
@@ -36,6 +38,9 @@ import org.omslab.core.service.OrderEventAppender;
 import org.omslab.core.service.OutboxPayloads;
 import org.omslab.core.service.tree.PendingRequestResolver;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.core.support.DefaultRepositoryMetadata;
+import org.springframework.data.repository.query.parser.PartTree;
 import org.springframework.jdbc.core.JdbcOperations;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcOperations;
 import org.springframework.kafka.core.KafkaOperations;
@@ -47,8 +52,13 @@ import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaAccess;
 import com.tngtech.archunit.core.domain.JavaCodeUnitAccess;
+import com.tngtech.archunit.core.domain.JavaMethod;
+import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
+import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
+import com.tngtech.archunit.lang.ConditionEvents;
+import com.tngtech.archunit.lang.SimpleConditionEvent;
 
 import jakarta.persistence.EntityManager;
 
@@ -142,6 +152,75 @@ final class ArchitectureRules {
             .as("P-06 Kafka only through the transactional outbox: only OutboxRelay, MessagePublisher, "
                     + "the Kafka configuration and the Kafka error-policy wiring may use a Kafka producer")
             .because("events reach Kafka through the outbox drained by OutboxRelay, " + SEE_POLICIES);
+
+    // ---------------------------------------------------------------------------------------------
+    // P-08 Concurrency and idempotency are explicit
+    // ---------------------------------------------------------------------------------------------
+
+    /** {@code OrderEvent e} or {@code order_events e}, with the alias when the query gives one. */
+    private static final Pattern ORDER_EVENT_SOURCE =
+            Pattern.compile("\\b(?:OrderEvent|order_events)\\b(?:\\s+as\\b)?(?:\\s+(\\w+))?", Pattern.CASE_INSENSITIVE);
+
+    private static final Pattern SELECT_LIST =
+            Pattern.compile("\\bselect\\b.*?\\bfrom\\b", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
+
+    /**
+     * Whether JPQL or SQL text compares, takes the min or max of, or orders by the id of an order event.
+     * The id may only be selected: anywhere else it counts, also in a join. An unqualified {@code id}, or
+     * {@code id(x)}, in a query that reads order events is taken for theirs, so qualify another table's id.
+     *
+     * <p>Not seen: a selected id that is sorted by its column alias, a {@code Sort} or {@code Pageable}
+     * passed at run time, SQL outside repositories, and Java code that compares {@code OrderEvent#getId()}.
+     * A select list is taken to end at the first {@code from}, so select the id before an {@code extract(… from …)}.
+     */
+    static boolean usesOrderEventIdAsOrder(String query) {
+        String outsideSelectLists = SELECT_LIST.matcher(query).replaceAll(" from ");
+        Matcher source = ORDER_EVENT_SOURCE.matcher(query);
+        while (source.find()) {
+            String qualifiers = "order_events" + (source.group(1) != null ? "|" + source.group(1) : "");
+            String id = "(?:\\b(?:" + qualifiers + ")\\.id\\b|(?<![\\w.:])id\\b)";
+            // In a select list the id may stand on its own, but not be compared, sorted by or aggregated.
+            String misuse = id + "\\s*(?:[=<>]|!=|(?:not\\s+)?(?:in|between)\\b)"
+                    + "|[=<>]\\s*" + id
+                    + "|\\b(?:min|max)\\s*\\(\\s*" + id
+                    + "|\\border\\s+by\\b(?:[^()]|\\([^()]*\\))*?" + id;
+            if (Pattern.compile(id, Pattern.CASE_INSENSITIVE).matcher(outsideSelectLists).find()
+                    || Pattern.compile(misuse, Pattern.CASE_INSENSITIVE).matcher(query).find()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether a derived query of a repository for order events has a condition on, or sorts by, the id. */
+    private static boolean derivedFromOrderEventId(JavaMethod method) {
+        if (!method.getModifiers().contains(JavaModifier.ABSTRACT)
+                || new DefaultRepositoryMetadata(method.getOwner().reflect()).getDomainType() != OrderEvent.class) {
+            return false;
+        }
+        PartTree tree = new PartTree(method.getName(), OrderEvent.class);
+        return tree.getParts().stream().anyMatch(part -> part.getProperty().getSegment().equals("id"))
+                || tree.getSort().getOrderFor("id") != null;
+    }
+
+    private static final ArchCondition<JavaMethod> USE_ORDER_EVENT_ID_AS_ORDER =
+            new ArchCondition<>("compare or order by the id of an order event") {
+                @Override
+                public void check(JavaMethod method, ConditionEvents events) {
+                    boolean used = method.tryGetAnnotationOfType(Query.class)
+                            .map(query -> usesOrderEventIdAsOrder(query.value()))
+                            .orElseGet(() -> derivedFromOrderEventId(method));
+                    events.add(new SimpleConditionEvent(method, used,
+                            method.getFullName() + " compares or orders by the id of an order event"));
+                }
+            };
+
+    static final ArchRule ORDER_EVENTS_NOT_ORDERED_BY_ID = noMethods()
+            .that().areDeclaredInClassesThat().areAssignableTo(org.springframework.data.repository.Repository.class)
+            .should(USE_ORDER_EVENT_ID_AS_ORDER)
+            .as("P-08 Concurrency and idempotency are explicit: repository queries compare order events by "
+                    + "version, never by id")
+            .because("event ids do not follow commit order across instances (SPEC-0188), " + SEE_POLICIES);
 
     // ---------------------------------------------------------------------------------------------
     // P-09 Commands and queries stay separate

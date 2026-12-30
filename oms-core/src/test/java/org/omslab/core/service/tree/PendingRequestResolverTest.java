@@ -109,9 +109,8 @@ class PendingRequestResolverTest {
     @Test
     void aRefusalFromAFilledMarketOrderDoesNotDecide() {
         when(events.findTopByOrderIdAndEventOrderByVersionDesc("C", Event.REPLACE_REQUEST))
-                .thenReturn(Optional.of(OrderEvent.builder().id(40L).build()));
-        when(events.existsByRootOrderIdAndEventAndIdGreaterThan("C", Event.REPLACE_REJ, 40L)).thenReturn(true);
-        when(orders.existsOpenChildRefusedReplaceSince("C", 40L)).thenReturn(false);
+                .thenReturn(Optional.of(OrderEvent.builder().id(40L).version(3L).build()));
+        when(orders.existsOpenChildRefusedReplaceSince("C", 3L)).thenReturn(false);
 
         resolver.resolve(client(State.LIVE, CancelState.PMOD), null, cause);
 
@@ -122,7 +121,7 @@ class PendingRequestResolverTest {
     @Test
     void replaceAcceptedByAllAppliesThePrice() {
         when(events.findTopByOrderIdAndEventOrderByVersionDesc("C", Event.REPLACE_REQUEST))
-                .thenReturn(Optional.of(OrderEvent.builder().id(40L).build()));
+                .thenReturn(Optional.of(OrderEvent.builder().id(40L).version(3L).build()));
 
         resolver.resolve(client(State.LIVE, CancelState.PMOD), null, cause);
 
@@ -136,8 +135,8 @@ class PendingRequestResolverTest {
     @Test
     void replaceRefusedByAnOpenMarketOrderKeepsThePrice() {
         when(events.findTopByOrderIdAndEventOrderByVersionDesc("C", Event.REPLACE_REQUEST))
-                .thenReturn(Optional.of(OrderEvent.builder().id(40L).build()));
-        when(orders.existsOpenChildRefusedReplaceSince("C", 40L)).thenReturn(true);
+                .thenReturn(Optional.of(OrderEvent.builder().id(40L).version(3L).build()));
+        when(orders.existsOpenChildRefusedReplaceSince("C", 3L)).thenReturn(true);
 
         resolver.resolve(client(State.LIVE, CancelState.PMOD), null, cause);
 
@@ -152,8 +151,8 @@ class PendingRequestResolverTest {
     @Test
     void refusedReplaceWritesNotice() {
         when(events.findTopByOrderIdAndEventOrderByVersionDesc("C", Event.REPLACE_REQUEST))
-                .thenReturn(Optional.of(OrderEvent.builder().id(40L).build()));
-        when(orders.existsOpenChildRefusedReplaceSince("C", 40L)).thenReturn(true);
+                .thenReturn(Optional.of(OrderEvent.builder().id(40L).version(3L).build()));
+        when(orders.existsOpenChildRefusedReplaceSince("C", 3L)).thenReturn(true);
 
         resolver.resolve(client(State.LIVE, CancelState.PMOD), null, cause);
 

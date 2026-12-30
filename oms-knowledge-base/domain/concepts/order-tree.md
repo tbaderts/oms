@@ -4,7 +4,7 @@ title: "Order Tree Handling"
 description: "How a client order and the market orders placed from it form an order tree: parent and root ids, placement, how fills, rejects and busts roll up, how cancel and replace requests fan out, locking and Kafka keys."
 tags: [order-tree, client-order, market-order, quantities, order-replace, order-cancellation]
 status: stable
-updated: "2026-12-29T00:37:16Z"
+updated: "2026-12-30T12:53:54Z"
 sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/tree/TreeLock.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/tree/RippleToParentTask.java"
@@ -23,6 +23,7 @@ sources:
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/ExecutionTreeRippleIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/ClientCancelFanOutIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/ClientReplaceIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/ClientReplaceTwoInstanceIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/OrderTreeConcurrencyIntegrationTest.java"
 relations:
   specifies:
@@ -191,6 +192,9 @@ A client order can change its quantity and its price.
   each of those market orders is asked for the new price. After the last answer the client order takes the
   price (`REPLACE`), unless a market order that is still working refused it. Then the client keeps the old
   price (`REPLACE_REJ`, cancel state REJ), also if other market orders took the new one.
+- **Only refusals since the latest request count.** `PendingRequestResolver` looks for a `CHILD_REPLACE_REJ` of the
+  client order with a higher version than its `REPLACE_REQUEST`. It does not compare event ids: each oms-core instance
+  takes them in blocks, so they do not follow commit order.
 - **Price without such market orders:** applies at once.
 - **A new price is refused** while an open market order still waits for the venue's answer to a request of its own.
 - **Both in one request:** the quantity applies at once and only the price waits.

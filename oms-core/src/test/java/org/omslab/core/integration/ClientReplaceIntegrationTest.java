@@ -274,6 +274,59 @@ class ClientReplaceIntegrationTest extends AbstractOrderTreeIntegrationTest {
         assertEquals(Event.REPLACE, lastEvent(t.c()).getEvent());
     }
 
+    /** SPEC-0188 AC-3: a refusal decides also when another market order confirms after it. */
+    @Test
+    void refusalBeforeTheLastConfirmationKeepsClientPrice() throws Exception {
+        Tree t = tree();
+        appliedOk(requestReplace(t.c(), null, "171"));
+
+        appliedOk(venueCancelReject(t.m1(), "Too late to replace"));
+        assertEquals(CancelState.PMOD, order(t.c()).getCancelState(), "M2 still owes its answer");
+        appliedOk(venueReplace(t.m2()));
+
+        Order c = order(t.c());
+        assertEquals(0, new BigDecimal("170").compareTo(c.getPrice()));
+        assertEquals(CancelState.REJ, c.getCancelState());
+        assertEquals(Event.REPLACE_REJ, lastEvent(t.c()).getEvent());
+    }
+
+    /** SPEC-0188 AC-4: a refusal no longer decides once its market order is filled in full. */
+    @Test
+    void refusalOfAnOrderFilledMeanwhileDoesNotDecide() throws Exception {
+        Tree t = tree();
+        appliedOk(requestReplace(t.c(), null, "171"));
+
+        appliedOk(venueCancelReject(t.m1(), "Too late to replace"));
+        fillMarket(t.m1() + "-F2", t.m1(), "300", "170");
+        assertEquals(State.FILLED, order(t.m1()).getState());
+        assertEquals(CancelState.PMOD, order(t.c()).getCancelState(), "M2 still owes its answer");
+        appliedOk(venueReplace(t.m2()));
+
+        Order c = order(t.c());
+        assertEquals(0, new BigDecimal("171").compareTo(c.getPrice()));
+        assertNull(c.getCancelState());
+        assertEquals(Event.REPLACE, lastEvent(t.c()).getEvent());
+    }
+
+    /** SPEC-0188 AC-5: only refusals since the latest request count. */
+    @Test
+    void earlierRefusalDoesNotCountForALaterReplace() throws Exception {
+        Tree t = tree();
+        appliedOk(requestReplace(t.c(), null, "171"));
+        appliedOk(venueReplace(t.m1()));
+        appliedOk(venueCancelReject(t.m2(), "Too late to replace"));
+        assertEquals(CancelState.REJ, order(t.c()).getCancelState());
+
+        appliedOk(requestReplace(t.c(), null, "172"));
+        appliedOk(venueReplace(t.m1()));
+        appliedOk(venueReplace(t.m2()));
+
+        Order c = order(t.c());
+        assertEquals(0, new BigDecimal("172").compareTo(c.getPrice()));
+        assertNull(c.getCancelState());
+        assertEquals(Event.REPLACE, lastEvent(t.c()).getEvent());
+    }
+
     /** AC-13: the query API shows the pending values while a replace is pending, and none after. */
     @Test
     void pendingValuesAreVisibleAndCleared() throws Exception {

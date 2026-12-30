@@ -4,7 +4,7 @@ title: "Run several oms-core instances safely"
 description: "oms-core can run as several instances against one database without losing ordering, duplicating scheduled work or applying a command twice."
 tags: [non-functional, scalability, reliability, leadership]
 status: stable
-updated: "2026-12-28T23:25:34Z"
+updated: "2026-12-30T12:53:54Z"
 id: "NFR-011"
 priority: "should"
 implementation: "implemented"
@@ -19,6 +19,7 @@ sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/tree/TreeLock.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/TwoInstanceIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/OrderVersionTwoInstanceIntegrationTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/ClientReplaceTwoInstanceIntegrationTest.java"
 ---
 # NFR-011 Run several oms-core instances safely
 
@@ -43,6 +44,9 @@ Mechanism: [Transactions and Locking](../../architecture/patterns/transaction-ha
 - `TwoInstanceIntegrationTest`: one relay leader and its takeover, end of day and reconciliation on the leader only,
   commands under contention, a hold seen by both instances.
 - `OrderVersionTwoInstanceIntegrationTest`: every version and concurrency scenario with a second instance running.
+- `ClientReplaceTwoInstanceIntegrationTest`: a client order's replace, requested on one instance and answered on the
+  other.
+- `EventOrderArchitectureTest`: no repository query compares or orders by the id of an order event.
 
 ## Known gaps
 

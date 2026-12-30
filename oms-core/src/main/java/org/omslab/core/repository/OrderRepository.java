@@ -96,16 +96,19 @@ public interface OrderRepository
     List<String> findPendingChildIds(@org.springframework.data.repository.query.Param("parentOrderId") String parentOrderId);
 
     /**
-     * Whether a child that is still working recorded a refused replace after the given event id
-     * (SPEC-0023 D12): a child filled in full counts as answered, whatever the venue says later.
+     * Whether a child that is still working refused a replace after the client order's event with this
+     * version (SPEC-0023 D12): a child filled in full counts as answered, whatever the venue says later.
+     *
+     * <p>Reads the client order's own CHILD_REPLACE_REJ events, so both versions are of one order. Event
+     * ids do not follow commit order across instances (SPEC-0188). Asked under the tree's root lock.
      */
-    @Query("select count(e) > 0 from OrderEvent e, Order o where o.orderId = e.orderId "
-            + "and o.parentOrderId = :parentOrderId and e.event = org.omslab.core.model.Event.REPLACE_REJ "
-            + "and e.id > :afterEventId and o.state in (org.omslab.common.model.State.NEW, "
+    @Query("select count(e) > 0 from OrderEvent e, Order o where e.orderId = :clientOrderId "
+            + "and e.event = org.omslab.core.model.Event.CHILD_REPLACE_REJ and e.version > :requestVersion "
+            + "and o.orderId = e.causedByOrderId and o.state in (org.omslab.common.model.State.NEW, "
             + "org.omslab.common.model.State.UNACK, org.omslab.common.model.State.LIVE)")
     boolean existsOpenChildRefusedReplaceSince(
-            @org.springframework.data.repository.query.Param("parentOrderId") String parentOrderId,
-            @org.springframework.data.repository.query.Param("afterEventId") Long afterEventId);
+            @org.springframework.data.repository.query.Param("clientOrderId") String clientOrderId,
+            @org.springframework.data.repository.query.Param("requestVersion") long requestVersion);
 
     /**
      * Whether a child still owes the venue's answer to a request in this cancel state (PCXL or PMOD):

@@ -14,6 +14,7 @@ import org.omslab.common.state.CancelStateMachineConfig.Node;
 import org.omslab.common.state.OrderStateMachines;
 import org.omslab.common.state.StateMachine;
 import org.omslab.core.model.Event;
+import org.omslab.core.model.OrderEvent;
 import org.omslab.core.repository.OrderEventRepository;
 import org.omslab.core.repository.OrderRepository;
 import org.omslab.core.service.Cause;
@@ -81,11 +82,11 @@ public class PendingRequestResolver {
                 event = Event.CXL_REJ;
             }
         } else {
-            Long requestId = events.findTopByOrderIdAndEventOrderByVersionDesc(client.getOrderId(), Event.REPLACE_REQUEST)
-                    .map(e -> e.getId())
+            long requestVersion = events.findTopByOrderIdAndEventOrderByVersionDesc(client.getOrderId(), Event.REPLACE_REQUEST)
+                    .map(OrderEvent::getVersion)
                     .orElse(0L);
             // Only a market order still working that refused decides (D12): one filled in full has answered.
-            if (orders.existsOpenChildRefusedReplaceSince(client.getOrderId(), requestId)) {
+            if (orders.existsOpenChildRefusedReplaceSince(client.getOrderId(), requestVersion)) {
                 String reason = "A market order refused the replace";
                 resolved.pendingOrderQty(null).pendingPrice(null).cancelState(CancelState.REJ)
                         .rejectReason(reason).notices(OrderNotices.append(

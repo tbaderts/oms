@@ -6,7 +6,7 @@ description: "How the OMS is tested: the unit and integration Gradle tasks, the 
 tags: [testing, junit, testcontainers, vitest, playwright, archunit, jacoco, replay]
 status: stable
 version: "2.0"
-updated: "2026-12-28T23:45:32Z"
+updated: "2026-12-30T13:01:51Z"
 sources:
   - resource: "repo:oms-core/build.gradle"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/testsupport/TestTierGuard.java"
@@ -214,12 +214,13 @@ With `--baseline` it also checks that every test of a saved run ran as often as 
 
 ## Architecture tests
 
-Four architecture policies are ArchUnit rules that fail the build when code breaks them. They cover
+Five architecture policies are ArchUnit rules that fail the build when code breaks them. They cover
 oms-core's production classes, in `org.omslab.core.architecture`, and run in `./gradlew test`.
 
 | Test | Policy | Rule |
 |---|---|---|
 | `KafkaOutboxArchitectureTest` | P-06 | Only the outbox relay, `MessagePublisher`, the Kafka configuration and the named error-policy and redrive classes may publish to Kafka |
+| `EventOrderArchitectureTest` | P-08 | No repository query compares or orders by the id of an order event; it may only select it. Sorts passed at run time and SQL outside repositories are not checked |
 | `CommandQuerySeparationArchitectureTest` | P-09 | Query controllers and services reach no command processor, task, event appender or outbox; the command controller uses no query model |
 | `StateTransitionArchitectureTest` | P-10 | Only pipeline tasks set an order's state or cancel state |
 | `LayeringArchitectureTest` | P-11 | Controllers use no repository or JDBC, repositories use no service or controller, injection is by constructor, and production classes live in `org.omslab.core` or `org.omslab.common` |

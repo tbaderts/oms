@@ -83,7 +83,8 @@ automatically; existing tickets fail their next gate until they address it.
 - **Rule:** order updates use optimistic locking (`txNr`); commands are idempotent (duplicate
   delivery has no second effect); natural keys have unique constraints (e.g. `(orderId, execID)`).
 - **Why:** Kafka redelivers and clients retry; without these, fills and state are double-applied.
-- **Check:** review; tests for duplicate command/execution delivery when the change touches them.
+- **Check:** review; tests for duplicate command/execution delivery when the change touches them; build:
+  `EventOrderArchitectureTest` (oms-core `./gradlew test`, SPEC-0188): queries order events by version, never by id.
 
 ## Application structure
 
