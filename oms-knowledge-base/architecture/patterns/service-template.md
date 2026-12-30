@@ -12,6 +12,8 @@ sources:
   - resource: "repo:oms-exchange-simulator/build.gradle"
   - resource: "repo:oms-exchange-simulator/src/main/resources/application.yml"
   - resource: "repo:docker-compose.yml"
+relations:
+  decidedBy: [ADR-001]
 ---
 # Service Template
 

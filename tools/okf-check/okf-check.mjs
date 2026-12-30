@@ -6,12 +6,12 @@
  *   node tools/okf-check/okf-check.mjs <bundleDir> --fix-indexes [--dry-run] [--json]
  *
  * Checks OKF §11 conformance plus the project rules from SPEC-0009 and SPEC-0010 (see README.md
- * for the rule table). `repo:` sources resolve against --repo (default: the bundle's parent). Prints `ERROR <file> [<rule>]: <message>` per finding and `WARN …` per freshness warning; exit 0 clean, 1 errors (warnings never fail), 2 usage.
+ * for the rule table). `repo:` sources resolve against --repo (default: the bundle's parent). Prints `ERROR <file> [<rule>]: <message>` per finding and `WARN …` per warning; exit 0 clean, 1 errors (warnings never fail), 2 usage.
  * --json prints { concepts, errors, warnings, stats } instead. --fix-indexes adds the links folder
  * indexes miss (SPEC-0064); --dry-run only lists them.
  */
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { dirname, isAbsolute, join, posix, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import yaml from 'js-yaml';
@@ -31,6 +31,16 @@ const PRIORITIES = new Set(['must', 'should', 'could', 'wont']);
 const IMPLEMENTATIONS = new Set(['implemented', 'partial', 'not-implemented']);
 const PROVENANCE_TYPES = new Set(['Capability', 'Requirement', 'Domain Concept', 'Glossary', 'Interface', 'Architecture', 'Component', 'Decision']);
 const ACTOR_KINDS = new Set(['human', 'system', 'external']);
+
+const DESCRIBING_TYPES = ['Specification', 'Interface', 'Domain Concept', 'Pattern', 'Architecture'];
+/** The typed relations a page may declare in its `relations` block, with the types of both ends (SPEC-0185). */
+export const RELATIONS = {
+  specifies: { from: DESCRIBING_TYPES, to: ['Capability'] },
+  decidedBy: { from: [...DESCRIBING_TYPES, 'Component'], to: ['Decision'] },
+  dependsOn: { from: ['Capability', 'Component'], to: ['Capability', 'Component'] },
+};
+/** Types whose pages should have a relation, declared or received. */
+export const RELATED_TYPES = [...DESCRIBING_TYPES, 'Component', 'Decision'];
 
 /** Folder layout of the capability catalogue (SPEC-0061), relative to the bundle root. */
 export const FR_DIR = 'capabilities/functional-requirements';
@@ -111,7 +121,8 @@ function walk(dir, out = { files: [], dirs: [dir] }, depth = 0) {
  * @param bundleDir the bundle root
  * @param options.repo repository root that `repo:` sources resolve against (default: the bundle's parent)
  * @param options.now the current time in ms, for the freshness warnings (default: Date.now())
- * @returns { concepts, errors, warnings, stats } (SPEC-0064: warnings and stats)
+ * @returns { concepts, errors, warnings, stats, relations } (SPEC-0064: warnings and stats; SPEC-0185:
+ *   the valid relations as { source, name, target } with bundle-relative paths)
  */
 export function checkBundle(bundleDir, { repo, now = Date.now() } = {}) {
   const bundle = resolve(bundleDir);
@@ -141,6 +152,7 @@ export function checkBundle(bundleDir, { repo, now = Date.now() } = {}) {
 
   const settings = parsed.get(convPath)?.fm || {};
   checkStructure(bundle, repoRoot, concepts, parsed, err);
+  const relations = checkRelations(bundle, concepts, parsed, err, warn);
   checkReview(bundle, concepts, parsed, err, settings);
   checkIndexes(bundle, dirs, concepts, parsed, err);
   for (const p of files.filter((f) => f.endsWith(`${sep}log.md`))) checkLog(p, parsed.get(p), err);
@@ -156,7 +168,7 @@ export function checkBundle(bundleDir, { repo, now = Date.now() } = {}) {
 
   const drift = checkFreshness(bundle, repoRoot, concepts, parsed, warn, settings, now);
   const stats = statistics(bundle, concepts, parsed, settings, now, drift);
-  return { concepts: concepts.length, errors, warnings, stats };
+  return { concepts: concepts.length, errors, warnings, stats, relations: relations.map((r) => ({ ...r, source: rel(r.source), target: rel(r.target) })) };
 }
 
 function checkConcept(fm, err, vocabulary) {
@@ -184,9 +196,13 @@ function checkConcept(fm, err, vocabulary) {
     instant('generated.at', fm.generated?.at);
   }
   if (fm.verified !== undefined) {
-    err('OMS-UNVERIFIED', 'verified must not be set by the conversion; a reviewer adds it');
-    const events = Array.isArray(fm.verified) ? fm.verified : [fm.verified];
-    events.forEach((v, i) => { actor(`verified[${i}].by`, v?.by); instant(`verified[${i}].at`, v?.at); });
+    const events = fm.verified;
+    const isEvent = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+    if (!Array.isArray(events) || !events.length || !events.every(isEvent)) {
+      err('OMS-VERIFIED', 'verified must be a non-empty list of { by, at }');
+    } else {
+      events.forEach((v, i) => { actor(`verified[${i}].by`, v.by); instant(`verified[${i}].at`, v.at ?? null); });
+    }
   }
   if (Array.isArray(fm.sources)) fm.sources.forEach((s, i) => instant(`sources[${i}].last_modified`, s?.last_modified));
 }
@@ -299,6 +315,70 @@ function checkStructure(bundle, repoRoot, concepts, parsed, err) {
   for (const p of concepts.filter((c) => typeOf(c) === 'Requirement')) {
     if (!traced.has(p)) err(p, 'OMS-TRACE', 'requirement is not linked from any Use Case');
   }
+}
+
+/**
+ * OMS-REL: the `relations` block of a page (SPEC-0185). A target is a page's path (it has a `/` or ends
+ * in `.md`) or its `id`. The knowledge server reads the same block; it skips what it cannot resolve.
+ * OMS-UNRELATED (warning): a page of RELATED_TYPES without a valid relation in either direction (archive exempt).
+ * @returns the valid relations as { source, name, target } with absolute paths
+ */
+function checkRelations(bundle, concepts, parsed, err, warn) {
+  const typeOf = (p) => parsed.get(p)?.fm?.type;
+  const pages = new Set(concepts);
+  const byId = new Map(concepts.map((p) => [parsed.get(p).fm?.id, p]).filter(([id]) => typeof id === 'string'));
+  const targetPage = (from, target) => {
+    // the server takes the text literally: no anchor, query or escape, and a root path as it stands
+    if (/[#?%]/.test(target) || (target.startsWith('/') && posix.normalize(target) !== target)) return null;
+    const page = /\/|\.md$/.test(target) ? resolveLink(bundle, from, target) : byId.get(target);
+    return pages.has(page) ? page : null;
+  };
+  const relations = [];
+
+  for (const source of concepts) {
+    const declared = parsed.get(source).fm?.relations;
+    if (declared === undefined) continue;
+    const e = (message) => err(source, 'OMS-REL', message);
+    if (declared === null || typeof declared !== 'object' || Array.isArray(declared)) {
+      e('relations must be a mapping of relation names to lists of targets');
+      continue;
+    }
+    for (const [name, targets] of Object.entries(declared)) {
+      if (!Object.hasOwn(RELATIONS, name)) {
+        e(`unknown relation "${name}"; use one of ${Object.keys(RELATIONS).join(', ')}`);
+        continue;
+      }
+      const { from, to } = RELATIONS[name];
+      if (!from.includes(typeOf(source))) {
+        e(`${name} may not be declared on type "${typeOf(source)}" (allowed: ${from.join(', ')})`);
+        continue;
+      }
+      if (!Array.isArray(targets) || !targets.length || !targets.every((t) => typeof t === 'string' && t.trim())) {
+        e(`${name} must be a non-empty list of page paths or ids (found ${JSON.stringify(targets)})`);
+        continue;
+      }
+      const seen = new Set();
+      for (const text of targets) {
+        const target = targetPage(source, text);
+        if (!target) e(`${name}: no page has the path or id ${JSON.stringify(text)}`);
+        else if (target === source) e(`${name}: the page names itself (${text})`);
+        else if (seen.has(target)) e(`${name}: ${text} is listed twice`);
+        else if (!to.includes(typeOf(target))) e(`${name}: ${text} has type "${typeOf(target)}" (allowed: ${to.join(', ')})`);
+        else relations.push({ source, name, target });
+        if (target) seen.add(target);
+      }
+    }
+  }
+
+  const related = new Set(relations.flatMap(({ source, target }) => [source, target]));
+  const archiveRoot = join(bundle, ARCHIVE_DIR) + sep;
+  for (const p of concepts) {
+    if (!RELATED_TYPES.includes(typeOf(p)) || related.has(p) || p.startsWith(archiveRoot)) continue;
+    warn(p, 'OMS-UNRELATED', typeOf(p) === 'Decision'
+      ? 'no page names this decision in decidedBy; add it to the relations of a page that rests on it'
+      : `no relation from or to this page; declare one that is true (${Object.keys(RELATIONS).filter((n) => RELATIONS[n].from.includes(typeOf(p))).join(', ')})`);
+  }
+  return relations;
 }
 
 /** Body text that is prose: fenced code blocks and inline code spans removed. */

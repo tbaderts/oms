@@ -14,6 +14,8 @@ sources:
   - resource: "repo:oms-ui/frontend/src/theme/gridModules.ts"
   - resource: "repo:oms-ui/frontend/src/theme/gridModules.test.tsx"
   - resource: "repo:oms-ui/frontend/src/components/OmsLabLogo.tsx"
+relations:
+  specifies: [/capabilities/admin-ui.md]
 ---
 # Design System
 

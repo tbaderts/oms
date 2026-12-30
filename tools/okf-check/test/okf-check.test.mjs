@@ -178,7 +178,7 @@ test('index and log rules', () => {
   hasError(variant({ 'log.md': (s) => '---\ntitle: Log\n---\n' + s }), 'log.md', 'OKF-LOG');
 });
 
-test('timestamps, actors and no verified', () => {
+test('timestamps and actors', () => {
   const A = 'concept-a.md';
   hasError(variant({ [A]: replaceIn('"2026-10-27T10:00:00+02:00"', '"2026-10-27T10:00:00"') }), A, 'OKF-TIME');
   hasError(variant({ [A]: replaceIn('"2027-10-27T00:00:00Z"', '"2027-10-27"') }), A, 'OKF-TIME');
@@ -186,8 +186,21 @@ test('timestamps, actors and no verified', () => {
   hasError(variant({ [A]: replaceIn('"2026-10-01T00:00:00Z"', '"2026-10-01 00:00"') }), A, 'OKF-TIME');
   hasError(variant({ [A]: replaceIn('by: human:tbaderts', 'by: bob') }), A, 'OKF-ACTOR');
   hasError(variant({ [A]: replaceIn('  by: human:tbaderts\n', '') }), A, 'OKF-ACTOR');
-  hasError(variant({ [B]: replaceIn('status: draft', 'status: draft\nverified:\n  - by: human:tbaderts\n    at: "2026-10-27T08:00:00Z"') }), B, 'OMS-UNVERIFIED');
-  hasError(variant({ [B]: replaceIn('status: draft', 'status: draft\nverified: { by: bob, at: "2026-10-27T08:00:00Z" }') }), B, 'OKF-ACTOR');
+});
+
+test('verified records reviews', () => {
+  const AT = 'at: "2026-10-27T08:00:00Z"';
+  const verified = (value) => variant({ [B]: replaceIn('status: draft', `status: draft\nverified: ${value}`) });
+  assert.deepEqual(verified(`[{ by: claude-code/claude-opus-5-5, ${AT} }]`).errors, []);
+  assert.deepEqual(verified(`[{ by: process:nightly, ${AT} }, { by: human:tbaderts, ${AT} }]`).errors, []);
+  hasError(verified(`[{ ${AT} }]`), B, 'OKF-ACTOR');
+  hasError(verified(`[{ by: bob, ${AT} }]`), B, 'OKF-ACTOR');
+  hasError(verified('[{ by: human:tbaderts }]'), B, 'OKF-TIME');
+  hasError(verified('[{ by: human:tbaderts, at: "2026-10-27T08:00:00" }]'), B, 'OKF-TIME');
+  hasError(verified(`[{ by: human:tbaderts, ${AT} }, { by: human:tbaderts }]`), B, 'OKF-TIME'); // every entry counts
+  for (const value of [`{ by: human:tbaderts, ${AT} }`, '[]', 'true', '', '[human:tbaderts]', '[null]']) {
+    hasError(verified(value), B, 'OMS-VERIFIED');
+  }
 });
 
 test('internal links resolve', () => {
@@ -313,4 +326,60 @@ test('aliases are unique and do not shadow a concept (OMS-ALIAS)', () => {
   hasError(variant({ [B]: replaceIn('status: draft', 'status: draft\naliases: [concept-a]') }), B, 'OMS-ALIAS');
   hasError(variant({ [B]: replaceIn('status: draft', 'status: draft\naliases: old-b') }), B, 'OMS-ALIAS');
   assert.deepEqual(variant({ [B]: replaceIn('status: draft', 'status: draft\naliases: [old/b]') }).errors, []);
+});
+
+// ----- typed relations (SPEC-0185) -----
+
+const X = '/capabilities/capability-x.md';
+/** Front matter lines right after the opening ---, in place of the fixture's own relations. */
+const withKeys = (lines) => (s) => s.replace(/^relations: .*\n/m, '').replace(/^---\n/, `---\n${lines}\n`);
+const relationErrors = (file, block) => variant({ [file]: withKeys(block) }).errors;
+const reported = (file, block, text) => {
+  const errors = relationErrors(file, block);
+  assert.ok(errors.some((e) => e.file === file && e.rule === 'OMS-REL' && e.message.includes(text)),
+    `expected OMS-REL with ${text} on ${file}, got ${JSON.stringify(errors)}`);
+};
+
+test('relations: names, form and targets (OMS-REL)', () => {
+  reported(B, `relations: { describes: [${X}] }`, 'describes');
+  reported(B, `relations: { toString: [${X}] }`, 'toString'); // no name from Object.prototype
+  reported(B, `relations: [${X}]`, 'mapping');
+  reported(B, 'relations:', 'mapping');
+  reported(B, `relations: { specifies: ${X} }`, 'specifies');
+  reported(B, 'relations: { specifies: [] }', 'specifies');
+  reported(B, 'relations: { specifies: [7] }', 'specifies');
+  // targets that are no page
+  for (const target of ['/capabilities/gone.md', '/capabilities/index.md', '/log.md', `${X}#top`, 'https://example.com/x.md', '../../outside.md', '/capabilities/capability-x',
+    // forms that a markdown link may have, but the knowledge server takes literally
+    `${X}?v=1`, '/capabilities/capability%2Dx.md', '/sub/../capabilities/capability-x.md', '//capabilities/capability-x.md']) {
+    reported(B, `relations: { specifies: ["${target}"] }`, target);
+  }
+  reported(B, 'relations: { decidedBy: [ADR-999] }', 'ADR-999');
+  reported(CAP, `relations: { dependsOn: [${X}] }`, 'itself');
+  reported(B, 'relations: { decidedBy: [ADR-001, /decisions/ADR-001-use-foo.md] }', 'twice');
+
+  const dir = mkdtempSync(join(tmpdir(), 'okf-rel-'));
+  try {
+    cpSync(VALID, dir, { recursive: true });
+    writeFileSync(join(dir, B), withKeys('relations: { decidedBy: [ADR-999] }')(readFileSync(join(dir, B), 'utf8')));
+    const r = spawnSync(process.execPath, [CLI, dir, '--repo', dir], { encoding: 'utf8' });
+    assert.equal(r.status, 1);
+    assert.match(r.stdout, /ERROR sub\/concept-b\.md \[OMS-REL\]: .*ADR-999/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('relations: types of both ends (OMS-REL)', () => {
+  reported(UC, `relations: { specifies: [${X}] }`, 'Use Case'); // the page's own type
+  reported(CAP, 'relations: { decidedBy: [ADR-001] }', 'Capability');
+  reported(B, 'relations: { specifies: [ADR-001] }', 'Decision'); // the target's type
+  reported(B, `relations: { decidedBy: [${X}] }`, 'Capability');
+  reported(B, `relations: { dependsOn: [${X}] }`, 'Specification');
+  const good = variant({ [B]: withKeys('relations:\n  specifies: [../capabilities/capability-x.md]\n  decidedBy: [ADR-001]'), [A]: withKeys(`relations: { specifies: [${X}], decidedBy: [/decisions/ADR-001-use-foo.md] }`) });
+  assert.deepEqual(good.errors, []);
+  assert.deepEqual(good.relations.map((r) => `${r.source} ${r.name} ${r.target}`).sort(), [
+    'concept-a.md decidedBy decisions/ADR-001-use-foo.md', 'concept-a.md specifies capabilities/capability-x.md',
+    'sub/concept-b.md decidedBy decisions/ADR-001-use-foo.md', 'sub/concept-b.md specifies capabilities/capability-x.md',
+  ]);
 });

@@ -16,6 +16,8 @@ sources:
   - resource: "repo:mission-control/test/server/RunEngine.test.ts"
   - resource: "repo:mission-control/test/server/Preflight.test.ts"
   - resource: "repo:mission-control/test/server/InvestigationService.test.ts"
+relations:
+  dependsOn: [/tools/mission-control.md, /capabilities/exchange-simulation.md]
 ---
 # Load Runs and Latency Investigation
 

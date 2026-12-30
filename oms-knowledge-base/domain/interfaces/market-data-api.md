@@ -15,6 +15,8 @@ sources:
   - resource: "repo:oms-ui/src/main/java/org/omslab/ui/marketdata/MarketDataController.java"
   - resource: "repo:oms-ui/src/main/java/org/omslab/ui/marketdata/PriceServiceClient.java"
   - resource: "repo:oms-ui/src/test/java/org/omslab/ui/marketdata/MarketDataControllerTest.java"
+relations:
+  specifies: [/capabilities/market-and-reference-data.md]
 ---
 # Market Data API
 

@@ -16,6 +16,9 @@ sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/reconciliation/EventLogReconciler.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/EventSourcingIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/service/eventlog/SnapshotUpcastRecipeTest.java"
+relations:
+  specifies: [/capabilities/event-sourcing-and-replay.md]
+  decidedBy: [ADR-002, ADR-008]
 ---
 # Event Sourcing and Aggregates
 

@@ -22,6 +22,11 @@ sources:
   - resource: "repo:oms-streaming-service/src/test/java/org/omslab/streaming/security/RSocketAuthenticationIntegrationTest.java"
   - resource: "repo:oms-streaming-service/src/test/java/org/omslab/streaming/kafka/EntitledStreamIntegrationTest.java"
   - resource: "repo:oms-streaming-service/src/test/java/org/omslab/streaming/kafka/TwoInstancesIntegrationTest.java"
+relations:
+  dependsOn:
+    - /architecture/context/streaming-service.md
+    - /capabilities/event-publication.md
+    - /capabilities/order-query.md
 ---
 # Real-time Streaming
 

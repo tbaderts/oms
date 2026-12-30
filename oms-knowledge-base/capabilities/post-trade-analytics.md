@@ -11,6 +11,8 @@ features: []
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
   - resource: "/domain/concepts/planned-allocation-and-booking.md"
+relations:
+  dependsOn: [/capabilities/event-publication.md]
 ---
 # Post-Trade Analytics
 

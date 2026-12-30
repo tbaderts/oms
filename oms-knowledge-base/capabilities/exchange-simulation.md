@@ -18,6 +18,8 @@ sources:
   - resource: "repo:oms-exchange-simulator/src/test/java/org/omslab/simulator/engine/ExchangeEngineTest.java"
   - resource: "repo:oms-exchange-simulator/src/test/java/org/omslab/simulator/engine/OrderEvaluatorTest.java"
   - resource: "repo:oms-exchange-simulator/src/test/java/org/omslab/simulator/kafka/ExchangeSimulatorKafkaIntegrationTest.java"
+relations:
+  dependsOn: [/architecture/context/exchange-simulator.md, /capabilities/event-publication.md]
 ---
 # Exchange Simulation
 

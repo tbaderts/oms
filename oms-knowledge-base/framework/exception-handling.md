@@ -18,6 +18,8 @@ sources:
   - resource: "repo:oms-core/src/test/java/org/omslab/core/api/GlobalExceptionHandlerTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/api/CommandControllerWebMvcTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/config/ProblemAuthenticationEntryPointTest.java"
+relations:
+  specifies: [/capabilities/order-capture.md, /capabilities/failure-recovery.md]
 ---
 # Error Handling
 

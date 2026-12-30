@@ -16,6 +16,8 @@ sources:
   - resource: "repo:mission-control/src/server/run/StackFigures.ts"
   - resource: "repo:mission-control/scripts/target-run.mjs"
   - resource: "repo:mission-control/test/server/api.test.ts"
+relations:
+  dependsOn: [/architecture/context/oms-core.md, /architecture/context/exchange-simulator.md]
 ---
 # Mission Control
 

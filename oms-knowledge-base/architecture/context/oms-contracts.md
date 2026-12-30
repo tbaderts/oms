@@ -5,7 +5,7 @@ title: "oms-contracts"
 description: "The library with the only copy of the OpenAPI specs and Avro schemas: what each file defines, which model packages are generated, which service uses what, and the checks that protect compatibility."
 tags: [component, contracts, library, openapi, avro, schema-registry]
 status: stable
-updated: "2026-12-28T22:47:59Z"
+updated: "2026-12-30T07:50:11Z"
 component: "oms-contracts"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -15,6 +15,8 @@ sources:
   - resource: "repo:oms-contracts/src/main/openapi/oms-marketdata-api.yml"
   - resource: "repo:oms-contracts/src/main/avro/CommandHeader.avsc"
   - resource: "repo:oms-contracts/src/test/java/org/omslab/common/contracts/CommandCompatibilityTest.java"
+relations:
+  decidedBy: [ADR-001]
 ---
 # oms-contracts
 
@@ -29,7 +31,7 @@ commands and Kafka messages. It is not a service. Why there is one module for al
 |---|---|---|
 | `openapi/oms-cmd-api.yml` | the command endpoint and the redrive operations | [Command API](../../domain/interfaces/command-api.md) |
 | `openapi/oms-query-api.yml` | order, execution and history reads, the admin views | [Query API](../../domain/interfaces/query-api.md) |
-| `openapi/oms-marketdata-api.yml` | instrument search and quotes | [Market Data API](../../domain/interfaces/market-data-api.md) |
+| `openapi/oms-marketdata-api.yml` | instrument search, the whole instrument listing, and quotes | [Market Data API](../../domain/interfaces/market-data-api.md) |
 | `openapi/schema.yml` | types that the specs share | |
 | `avro/*Cmd.avsc`, `avro/CommandHeader.avsc` | the commands on the topic `commands` | [Message API](../../domain/interfaces/message-api.md) |
 | `avro/OrderMessage.avsc`, `Execution.avsc`, `OrderExecution.avsc` | the published events | [Message API](../../domain/interfaces/message-api.md) |

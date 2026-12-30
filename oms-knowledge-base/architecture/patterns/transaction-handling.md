@@ -20,6 +20,8 @@ sources:
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/LockTimeoutIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/PoolAndStatementTimeoutIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/TwoInstanceIntegrationTest.java"
+relations:
+  decidedBy: [ADR-005]
 ---
 # Transactions and Locking
 

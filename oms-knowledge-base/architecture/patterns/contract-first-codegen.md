@@ -11,6 +11,8 @@ sources:
   - resource: "repo:oms-core/build.gradle"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/api/CommandController.java"
   - resource: "repo:oms-contracts/src/test/java/org/omslab/common/contracts/CommandCompatibilityTest.java"
+relations:
+  decidedBy: [ADR-001]
 ---
 # Contract-first Code Generation
 

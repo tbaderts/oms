@@ -23,6 +23,18 @@ sources:
   - resource: "repo:oms-contracts/src/main/avro/NoticeSeverity.avsc"
   - resource: "repo:oms-contracts/src/registry/java/org/omslab/common/contracts/registry/SchemaRegistrar.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/mapper/AvroMessageMapperTest.java"
+relations:
+  specifies:
+    - /capabilities/event-publication.md
+    - /capabilities/order-capture.md
+    - /capabilities/client-order-working.md
+    - /capabilities/order-acceptance.md
+    - /capabilities/order-rejection.md
+    - /capabilities/order-cancellation.md
+    - /capabilities/order-replace.md
+    - /capabilities/order-expiry-and-close.md
+    - /capabilities/execution-processing.md
+  decidedBy: [ADR-001, ADR-005]
 ---
 # Message API
 

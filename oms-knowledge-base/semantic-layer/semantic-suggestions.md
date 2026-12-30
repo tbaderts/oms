@@ -4,7 +4,7 @@ title: "Suggestions for the Semantic Layer"
 description: "Ranked suggestions for how the knowledge base can support the knowledge server's search, typed relations, scoped search and trust tiers, with the measurements behind them and a check for each."
 tags: [semantic-layer, knowledge-server, search, relations, retrieval, strategy]
 status: draft
-updated: "2026-12-28T23:02:05Z"
+updated: "2026-12-30T07:50:11Z"
 sources:
   - resource: "https://github.com/tbaderts/knowledge-server/blob/main/kb-server/src/main/java/io/kbserver/docs/ConceptRelations.java"
   - resource: "https://github.com/tbaderts/knowledge-server/blob/main/kb-server/src/main/java/io/kbserver/docs/OkfMetadata.java"
@@ -19,7 +19,7 @@ sources:
 # Suggestions for the Semantic Layer
 
 What the knowledge base could do to get more out of the [knowledge server](../tools/knowledge-server.md).
-**These are suggestions; none of them is carried out.** The maintainer picks. A change of the server
+**These are suggestions.** Items 1, 2 and 5 are carried out and no longer in the table; the others are open. The maintainer picks. A change of the server
 needs a `KS` ticket in the knowledge-server repository.
 
 ## Where the semantic layer stands
@@ -28,20 +28,20 @@ needs a `KS` ticket in the knowledge-server repository.
 pages are split into named sections, each glossary term has its own heading, and dated reviews are not
 in the bundle. Checked pages about built behaviour are `stable`.
 
-**Not used yet.** The server can follow typed relations, limit a search to related pages and show how far a page
-is trusted. The knowledge base feeds none of this:
+**Since SPEC-0185** (30 December 2026):
 
-- **No relation is active.** The documented start command names no relation keys, and no page has a `relations` block.
-  The server's graph has 0 edges, and `relatedTo` finds only the page itself.
-- **Trust is the same everywhere.** No page has `verified`, so each hit says *unverified*. `okf-check` rejects the
-  key (`OMS-UNVERIFIED`).
-- **Synonyms have one way in.** Search reads the title, description, tags and body. It does not read `names`, `id`
-  or `aliases`.
+- **Relations are active.** The `relations` block connects specifications, interfaces, domain concepts, patterns, components,
+  architecture pages and decisions, and the start command of the server names `capability` and `actors`. `okf-check` checks names, targets and types. See
+  [Knowledge Graph](knowledge-graph.md#relations-that-the-knowledge-server-follows).
+- **Reviews can be recorded** in `verified`. No page has an entry yet, so each hit still says *unverified*.
+
+**Not used yet.** Synonyms have one way in: search reads the title, description, tags and body, but not `names`, `id`
+or `aliases`.
 
 ## Measurements behind the ranking
 
-Measured on 28 December 2026, on copies of both repositories, **before** the overhaul of SPEC-0184. The server's own
-index code and its `RetrievalEvalTest` ran offline. **All search figures are keyword search (BM25) only.** Ollama was
+Measured on 28 December 2026, on copies of both repositories, **before** the overhaul of SPEC-0184 and the relations of
+SPEC-0185. The server's own index code and its `RetrievalEvalTest` ran offline. **All search figures are keyword search (BM25) only.** Ollama was
 not running, so nothing here measures semantic search.
 
 **Relations:**
@@ -82,16 +82,13 @@ about a fifth of the text had no vector. Nobody has checked this on a running se
 
 ## Ranked suggestions
 
-Ranked by value for effort. Items 1 to 8 need only this repository or the way the server is started; items 9 to 14 need a
-`KS` ticket.
+Ranked by value for effort. The numbers are those of the first version, because pages and tickets refer to them. Items 3 to
+8 need only this repository; items 9 to 14 need a `KS` ticket.
 
 | # | Change | Server feature | Server change | Check |
 |---|---|---|---|---|
-| 1 | Start the server with `KB_RELATION_KEYS=capability,actors`: add it to the documented start command and to the operator's `.env` | `getRelatedKnowledge`, `relatedTo`, relations panel of the KB Explorer | none | After the first page read, the log line "Relation graph built" shows relations, 0 unresolved and 2 configured relation keys |
-| 2 | Connect specifications, interfaces, patterns, components and decisions with a `relations` block and a small fixed vocabulary: `specifies`, `decidedBy`, `dependsOn` | The same as item 1; the block is read without configuration | none | New `okf-check` rule: known relation name, target exists and has an allowed type; warning for such a page without an edge |
 | 3 | Put the reader's words into descriptions and tags: everyday and industry terms next to ours | Metadata section of each page, keyword and semantic search | none | Item 4 |
 | 4 | Add about 15 everyday-word queries to the golden queries, written by someone who did not choose the synonyms, and relationship questions to the agent evals | Retrieval evaluation, agent evals | none | Recall@5 and MRR stay above the floors with the new queries included |
-| 5 | Record reviews in `verified`: a tool that checked a page against the code, a person who read it. Only a person adds a `human:` entry. Remove the rule `OMS-UNVERIFIED` in the same change | Trust tier on every hit, trust filter of the KB Explorer | none | `okf-check` accepts the key; new warning for an implemented Capability or Requirement without it |
 | 6 | Keep sections short: warn above 6,000 characters first, then lower the limit | Section search, citations, embeddings | none | New `okf-check` warning for long sections |
 | 7 | Reduce tags to a listed vocabulary: merge variants (`execution` / `executions`, `logs` / `logging`) and drop tags that repeat the type (`functional`, `use-case`). Before the overhaul 142 of 260 tags were used once | `tag` filter, which matches exactly | none | A `tag_vocabulary` in the conventions, enforced like `type_vocabulary` |
 | 8 | Give pages that agents look up by a term unique `names` | Lookup in `getRelatedKnowledge` and `relatedTo`, "Also known as" in the KB Explorer | none, but search ignores `names` until item 12 | New `okf-check` rule: a name belongs to one page |
@@ -104,37 +101,11 @@ Ranked by value for effort. Items 1 to 8 need only this repository or the way th
 
 ## Examples for the front matter
 
-**Item 2, relations.** Declare a relation on one side; the server shows it on the other. Do not repeat `capability` or
-`actors` here. A target is a path from the bundle root or an `id`:
-
-```yaml
-# domain/concepts/order-lifecycle.md
-relations:
-  specifies: [/capabilities/order-acceptance.md, /capabilities/order-cancellation.md]
-  decidedBy: [ADR-002, ADR-004]
-```
-
-| Relation | Declared on | Target |
-|---|---|---|
-| `specifies` | Specification, Interface, Domain Concept, Pattern | Capability |
-| `decidedBy` | Specification, Pattern, Component, Architecture | Decision |
-| `dependsOn` | Capability, Component | Capability, Component |
-
-Follow relations one step by default: at two steps an actor joins use cases that have nothing else in common.
-
 **Item 3, the reader's words.** For FR-057, the pre-trade limits:
 
 ```yaml
 description: "Refuses an order that breaks an account's pre-trade limits (order size, notional, open exposure): the fat-finger and credit check."
 tags: [pre-trade-limits, risk, fat-finger, credit-limit]
-```
-
-**Item 5, a review.** One tool entry makes the page *machine-confirmed*, any `human:` entry *human-reviewed*. Use the
-real reviewer and time:
-
-```yaml
-verified:
-  - { by: "claude-code/<model>", at: "<time of the check>" }
 ```
 
 **Item 8, a name for lookup:**

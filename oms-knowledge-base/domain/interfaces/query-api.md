@@ -24,6 +24,14 @@ sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OrderSpecifications.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/OrderSpecificationsIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/QueryEntitlementIntegrationTest.java"
+relations:
+  specifies:
+    - /capabilities/order-query.md
+    - /capabilities/event-sourcing-and-replay.md
+    - /capabilities/failure-recovery.md
+    - /capabilities/access-control.md
+    - /capabilities/market-and-reference-data.md
+  decidedBy: [ADR-003, ADR-007]
 ---
 # Query API
 

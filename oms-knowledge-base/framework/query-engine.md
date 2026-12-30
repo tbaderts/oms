@@ -20,6 +20,9 @@ sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/security/AccountEntitlementResolver.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/security/AccountEntitlementSpecifications.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/QueryEntitlementIntegrationTest.java"
+relations:
+  specifies: [/capabilities/order-query.md]
+  decidedBy: [ADR-003]
 ---
 # Query Engine
 

@@ -1,10 +1,10 @@
 ---
 type: Reference
 title: "Knowledge Graph"
-description: "The knowledge base as a graph: which relations between pages exist in front matter and links, which of them the knowledge server follows by default, and which it follows once relation keys are configured."
+description: "The knowledge base as a graph: which relations between pages exist in front matter and links, which of them the knowledge server follows, and how to get from a capability to its specification and to the decision behind it."
 tags: [knowledge-graph, semantic-layer, okf, links, relations, agents]
 status: stable
-updated: "2026-12-28T22:45:55Z"
+updated: "2026-12-30T07:50:11Z"
 sources:
   - resource: "https://github.com/tbaderts/knowledge-server/blob/main/kb-server/src/main/java/io/kbserver/docs/ConceptLinks.java"
   - resource: "https://github.com/tbaderts/knowledge-server/blob/main/kb-server/src/main/java/io/kbserver/docs/ConceptRelations.java"
@@ -32,6 +32,9 @@ has `names` today.
 | links to | a markdown link in the text | a capability → its specifications | yes |
 | belongs to a capability | `capability` on a requirement or use case | FR-001 → Order Capture | yes |
 | performed by | `actors` on a use case | UC-001 → Trader | yes |
+| specifies | `relations` on a specification, interface, domain concept, pattern or architecture page | Order Lifecycle → Order Cancellation | yes |
+| decided by | `relations` on the same types and on a component | Order Lifecycle → ADR-004 | yes |
+| depends on | `relations` on a capability or component | Streaming Service → oms-core | yes |
 | exercises | a requirement link in a use case | UC-001 → FR-001 | yes |
 | was | `aliases` | Developer Cockpit ← `architecture/developer-cockpit` | a former path |
 | replaced by | `superseded_by` on a deprecated page | none today: superseded pages are deleted | yes |
@@ -48,30 +51,48 @@ The [knowledge server](../tools/knowledge-server.md) knows two kinds of edges:
 - **Typed relations.** They come from front matter. `getRelatedKnowledge` lists them in both directions, one to three
   steps far, and `relatedTo` limits a search to them. The [KB Explorer](../tools/kb-explorer.md) shows them in a panel.
 
-The server reads typed relations from two places:
+It reads typed relations from two places:
 
-| Place | State for the OMS |
-|---|---|
-| A `relations` block that maps a relation name to targets | Read by default; no page has one |
-| Front matter keys named in `KB_RELATION_KEYS`; the key becomes the relation name | Off: the start command does not set it. `capability` and `actors` would work as they are |
+| Place | Relations in this bundle | Needs a setting |
+|---|---|---|
+| The `relations` block | `specifies`, `decidedBy`, `dependsOn` | no |
+| Front matter keys named in `KB_RELATION_KEYS`; the key becomes the relation name | `capability`, `actors` | yes: `capability,actors`, part of the [start command](../tools/knowledge-server.md#running-it-for-oms) |
 
-**So today the server has no typed relations for this knowledge base.** `getRelatedKnowledge("FR-001")` finds the page
-and answers that no relations are declared.
+What each relation means and which types it connects is in the
+[conventions](../okf-conventions.md#relations-between-pages).
 
 A target is a path from the repository root (`/capabilities/order-capture.md`), a relative path, an `id` or a name. A target
 that matches no page is shown as unresolved. That is why `covers`, `entity` and `component` are no use as relation keys.
 
+## From a capability to the decision behind it
+
+It takes two calls, because the server follows relations in **one direction per walk**: a specification points at its
+capability, and the same specification points at its decision.
+
+| Call | Answer |
+|---|---|
+| `getRelatedKnowledge("capabilities/order-cancellation.md", relation="specifies")` | the pages that specify the capability, among them [Order Lifecycle](../domain/concepts/order-lifecycle.md) |
+| `getRelatedKnowledge("domain/concepts/order-lifecycle.md", relation="decidedBy")` | ADR-002 and ADR-004 |
+
+A larger `depth` does not replace the second call: from the capability it goes on to pages that point at the
+specification, not to those that the specification points at.
+
+The way back works alike: `getRelatedKnowledge("ADR-004", relation="decidedBy")` lists every page that rests on the decision,
+which are the pages to check when the decision changes.
+
 ## Edges that the checks use
 
-- **`okf-check`** checks that links, `capability`, `actors`, `superseded_by` and `repo:` sources point at something that
-  exists, and that a use case exercises every requirement. It does not check a `relations` block.
+- **`okf-check`** checks that links, `relations`, `capability`, `actors`, `superseded_by` and `repo:` sources point at something that
+  exists, that a relation connects allowed types, and that a use case exercises every requirement. It warns about a page that
+  should have a relation and has none.
 - **The coverage tests** compare `commands`, `features`, `covers` and `entity` with the code. See
   [Schema and Constraints](schema-and-constraints.md).
 - **The [developer cockpit](../tools/developer-cockpit.md)** shows a capability with its use cases and requirements.
 
 ## Known gaps
 
-- No typed relations are active, and specifications, patterns, interfaces and decisions declare none.
+- No walk turns around, so the decisions of a capability need the second call.
+- Concept papers, the glossary, methodologies, references and strategies have no typed relation; no relation fits them.
 - No tool answers "which pages cite this file?" from `sources`.
 
-Both are in the [Suggestions for the Semantic Layer](semantic-suggestions.md).
+The last one is in the [Suggestions for the Semantic Layer](semantic-suggestions.md).

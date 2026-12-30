@@ -20,6 +20,9 @@ sources:
   - resource: "repo:oms-core/src/test/java/org/omslab/core/service/execution/tasks/ValidateExecutionTaskTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/ExecutionBustIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/ExecutionCorrectionIntegrationTest.java"
+relations:
+  specifies: [/capabilities/execution-processing.md]
+  decidedBy: [ADR-004]
 ---
 # Execution Reporting: Fills, Busts, Whacks and Corrections
 

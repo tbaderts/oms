@@ -22,6 +22,9 @@ sources:
   - resource: "repo:oms-streaming-service/src/test/java/org/omslab/streaming/service/KafkaEventStreamProviderTest.java"
   - resource: "repo:oms-streaming-service/src/test/java/org/omslab/streaming/kafka/EntitledStreamIntegrationTest.java"
   - resource: "repo:oms-streaming-service/src/test/java/org/omslab/streaming/kafka/TwoInstancesIntegrationTest.java"
+relations:
+  dependsOn: [/architecture/context/oms-contracts.md, /architecture/context/oms-core.md]
+  decidedBy: [ADR-007]
 ---
 # Streaming Service
 

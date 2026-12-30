@@ -28,6 +28,11 @@ sources:
   - resource: "repo:oms-core/src/main/resources/application.yml"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/limits/PreTradeLimitService.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/config/DatabaseTimeoutGuard.java"
+relations:
+  specifies:
+    - /capabilities/monitoring-and-alerting.md
+    - /capabilities/order-sla-monitoring.md
+    - /capabilities/failure-recovery.md
 ---
 # Observability
 

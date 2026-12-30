@@ -11,6 +11,8 @@ sources:
   - resource: "repo:oms-core/keycloak/oms-realm.json"
   - resource: "repo:oms-core/Dockerfile"
   - resource: "repo:oms-core/scripts/lgtm-smoke-test.ps1"
+relations:
+  decidedBy: [ADR-006, ADR-007]
 ---
 # Local Docker Stack
 

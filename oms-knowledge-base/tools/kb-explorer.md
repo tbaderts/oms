@@ -5,7 +5,7 @@ title: "KB Explorer"
 description: "kb-explorer, from the knowledge-server repository: a React web UI for reading and searching the knowledge base, with links, typed relations and an optional chat."
 tags: [component, react, knowledge-base, ui]
 status: stable
-updated: "2026-12-28T22:47:47Z"
+updated: "2026-12-30T07:50:11Z"
 component: "kb-explorer"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -18,6 +18,8 @@ sources:
   - resource: "https://github.com/tbaderts/knowledge-server/blob/main/kb-explorer/src/components/RelationsPanel.tsx"
   - resource: "https://github.com/tbaderts/knowledge-server/blob/main/kb-explorer/src/components/ChatPanel.tsx"
   - resource: "https://github.com/tbaderts/knowledge-server/blob/main/kb-explorer/src/App.test.tsx"
+relations:
+  dependsOn: [/tools/knowledge-server.md]
 ---
 # KB Explorer
 
@@ -36,8 +38,7 @@ sources:
 - **Document header.** Type, status, trust tier, staleness, version, update date, description, tags, sources, and
   "Also known as" when the page has `names`.
 - **Side panel.** The outline; typed relations ("Relations" and "Related from"); links and "Cited by". The relations part
-  is hidden for a page without relations, which is every OMS page until relation keys are set
-  ([Optional settings](knowledge-server.md#optional-settings)).
+  is hidden for a page without relations.
 - **Links** between documents open in the app. `?doc=<path>#anchor` links to a section.
 
 ## Search

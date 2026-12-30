@@ -1,5 +1,16 @@
 # Knowledge Base Log
 
+## 2026-12-30
+
+The pages are connected by typed relations (SPEC-0185): `specifies`, `decidedBy` and `dependsOn` in a `relations` block. An agent
+or a reader gets from a capability to its specification and from there to the decision behind it; see
+[Knowledge Graph](semantic-layer/knowledge-graph.md#from-a-capability-to-the-decision-behind-it). The checker verifies names,
+targets and types, and warns about a page without a relation. Restart the knowledge server to see them.
+
+Reviews can be recorded in `verified`; only a person adds a `human:` entry
+([Trust](okf-conventions.md#trust)). The [Knowledge Server](tools/knowledge-server.md#embeddings-ollama-or-openrouter) page describes embeddings
+through OpenRouter.
+
 ## 2026-12-29
 
 oms-core keeps its tradable instruments in step with the price service's listing (SPEC-0182). Every hour it adds newly listed

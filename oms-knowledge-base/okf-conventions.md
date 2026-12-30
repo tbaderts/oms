@@ -4,7 +4,7 @@ title: "Knowledge Base Conventions (OKF)"
 description: "How the OMS knowledge base follows the Open Knowledge Format: document types, required metadata, lifecycle and how to add a document."
 tags: [knowledge-base, okf, conventions]
 status: stable
-updated: "2026-12-29T00:37:16Z"
+updated: "2026-12-30T07:49:16Z"
 reviewed_since: "2026-12-28T22:45:00Z"
 review_after_days: 180
 retired_terms: [ReadySet, Spring Boot 3, oms-methodolgy, oms-concepts/, oms-framework/]
@@ -141,7 +141,8 @@ updated: "2026-02-14T00:00:00Z"
 | `stale_after` | no | Instant after which the content should be re-checked |
 | `sources` | no | Where the content comes from (OKF provenance), e.g. code paths or tickets |
 | `generated` | no | `{ by, at }`: who produced the content (`human:<id>`, `process:<id>` or `<tool>/<version>`) |
-| `verified` | not used yet | List of `{ by, at }` review events (OKF). The checker rejects the key; see [Trust](#trust) |
+| `relations` | no | Typed relations to other pages; see [Relations between pages](#relations-between-pages) |
+| `verified` | no | List of `{ by, at }`, one entry per review (OKF); see [Trust](#trust) |
 | `aliases` | no | Former ids of a moved document (bundle path without `.md`); the MCP server resolves them. Unique across the bundle |
 | `superseded_by` | for `deprecated` | Bundle path of the document that replaced it, or `none` |
 | `point_in_time` | no | `true` for a dated record that describes the system of its day; it is exempt from the retired-terms rule. No document uses it |
@@ -155,9 +156,50 @@ the front matter is the only metadata. Do not add it back.
 ### Trust
 
 The OKF trust tier comes from `verified`: no entry means *unverified*, only tool actors means
-*machine-confirmed*, any `human:` actor means *human-reviewed*. Today every document is
-*unverified*, because the checker rejects the key (`OMS-UNVERIFIED`): do not add it. Allowing it is
-one of the [suggestions for the semantic layer](semantic-layer/semantic-suggestions.md).
+*machine-confirmed*, any `human:` actor means *human-reviewed*. An entry records that somebody
+compared the whole page with the code or with what is agreed:
+
+```yaml
+verified:
+  - { by: "<tool>/<version>", at: "<time of the check>" }
+  - { by: "human:<id>", at: "<time of the review>" }
+```
+
+- **Only a person adds a `human:` entry**, for a review that this person did. A tool never writes one, not even when
+  it is asked to finish a page.
+- **A tool adds only its own entry**, after it checked the page. Writing or converting a page is not a review; that is what
+  `generated` says.
+- **An entry covers the page as it was at that time.** When `updated` is later, the change since then is not reviewed.
+- **Entries stay.** A new review adds an entry.
+
+The checker verifies the form of an entry, not that the review took place.
+
+## Relations between pages
+
+A `relations` block connects a page to others by meaning. The [knowledge server](tools/knowledge-server.md) follows
+relations, so a reader gets from a capability to its specification and from there to the decision behind it. There
+are three:
+
+| Relation | Says | Declared on | Target |
+|---|---|---|---|
+| `specifies` | This page explains how the capability behaves | Specification, Interface, Domain Concept, Pattern, Architecture | Capability |
+| `decidedBy` | What this page describes rests on the decision | Specification, Interface, Domain Concept, Pattern, Architecture, Component | Decision |
+| `dependsOn` | This one needs the other to run or to be built | Capability, Component | Capability, Component |
+
+```yaml
+relations:
+  specifies: [/capabilities/order-cancellation.md, /capabilities/order-replace.md]
+  decidedBy: [ADR-004]
+```
+
+- **A target** is the path of a page, best from the bundle root, or its `id`. It has no `#anchor`.
+- **Declare it on one side.** The server shows it on the other side too.
+- **Declare only what is true.** A page that merely mentions a capability does not specify it; use a link in the text.
+- **`capability` and `actors` are relations too**, of requirements and use cases. Do not repeat them in the block.
+
+Every Specification, Interface, Domain Concept, Pattern, Architecture, Component and Decision should have a relation, declared or
+received; the checker warns about one without (`OMS-UNRELATED`). [Testing](delivery/testing.md) has none on purpose. Another relation needs a change of the
+checker and of this table.
 
 ## Layout and review
 

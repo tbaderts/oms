@@ -18,6 +18,8 @@ sources:
   - resource: "repo:oms-core/src/test/java/org/omslab/core/service/execution/tasks/CalculateOrderQuantitiesTaskTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/service/execution/NotionalTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/service/tree/ParentEffectsTest.java"
+relations:
+  specifies: [/capabilities/execution-processing.md, /capabilities/client-order-working.md]
 ---
 # Order Quantities
 

@@ -21,6 +21,11 @@ sources:
   - resource: "repo:oms-exchange-simulator/src/test/java/org/omslab/simulator/engine/ExchangeEngineTest.java"
   - resource: "repo:oms-exchange-simulator/src/test/java/org/omslab/simulator/engine/ExchangeEngineReplaceTest.java"
   - resource: "repo:oms-exchange-simulator/src/test/java/org/omslab/simulator/engine/ExchangeEngineLegTest.java"
+relations:
+  dependsOn:
+    - /architecture/context/oms-contracts.md
+    - /architecture/context/oms-core.md
+    - /architecture/context/price-service.md
 ---
 # Exchange Simulator
 

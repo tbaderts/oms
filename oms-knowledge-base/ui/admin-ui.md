@@ -24,6 +24,12 @@ sources:
   - resource: "repo:oms-ui/frontend/src/services/rowStore.ts"
   - resource: "repo:oms-ui/frontend/src/services/savedBlotterState.ts"
   - resource: "repo:oms-ui/frontend/src/config/streamedFields.json"
+relations:
+  specifies:
+    - /capabilities/admin-ui.md
+    - /capabilities/real-time-streaming.md
+    - /capabilities/failure-recovery.md
+    - /capabilities/access-control.md
 ---
 # User Interface Specification: OMS Admin Tool
 

@@ -19,6 +19,8 @@ sources:
   - resource: "repo:oms-contracts/src/main/openapi/oms-query-api.yml"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/CommandLogIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/CommandLogKafkaIntegrationTest.java"
+relations:
+  specifies: [/capabilities/order-query.md, /capabilities/event-sourcing-and-replay.md]
 ---
 # Command Log
 

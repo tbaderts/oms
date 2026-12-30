@@ -22,6 +22,8 @@ sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/limits/CircuitBreakingReferencePriceSource.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/limits/ReferencePricePrefetch.java"
   - resource: "repo:oms-price-service/src/test/java/org/omslab/price/service/PriceServiceTest.java"
+relations:
+  dependsOn: [/architecture/context/oms-contracts.md]
 ---
 # Price Service
 

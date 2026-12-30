@@ -16,6 +16,9 @@ sources:
   - resource: "repo:oms-core/src/main/resources/db/changelog/003-event-sourcing-and-outbox.yaml"
   - resource: "repo:oms-core/src/main/resources/db/changelog/006-order-event-command-id.yaml"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/EventSourcingIntegrationTest.java"
+relations:
+  specifies: [/capabilities/event-sourcing-and-replay.md]
+  decidedBy: [ADR-002]
 ---
 # Order Event
 

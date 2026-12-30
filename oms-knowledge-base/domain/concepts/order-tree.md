@@ -24,6 +24,11 @@ sources:
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/ClientCancelFanOutIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/ClientReplaceIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/OrderTreeConcurrencyIntegrationTest.java"
+relations:
+  specifies:
+    - /capabilities/client-order-working.md
+    - /capabilities/order-cancellation.md
+    - /capabilities/order-replace.md
 ---
 # Order Tree Handling
 

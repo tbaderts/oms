@@ -17,6 +17,8 @@ sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/notice/OrderNotices.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/common/util/OrderIds.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/model/EntityEqualityTest.java"
+relations:
+  specifies: [/capabilities/order-capture.md, /capabilities/order-sla-monitoring.md]
 ---
 # Order
 

@@ -1,0 +1,70 @@
+{
+  "ranAt": "2026-12-30T08:00:20.889Z",
+  "result": "pass",
+  "queuedSeconds": 0,
+  "modules": [
+    "oms-knowledge-base"
+  ],
+  "policy": {
+    "errors": [],
+    "warnings": [],
+    "scope": "changes since main (merge-base 6da446f5)"
+  },
+  "commands": [
+    {
+      "module": "oms-knowledge-base",
+      "command": "node ../tools/okf-check/okf-check.mjs .",
+      "exitCode": 0,
+      "seconds": 2,
+      "log": "evidence/oms-knowledge-base-1.log",
+      "ranAt": "2026-12-30T07:59:57.908Z"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "npm --prefix ../tools/okf-check test",
+      "exitCode": 0,
+      "seconds": 8,
+      "log": "evidence/oms-knowledge-base-2.log",
+      "ranAt": "2026-12-30T07:59:57.908Z"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "node ../tools/okf-check/check-kb-refs.mjs ..",
+      "exitCode": 0,
+      "seconds": 2,
+      "log": "evidence/oms-knowledge-base-3.log",
+      "ranAt": "2026-12-30T07:59:57.908Z"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "node ../tools/docs-check/docs-check.mjs --root ..",
+      "exitCode": 0,
+      "seconds": 2,
+      "log": "evidence/oms-knowledge-base-4.log",
+      "ranAt": "2026-12-30T07:59:57.908Z"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "npm --prefix ../tools/docs-check test",
+      "exitCode": 0,
+      "seconds": 9,
+      "log": "evidence/oms-knowledge-base-5.log",
+      "ranAt": "2026-12-30T07:59:57.908Z"
+    }
+  ],
+  "moduleRuns": {
+    "oms-knowledge-base": {
+      "fingerprint": "fdfd4a2dc453cbd5",
+      "commands": [
+        "node ../tools/okf-check/okf-check.mjs .",
+        "npm --prefix ../tools/okf-check test",
+        "node ../tools/okf-check/check-kb-refs.mjs ..",
+        "node ../tools/docs-check/docs-check.mjs --root ..",
+        "npm --prefix ../tools/docs-check test"
+      ],
+      "result": "pass",
+      "ranAt": "2026-12-30T07:59:57.908Z",
+      "reused": false
+    }
+  }
+}

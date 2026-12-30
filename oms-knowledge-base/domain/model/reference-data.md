@@ -26,6 +26,8 @@ sources:
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/InstrumentReplicationIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/model/ReferenceDataSeedTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/OrderValidationIntegrationTest.java"
+relations:
+  specifies: [/capabilities/market-and-reference-data.md, /capabilities/order-capture.md]
 ---
 # Reference Data
 

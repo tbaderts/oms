@@ -6,7 +6,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { basename, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { SKIP_ROOT_DIRS, parseFrontMatter } from '../okf-check.mjs';
+import { RELATED_TYPES, RELATIONS, SKIP_ROOT_DIRS, checkBundle, parseFrontMatter } from '../okf-check.mjs';
 
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
 const KB = join(REPO, 'oms-knowledge-base');
@@ -228,6 +228,62 @@ test('semantic suggestions are complete', () => {
   assert.ok(start >= 0, `no table with the columns ${SUGGESTION_COLUMNS.join(', ')}`);
   const items = rows.slice(start + 2).filter((r) => /^\d+$/.test(r[0]));
   assert.ok(items.length >= 5, `${items.length} suggestions`);
-  assert.deepEqual(items.map((r) => Number(r[0])), items.map((_, i) => i + 1), 'ranks');
+  // in rank order; the number of a suggestion that was carried out is not used again
+  const ranks = items.map((r) => Number(r[0]));
+  assert.ok(ranks.every((n, i) => Number.isInteger(n) && n > (ranks[i - 1] ?? 0)), `not in rank order: ${ranks.join(', ')}`);
   assert.deepEqual(items.filter((r) => r.length !== 5 || r.some((c) => !c)).map((r) => r[0]), [], 'suggestions with an empty column');
+});
+
+// ----- typed relations of the pages (SPEC-0185) -----
+
+const EDGES = checkBundle(KB).relations;
+const typeOf = (path) => page(path)?.fm?.type;
+
+/** Pages that no relation fits, with the reason. */
+const UNRELATED_EXEMPT = new Map([
+  ['delivery/testing.md', 'how the code is tested: no capability, and no decision covers it'],
+]);
+
+test('every page that can have a relation has one', () => {
+  const related = new Set(EDGES.flatMap((e) => [e.source, e.target]));
+  const unrelated = FILES.filter((f) => RELATED_TYPES.includes(f.fm?.type) && !related.has(f.path)).map((f) => f.path);
+  assert.deepEqual(unrelated, [...UNRELATED_EXEMPT.keys()], 'pages without a relation, against the exemptions');
+
+  const targets = (name) => new Set(EDGES.filter((e) => e.name === name).map((e) => e.target));
+  const decided = targets('decidedBy');
+  assert.deepEqual(FILES.filter((f) => f.fm?.type === 'Decision' && !decided.has(f.path)).map((f) => f.path), [], 'decisions that no page names');
+
+  const specified = targets('specifies');
+  const provided = new Set(EDGES.filter((e) => e.name === 'dependsOn' && typeOf(e.target) === 'Component').map((e) => e.source));
+  const built = FILES.filter((f) => f.fm?.type === 'Capability' && f.fm.maturity !== 'planned').map((f) => f.path);
+  assert.ok(built.length > 15, `${built.length} built capabilities`);
+  assert.deepEqual(built.filter((p) => !specified.has(p) && !provided.has(p)), [], 'built capabilities without a specification or a component');
+});
+
+test('a capability leads to its specification and to the decision', () => {
+  const specs = EDGES.filter((e) => e.name === 'specifies' && e.target === 'capabilities/order-cancellation.md').map((e) => e.source);
+  assert.ok(specs.includes('domain/concepts/order-lifecycle.md'), specs.join(', '));
+  const decisions = EDGES.filter((e) => e.source === 'domain/concepts/order-lifecycle.md' && e.name === 'decidedBy').map((e) => typeOf(e.target));
+  assert.ok(decisions.length > 0 && decisions.every((t) => t === 'Decision'), decisions.join(', '));
+});
+
+test('the relation and review rules are documented', () => {
+  const conventions = page('okf-conventions.md').body;
+  const cells = (line) => line.split('|').slice(1, -1).map((c) => c.trim());
+  const names = (cell) => cell.split(',').map((t) => t.trim());
+  const rows = conventions.split('\n').filter((l) => /^\| `(\w+)` \|/.test(l)).map(cells)
+    .filter((r) => r.length === 4 && Object.hasOwn(RELATIONS, r[0].replace(/`/g, '')));
+  const documented = Object.fromEntries(rows.map(([name, , from, to]) => [name.replace(/`/g, ''), { from: names(from), to: names(to) }]));
+  assert.deepEqual(documented, RELATIONS, 'the table in okf-conventions.md, against RELATIONS of okf-check');
+  assert.match(conventions, /Only a person adds a `human:` entry/);
+
+  const server = page('tools/knowledge-server.md').body;
+  assert.match(server, /KB_RELATION_KEYS=capability,actors/);
+  for (const name of ['EMBEDDINGS_PROVIDER', 'EMBEDDINGS_MODEL', 'OPENROUTER_API_KEY', 'OPENROUTER_DATA_COLLECTION']) {
+    assert.ok(server.includes(`\`${name}\``), `tools/knowledge-server.md does not document ${name}`);
+  }
+  assert.match(server, /every search query[^.]*sent[^.]*OpenRouter/s);
+
+  const outdated = /no relation is active|no typed relations are active|has no typed relations|relations are off|no( OMS)? page has a `relations` block|OMS-UNVERIFIED/i;
+  assert.deepEqual(FILES.filter((f) => f.path !== 'log.md' && outdated.test((f.body ?? '').replace(/\s+/g, ' '))).map((f) => f.path), [], 'pages that describe the state before SPEC-0185');
 });

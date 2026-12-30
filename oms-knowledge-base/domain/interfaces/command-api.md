@@ -23,6 +23,19 @@ sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/api/RedriveController.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/CommandRedriveIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/OutboxRedriveIntegrationTest.java"
+relations:
+  specifies:
+    - /capabilities/order-capture.md
+    - /capabilities/client-order-working.md
+    - /capabilities/order-acceptance.md
+    - /capabilities/order-rejection.md
+    - /capabilities/order-cancellation.md
+    - /capabilities/order-replace.md
+    - /capabilities/order-expiry-and-close.md
+    - /capabilities/execution-processing.md
+    - /capabilities/failure-recovery.md
+    - /capabilities/access-control.md
+  decidedBy: [ADR-007]
 ---
 # Command API
 

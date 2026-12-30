@@ -20,6 +20,13 @@ sources:
   - resource: "repo:oms-core/src/test/java/org/omslab/core/service/command/validation/OrderRulesTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/service/command/CommandStringLimitsTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/PreTradeLimitIntegrationTest.java"
+relations:
+  specifies:
+    - /capabilities/order-capture.md
+    - /capabilities/client-order-working.md
+    - /capabilities/order-replace.md
+    - /capabilities/execution-processing.md
+  decidedBy: [ADR-004]
 ---
 # Validation
 

@@ -15,6 +15,8 @@ sources:
   - resource: "repo:oms-streaming-service/src/main/resources/application.yml"
   - resource: "repo:oms-ui/src/main/resources/application.yml"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/QueryServiceReplicaIntegrationTest.java"
+relations:
+  decidedBy: [ADR-001, ADR-002, ADR-003, ADR-004, ADR-005, ADR-006, ADR-007, ADR-008]
 ---
 # C4 Model
 

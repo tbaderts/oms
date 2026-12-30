@@ -16,6 +16,9 @@ sources:
   - resource: "repo:oms-core/src/test/java/org/omslab/core/architecture/CommandQuerySeparationArchitectureTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/QueryProfileIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/QueryServiceReplicaIntegrationTest.java"
+relations:
+  specifies: [/capabilities/order-query.md]
+  decidedBy: [ADR-003]
 ---
 # CQRS
 

@@ -19,6 +19,8 @@ sources:
   - resource: "repo:oms-core/src/test/java/org/omslab/common/state/CancelStateMachineConfigTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/common/state/ExecutionStatusMachineConfigTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/architecture/StateTransitionArchitectureTest.java"
+relations:
+  decidedBy: [ADR-004]
 ---
 # State Machines
 

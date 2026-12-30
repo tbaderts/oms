@@ -18,6 +18,8 @@ sources:
   - resource: "repo:oms-core/src/test/java/org/omslab/core/service/command/CommandDispatcherTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/service/command/CommandRegistryCompletenessTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/EventSourcingIntegrationTest.java"
+relations:
+  decidedBy: [ADR-002, ADR-003, ADR-004, ADR-005]
 ---
 # Core Architecture
 

@@ -13,6 +13,13 @@ sources:
   - resource: "repo:oms-ui/frontend/package.json"
   - resource: "repo:oms-ui/src/main/resources/application.yml"
   - resource: "repo:oms-ui/src/test/java/org/omslab/ui/StaticFrontendTest.java"
+relations:
+  dependsOn:
+    - /architecture/context/oms-contracts.md
+    - /architecture/context/oms-core.md
+    - /architecture/context/streaming-service.md
+    - /architecture/context/price-service.md
+  decidedBy: [ADR-007]
 ---
 # OMS UI
 

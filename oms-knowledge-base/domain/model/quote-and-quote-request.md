@@ -12,6 +12,8 @@ sources:
   - resource: "repo:oms-contracts/src/main/avro/QuoteRequest.avsc"
   - resource: "repo:oms-contracts/src/main/avro/QuoteCreateCmd.avsc"
   - resource: "repo:oms-contracts/src/main/avro/QuoteRequestCreateCmd.avsc"
+relations:
+  specifies: [/capabilities/quotes.md]
 ---
 # Quote and Quote Request
 

@@ -27,6 +27,9 @@ sources:
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/CommandErrorPolicyIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/HeldKeyIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/kafka/errors/KafkaClientCoverageTest.java"
+relations:
+  specifies: [/capabilities/event-publication.md, /capabilities/failure-recovery.md]
+  decidedBy: [ADR-005]
 ---
 # Kafka Messaging
 

@@ -18,6 +18,8 @@ sources:
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/RetentionJobIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/PartitionMaintenanceIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/QueryServiceReplicaIntegrationTest.java"
+relations:
+  dependsOn: [/capabilities/order-expiry-and-close.md]
 ---
 # History Retention and Archive
 

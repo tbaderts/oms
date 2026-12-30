@@ -272,3 +272,29 @@ test('OMS-DRIFT is skipped outside a git repository', () => {
   assert.deepEqual(warningsOf(r, 'OMS-DRIFT'), []);
   assert.equal(r.stats.drift, 'unavailable');
 });
+
+// ----- pages without a relation (SPEC-0185, AC-3) -----
+
+test('OMS-UNRELATED warns about a page without a relation', () => {
+  const withoutRelations = (s) => s.replace(/^relations: .*\n/m, '');
+  assert.deepEqual(warningsOf(report(), 'OMS-UNRELATED'), []);
+  // concept-b declares none; the archived specification is exempt; ADR-001 is still a target of concept-a
+  const none = report({ 'sub/concept-b.md': withoutRelations });
+  assert.deepEqual(warningsOf(none, 'OMS-UNRELATED'), ['sub/concept-b.md']);
+  assert.deepEqual(none.errors, []);
+  // a Decision that nobody names any more; capabilities, requirements, actors and references are never warned
+  const all = report({ 'sub/concept-b.md': withoutRelations, 'concept-a.md': withoutRelations });
+  assert.deepEqual(warningsOf(all, 'OMS-UNRELATED').sort(), ['concept-a.md', 'decisions/ADR-001-use-foo.md', 'sub/concept-b.md']);
+  // a relation that is wrong does not connect
+  const wrong = report({ 'sub/concept-b.md': (s) => s.replace(/^relations: .*$/m, 'relations: { specifies: [/gone.md] }') });
+  assert.deepEqual(warningsOf(wrong, 'OMS-UNRELATED'), ['sub/concept-b.md']);
+
+  const dir = copy({ 'sub/concept-b.md': withoutRelations });
+  try {
+    const r = cli([dir, '--repo', dir]);
+    assert.equal(r.status, 0);
+    assert.match(r.stdout, /WARN {2}sub\/concept-b\.md \[OMS-UNRELATED\]/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

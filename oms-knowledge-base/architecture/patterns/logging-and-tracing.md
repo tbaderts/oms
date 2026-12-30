@@ -20,6 +20,8 @@ sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/common/orchestration/TaskOrchestrator.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/MessagePublisher.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/PipelineTracingIntegrationTest.java"
+relations:
+  specifies: [/capabilities/monitoring-and-alerting.md]
 ---
 # Logging and Tracing
 

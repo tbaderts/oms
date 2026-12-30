@@ -12,6 +12,8 @@ sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/api/MetamodelController.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/service/MetamodelServiceTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/OrderTreeQueryIntegrationTest.java"
+relations:
+  specifies: [/capabilities/order-query.md]
 ---
 # REST Read API
 

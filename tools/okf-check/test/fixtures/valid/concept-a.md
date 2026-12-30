@@ -12,6 +12,7 @@ generated:
 sources:
   - resource: https://github.com/GoogleCloudPlatform/open-knowledge-format
     last_modified: "2026-10-01T00:00:00Z"
+relations: { decidedBy: [ADR-001] }
 ---
 # Concept A
 

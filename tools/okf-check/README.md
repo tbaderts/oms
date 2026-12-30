@@ -16,7 +16,7 @@ node tools/okf-check/okf-check.mjs oms-knowledge-base
 ```
 
 Output is one `ERROR <file> [<rule>]: <message>` line per finding, one `WARN …` line per
-freshness warning, and a summary. Exit code `0` when the bundle conforms, `1` when there are
+warning, and a summary. Exit code `0` when the bundle conforms, `1` when there are
 errors (warnings never fail), `2` on a usage error (directory missing, unknown option).
 
 ```bash
@@ -53,7 +53,8 @@ npm --prefix tools/okf-check test             # fixtures + the real bundle
 | `OMS-VOCAB` | project | `type` is listed in `type_vocabulary` of `<bundle>/okf-conventions.md` |
 | `OKF-TIME` | OKF §5 | `updated`, `stale_after`, `generated.at`, `verified[].at`, `sources[].last_modified` are ISO 8601 instants with an offset |
 | `OKF-ACTOR` | OKF §7 | `generated.by`, `verified[].by` are `human:<id>`, `process:<id>` or `<producer>/<version>` |
-| `OMS-UNVERIFIED` | project | no `verified` key; a tool must not claim a review (relax once reviews are recorded) |
+| `OMS-VERIFIED` | project (SPEC-0185) | `verified` is a non-empty list of `{ by, at }`; `by` and `at` are required (`OKF-ACTOR`, `OKF-TIME`) |
+| `OMS-REL` | project (SPEC-0185) | `relations` maps `specifies`, `decidedBy` or `dependsOn` to a non-empty list of targets; each target is the path or `id` of another page, without an anchor, listed once; the types of both ends are those of `RELATIONS` in the script |
 | `OKF-INDEX-ROOT` | OKF §8, §12 | root `index.md` exists with front matter exactly `okf_version: "0.2"` |
 | `OKF-INDEX` | OKF §8 | other `index.md` files have no front matter; every folder with concepts has an `index.md` linking each concept and child folder index |
 | `OKF-LOG` | OKF §9 | `log.md` has no front matter and `## YYYY-MM-DD` headings, newest first |
@@ -73,6 +74,7 @@ npm --prefix tools/okf-check test             # fixtures + the real bundle
 | `OMS-AGE` (warning) | project (SPEC-0064) | outside `archive/`, `updated` is older than the conventions' `review_after_days` (off when not set) |
 | `OMS-STALE` (warning) | OKF §5 | `stale_after` has passed; review it, then move `stale_after` or delete the document |
 | `OMS-DEPRECATED` (warning) | project (SPEC-0064, SPEC-0117) | a `deprecated` document lies outside `archive/`; since SPEC-0117 the fix is to delete it (git history keeps it) |
+| `OMS-UNRELATED` (warning) | project (SPEC-0185) | outside `archive/`, a Specification, Interface, Domain Concept, Pattern, Architecture, Component or Decision has no valid relation in either direction |
 | `OMS-DRIFT` (warning) | project (SPEC-0064) | outside `archive/`, a `repo:` source has a git commit later than both the document's `updated` and its own last commit (skipped without git) |
 
 `repo:` paths resolve against the repository root, by default the bundle's parent directory;
@@ -110,6 +112,8 @@ fixtures name paths in temporary workspaces. `aliases:` lines are skipped.
     about the sibling repositories (`OTHER_REPOSITORIES` in the test).
   - The debt register holds only open debt, with a place, an impact and a fix.
   - The suggestions for the semantic layer have every column filled.
+  - Every page that can have a relation has one, exemptions carry a reason (`UNRELATED_EXEMPT`), and the pages describe
+    the relations and reviews as the checker enforces them (SPEC-0185).
 - `test/kb-coverage.test.mjs`: the structured content against the code and contracts.
   - Every command schema is in exactly one capability, which is not `implemented` unless the command is
     dispatched.

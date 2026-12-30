@@ -18,6 +18,8 @@ sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OrderEventAppender.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/EventSourcingIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/ExecutionLifecycleIntegrationTest.java"
+relations:
+  specifies: [/capabilities/execution-processing.md]
 ---
 # Execution
 

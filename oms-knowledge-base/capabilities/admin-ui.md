@@ -17,6 +17,8 @@ sources:
   - resource: "repo:oms-ui/frontend/src/App.entitlements.test.tsx"
   - resource: "repo:oms-ui/frontend/src/components/OrderEntry.test.tsx"
   - resource: "repo:oms-ui/frontend/src/components/StreamingBlotter.test.tsx"
+relations:
+  dependsOn: [/architecture/context/oms-ui.md]
 ---
 # Admin UI
 

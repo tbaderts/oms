@@ -4,7 +4,7 @@ title: "Knowledge Services"
 description: "Making this knowledge base available to AI assistants (MCP) and to people: search, reading, relations between pages, and the capability catalogue."
 tags: [knowledge-base, documentation, search, mcp, ai-assistant, kb-explorer, catalogue]
 status: stable
-updated: "2026-12-28T23:27:55Z"
+updated: "2026-12-30T07:50:11Z"
 maturity: "implemented"
 commands: []
 features: []
@@ -12,6 +12,8 @@ generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
   - resource: "https://github.com/tbaderts/knowledge-server/blob/main/kb-server/src/main/java/io/kbserver/kb/KnowledgeBaseTools.java"
   - resource: "https://github.com/tbaderts/knowledge-server/blob/main/kb-explorer/src/components/RelationsPanel.tsx"
+relations:
+  dependsOn: [/tools/knowledge-server.md, /tools/kb-explorer.md, /tools/developer-cockpit.md]
 ---
 # Knowledge Services
 
@@ -24,7 +26,7 @@ the KB Explorer or the developer cockpit. The knowledge server is a general tool
 - **Search** by words and by meaning, filtered by the metadata of the pages.
 - **Read** a page or one section.
 - **Follow relations.** `getRelatedKnowledge` walks from a page to those related to it, for example from a
-  requirement to its capability. A search can be limited to a page and its related pages (`relatedTo`).
+  capability to the pages that specify it, and from there to the decision behind them. A search can be limited to a page and its related pages (`relatedTo`).
 
 ## What a person can do with the knowledge base
 
@@ -60,6 +62,5 @@ The knowledge server has no order data. An assistant that needs live orders uses
 
 ## Known gaps of knowledge services
 
-- **Typed relations are off for the OMS** until the server is started with `KB_RELATION_KEYS`.
 - **Search, links and relations show the pages as they were when the server started.** Reading a page gives its
   current text. A changed or new page is found only after a restart.

@@ -14,6 +14,8 @@ sources:
   - resource: "repo:oms-ui/src/main/java/org/omslab/ui/marketdata/PriceServiceClient.java"
   - resource: "repo:oms-price-service/src/main/java/org/omslab/price/service/PriceService.java"
   - resource: "repo:oms-contracts/src/main/openapi/oms-marketdata-api.yml"
+relations:
+  specifies: [/capabilities/admin-ui.md, /capabilities/order-capture.md]
 ---
 # Order Entry
 

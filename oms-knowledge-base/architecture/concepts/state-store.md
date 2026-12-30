@@ -19,6 +19,9 @@ sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/health/ReplicationHealthIndicator.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/archive/ReplicationHeartbeat.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/QueryServiceReplicaIntegrationTest.java"
+relations:
+  specifies: [/capabilities/order-query.md, /capabilities/retention-and-archive.md]
+  decidedBy: [ADR-002, ADR-003]
 ---
 # State Store
 

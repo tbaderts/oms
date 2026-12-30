@@ -18,6 +18,9 @@ sources:
   - resource: "repo:oms-core/src/test/java/org/omslab/core/service/OrderEventAppenderTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/PartitionUniquenessIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/EventLogReconcilerIntegrationTest.java"
+relations:
+  specifies: [/capabilities/event-sourcing-and-replay.md]
+  decidedBy: [ADR-002]
 ---
 # Event Log
 

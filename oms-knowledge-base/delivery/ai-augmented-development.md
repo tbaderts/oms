@@ -5,7 +5,7 @@ title: "AI-Augmented Development"
 description: "How AI agents are used in OMS development: Claude Code driven by spec tickets, the knowledge and grafana MCP servers, the skills, hooks and reviewer agent, which file configures what, and the practices that keep the results right."
 tags: [ai-assisted-development, mcp, claude-code, agents]
 status: stable
-updated: "2026-12-28T23:28:02Z"
+updated: "2026-12-30T07:50:11Z"
 sources:
   - resource: "repo:CLAUDE.md"
   - resource: "repo:.claude/settings.json"
@@ -49,7 +49,7 @@ The knowledge server offers it through four tools:
 | `getKnowledgeBaseOverview` | Orientation: every page with its type, status and trust tier; `detailed=true` adds the sections |
 | `searchKnowledgeBase` | Questions and exact terms alike; `repository`, `type`, `tag` and others narrow it down |
 | `readKnowledgeBase` | A page, or the one section that a search hit cites |
-| `getRelatedKnowledge` | The pages related to one page, by the relations declared in the front matter. It finds none for the OMS until the server is started with `KB_RELATION_KEYS` |
+| `getRelatedKnowledge` | The pages related to one page, by the relations declared in the front matter. From a capability it gives the specifications, and from a specification the decisions |
 
 It has no order tools: live orders come from the [Query API](../domain/interfaces/query-api.md). How
 to start the server and how its search works are in [Knowledge Server](../tools/knowledge-server.md).

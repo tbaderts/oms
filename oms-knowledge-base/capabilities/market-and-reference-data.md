@@ -21,6 +21,8 @@ sources:
   - resource: "repo:oms-price-service/src/test/java/org/omslab/price/reference/InstrumentCatalogTest.java"
   - resource: "repo:oms-price-service/src/test/java/org/omslab/price/api/PriceServiceApiTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/InstrumentQueryIntegrationTest.java"
+relations:
+  dependsOn: [/architecture/context/price-service.md]
 ---
 # Market and Reference Data
 

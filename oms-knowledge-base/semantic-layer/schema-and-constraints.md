@@ -4,7 +4,7 @@ title: "Schema and Constraints"
 description: "Every automatic check of the knowledge base, what it protects and which tool runs it: okf-check rules, content and coverage tests against the code, check-kb-refs, the retrieval evaluation and the storyboard check."
 tags: [semantic-layer, okf, checker, constraints, quality]
 status: stable
-updated: "2026-12-29T00:43:05Z"
+updated: "2026-12-30T07:49:16Z"
 sources:
   - resource: "repo:tools/okf-check/okf-check.mjs"
   - resource: "repo:tools/okf-check/check-kb-refs.mjs"
@@ -35,7 +35,8 @@ These rules check the structure of the bundle. A finding is an error and fails t
 |---|---|---|
 | `OKF-FM`, `OKF-TYPE`, `OMS-KEYS`, `OKF-STATUS`, `OMS-VOCAB` | Front matter parses; `type` is in the vocabulary; `title`, `description`, `tags`, `status` are present | Every document is typed and findable |
 | `OKF-TIME`, `OKF-ACTOR` | Timestamps have an offset; actors are well-formed | Provenance can be read by tools |
-| `OMS-UNVERIFIED` | No document has a `verified` key | No conversion claims a review. The rule also blocks real reviews ([Known gaps](#known-gaps)) |
+| `OMS-VERIFIED` | `verified` is a list of reviews, each with an actor and a time | The trust tier rests on complete entries |
+| `OMS-REL` | A [relation](../okf-conventions.md#relations-between-pages) has a known name, its target is a page, and both ends have an allowed type | The knowledge server's relations lead somewhere and mean what they say |
 | `OKF-INDEX-ROOT`, `OKF-INDEX`, `OKF-LOG` | The root declares `okf_version`; every folder's `index.md` links its documents and sub-folders; the log is newest first | Nothing is orphaned; navigation works |
 | `OKF-LINK` | Every link stays in the bundle and resolves | No dead links |
 | `OMS-CAP` | A Capability has `maturity` and `commands`, and links at least one Requirement and one Use Case | The catalogue is complete |
@@ -52,13 +53,14 @@ These rules check the structure of the bundle. A finding is an error and fails t
 
 ### Freshness warnings (SPEC-0064)
 
-Warnings ask for a review. They are printed as `WARN` lines and never change the exit code.
+Warnings ask for a look at a page; all but `OMS-UNRELATED` are about its age. They are printed as `WARN` lines and never change the exit code.
 
 | Rule | Warns when | What to do |
 |---|---|---|
 | `OMS-AGE` | `updated` is older than `review_after_days` (in the conventions) | Review the page and set `updated` |
 | `OMS-STALE` | `stale_after` has passed | Review the page, then move `stale_after` or delete the page |
 | `OMS-DEPRECATED` | A document is `deprecated` | Move what is still needed to the live page and delete it |
+| `OMS-UNRELATED` | A Specification, Interface, Domain Concept, Pattern, Architecture, Component or Decision has no relation in either direction | Declare one that is true; if none is, leave the warning and add the page to the exemptions of the relations test |
 | `OMS-DRIFT` | A `repo:` source was committed after the page's `updated` and after the page's own last commit | Check that the page still matches the code, then set `updated` |
 
 A page without `repo:` sources never drifts, so give every page about code its `sources`.
@@ -77,6 +79,7 @@ These tests compare what the pages say with the code and with the bundle's own p
 | Required topics | Each core topic (idempotence, locking, event sourcing, order tree, Kafka clients, CQRS, APIs, state machine, validation, pipelines, event log) has one page that its folder's index links |
 | Class names | Every compound class name in a code span, and every type that a Java sample declares, occurs in the source code. Pages about planned work and pages about the sibling repositories are exempt |
 | Debt register | It holds only open debt: each row has a severity, a place that exists, an impact and a fix; ids are unique; no section about resolved debt |
+| Relations | Every page that can have a relation has one, or is exempt with a reason. Every Decision is named by a page, and every built Capability has a page that specifies it or a component it depends on. The table in the conventions equals the rule of the checker |
 | Suggestions | The [Suggestions for the Semantic Layer](semantic-suggestions.md) have their ranked table with every column filled |
 
 The class name test proves that a name exists, not that the sentence about it is true.
@@ -126,5 +129,6 @@ These checks live in the sibling repositories.
 
 - No check reads the meaning of a page. `reviewed_since` and `OMS-DRIFT` only say when somebody has to read it again.
 - `OKF-LINK` and docs-check ignore the anchor of a link (`page.md#heading`), so a renamed heading breaks links unnoticed.
-- `OMS-UNVERIFIED` rejects `verified`, so a review by a person or a tool cannot be recorded.
-- Tags, `names`, `relations`, `category`, `metric`, `target` and `component` are not checked.
+- A `verified` entry is checked for its form only. Nothing tells whether the review took place, or that the page changed since.
+- `OMS-REL` cannot tell whether a relation is true.
+- Tags, `names`, `category`, `metric`, `target` and `component` are not checked.

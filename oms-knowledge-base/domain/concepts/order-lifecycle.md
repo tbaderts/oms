@@ -17,6 +17,14 @@ sources:
   - resource: "repo:oms-core/src/test/java/org/omslab/common/state/OrderLifecyclePageTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/common/state/OrderStateMachineConfigTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/service/lifecycle/OrderLifecycleCommandProcessorTest.java"
+relations:
+  specifies:
+    - /capabilities/order-acceptance.md
+    - /capabilities/order-rejection.md
+    - /capabilities/order-cancellation.md
+    - /capabilities/order-replace.md
+    - /capabilities/order-expiry-and-close.md
+  decidedBy: [ADR-002, ADR-004]
 ---
 # Order Lifecycle
 

@@ -18,6 +18,9 @@ sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OutboxPayloads.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/admin/OutboxRedriveService.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/load/RelayThroughputRecordTest.java"
+relations:
+  specifies: [/capabilities/event-publication.md, /capabilities/failure-recovery.md]
+  decidedBy: [ADR-005]
 ---
 # Outbox Message
 

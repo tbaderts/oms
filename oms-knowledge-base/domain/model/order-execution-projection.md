@@ -13,6 +13,8 @@ sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OrderExecutionProjectionQueryService.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/ProjectionIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/ProjectionRebuildIntegrationTest.java"
+relations:
+  specifies: [/capabilities/order-query.md, /capabilities/event-publication.md]
 ---
 # Order-Execution Projection
 

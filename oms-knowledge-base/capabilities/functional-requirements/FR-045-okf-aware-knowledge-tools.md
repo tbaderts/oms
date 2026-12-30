@@ -5,7 +5,7 @@ title: "Serve OKF metadata and links to AI agents"
 description: "The knowledge tools show each page's type, status, tags and trust tier, filter search by them, and follow links and typed relations between pages."
 tags: [functional, knowledge-services, metadata, backlinks, typed-relations]
 status: stable
-updated: "2026-12-28T23:23:17Z"
+updated: "2026-12-30T07:50:11Z"
 id: "FR-045"
 priority: "should"
 implementation: "implemented"
@@ -37,6 +37,7 @@ What the knowledge tools do:
 - `GET /api/kb/documents` returns the metadata as an `okf` object for the KB explorer.
 
 Typed relations come from a page's `relations` block and from the front matter keys named in the server setting
-`KB_RELATION_KEYS`, which is empty by default. No OMS page has a `relations` block, so without the setting there are none.
+`KB_RELATION_KEYS`, which is empty by default. The OMS uses both
+([Knowledge Graph](../../semantic-layer/knowledge-graph.md#relations-that-the-knowledge-server-follows)).
 
 Capability: [knowledge-services](../knowledge-services.md).

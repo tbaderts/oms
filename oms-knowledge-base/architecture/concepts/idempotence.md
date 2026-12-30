@@ -11,6 +11,9 @@ sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OrderEventAppender.java"
   - resource: "repo:oms-core/src/main/resources/db/changelog/017-partition-order-events.yaml"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/DuplicateCommandIntegrationTest.java"
+relations:
+  specifies: [/capabilities/execution-processing.md]
+  decidedBy: [ADR-005]
 ---
 # Idempotence
 

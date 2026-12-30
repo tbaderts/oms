@@ -18,6 +18,8 @@ sources:
   - resource: "repo:oms-core/src/test/java/org/omslab/core/service/PipelineResultsTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/service/TaskFaultPropagationTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/common/orchestration/TaskOrchestratorTest.java"
+relations:
+  decidedBy: [ADR-004]
 ---
 # Task Orchestrator and Pipelines
 

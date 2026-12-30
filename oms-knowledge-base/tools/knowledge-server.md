@@ -5,7 +5,7 @@ title: "Knowledge Server (MCP)"
 description: "kb-server, from the knowledge-server repository: a MCP server that serves this knowledge base to AI assistants with overview, search, read and related-page tools; how to start it for the OMS and what its settings do."
 tags: [component, mcp, spring-ai, knowledge-base, search, relations]
 status: stable
-updated: "2026-12-28T23:35:00Z"
+updated: "2026-12-30T07:50:11Z"
 component: "kb-server"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
@@ -14,6 +14,7 @@ sources:
   - resource: "https://github.com/tbaderts/knowledge-server/blob/main/kb-server/src/main/java/io/kbserver/kb/RelatedKnowledgeTool.java"
   - resource: "https://github.com/tbaderts/knowledge-server/blob/main/kb-server/src/main/java/io/kbserver/docs/ConceptRelations.java"
   - resource: "https://github.com/tbaderts/knowledge-server/blob/main/docker-compose.yml"
+  - resource: "https://github.com/tbaderts/knowledge-server/blob/main/kb-server/src/main/java/io/kbserver/index/OpenRouterEmbeddingModel.java"
   - resource: "https://github.com/tbaderts/knowledge-server/blob/main/kb-server/src/main/resources/application.yml"
   - resource: "https://github.com/tbaderts/knowledge-server/blob/main/kb-server/src/main/java/io/kbserver/index/KnowledgeIndexService.java"
   - resource: "https://github.com/tbaderts/knowledge-server/blob/main/kb-server/src/main/java/io/kbserver/docs/DocumentRepository.java"
@@ -44,8 +45,12 @@ Clone the repository next to this checkout, then start it with this knowledge ba
 git clone https://github.com/tbaderts/knowledge-server ../knowledge-server   # once
 cd ../knowledge-server
 KB_REPO_NAME=oms-knowledge-base KB_REPO_PATH=../oms/oms-knowledge-base \
-KB_REPO2_NAME=openwiki KB_REPO2_PATH=../oms/openwiki docker compose up -d --build
+KB_REPO2_NAME=openwiki KB_REPO2_PATH=../oms/openwiki \
+KB_RELATION_KEYS=capability,actors docker compose up -d --build
 ```
+
+The same variables can stand in the `.env` of that repository instead. `KB_RELATION_KEYS` adds the relations that requirements and
+use cases state in `capability` and `actors`.
 
 - **Endpoints.** MCP is at `http://localhost:8091/mcp` and the UI at `http://localhost:8097`.
 - **Registration.** `.mcp.json` and `.vscode/mcp.json` register the server as `knowledge`.
@@ -60,14 +65,31 @@ The server can also run without Docker or over stdio; see its README.
 ## Optional settings
 
 These variables of the server's Docker Compose file go into its `.env` or in front of the start command. The start command
-above sets none of them.
+above sets only `KB_RELATION_KEYS`.
 
 | Variable | Default | Effect |
 |---|---|---|
-| `KB_RELATION_KEYS` | empty | Front matter keys to read as typed relations, comma-separated; the key becomes the relation name. `capability,actors` fit this knowledge base. Without it the server has no relations for the OMS ([Knowledge Graph](../semantic-layer/knowledge-graph.md#relations-that-the-knowledge-server-follows)) |
-| `EMBEDDINGS_ENABLED`, `OLLAMA_BASE_URL` | `true`, Ollama on the Docker host | Semantic search; it needs `ollama pull mxbai-embed-large`. Without Ollama, search is keyword only |
+| `KB_RELATION_KEYS` | empty | Front matter keys to read as typed relations, comma-separated; the key becomes the relation name. Without it the server has only the relations of the `relations` blocks ([Knowledge Graph](../semantic-layer/knowledge-graph.md#relations-that-the-knowledge-server-follows)) |
+| `EMBEDDINGS_ENABLED` | `true` | Semantic search. With `false`, or when the provider does not answer, search is keyword only |
+| `EMBEDDINGS_PROVIDER` | `ollama` | Who computes the embeddings: `ollama` or `openrouter` ([below](#embeddings-ollama-or-openrouter)) |
+| `EMBEDDINGS_MODEL` | empty | Another model of that provider, with at most 1,024 dimensions. Empty means `mxbai-embed-large` (Ollama) or `baai/bge-m3` (OpenRouter) |
+| `OLLAMA_BASE_URL` | Ollama on the Docker host | Where Ollama runs |
+| `OPENROUTER_API_KEY` | empty | Needed for `EMBEDDINGS_PROVIDER=openrouter`. It belongs only in the server's `.env`, which git ignores |
+| `OPENROUTER_DATA_COLLECTION` | `deny` | `deny` uses only hosts that do not collect data; `allow` uses any |
 | `CHAT_ENABLED`, `CHAT_PROVIDER`, `CHAT_MODEL` | `false`, `ollama`, empty | The chat of the KB Explorer. `ollama` needs a chat model with tool calling |
 | `ANTHROPIC_API_KEY` | empty | Needed for `CHAT_PROVIDER=anthropic`. Questions and the excerpts that the tools return are then sent to Anthropic |
+
+### Embeddings: Ollama or OpenRouter
+
+- **Ollama** (default) runs locally and needs `ollama pull mxbai-embed-large`.
+- **OpenRouter** is for a computer without Ollama. Set `EMBEDDINGS_PROVIDER=openrouter` and `OPENROUTER_API_KEY`.
+  **The text of every indexed page and every search query are then sent to OpenRouter** and to the host of the model. Use it
+  only when every repository that the server serves may leave the computer.
+- **When it does not work,** search is keyword only and the server's log says why. A missing key is one reason; another is that no host
+  of the model accepts `deny`.
+
+A new model embeds all pages again at the next start. The model's other settings are in the server's
+[README](https://github.com/tbaderts/knowledge-server/blob/main/kb-server/README.md#configuration).
 
 ## MCP tools for search and reading
 
@@ -76,7 +98,7 @@ above sets none of them.
 | `getKnowledgeBaseOverview` | The repositories, their categories, and one line per page with title, path, type, status, trust tier and a mark for stale pages. Filters: `repository`, `category`, `type`. `detailed=true` adds tags, version, description and top-level sections. Call it once per session |
 | `searchKnowledgeBase` | Search over sections: keywords (BM25) plus meaning (embeddings), fused by rank |
 | `readKnowledgeBase` | A whole page (metadata, text, links, "cited by", relations, outline) or one section by anchor. A former path works too: the answer starts with `> Moved: <old> is now <new>`, from the page's `aliases` |
-| `getRelatedKnowledge` | The pages related to one page through typed relations, in both directions. The page is named by path, `id` (`FR-010`) or one of its `names`. Filters: `relation`, `direction`, `type`; `depth` 1 to 3 |
+| `getRelatedKnowledge` | The pages related to one page through typed relations, in both directions, for example [from a capability to its specification](../semantic-layer/knowledge-graph.md#from-a-capability-to-the-decision-behind-it). The page is named by path, `id` (`FR-010`) or one of its `names`. Filters: `relation`, `direction`, `type`; `depth` 1 to 3 |
 | `ping` | Health check |
 
 ## Search filters and results
@@ -86,7 +108,7 @@ above sets none of them.
 - **Filters**, all exact: `repository`, `type`, `tag`, `status` and `category` (the top-level folder, for example
   `architecture`). All but `repository` ignore case.
 - **`relatedTo`** limits the search to one page and the pages related to it, in both directions; `relatedDepth` (1 to 3)
-  widens it. For the OMS this finds only the page itself, until `KB_RELATION_KEYS` is set.
+  widens it.
 - **Deprecated pages** are left out unless `status=deprecated` is asked for.
 - **Each hit** gives its citation `path#anchor`, heading path, lines, type, status and trust tier, its fused score, its rank in each
   search and an excerpt. Without embeddings there is no semantic rank. The answer says "BM25 keyword only" only when the
@@ -104,7 +126,7 @@ search and chat.
   neighbour; one over 6,000 is split at a blank line. One more entry per page holds its title, description and tags. Other
   front matter keys are not searched.
 - **Search.** `KnowledgeIndexService` keeps a Lucene index in memory. Keywords match the text and, with double weight,
-  the file name and headings. Embeddings come from Ollama (`mxbai-embed-large`) and are cached on disk by content, so a restart
+  the file name and headings. Embeddings come from Ollama or OpenRouter and are cached on disk by content, so a restart
   embeds only changed sections.
 - **Quality.** The golden queries are in `tools/retrieval-evals/oms-golden-queries.yaml` in this repository, at least one
   per top-level section. kb-server's evaluation runs them with keyword search and fails below recall@5 of 0.90 or an MRR of

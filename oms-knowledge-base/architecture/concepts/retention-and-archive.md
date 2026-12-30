@@ -17,6 +17,9 @@ sources:
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/RetentionJobIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/PartitionMaintenanceIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/ReplicaIntegrationTest.java"
+relations:
+  specifies: [/capabilities/retention-and-archive.md]
+  decidedBy: [ADR-003]
 ---
 # Retention and Archive
 

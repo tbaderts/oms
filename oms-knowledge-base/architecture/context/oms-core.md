@@ -15,6 +15,9 @@ sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/CommandRegistry.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/architecture/ArchitectureRules.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/architecture/LayeringArchitectureTest.java"
+relations:
+  dependsOn: [/architecture/context/oms-contracts.md, /architecture/context/price-service.md]
+  decidedBy: [ADR-002, ADR-003, ADR-004, ADR-005, ADR-007, ADR-008]
 ---
 # oms-core
 
