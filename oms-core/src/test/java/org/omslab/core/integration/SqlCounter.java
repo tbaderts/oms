@@ -1,5 +1,6 @@
 package org.omslab.core.integration;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Queue;
@@ -23,13 +24,16 @@ public class SqlCounter implements StatementInspector {
 
     @Override
     public String inspect(String sql) {
-        String statement = sql.toLowerCase(Locale.ROOT).replaceAll("\\s+", " ").strip();
-        STATEMENTS.add(statement);
-        Matcher matcher = NEXTVAL.matcher(statement);
+        STATEMENTS.add(sql);
+        Matcher matcher = NEXTVAL.matcher(normalized(sql));
         while (matcher.find()) {
             NEXTVALS.computeIfAbsent(matcher.group(1), k -> new AtomicLong()).incrementAndGet();
         }
         return sql;
+    }
+
+    private static String normalized(String sql) {
+        return sql.toLowerCase(Locale.ROOT).replaceAll("\\s+", " ").strip();
     }
 
     public static void reset() {
@@ -43,7 +47,12 @@ public class SqlCounter implements StatementInspector {
      */
     public static long statements(String regex) {
         Pattern pattern = Pattern.compile(regex);
-        return STATEMENTS.stream().filter(sql -> pattern.matcher(sql).matches()).count();
+        return STATEMENTS.stream().filter(sql -> pattern.matcher(normalized(sql)).matches()).count();
+    }
+
+    /** The statements prepared since the last reset, exactly as Hibernate sent them. */
+    public static List<String> recorded() {
+        return List.copyOf(STATEMENTS);
     }
 
     /** Sequence calls prepared for this sequence since the last reset. */

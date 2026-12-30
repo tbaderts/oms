@@ -5,13 +5,14 @@ title: "Order"
 description: "The fields of the Order entity with their FIX tags: identity, instrument, price, quantities, state, notices and timestamps, plus its version, database ids and the mapping to commands, messages and DTOs."
 tags: [order, entity, aggregate, mapstruct, fix]
 status: stable
-updated: "2026-12-28T23:21:35Z"
+updated: "2026-12-30T17:35:40Z"
 entity: "Order"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/common/model/Order.java"
   - resource: "repo:oms-core/src/main/resources/db/changelog/001-initial-schema.yaml"
   - resource: "repo:oms-core/src/main/resources/db/changelog/002-order-idempotency-constraint.yaml"
+  - resource: "repo:oms-core/src/main/resources/db/changelog/037-orders-parent-order-id-index.yaml"
   - resource: "repo:oms-contracts/src/main/avro/Order.avsc"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/mapper/OrderMapper.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/notice/OrderNotices.java"
@@ -38,6 +39,10 @@ the OMS: every command about trading targets one order, and every change of an o
 | `account` | 1 | Who the order is for; must be an active account of the [reference data](reference-data.md) |
 
 A placed market order has the client's `clOrdId` plus `-n`.
+
+The market orders of a client order are found by `parentOrderId`, through the index `idx_orders_parent_order_id`
+(changelog 037). It holds only orders that have a parent. Placements, cancels and replaces search this way while the
+tree is locked, so the time of the search must not depend on the size of the table.
 
 ## Instrument fields
 

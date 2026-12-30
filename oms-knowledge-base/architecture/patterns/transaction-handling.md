@@ -4,7 +4,7 @@ title: "Transactions and Locking"
 description: "One command, one database transaction in oms-core: where the transaction begins and ends for each command, the lock order in an order tree, isolation, the version check, the limits on every database wait, what is retried, and what runs after commit."
 tags: [pattern, transactions, locking, concurrency, isolation, deadlock, timeouts, retry]
 status: stable
-updated: "2026-12-29T08:22:54Z"
+updated: "2026-12-30T17:35:40Z"
 sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/CommandDispatcher.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/BeforeTransaction.java"
@@ -16,6 +16,7 @@ sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/config/DatabaseTimeoutGuard.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/config/MigrationConnection.java"
   - resource: "repo:oms-core/src/main/resources/application.yml"
+  - resource: "repo:oms-core/src/main/resources/db/changelog/037-orders-parent-order-id-index.yaml"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/OrderTreeConcurrencyIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/LockTimeoutIntegrationTest.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/PoolAndStatementTimeoutIntegrationTest.java"
@@ -169,6 +170,18 @@ lost and another instance takes it. The metric is `oms.leadership.held{role}`.
 
 Liquibase migrates on a connection of its own (`MigrationConnection`), with the lock limit but without the
 statement and idle limits, so a long migration is not cancelled.
+
+**An index that is built concurrently needs a longer lock limit.** `CREATE INDEX CONCURRENTLY` waits until the
+older transactions of the database have ended, not only those on the table. Commands continue meanwhile, so it may wait longer than other DDL.
+With the normal limit it would be cancelled, stop the start-up and leave an invalid index behind. Such a changeset
+therefore:
+
+- runs outside a transaction (`runInTransaction: false`), with each statement as its own `sql` change;
+- raises `lock_timeout` to 2 minutes first and resets it at the end. It leaves a longer limit alone, and no limit too,
+  because the archive replica migrates without one;
+- drops the index if it exists before it creates it, so that the next start repairs a failed build.
+
+Changelog 037 is the example.
 
 ## What is retried
 

@@ -366,8 +366,8 @@ TD-35 and T-13 share a fix: a unique, non-null `order_id`.
 
 ## 11. Suggested tickets
 
-`T-n` are placeholders until a ticket exists. Created so far: T-1 is SPEC-0188 (done on 2026-12-30), T-2 is SPEC-0189 and T-15 is SPEC-0191. The
-naming cleanup from section 2 is SPEC-0190.
+`T-n` are placeholders until a ticket exists. Created so far: T-1 is SPEC-0188 (done on 2026-12-30), T-2 is SPEC-0189
+(done on 2026-12-30) and T-15 is SPEC-0191. The naming cleanup from section 2 is SPEC-0190.
 
 | Ticket | Type | Priority | Size | Depends on |
 |---|---|---|---|---|

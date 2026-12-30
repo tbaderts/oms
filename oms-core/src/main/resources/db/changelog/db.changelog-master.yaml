@@ -71,3 +71,5 @@ databaseChangeLog:
       file: db/changelog/035-held-command-keys.yaml
   - include:
       file: db/changelog/036-instrument-sync.yaml
+  - include:
+      file: db/changelog/037-orders-parent-order-id-index.yaml

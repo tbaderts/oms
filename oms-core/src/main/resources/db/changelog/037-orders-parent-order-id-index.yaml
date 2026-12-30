@@ -1,0 +1,43 @@
+databaseChangeLog:
+  # ---------------------------------------------------------------------------
+  # SPEC-0189: placements, cancels and replaces find a client order's market
+  # orders by parent_order_id while the tree's root is locked. Without an index
+  # each of these queries read the whole table. The index holds only orders that
+  # have a parent.
+  #
+  # Built concurrently, so writes to orders go on. That needs:
+  # - no transaction, and each statement as its own change: several statements
+  #   sent together are one transaction, in which a concurrent build is refused;
+  # - a longer lock limit than a migration's 3 s: the build waits until the
+  #   older transactions of the database have ended. No command waits behind it.
+  #   Only raised: the replica migrates without a limit (0), which stays;
+  # - a drop first: a build that failed leaves an invalid index of this name.
+  #
+  # No context: the replica is migrated with this changelog too (SPEC-0052).
+  # ---------------------------------------------------------------------------
+  - changeSet:
+      id: 037-tag-before-orders-parent-order-id-index
+      author: oms
+      changes:
+        - tagDatabase:
+            tag: before-037-orders-parent-order-id-index
+  - changeSet:
+      id: 037-orders-parent-order-id-index
+      author: oms
+      runInTransaction: false
+      changes:
+        - sql:
+            sql: >-
+              SELECT set_config('lock_timeout', '2min', false) FROM pg_settings
+              WHERE name = 'lock_timeout' AND setting::int BETWEEN 1 AND 119999
+        - sql:
+            sql: DROP INDEX CONCURRENTLY IF EXISTS idx_orders_parent_order_id
+        - sql:
+            sql: >-
+              CREATE INDEX CONCURRENTLY idx_orders_parent_order_id
+              ON orders (parent_order_id) WHERE parent_order_id IS NOT NULL
+        - sql:
+            sql: RESET lock_timeout
+      rollback:
+        - sql:
+            sql: DROP INDEX idx_orders_parent_order_id
