@@ -194,7 +194,7 @@ export function svgProblems(text) {
       continue;
     }
     const attrs = {};
-    for (const a of attrText.matchAll(/([^\s=/>]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) attrs[a[1]] = a[2] ?? a[3];
+    for (const a of attrText.matchAll(/\s([^\s=/>]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) attrs[a[1]] = a[2] ?? a[3];
     tags.push({ name, attrs, depth: stack.length });
     if (stack.length === 0) roots++;
     if (!selfClose) stack.push(name);

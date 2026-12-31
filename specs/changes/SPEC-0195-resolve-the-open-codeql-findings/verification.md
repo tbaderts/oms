@@ -29,6 +29,9 @@ Two points differ from the approved proposal:
   subset, reports elements written with a namespace prefix, such as `<s:script>`, and no longer lets content
   hide between attribute values. The code review showed that a script could hide there. Every SVG of the
   repository still passes.
+- **After the push:** CI passed for `136747c0` and GitHub closed alerts 1 to 5 and 8. CodeQL then reported alert
+  14 for an older line of docs-check, which reads the attributes of a tag. It cannot be slow, because only
+  complete attributes reach it; the pattern was tightened in a follow-up commit all the same.
 - **Alert 4 could not be reached by real input** (design.md, Alternatives & Decisions). It is fixed all the same.
 
 ## Policy Review
