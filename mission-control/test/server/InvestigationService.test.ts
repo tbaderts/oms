@@ -2,7 +2,7 @@ import { InvestigationService, clampSteps } from '../../src/server/ai/Investigat
 import { buildTools, runWindow } from '../../src/server/ai/tools';
 import { forConfig, notConfiguredReason } from '../../src/server/ai/adapters';
 import { OmsClient } from '../../src/server/oms/OmsClient';
-import { statsOf } from '../../src/server/run/RunStats';
+import { statsOf } from '../../src/server/run/stats';
 import { runConfig, type AiEvent, type OrderSample, type RunSummary } from '../../src/shared/types';
 import type { StoredRun } from '../../src/server/run/RunStore';
 import { fakeModel, textStep, toolStep } from '../support/fakeModel';

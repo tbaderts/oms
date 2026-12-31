@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { RunStore, type StoredRun } from '../../src/server/run/RunStore';
 import { accountsOf, runConfig, targetsOf, type RunSummary } from '../../src/shared/types';
-import { statsOf } from '../../src/server/run/RunStats';
+import { statsOf } from '../../src/server/run/stats';
 
 function finishedRun(runId: string): StoredRun {
   const stats = statsOf([10, 20, 30]);

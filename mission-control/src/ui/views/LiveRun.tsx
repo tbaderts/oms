@@ -1,4 +1,5 @@
 import { FIGURES, type Snapshot } from '../../shared/types';
+import { issuesOf } from '../api';
 import { LatencyChart, StateBars, ThroughputChart } from '../components/charts';
 
 /** The running run: progress, throughput, latency per figure over time, orders by state (AC-4). */
@@ -11,15 +12,16 @@ export function LiveRun({ snapshot, onStop }: { snapshot: Snapshot; onStop?: () 
           Run {s.runId} <span className="rounded bg-sky-900 px-2 py-0.5 text-xs">{s.status}</span>
         </h2>
         <span data-testid="progress" className="text-sm text-slate-300">
-          sent {s.sent} / {s.scheduled} · created {s.created} · errors {s.createErrors.length} · target {s.targetRate}/s · achieved {s.achievedRate ?? '–'}/s
+          sent {s.sent} / {s.scheduled} · created {s.created} · errors {issuesOf(s).createErrors} · target {s.targetRate}/s · achieved {s.achievedRate ?? '–'}/s
         </span>
-        {onStop && (s.status === 'RUNNING' || s.status === 'DRAINING') && (
+        {onStop && !s.endedAt && (s.status === 'RUNNING' || s.status === 'DRAINING') && (
           <button onClick={onStop} className="rounded bg-rose-700 px-3 py-1 text-sm hover:bg-rose-600">
             Stop
           </button>
         )}
       </div>
       {s.generatorLimited && <GeneratorLimitedBanner />}
+      <p className="text-xs text-slate-400">The percentiles over the whole run are approximate until the run ends (up to 2 % high).</p>
       <div className="grid gap-4 lg:grid-cols-2">
         <ThroughputChart series={snapshot.series} />
         <StateBars counts={s.stateCounts} />

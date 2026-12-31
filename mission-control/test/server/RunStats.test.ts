@@ -1,5 +1,6 @@
 import { FIGURES } from '../../src/shared/types';
-import { HISTOGRAM_BOUNDS, RunStats, nearestRank, statsOf } from '../../src/server/run/RunStats';
+import { RunStats } from '../../src/server/run/RunStats';
+import { HISTOGRAM_BOUNDS, nearestRank, statsOf } from '../../src/server/run/stats';
 
 /** Independent reference: nearest-rank percentile over a sorted copy. */
 function reference(values: number[], p: number): number {
@@ -58,5 +59,27 @@ describe('RunStats (AC-4)', () => {
     expect(series[1].p.toFilled).toBeUndefined();
     expect(Object.keys(stats.figureStats())).toEqual([...FIGURES]);
     expect(stats.figureStats().toFilled.count).toBe(2);
+  });
+
+  it('leaves at most the current second to compute for the first snapshot (SPEC-0196 AC-1)', () => {
+    const stats = new RunStats(0);
+    for (let t = 0; t < 100; t++) {
+      stats.recordFigure('toFilled', 30, t * 1000);
+      if (t > 0) stats.recordFigure('toFilled', 40, t * 1000 - 1); // late, for the second before
+    }
+    expect(stats.unfinishedSeconds()).toBeLessThanOrEqual(2);
+    expect(stats.series(99_000)[50].p.toFilled).toEqual({ p50: 30, p95: 40, p99: 40 });
+    expect(stats.unfinishedSeconds()).toBe(0);
+  });
+
+  it('updates a finished second when a late value arrives (SPEC-0196 AC-1)', () => {
+    const stats = new RunStats(0);
+    stats.recordFigure('toFilled', 30, 500);
+    expect(stats.series(5000)[0].p.toFilled).toEqual({ p50: 30, p95: 30, p99: 30 });
+    stats.recordFigure('toFilled', 50, 600);
+    stats.recordSubmitted(700);
+    const [first] = stats.series(5000);
+    expect(first.p.toFilled).toEqual({ p50: 30, p95: 50, p99: 50 });
+    expect(first.submitted).toBe(1);
   });
 });

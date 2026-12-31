@@ -144,6 +144,60 @@ describe('OrderTracker (AC-2)', () => {
   });
 });
 
+describe('OrderTracker live counters (SPEC-0196 AC-1)', () => {
+  /** What the final report computes from the samples, in the shape of live(). */
+  const fromSamples = ({ tracker }: ReturnType<typeof setup>) => ({ stateCounts: tracker.stateCounts(), rejected: tracker.rejected(), rejectedCount: tracker.rejected().length, deltas: tracker.deltaStats() });
+  const exactParts = (r: ReturnType<typeof fromSamples>) => ({ ...r, deltas: Object.values(r.deltas).map(({ count, max, histogram }) => ({ count, max, histogram })) });
+
+  it('live counters match the final report', () => {
+    const h = setup();
+    for (let i = 1; i < 200; i++) {
+      const id = `r1-${i}`;
+      const at = 10_000 + i * 10;
+      h.tracker.register(i, id, at);
+      h.tracker.markSent(id, at);
+      const times = { orderReceivedTime: 1_000_000, ackTime: 1_000_000 + i * 37, marketSendTime: 1_020_000 + i * 11 };
+      h.clock.t = at + 5;
+      h.tracker.onEvent(orderMsg({ clOrdId: id, orderId: `O${i}`, version: 1, state: 'UNACK', ...times }));
+      if (i % 10 === 3) {
+        h.tracker.onEvent(orderMsg({ clOrdId: id, orderId: `O${i}`, version: 2, state: i % 20 === 3 ? 'REJ' : 'LIVE' }));
+        h.tracker.markError(id, { status: null, message: 'timeout' });
+        continue;
+      }
+      h.tracker.markAck(id, `O${i}`, at + 8);
+      h.clock.t = at + 40;
+      if (i % 10 === 7) h.tracker.onEvent(orderMsg({ clOrdId: id, orderId: `O${i}`, version: 2, state: 'REJ', rejectReason: `no ${i}` }));
+      else h.tracker.onEvent(orderMsg({ clOrdId: id, orderId: `O${i}`, version: 2, state: 'LIVE', ...times, marketAckTime: 1_090_000 + i }));
+      if (i % 3 === 0) h.tracker.onEvent(orderMsg({ clOrdId: id, orderId: `O${i}`, version: 3, state: 'FILLED', ...times, marketAckTime: 1_090_000 + i }));
+      expect(h.tracker.live().stateCounts).toEqual(h.tracker.stateCounts());
+    }
+    const live = h.tracker.live();
+    const exact = fromSamples(h);
+    expect(live.rejectedCount).toBeGreaterThan(5);
+    expect(exactParts(live)).toEqual(exactParts(exact));
+    for (const d of ['omsAck', 'omsToMarket', 'marketRoundTrip'] as const) {
+      expect(live.deltas[d].p99!).toBeLessThanOrEqual(exact.deltas[d].p99! * 1.02);
+      expect(live.deltas[d].p99!).toBeGreaterThanOrEqual(exact.deltas[d].p99!);
+    }
+    const figures = h.stats.figureStats();
+    for (const [f, s] of Object.entries(h.stats.liveFigureStats())) {
+      const e = figures[f as keyof typeof figures];
+      expect({ count: s.count, max: s.max, histogram: s.histogram }, f).toEqual({ count: e.count, max: e.max, histogram: e.histogram });
+    }
+  });
+
+  it('lists at most the asked number of rejected orders and counts them all', () => {
+    const h = setup();
+    for (let i = 1; i <= 5; i++) {
+      h.tracker.register(i, `r1-${i}`, 10_000);
+      h.tracker.markAck(`r1-${i}`, `O${i}`, 10_001);
+      h.tracker.onEvent(orderMsg({ clOrdId: `r1-${i}`, orderId: `O${i}`, version: 2, state: 'REJ', rejectReason: 'no' }));
+    }
+    expect(h.tracker.live(2).rejected.map((r) => r.clOrdId)).toEqual(['r1-1', 'r1-2']);
+    expect(h.tracker.live(2).rejectedCount).toBe(5);
+  });
+});
+
 describe('OrderTracker deduplication (AC-3)', () => {
   it('redelivered messages change nothing', () => {
     const h = setup();

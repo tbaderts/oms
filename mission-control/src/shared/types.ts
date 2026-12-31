@@ -59,7 +59,7 @@ export type RunConfigInput = z.input<typeof runConfig>;
 export const targetsOf = (c: RunConfig): string[] => c.targets ?? [c.omsBaseUrl];
 export const accountsOf = (c: RunConfig): string[] => c.accounts ?? [c.template.account];
 
-export type RunStatus = 'PREFLIGHT' | 'RUNNING' | 'DRAINING' | 'COMPLETED' | 'STOPPED' | 'REFUSED';
+export type RunStatus = 'PREFLIGHT' | 'RUNNING' | 'DRAINING' | 'COMPLETED' | 'STOPPED' | 'REFUSED' | 'FAILED';
 
 export interface TimelineEntry {
   state: string;
@@ -155,6 +155,10 @@ export interface RunSummary {
   accounts?: { account: string; sent: number }[];
   targets?: { baseUrl: string; sent: number; created: number; errors: number }[];
   stack?: StackFigures;
+  /** Why the run ended as FAILED. */
+  failure?: string;
+  /** Full numbers; a live snapshot lists at most the first 100 of each. Absent in runs stored before SPEC-0196. */
+  issues?: { createErrors: number; rejected: number; incomplete: number };
 }
 
 export interface Snapshot {
@@ -162,7 +166,7 @@ export interface Snapshot {
   series: SeriesPoint[];
 }
 
-/** A decoded Kafka record, reduced to what the tracker needs. Timestamps are epoch µs. */
+/** An order or execution record, reduced to what the tracker needs. Timestamps are epoch µs. */
 export type TrackerEvent =
   | {
       kind: 'order';

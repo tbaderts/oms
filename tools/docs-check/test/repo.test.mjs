@@ -18,15 +18,10 @@ test('the repository passes docs-check', () => {
   assert.deepEqual(errors.map((e) => `${e.file} [${e.rule}]: ${e.message}`), []);
 });
 
-test('legacy locations are gone and mission-control docs moved', () => {
-  assert.equal(existsSync(at('docs')), false, 'docs/ still exists');
-  assert.equal(existsSync(at('ARCHITECTURE-REVIEW.md')), false, 'ARCHITECTURE-REVIEW.md still exists');
-  for (const f of ['mission-control/docs/design.md', 'mission-control/docs/implementation-plan.md']) {
-    assert.ok(existsSync(at(f)), `${f} is missing`);
+test('legacy locations are gone', () => {
+  for (const gone of ['docs', 'ARCHITECTURE-REVIEW.md', 'mission-control/docs']) {
+    assert.equal(existsSync(at(gone)), false, `${gone} still exists`);
   }
-  const readme = readFileSync(at('mission-control/README.md'), 'utf8');
-  assert.match(readme, /\]\(docs\/design\.md\)/);
-  assert.match(readme, /\]\(docs\/implementation-plan\.md\)/);
 });
 
 test('knowledge base has no errors, deprecated documents or archive', () => {

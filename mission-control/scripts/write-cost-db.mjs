@@ -143,6 +143,7 @@ async function capture(db, o) {
     for (;;) {
       await new Promise((r) => setTimeout(r, 1000));
       const { summary } = await (await fetch(`${o.mc}/mc/runs/${runId}`)).json();
+      if (summary.status === 'FAILED') throw new Error(`the capture run failed: ${summary.failure}`);
       if (summary.status === 'STOPPED' || summary.status === 'COMPLETED') break;
     }
   } finally {

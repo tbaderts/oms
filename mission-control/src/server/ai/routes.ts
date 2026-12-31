@@ -4,10 +4,10 @@ import type { Hono } from 'hono';
 import { streamSSE } from 'hono/streaming';
 import { z } from 'zod';
 import { FIGURES, FIGURE_LABELS } from '../../shared/types.js';
-import { problem } from '../api/routes.js';
 import type { AiConfig } from '../config.js';
+import { problem } from '../http.js';
 import { silentLogger, type Logger } from '../log.js';
-import type { ClientCredentialsTokens } from '../oms/ClientCredentialsTokens.js';
+import type { RoleTokens } from '../oms/ClientCredentialsTokens.js';
 import { OmsClient } from '../oms/OmsClient.js';
 import type { RunEngine } from '../run/RunEngine.js';
 import type { RunStore } from '../run/RunStore.js';
@@ -21,7 +21,7 @@ export interface InvestigationDeps {
   log?: Logger;
   env?: NodeJS.ProcessEnv;
   /** Bearer tokens for oms-core's query API (SPEC-0097); none in tests against a stub. */
-  tokens?: ClientCredentialsTokens;
+  tokens?: RoleTokens;
   /** Test seam (see InvestigationService). */
   model?: LanguageModel;
 }

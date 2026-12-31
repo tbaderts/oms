@@ -38,23 +38,26 @@ export const api = {
   aiStatus: () => call<AiStatus>('/mc/ai/status'),
 };
 
-/** Live snapshots of a run over SSE; `final` is set when the server sends `done`. */
-export function useRunStream(runId: string | null): { snapshot: Snapshot | null; final: Snapshot | null } {
+/** The full numbers of a run's issues; runs stored before SPEC-0196 have only the lists. */
+export const issuesOf = (s: RunSummary) => s.issues ?? { createErrors: s.createErrors.length, rejected: s.rejected.length, incomplete: s.incomplete.length };
+
+/** Live snapshots of a run over SSE; `ended` is true once the server sends `done`, with or without a report. */
+export function useRunStream(runId: string | null): { snapshot: Snapshot | null; ended: boolean } {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
-  const [final, setFinal] = useState<Snapshot | null>(null);
+  const [ended, setEnded] = useState(false);
   useEffect(() => {
     setSnapshot(null);
-    setFinal(null);
+    setEnded(false);
     if (!runId) return;
     const es = new EventSource(`/mc/runs/${runId}/stream`);
     es.addEventListener('snapshot', (e) => setSnapshot(JSON.parse((e as MessageEvent).data)));
-    es.addEventListener('done', (e) => {
-      setFinal(JSON.parse((e as MessageEvent).data));
+    es.addEventListener('done', () => {
+      setEnded(true);
       es.close();
     });
     return () => es.close();
   }, [runId]);
-  return { snapshot, final };
+  return { snapshot, ended };
 }
 
 export type Investigate = (runId: string, prompt: string, onStart: (invId: string) => void, onEvent: (e: AiEvent) => void, signal?: AbortSignal) => Promise<void>;

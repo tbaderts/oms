@@ -1,4 +1,5 @@
 import type { StackFigures } from '../../shared/types.js';
+import { DEFAULT_COMMAND_GROUP, DEFAULT_DB_NAME } from '../config.js';
 
 export interface FigureWindow {
   /** Epoch ms. */
@@ -13,9 +14,6 @@ export interface FigureOptions {
   commandGroup?: string;
   timeoutMs?: number;
 }
-
-export const DEFAULT_DB_NAME = 'postgres';
-export const DEFAULT_COMMAND_GROUP = 'orders-group';
 
 type Vector = { metric: Record<string, string>; value: [number, string] }[];
 

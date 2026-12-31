@@ -36,6 +36,18 @@ describe('LiveRun view (AC-4)', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
+  it('shows the full number of create errors and that percentiles are approximate (SPEC-0196 AC-1)', () => {
+    const createErrors = [{ clOrdId: 'r-1', status: 503, message: 'HTTP 503' }];
+    render(<LiveRun snapshot={{ summary: summary({ createErrors, issues: { createErrors: 2500, rejected: 0, incomplete: 0 } }), series }} />);
+    expect(screen.getByTestId('progress').textContent).toContain('errors 2500');
+    expect(screen.getByText(/approximate until the run ends/)).toBeTruthy();
+  });
+
+  it('offers no stop while an ended run is being stored', () => {
+    render(<LiveRun snapshot={{ summary: summary({ status: 'DRAINING', endedAt: 2000 }), series }} onStop={() => {}} />);
+    expect(screen.queryByText('Stop')).toBeNull();
+  });
+
   it('warns when the generator could not keep the rate', () => {
     render(<LiveRun snapshot={{ summary: summary({ generatorLimited: true }), series }} />);
     expect(screen.getByRole('alert').textContent).toMatch(/Generator-limited/);

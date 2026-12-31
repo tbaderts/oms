@@ -36,6 +36,10 @@ for (;;) {
   run = await (await fetch(`${mc}/mc/runs/${runId}`)).json();
   const s = run.summary;
   process.stdout.write(`\r${s.status} sent ${s.sent}/${s.scheduled} created ${s.created} states ${JSON.stringify(s.stateCounts)}      `);
+  if (s.status === 'FAILED') {
+    console.error(`\nrun failed: ${s.failure}`);
+    process.exit(1);
+  }
   if (s.status === 'COMPLETED' || s.status === 'STOPPED') break;
 }
 console.log();

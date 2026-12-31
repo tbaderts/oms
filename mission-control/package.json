@@ -13,7 +13,7 @@
     "build": "vite build && tsc -p tsconfig.server.json",
     "start": "node dist/server/server/index.js",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.server.json",
-    "test": "vitest run --exclude test/server/LoadGenerator.test.ts && vitest run test/server/LoadGenerator.test.ts",
+    "test": "vitest run --exclude test/server/LoadGenerator.test.ts --exclude test/server/LiveSnapshot.test.ts && vitest run --no-file-parallelism test/server/LoadGenerator.test.ts test/server/LiveSnapshot.test.ts",
     "e2e": "node scripts/e2e-run.mjs"
   },
   "dependencies": {

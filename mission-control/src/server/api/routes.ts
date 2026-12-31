@@ -1,10 +1,12 @@
-import { Hono, type Context } from 'hono';
+import { Hono } from 'hono';
 import { streamSSE } from 'hono/streaming';
 import { z } from 'zod';
-import { FIGURES, runConfig, type Figure, type OrderSample } from '../../shared/types.js';
+import { FIGURES, runConfig } from '../../shared/types.js';
 import { ActiveRunError, RunRefusedError, type RunEngine } from '../run/RunEngine.js';
 import type { RunStore } from '../run/RunStore.js';
+import { sortSamples } from '../run/samples.js';
 import { DEFAULT_PORT } from '../config.js';
+import { problem } from '../http.js';
 
 export interface ApiDeps {
   engine: RunEngine;
@@ -18,11 +20,6 @@ export interface ApiDeps {
 
 export function defaultOrigins(port = DEFAULT_PORT, devPort = 5181): string[] {
   return ['localhost', '127.0.0.1'].flatMap((h) => [`http://${h}:${port}`, `http://${h}:${devPort}`]);
-}
-
-/** RFC 7807 Problem+JSON (P-13). */
-export function problem(c: Context, status: 400 | 403 | 404 | 409 | 415 | 422 | 500 | 503, title: string, detail?: string, extra: Record<string, unknown> = {}) {
-  return c.body(JSON.stringify({ type: 'about:blank', title, status, detail, ...extra }), status, { 'content-type': 'application/problem+json' });
 }
 
 const samplesQuery = z.object({
@@ -79,12 +76,18 @@ export function createApp(d: ApiDeps): Hono {
   app.get('/mc/runs', async (c) => {
     const stored = await d.store.list();
     const live = d.engine.snapshot();
-    return c.json(live ? [{ runId: live.summary.runId, readable: true, summary: live.summary }, ...stored.filter((r) => r.runId !== live.summary.runId)] : stored);
+    // Known to the engine: the active run, and the failed ones, whose folder may be half written.
+    const known = new Map([...(live ? [live] : []), ...d.engine.failedRuns()].map(({ summary }) => [summary.runId, { runId: summary.runId, readable: true as const, summary }]));
+    const items = [...known.values(), ...stored.filter((r) => !known.has(r.runId))];
+    const startedAt = (r: (typeof items)[number]) => (r.readable ? r.summary.startedAt : -Infinity);
+    return c.json(items.sort((a, b) => (startedAt(b) > startedAt(a) ? 1 : startedAt(b) < startedAt(a) ? -1 : 0)));
   });
 
   app.get('/mc/runs/:id', async (c) => {
     const id = c.req.param('id');
     if (d.engine.activeRunId() === id) return c.json({ config: d.engine.activeConfig(), ...d.engine.snapshot()! });
+    const failed = d.engine.failedRun(id);
+    if (failed) return c.json(failed);
     const run = await d.store.get(id);
     if (!run) return problem(c, 404, 'Run not found', id);
     const { samples: _samples, ...rest } = run;
@@ -113,7 +116,7 @@ export function createApp(d: ApiDeps): Hono {
         await stream.sleep(interval);
       }
       if (!aborted) {
-        const run = await d.store.get(id);
+        const run = d.engine.failedRun(id) ?? (await d.store.get(id));
         await stream.writeSSE({ event: 'done', data: JSON.stringify(run ? { summary: run.summary, series: run.series } : null) });
       }
     });
@@ -123,10 +126,4 @@ export function createApp(d: ApiDeps): Hono {
 
   app.onError((err, c) => problem(c, 500, 'Internal error', err.message));
   return app;
-}
-
-/** Slowest first by the given figure; orders that never reached it go last. Unsorted keeps seq order. */
-export function sortSamples(samples: OrderSample[], figure?: Figure): OrderSample[] {
-  if (!figure) return samples;
-  return [...samples].sort((a, b) => (b.figures[figure] ?? -Infinity) - (a.figures[figure] ?? -Infinity));
 }

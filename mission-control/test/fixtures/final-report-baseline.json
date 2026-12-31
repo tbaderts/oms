@@ -1,0 +1,7061 @@
+{
+ "config": {
+  "omsBaseUrl": "http://localhost:8090",
+  "accounts": [
+   "A1",
+   "A2",
+   "A3"
+  ],
+  "rate": 20,
+  "durationSec": 6,
+  "template": {
+   "symbol": "AAPL",
+   "side": "BUY",
+   "ordType": "MARKET",
+   "orderQty": 100,
+   "timeInForce": "DAY",
+   "securityId": "US0378331005",
+   "securityIdSource": "ISIN",
+   "account": "mc-account",
+   "exDestination": "XSIM",
+   "settlCurrency": "USD",
+   "handlInst": "AUTO",
+   "priceType": "PER_UNIT"
+  },
+  "requestTimeoutMs": 5000,
+  "completionTimeoutSec": 3
+ },
+ "summary": {
+  "runId": "RUN",
+  "status": "COMPLETED",
+  "startedAt": 1700000000000,
+  "endedAt": 1700000010986,
+  "targetRate": 20,
+  "achievedRate": 20,
+  "p99LatenessMs": 6,
+  "generatorLimited": false,
+  "scheduled": 120,
+  "sent": 120,
+  "created": 108,
+  "createErrors": [
+   {
+    "clOrdId": "RUN-5",
+    "status": 400,
+    "message": "HTTP 400",
+    "body": "orderQty"
+   },
+   {
+    "clOrdId": "RUN-8",
+    "status": null,
+    "message": "timeout after 150 ms"
+   },
+   {
+    "clOrdId": "RUN-22",
+    "status": 400,
+    "message": "HTTP 400",
+    "body": "orderQty"
+   },
+   {
+    "clOrdId": "RUN-31",
+    "status": null,
+    "message": "timeout after 150 ms"
+   },
+   {
+    "clOrdId": "RUN-39",
+    "status": 400,
+    "message": "HTTP 400",
+    "body": "orderQty"
+   },
+   {
+    "clOrdId": "RUN-54",
+    "status": null,
+    "message": "timeout after 150 ms"
+   },
+   {
+    "clOrdId": "RUN-56",
+    "status": 400,
+    "message": "HTTP 400",
+    "body": "orderQty"
+   },
+   {
+    "clOrdId": "RUN-73",
+    "status": 400,
+    "message": "HTTP 400",
+    "body": "orderQty"
+   },
+   {
+    "clOrdId": "RUN-77",
+    "status": null,
+    "message": "timeout after 150 ms"
+   },
+   {
+    "clOrdId": "RUN-90",
+    "status": 400,
+    "message": "HTTP 400",
+    "body": "orderQty"
+   },
+   {
+    "clOrdId": "RUN-100",
+    "status": null,
+    "message": "timeout after 150 ms"
+   },
+   {
+    "clOrdId": "RUN-107",
+    "status": 400,
+    "message": "HTTP 400",
+    "body": "orderQty"
+   }
+  ],
+  "rejected": [
+   {
+    "clOrdId": "RUN-4",
+    "orderId": "O4",
+    "reason": "reason 4"
+   },
+   {
+    "clOrdId": "RUN-17",
+    "orderId": "O17",
+    "reason": "reason 17"
+   },
+   {
+    "clOrdId": "RUN-30",
+    "orderId": "O30",
+    "reason": "reason 30"
+   },
+   {
+    "clOrdId": "RUN-43",
+    "orderId": "O43",
+    "reason": "reason 43"
+   },
+   {
+    "clOrdId": "RUN-69",
+    "orderId": "O69",
+    "reason": "reason 69"
+   },
+   {
+    "clOrdId": "RUN-82",
+    "orderId": "O82",
+    "reason": "reason 82"
+   },
+   {
+    "clOrdId": "RUN-95",
+    "orderId": "O95",
+    "reason": "reason 95"
+   },
+   {
+    "clOrdId": "RUN-108",
+    "orderId": "O108",
+    "reason": "reason 108"
+   }
+  ],
+  "incomplete": [
+   {
+    "clOrdId": "RUN-6",
+    "orderId": "O6",
+    "lastState": "LIVE"
+   },
+   {
+    "clOrdId": "RUN-25",
+    "orderId": "O25",
+    "lastState": "LIVE"
+   },
+   {
+    "clOrdId": "RUN-44",
+    "orderId": "O44",
+    "lastState": "LIVE"
+   },
+   {
+    "clOrdId": "RUN-63",
+    "orderId": "O63",
+    "lastState": "LIVE"
+   },
+   {
+    "clOrdId": "RUN-101",
+    "orderId": "O101",
+    "lastState": "LIVE"
+   }
+  ],
+  "stateCounts": {
+   "FILLED": 95,
+   "REJ": 8,
+   "LIVE": 5
+  },
+  "decodeErrors": 0,
+  "figures": {
+   "toOmsAck": {
+    "count": 108,
+    "p50": 41,
+    "p95": 67,
+    "p99": 68,
+    "max": 69,
+    "histogram": [
+     {
+      "le": 1,
+      "count": 0
+     },
+     {
+      "le": 1.189,
+      "count": 0
+     },
+     {
+      "le": 1.414,
+      "count": 0
+     },
+     {
+      "le": 1.682,
+      "count": 0
+     },
+     {
+      "le": 2,
+      "count": 0
+     },
+     {
+      "le": 2.378,
+      "count": 0
+     },
+     {
+      "le": 2.828,
+      "count": 0
+     },
+     {
+      "le": 3.364,
+      "count": 0
+     },
+     {
+      "le": 4,
+      "count": 0
+     },
+     {
+      "le": 4.757,
+      "count": 0
+     },
+     {
+      "le": 5.657,
+      "count": 0
+     },
+     {
+      "le": 6.727,
+      "count": 0
+     },
+     {
+      "le": 8,
+      "count": 3
+     },
+     {
+      "le": 9.514,
+      "count": 1
+     },
+     {
+      "le": 11.314,
+      "count": 1
+     },
+     {
+      "le": 13.454,
+      "count": 6
+     },
+     {
+      "le": 16,
+      "count": 5
+     },
+     {
+      "le": 19.027,
+      "count": 7
+     },
+     {
+      "le": 22.627,
+      "count": 5
+     },
+     {
+      "le": 26.909,
+      "count": 6
+     },
+     {
+      "le": 32,
+      "count": 8
+     },
+     {
+      "le": 38.055,
+      "count": 7
+     },
+     {
+      "le": 45.255,
+      "count": 15
+     },
+     {
+      "le": 53.817,
+      "count": 21
+     },
+     {
+      "le": 64,
+      "count": 13
+     },
+     {
+      "le": 76.109,
+      "count": 10
+     },
+     {
+      "le": 90.51,
+      "count": 0
+     },
+     {
+      "le": 107.635,
+      "count": 0
+     },
+     {
+      "le": 128,
+      "count": 0
+     },
+     {
+      "le": 152.219,
+      "count": 0
+     },
+     {
+      "le": 181.019,
+      "count": 0
+     },
+     {
+      "le": 215.269,
+      "count": 0
+     },
+     {
+      "le": 256,
+      "count": 0
+     },
+     {
+      "le": 304.437,
+      "count": 0
+     },
+     {
+      "le": 362.039,
+      "count": 0
+     },
+     {
+      "le": 430.539,
+      "count": 0
+     },
+     {
+      "le": 512,
+      "count": 0
+     },
+     {
+      "le": 608.874,
+      "count": 0
+     },
+     {
+      "le": 724.077,
+      "count": 0
+     },
+     {
+      "le": 861.078,
+      "count": 0
+     },
+     {
+      "le": 1024,
+      "count": 0
+     },
+     {
+      "le": 1217.748,
+      "count": 0
+     },
+     {
+      "le": 1448.155,
+      "count": 0
+     },
+     {
+      "le": 1722.156,
+      "count": 0
+     },
+     {
+      "le": 2048,
+      "count": 0
+     },
+     {
+      "le": 2435.496,
+      "count": 0
+     },
+     {
+      "le": 2896.309,
+      "count": 0
+     },
+     {
+      "le": 3444.312,
+      "count": 0
+     },
+     {
+      "le": 4096,
+      "count": 0
+     },
+     {
+      "le": 4870.992,
+      "count": 0
+     },
+     {
+      "le": 5792.619,
+      "count": 0
+     },
+     {
+      "le": 6888.623,
+      "count": 0
+     },
+     {
+      "le": 8192,
+      "count": 0
+     },
+     {
+      "le": 9741.985,
+      "count": 0
+     },
+     {
+      "le": 11585.238,
+      "count": 0
+     },
+     {
+      "le": 13777.247,
+      "count": 0
+     },
+     {
+      "le": 16384,
+      "count": 0
+     },
+     {
+      "le": 19483.969,
+      "count": 0
+     },
+     {
+      "le": 23170.475,
+      "count": 0
+     },
+     {
+      "le": 27554.494,
+      "count": 0
+     },
+     {
+      "le": 32768,
+      "count": 0
+     },
+     {
+      "le": 38967.939,
+      "count": 0
+     },
+     {
+      "le": 46340.95,
+      "count": 0
+     },
+     {
+      "le": 55108.987,
+      "count": 0
+     },
+     {
+      "le": 65536,
+      "count": 0
+     },
+     {
+      "le": null,
+      "count": 0
+     }
+    ]
+   },
+   "toMarket": {
+    "count": 108,
+    "p50": 35,
+    "p95": 74,
+    "p99": 80,
+    "max": 83,
+    "histogram": [
+     {
+      "le": 1,
+      "count": 0
+     },
+     {
+      "le": 1.189,
+      "count": 0
+     },
+     {
+      "le": 1.414,
+      "count": 0
+     },
+     {
+      "le": 1.682,
+      "count": 0
+     },
+     {
+      "le": 2,
+      "count": 0
+     },
+     {
+      "le": 2.378,
+      "count": 0
+     },
+     {
+      "le": 2.828,
+      "count": 0
+     },
+     {
+      "le": 3.364,
+      "count": 0
+     },
+     {
+      "le": 4,
+      "count": 0
+     },
+     {
+      "le": 4.757,
+      "count": 0
+     },
+     {
+      "le": 5.657,
+      "count": 0
+     },
+     {
+      "le": 6.727,
+      "count": 0
+     },
+     {
+      "le": 8,
+      "count": 3
+     },
+     {
+      "le": 9.514,
+      "count": 3
+     },
+     {
+      "le": 11.314,
+      "count": 3
+     },
+     {
+      "le": 13.454,
+      "count": 4
+     },
+     {
+      "le": 16,
+      "count": 3
+     },
+     {
+      "le": 19.027,
+      "count": 10
+     },
+     {
+      "le": 22.627,
+      "count": 6
+     },
+     {
+      "le": 26.909,
+      "count": 5
+     },
+     {
+      "le": 32,
+      "count": 4
+     },
+     {
+      "le": 38.055,
+      "count": 15
+     },
+     {
+      "le": 45.255,
+      "count": 10
+     },
+     {
+      "le": 53.817,
+      "count": 10
+     },
+     {
+      "le": 64,
+      "count": 18
+     },
+     {
+      "le": 76.109,
+      "count": 10
+     },
+     {
+      "le": 90.51,
+      "count": 4
+     },
+     {
+      "le": 107.635,
+      "count": 0
+     },
+     {
+      "le": 128,
+      "count": 0
+     },
+     {
+      "le": 152.219,
+      "count": 0
+     },
+     {
+      "le": 181.019,
+      "count": 0
+     },
+     {
+      "le": 215.269,
+      "count": 0
+     },
+     {
+      "le": 256,
+      "count": 0
+     },
+     {
+      "le": 304.437,
+      "count": 0
+     },
+     {
+      "le": 362.039,
+      "count": 0
+     },
+     {
+      "le": 430.539,
+      "count": 0
+     },
+     {
+      "le": 512,
+      "count": 0
+     },
+     {
+      "le": 608.874,
+      "count": 0
+     },
+     {
+      "le": 724.077,
+      "count": 0
+     },
+     {
+      "le": 861.078,
+      "count": 0
+     },
+     {
+      "le": 1024,
+      "count": 0
+     },
+     {
+      "le": 1217.748,
+      "count": 0
+     },
+     {
+      "le": 1448.155,
+      "count": 0
+     },
+     {
+      "le": 1722.156,
+      "count": 0
+     },
+     {
+      "le": 2048,
+      "count": 0
+     },
+     {
+      "le": 2435.496,
+      "count": 0
+     },
+     {
+      "le": 2896.309,
+      "count": 0
+     },
+     {
+      "le": 3444.312,
+      "count": 0
+     },
+     {
+      "le": 4096,
+      "count": 0
+     },
+     {
+      "le": 4870.992,
+      "count": 0
+     },
+     {
+      "le": 5792.619,
+      "count": 0
+     },
+     {
+      "le": 6888.623,
+      "count": 0
+     },
+     {
+      "le": 8192,
+      "count": 0
+     },
+     {
+      "le": 9741.985,
+      "count": 0
+     },
+     {
+      "le": 11585.238,
+      "count": 0
+     },
+     {
+      "le": 13777.247,
+      "count": 0
+     },
+     {
+      "le": 16384,
+      "count": 0
+     },
+     {
+      "le": 19483.969,
+      "count": 0
+     },
+     {
+      "le": 23170.475,
+      "count": 0
+     },
+     {
+      "le": 27554.494,
+      "count": 0
+     },
+     {
+      "le": 32768,
+      "count": 0
+     },
+     {
+      "le": 38967.939,
+      "count": 0
+     },
+     {
+      "le": 46340.95,
+      "count": 0
+     },
+     {
+      "le": 55108.987,
+      "count": 0
+     },
+     {
+      "le": 65536,
+      "count": 0
+     },
+     {
+      "le": null,
+      "count": 0
+     }
+    ]
+   },
+   "toLive": {
+    "count": 100,
+    "p50": 137,
+    "p95": 179,
+    "p99": 184,
+    "max": 185,
+    "histogram": [
+     {
+      "le": 1,
+      "count": 0
+     },
+     {
+      "le": 1.189,
+      "count": 0
+     },
+     {
+      "le": 1.414,
+      "count": 0
+     },
+     {
+      "le": 1.682,
+      "count": 0
+     },
+     {
+      "le": 2,
+      "count": 0
+     },
+     {
+      "le": 2.378,
+      "count": 0
+     },
+     {
+      "le": 2.828,
+      "count": 0
+     },
+     {
+      "le": 3.364,
+      "count": 0
+     },
+     {
+      "le": 4,
+      "count": 0
+     },
+     {
+      "le": 4.757,
+      "count": 0
+     },
+     {
+      "le": 5.657,
+      "count": 0
+     },
+     {
+      "le": 6.727,
+      "count": 0
+     },
+     {
+      "le": 8,
+      "count": 0
+     },
+     {
+      "le": 9.514,
+      "count": 0
+     },
+     {
+      "le": 11.314,
+      "count": 0
+     },
+     {
+      "le": 13.454,
+      "count": 0
+     },
+     {
+      "le": 16,
+      "count": 0
+     },
+     {
+      "le": 19.027,
+      "count": 0
+     },
+     {
+      "le": 22.627,
+      "count": 0
+     },
+     {
+      "le": 26.909,
+      "count": 0
+     },
+     {
+      "le": 32,
+      "count": 0
+     },
+     {
+      "le": 38.055,
+      "count": 0
+     },
+     {
+      "le": 45.255,
+      "count": 0
+     },
+     {
+      "le": 53.817,
+      "count": 0
+     },
+     {
+      "le": 64,
+      "count": 0
+     },
+     {
+      "le": 76.109,
+      "count": 0
+     },
+     {
+      "le": 90.51,
+      "count": 6
+     },
+     {
+      "le": 107.635,
+      "count": 17
+     },
+     {
+      "le": 128,
+      "count": 19
+     },
+     {
+      "le": 152.219,
+      "count": 24
+     },
+     {
+      "le": 181.019,
+      "count": 31
+     },
+     {
+      "le": 215.269,
+      "count": 3
+     },
+     {
+      "le": 256,
+      "count": 0
+     },
+     {
+      "le": 304.437,
+      "count": 0
+     },
+     {
+      "le": 362.039,
+      "count": 0
+     },
+     {
+      "le": 430.539,
+      "count": 0
+     },
+     {
+      "le": 512,
+      "count": 0
+     },
+     {
+      "le": 608.874,
+      "count": 0
+     },
+     {
+      "le": 724.077,
+      "count": 0
+     },
+     {
+      "le": 861.078,
+      "count": 0
+     },
+     {
+      "le": 1024,
+      "count": 0
+     },
+     {
+      "le": 1217.748,
+      "count": 0
+     },
+     {
+      "le": 1448.155,
+      "count": 0
+     },
+     {
+      "le": 1722.156,
+      "count": 0
+     },
+     {
+      "le": 2048,
+      "count": 0
+     },
+     {
+      "le": 2435.496,
+      "count": 0
+     },
+     {
+      "le": 2896.309,
+      "count": 0
+     },
+     {
+      "le": 3444.312,
+      "count": 0
+     },
+     {
+      "le": 4096,
+      "count": 0
+     },
+     {
+      "le": 4870.992,
+      "count": 0
+     },
+     {
+      "le": 5792.619,
+      "count": 0
+     },
+     {
+      "le": 6888.623,
+      "count": 0
+     },
+     {
+      "le": 8192,
+      "count": 0
+     },
+     {
+      "le": 9741.985,
+      "count": 0
+     },
+     {
+      "le": 11585.238,
+      "count": 0
+     },
+     {
+      "le": 13777.247,
+      "count": 0
+     },
+     {
+      "le": 16384,
+      "count": 0
+     },
+     {
+      "le": 19483.969,
+      "count": 0
+     },
+     {
+      "le": 23170.475,
+      "count": 0
+     },
+     {
+      "le": 27554.494,
+      "count": 0
+     },
+     {
+      "le": 32768,
+      "count": 0
+     },
+     {
+      "le": 38967.939,
+      "count": 0
+     },
+     {
+      "le": 46340.95,
+      "count": 0
+     },
+     {
+      "le": 55108.987,
+      "count": 0
+     },
+     {
+      "le": 65536,
+      "count": 0
+     },
+     {
+      "le": null,
+      "count": 0
+     }
+    ]
+   },
+   "toFirstFill": {
+    "count": 95,
+    "p50": 638,
+    "p95": 1019,
+    "p99": 1072,
+    "max": 1072,
+    "histogram": [
+     {
+      "le": 1,
+      "count": 0
+     },
+     {
+      "le": 1.189,
+      "count": 0
+     },
+     {
+      "le": 1.414,
+      "count": 0
+     },
+     {
+      "le": 1.682,
+      "count": 0
+     },
+     {
+      "le": 2,
+      "count": 0
+     },
+     {
+      "le": 2.378,
+      "count": 0
+     },
+     {
+      "le": 2.828,
+      "count": 0
+     },
+     {
+      "le": 3.364,
+      "count": 0
+     },
+     {
+      "le": 4,
+      "count": 0
+     },
+     {
+      "le": 4.757,
+      "count": 0
+     },
+     {
+      "le": 5.657,
+      "count": 0
+     },
+     {
+      "le": 6.727,
+      "count": 0
+     },
+     {
+      "le": 8,
+      "count": 0
+     },
+     {
+      "le": 9.514,
+      "count": 0
+     },
+     {
+      "le": 11.314,
+      "count": 0
+     },
+     {
+      "le": 13.454,
+      "count": 0
+     },
+     {
+      "le": 16,
+      "count": 0
+     },
+     {
+      "le": 19.027,
+      "count": 0
+     },
+     {
+      "le": 22.627,
+      "count": 0
+     },
+     {
+      "le": 26.909,
+      "count": 0
+     },
+     {
+      "le": 32,
+      "count": 0
+     },
+     {
+      "le": 38.055,
+      "count": 0
+     },
+     {
+      "le": 45.255,
+      "count": 0
+     },
+     {
+      "le": 53.817,
+      "count": 0
+     },
+     {
+      "le": 64,
+      "count": 0
+     },
+     {
+      "le": 76.109,
+      "count": 0
+     },
+     {
+      "le": 90.51,
+      "count": 0
+     },
+     {
+      "le": 107.635,
+      "count": 0
+     },
+     {
+      "le": 128,
+      "count": 0
+     },
+     {
+      "le": 152.219,
+      "count": 0
+     },
+     {
+      "le": 181.019,
+      "count": 4
+     },
+     {
+      "le": 215.269,
+      "count": 2
+     },
+     {
+      "le": 256,
+      "count": 2
+     },
+     {
+      "le": 304.437,
+      "count": 5
+     },
+     {
+      "le": 362.039,
+      "count": 6
+     },
+     {
+      "le": 430.539,
+      "count": 5
+     },
+     {
+      "le": 512,
+      "count": 11
+     },
+     {
+      "le": 608.874,
+      "count": 9
+     },
+     {
+      "le": 724.077,
+      "count": 15
+     },
+     {
+      "le": 861.078,
+      "count": 15
+     },
+     {
+      "le": 1024,
+      "count": 19
+     },
+     {
+      "le": 1217.748,
+      "count": 2
+     },
+     {
+      "le": 1448.155,
+      "count": 0
+     },
+     {
+      "le": 1722.156,
+      "count": 0
+     },
+     {
+      "le": 2048,
+      "count": 0
+     },
+     {
+      "le": 2435.496,
+      "count": 0
+     },
+     {
+      "le": 2896.309,
+      "count": 0
+     },
+     {
+      "le": 3444.312,
+      "count": 0
+     },
+     {
+      "le": 4096,
+      "count": 0
+     },
+     {
+      "le": 4870.992,
+      "count": 0
+     },
+     {
+      "le": 5792.619,
+      "count": 0
+     },
+     {
+      "le": 6888.623,
+      "count": 0
+     },
+     {
+      "le": 8192,
+      "count": 0
+     },
+     {
+      "le": 9741.985,
+      "count": 0
+     },
+     {
+      "le": 11585.238,
+      "count": 0
+     },
+     {
+      "le": 13777.247,
+      "count": 0
+     },
+     {
+      "le": 16384,
+      "count": 0
+     },
+     {
+      "le": 19483.969,
+      "count": 0
+     },
+     {
+      "le": 23170.475,
+      "count": 0
+     },
+     {
+      "le": 27554.494,
+      "count": 0
+     },
+     {
+      "le": 32768,
+      "count": 0
+     },
+     {
+      "le": 38967.939,
+      "count": 0
+     },
+     {
+      "le": 46340.95,
+      "count": 0
+     },
+     {
+      "le": 55108.987,
+      "count": 0
+     },
+     {
+      "le": 65536,
+      "count": 0
+     },
+     {
+      "le": null,
+      "count": 0
+     }
+    ]
+   },
+   "toFilled": {
+    "count": 95,
+    "p50": 652,
+    "p95": 1033,
+    "p99": 1086,
+    "max": 1086,
+    "histogram": [
+     {
+      "le": 1,
+      "count": 0
+     },
+     {
+      "le": 1.189,
+      "count": 0
+     },
+     {
+      "le": 1.414,
+      "count": 0
+     },
+     {
+      "le": 1.682,
+      "count": 0
+     },
+     {
+      "le": 2,
+      "count": 0
+     },
+     {
+      "le": 2.378,
+      "count": 0
+     },
+     {
+      "le": 2.828,
+      "count": 0
+     },
+     {
+      "le": 3.364,
+      "count": 0
+     },
+     {
+      "le": 4,
+      "count": 0
+     },
+     {
+      "le": 4.757,
+      "count": 0
+     },
+     {
+      "le": 5.657,
+      "count": 0
+     },
+     {
+      "le": 6.727,
+      "count": 0
+     },
+     {
+      "le": 8,
+      "count": 0
+     },
+     {
+      "le": 9.514,
+      "count": 0
+     },
+     {
+      "le": 11.314,
+      "count": 0
+     },
+     {
+      "le": 13.454,
+      "count": 0
+     },
+     {
+      "le": 16,
+      "count": 0
+     },
+     {
+      "le": 19.027,
+      "count": 0
+     },
+     {
+      "le": 22.627,
+      "count": 0
+     },
+     {
+      "le": 26.909,
+      "count": 0
+     },
+     {
+      "le": 32,
+      "count": 0
+     },
+     {
+      "le": 38.055,
+      "count": 0
+     },
+     {
+      "le": 45.255,
+      "count": 0
+     },
+     {
+      "le": 53.817,
+      "count": 0
+     },
+     {
+      "le": 64,
+      "count": 0
+     },
+     {
+      "le": 76.109,
+      "count": 0
+     },
+     {
+      "le": 90.51,
+      "count": 0
+     },
+     {
+      "le": 107.635,
+      "count": 0
+     },
+     {
+      "le": 128,
+      "count": 0
+     },
+     {
+      "le": 152.219,
+      "count": 0
+     },
+     {
+      "le": 181.019,
+      "count": 4
+     },
+     {
+      "le": 215.269,
+      "count": 2
+     },
+     {
+      "le": 256,
+      "count": 1
+     },
+     {
+      "le": 304.437,
+      "count": 6
+     },
+     {
+      "le": 362.039,
+      "count": 4
+     },
+     {
+      "le": 430.539,
+      "count": 7
+     },
+     {
+      "le": 512,
+      "count": 10
+     },
+     {
+      "le": 608.874,
+      "count": 9
+     },
+     {
+      "le": 724.077,
+      "count": 14
+     },
+     {
+      "le": 861.078,
+      "count": 16
+     },
+     {
+      "le": 1024,
+      "count": 17
+     },
+     {
+      "le": 1217.748,
+      "count": 5
+     },
+     {
+      "le": 1448.155,
+      "count": 0
+     },
+     {
+      "le": 1722.156,
+      "count": 0
+     },
+     {
+      "le": 2048,
+      "count": 0
+     },
+     {
+      "le": 2435.496,
+      "count": 0
+     },
+     {
+      "le": 2896.309,
+      "count": 0
+     },
+     {
+      "le": 3444.312,
+      "count": 0
+     },
+     {
+      "le": 4096,
+      "count": 0
+     },
+     {
+      "le": 4870.992,
+      "count": 0
+     },
+     {
+      "le": 5792.619,
+      "count": 0
+     },
+     {
+      "le": 6888.623,
+      "count": 0
+     },
+     {
+      "le": 8192,
+      "count": 0
+     },
+     {
+      "le": 9741.985,
+      "count": 0
+     },
+     {
+      "le": 11585.238,
+      "count": 0
+     },
+     {
+      "le": 13777.247,
+      "count": 0
+     },
+     {
+      "le": 16384,
+      "count": 0
+     },
+     {
+      "le": 19483.969,
+      "count": 0
+     },
+     {
+      "le": 23170.475,
+      "count": 0
+     },
+     {
+      "le": 27554.494,
+      "count": 0
+     },
+     {
+      "le": 32768,
+      "count": 0
+     },
+     {
+      "le": 38967.939,
+      "count": 0
+     },
+     {
+      "le": 46340.95,
+      "count": 0
+     },
+     {
+      "le": 55108.987,
+      "count": 0
+     },
+     {
+      "le": 65536,
+      "count": 0
+     },
+     {
+      "le": null,
+      "count": 0
+     }
+    ]
+   }
+  },
+  "deltas": {
+   "omsAck": {
+    "count": 108,
+    "p50": 4.036,
+    "p95": 8.39,
+    "p99": 8.867,
+    "max": 8.915,
+    "histogram": [
+     {
+      "le": 1,
+      "count": 14
+     },
+     {
+      "le": 1.189,
+      "count": 2
+     },
+     {
+      "le": 1.414,
+      "count": 5
+     },
+     {
+      "le": 1.682,
+      "count": 4
+     },
+     {
+      "le": 2,
+      "count": 4
+     },
+     {
+      "le": 2.378,
+      "count": 4
+     },
+     {
+      "le": 2.828,
+      "count": 6
+     },
+     {
+      "le": 3.364,
+      "count": 7
+     },
+     {
+      "le": 4,
+      "count": 7
+     },
+     {
+      "le": 4.757,
+      "count": 7
+     },
+     {
+      "le": 5.657,
+      "count": 12
+     },
+     {
+      "le": 6.727,
+      "count": 11
+     },
+     {
+      "le": 8,
+      "count": 14
+     },
+     {
+      "le": 9.514,
+      "count": 11
+     },
+     {
+      "le": 11.314,
+      "count": 0
+     },
+     {
+      "le": 13.454,
+      "count": 0
+     },
+     {
+      "le": 16,
+      "count": 0
+     },
+     {
+      "le": 19.027,
+      "count": 0
+     },
+     {
+      "le": 22.627,
+      "count": 0
+     },
+     {
+      "le": 26.909,
+      "count": 0
+     },
+     {
+      "le": 32,
+      "count": 0
+     },
+     {
+      "le": 38.055,
+      "count": 0
+     },
+     {
+      "le": 45.255,
+      "count": 0
+     },
+     {
+      "le": 53.817,
+      "count": 0
+     },
+     {
+      "le": 64,
+      "count": 0
+     },
+     {
+      "le": 76.109,
+      "count": 0
+     },
+     {
+      "le": 90.51,
+      "count": 0
+     },
+     {
+      "le": 107.635,
+      "count": 0
+     },
+     {
+      "le": 128,
+      "count": 0
+     },
+     {
+      "le": 152.219,
+      "count": 0
+     },
+     {
+      "le": 181.019,
+      "count": 0
+     },
+     {
+      "le": 215.269,
+      "count": 0
+     },
+     {
+      "le": 256,
+      "count": 0
+     },
+     {
+      "le": 304.437,
+      "count": 0
+     },
+     {
+      "le": 362.039,
+      "count": 0
+     },
+     {
+      "le": 430.539,
+      "count": 0
+     },
+     {
+      "le": 512,
+      "count": 0
+     },
+     {
+      "le": 608.874,
+      "count": 0
+     },
+     {
+      "le": 724.077,
+      "count": 0
+     },
+     {
+      "le": 861.078,
+      "count": 0
+     },
+     {
+      "le": 1024,
+      "count": 0
+     },
+     {
+      "le": 1217.748,
+      "count": 0
+     },
+     {
+      "le": 1448.155,
+      "count": 0
+     },
+     {
+      "le": 1722.156,
+      "count": 0
+     },
+     {
+      "le": 2048,
+      "count": 0
+     },
+     {
+      "le": 2435.496,
+      "count": 0
+     },
+     {
+      "le": 2896.309,
+      "count": 0
+     },
+     {
+      "le": 3444.312,
+      "count": 0
+     },
+     {
+      "le": 4096,
+      "count": 0
+     },
+     {
+      "le": 4870.992,
+      "count": 0
+     },
+     {
+      "le": 5792.619,
+      "count": 0
+     },
+     {
+      "le": 6888.623,
+      "count": 0
+     },
+     {
+      "le": 8192,
+      "count": 0
+     },
+     {
+      "le": 9741.985,
+      "count": 0
+     },
+     {
+      "le": 11585.238,
+      "count": 0
+     },
+     {
+      "le": 13777.247,
+      "count": 0
+     },
+     {
+      "le": 16384,
+      "count": 0
+     },
+     {
+      "le": 19483.969,
+      "count": 0
+     },
+     {
+      "le": 23170.475,
+      "count": 0
+     },
+     {
+      "le": 27554.494,
+      "count": 0
+     },
+     {
+      "le": 32768,
+      "count": 0
+     },
+     {
+      "le": 38967.939,
+      "count": 0
+     },
+     {
+      "le": 46340.95,
+      "count": 0
+     },
+     {
+      "le": 55108.987,
+      "count": 0
+     },
+     {
+      "le": 65536,
+      "count": 0
+     },
+     {
+      "le": null,
+      "count": 0
+     }
+    ]
+   },
+   "omsToMarket": {
+    "count": 108,
+    "p50": 16.867,
+    "p95": 27.728,
+    "p99": 28.619,
+    "max": 28.735,
+    "histogram": [
+     {
+      "le": 1,
+      "count": 0
+     },
+     {
+      "le": 1.189,
+      "count": 0
+     },
+     {
+      "le": 1.414,
+      "count": 0
+     },
+     {
+      "le": 1.682,
+      "count": 0
+     },
+     {
+      "le": 2,
+      "count": 0
+     },
+     {
+      "le": 2.378,
+      "count": 0
+     },
+     {
+      "le": 2.828,
+      "count": 0
+     },
+     {
+      "le": 3.364,
+      "count": 0
+     },
+     {
+      "le": 4,
+      "count": 0
+     },
+     {
+      "le": 4.757,
+      "count": 0
+     },
+     {
+      "le": 5.657,
+      "count": 0
+     },
+     {
+      "le": 6.727,
+      "count": 0
+     },
+     {
+      "le": 8,
+      "count": 0
+     },
+     {
+      "le": 9.514,
+      "count": 3
+     },
+     {
+      "le": 11.314,
+      "count": 9
+     },
+     {
+      "le": 13.454,
+      "count": 14
+     },
+     {
+      "le": 16,
+      "count": 21
+     },
+     {
+      "le": 19.027,
+      "count": 13
+     },
+     {
+      "le": 22.627,
+      "count": 20
+     },
+     {
+      "le": 26.909,
+      "count": 19
+     },
+     {
+      "le": 32,
+      "count": 9
+     },
+     {
+      "le": 38.055,
+      "count": 0
+     },
+     {
+      "le": 45.255,
+      "count": 0
+     },
+     {
+      "le": 53.817,
+      "count": 0
+     },
+     {
+      "le": 64,
+      "count": 0
+     },
+     {
+      "le": 76.109,
+      "count": 0
+     },
+     {
+      "le": 90.51,
+      "count": 0
+     },
+     {
+      "le": 107.635,
+      "count": 0
+     },
+     {
+      "le": 128,
+      "count": 0
+     },
+     {
+      "le": 152.219,
+      "count": 0
+     },
+     {
+      "le": 181.019,
+      "count": 0
+     },
+     {
+      "le": 215.269,
+      "count": 0
+     },
+     {
+      "le": 256,
+      "count": 0
+     },
+     {
+      "le": 304.437,
+      "count": 0
+     },
+     {
+      "le": 362.039,
+      "count": 0
+     },
+     {
+      "le": 430.539,
+      "count": 0
+     },
+     {
+      "le": 512,
+      "count": 0
+     },
+     {
+      "le": 608.874,
+      "count": 0
+     },
+     {
+      "le": 724.077,
+      "count": 0
+     },
+     {
+      "le": 861.078,
+      "count": 0
+     },
+     {
+      "le": 1024,
+      "count": 0
+     },
+     {
+      "le": 1217.748,
+      "count": 0
+     },
+     {
+      "le": 1448.155,
+      "count": 0
+     },
+     {
+      "le": 1722.156,
+      "count": 0
+     },
+     {
+      "le": 2048,
+      "count": 0
+     },
+     {
+      "le": 2435.496,
+      "count": 0
+     },
+     {
+      "le": 2896.309,
+      "count": 0
+     },
+     {
+      "le": 3444.312,
+      "count": 0
+     },
+     {
+      "le": 4096,
+      "count": 0
+     },
+     {
+      "le": 4870.992,
+      "count": 0
+     },
+     {
+      "le": 5792.619,
+      "count": 0
+     },
+     {
+      "le": 6888.623,
+      "count": 0
+     },
+     {
+      "le": 8192,
+      "count": 0
+     },
+     {
+      "le": 9741.985,
+      "count": 0
+     },
+     {
+      "le": 11585.238,
+      "count": 0
+     },
+     {
+      "le": 13777.247,
+      "count": 0
+     },
+     {
+      "le": 16384,
+      "count": 0
+     },
+     {
+      "le": 19483.969,
+      "count": 0
+     },
+     {
+      "le": 23170.475,
+      "count": 0
+     },
+     {
+      "le": 27554.494,
+      "count": 0
+     },
+     {
+      "le": 32768,
+      "count": 0
+     },
+     {
+      "le": 38967.939,
+      "count": 0
+     },
+     {
+      "le": 46340.95,
+      "count": 0
+     },
+     {
+      "le": 55108.987,
+      "count": 0
+     },
+     {
+      "le": 65536,
+      "count": 0
+     },
+     {
+      "le": null,
+      "count": 0
+     }
+    ]
+   },
+   "marketRoundTrip": {
+    "count": 108,
+    "p50": 5.06,
+    "p95": 5.114,
+    "p99": 5.118,
+    "max": 5.119,
+    "histogram": [
+     {
+      "le": 1,
+      "count": 0
+     },
+     {
+      "le": 1.189,
+      "count": 0
+     },
+     {
+      "le": 1.414,
+      "count": 0
+     },
+     {
+      "le": 1.682,
+      "count": 0
+     },
+     {
+      "le": 2,
+      "count": 0
+     },
+     {
+      "le": 2.378,
+      "count": 0
+     },
+     {
+      "le": 2.828,
+      "count": 0
+     },
+     {
+      "le": 3.364,
+      "count": 0
+     },
+     {
+      "le": 4,
+      "count": 0
+     },
+     {
+      "le": 4.757,
+      "count": 0
+     },
+     {
+      "le": 5.657,
+      "count": 108
+     },
+     {
+      "le": 6.727,
+      "count": 0
+     },
+     {
+      "le": 8,
+      "count": 0
+     },
+     {
+      "le": 9.514,
+      "count": 0
+     },
+     {
+      "le": 11.314,
+      "count": 0
+     },
+     {
+      "le": 13.454,
+      "count": 0
+     },
+     {
+      "le": 16,
+      "count": 0
+     },
+     {
+      "le": 19.027,
+      "count": 0
+     },
+     {
+      "le": 22.627,
+      "count": 0
+     },
+     {
+      "le": 26.909,
+      "count": 0
+     },
+     {
+      "le": 32,
+      "count": 0
+     },
+     {
+      "le": 38.055,
+      "count": 0
+     },
+     {
+      "le": 45.255,
+      "count": 0
+     },
+     {
+      "le": 53.817,
+      "count": 0
+     },
+     {
+      "le": 64,
+      "count": 0
+     },
+     {
+      "le": 76.109,
+      "count": 0
+     },
+     {
+      "le": 90.51,
+      "count": 0
+     },
+     {
+      "le": 107.635,
+      "count": 0
+     },
+     {
+      "le": 128,
+      "count": 0
+     },
+     {
+      "le": 152.219,
+      "count": 0
+     },
+     {
+      "le": 181.019,
+      "count": 0
+     },
+     {
+      "le": 215.269,
+      "count": 0
+     },
+     {
+      "le": 256,
+      "count": 0
+     },
+     {
+      "le": 304.437,
+      "count": 0
+     },
+     {
+      "le": 362.039,
+      "count": 0
+     },
+     {
+      "le": 430.539,
+      "count": 0
+     },
+     {
+      "le": 512,
+      "count": 0
+     },
+     {
+      "le": 608.874,
+      "count": 0
+     },
+     {
+      "le": 724.077,
+      "count": 0
+     },
+     {
+      "le": 861.078,
+      "count": 0
+     },
+     {
+      "le": 1024,
+      "count": 0
+     },
+     {
+      "le": 1217.748,
+      "count": 0
+     },
+     {
+      "le": 1448.155,
+      "count": 0
+     },
+     {
+      "le": 1722.156,
+      "count": 0
+     },
+     {
+      "le": 2048,
+      "count": 0
+     },
+     {
+      "le": 2435.496,
+      "count": 0
+     },
+     {
+      "le": 2896.309,
+      "count": 0
+     },
+     {
+      "le": 3444.312,
+      "count": 0
+     },
+     {
+      "le": 4096,
+      "count": 0
+     },
+     {
+      "le": 4870.992,
+      "count": 0
+     },
+     {
+      "le": 5792.619,
+      "count": 0
+     },
+     {
+      "le": 6888.623,
+      "count": 0
+     },
+     {
+      "le": 8192,
+      "count": 0
+     },
+     {
+      "le": 9741.985,
+      "count": 0
+     },
+     {
+      "le": 11585.238,
+      "count": 0
+     },
+     {
+      "le": 13777.247,
+      "count": 0
+     },
+     {
+      "le": 16384,
+      "count": 0
+     },
+     {
+      "le": 19483.969,
+      "count": 0
+     },
+     {
+      "le": 23170.475,
+      "count": 0
+     },
+     {
+      "le": 27554.494,
+      "count": 0
+     },
+     {
+      "le": 32768,
+      "count": 0
+     },
+     {
+      "le": 38967.939,
+      "count": 0
+     },
+     {
+      "le": 46340.95,
+      "count": 0
+     },
+     {
+      "le": 55108.987,
+      "count": 0
+     },
+     {
+      "le": 65536,
+      "count": 0
+     },
+     {
+      "le": null,
+      "count": 0
+     }
+    ]
+   }
+  },
+  "sendEndedAt": 1700000005950,
+  "executions": 190,
+  "achievedExecutionRate": 27.899,
+  "accounts": [
+   {
+    "account": "A1",
+    "sent": 40
+   },
+   {
+    "account": "A2",
+    "sent": 40
+   },
+   {
+    "account": "A3",
+    "sent": 40
+   }
+  ],
+  "targets": [
+   {
+    "baseUrl": "http://localhost:8090",
+    "sent": 120,
+    "created": 108,
+    "errors": 12
+   }
+  ]
+ },
+ "series": [
+  {
+   "t": 0,
+   "submitted": 20,
+   "completed": 7,
+   "p": {
+    "toOmsAck": {
+     "p50": 40,
+     "p95": 68,
+     "p99": 68
+    },
+    "toMarket": {
+     "p50": 39,
+     "p95": 83,
+     "p99": 83
+    },
+    "toLive": {
+     "p50": 115,
+     "p95": 173,
+     "p99": 173
+    },
+    "toFirstFill": {
+     "p50": 599,
+     "p95": 705,
+     "p99": 705
+    },
+    "toFilled": {
+     "p50": 613,
+     "p95": 719,
+     "p99": 719
+    }
+   }
+  },
+  {
+   "t": 1,
+   "submitted": 20,
+   "completed": 16,
+   "p": {
+    "toOmsAck": {
+     "p50": 40,
+     "p95": 67,
+     "p99": 67
+    },
+    "toMarket": {
+     "p50": 24,
+     "p95": 75,
+     "p99": 75
+    },
+    "toLive": {
+     "p50": 138,
+     "p95": 173,
+     "p99": 173
+    },
+    "toFirstFill": {
+     "p50": 491,
+     "p95": 961,
+     "p99": 961
+    },
+    "toFilled": {
+     "p50": 505,
+     "p95": 968,
+     "p99": 968
+    }
+   }
+  },
+  {
+   "t": 2,
+   "submitted": 20,
+   "completed": 19,
+   "p": {
+    "toOmsAck": {
+     "p50": 41,
+     "p95": 68,
+     "p99": 68
+    },
+    "toMarket": {
+     "p50": 42,
+     "p95": 65,
+     "p99": 65
+    },
+    "toLive": {
+     "p50": 146,
+     "p95": 179,
+     "p99": 179
+    },
+    "toFirstFill": {
+     "p50": 611,
+     "p95": 994,
+     "p99": 994
+    },
+    "toFilled": {
+     "p50": 625,
+     "p95": 1001,
+     "p99": 1001
+    }
+   }
+  },
+  {
+   "t": 3,
+   "submitted": 20,
+   "completed": 16,
+   "p": {
+    "toOmsAck": {
+     "p50": 33,
+     "p95": 66,
+     "p99": 66
+    },
+    "toMarket": {
+     "p50": 48,
+     "p95": 80,
+     "p99": 80
+    },
+    "toLive": {
+     "p50": 142,
+     "p95": 185,
+     "p99": 185
+    },
+    "toFirstFill": {
+     "p50": 773,
+     "p95": 1040,
+     "p99": 1040
+    },
+    "toFilled": {
+     "p50": 780,
+     "p95": 1054,
+     "p99": 1054
+    }
+   }
+  },
+  {
+   "t": 4,
+   "submitted": 20,
+   "completed": 21,
+   "p": {
+    "toOmsAck": {
+     "p50": 41,
+     "p95": 69,
+     "p99": 69
+    },
+    "toMarket": {
+     "p50": 35,
+     "p95": 74,
+     "p99": 74
+    },
+    "toLive": {
+     "p50": 154,
+     "p95": 180,
+     "p99": 180
+    },
+    "toFirstFill": {
+     "p50": 673,
+     "p95": 1072,
+     "p99": 1072
+    },
+    "toFilled": {
+     "p50": 680,
+     "p95": 1086,
+     "p99": 1086
+    }
+   }
+  },
+  {
+   "t": 5,
+   "submitted": 20,
+   "completed": 14,
+   "p": {
+    "toOmsAck": {
+     "p50": 46,
+     "p95": 67,
+     "p99": 67
+    },
+    "toMarket": {
+     "p50": 35,
+     "p95": 69,
+     "p99": 69
+    },
+    "toLive": {
+     "p50": 125,
+     "p95": 168,
+     "p99": 168
+    },
+    "toFirstFill": {
+     "p50": 638,
+     "p95": 1021,
+     "p99": 1021
+    },
+    "toFilled": {
+     "p50": 652,
+     "p95": 1035,
+     "p99": 1035
+    }
+   }
+  },
+  {
+   "t": 6,
+   "submitted": 0,
+   "completed": 10,
+   "p": {
+    "toLive": {
+     "p50": 154,
+     "p95": 154,
+     "p99": 154
+    },
+    "toFirstFill": {
+     "p50": 735,
+     "p95": 1023,
+     "p99": 1023
+    },
+    "toFilled": {
+     "p50": 742,
+     "p95": 1037,
+     "p99": 1037
+    }
+   }
+  },
+  {
+   "t": 7,
+   "submitted": 0,
+   "completed": 0,
+   "p": {}
+  },
+  {
+   "t": 8,
+   "submitted": 0,
+   "completed": 0,
+   "p": {}
+  },
+  {
+   "t": 9,
+   "submitted": 0,
+   "completed": 0,
+   "p": {}
+  },
+  {
+   "t": 10,
+   "submitted": 0,
+   "completed": 0,
+   "p": {}
+  }
+ ],
+ "samples": [
+  {
+   "seq": 0,
+   "clOrdId": "RUN-0",
+   "account": "A1",
+   "target": 0,
+   "scheduledAt": 1700000000000,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000000077,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000000154,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000000644,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 42,
+    "toMarket": 77,
+    "toLive": 154,
+    "toFirstFill": 630,
+    "toFilled": 644
+   },
+   "deltas": {
+    "omsAck": 2.693,
+    "omsToMarket": 19.846,
+    "marketRoundTrip": 5
+   },
+   "sentAt": 1700000000000,
+   "orderId": "O0",
+   "ackAt": 1700000000042,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 1,
+   "clOrdId": "RUN-1",
+   "account": "A2",
+   "target": 0,
+   "scheduledAt": 1700000000050,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000000133,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000000161,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000000350,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 62,
+    "toMarket": 83,
+    "toLive": 111,
+    "toFirstFill": 286,
+    "toFilled": 300
+   },
+   "deltas": {
+    "omsAck": 8.238,
+    "omsToMarket": 10.491,
+    "marketRoundTrip": 5.001
+   },
+   "sentAt": 1700000000056,
+   "orderId": "O1",
+   "ackAt": 1700000000112,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 2,
+   "clOrdId": "RUN-2",
+   "account": "A3",
+   "target": 0,
+   "scheduledAt": 1700000000100,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000000112,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000000196,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000000819,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toMarket": 12,
+    "toOmsAck": 68,
+    "toLive": 96,
+    "toFirstFill": 705,
+    "toFilled": 719
+   },
+   "deltas": {
+    "omsAck": 0.531,
+    "omsToMarket": 16.681,
+    "marketRoundTrip": 5.002
+   },
+   "sentAt": 1700000000105,
+   "orderId": "O2",
+   "finalState": "FILLED",
+   "ackAt": 1700000000168
+  },
+  {
+   "seq": 3,
+   "clOrdId": "RUN-3",
+   "account": "A1",
+   "target": 0,
+   "scheduledAt": 1700000000150,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000000161,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000000301,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000000763,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toMarket": 11,
+    "toOmsAck": 67,
+    "toLive": 151,
+    "toFirstFill": 599,
+    "toFilled": 613
+   },
+   "deltas": {
+    "omsAck": 7.286,
+    "omsToMarket": 23.824,
+    "marketRoundTrip": 5.003
+   },
+   "sentAt": 1700000000154,
+   "orderId": "O3",
+   "finalState": "FILLED",
+   "ackAt": 1700000000217
+  },
+  {
+   "seq": 4,
+   "clOrdId": "RUN-4",
+   "account": "A2",
+   "target": 0,
+   "scheduledAt": 1700000000200,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000000266,
+     "version": 1
+    },
+    {
+     "state": "REJ",
+     "seenAt": 1700000000301,
+     "version": 2
+    }
+   ],
+   "figures": {
+    "toOmsAck": 24,
+    "toMarket": 66
+   },
+   "deltas": {
+    "omsAck": 8.031,
+    "omsToMarket": 10.378,
+    "marketRoundTrip": 5.004
+   },
+   "sentAt": 1700000000203,
+   "orderId": "O4",
+   "ackAt": 1700000000224,
+   "finalState": "REJ",
+   "rejectReason": "reason 4"
+  },
+  {
+   "seq": 5,
+   "clOrdId": "RUN-5",
+   "account": "A3",
+   "target": 0,
+   "scheduledAt": 1700000000250,
+   "timeline": [],
+   "figures": {},
+   "deltas": {},
+   "sentAt": 1700000000252,
+   "error": {
+    "status": 400,
+    "message": "HTTP 400",
+    "body": "orderQty"
+   }
+  },
+  {
+   "seq": 6,
+   "clOrdId": "RUN-6",
+   "account": "A1",
+   "target": 0,
+   "scheduledAt": 1700000000300,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000000357,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000000385,
+     "version": 2
+    }
+   ],
+   "figures": {
+    "toMarket": 57,
+    "toOmsAck": 57,
+    "toLive": 85
+   },
+   "deltas": {
+    "omsAck": 7.359,
+    "omsToMarket": 25.717,
+    "marketRoundTrip": 5.006
+   },
+   "sentAt": 1700000000301,
+   "orderId": "O6",
+   "finalState": "LIVE",
+   "ackAt": 1700000000357
+  },
+  {
+   "seq": 7,
+   "clOrdId": "RUN-7",
+   "account": "A2",
+   "target": 0,
+   "scheduledAt": 1700000000350,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000000385,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000000462,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000001190,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 28,
+    "toMarket": 35,
+    "toLive": 112,
+    "toFirstFill": 833,
+    "toFilled": 840
+   },
+   "deltas": {
+    "omsAck": 1.352,
+    "omsToMarket": 22.177,
+    "marketRoundTrip": 5.007
+   },
+   "sentAt": 1700000000350,
+   "orderId": "O7",
+   "ackAt": 1700000000378,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 8,
+   "clOrdId": "RUN-8",
+   "account": "A3",
+   "target": 0,
+   "scheduledAt": 1700000000400,
+   "timeline": [],
+   "figures": {},
+   "deltas": {},
+   "sentAt": 1700000000406,
+   "orderId": "O8",
+   "error": {
+    "status": null,
+    "message": "timeout after 150 ms"
+   }
+  },
+  {
+   "seq": 9,
+   "clOrdId": "RUN-9",
+   "account": "A1",
+   "target": 0,
+   "scheduledAt": 1700000000450,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000000483,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000000623,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000001176,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toMarket": 33,
+    "toOmsAck": 40,
+    "toLive": 173,
+    "toFirstFill": 719,
+    "toFilled": 726
+   },
+   "deltas": {
+    "omsAck": 5.167,
+    "omsToMarket": 17.302,
+    "marketRoundTrip": 5.009
+   },
+   "sentAt": 1700000000455,
+   "orderId": "O9",
+   "finalState": "FILLED",
+   "ackAt": 1700000000490
+  },
+  {
+   "seq": 10,
+   "clOrdId": "RUN-10",
+   "account": "A2",
+   "target": 0,
+   "scheduledAt": 1700000000500,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000000539,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000000644,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000000875,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 32,
+    "toMarket": 39,
+    "toLive": 144,
+    "toFirstFill": 361,
+    "toFilled": 375
+   },
+   "deltas": {
+    "omsAck": 6.457,
+    "omsToMarket": 20.737,
+    "marketRoundTrip": 5.01
+   },
+   "sentAt": 1700000000504,
+   "orderId": "O10",
+   "ackAt": 1700000000532,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 11,
+   "clOrdId": "RUN-11",
+   "account": "A3",
+   "target": 0,
+   "scheduledAt": 1700000000550,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000000588,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000000665,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000001085,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 17,
+    "toMarket": 38,
+    "toLive": 115,
+    "toFirstFill": 528,
+    "toFilled": 535
+   },
+   "deltas": {
+    "omsAck": 5.322,
+    "omsToMarket": 19.501,
+    "marketRoundTrip": 5.011
+   },
+   "sentAt": 1700000000553,
+   "orderId": "O11",
+   "ackAt": 1700000000567,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 12,
+   "clOrdId": "RUN-12",
+   "account": "A1",
+   "target": 0,
+   "scheduledAt": 1700000000600,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000000616,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000000770,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000001330,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 16,
+    "toMarket": 16,
+    "toLive": 170,
+    "toFirstFill": 716,
+    "toFilled": 730
+   },
+   "deltas": {
+    "omsAck": 6.941,
+    "omsToMarket": 13.047,
+    "marketRoundTrip": 5.012
+   },
+   "sentAt": 1700000000602,
+   "orderId": "O12",
+   "ackAt": 1700000000616,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 13,
+   "clOrdId": "RUN-13",
+   "account": "A2",
+   "target": 0,
+   "scheduledAt": 1700000000650,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000000693,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000000777,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000001358,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toMarket": 43,
+    "toOmsAck": 43,
+    "toLive": 127,
+    "toFirstFill": 694,
+    "toFilled": 708
+   },
+   "deltas": {
+    "omsAck": 8.39,
+    "omsToMarket": 13.974,
+    "marketRoundTrip": 5.013
+   },
+   "sentAt": 1700000000651,
+   "orderId": "O13",
+   "finalState": "FILLED",
+   "ackAt": 1700000000693
+  },
+  {
+   "seq": 14,
+   "clOrdId": "RUN-14",
+   "account": "A3",
+   "target": 0,
+   "scheduledAt": 1700000000700,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000000749,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000000784,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000001050,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 49,
+    "toMarket": 49,
+    "toLive": 84,
+    "toFirstFill": 343,
+    "toFilled": 350
+   },
+   "deltas": {
+    "omsAck": 2.085,
+    "omsToMarket": 12.841,
+    "marketRoundTrip": 5.014
+   },
+   "sentAt": 1700000000700,
+   "orderId": "O14",
+   "ackAt": 1700000000749,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 15,
+   "clOrdId": "RUN-15",
+   "account": "A1",
+   "target": 0,
+   "scheduledAt": 1700000000750,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000000784,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000000889,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000001134,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toMarket": 34,
+    "toOmsAck": 62,
+    "toLive": 139,
+    "toFirstFill": 377,
+    "toFilled": 384
+   },
+   "deltas": {
+    "omsAck": 6.897,
+    "omsToMarket": 17.642,
+    "marketRoundTrip": 5.015
+   },
+   "sentAt": 1700000000756,
+   "orderId": "O15",
+   "finalState": "FILLED",
+   "ackAt": 1700000000812
+  },
+  {
+   "seq": 16,
+   "clOrdId": "RUN-16",
+   "account": "A2",
+   "target": 0,
+   "scheduledAt": 1700000000800,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000000854,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000000896,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000001694,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 26,
+    "toMarket": 54,
+    "toLive": 96,
+    "toFirstFill": 887,
+    "toFilled": 894
+   },
+   "deltas": {
+    "omsAck": 7.591,
+    "omsToMarket": 14.655,
+    "marketRoundTrip": 5.016
+   },
+   "sentAt": 1700000000805,
+   "orderId": "O16",
+   "ackAt": 1700000000826,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 17,
+   "clOrdId": "RUN-17",
+   "account": "A3",
+   "target": 0,
+   "scheduledAt": 1700000000850,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000000917,
+     "version": 1
+    },
+    {
+     "state": "REJ",
+     "seenAt": 1700000000959,
+     "version": 2
+    }
+   ],
+   "figures": {
+    "toOmsAck": 53,
+    "toMarket": 67
+   },
+   "deltas": {
+    "omsAck": 4.036,
+    "omsToMarket": 12.483,
+    "marketRoundTrip": 5.017
+   },
+   "sentAt": 1700000000854,
+   "orderId": "O17",
+   "ackAt": 1700000000903,
+   "finalState": "REJ",
+   "rejectReason": "reason 17"
+  },
+  {
+   "seq": 18,
+   "clOrdId": "RUN-18",
+   "account": "A1",
+   "target": 0,
+   "scheduledAt": 1700000000900,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000000931,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000000987,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000001379,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 24,
+    "toMarket": 31,
+    "toLive": 87,
+    "toFirstFill": 472,
+    "toFilled": 479
+   },
+   "deltas": {
+    "omsAck": 4.096,
+    "omsToMarket": 24.495,
+    "marketRoundTrip": 5.018
+   },
+   "sentAt": 1700000000903,
+   "orderId": "O18",
+   "ackAt": 1700000000924,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 19,
+   "clOrdId": "RUN-19",
+   "account": "A2",
+   "target": 0,
+   "scheduledAt": 1700000000950,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000001001,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000001092,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000001918,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 16,
+    "toMarket": 51,
+    "toLive": 142,
+    "toFirstFill": 961,
+    "toFilled": 968
+   },
+   "deltas": {
+    "omsAck": 8.915,
+    "omsToMarket": 14.554,
+    "marketRoundTrip": 5.019
+   },
+   "sentAt": 1700000000952,
+   "orderId": "O19",
+   "ackAt": 1700000000966,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 20,
+   "clOrdId": "RUN-20",
+   "account": "A3",
+   "target": 0,
+   "scheduledAt": 1700000001000,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000001022,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000001134,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000001505,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toMarket": 22,
+    "toOmsAck": 50,
+    "toLive": 134,
+    "toFirstFill": 491,
+    "toFilled": 505
+   },
+   "deltas": {
+    "omsAck": 8.77,
+    "omsToMarket": 14.134,
+    "marketRoundTrip": 5.02
+   },
+   "sentAt": 1700000001001,
+   "orderId": "O20",
+   "finalState": "FILLED",
+   "ackAt": 1700000001050
+  },
+  {
+   "seq": 21,
+   "clOrdId": "RUN-21",
+   "account": "A1",
+   "target": 0,
+   "scheduledAt": 1700000001050,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000001113,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000001183,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000002023,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 56,
+    "toMarket": 63,
+    "toLive": 133,
+    "toFirstFill": 966,
+    "toFilled": 973
+   },
+   "deltas": {
+    "omsAck": 4.559,
+    "omsToMarket": 27.88,
+    "marketRoundTrip": 5.021
+   },
+   "sentAt": 1700000001050,
+   "orderId": "O21",
+   "ackAt": 1700000001106,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 22,
+   "clOrdId": "RUN-22",
+   "account": "A2",
+   "target": 0,
+   "scheduledAt": 1700000001100,
+   "timeline": [],
+   "figures": {},
+   "deltas": {},
+   "sentAt": 1700000001106,
+   "error": {
+    "status": 400,
+    "message": "HTTP 400",
+    "body": "orderQty"
+   }
+  },
+  {
+   "seq": 23,
+   "clOrdId": "RUN-23",
+   "account": "A3",
+   "target": 0,
+   "scheduledAt": 1700000001150,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000001225,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000001323,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000001505,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 40,
+    "toMarket": 75,
+    "toLive": 173,
+    "toFirstFill": 341,
+    "toFilled": 355
+   },
+   "deltas": {
+    "omsAck": 3.039,
+    "omsToMarket": 23.882,
+    "marketRoundTrip": 5.023
+   },
+   "sentAt": 1700000001155,
+   "orderId": "O23",
+   "ackAt": 1700000001190,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 24,
+   "clOrdId": "RUN-24",
+   "account": "A1",
+   "target": 0,
+   "scheduledAt": 1700000001200,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000001218,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000001351,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000002100,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toMarket": 18,
+    "toOmsAck": 25,
+    "toLive": 151,
+    "toFirstFill": 893,
+    "toFilled": 900
+   },
+   "deltas": {
+    "omsAck": 3.066,
+    "omsToMarket": 9.987,
+    "marketRoundTrip": 5.024
+   },
+   "sentAt": 1700000001204,
+   "orderId": "O24",
+   "finalState": "FILLED",
+   "ackAt": 1700000001225
+  },
+  {
+   "seq": 25,
+   "clOrdId": "RUN-25",
+   "account": "A2",
+   "target": 0,
+   "scheduledAt": 1700000001250,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000001274,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000001400,
+     "version": 2
+    }
+   ],
+   "figures": {
+    "toMarket": 24,
+    "toOmsAck": 24,
+    "toLive": 150
+   },
+   "deltas": {
+    "omsAck": 4.972,
+    "omsToMarket": 14.709,
+    "marketRoundTrip": 5.025
+   },
+   "sentAt": 1700000001253,
+   "orderId": "O25",
+   "finalState": "LIVE",
+   "ackAt": 1700000001274
+  },
+  {
+   "seq": 26,
+   "clOrdId": "RUN-26",
+   "account": "A3",
+   "target": 0,
+   "scheduledAt": 1700000001300,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000001323,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000001456,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000001575,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toMarket": 23,
+    "toOmsAck": 44,
+    "toLive": 156,
+    "toFirstFill": 268,
+    "toFilled": 275
+   },
+   "deltas": {
+    "omsAck": 8.255,
+    "omsToMarket": 27.237,
+    "marketRoundTrip": 5.026
+   },
+   "sentAt": 1700000001302,
+   "orderId": "O26",
+   "finalState": "FILLED",
+   "ackAt": 1700000001344
+  },
+  {
+   "seq": 27,
+   "clOrdId": "RUN-27",
+   "account": "A1",
+   "target": 0,
+   "scheduledAt": 1700000001350,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000001407,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000001449,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000002219,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toMarket": 57,
+    "toOmsAck": 57,
+    "toLive": 99,
+    "toFirstFill": 862,
+    "toFilled": 869
+   },
+   "deltas": {
+    "omsAck": 3.01,
+    "omsToMarket": 15.238,
+    "marketRoundTrip": 5.027
+   },
+   "sentAt": 1700000001351,
+   "orderId": "O27",
+   "finalState": "FILLED",
+   "ackAt": 1700000001407
+  },
+  {
+   "seq": 28,
+   "clOrdId": "RUN-28",
+   "account": "A2",
+   "target": 0,
+   "scheduledAt": 1700000001400,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000001442,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000001540,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000002394,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 28,
+    "toMarket": 42,
+    "toLive": 140,
+    "toFirstFill": 980,
+    "toFilled": 994
+   },
+   "deltas": {
+    "omsAck": 2.481,
+    "omsToMarket": 21.238,
+    "marketRoundTrip": 5.028
+   },
+   "sentAt": 1700000001400,
+   "orderId": "O28",
+   "ackAt": 1700000001428,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 29,
+   "clOrdId": "RUN-29",
+   "account": "A3",
+   "target": 0,
+   "scheduledAt": 1700000001450,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000001505,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000001603,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000001764,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 41,
+    "toMarket": 55,
+    "toLive": 153,
+    "toFirstFill": 307,
+    "toFilled": 314
+   },
+   "deltas": {
+    "omsAck": 8.843,
+    "omsToMarket": 10.487,
+    "marketRoundTrip": 5.029
+   },
+   "sentAt": 1700000001456,
+   "orderId": "O29",
+   "ackAt": 1700000001491,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 30,
+   "clOrdId": "RUN-30",
+   "account": "A1",
+   "target": 0,
+   "scheduledAt": 1700000001500,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000001512,
+     "version": 1
+    },
+    {
+     "state": "REJ",
+     "seenAt": 1700000001645,
+     "version": 2
+    }
+   ],
+   "figures": {
+    "toMarket": 12,
+    "toOmsAck": 47
+   },
+   "deltas": {
+    "omsAck": 6.901,
+    "omsToMarket": 20.711,
+    "marketRoundTrip": 5.03
+   },
+   "sentAt": 1700000001505,
+   "orderId": "O30",
+   "finalState": "REJ",
+   "ackAt": 1700000001547,
+   "rejectReason": "reason 30"
+  },
+  {
+   "seq": 31,
+   "clOrdId": "RUN-31",
+   "account": "A2",
+   "target": 0,
+   "scheduledAt": 1700000001550,
+   "timeline": [],
+   "figures": {},
+   "deltas": {},
+   "sentAt": 1700000001554,
+   "orderId": "O31",
+   "error": {
+    "status": null,
+    "message": "timeout after 150 ms"
+   }
+  },
+  {
+   "seq": 32,
+   "clOrdId": "RUN-32",
+   "account": "A3",
+   "target": 0,
+   "scheduledAt": 1700000001600,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000001617,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000001708,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000001778,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toMarket": 17,
+    "toOmsAck": 17,
+    "toLive": 108,
+    "toFirstFill": 171,
+    "toFilled": 178
+   },
+   "deltas": {
+    "omsAck": 8.094,
+    "omsToMarket": 15.497,
+    "marketRoundTrip": 5.032
+   },
+   "sentAt": 1700000001603,
+   "orderId": "O32",
+   "finalState": "FILLED",
+   "ackAt": 1700000001617
+  },
+  {
+   "seq": 33,
+   "clOrdId": "RUN-33",
+   "account": "A1",
+   "target": 0,
+   "scheduledAt": 1700000001650,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000001659,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000001778,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000002527,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toMarket": 9,
+    "toOmsAck": 51,
+    "toLive": 128,
+    "toFirstFill": 863,
+    "toFilled": 877
+   },
+   "deltas": {
+    "omsAck": 6.893,
+    "omsToMarket": 20.564,
+    "marketRoundTrip": 5.033
+   },
+   "sentAt": 1700000001652,
+   "orderId": "O33",
+   "finalState": "FILLED",
+   "ackAt": 1700000001701
+  },
+  {
+   "seq": 34,
+   "clOrdId": "RUN-34",
+   "account": "A2",
+   "target": 0,
+   "scheduledAt": 1700000001700,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000001715,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000001841,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000002380,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toMarket": 15,
+    "toOmsAck": 36,
+    "toLive": 141,
+    "toFirstFill": 673,
+    "toFilled": 680
+   },
+   "deltas": {
+    "omsAck": 1.649,
+    "omsToMarket": 13.405,
+    "marketRoundTrip": 5.034
+   },
+   "sentAt": 1700000001701,
+   "orderId": "O34",
+   "finalState": "FILLED",
+   "ackAt": 1700000001736
+  },
+  {
+   "seq": 35,
+   "clOrdId": "RUN-35",
+   "account": "A3",
+   "target": 0,
+   "scheduledAt": 1700000001750,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000001813,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000001841,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000002751,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 28,
+    "toMarket": 63,
+    "toLive": 91,
+    "toFirstFill": 994,
+    "toFilled": 1001
+   },
+   "deltas": {
+    "omsAck": 5.922,
+    "omsToMarket": 11.47,
+    "marketRoundTrip": 5.035
+   },
+   "sentAt": 1700000001750,
+   "orderId": "O35",
+   "ackAt": 1700000001778,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 36,
+   "clOrdId": "RUN-36",
+   "account": "A1",
+   "target": 0,
+   "scheduledAt": 1700000001800,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000001862,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000001932,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000002562,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 20,
+    "toMarket": 62,
+    "toLive": 132,
+    "toFirstFill": 748,
+    "toFilled": 762
+   },
+   "deltas": {
+    "omsAck": 2.326,
+    "omsToMarket": 10.795,
+    "marketRoundTrip": 5.036
+   },
+   "sentAt": 1700000001806,
+   "orderId": "O36",
+   "ackAt": 1700000001820,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 37,
+   "clOrdId": "RUN-37",
+   "account": "A2",
+   "target": 0,
+   "scheduledAt": 1700000001850,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000001869,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000001988,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000002058,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 12,
+    "toMarket": 19,
+    "toLive": 138,
+    "toFirstFill": 201,
+    "toFilled": 208
+   },
+   "deltas": {
+    "omsAck": 0.55,
+    "omsToMarket": 9.009,
+    "marketRoundTrip": 5.037
+   },
+   "sentAt": 1700000001855,
+   "orderId": "O37",
+   "ackAt": 1700000001862,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 38,
+   "clOrdId": "RUN-38",
+   "account": "A3",
+   "target": 0,
+   "scheduledAt": 1700000001900,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000001925,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000002023,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000002457,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toMarket": 25,
+    "toOmsAck": 67,
+    "toLive": 123,
+    "toFirstFill": 543,
+    "toFilled": 557
+   },
+   "deltas": {
+    "omsAck": 2.82,
+    "omsToMarket": 12.055,
+    "marketRoundTrip": 5.038
+   },
+   "sentAt": 1700000001904,
+   "orderId": "O38",
+   "finalState": "FILLED",
+   "ackAt": 1700000001967
+  },
+  {
+   "seq": 39,
+   "clOrdId": "RUN-39",
+   "account": "A1",
+   "target": 0,
+   "scheduledAt": 1700000001950,
+   "timeline": [],
+   "figures": {},
+   "deltas": {},
+   "sentAt": 1700000001953,
+   "error": {
+    "status": 400,
+    "message": "HTTP 400",
+    "body": "orderQty"
+   }
+  },
+  {
+   "seq": 40,
+   "clOrdId": "RUN-40",
+   "account": "A2",
+   "target": 0,
+   "scheduledAt": 1700000002000,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000002065,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000002163,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000002625,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 44,
+    "toMarket": 65,
+    "toLive": 163,
+    "toFirstFill": 611,
+    "toFilled": 625
+   },
+   "deltas": {
+    "omsAck": 1.42,
+    "omsToMarket": 14.658,
+    "marketRoundTrip": 5.04
+   },
+   "sentAt": 1700000002002,
+   "orderId": "O40",
+   "ackAt": 1700000002044,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 41,
+   "clOrdId": "RUN-41",
+   "account": "A3",
+   "target": 0,
+   "scheduledAt": 1700000002050,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000002058,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000002149,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000002450,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toMarket": 8,
+    "toOmsAck": 15,
+    "toLive": 99,
+    "toFirstFill": 386,
+    "toFilled": 400
+   },
+   "deltas": {
+    "omsAck": 6.533,
+    "omsToMarket": 23.874,
+    "marketRoundTrip": 5.041
+   },
+   "sentAt": 1700000002051,
+   "orderId": "O41",
+   "finalState": "FILLED",
+   "ackAt": 1700000002065
+  },
+  {
+   "seq": 42,
+   "clOrdId": "RUN-42",
+   "account": "A1",
+   "target": 0,
+   "scheduledAt": 1700000002100,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000002142,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000002268,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000002772,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 21,
+    "toMarket": 42,
+    "toLive": 168,
+    "toFirstFill": 658,
+    "toFilled": 672
+   },
+   "deltas": {
+    "omsAck": 2.343,
+    "omsToMarket": 21.745,
+    "marketRoundTrip": 5.042
+   },
+   "sentAt": 1700000002100,
+   "orderId": "O42",
+   "ackAt": 1700000002121,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 43,
+   "clOrdId": "RUN-43",
+   "account": "A2",
+   "target": 0,
+   "scheduledAt": 1700000002150,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000002205,
+     "version": 1
+    },
+    {
+     "state": "REJ",
+     "seenAt": 1700000002275,
+     "version": 2
+    }
+   ],
+   "figures": {
+    "toMarket": 55,
+    "toOmsAck": 62
+   },
+   "deltas": {
+    "omsAck": 4.568,
+    "omsToMarket": 11.618,
+    "marketRoundTrip": 5.043
+   },
+   "sentAt": 1700000002156,
+   "orderId": "O43",
+   "finalState": "REJ",
+   "ackAt": 1700000002212,
+   "rejectReason": "reason 43"
+  },
+  {
+   "seq": 44,
+   "clOrdId": "RUN-44",
+   "account": "A3",
+   "target": 0,
+   "scheduledAt": 1700000002200,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000002254,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000002359,
+     "version": 2
+    }
+   ],
+   "figures": {
+    "toOmsAck": 40,
+    "toMarket": 54,
+    "toLive": 159
+   },
+   "deltas": {
+    "omsAck": 6.977,
+    "omsToMarket": 28.735,
+    "marketRoundTrip": 5.044
+   },
+   "sentAt": 1700000002205,
+   "orderId": "O44",
+   "ackAt": 1700000002240,
+   "finalState": "LIVE"
+  },
+  {
+   "seq": 45,
+   "clOrdId": "RUN-45",
+   "account": "A1",
+   "target": 0,
+   "scheduledAt": 1700000002250,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000002296,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000002422,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000003304,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toMarket": 46,
+    "toOmsAck": 60,
+    "toLive": 172,
+    "toFirstFill": 1040,
+    "toFilled": 1054
+   },
+   "deltas": {
+    "omsAck": 2.945,
+    "omsToMarket": 27.346,
+    "marketRoundTrip": 5.045
+   },
+   "sentAt": 1700000002254,
+   "orderId": "O45",
+   "finalState": "FILLED",
+   "ackAt": 1700000002310
+  },
+  {
+   "seq": 46,
+   "clOrdId": "RUN-46",
+   "account": "A2",
+   "target": 0,
+   "scheduledAt": 1700000002300,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000002310,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000002457,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000002548,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toMarket": 10,
+    "toOmsAck": 66,
+    "toLive": 157,
+    "toFirstFill": 234,
+    "toFilled": 248
+   },
+   "deltas": {
+    "omsAck": 7.794,
+    "omsToMarket": 19.962,
+    "marketRoundTrip": 5.046
+   },
+   "sentAt": 1700000002303,
+   "orderId": "O46",
+   "finalState": "FILLED",
+   "ackAt": 1700000002366
+  },
+  {
+   "seq": 47,
+   "clOrdId": "RUN-47",
+   "account": "A3",
+   "target": 0,
+   "scheduledAt": 1700000002350,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000002359,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000002520,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000003290,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toMarket": 9,
+    "toOmsAck": 44,
+    "toLive": 170,
+    "toFirstFill": 933,
+    "toFilled": 940
+   },
+   "deltas": {
+    "omsAck": 0.315,
+    "omsToMarket": 28.097,
+    "marketRoundTrip": 5.047
+   },
+   "sentAt": 1700000002352,
+   "orderId": "O47",
+   "finalState": "FILLED",
+   "ackAt": 1700000002394
+  },
+  {
+   "seq": 48,
+   "clOrdId": "RUN-48",
+   "account": "A1",
+   "target": 0,
+   "scheduledAt": 1700000002400,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000002443,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000002492,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000002814,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 8,
+    "toMarket": 43,
+    "toLive": 92,
+    "toFirstFill": 400,
+    "toFilled": 414
+   },
+   "deltas": {
+    "omsAck": 3.945,
+    "omsToMarket": 11.101,
+    "marketRoundTrip": 5.048
+   },
+   "sentAt": 1700000002401,
+   "orderId": "O48",
+   "ackAt": 1700000002408,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 49,
+   "clOrdId": "RUN-49",
+   "account": "A2",
+   "target": 0,
+   "scheduledAt": 1700000002450,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000002513,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000002625,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000002968,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 21,
+    "toMarket": 63,
+    "toLive": 175,
+    "toFirstFill": 504,
+    "toFilled": 518
+   },
+   "deltas": {
+    "omsAck": 3.809,
+    "omsToMarket": 24.655,
+    "marketRoundTrip": 5.049
+   },
+   "sentAt": 1700000002450,
+   "orderId": "O49",
+   "ackAt": 1700000002471,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 50,
+   "clOrdId": "RUN-50",
+   "account": "A3",
+   "target": 0,
+   "scheduledAt": 1700000002500,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000002520,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000002646,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000003136,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toMarket": 20,
+    "toOmsAck": 62,
+    "toLive": 146,
+    "toFirstFill": 629,
+    "toFilled": 636
+   },
+   "deltas": {
+    "omsAck": 4.879,
+    "omsToMarket": 19.237,
+    "marketRoundTrip": 5.05
+   },
+   "sentAt": 1700000002506,
+   "orderId": "O50",
+   "finalState": "FILLED",
+   "ackAt": 1700000002562
+  },
+  {
+   "seq": 51,
+   "clOrdId": "RUN-51",
+   "account": "A1",
+   "target": 0,
+   "scheduledAt": 1700000002550,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000002569,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000002667,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000002961,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 19,
+    "toMarket": 19,
+    "toLive": 117,
+    "toFirstFill": 397,
+    "toFilled": 411
+   },
+   "deltas": {
+    "omsAck": 2.431,
+    "omsToMarket": 9.2,
+    "marketRoundTrip": 5.051
+   },
+   "sentAt": 1700000002555,
+   "orderId": "O51",
+   "ackAt": 1700000002569,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 52,
+   "clOrdId": "RUN-52",
+   "account": "A2",
+   "target": 0,
+   "scheduledAt": 1700000002600,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000002653,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000002779,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000003633,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 39,
+    "toMarket": 53,
+    "toLive": 179,
+    "toFirstFill": 1019,
+    "toFilled": 1033
+   },
+   "deltas": {
+    "omsAck": 8.867,
+    "omsToMarket": 19.612,
+    "marketRoundTrip": 5.052
+   },
+   "sentAt": 1700000002604,
+   "orderId": "O52",
+   "ackAt": 1700000002639,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 53,
+   "clOrdId": "RUN-53",
+   "account": "A3",
+   "target": 0,
+   "scheduledAt": 1700000002650,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000002667,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000002751,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000003192,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toMarket": 17,
+    "toOmsAck": 66,
+    "toLive": 101,
+    "toFirstFill": 535,
+    "toFilled": 542
+   },
+   "deltas": {
+    "omsAck": 5.04,
+    "omsToMarket": 23.844,
+    "marketRoundTrip": 5.053
+   },
+   "sentAt": 1700000002653,
+   "orderId": "O53",
+   "finalState": "FILLED",
+   "ackAt": 1700000002716
+  },
+  {
+   "seq": 54,
+   "clOrdId": "RUN-54",
+   "account": "A1",
+   "target": 0,
+   "scheduledAt": 1700000002700,
+   "timeline": [],
+   "figures": {},
+   "deltas": {},
+   "sentAt": 1700000002702,
+   "orderId": "O54",
+   "error": {
+    "status": null,
+    "message": "timeout after 150 ms"
+   }
+  },
+  {
+   "seq": 55,
+   "clOrdId": "RUN-55",
+   "account": "A2",
+   "target": 0,
+   "scheduledAt": 1700000002750,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000002814,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000002877,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000002926,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 50,
+    "toMarket": 64,
+    "toLive": 127,
+    "toFirstFill": 169,
+    "toFilled": 176
+   },
+   "deltas": {
+    "omsAck": 7.064,
+    "omsToMarket": 23.505,
+    "marketRoundTrip": 5.055
+   },
+   "sentAt": 1700000002751,
+   "orderId": "O55",
+   "ackAt": 1700000002800,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 56,
+   "clOrdId": "RUN-56",
+   "account": "A3",
+   "target": 0,
+   "scheduledAt": 1700000002800,
+   "timeline": [],
+   "figures": {},
+   "deltas": {},
+   "sentAt": 1700000002800,
+   "error": {
+    "status": 400,
+    "message": "HTTP 400",
+    "body": "orderQty"
+   }
+  },
+  {
+   "seq": 57,
+   "clOrdId": "RUN-57",
+   "account": "A1",
+   "target": 0,
+   "scheduledAt": 1700000002850,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000002884,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000002940,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000003745,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toMarket": 34,
+    "toOmsAck": 41,
+    "toLive": 90,
+    "toFirstFill": 888,
+    "toFilled": 895
+   },
+   "deltas": {
+    "omsAck": 5.556,
+    "omsToMarket": 13.631,
+    "marketRoundTrip": 5.057
+   },
+   "sentAt": 1700000002856,
+   "orderId": "O57",
+   "finalState": "FILLED",
+   "ackAt": 1700000002891
+  },
+  {
+   "seq": 58,
+   "clOrdId": "RUN-58",
+   "account": "A2",
+   "target": 0,
+   "scheduledAt": 1700000002900,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000002933,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000003066,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000003871,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toMarket": 33,
+    "toOmsAck": 68,
+    "toLive": 166,
+    "toFirstFill": 964,
+    "toFilled": 971
+   },
+   "deltas": {
+    "omsAck": 0.887,
+    "omsToMarket": 16.867,
+    "marketRoundTrip": 5.058
+   },
+   "sentAt": 1700000002905,
+   "orderId": "O58",
+   "finalState": "FILLED",
+   "ackAt": 1700000002968
+  },
+  {
+   "seq": 59,
+   "clOrdId": "RUN-59",
+   "account": "A3",
+   "target": 0,
+   "scheduledAt": 1700000002950,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000003010,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000003066,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000003542,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 18,
+    "toMarket": 60,
+    "toLive": 116,
+    "toFirstFill": 585,
+    "toFilled": 592
+   },
+   "deltas": {
+    "omsAck": 1.868,
+    "omsToMarket": 11.212,
+    "marketRoundTrip": 5.059
+   },
+   "sentAt": 1700000002954,
+   "orderId": "O59",
+   "ackAt": 1700000002968,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 60,
+   "clOrdId": "RUN-60",
+   "account": "A1",
+   "target": 0,
+   "scheduledAt": 1700000003000,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000003080,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000003185,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000003780,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 66,
+    "toMarket": 80,
+    "toLive": 185,
+    "toFirstFill": 773,
+    "toFilled": 780
+   },
+   "deltas": {
+    "omsAck": 2.226,
+    "omsToMarket": 22.632,
+    "marketRoundTrip": 5.06
+   },
+   "sentAt": 1700000003003,
+   "orderId": "O60",
+   "ackAt": 1700000003066,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 61,
+   "clOrdId": "RUN-61",
+   "account": "A2",
+   "target": 0,
+   "scheduledAt": 1700000003050,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000003101,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000003192,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000003920,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 51,
+    "toMarket": 51,
+    "toLive": 142,
+    "toFirstFill": 856,
+    "toFilled": 870
+   },
+   "deltas": {
+    "omsAck": 5.238,
+    "omsToMarket": 25.711,
+    "marketRoundTrip": 5.061
+   },
+   "sentAt": 1700000003052,
+   "orderId": "O61",
+   "ackAt": 1700000003101,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 62,
+   "clOrdId": "RUN-62",
+   "account": "A3",
+   "target": 0,
+   "scheduledAt": 1700000003100,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000003178,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000003269,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000004186,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 36,
+    "toMarket": 78,
+    "toLive": 169,
+    "toFirstFill": 1072,
+    "toFilled": 1086
+   },
+   "deltas": {
+    "omsAck": 0.96,
+    "omsToMarket": 14.625,
+    "marketRoundTrip": 5.062
+   },
+   "sentAt": 1700000003101,
+   "orderId": "O62",
+   "ackAt": 1700000003136,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 63,
+   "clOrdId": "RUN-63",
+   "account": "A1",
+   "target": 0,
+   "scheduledAt": 1700000003150,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000003171,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000003332,
+     "version": 2
+    }
+   ],
+   "figures": {
+    "toMarket": 21,
+    "toOmsAck": 49,
+    "toLive": 182
+   },
+   "deltas": {
+    "omsAck": 1.335,
+    "omsToMarket": 22.27,
+    "marketRoundTrip": 5.063
+   },
+   "sentAt": 1700000003150,
+   "orderId": "O63",
+   "finalState": "LIVE",
+   "ackAt": 1700000003199
+  },
+  {
+   "seq": 64,
+   "clOrdId": "RUN-64",
+   "account": "A2",
+   "target": 0,
+   "scheduledAt": 1700000003200,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000003248,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000003304,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000003997,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toMarket": 48,
+    "toOmsAck": 48,
+    "toLive": 104,
+    "toFirstFill": 790,
+    "toFilled": 797
+   },
+   "deltas": {
+    "omsAck": 1.792,
+    "omsToMarket": 27.998,
+    "marketRoundTrip": 5.064
+   },
+   "sentAt": 1700000003206,
+   "orderId": "O64",
+   "finalState": "FILLED",
+   "ackAt": 1700000003248
+  },
+  {
+   "seq": 65,
+   "clOrdId": "RUN-65",
+   "account": "A3",
+   "target": 0,
+   "scheduledAt": 1700000003250,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000003311,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000003423,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000003549,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 12,
+    "toMarket": 61,
+    "toLive": 173,
+    "toFirstFill": 285,
+    "toFilled": 299
+   },
+   "deltas": {
+    "omsAck": 0.38,
+    "omsToMarket": 16.194,
+    "marketRoundTrip": 5.065
+   },
+   "sentAt": 1700000003255,
+   "orderId": "O65",
+   "ackAt": 1700000003262,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 66,
+   "clOrdId": "RUN-66",
+   "account": "A1",
+   "target": 0,
+   "scheduledAt": 1700000003300,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000003318,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000003437,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000003787,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toMarket": 18,
+    "toOmsAck": 46,
+    "toLive": 137,
+    "toFirstFill": 480,
+    "toFilled": 487
+   },
+   "deltas": {
+    "omsAck": 5.452,
+    "omsToMarket": 19.969,
+    "marketRoundTrip": 5.066
+   },
+   "sentAt": 1700000003304,
+   "orderId": "O66",
+   "finalState": "FILLED",
+   "ackAt": 1700000003346
+  },
+  {
+   "seq": 67,
+   "clOrdId": "RUN-67",
+   "account": "A2",
+   "target": 0,
+   "scheduledAt": 1700000003350,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000003367,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000003444,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000004221,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toMarket": 17,
+    "toOmsAck": 17,
+    "toLive": 94,
+    "toFirstFill": 864,
+    "toFilled": 871
+   },
+   "deltas": {
+    "omsAck": 5.978,
+    "omsToMarket": 14.932,
+    "marketRoundTrip": 5.067
+   },
+   "sentAt": 1700000003353,
+   "orderId": "O67",
+   "finalState": "FILLED",
+   "ackAt": 1700000003367
+  },
+  {
+   "seq": 68,
+   "clOrdId": "RUN-68",
+   "account": "A3",
+   "target": 0,
+   "scheduledAt": 1700000003400,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000003472,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000003507,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000004382,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 37,
+    "toMarket": 72,
+    "toLive": 107,
+    "toFirstFill": 975,
+    "toFilled": 982
+   },
+   "deltas": {
+    "omsAck": 7.616,
+    "omsToMarket": 26.512,
+    "marketRoundTrip": 5.068
+   },
+   "sentAt": 1700000003402,
+   "orderId": "O68",
+   "ackAt": 1700000003437,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 69,
+   "clOrdId": "RUN-69",
+   "account": "A1",
+   "target": 0,
+   "scheduledAt": 1700000003450,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000003500,
+     "version": 1
+    },
+    {
+     "state": "REJ",
+     "seenAt": 1700000003549,
+     "version": 2
+    }
+   ],
+   "figures": {
+    "toOmsAck": 22,
+    "toMarket": 50
+   },
+   "deltas": {
+    "omsAck": 4.126,
+    "omsToMarket": 15.034,
+    "marketRoundTrip": 5.069
+   },
+   "sentAt": 1700000003451,
+   "orderId": "O69",
+   "ackAt": 1700000003472,
+   "finalState": "REJ",
+   "rejectReason": "reason 69"
+  },
+  {
+   "seq": 70,
+   "clOrdId": "RUN-70",
+   "account": "A2",
+   "target": 0,
+   "scheduledAt": 1700000003500,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000003570,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000003647,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000004277,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 14,
+    "toMarket": 70,
+    "toLive": 147,
+    "toFirstFill": 770,
+    "toFilled": 777
+   },
+   "deltas": {
+    "omsAck": 3.99,
+    "omsToMarket": 12.381,
+    "marketRoundTrip": 5.07
+   },
+   "sentAt": 1700000003500,
+   "orderId": "O70",
+   "ackAt": 1700000003514,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 71,
+   "clOrdId": "RUN-71",
+   "account": "A3",
+   "target": 0,
+   "scheduledAt": 1700000003550,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000003577,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000003654,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000004242,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 13,
+    "toMarket": 27,
+    "toLive": 104,
+    "toFirstFill": 685,
+    "toFilled": 692
+   },
+   "deltas": {
+    "omsAck": 5.407,
+    "omsToMarket": 18.183,
+    "marketRoundTrip": 5.071
+   },
+   "sentAt": 1700000003556,
+   "orderId": "O71",
+   "ackAt": 1700000003563,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 72,
+   "clOrdId": "RUN-72",
+   "account": "A1",
+   "target": 0,
+   "scheduledAt": 1700000003600,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000003654,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000003745,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000003878,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 12,
+    "toMarket": 54,
+    "toLive": 145,
+    "toFirstFill": 264,
+    "toFilled": 278
+   },
+   "deltas": {
+    "omsAck": 5.457,
+    "omsToMarket": 26.132,
+    "marketRoundTrip": 5.072
+   },
+   "sentAt": 1700000003605,
+   "orderId": "O72",
+   "ackAt": 1700000003612,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 73,
+   "clOrdId": "RUN-73",
+   "account": "A2",
+   "target": 0,
+   "scheduledAt": 1700000003650,
+   "timeline": [],
+   "figures": {},
+   "deltas": {},
+   "sentAt": 1700000003654,
+   "error": {
+    "status": 400,
+    "message": "HTTP 400",
+    "body": "orderQty"
+   }
+  },
+  {
+   "seq": 74,
+   "clOrdId": "RUN-74",
+   "account": "A3",
+   "target": 0,
+   "scheduledAt": 1700000003700,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000003717,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000003829,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000003878,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 10,
+    "toMarket": 17,
+    "toLive": 129,
+    "toFirstFill": 171,
+    "toFilled": 178
+   },
+   "deltas": {
+    "omsAck": 0.292,
+    "omsToMarket": 20.33,
+    "marketRoundTrip": 5.074
+   },
+   "sentAt": 1700000003703,
+   "orderId": "O74",
+   "ackAt": 1700000003710,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 75,
+   "clOrdId": "RUN-75",
+   "account": "A1",
+   "target": 0,
+   "scheduledAt": 1700000003750,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000003766,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000003934,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000004627,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toMarket": 16,
+    "toOmsAck": 65,
+    "toLive": 184,
+    "toFirstFill": 870,
+    "toFilled": 877
+   },
+   "deltas": {
+    "omsAck": 1.381,
+    "omsToMarket": 15.698,
+    "marketRoundTrip": 5.075
+   },
+   "sentAt": 1700000003752,
+   "orderId": "O75",
+   "finalState": "FILLED",
+   "ackAt": 1700000003815
+  },
+  {
+   "seq": 76,
+   "clOrdId": "RUN-76",
+   "account": "A2",
+   "target": 0,
+   "scheduledAt": 1700000003800,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000003822,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000003906,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000004753,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 8,
+    "toMarket": 22,
+    "toLive": 106,
+    "toFirstFill": 939,
+    "toFilled": 953
+   },
+   "deltas": {
+    "omsAck": 3.978,
+    "omsToMarket": 25.688,
+    "marketRoundTrip": 5.076
+   },
+   "sentAt": 1700000003801,
+   "orderId": "O76",
+   "ackAt": 1700000003808,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 77,
+   "clOrdId": "RUN-77",
+   "account": "A3",
+   "target": 0,
+   "scheduledAt": 1700000003850,
+   "timeline": [],
+   "figures": {},
+   "deltas": {},
+   "sentAt": 1700000003850,
+   "orderId": "O77",
+   "error": {
+    "status": null,
+    "message": "timeout after 150 ms"
+   }
+  },
+  {
+   "seq": 78,
+   "clOrdId": "RUN-78",
+   "account": "A1",
+   "target": 0,
+   "scheduledAt": 1700000003900,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000003934,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000004067,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000004214,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toMarket": 34,
+    "toOmsAck": 62,
+    "toLive": 167,
+    "toFirstFill": 307,
+    "toFilled": 314
+   },
+   "deltas": {
+    "omsAck": 6.01,
+    "omsToMarket": 22.457,
+    "marketRoundTrip": 5.078
+   },
+   "sentAt": 1700000003906,
+   "orderId": "O78",
+   "finalState": "FILLED",
+   "ackAt": 1700000003962
+  },
+  {
+   "seq": 79,
+   "clOrdId": "RUN-79",
+   "account": "A2",
+   "target": 0,
+   "scheduledAt": 1700000003950,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000003983,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000004053,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000004361,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toMarket": 33,
+    "toOmsAck": 33,
+    "toLive": 103,
+    "toFirstFill": 397,
+    "toFilled": 411
+   },
+   "deltas": {
+    "omsAck": 8.836,
+    "omsToMarket": 27.609,
+    "marketRoundTrip": 5.079
+   },
+   "sentAt": 1700000003955,
+   "orderId": "O79",
+   "finalState": "FILLED",
+   "ackAt": 1700000003983
+  },
+  {
+   "seq": 80,
+   "clOrdId": "RUN-80",
+   "account": "A3",
+   "target": 0,
+   "scheduledAt": 1700000004000,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000004060,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000004179,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000004739,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 46,
+    "toMarket": 60,
+    "toLive": 179,
+    "toFirstFill": 725,
+    "toFilled": 739
+   },
+   "deltas": {
+    "omsAck": 6.283,
+    "omsToMarket": 16.659,
+    "marketRoundTrip": 5.08
+   },
+   "sentAt": 1700000004004,
+   "orderId": "O80",
+   "ackAt": 1700000004046,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 81,
+   "clOrdId": "RUN-81",
+   "account": "A1",
+   "target": 0,
+   "scheduledAt": 1700000004050,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000004067,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000004228,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000004606,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toMarket": 17,
+    "toOmsAck": 59,
+    "toLive": 178,
+    "toFirstFill": 542,
+    "toFilled": 556
+   },
+   "deltas": {
+    "omsAck": 6.089,
+    "omsToMarket": 18.428,
+    "marketRoundTrip": 5.081
+   },
+   "sentAt": 1700000004053,
+   "orderId": "O81",
+   "finalState": "FILLED",
+   "ackAt": 1700000004109
+  },
+  {
+   "seq": 82,
+   "clOrdId": "RUN-82",
+   "account": "A2",
+   "target": 0,
+   "scheduledAt": 1700000004100,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000004158,
+     "version": 1
+    },
+    {
+     "state": "REJ",
+     "seenAt": 1700000004242,
+     "version": 2
+    }
+   ],
+   "figures": {
+    "toOmsAck": 30,
+    "toMarket": 58
+   },
+   "deltas": {
+    "omsAck": 1.151,
+    "omsToMarket": 14.627,
+    "marketRoundTrip": 5.082
+   },
+   "sentAt": 1700000004102,
+   "orderId": "O82",
+   "ackAt": 1700000004130,
+   "finalState": "REJ",
+   "rejectReason": "reason 82"
+  },
+  {
+   "seq": 83,
+   "clOrdId": "RUN-83",
+   "account": "A3",
+   "target": 0,
+   "scheduledAt": 1700000004150,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000004172,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000004326,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000004830,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toMarket": 22,
+    "toOmsAck": 43,
+    "toLive": 176,
+    "toFirstFill": 673,
+    "toFilled": 680
+   },
+   "deltas": {
+    "omsAck": 5.823,
+    "omsToMarket": 24.664,
+    "marketRoundTrip": 5.083
+   },
+   "sentAt": 1700000004151,
+   "orderId": "O83",
+   "finalState": "FILLED",
+   "ackAt": 1700000004193
+  },
+  {
+   "seq": 84,
+   "clOrdId": "RUN-84",
+   "account": "A1",
+   "target": 0,
+   "scheduledAt": 1700000004200,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000004242,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000004319,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000004942,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 28,
+    "toMarket": 42,
+    "toLive": 119,
+    "toFirstFill": 735,
+    "toFilled": 742
+   },
+   "deltas": {
+    "omsAck": 0.006,
+    "omsToMarket": 13.945,
+    "marketRoundTrip": 5.084
+   },
+   "sentAt": 1700000004200,
+   "orderId": "O84",
+   "ackAt": 1700000004228,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 85,
+   "clOrdId": "RUN-85",
+   "account": "A2",
+   "target": 0,
+   "scheduledAt": 1700000004250,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000004291,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000004340,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000004613,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toMarket": 41,
+    "toOmsAck": 69,
+    "toLive": 90,
+    "toFirstFill": 356,
+    "toFilled": 363
+   },
+   "deltas": {
+    "omsAck": 2.718,
+    "omsToMarket": 9.401,
+    "marketRoundTrip": 5.085
+   },
+   "sentAt": 1700000004256,
+   "orderId": "O85",
+   "finalState": "FILLED",
+   "ackAt": 1700000004319
+  },
+  {
+   "seq": 86,
+   "clOrdId": "RUN-86",
+   "account": "A3",
+   "target": 0,
+   "scheduledAt": 1700000004300,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000004319,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000004403,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000004956,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 12,
+    "toMarket": 19,
+    "toLive": 103,
+    "toFirstFill": 649,
+    "toFilled": 656
+   },
+   "deltas": {
+    "omsAck": 1.33,
+    "omsToMarket": 23.756,
+    "marketRoundTrip": 5.086
+   },
+   "sentAt": 1700000004305,
+   "orderId": "O86",
+   "ackAt": 1700000004312,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 87,
+   "clOrdId": "RUN-87",
+   "account": "A1",
+   "target": 0,
+   "scheduledAt": 1700000004350,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000004424,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000004508,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000004858,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 18,
+    "toMarket": 74,
+    "toLive": 158,
+    "toFirstFill": 501,
+    "toFilled": 508
+   },
+   "deltas": {
+    "omsAck": 5.652,
+    "omsToMarket": 28.619,
+    "marketRoundTrip": 5.087
+   },
+   "sentAt": 1700000004354,
+   "orderId": "O87",
+   "ackAt": 1700000004368,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 88,
+   "clOrdId": "RUN-88",
+   "account": "A2",
+   "target": 0,
+   "scheduledAt": 1700000004400,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000004459,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000004557,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000004599,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 45,
+    "toMarket": 59,
+    "toLive": 157,
+    "toFirstFill": 185,
+    "toFilled": 199
+   },
+   "deltas": {
+    "omsAck": 6.247,
+    "omsToMarket": 22.211,
+    "marketRoundTrip": 5.088
+   },
+   "sentAt": 1700000004403,
+   "orderId": "O88",
+   "ackAt": 1700000004445,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 89,
+   "clOrdId": "RUN-89",
+   "account": "A3",
+   "target": 0,
+   "scheduledAt": 1700000004450,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000004473,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000004627,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000004907,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 9,
+    "toMarket": 23,
+    "toLive": 177,
+    "toFirstFill": 443,
+    "toFilled": 457
+   },
+   "deltas": {
+    "omsAck": 0.246,
+    "omsToMarket": 16.742,
+    "marketRoundTrip": 5.089
+   },
+   "sentAt": 1700000004452,
+   "orderId": "O89",
+   "ackAt": 1700000004459,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 90,
+   "clOrdId": "RUN-90",
+   "account": "A1",
+   "target": 0,
+   "scheduledAt": 1700000004500,
+   "timeline": [],
+   "figures": {},
+   "deltas": {},
+   "sentAt": 1700000004501,
+   "error": {
+    "status": 400,
+    "message": "HTTP 400",
+    "body": "orderQty"
+   }
+  },
+  {
+   "seq": 91,
+   "clOrdId": "RUN-91",
+   "account": "A2",
+   "target": 0,
+   "scheduledAt": 1700000004550,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000004620,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000004704,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000005222,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 49,
+    "toMarket": 70,
+    "toLive": 154,
+    "toFirstFill": 665,
+    "toFilled": 672
+   },
+   "deltas": {
+    "omsAck": 1.71,
+    "omsToMarket": 15.477,
+    "marketRoundTrip": 5.091
+   },
+   "sentAt": 1700000004550,
+   "orderId": "O91",
+   "ackAt": 1700000004599,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 92,
+   "clOrdId": "RUN-92",
+   "account": "A3",
+   "target": 0,
+   "scheduledAt": 1700000004600,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000004634,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000004725,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000005635,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toMarket": 34,
+    "toOmsAck": 48,
+    "toLive": 125,
+    "toFirstFill": 1021,
+    "toFilled": 1035
+   },
+   "deltas": {
+    "omsAck": 4.667,
+    "omsToMarket": 16.747,
+    "marketRoundTrip": 5.092
+   },
+   "sentAt": 1700000004606,
+   "orderId": "O92",
+   "finalState": "FILLED",
+   "ackAt": 1700000004648
+  },
+  {
+   "seq": 93,
+   "clOrdId": "RUN-93",
+   "account": "A1",
+   "target": 0,
+   "scheduledAt": 1700000004650,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000004662,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000004830,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000005509,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toMarket": 12,
+    "toOmsAck": 12,
+    "toLive": 180,
+    "toFirstFill": 845,
+    "toFilled": 859
+   },
+   "deltas": {
+    "omsAck": 3.676,
+    "omsToMarket": 24.3,
+    "marketRoundTrip": 5.093
+   },
+   "sentAt": 1700000004655,
+   "orderId": "O93",
+   "finalState": "FILLED",
+   "ackAt": 1700000004662
+  },
+  {
+   "seq": 94,
+   "clOrdId": "RUN-94",
+   "account": "A2",
+   "target": 0,
+   "scheduledAt": 1700000004700,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000004753,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000004830,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000004963,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toMarket": 53,
+    "toOmsAck": 53,
+    "toLive": 130,
+    "toFirstFill": 249,
+    "toFilled": 263
+   },
+   "deltas": {
+    "omsAck": 3.63,
+    "omsToMarket": 10.454,
+    "marketRoundTrip": 5.094
+   },
+   "sentAt": 1700000004704,
+   "orderId": "O94",
+   "finalState": "FILLED",
+   "ackAt": 1700000004753
+  },
+  {
+   "seq": 95,
+   "clOrdId": "RUN-95",
+   "account": "A3",
+   "target": 0,
+   "scheduledAt": 1700000004750,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000004816,
+     "version": 1
+    },
+    {
+     "state": "REJ",
+     "seenAt": 1700000004893,
+     "version": 2
+    }
+   ],
+   "figures": {
+    "toOmsAck": 38,
+    "toMarket": 66
+   },
+   "deltas": {
+    "omsAck": 1.348,
+    "omsToMarket": 14.288,
+    "marketRoundTrip": 5.095
+   },
+   "sentAt": 1700000004753,
+   "orderId": "O95",
+   "ackAt": 1700000004788,
+   "finalState": "REJ",
+   "rejectReason": "reason 95"
+  },
+  {
+   "seq": 96,
+   "clOrdId": "RUN-96",
+   "account": "A1",
+   "target": 0,
+   "scheduledAt": 1700000004800,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000004809,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000004956,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000005502,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toMarket": 9,
+    "toOmsAck": 23,
+    "toLive": 156,
+    "toFirstFill": 688,
+    "toFilled": 702
+   },
+   "deltas": {
+    "omsAck": 1.466,
+    "omsToMarket": 13.413,
+    "marketRoundTrip": 5.096
+   },
+   "sentAt": 1700000004802,
+   "orderId": "O96",
+   "finalState": "FILLED",
+   "ackAt": 1700000004823
+  },
+  {
+   "seq": 97,
+   "clOrdId": "RUN-97",
+   "account": "A2",
+   "target": 0,
+   "scheduledAt": 1700000004850,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000004858,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000004984,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000005502,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toMarket": 8,
+    "toOmsAck": 50,
+    "toLive": 134,
+    "toFirstFill": 638,
+    "toFilled": 652
+   },
+   "deltas": {
+    "omsAck": 3.013,
+    "omsToMarket": 20.023,
+    "marketRoundTrip": 5.097
+   },
+   "sentAt": 1700000004851,
+   "orderId": "O97",
+   "finalState": "FILLED",
+   "ackAt": 1700000004900
+  },
+  {
+   "seq": 98,
+   "clOrdId": "RUN-98",
+   "account": "A3",
+   "target": 0,
+   "scheduledAt": 1700000004900,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000004935,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000004998,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000005355,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 28,
+    "toMarket": 35,
+    "toLive": 98,
+    "toFirstFill": 448,
+    "toFilled": 455
+   },
+   "deltas": {
+    "omsAck": 0.06,
+    "omsToMarket": 23.657,
+    "marketRoundTrip": 5.098
+   },
+   "sentAt": 1700000004900,
+   "orderId": "O98",
+   "ackAt": 1700000004928,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 99,
+   "clOrdId": "RUN-99",
+   "account": "A1",
+   "target": 0,
+   "scheduledAt": 1700000004950,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000004984,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000005075,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000005747,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toMarket": 34,
+    "toOmsAck": 41,
+    "toLive": 125,
+    "toFirstFill": 790,
+    "toFilled": 797
+   },
+   "deltas": {
+    "omsAck": 2.935,
+    "omsToMarket": 12.385,
+    "marketRoundTrip": 5.099
+   },
+   "sentAt": 1700000004956,
+   "orderId": "O99",
+   "finalState": "FILLED",
+   "ackAt": 1700000004991
+  },
+  {
+   "seq": 100,
+   "clOrdId": "RUN-100",
+   "account": "A2",
+   "target": 0,
+   "scheduledAt": 1700000005000,
+   "timeline": [],
+   "figures": {},
+   "deltas": {},
+   "sentAt": 1700000005005,
+   "orderId": "O100",
+   "error": {
+    "status": null,
+    "message": "timeout after 150 ms"
+   }
+  },
+  {
+   "seq": 101,
+   "clOrdId": "RUN-101",
+   "account": "A3",
+   "target": 0,
+   "scheduledAt": 1700000005050,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000005110,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000005194,
+     "version": 2
+    }
+   ],
+   "figures": {
+    "toMarket": 60,
+    "toOmsAck": 67,
+    "toLive": 144
+   },
+   "deltas": {
+    "omsAck": 1.027,
+    "omsToMarket": 12.217,
+    "marketRoundTrip": 5.101
+   },
+   "sentAt": 1700000005054,
+   "orderId": "O101",
+   "finalState": "LIVE",
+   "ackAt": 1700000005117
+  },
+  {
+   "seq": 102,
+   "clOrdId": "RUN-102",
+   "account": "A1",
+   "target": 0,
+   "scheduledAt": 1700000005100,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000005152,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000005215,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000005929,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 52,
+    "toMarket": 52,
+    "toLive": 115,
+    "toFirstFill": 822,
+    "toFilled": 829
+   },
+   "deltas": {
+    "omsAck": 0.075,
+    "omsToMarket": 13.687,
+    "marketRoundTrip": 5.102
+   },
+   "sentAt": 1700000005103,
+   "orderId": "O102",
+   "ackAt": 1700000005152,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 103,
+   "clOrdId": "RUN-103",
+   "account": "A2",
+   "target": 0,
+   "scheduledAt": 1700000005150,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000005194,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000005271,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000006111,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toMarket": 44,
+    "toOmsAck": 44,
+    "toLive": 121,
+    "toFirstFill": 954,
+    "toFilled": 961
+   },
+   "deltas": {
+    "omsAck": 7.297,
+    "omsToMarket": 13.947,
+    "marketRoundTrip": 5.103
+   },
+   "sentAt": 1700000005152,
+   "orderId": "O103",
+   "finalState": "FILLED",
+   "ackAt": 1700000005194
+  },
+  {
+   "seq": 104,
+   "clOrdId": "RUN-104",
+   "account": "A3",
+   "target": 0,
+   "scheduledAt": 1700000005200,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000005229,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000005348,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000005754,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toMarket": 29,
+    "toOmsAck": 57,
+    "toLive": 148,
+    "toFirstFill": 540,
+    "toFilled": 554
+   },
+   "deltas": {
+    "omsAck": 6.099,
+    "omsToMarket": 27.728,
+    "marketRoundTrip": 5.104
+   },
+   "sentAt": 1700000005201,
+   "orderId": "O104",
+   "finalState": "FILLED",
+   "ackAt": 1700000005257
+  },
+  {
+   "seq": 105,
+   "clOrdId": "RUN-105",
+   "account": "A1",
+   "target": 0,
+   "scheduledAt": 1700000005250,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000005285,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000005404,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000006020,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 7,
+    "toMarket": 35,
+    "toLive": 154,
+    "toFirstFill": 756,
+    "toFilled": 770
+   },
+   "deltas": {
+    "omsAck": 1.445,
+    "omsToMarket": 9.707,
+    "marketRoundTrip": 5.105
+   },
+   "sentAt": 1700000005250,
+   "orderId": "O105",
+   "ackAt": 1700000005257,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 106,
+   "clOrdId": "RUN-106",
+   "account": "A2",
+   "target": 0,
+   "scheduledAt": 1700000005300,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000005369,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000005418,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000005775,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 34,
+    "toMarket": 69,
+    "toLive": 118,
+    "toFirstFill": 461,
+    "toFilled": 475
+   },
+   "deltas": {
+    "omsAck": 8.354,
+    "omsToMarket": 24.657,
+    "marketRoundTrip": 5.106
+   },
+   "sentAt": 1700000005306,
+   "orderId": "O106",
+   "ackAt": 1700000005334,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 107,
+   "clOrdId": "RUN-107",
+   "account": "A3",
+   "target": 0,
+   "scheduledAt": 1700000005350,
+   "timeline": [],
+   "figures": {},
+   "deltas": {},
+   "sentAt": 1700000005355,
+   "error": {
+    "status": 400,
+    "message": "HTTP 400",
+    "body": "orderQty"
+   }
+  },
+  {
+   "seq": 108,
+   "clOrdId": "RUN-108",
+   "account": "A1",
+   "target": 0,
+   "scheduledAt": 1700000005400,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000005446,
+     "version": 1
+    },
+    {
+     "state": "REJ",
+     "seenAt": 1700000005509,
+     "version": 2
+    }
+   ],
+   "figures": {
+    "toMarket": 46,
+    "toOmsAck": 53
+   },
+   "deltas": {
+    "omsAck": 3.754,
+    "omsToMarket": 14.542,
+    "marketRoundTrip": 5.108
+   },
+   "sentAt": 1700000005404,
+   "orderId": "O108",
+   "finalState": "REJ",
+   "ackAt": 1700000005453,
+   "rejectReason": "reason 108"
+  },
+  {
+   "seq": 109,
+   "clOrdId": "RUN-109",
+   "account": "A2",
+   "target": 0,
+   "scheduledAt": 1700000005450,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000005488,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000005572,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000005740,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 17,
+    "toMarket": 38,
+    "toLive": 122,
+    "toFirstFill": 283,
+    "toFilled": 290
+   },
+   "deltas": {
+    "omsAck": 0.378,
+    "omsToMarket": 15.392,
+    "marketRoundTrip": 5.109
+   },
+   "sentAt": 1700000005453,
+   "orderId": "O109",
+   "ackAt": 1700000005467,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 110,
+   "clOrdId": "RUN-110",
+   "account": "A3",
+   "target": 0,
+   "scheduledAt": 1700000005500,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000005530,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000005628,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000005985,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 16,
+    "toMarket": 30,
+    "toLive": 128,
+    "toFirstFill": 471,
+    "toFilled": 485
+   },
+   "deltas": {
+    "omsAck": 4.377,
+    "omsToMarket": 11.518,
+    "marketRoundTrip": 5.11
+   },
+   "sentAt": 1700000005502,
+   "orderId": "O110",
+   "ackAt": 1700000005516,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 111,
+   "clOrdId": "RUN-111",
+   "account": "A1",
+   "target": 0,
+   "scheduledAt": 1700000005550,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000005572,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000005705,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000006587,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toMarket": 22,
+    "toOmsAck": 29,
+    "toLive": 155,
+    "toFirstFill": 1023,
+    "toFilled": 1037
+   },
+   "deltas": {
+    "omsAck": 6.2,
+    "omsToMarket": 17.231,
+    "marketRoundTrip": 5.111
+   },
+   "sentAt": 1700000005551,
+   "orderId": "O111",
+   "finalState": "FILLED",
+   "ackAt": 1700000005579
+  },
+  {
+   "seq": 112,
+   "clOrdId": "RUN-112",
+   "account": "A2",
+   "target": 0,
+   "scheduledAt": 1700000005600,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000005635,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000005768,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000006356,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toMarket": 35,
+    "toOmsAck": 56,
+    "toLive": 168,
+    "toFirstFill": 749,
+    "toFilled": 756
+   },
+   "deltas": {
+    "omsAck": 1.857,
+    "omsToMarket": 19.91,
+    "marketRoundTrip": 5.112
+   },
+   "sentAt": 1700000005600,
+   "orderId": "O112",
+   "finalState": "FILLED",
+   "ackAt": 1700000005656
+  },
+  {
+   "seq": 113,
+   "clOrdId": "RUN-113",
+   "account": "A3",
+   "target": 0,
+   "scheduledAt": 1700000005650,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000005663,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000005747,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000006181,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toMarket": 13,
+    "toOmsAck": 62,
+    "toLive": 97,
+    "toFirstFill": 524,
+    "toFilled": 531
+   },
+   "deltas": {
+    "omsAck": 0.3,
+    "omsToMarket": 12.799,
+    "marketRoundTrip": 5.113
+   },
+   "sentAt": 1700000005656,
+   "orderId": "O113",
+   "finalState": "FILLED",
+   "ackAt": 1700000005712
+  },
+  {
+   "seq": 114,
+   "clOrdId": "RUN-114",
+   "account": "A1",
+   "target": 0,
+   "scheduledAt": 1700000005700,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000005740,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000005838,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000006293,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toMarket": 40,
+    "toOmsAck": 47,
+    "toLive": 138,
+    "toFirstFill": 586,
+    "toFilled": 593
+   },
+   "deltas": {
+    "omsAck": 7.11,
+    "omsToMarket": 24.699,
+    "marketRoundTrip": 5.114
+   },
+   "sentAt": 1700000005705,
+   "orderId": "O114",
+   "finalState": "FILLED",
+   "ackAt": 1700000005747
+  },
+  {
+   "seq": 115,
+   "clOrdId": "RUN-115",
+   "account": "A2",
+   "target": 0,
+   "scheduledAt": 1700000005750,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000005761,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000005852,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000006545,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toMarket": 11,
+    "toOmsAck": 46,
+    "toLive": 102,
+    "toFirstFill": 788,
+    "toFilled": 795
+   },
+   "deltas": {
+    "omsAck": 0.488,
+    "omsToMarket": 12.916,
+    "marketRoundTrip": 5.115
+   },
+   "sentAt": 1700000005754,
+   "orderId": "O115",
+   "finalState": "FILLED",
+   "ackAt": 1700000005796
+  },
+  {
+   "seq": 116,
+   "clOrdId": "RUN-116",
+   "account": "A3",
+   "target": 0,
+   "scheduledAt": 1700000005800,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000005845,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000005908,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000005971,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 38,
+    "toMarket": 45,
+    "toLive": 108,
+    "toFirstFill": 164,
+    "toFilled": 171
+   },
+   "deltas": {
+    "omsAck": 7.204,
+    "omsToMarket": 22.543,
+    "marketRoundTrip": 5.116
+   },
+   "sentAt": 1700000005803,
+   "orderId": "O116",
+   "ackAt": 1700000005838,
+   "finalState": "FILLED"
+  },
+  {
+   "seq": 117,
+   "clOrdId": "RUN-117",
+   "account": "A1",
+   "target": 0,
+   "scheduledAt": 1700000005850,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000005873,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000005985,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000006349,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toMarket": 23,
+    "toOmsAck": 51,
+    "toLive": 135,
+    "toFirstFill": 485,
+    "toFilled": 499
+   },
+   "deltas": {
+    "omsAck": 2.456,
+    "omsToMarket": 16.014,
+    "marketRoundTrip": 5.117
+   },
+   "sentAt": 1700000005852,
+   "orderId": "O117",
+   "finalState": "FILLED",
+   "ackAt": 1700000005901
+  },
+  {
+   "seq": 118,
+   "clOrdId": "RUN-118",
+   "account": "A2",
+   "target": 0,
+   "scheduledAt": 1700000005900,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000005908,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000005985,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000006412,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toMarket": 8,
+    "toOmsAck": 50,
+    "toLive": 85,
+    "toFirstFill": 498,
+    "toFilled": 512
+   },
+   "deltas": {
+    "omsAck": 3.24,
+    "omsToMarket": 17.148,
+    "marketRoundTrip": 5.118
+   },
+   "sentAt": 1700000005901,
+   "orderId": "O118",
+   "finalState": "FILLED",
+   "ackAt": 1700000005950
+  },
+  {
+   "seq": 119,
+   "clOrdId": "RUN-119",
+   "account": "A3",
+   "target": 0,
+   "scheduledAt": 1700000005950,
+   "timeline": [
+    {
+     "state": "UNACK",
+     "seenAt": 1700000005985,
+     "version": 1
+    },
+    {
+     "state": "LIVE",
+     "seenAt": 1700000006104,
+     "version": 2
+    },
+    {
+     "state": "FILLED",
+     "seenAt": 1700000006692,
+     "version": 4
+    }
+   ],
+   "figures": {
+    "toOmsAck": 21,
+    "toMarket": 35,
+    "toLive": 154,
+    "toFirstFill": 735,
+    "toFilled": 742
+   },
+   "deltas": {
+    "omsAck": 4.907,
+    "omsToMarket": 19.441,
+    "marketRoundTrip": 5.119
+   },
+   "sentAt": 1700000005950,
+   "orderId": "O119",
+   "ackAt": 1700000005971,
+   "finalState": "FILLED"
+  }
+ ]
+}

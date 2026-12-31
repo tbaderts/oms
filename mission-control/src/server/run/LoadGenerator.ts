@@ -1,7 +1,8 @@
 import type { OrderTemplate } from '../../shared/types.js';
 import type { Clock } from '../clock.js';
 import type { OmsClient } from '../oms/OmsClient.js';
-import { nearestRank } from './RunStats.js';
+import { LiveStats } from './LiveStats.js';
+import { nearestRank } from './stats.js';
 
 export const TICK_MS = 5;
 export const LIMITED_RATE_RATIO = 0.95;
@@ -60,6 +61,8 @@ export class LoadGenerator {
   private timer: NodeJS.Timeout | null = null;
   private readonly inFlight = new Set<Promise<void>>();
   private readonly lateness: number[] = [];
+  private readonly liveLateness = new LiveStats();
+  private sentInTime = 0;
   private lastSentAt: number | null = null;
   private doneResolve: (() => void) | null = null;
 
@@ -101,16 +104,17 @@ export class LoadGenerator {
     while (this.inFlight.size) await Promise.all([...this.inFlight]);
   }
 
-  result(): GeneratorResult {
+  /** `live` reads the p99 lateness from running statistics, up to 2 % high, instead of sorting every send. */
+  result(live = false): GeneratorResult {
     const sent = this.lateness.length;
     let achievedRate: number | null = null;
     if (sent > 0 && this.lastSentAt !== null) {
       achievedRate = Math.round((sent / (this.lastSentAt - this.startAt + this.interval)) * 1000 * 1000) / 1000;
     }
-    const sorted = [...this.lateness].sort((a, b) => a - b);
-    const p99LatenessMs = sent ? nearestRank(sorted, 99) : null;
-    const generatorLimited =
-      sent > 0 && ((achievedRate ?? 0) < LIMITED_RATE_RATIO * this.o.rate || (p99LatenessMs ?? 0) > LIMITED_P99_LATENESS_MS);
+    const p99LatenessMs = live ? this.liveLateness.percentile(99) : sent ? nearestRank([...this.lateness].sort((a, b) => a - b), 99) : null;
+    // The exact p99 is above the limit when too few sends were in time; the live p99 is too coarse to tell.
+    const late = this.sentInTime < Math.ceil((99 / 100) * sent);
+    const generatorLimited = sent > 0 && ((achievedRate ?? 0) < LIMITED_RATE_RATIO * this.o.rate || late);
     return { targetRate: this.o.rate, scheduled: this.total, sent, achievedRate, p99LatenessMs, generatorLimited };
   }
 
@@ -119,6 +123,8 @@ export class LoadGenerator {
     const clOrdId = `${this.o.runId}-${seq}`;
     const sentAt = this.o.clock.now();
     this.lateness.push(sentAt - scheduledAt);
+    this.liveLateness.record(sentAt - scheduledAt);
+    if (sentAt - scheduledAt <= LIMITED_P99_LATENESS_MS) this.sentInTime++;
     this.lastSentAt = sentAt;
     const target = seq % this.o.clients.length;
     const account = this.o.accounts[Math.floor(seq / this.o.clients.length) % this.o.accounts.length];

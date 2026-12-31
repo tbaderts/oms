@@ -11,23 +11,14 @@ const MARGIN_MS = 30_000;
 
 /**
  * Bearer tokens for oms-core's API (SPEC-0097), from the development identity provider with the
- * client-credentials grant. Mission Control signs in as the confidential client oms-dev-tools, like
- * the smoke scripts (oms-core/scripts/OmsAuth.psm1). One token is shared and renewed before expiry.
+ * client-credentials grant, as one confidential client, like the smoke scripts
+ * (oms-core/scripts/OmsAuth.psm1). One token is shared and renewed before expiry.
  */
 export class ClientCredentialsTokens {
   private current: { token: string; renewAt: number } | null = null;
   private pending: Promise<string> | null = null;
 
-  constructor(private readonly settings: TokenSettings) {}
-
-  /** OMS_TOKEN_URI, OMS_DEV_TOOLS_CLIENT_ID and OMS_DEV_TOOLS_CLIENT_SECRET, else the compose stack's dev defaults. */
-  static settingsFrom(env: NodeJS.ProcessEnv): TokenSettings {
-    return {
-      tokenUri: env.OMS_TOKEN_URI || 'http://localhost:8180/realms/oms/protocol/openid-connect/token',
-      clientId: env.OMS_DEV_TOOLS_CLIENT_ID || 'oms-dev-tools',
-      clientSecret: env.OMS_DEV_TOOLS_CLIENT_SECRET || 'dev-tools-secret',
-    };
-  }
+  constructor(readonly settings: TokenSettings) {}
 
   /** A valid token, fetched when there is none or it is about to expire. Throws when it cannot be fetched. */
   async token(): Promise<string> {
@@ -63,4 +54,19 @@ export class ClientCredentialsTokens {
     this.current = { token: body.access_token, renewAt: Date.now() + Math.max(0, (body.expires_in ?? 60) * 1000 - MARGIN_MS) };
     return body.access_token;
   }
+}
+
+/** Who sends a command to oms-core: a client application, the venue, or an operator. */
+export type OmsRole = 'client' | 'venue' | 'ops';
+export type RoleTokens = Record<OmsRole, ClientCredentialsTokens>;
+
+/** The development client of each role, from the environment, else the compose stack's dev defaults. */
+export function roleTokens(env: NodeJS.ProcessEnv): RoleTokens {
+  const tokenUri = env.OMS_TOKEN_URI || 'http://localhost:8180/realms/oms/protocol/openid-connect/token';
+  const tokens = (clientId: string, clientSecret: string) => new ClientCredentialsTokens({ tokenUri, clientId, clientSecret });
+  return {
+    client: tokens(env.OMS_DEV_TOOLS_CLIENT_ID || 'oms-dev-tools', env.OMS_DEV_TOOLS_CLIENT_SECRET || 'dev-tools-secret'),
+    venue: tokens(env.OMS_VENUE_DEV_CLIENT_ID || 'oms-venue-dev', env.OMS_VENUE_DEV_SECRET || 'dev-venue-secret'),
+    ops: tokens(env.OMS_OPS_DEV_CLIENT_ID || 'oms-ops-dev', env.OMS_OPS_DEV_SECRET || 'dev-ops-secret'),
+  };
 }

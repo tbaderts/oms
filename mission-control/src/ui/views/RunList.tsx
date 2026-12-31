@@ -1,4 +1,4 @@
-import { fmtMs, type RunListItem } from '../api';
+import { fmtMs, issuesOf, type RunListItem } from '../api';
 
 /** Past runs, newest first; an unreadable run is listed with the reason (AC-7). */
 export function RunList({ runs, onOpen }: { runs: RunListItem[]; onOpen: (runId: string) => void }) {
@@ -30,7 +30,7 @@ export function RunList({ runs, onOpen }: { runs: RunListItem[]; onOpen: (runId:
               <td>{r.summary.sent}</td>
               <td>{fmtMs(r.summary.figures.toFilled.p99)}</td>
               <td>
-                {r.summary.createErrors.length + r.summary.rejected.length + r.summary.incomplete.length || '–'}
+                {Object.values(issuesOf(r.summary)).reduce((a, b) => a + b, 0) || '–'}
               </td>
             </tr>
           ) : (

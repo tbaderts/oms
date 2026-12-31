@@ -1,9 +1,11 @@
 import { resolve } from 'node:path';
 import { z } from 'zod';
-import { DEFAULT_COMMAND_GROUP, DEFAULT_DB_NAME } from './run/StackFigures.js';
 
 /** The port mission-control listens on when MC_PORT is not set. kb-explorer owns 8097 (SPEC-0118). */
 export const DEFAULT_PORT = 8099;
+
+export const DEFAULT_DB_NAME = 'postgres';
+export const DEFAULT_COMMAND_GROUP = 'orders-group';
 
 const list = (v: string) => v.split(',').map((s) => s.trim()).filter(Boolean);
 

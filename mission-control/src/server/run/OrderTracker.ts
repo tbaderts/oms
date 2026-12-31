@@ -1,7 +1,8 @@
 import { DELTAS, TERMINAL_STATES, type Delta, type Figure, type FigureStats, type OrderSample, type TrackerEvent } from '../../shared/types.js';
 import type { Clock } from '../clock.js';
+import { LiveStats } from './LiveStats.js';
 import type { RunStats } from './RunStats.js';
-import { statsOf } from './RunStats.js';
+import { statsOf } from './stats.js';
 
 interface Tracked {
   sample: OrderSample;
@@ -15,6 +16,16 @@ interface Tracked {
   pending: (() => void)[];
 }
 
+type Rejected = { clOrdId: string; orderId?: string; reason?: string };
+
+export interface LiveOrders {
+  stateCounts: Record<string, number>;
+  /** The first rejected orders, up to the asked number. */
+  rejected: Rejected[];
+  rejectedCount: number;
+  deltas: Record<Delta, FigureStats>;
+}
+
 const usToMs = (us: number) => us / 1000;
 
 /**
@@ -26,10 +37,16 @@ const usToMs = (us: number) => us / 1000;
  * An order counts in the run's statistics only once its create is confirmed by the 201. Events
  * that arrive earlier are held; if the create then fails (4xx, 5xx, timeout), the order is
  * dropped entirely and contributes to no figure (AC-5).
+ *
+ * The report methods go through every order. `live()` reads counters kept with every event, so that
+ * a snapshot costs the same however many orders the run has (SPEC-0196).
  */
 export class OrderTracker {
   private readonly byClOrdId = new Map<string, Tracked>();
   private executions = 0;
+  private readonly liveCounts = new Map<string, number>();
+  private readonly liveRejected = new Set<Tracked>();
+  private readonly liveDeltas = Object.fromEntries(DELTAS.map((d) => [d, new LiveStats()])) as unknown as Record<Delta, LiveStats>;
 
   constructor(
     private readonly sessionId: string,
@@ -71,7 +88,7 @@ export class OrderTracker {
     t.sample.error = error;
     // Not tracked (AC-5): forget whatever arrived before the failure.
     t.pending = [];
-    t.lastState = undefined;
+    this.setState(t, undefined);
     Object.assign(t.sample, { timeline: [], figures: {}, deltas: {}, finalState: undefined, rejectReason: undefined });
   }
 
@@ -95,11 +112,11 @@ export class OrderTracker {
       if (t.seenOrderEvents.has(ev.version)) return;
       t.seenOrderEvents.add(ev.version);
     }
-    this.applyDeltas(t.sample, ev);
+    this.applyDeltas(t, ev);
     if (ev.rejectReason) t.sample.rejectReason = ev.rejectReason;
     const state = ev.state;
     if (!state || state === t.lastState) return;
-    t.lastState = state;
+    this.setState(t, state);
     t.sample.timeline.push({ state, seenAt: seen, version: ev.version });
     t.sample.finalState = state;
     if (state === 'UNACK') this.setFigure(t, 'toMarket', seen);
@@ -127,16 +144,30 @@ export class OrderTracker {
       .map((t) => ({ clOrdId: t.sample.clOrdId, orderId: t.sample.orderId, lastState: t.lastState }));
   }
 
-  rejected(): { clOrdId: string; orderId?: string; reason?: string }[] {
+  rejected(): Rejected[] {
     return [...this.byClOrdId.values()]
       .filter((t) => t.lastState === 'REJ')
-      .map((t) => ({ clOrdId: t.sample.clOrdId, orderId: t.sample.orderId, reason: t.sample.rejectReason }));
+      .map(toRejected);
   }
 
   stateCounts(): Record<string, number> {
     const counts: Record<string, number> = {};
     for (const t of this.byClOrdId.values()) if (t.lastState) counts[t.lastState] = (counts[t.lastState] ?? 0) + 1;
     return counts;
+  }
+
+  live(maxRejected = Infinity): LiveOrders {
+    const rejected: Rejected[] = [];
+    for (const t of this.liveRejected) {
+      if (rejected.length >= maxRejected) break;
+      rejected.push(toRejected(t));
+    }
+    return {
+      stateCounts: Object.fromEntries(this.liveCounts),
+      rejected,
+      rejectedCount: this.liveRejected.size,
+      deltas: Object.fromEntries(DELTAS.map((d) => [d, this.liveDeltas[d].stats()])) as Record<Delta, FigureStats>,
+    };
   }
 
   executionCount(): number {
@@ -148,6 +179,18 @@ export class OrderTracker {
     return Object.fromEntries(
       DELTAS.map((d) => [d, statsOf(samples.map((s) => s.deltas[d]).filter((v): v is number => v !== undefined))]),
     ) as Record<Delta, FigureStats>;
+  }
+
+  private setState(t: Tracked, state: string | undefined): void {
+    if (t.lastState) {
+      const left = this.liveCounts.get(t.lastState)! - 1;
+      if (left) this.liveCounts.set(t.lastState, left);
+      else this.liveCounts.delete(t.lastState);
+    }
+    if (state) this.liveCounts.set(state, (this.liveCounts.get(state) ?? 0) + 1);
+    if (state === 'REJ') this.liveRejected.add(t);
+    else this.liveRejected.delete(t);
+    t.lastState = state;
   }
 
   private setFigure(t: Tracked, figure: Figure, at: number): void {
@@ -162,10 +205,18 @@ export class OrderTracker {
     else t.pending.push(record);
   }
 
-  private applyDeltas(sample: OrderSample, ev: Extract<TrackerEvent, { kind: 'order' }>): void {
+  private applyDeltas(t: Tracked, ev: Extract<TrackerEvent, { kind: 'order' }>): void {
     const { orderReceivedTime: rcv, ackTime: ack, marketSendTime: send, marketAckTime: mack } = ev;
-    if (rcv !== null && ack !== null) sample.deltas.omsAck = usToMs(ack - rcv);
-    if (rcv !== null && send !== null) sample.deltas.omsToMarket = usToMs(send - rcv);
-    if (send !== null && mack !== null) sample.deltas.marketRoundTrip = usToMs(mack - send);
+    if (rcv !== null && ack !== null) this.setDelta(t, 'omsAck', usToMs(ack - rcv));
+    if (rcv !== null && send !== null) this.setDelta(t, 'omsToMarket', usToMs(send - rcv));
+    if (send !== null && mack !== null) this.setDelta(t, 'marketRoundTrip', usToMs(mack - send));
+  }
+
+  /** The sample keeps the last value. The live statistics count the first one: every message repeats it. */
+  private setDelta(t: Tracked, delta: Delta, value: number): void {
+    if (t.sample.deltas[delta] === undefined) this.toStats(t, () => this.liveDeltas[delta].record(value));
+    t.sample.deltas[delta] = value;
   }
 }
+
+const toRejected = ({ sample }: Tracked): Rejected => ({ clOrdId: sample.clOrdId, orderId: sample.orderId, reason: sample.rejectReason });

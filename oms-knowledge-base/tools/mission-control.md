@@ -6,12 +6,14 @@ description: "Local load-test tool that creates orders over REST at a set rate, 
 tags: [mission-control, load-test, latency, kafka, testing, ai]
 status: stable
 version: "1.0"
-updated: "2026-12-31T08:37:48Z"
+updated: "2026-12-31T13:37:07Z"
 component: "mission-control"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T10:00:00Z" }
 sources:
   - resource: "repo:mission-control/src/server/index.ts"
   - resource: "repo:mission-control/src/server/oms/ClientCredentialsTokens.ts"
+  - resource: "repo:mission-control/src/server/kafka/EventConsumer.ts"
+  - resource: "repo:mission-control/src/server/run/LiveStats.ts"
   - resource: "repo:mission-control/src/server/run/RunEngine.ts"
   - resource: "repo:mission-control/src/server/run/StackFigures.ts"
   - resource: "repo:mission-control/scripts/target-run.mjs"
@@ -24,7 +26,7 @@ relations:
 ## 1. Purpose
 
 Mission Control (`mission-control/`) drives a load run through oms-core and reports what the
-order flow did. `mission-control/docs/` holds its original, broader design, most of which is not built.
+order flow did.
 
 **Why it follows Kafka.** In this OMS a REST create only starts the work. The order reaches the
 venue, is acknowledged and is filled through the outbox, Kafka and the
@@ -48,7 +50,7 @@ sequenceDiagram
     participant K as Kafka
     participant SIM as exchange simulator
     MC->>MC: preflight (allowlist, oms-core, Kafka, Schema Registry)
-    MC->>K: subscribe oms_orders + oms_order_executions (new group, latest)
+    MC->>K: subscribe oms_orders + oms_order_executions (new group, from the current end)
     loop at the configured rate
         MC->>OMS: POST /api/command/execute (OrderCreateCmd)
         OMS-->>MC: 201 {id}
@@ -66,9 +68,13 @@ sequenceDiagram
 | `RUNNING` | The consumer group has joined; orders are being sent |
 | `DRAINING` | Everything is sent; waits until every created order is terminal (FILLED, CXL, REJ, CLOSED, EXP) or the completion timeout (default 30 s) passes |
 | `COMPLETED` / `STOPPED` | Saved to `data/<runId>/` (`run.json`, `samples.ndjson`) |
+| `FAILED` | An error ended the run, for example because its result could not be saved. The report gives the reason |
 
 Only one run is active at a time. A finished run is saved at once and stays the active one for up to
 45 s more, until its stack figures are read (§4).
+
+**A failed run** frees the slot for the next one. Its report is kept in memory only, without the
+orders' samples, and it cannot be investigated. The last 10 are listed until Mission Control restarts.
 
 **Rate and duration.** At most 200 orders/s and 600 s.
 
@@ -101,7 +107,11 @@ then describe Mission Control rather than OMS.
 
 Mission Control consumes `oms_orders` (`OrderMessage`) and `oms_order_executions`
 (`OrderExecution`). It decodes them by their writer schema, read from the Schema Registry, and
-never registers a schema.
+never registers a schema. A record that cannot be decoded is counted in the report.
+
+**Where reading starts.** Mission Control reads the end offset of every partition before its consumer
+group joins, and starts there. Every record published after the start is therefore seen, and none from
+before. If the offsets cannot be read, the run is refused.
 
 **Correlation.** Messages are matched to orders by `sessionId` and `clOrdId`, which both messages
 carry. They are not matched by the 201's `orderId`, because the outbox can publish UNACK before
@@ -138,7 +148,10 @@ arrive every 15 s and a rate needs two values, so a run that sends for less than
 percentiles, and one of less than 30 s may have none. The largest lag is read at every full 15 s of clock
 time, so a run that sends for less than 15 s may have none either.
 
-**Percentiles** are exact (nearest-rank over all samples).
+**Percentiles** in the report of a finished run are exact (nearest-rank over all samples). While a run is
+live, and in the report of a run that failed before its end, those over the whole run are approximate, up to 2 % high: they come from running
+counters, so that the live view does not slow down the sending. The live view lists at most 100 create
+errors and 100 rejected orders, and always gives their full number.
 
 **Histograms** use log-spaced buckets from 1 ms to 60 s, for display only.
 

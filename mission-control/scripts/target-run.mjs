@@ -83,6 +83,8 @@ async function main(argv) {
     const detail = await fetch(`${opts.mc}/mc/runs/${started.runId}`);
     if (!detail.ok) throw new Error(`run ${started.runId} was not stored (${detail.status})`);
     const { summary } = await detail.json();
+    // A fault of Mission Control says nothing about the rate that the OMS can hold.
+    if (summary.status === 'FAILED') throw new Error(`run ${started.runId} failed: ${summary.failure}`);
     const { verdict, reasons } = judge(summary, preset.expectedFillsPerOrder);
     console.log(`${rate}/s: ${verdict}${reasons.length ? ` (${reasons.join('; ')})` : ''}`);
     rows.push(row(summary, verdict));

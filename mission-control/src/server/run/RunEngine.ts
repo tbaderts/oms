@@ -1,15 +1,20 @@
 import { randomBytes } from 'node:crypto';
-import { accountsOf, DELTAS, runConfig, targetsOf, type RunConfig, type RunConfigInput, type RunStatus, type RunSummary, type Snapshot, type StackFigures } from '../../shared/types.js';
+import { accountsOf, runConfig, targetsOf, type RunConfig, type RunConfigInput, type RunStatus, type RunSummary, type Snapshot, type StackFigures } from '../../shared/types.js';
 import type { Clock } from '../clock.js';
-import type { EventSource } from '../kafka/EventConsumer.js';
+import type { EventSource, Topics } from '../kafka/EventConsumer.js';
 import { silentLogger, type Logger } from '../log.js';
 import type { OmsClient } from '../oms/OmsClient.js';
 import { LoadGenerator } from './LoadGenerator.js';
-import { OrderTracker } from './OrderTracker.js';
+import { OrderTracker, type LiveOrders } from './OrderTracker.js';
 import type { Refusal } from './Preflight.js';
 import { RunStats } from './RunStats.js';
 import type { RunStore, StoredRun } from './RunStore.js';
 import type { FigureWindow } from './StackFigures.js';
+import { toTrackerEvent } from './trackerEvents.js';
+
+/** A live snapshot lists at most this many create errors and rejected orders (SPEC-0196). */
+const LIVE_LIST_MAX = 100;
+const FAILED_RUNS_KEPT = 10;
 
 export class RunRefusedError extends Error {
   constructor(readonly refusal: Refusal) {
@@ -27,6 +32,8 @@ export interface EngineDeps {
   clock: Clock;
   store: RunStore;
   eventSource: () => EventSource;
+  /** Which of the source's topics hold orders and executions. */
+  topics: Topics;
   /** Called once per target. */
   client: (baseUrl: string, timeoutMs: number) => Pick<OmsClient, 'create' | 'close'>;
   preflight: (config: RunConfig) => Promise<Refusal | null>;
@@ -37,6 +44,9 @@ export interface EngineDeps {
   /** How long after the last send the figures are read, so that the last metrics are exported. */
   figuresSettleMs?: number;
 }
+
+/** A run that ended on an error. It has no samples and is gone after a restart. */
+export type FailedRun = Omit<StoredRun, 'formatVersion' | 'samples'>;
 
 interface ActiveRun {
   runId: string;
@@ -56,6 +66,8 @@ interface ActiveRun {
   sendEndedAt?: number;
   executionsAtSendEnd: number;
   stack?: StackFigures;
+  /** The report of a run that ended, computed once from every sample. */
+  final?: RunSummary;
   done: Promise<void>;
 }
 
@@ -67,11 +79,14 @@ export function newRunId(now: number): string {
 
 /**
  * One run at a time: PREFLIGHT → RUNNING → DRAINING → COMPLETED, or STOPPED on request, or
- * REFUSED before anything is sent (design: Run lifecycle). A finished run is saved at once and stays
+ * REFUSED before anything is sent (design: Run lifecycle). An error on the way ends it as FAILED, and
+ * the engine keeps that report itself, because it may be the store that failed (SPEC-0196). A finished run is saved at once and stays
  * the active one until its stack figures are read and saved too (SPEC-0144 D3).
  */
 export class RunEngine {
   private active: ActiveRun | null = null;
+  /** Newest first. */
+  private failed: FailedRun[] = [];
   private readonly log: Logger;
 
   constructor(private readonly d: EngineDeps) {
@@ -97,7 +112,10 @@ export class RunEngine {
       const stats = new RunStats(startedAt);
       const tracker = new OrderTracker(sessionId, this.d.clock, stats);
       try {
-        await source.start(`mission-control-${runId}`, (ev) => tracker.onEvent(ev));
+        await source.start(`mission-control-${runId}`, (record) => {
+          const event = toTrackerEvent(record, this.d.topics);
+          if (event) tracker.onEvent(event);
+        });
       } catch (e) {
         await source.stop().catch(() => {});
         throw new RunRefusedError({ check: 'kafka', detail: (e as Error).message });
@@ -168,7 +186,7 @@ export class RunEngine {
 
   stop(runId: string): boolean {
     const run = this.active;
-    if (!run || run.runId !== runId || run.status === 'COMPLETED' || run.status === 'STOPPED') return false;
+    if (!run || run.runId !== runId || run.final) return false;
     run.stopRequested = true;
     run.generator.stop();
     return true;
@@ -191,7 +209,16 @@ export class RunEngine {
   snapshot(): Snapshot | null {
     const run = this.active;
     if (!run || run.runId === 'pending') return null;
-    return { summary: this.summary(run), series: run.stats.series(run.endedAt ?? this.d.clock.now()) };
+    const summary = run.final ? { ...run.final, status: run.status, stack: run.stack } : this.summary(run, true);
+    return { summary, series: run.stats.series(run.endedAt ?? this.d.clock.now()) };
+  }
+
+  failedRuns(): readonly FailedRun[] {
+    return this.failed;
+  }
+
+  failedRun(runId: string): FailedRun | null {
+    return this.failed.find((r) => r.summary.runId === runId) ?? null;
   }
 
   /** Resolves when no run is active. */
@@ -209,25 +236,41 @@ export class RunEngine {
           await new Promise((r) => setTimeout(r, this.d.drainPollMs ?? 100));
         }
       }
-      run.status = run.stopRequested ? 'STOPPED' : 'COMPLETED';
       run.endedAt = this.d.clock.now();
+      run.final = { ...this.summary(run, false), status: run.stopRequested ? 'STOPPED' : 'COMPLETED' };
       const stored: StoredRun = {
         formatVersion: 1,
         config: run.config,
-        summary: this.summary(run),
+        summary: run.final,
         series: run.stats.series(run.endedAt),
         samples: run.tracker.samples(),
       };
       await this.d.store.save(stored);
+      run.status = run.final.status; // only now: whoever sees it can rely on the stored run
       log.info('run finished', { status: run.status, sent: stored.summary.sent, created: stored.summary.created, incomplete: stored.summary.incomplete.length });
       await this.addFigures(run, stored, log);
     } catch (e) {
       log.error('run failed', { err: e });
+      this.fail(run, e);
     } finally {
       await run.source.stop().catch((e) => log.warn('consumer stop failed', { err: e }));
       await Promise.all(run.clients.map((c) => c.close().catch(() => {})));
       this.active = null;
     }
+  }
+
+  /** The live report plus the orders that will now stay open. */
+  private unfinished(run: ActiveRun): RunSummary {
+    const live = this.summary(run, true);
+    const incomplete = run.tracker.incomplete();
+    return { ...live, incomplete, issues: { ...live.issues!, incomplete: incomplete.length } };
+  }
+
+  private fail(run: ActiveRun, error: unknown): void {
+    run.status = 'FAILED';
+    run.endedAt ??= this.d.clock.now();
+    run.final = { ...(run.final ?? this.unfinished(run)), status: run.status, endedAt: run.endedAt, failure: error instanceof Error ? error.message : String(error) };
+    this.failed = [{ config: run.config, summary: run.final, series: run.stats.series(run.endedAt) }, ...this.failed].slice(0, FAILED_RUNS_KEPT);
   }
 
   /** Waits for the last metric export, reads the stack figures and saves the run again with them. */
@@ -243,10 +286,16 @@ export class RunEngine {
     }
   }
 
-  private summary(run: ActiveRun): RunSummary {
-    const g = run.generator.result();
-    const finished = run.status === 'COMPLETED' || run.status === 'STOPPED';
-    const deltas = run.tracker.deltaStats();
+  /**
+   * A live summary reads running counters, so that a snapshot never holds up the sending; the final
+   * one is computed exactly from every sample (SPEC-0196).
+   */
+  private summary(run: ActiveRun, live: boolean): RunSummary {
+    const g = run.generator.result(live);
+    const createErrors = (live ? run.createErrors.slice(0, LIVE_LIST_MAX) : [...run.createErrors]).sort((a, b) => seqOf(a.clOrdId) - seqOf(b.clOrdId));
+    const orders = live ? run.tracker.live(LIVE_LIST_MAX) : exactOrders(run.tracker);
+    // While the run is live every open order is simply in flight; only a finished run has incomplete orders.
+    const incomplete = live ? [] : run.tracker.incomplete();
     return {
       runId: run.runId,
       label: run.config.label,
@@ -260,14 +309,14 @@ export class RunEngine {
       scheduled: g.scheduled,
       sent: g.sent,
       created: run.targets.reduce((n, t) => n + t.created, 0),
-      createErrors: [...run.createErrors].sort((a, b) => seqOf(a.clOrdId) - seqOf(b.clOrdId)),
-      rejected: run.tracker.rejected(),
-      // While the run is live every open order is simply in flight; only a finished run has incomplete orders.
-      incomplete: finished ? run.tracker.incomplete() : [],
-      stateCounts: run.tracker.stateCounts(),
+      createErrors,
+      rejected: orders.rejected,
+      incomplete,
+      issues: { createErrors: run.createErrors.length, rejected: orders.rejectedCount, incomplete: incomplete.length },
+      stateCounts: orders.stateCounts,
       decodeErrors: run.source.decodeErrors,
-      figures: run.stats.figureStats(),
-      deltas: Object.fromEntries(DELTAS.map((d) => [d, deltas[d]])) as RunSummary['deltas'],
+      figures: live ? run.stats.liveFigureStats() : run.stats.figureStats(),
+      deltas: orders.deltas,
       sendEndedAt: run.sendEndedAt,
       executions: run.tracker.executionCount(),
       achievedExecutionRate:
@@ -279,6 +328,11 @@ export class RunEngine {
       stack: run.stack,
     };
   }
+}
+
+function exactOrders(tracker: OrderTracker): LiveOrders {
+  const rejected = tracker.rejected();
+  return { stateCounts: tracker.stateCounts(), rejected, rejectedCount: rejected.length, deltas: tracker.deltaStats() };
 }
 
 function seqOf(clOrdId: string): number {

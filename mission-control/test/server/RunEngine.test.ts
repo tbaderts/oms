@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { RunEngine, RunRefusedError, ActiveRunError, type EngineDeps } from '../../src/server/run/RunEngine';
@@ -6,7 +6,7 @@ import { RunStore } from '../../src/server/run/RunStore';
 import { OmsClient } from '../../src/server/oms/OmsClient';
 import { systemClock } from '../../src/server/clock';
 import type { StackFigures } from '../../src/shared/types';
-import { InMemoryEventSource, execEvent, orderEvent } from '../support/InMemoryEventSource';
+import { InMemoryEventSource, TOPICS, execEvent, orderEvent } from '../support/InMemoryEventSource';
 import { json, stubHttp, type StubServer } from '../support/stubHttp';
 
 /** A venue + OMS stand-in: answers creates per seq and plays the resulting Kafka events. */
@@ -19,7 +19,7 @@ async function scriptedOms(source: InMemoryEventSource) {
     if (seq === 1) return json(res, 400, { title: 'Bad Request', detail: 'orderQty must be positive' });
     if (seq === 2) return json(res, 503, { title: 'Service Unavailable' });
     if (seq === 3) {
-      await new Promise((r) => setTimeout(r, 800));
+      await new Promise((r) => setTimeout(r, 2000));
       return json(res, 201, { id: 'TOO-LATE' });
     }
     const id = `O${++n}`;
@@ -51,6 +51,7 @@ describe('RunEngine (AC-5, AC-6, AC-7)', () => {
     return new RunEngine({
       clock: systemClock,
       store: new RunStore(dir),
+      topics: TOPICS,
       eventSource: () => source,
       client: (url, timeoutMs) => new OmsClient(url, { timeoutMs }),
       preflight,
@@ -87,7 +88,7 @@ describe('RunEngine (AC-5, AC-6, AC-7)', () => {
     const source = new InMemoryEventSource();
     oms = await scriptedOms(source);
     const eng = engine(source);
-    const { runId } = await eng.start({ omsBaseUrl: oms.url, rate: 10, durationSec: 1, requestTimeoutMs: 300, completionTimeoutSec: 1 });
+    const { runId } = await eng.start({ omsBaseUrl: oms.url, rate: 10, durationSec: 1, requestTimeoutMs: 1000, completionTimeoutSec: 1 });
     expect(eng.snapshot()?.summary.status).toMatch(/RUNNING|DRAINING/);
     await eng.idle();
 
@@ -115,6 +116,86 @@ describe('RunEngine (AC-5, AC-6, AC-7)', () => {
     expect(source.started).toEqual([`mission-control-${runId}`]);
     expect(source.stopped).toBe(1);
   }, 15_000);
+
+  it('cuts long lists while the run is live and reports them in full at the end (SPEC-0196 AC-1)', async () => {
+    const source = new InMemoryEventSource();
+    let release!: () => void;
+    const held = new Promise<void>((r) => (release = r));
+    oms = await stubHttp(async (req, res) => {
+      if (JSON.parse(req.body).order.clOrdId.endsWith('-199')) await held; // keeps the run active
+      json(res, 503, { title: 'Service Unavailable' });
+    });
+    const eng = engine(source);
+    const { runId } = await eng.start({ omsBaseUrl: oms.url, rate: 200, durationSec: 1, requestTimeoutMs: 10_000 });
+    let live = eng.snapshot()!.summary;
+    while (live.issues!.createErrors < 199) {
+      await new Promise((r) => setTimeout(r, 20));
+      live = eng.snapshot()!.summary;
+    }
+    expect(live.status).toBe('RUNNING');
+    expect(live.createErrors).toHaveLength(100);
+    release();
+    await eng.idle();
+    const { summary } = (await new RunStore(dir).get(runId))!;
+    expect(summary.createErrors).toHaveLength(200);
+    expect(summary.issues).toEqual({ createErrors: 200, rejected: 0, incomplete: 0 });
+  }, 15_000);
+
+  it('reports a run that cannot be stored as FAILED (SPEC-0196 AC-3)', async () => {
+    const source = new InMemoryEventSource();
+    oms = await fillingOms(source, 'A');
+    writeFileSync(join(dir, 'file'), ''); // a file where the run folders should be
+    const eng = engine(source, undefined, { store: new RunStore(join(dir, 'file')) });
+    const { runId } = await eng.start({ omsBaseUrl: oms.url, rate: 10, durationSec: 1 });
+    await eng.idle();
+
+    expect(eng.activeRunId()).toBeNull();
+    const failed = eng.failedRun(runId)!;
+    expect(failed.summary).toMatchObject({ runId, status: 'FAILED', failure: expect.stringMatching(/ENOTDIR|EEXIST/), sent: 10, created: 10, endedAt: expect.any(Number) });
+    expect(failed.config.rate).toBe(10);
+    expect(failed.series.length).toBeGreaterThan(0);
+    expect(source.stopped).toBe(1);
+    expect(eng.stop(runId)).toBe(false);
+
+    // The slot is free. Only the last 10 failed runs are kept.
+    for (let i = 0; i < 10; i++) {
+      await eng.start({ omsBaseUrl: oms.url, rate: 200, durationSec: 1 });
+      eng.stop(eng.activeRunId()!);
+      await eng.idle();
+    }
+    expect(eng.failedRuns()).toHaveLength(10);
+    expect(eng.failedRun(runId)).toBeNull();
+  }, 15_000);
+
+  it('shows a run as ended only once it is stored (SPEC-0196 AC-3)', async () => {
+    const source = new InMemoryEventSource();
+    oms = await fillingOms(source, 'A');
+    let saving = false;
+    let failSave!: (e: Error) => void;
+    const save = () => ((saving = true), new Promise<void>((_, reject) => (failSave = reject)));
+    const eng = engine(source, undefined, { store: { save } as unknown as RunStore });
+    const { runId } = await eng.start({ omsBaseUrl: oms.url, rate: 10, durationSec: 1 });
+    while (!saving) await new Promise((r) => setTimeout(r, 10));
+    expect(eng.snapshot()!.summary.status).toBe('DRAINING');
+    failSave(new Error('disk'));
+    await eng.idle();
+    expect(eng.failedRun(runId)!.summary).toMatchObject({ status: 'FAILED', failure: 'disk', created: 10 });
+  }, 15_000);
+
+  it('lists the open orders of a run that fails before its end (SPEC-0196 AC-3)', async () => {
+    const broken = () => {
+      throw new Error('broken client');
+    };
+    const eng = engine(new InMemoryEventSource(), undefined, { client: () => ({ create: broken, close: async () => {} }) });
+    const { runId } = await eng.start({ rate: 10, durationSec: 1 });
+    await eng.idle();
+    expect(eng.failedRun(runId)!.summary).toMatchObject({
+      status: 'FAILED',
+      failure: 'broken client',
+      incomplete: [{ clOrdId: `${runId}-0` }],
+      issues: { createErrors: 0, rejected: 0, incomplete: 1 },
+    });
+  });
 
   it('refuses a run whose preflight fails and sends nothing', async () => {
     const source = new InMemoryEventSource();

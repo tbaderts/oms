@@ -1,6 +1,11 @@
 import { OmsClient } from '../../src/server/oms/OmsClient';
-import { ClientCredentialsTokens } from '../../src/server/oms/ClientCredentialsTokens';
+import { ClientCredentialsTokens, roleTokens, type TokenSettings } from '../../src/server/oms/ClientCredentialsTokens';
 import { json, stubHttp, type StubServer } from '../support/stubHttp';
+
+const sameForAll = (settings: TokenSettings) => {
+  const tokens = new ClientCredentialsTokens(settings);
+  return { client: tokens, venue: tokens, ops: tokens };
+};
 
 // SPEC-0097: oms-core's API needs a bearer token; Mission Control gets one with the client-credentials
 // grant (client oms-dev-tools) and sends it on creates and query calls, never on health.
@@ -34,7 +39,7 @@ describe('OmsClient bearer token (SPEC-0097)', () => {
       if (req.url === '/api/command/execute') return json(res, 201, { id: 'O1' });
       return json(res, 200, []);
     });
-    const client = new OmsClient(oms.url, { tokens: new ClientCredentialsTokens({ tokenUri: `${idp.url}/token`, clientId: 'oms-dev-tools', clientSecret: 's3cret' }) });
+    const client = new OmsClient(oms.url, { tokens: sameForAll({ tokenUri: `${idp.url}/token`, clientId: 'oms-dev-tools', clientSecret: 's3cret' }) });
     try {
       expect(await client.create({ type: 'OrderCreateCmd' })).toEqual({ ok: true, orderId: 'O1' });
       expect((await client.orderEvents('O1')).status).toBe(200);
@@ -57,7 +62,7 @@ describe('OmsClient bearer token (SPEC-0097)', () => {
       if (req.headers.authorization === 'Bearer tok-1') return json(res, 401, { type: 'urn:oms:error:unauthorized' });
       return json(res, 201, { id: 'O2' });
     });
-    const client = new OmsClient(oms.url, { tokens: new ClientCredentialsTokens({ tokenUri: `${idp.url}/token`, clientId: 'c', clientSecret: 's' }) });
+    const client = new OmsClient(oms.url, { tokens: sameForAll({ tokenUri: `${idp.url}/token`, clientId: 'c', clientSecret: 's' }) });
     try {
       expect(await client.create({ type: 'OrderCreateCmd' })).toEqual({ ok: true, orderId: 'O2' });
     } finally {
@@ -69,7 +74,7 @@ describe('OmsClient bearer token (SPEC-0097)', () => {
 
   it('reportsAnUnreachableTokenEndpointAsAFailedCreate', async () => {
     const oms = await stub((_req, res) => json(res, 201, { id: 'O3' }));
-    const client = new OmsClient(oms.url, { tokens: new ClientCredentialsTokens({ tokenUri: 'http://127.0.0.1:1/token', clientId: 'c', clientSecret: 's' }) });
+    const client = new OmsClient(oms.url, { tokens: sameForAll({ tokenUri: 'http://127.0.0.1:1/token', clientId: 'c', clientSecret: 's' }) });
     try {
       const result = await client.create({ type: 'OrderCreateCmd' });
       expect(result.ok).toBe(false);
@@ -80,16 +85,67 @@ describe('OmsClient bearer token (SPEC-0097)', () => {
     expect(oms.requests).toHaveLength(0);
   });
 
-  it('readsTheDevDefaultsFromTheEnvironment', () => {
-    expect(ClientCredentialsTokens.settingsFrom({})).toEqual({
-      tokenUri: 'http://localhost:8180/realms/oms/protocol/openid-connect/token',
-      clientId: 'oms-dev-tools',
-      clientSecret: 'dev-tools-secret',
+  it('sends a command with the token of its role (SPEC-0196 AC-6)', async () => {
+    const idp = await stub((req, res) => {
+      const [clientId] = Buffer.from(req.headers.authorization!.split(' ')[1], 'base64').toString().split(':');
+      json(res, 200, { access_token: `token-of-${clientId}`, expires_in: 300 });
     });
-    expect(ClientCredentialsTokens.settingsFrom({ OMS_TOKEN_URI: 'http://idp/token', OMS_DEV_TOOLS_CLIENT_ID: 'x', OMS_DEV_TOOLS_CLIENT_SECRET: 'y' })).toEqual({
-      tokenUri: 'http://idp/token',
-      clientId: 'x',
-      clientSecret: 'y',
+    const oms = await stub((_req, res) => json(res, 200, { id: 'O1', state: 'LIVE' }));
+    const client = new OmsClient(oms.url, { tokens: roleTokens({ OMS_TOKEN_URI: `${idp.url}/token`, OMS_OPS_DEV_CLIENT_ID: 'my-ops' }) });
+    try {
+      expect(await client.send({ type: 'OrderCancelCmd', orderId: 'O1' })).toEqual({ status: 200, body: { id: 'O1', state: 'LIVE' } });
+      await client.send({ type: 'OrderAcceptCmd', orderId: 'O1' }, 'venue');
+      await client.send({ type: 'OrderSuspendCmd', orderId: 'O1' }, 'ops');
+      await client.send({ type: 'OrderAcceptCmd', orderId: 'O2' }, 'venue');
+    } finally {
+      await client.close();
+    }
+    expect(oms.requests.map((r) => [r.url, JSON.parse(r.body), r.headers.authorization])).toEqual([
+      ['/api/command/execute', { type: 'OrderCancelCmd', orderId: 'O1' }, 'Bearer token-of-oms-dev-tools'],
+      ['/api/command/execute', { type: 'OrderAcceptCmd', orderId: 'O1' }, 'Bearer token-of-oms-venue-dev'],
+      ['/api/command/execute', { type: 'OrderSuspendCmd', orderId: 'O1' }, 'Bearer token-of-my-ops'],
+      ['/api/command/execute', { type: 'OrderAcceptCmd', orderId: 'O2' }, 'Bearer token-of-oms-venue-dev'],
+    ]);
+    expect(idp.requests).toHaveLength(3); // one per role, on first use
+  });
+
+  it('returns a refusal with its status and body, and never throws (SPEC-0196 AC-6)', async () => {
+    const answers: [number, unknown][] = [[403, { title: 'Forbidden', errorCode: 'ROLE' }], [400, { title: 'Bad Request' }], [201, { id: 'O1' }]];
+    const oms = await stub((_req, res) => json(res, ...answers.shift()!));
+    const client = new OmsClient(oms.url);
+    expect(await client.send({ type: 'X' }, 'venue')).toEqual({ status: 403, body: { title: 'Forbidden', errorCode: 'ROLE' } });
+    expect(await client.send({ type: 'X' })).toEqual({ status: 400, body: { title: 'Bad Request' } });
+    expect(await client.send({ type: 'X' })).toEqual({ status: 201, body: { id: 'O1' } });
+    await client.close();
+
+    const text = await stub((_req, res) => void res.writeHead(502).end('bad gateway'));
+    const other = new OmsClient(text.url);
+    expect(await other.send({ type: 'X' })).toEqual({ status: 502, body: 'bad gateway' });
+    await other.close();
+
+    const nobody = new OmsClient('http://127.0.0.1:1');
+    expect(await nobody.send({ type: 'X' })).toEqual({ status: null, body: null, error: expect.any(String) });
+    await nobody.close();
+  });
+
+  it('readsTheDevDefaultsFromTheEnvironment', () => {
+    const settings = (env: NodeJS.ProcessEnv) => Object.fromEntries(Object.entries(roleTokens(env)).map(([role, t]) => [role, t.settings]));
+    const tokenUri = 'http://localhost:8180/realms/oms/protocol/openid-connect/token';
+    expect(settings({})).toEqual({
+      client: { tokenUri, clientId: 'oms-dev-tools', clientSecret: 'dev-tools-secret' },
+      venue: { tokenUri, clientId: 'oms-venue-dev', clientSecret: 'dev-venue-secret' },
+      ops: { tokenUri, clientId: 'oms-ops-dev', clientSecret: 'dev-ops-secret' },
+    });
+    const env = {
+      OMS_TOKEN_URI: 'http://idp/token',
+      OMS_DEV_TOOLS_CLIENT_ID: 'a', OMS_DEV_TOOLS_CLIENT_SECRET: 'b',
+      OMS_VENUE_DEV_CLIENT_ID: 'c', OMS_VENUE_DEV_SECRET: 'd',
+      OMS_OPS_DEV_CLIENT_ID: 'e', OMS_OPS_DEV_SECRET: 'f',
+    };
+    expect(settings(env)).toEqual({
+      client: { tokenUri: 'http://idp/token', clientId: 'a', clientSecret: 'b' },
+      venue: { tokenUri: 'http://idp/token', clientId: 'c', clientSecret: 'd' },
+      ops: { tokenUri: 'http://idp/token', clientId: 'e', clientSecret: 'f' },
     });
   });
 });

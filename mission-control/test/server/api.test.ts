@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApp } from '../../src/server/api/routes';
@@ -8,9 +8,9 @@ import { OmsClient } from '../../src/server/oms/OmsClient';
 import { preflight, checkRegistry } from '../../src/server/run/Preflight';
 import { systemClock } from '../../src/server/clock';
 import { mountInvestigations } from '../../src/server/ai/routes';
-import { statsOf } from '../../src/server/run/RunStats';
+import { statsOf } from '../../src/server/run/stats';
 import { runConfig } from '../../src/shared/types';
-import { InMemoryEventSource, orderEvent } from '../support/InMemoryEventSource';
+import { InMemoryEventSource, TOPICS, orderEvent } from '../support/InMemoryEventSource';
 import { fakeModel, textStep, toolStep } from '../support/fakeModel';
 import { json, stubHttp, type StubServer } from '../support/stubHttp';
 
@@ -49,6 +49,7 @@ describe('API (AC-4, AC-6)', () => {
     const engine = new RunEngine({
       clock: systemClock,
       store,
+      topics: TOPICS,
       eventSource: () => opts.source,
       client: (url, timeoutMs) => new OmsClient(url, { timeoutMs }),
       preflight: (config) =>
@@ -144,7 +145,7 @@ describe('API (AC-4, AC-6)', () => {
 
   it('reports AI status and streams an investigation of a stored run (AC-8)', async () => {
     const store = new RunStore(dir);
-    const engine = new RunEngine({ clock: systemClock, store, eventSource: () => new InMemoryEventSource(), client: (u) => new OmsClient(u), preflight: async () => null });
+    const engine = new RunEngine({ clock: systemClock, store, topics: TOPICS, eventSource: () => new InMemoryEventSource(), client: (u) => new OmsClient(u), preflight: async () => null });
     const aiConfig = { ai: { provider: 'anthropic' as const, model: 'm', maxTokens: 100 }, mimirUrl: 'http://127.0.0.1:1', lokiUrl: 'http://127.0.0.1:1', allowedHosts: ['localhost', '127.0.0.1'] };
 
     const off = createApp({ engine, store, extend: (a) => mountInvestigations(a, { config: aiConfig, store, engine, env: {} }) });
@@ -184,6 +185,36 @@ describe('API (AC-4, AC-6)', () => {
     expect(refused.status).toBe(422);
     expect(await refused.json()).toMatchObject({ check: 'allowlist' });
   });
+
+  it('serves a failed run (SPEC-0196 AC-3)', async () => {
+    const source = new InMemoryEventSource();
+    const oms = await healthyOms(source);
+    const registry = await stub((_r, res) => json(res, 200, []));
+    const { app: a, engine } = app({ source, registryUrl: registry.url });
+    const start = () => a.request('/mc/runs', post({ omsBaseUrl: oms.url, rate: 10, durationSec: 1 }));
+    const { runId } = await (await start()).json();
+    // The samples can be written, then a folder is in the way of run.json: a half-finished save.
+    mkdirSync(join(dir, runId, 'run.json'), { recursive: true });
+
+    const stream = await (await a.request(`/mc/runs/${runId}/stream`)).text();
+    const done = JSON.parse(/event: done\ndata: (.*)\n/.exec(stream)![1]);
+    const failed = { runId, status: 'FAILED', failure: expect.stringContaining('run.json'), sent: 10 };
+    expect(done.summary).toMatchObject(failed);
+    expect(done.series.length).toBeGreaterThan(0);
+
+    const list = await (await a.request('/mc/runs')).json();
+    expect(list).toEqual([{ runId, readable: true, summary: expect.objectContaining(failed) }]);
+    const detail = await (await a.request(`/mc/runs/${runId}`)).json();
+    expect(detail).toMatchObject({ config: { rate: 10 }, summary: failed, series: expect.any(Array) });
+    expect((await a.request(`/mc/runs/${runId}/samples`)).status).toBe(404);
+
+    // The next run starts, and is listed before the failed one.
+    const next = await start();
+    expect(next.status).toBe(201);
+    const nextId = (await next.json()).runId;
+    await engine.idle();
+    expect((await (await a.request('/mc/runs')).json()).map((r: { runId: string }) => r.runId)).toEqual([nextId, runId]);
+  }, 15_000);
 
   it('stream pushes a snapshot at least once per second', async () => {
     const source = new InMemoryEventSource();

@@ -1,4 +1,4 @@
-import { statsOf } from '../../src/server/run/RunStats';
+import { statsOf } from '../../src/server/run/stats';
 import { runConfig, type RunSummary, type SeriesPoint } from '../../src/shared/types';
 import type { RunDetail } from '../../src/ui/api';
 

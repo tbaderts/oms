@@ -9,7 +9,7 @@ import { systemClock } from './clock.js';
 import { loadConfig } from './config.js';
 import { KafkaEventSource, checkKafka } from './kafka/EventConsumer.js';
 import { createLogger } from './log.js';
-import { ClientCredentialsTokens } from './oms/ClientCredentialsTokens.js';
+import { roleTokens } from './oms/ClientCredentialsTokens.js';
 import { OmsClient } from './oms/OmsClient.js';
 import { checkRegistry, preflight } from './run/Preflight.js';
 import { RunEngine } from './run/RunEngine.js';
@@ -19,13 +19,14 @@ import { stackFigures } from './run/StackFigures.js';
 const config = loadConfig();
 const log = createLogger({ service: 'mission-control' });
 const store = new RunStore(config.dataDir);
-// oms-core's API needs a bearer token (SPEC-0097): one client-credentials token, shared by every client.
-const tokens = new ClientCredentialsTokens(ClientCredentialsTokens.settingsFrom(process.env));
+// oms-core's API needs a bearer token (SPEC-0097): one per role, fetched on first use and shared by every client.
+const tokens = roleTokens(process.env);
 
 const engine = new RunEngine({
   clock: systemClock,
   store,
   log,
+  topics: config.topics,
   eventSource: () => new KafkaEventSource({ brokers: config.kafkaBrokers, registryUrl: config.registryUrl, topics: config.topics, log }),
   client: (baseUrl, timeoutMs) => new OmsClient(baseUrl, { timeoutMs, tokens }),
   figures: (window) => stackFigures(config.mimirUrl, window, config.figures),

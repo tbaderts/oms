@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { FIGURES, FIGURE_LABELS, type FigureStats, type OrderSample, type RunConfig, type RunSummary, type SeriesPoint } from '../../shared/types.js';
 import type { OmsClient } from '../oms/OmsClient.js';
-import { sortSamples } from '../api/routes.js';
+import { sortSamples } from '../run/samples.js';
 
 /** What the agent investigates: a finished run, or the live state of the active one. */
 export interface RunContext {

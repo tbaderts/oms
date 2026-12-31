@@ -13,9 +13,10 @@ export function App() {
   const [view, setView] = useState<View>({ kind: 'launch' });
   const [runs, setRuns] = useState<RunListItem[]>([]);
   const [detail, setDetail] = useState<RunDetail | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [aiStatus, setAiStatus] = useState<AiStatus | null>(null);
   const liveId = view.kind === 'live' ? view.runId : null;
-  const { snapshot, final } = useRunStream(liveId);
+  const { snapshot, ended } = useRunStream(liveId);
 
   const refreshRuns = useCallback(() => api.listRuns().then(setRuns).catch(() => setRuns([])), []);
   useEffect(() => {
@@ -25,15 +26,24 @@ export function App() {
 
   // A run that ends while it is shown switches to its result.
   useEffect(() => {
-    if (liveId && final) {
+    if (liveId && ended) {
       refreshRuns();
       setView({ kind: 'result', runId: liveId });
     }
-  }, [final, liveId, refreshRuns]);
+  }, [ended, liveId, refreshRuns]);
 
   useEffect(() => {
     setDetail(null);
-    if (view.kind === 'result') api.getRun(view.runId).then(setDetail).catch(() => setDetail(null));
+    setLoadError(null);
+    if (view.kind !== 'result') return;
+    let current = true;
+    api.getRun(view.runId).then(
+      (run) => current && setDetail(run),
+      (e) => current && setLoadError((e as Error).message),
+    );
+    return () => {
+      current = false;
+    };
   }, [view]);
 
   const open = (runId: string) => {
@@ -83,8 +93,15 @@ export function App() {
           (detail ? (
             <>
               <RunResult run={detail} />
-              <Investigate runId={view.runId} status={aiStatus} investigate={investigate} onStop={(id) => void stopInvestigation(id).catch(() => undefined)} />
+              {/* A failed run is not stored, so there is nothing to investigate. */}
+              {detail.summary.status !== 'FAILED' && (
+                <Investigate runId={view.runId} status={aiStatus} investigate={investigate} onStop={(id) => void stopInvestigation(id).catch(() => undefined)} />
+              )}
             </>
+          ) : loadError ? (
+            <p role="alert" className="text-sm text-rose-300">
+              The run cannot be shown. {loadError}
+            </p>
           ) : (
             <p className="text-sm text-slate-400">Loading run…</p>
           ))}

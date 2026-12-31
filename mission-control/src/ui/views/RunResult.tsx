@@ -1,5 +1,5 @@
 import { FIGURES, FIGURE_LABELS } from '../../shared/types';
-import type { RunDetail } from '../api';
+import { issuesOf, type RunDetail } from '../api';
 import { Histogram, StateBars, ThroughputChart } from '../components/charts';
 import { SpreadSection, StackFiguresSection } from '../components/StackFigures';
 import { FigureTable } from '../components/FigureTable';
@@ -8,6 +8,7 @@ import { GeneratorLimitedBanner } from './LiveRun';
 /** A finished run: figure table, histograms, errors, rejects and incomplete orders (AC-4, AC-5). */
 export function RunResult({ run }: { run: RunDetail }) {
   const s = run.summary;
+  const issues = issuesOf(s);
   const duration = s.endedAt ? ((s.endedAt - s.startedAt) / 1000).toFixed(1) : '–';
   return (
     <div className="space-y-4">
@@ -19,6 +20,11 @@ export function RunResult({ run }: { run: RunDetail }) {
           {run.config.rate}/s × {run.config.durationSec} s · {run.config.template.ordType} {run.config.template.side} {run.config.template.symbol} · sent {s.sent} · created {s.created} · achieved {s.achievedRate ?? '–'}/s · {duration} s
         </span>
       </div>
+      {s.status === 'FAILED' && (
+        <div role="alert" className="rounded border border-rose-600 bg-rose-950 p-2 text-sm text-rose-200">
+          The run failed: {s.failure ?? 'unknown reason'}. It is not stored, and this report is gone after a restart of Mission Control.
+        </div>
+      )}
       {s.generatorLimited && <GeneratorLimitedBanner />}
       <section className="rounded-lg border border-slate-800 bg-slate-900 p-3">
         <FigureTable summary={s} />
@@ -33,12 +39,12 @@ export function RunResult({ run }: { run: RunDetail }) {
         ))}
       </div>
       <Problems
-        title={`Create errors (${s.createErrors.length})`}
+        title={`Create errors (${issues.createErrors})`}
         testId="create-errors"
         rows={s.createErrors.map((e) => [e.clOrdId, e.status === null ? 'no response' : `HTTP ${e.status}`, e.message + (e.body ? ` — ${e.body}` : '')])}
       />
-      <Problems title={`Rejected by the venue (${s.rejected.length})`} testId="rejected" rows={s.rejected.map((r) => [r.clOrdId, r.orderId ?? '', r.reason ?? ''])} />
-      <Problems title={`Incomplete orders (${s.incomplete.length})`} testId="incomplete" rows={s.incomplete.map((r) => [r.clOrdId, r.orderId ?? '', `last state ${r.lastState ?? 'none'}`])} />
+      <Problems title={`Rejected by the venue (${issues.rejected})`} testId="rejected" rows={s.rejected.map((r) => [r.clOrdId, r.orderId ?? '', r.reason ?? ''])} />
+      <Problems title={`Incomplete orders (${issues.incomplete})`} testId="incomplete" rows={s.incomplete.map((r) => [r.clOrdId, r.orderId ?? '', `last state ${r.lastState ?? 'none'}`])} />
       {s.decodeErrors > 0 && <p className="text-sm text-amber-300">{s.decodeErrors} Kafka records could not be decoded.</p>}
     </div>
   );

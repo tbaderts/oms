@@ -1,24 +1,32 @@
 import { Agent, fetch, type Response } from 'undici';
-import { ClientCredentialsTokens } from './ClientCredentialsTokens.js';
+import type { OmsRole, RoleTokens } from './ClientCredentialsTokens.js';
 
 export type CreateResult =
   | { ok: true; orderId: string }
   | { ok: false; status: number | null; message: string; body?: string };
 
+/** oms-core's answer to a command. `status` is null when no HTTP answer came; `error` says why. */
+export interface CommandResponse {
+  status: number | null;
+  /** The JSON body, or the text of any other. */
+  body: unknown;
+  error?: string;
+}
+
 const MAX_BODY = 2000;
 
 /**
- * oms-core's REST API: the command endpoint for creates, the query API and health for the rest.
- * The API calls carry a bearer token (SPEC-0097); health needs none.
+ * oms-core's REST API: the command endpoint, the query API and health for the rest.
+ * The API calls carry the bearer token of the role they are made in (SPEC-0097); health needs none.
  */
 export class OmsClient {
   private readonly agent: Agent;
   private readonly timeoutMs: number;
-  private readonly tokens: ClientCredentialsTokens | null;
+  private readonly tokens: RoleTokens | null;
 
   constructor(
     readonly baseUrl: string,
-    opts: { timeoutMs?: number; connections?: number; tokens?: ClientCredentialsTokens | null } = {},
+    opts: { timeoutMs?: number; connections?: number; tokens?: RoleTokens | null } = {},
   ) {
     this.timeoutMs = opts.timeoutMs ?? 5000;
     this.tokens = opts.tokens ?? null;
@@ -26,38 +34,47 @@ export class OmsClient {
   }
 
   /** An API call with the bearer token; on a 401 the token is fetched again and the call repeated once. */
-  private async authorized(url: string, init: { method?: string; headers?: Record<string, string>; body?: string }): Promise<Response> {
+  private async authorized(url: string, init: { method?: string; headers?: Record<string, string>; body?: string }, role: OmsRole = 'client'): Promise<Response> {
+    const tokens = this.tokens?.[role];
     const send = async () => {
       const headers = { ...init.headers };
-      if (this.tokens) headers.authorization = `Bearer ${await this.tokens.token()}`;
+      if (tokens) headers.authorization = `Bearer ${await tokens.token()}`;
       return fetch(url, { ...init, headers, dispatcher: this.agent, signal: AbortSignal.timeout(this.timeoutMs) });
     };
     const res = await send();
-    if (res.status !== 401 || !this.tokens) return res;
+    if (res.status !== 401 || !tokens) return res;
     await res.arrayBuffer();
-    this.tokens.invalidate();
+    tokens.invalidate();
     return send();
   }
 
-  /** POST /api/command/execute; a 201 carries the new order's id. Never throws. */
+  /** Any command in the given role. A refusal is an answer like any other. Never throws. */
+  async send(command: { type: string; [field: string]: unknown }, role: OmsRole = 'client'): Promise<CommandResponse> {
+    const { status, text, error } = await this.execute(command, role);
+    return error === undefined ? { status, body: safeJson(text) ?? text } : { status, body: null, error };
+  }
+
+  /** An order create; a 201 carries the new order's id. Never throws. */
   async create(command: unknown): Promise<CreateResult> {
+    const { status, text, error } = await this.execute(command, 'client');
+    if (error !== undefined) return { ok: false, status, message: error };
+    const body = text.slice(0, MAX_BODY);
+    if (status !== 201) return { ok: false, status, message: `HTTP ${status}`, body };
+    const id = safeJson(text)?.id;
+    if (typeof id === 'string' && id) return { ok: true, orderId: id };
+    return { ok: false, status, message: '201 without an order id', body };
+  }
+
+  /** POST /api/command/execute. */
+  private async execute(command: unknown, role: OmsRole): Promise<{ status: number | null; text: string; error?: string }> {
     try {
-      const res = await this.authorized(`${this.baseUrl}/api/command/execute`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(command),
-      });
-      const text = await res.text();
-      if (res.status === 201) {
-        const id = safeJson(text)?.id;
-        if (typeof id === 'string' && id) return { ok: true, orderId: id };
-        return { ok: false, status: res.status, message: '201 without an order id', body: text.slice(0, MAX_BODY) };
-      }
-      return { ok: false, status: res.status, message: `HTTP ${res.status}`, body: text.slice(0, MAX_BODY) };
+      const init = { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(command) };
+      const res = await this.authorized(`${this.baseUrl}/api/command/execute`, init, role);
+      return { status: res.status, text: await res.text() };
     } catch (e) {
       const err = e as Error;
       const timedOut = err.name === 'TimeoutError' || err.name === 'AbortError';
-      return { ok: false, status: null, message: timedOut ? `timeout after ${this.timeoutMs} ms` : err.message };
+      return { status: null, text: '', error: timedOut ? `timeout after ${this.timeoutMs} ms` : err.message };
     }
   }
 

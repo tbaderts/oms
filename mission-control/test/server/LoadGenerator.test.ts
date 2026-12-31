@@ -87,6 +87,28 @@ describe('LoadGenerator (AC-1)', () => {
     expect(r2.sent).toBe(10);
     expect(r2.achievedRate!).toBeLessThan(9.5);
     expect(r2.generatorLimited).toBe(true);
+
+    // The live result comes from counters (SPEC-0196 AC-1): same counts, p99 lateness at most 2 % higher.
+    const live = g2.result(true);
+    expect(live).toEqual({ ...r2, p99LatenessMs: expect.any(Number) });
+    expect(live.p99LatenessMs!).toBeGreaterThanOrEqual(r2.p99LatenessMs!);
+    expect(live.p99LatenessMs!).toBeLessThanOrEqual(r2.p99LatenessMs! * 1.02);
+  });
+
+  it('gives the live and the final result the same generator-limited flag (SPEC-0196 AC-1)', async () => {
+    const clock = new FakeClock(0);
+    const client = { create: async () => ({ ok: true as const, orderId: 'O' }) };
+    const gen = new LoadGenerator({ runId: 'l', sessionId: 'mc-l', rate: 10, durationSec: 20, template: orderTemplate.parse({}), clients: [client], accounts: ['A'], clock, events: recorder().events, manualTicks: true });
+    gen.begin();
+    // The p99 lateness is 49.9 ms, just inside the limit; its approximation is above 50 ms.
+    for (let i = 0; i < 200; i++) {
+      clock.t = i * 100 + (i === 199 ? 60 : 49.9);
+      gen.tick();
+    }
+    await gen.settled();
+    expect(gen.result(true).p99LatenessMs!).toBeGreaterThan(50);
+    expect(gen.result(false)).toMatchObject({ p99LatenessMs: expect.closeTo(49.9, 5), generatorLimited: false });
+    expect(gen.result(true).generatorLimited).toBe(false);
   });
 
   it('reports create errors and timeouts through onError', async () => {

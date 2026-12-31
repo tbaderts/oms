@@ -19,10 +19,6 @@ Next to these it records the OMS's own checkpoint deltas from the `OrderMessage`
 **Further reading:** concepts and definitions are in
 [oms-knowledge-base/tools/mission-control.md](../oms-knowledge-base/tools/mission-control.md).
 
-**Design history:** the original multi-agent operations-platform vision (April 2026), of which the
-load runs and AI investigation are the built part, is in [docs/design.md](docs/design.md), with its
-[docs/implementation-plan.md](docs/implementation-plan.md).
-
 ## Run it
 
 Prerequisites:
@@ -49,7 +45,7 @@ To start a run:
 
 The run is checked before any order is sent: the target host must be allowlisted, and oms-core,
 Kafka and the Schema Registry must answer. Finished runs are kept in `data/` and listed under
-**Runs**.
+**Runs**. A run that ends on an error is listed as `FAILED` with the reason, until the server restarts.
 
 **Run against an otherwise idle stack.** Everything else on the stack shows up in the numbers.
 
@@ -86,6 +82,8 @@ export ANTHROPIC_API_KEY=…            # or MC_AI_PROVIDER=openai + OPENAI_API_
 | `MC_AI_BASE_URL` | OpenAI-compatible endpoint for `local` |
 | `OMS_TOKEN_URI` | `http://localhost:8180/realms/oms/protocol/openid-connect/token` (oms-core's API needs a bearer token, SPEC-0097) |
 | `OMS_DEV_TOOLS_CLIENT_ID` / `OMS_DEV_TOOLS_CLIENT_SECRET` | `oms-dev-tools` / `dev-tools-secret` (the compose stack's dev client) |
+| `OMS_VENUE_DEV_CLIENT_ID` / `OMS_VENUE_DEV_SECRET` | `oms-venue-dev` / `dev-venue-secret` (for commands sent as the venue; no load run sends any) |
+| `OMS_OPS_DEV_CLIENT_ID` / `OMS_OPS_DEV_SECRET` | `oms-ops-dev` / `dev-ops-secret` (for commands sent as an operator; no load run sends any) |
 | `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` | (unset: AI investigation is off, everything else works) |
 
 The server listens on 127.0.0.1 only. It accepts POSTs only with `Content-Type: application/json` and, when the request has an `Origin`, only from its own UI (port 8099 or the dev server on 5181), so a web page open in your browser cannot start a run. API clients such as `npm run e2e` send no Origin.
@@ -104,11 +102,27 @@ or stayed open, and the generator kept the rate.
 The stepped load run and the write-cost scripts (SPEC-0144): `node scripts/target-run.mjs --help`,
 `node scripts/write-cost-profile.mjs --help`, `node scripts/write-cost-db.mjs --help`.
 
+## Code layers
+
+A file in `src/` imports only from its own folder and from lower layers. `test/repo/layers.test.ts` checks it.
+
+| Layer | Folder | Holds |
+|---|---|---|
+| 5 | `server/index.ts` | puts the server together |
+| 4 | `server/api/`, `server/ai/` | HTTP routes; the AI investigation. Neither imports the other |
+| 3 | `server/run/` | the load run: generator, order tracking, statistics, storage |
+| 2 | `server/kafka/`, `server/oms/` | reading Kafka; the client for oms-core |
+| 1 | `server/*.ts` | configuration, clock, log, Problem+JSON |
+| 0 | `shared/` | types shared with the UI |
+
+`ui/` imports only from `ui/` and `shared/`.
+
 ## Reading the numbers
 
 **Generator-limited runs.** A run is flagged generator-limited when it achieved under 95 % of the
 target rate, or when the p99 lateness of its sends exceeded 50 ms. Its figures then describe
 Mission Control, not OMS.
 
-**Sources of error.** Percentiles are exact, computed over all samples. The figures include
+**Sources of error.** Percentiles of a finished run are exact, computed over all samples; those of the
+live view are up to 2 % high. The figures include
 Kafka delivery to Mission Control and the time to decode each record.
