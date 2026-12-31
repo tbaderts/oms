@@ -43,6 +43,8 @@ public class RSocketSecurityConfig {
 
     @Bean
     SecurityWebFilterChain httpUnchanged(ServerHttpSecurity http) {
+        // No CSRF protection: every HTTP endpoint only reads, so there is nothing to forge
+        // (SPEC-0195, HttpEndpointsReadOnlyTest). An endpoint that writes needs a login first.
         return http
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .httpBasic(ServerHttpSecurity.HttpBasicSpec::disable)

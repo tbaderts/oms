@@ -174,6 +174,35 @@ test('an old action pin is reported (SPEC-0115 AC-1)', () => {
   assert.ok(cases > Object.keys(REQUIRED_PINS).length, `${cases} reverted-pin cases`);
 });
 
+// --- every workflow limits its token (SPEC-0195) ------------------------------------------------------
+
+/** The jobs of `wf` whose GITHUB_TOKEN gets the repository's default permissions, or all of them. */
+const unlimitedJobs = (wf) => {
+  const limits = (permissions) => permissions && permissions !== 'write-all';
+  return Object.entries(wf.jobs ?? {}).filter(([, j]) => !limits(j.permissions ?? wf.permissions)).map(([name]) => name);
+};
+
+test('every workflow limits its token (SPEC-0195 AC-6)', () => {
+  const files = fs.readdirSync(WORKFLOWS).filter((f) => /\.ya?ml$/.test(f));
+  assert.ok(files.includes('build.yml') && files.includes('spec-gates.yml'), `${files}`);
+  for (const f of files) assert.deepEqual(unlimitedJobs(workflow(f)), [], `${f}: jobs without permissions`);
+  const gates = workflow('spec-gates.yml');
+  assert.deepEqual(gates.permissions, { contents: 'read' });
+  assert.ok(Object.values(gates.jobs).every((j) => !j.permissions), 'no job of spec-gates widens it');
+});
+
+test('a workflow without permissions is reported (SPEC-0195 AC-6)', () => {
+  const { permissions, ...wf } = structuredClone(workflow());
+  assert.ok(permissions);
+  assert.deepEqual(unlimitedJobs(wf), Object.keys(wf.jobs));
+  const [first, ...others] = Object.keys(wf.jobs);
+  wf.jobs[first].permissions = { contents: 'read' };
+  assert.deepEqual(unlimitedJobs(wf), others);
+  wf.permissions = { contents: 'read' };
+  wf.jobs[first].permissions = 'write-all';
+  assert.deepEqual(unlimitedJobs(wf), [first]);
+});
+
 // --- every verify command runs in CI (SPEC-0187) ------------------------------------------------------
 
 /** oms-core's `check` is split: its unit tests run on every push, its integration tests nightly. */

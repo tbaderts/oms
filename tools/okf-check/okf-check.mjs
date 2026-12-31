@@ -769,7 +769,7 @@ function insertEntries(text, entries, kind) {
   const isKind = (line) => {
     const m = line.match(ENTRY);
     if (!m || /^[a-z][a-z0-9+.-]*:/i.test(m[1]) || m[1].startsWith('#') || m[1].startsWith('../')) return false;
-    const isIndex = /(^|\/)index\.md$/.test(m[1].replace(/[#?].*$/, ''));
+    const isIndex = /(^|\/)index\.md$/.test(m[1].split(/[#?]/, 1)[0]);
     return kind === 'sections' ? isIndex : !isIndex;
   };
 

@@ -5,7 +5,7 @@ title: "Continuous Integration and Delivery"
 description: "What runs automatically when the OMS changes and how it is built and deployed: the GitHub Actions workflows for build, spec gates and OpenWiki, the verify commands per module, Docker images, schema registration, versions, and what does not exist yet (image publishing, a deployment pipeline)."
 tags: [ci, cd, github-actions, quality-gates, release, deploy, docker, versioning]
 status: stable
-updated: "2026-12-30T18:14:19Z"
+updated: "2026-12-31T08:37:31Z"
 sources:
   - resource: "repo:.github/workflows/build.yml"
   - resource: "repo:specs/tools/ci-workflow.test.mjs"
@@ -57,8 +57,9 @@ because they do not split them from the unit tests ([Testing](testing.md)).
 `specs/tools/ci-workflow.test.mjs` guards the workflow. It fails when a module of
 `specs/config.json` has no job in `build.yml`, when a push does not run one of the `verify` commands
 listed there, and when `build.yml` or `spec-gates.yml` pins an action at another major version than
-it expects. The one exception is oms-core's `check`: its unit tests run on every push, its
-integration tests nightly.
+it expects. It also fails for any workflow that does not limit its token with `permissions`; without
+them a job gets the repository's default. The one exception to the `verify` rule is oms-core's
+`check`: its unit tests run on every push, its integration tests nightly.
 
 ## After a push
 
@@ -82,6 +83,20 @@ When a Claude Code session starts, a hook in `.claude/settings.json` runs the `n
 failed nightly to the session's context and says nothing when the nightly passed. It never stops a
 session from starting. The warning comes back until a nightly passes, also when a later commit has
 fixed the cause.
+
+## Security alerts
+
+GitHub scans the repository with its default settings; there is no workflow file for it. The results
+are in the repository's Security tab.
+
+| Scan | Covers | Runs |
+|---|---|---|
+| CodeQL | Java, JavaScript and TypeScript, Python, workflow files | every push to `main`, weekly |
+| Dependabot alerts | the dependencies GitHub finds in the repository | when a dependency or an advisory changes |
+
+An alert is fixed in a ticket, or dismissed on GitHub with the reason as its comment. `ci-status` does
+not read alerts. CSRF protection is off in oms-core and the streaming service on purpose: a comment at
+each setting says why, and a test holds the reason.
 
 ## Local quality gate
 

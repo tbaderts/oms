@@ -121,14 +121,61 @@ function frontMatter(md) {
 
 const SKIP_BEFORE_DRAWING = new Set(['defs', 'style', 'title', 'desc', 'metadata']);
 
+const DOCTYPE = /<!DOCTYPE/i;
+
+/** What else holds no elements: how it starts, and its end. */
+const NO_ELEMENTS = [[/<\?/y, '?>'], [/<!--/y, '-->'], [/<!\[CDATA\[/y, ']]>']];
+
+/**
+ * The text without comments, CDATA sections, processing instructions and the DOCTYPE. One pass, so
+ * that what starts first wins, as in XML: a comment start inside a CDATA section or an attribute
+ * value is only text (SPEC-0195). One without an end stays, and its '<' then makes the file not
+ * well-formed. So does a DOCTYPE with an internal subset, which could define any content.
+ */
+function elementsAndText(text) {
+  let out = '';
+  let from = 0;
+  for (let at = text.indexOf('<'); at >= 0; at = text.indexOf('<', at)) {
+    const kind = NO_ELEMENTS.find(([start]) => { start.lastIndex = at; return start.test(text); });
+    const close = kind ? text.indexOf(kind[1], kind[0].lastIndex) : tagEnd(text, at);
+    if (close < 0) break;
+    const end = kind ? close + kind[1].length : close;
+    const doctype = !kind && DOCTYPE.test(text.slice(at, at + 9));
+    if (doctype && text.slice(at, end).includes('[')) break;
+    if (kind || doctype) {
+      out += text.slice(from, at);
+      from = end;
+    }
+    at = end;
+  }
+  return out + text.slice(from);
+}
+
+/** Where the tag that starts at `at` ends, past its quoted attribute values; -1 without an end. */
+function tagEnd(text, at) {
+  const stop = /[>"']/g;
+  stop.lastIndex = at;
+  for (let m; (m = stop.exec(text)); ) {
+    if (m[0] === '>') return stop.lastIndex;
+    const close = text.indexOf(m[0], stop.lastIndex);
+    if (close < 0) return -1;
+    stop.lastIndex = close + 1;
+  }
+  return -1;
+}
+
+/** Is there an @media rule for the dark colour scheme? Looks at the text before each '{'. */
+function hasDarkStyles(text) {
+  return text.split('{').some((part) => {
+    const at = part.search(/@media/i);
+    return at >= 0 && /prefers-color-scheme\s*:\s*dark/i.test(part.slice(at));
+  });
+}
+
 /** Problems with one SVG file's text; empty when it passes every rule. */
 export function svgProblems(text) {
   const problems = [];
-  const body = text
-    .replace(/<\?[\s\S]*?\?>/g, '')
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, '')
-    .replace(/<!DOCTYPE[^>]*>/gi, '');
+  const body = elementsAndText(text);
 
   // Well-formedness: balanced tags, quoted attributes, a single root, no stray '<'.
   const tags = [];
@@ -155,6 +202,7 @@ export function svgProblems(text) {
   if (body.slice(last).includes('<') || body.slice(last).trim()) wellFormed = false;
   if (stack.length || roots !== 1) wellFormed = false;
   if (!wellFormed) problems.push('not well-formed XML (unbalanced tags, unquoted attributes or stray "<")');
+  if (DOCTYPE.test(body)) problems.push('has a DOCTYPE with an internal subset ([…]) or without an end');
   if (!tags.length) return problems.length ? problems : ['not well-formed XML (no elements)'];
 
   const root = tags[0];
@@ -162,9 +210,10 @@ export function svgProblems(text) {
   if (!root.attrs.viewBox) problems.push('the <svg> root has no viewBox');
 
   for (const t of tags) {
-    if (t.name === 'script') problems.push('contains <script>');
-    if (t.name === 'foreignObject') problems.push('contains <foreignObject>');
-    if (t.name === 'image') problems.push('contains <image> (raster or external content)');
+    const name = t.name.replace(/^[^:]*:/, ''); // <svg:script> is a script too
+    if (name === 'script') problems.push('contains <script>');
+    if (name === 'foreignObject') problems.push('contains <foreignObject>');
+    if (name === 'image') problems.push('contains <image> (raster or external content)');
     for (const key of ['href', 'xlink:href']) {
       if (key in t.attrs && !t.attrs[key].startsWith('#')) problems.push(`${key}="${t.attrs[key]}" points outside the file`);
     }
@@ -172,8 +221,7 @@ export function svgProblems(text) {
   if (/\son[a-z]+\s*=/i.test(body)) problems.push('contains an event-handler attribute (on…=)');
 
   // Theme legibility: an opaque full-size background first, or explicit dark-mode styles.
-  const darkStyles = /@media[^{]*prefers-color-scheme\s*:\s*dark/i.test(text);
-  if (!darkStyles && root.name === 'svg') {
+  if (!hasDarkStyles(text) && root.name === 'svg') {
     const vb = (root.attrs.viewBox ?? '').trim().split(/[\s,]+/).map(Number);
     let skipDepth = -1;
     let first = null;

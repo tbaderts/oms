@@ -118,6 +118,16 @@ test('an index without a matching section gets one at the end', () => withBundle
     + '- [Concept B](concept-b.md) — A nested concept.\n- [Concept C](concept-c.md) — The third concept.\n');
 }));
 
+test('a link with a very long fragment (SPEC-0195 AC-3)', () => withBundle({}, (dir) => {
+  const kept = `# Sub\n\n## Concepts\n\n- [Concept B](concept-b.md${'#'.repeat(100_000)}) — A nested concept.\n`;
+  writeFileSync(join(dir, 'sub', 'index.md'), `${kept}\n## Notes\n\nProse.\n`);
+  const start = performance.now();
+  applyIndexFixes(dir, planIndexFixes(dir));
+  const ms = performance.now() - start;
+  assert.ok(ms < 2000, `took ${Math.round(ms)} ms`);
+  assert.equal(read(dir, 'sub/index.md'), `${kept}- [Concept C](concept-c.md) — The third concept.\n\n## Notes\n\nProse.\n`);
+}));
+
 test('a second run changes nothing', () => withBundle({}, (dir) => {
   applyIndexFixes(dir, planIndexFixes(dir));
   const after = snapshot(dir);

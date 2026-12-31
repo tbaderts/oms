@@ -3,6 +3,7 @@ package org.omslab.core.config;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.startsWith;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
@@ -13,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.io.IOException;
 import java.net.ServerSocket;
+import java.util.List;
 
 import org.omslab.core.testsupport.TestJwtIssuer;
 import org.junit.jupiter.api.BeforeEach;
@@ -20,10 +22,15 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextImpl;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.junit.jupiter.web.SpringJUnitWebConfig;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
@@ -33,6 +40,7 @@ import org.springframework.web.servlet.function.ServerResponse;
 
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import jakarta.servlet.http.Cookie;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -139,6 +147,27 @@ class SecurityConfigWebTest {
                 .andExpect(status().isUnauthorized())
                 .andExpect(header().string("WWW-Authenticate", startsWith("Bearer error=\"invalid_token\"")))
                 .andExpect(jsonPath("$.detail").value("The bearer token is not valid"));
+    }
+
+    /** SPEC-0195 AC-7: why the API needs no CSRF protection. What a browser sends by itself is no login. */
+    @Test
+    void aCookieIsNoLogin() throws Exception {
+        MvcResult result = mockMvc.perform(post("/api/command/execute").contentType("application/json").content("{}")
+                        .cookie(new Cookie("JSESSIONID", "0123456789ABCDEF")))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().doesNotExist("Set-Cookie"))
+                .andReturn();
+        assertNull(result.getRequest().getSession(false), "no session is created");
+
+        // Nor does a session that holds a login, or basic credentials a browser has remembered.
+        MockHttpSession session = new MockHttpSession();
+        session.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
+                new SecurityContextImpl(UsernamePasswordAuthenticationToken.authenticated("trader-1", null, List.of())));
+        mockMvc.perform(post("/api/command/execute").contentType("application/json").content("{}").session(session))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/command/execute").contentType("application/json").content("{}")
+                        .header("Authorization", "Basic dHJhZGVyLTE6eA=="))
+                .andExpect(status().isUnauthorized());
     }
 
     private double unavailable() {

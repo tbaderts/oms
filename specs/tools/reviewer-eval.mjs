@@ -293,7 +293,7 @@ async function cmdRun(opts) {
 // ---------------------------------------------------------------------------------------------
 // Scoring: only what the run folder holds, no clock and no random value
 
-const SECTION = /^(?:[#*]+\s*)*(VERDICT|ACCEPTANCE CRITERIA|POLICIES|FINDINGS|GOAL GAP)[*:\s]*$/i;
+const SECTION = /^(?:[#*][#*\s]*)?(VERDICT|ACCEPTANCE CRITERIA|POLICIES|FINDINGS|GOAL GAP)[*:\s]*$/i;
 const HEADING = /^(#+\s.*|\*\*[^*]+\*\*:?|\**[A-Z][A-Z ]{3,}[*:\s]*)\s*$/;   // not indented: an indented label is part of a finding
 const FINDING = /^\W*\d+[.)]\W*(blocking|major|minor)\b|^[-*]\s+\W*\[(blocking|major|minor)\]/i;
 

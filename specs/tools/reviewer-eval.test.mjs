@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { checkSet, loadCases, parseReport, reviewerCommand, scoreCase } from './reviewer-eval.mjs';
 
 const TOOLS = path.dirname(fileURLToPath(import.meta.url));
@@ -89,6 +89,33 @@ test('a report is read in the forms reviewers write it (SPEC-0161 AC-3)', () => 
   // A finding ends at the next heading, also one the format does not know.
   const extra = parseReport(recorded('caught').replace('GOAL GAP', 'WHAT I CHECKED\nmany things\n\nGOAL GAP'));
   assert.doesNotMatch(extra.findings.at(-1).text, /many things/);
+});
+
+test('lines of # or * do not slow the scoring (SPEC-0195 AC-4)', () => {
+  // In a process of its own, because a slow pattern cannot be interrupted.
+  const rules = ['#'.repeat(10_000), '*'.repeat(10_000)];
+  const text = recorded('caught').replace('VERDICT', `${rules.join('\n')}\nVERDICT`).replace('POLICIES', `${rules.join('\n')}\nPOLICIES`);
+  const script = `import { scoreCase } from ${JSON.stringify(pathToFileURL(path.join(TOOLS, 'reviewer-eval.mjs')).href)};
+    import fs from 'node:fs';
+    const { c, text } = JSON.parse(fs.readFileSync(0, 'utf8'));
+    const start = performance.now();
+    const score = scoreCase(c, text);
+    console.log(JSON.stringify({ score, ms: performance.now() - start }));`;
+  const r = spawnSync(process.execPath, ['--input-type=module', '-e', script], { input: JSON.stringify({ c: CHANGELOG, text }), encoding: 'utf8', timeout: 20_000 });
+  assert.equal(r.status, 0, r.error?.message ?? r.stderr);
+  const { score, ms } = JSON.parse(r.stdout);
+  assert.ok(ms < 2000, `took ${Math.round(ms)} ms`);
+  assert.deepEqual(score, scoreCase(CHANGELOG, recorded('caught')));
+});
+
+test('a section heading is read with every mix of # and * (SPEC-0195 AC-4)', () => {
+  const marks = heading => parseReport(`VERDICT: MET\n${heading}\n- AC-1: PROVEN\n\nFINDINGS\nnone\n`).marks;
+  for (const h of ['ACCEPTANCE CRITERIA', '## Acceptance criteria', '**ACCEPTANCE CRITERIA**', '## **Acceptance criteria:**', '# * ** Acceptance criteria', '##Acceptance criteria:  ']) {
+    assert.deepEqual(marks(h), { 'AC-1': 'PROVEN' }, h);
+  }
+  for (const h of [' ACCEPTANCE CRITERIA', '- Acceptance criteria', '## The acceptance criteria', '## Acceptance criteria met']) {
+    assert.deepEqual(marks(h), {}, h);
+  }
 });
 
 const written = (findings, acs = '- AC-1: PROVEN — x', after = '## Goal gap\nnone') => `VERDICT: NOT MET\n\n## Acceptance criteria\n${acs}\n\n## Findings\n${findings}\n\n${after}\n`;

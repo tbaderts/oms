@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { checkRepo } from '../docs-check.mjs';
+import { checkRepo, svgProblems } from '../docs-check.mjs';
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const VALID = here('./fixtures/valid/');
@@ -103,6 +103,7 @@ test('svg rules', () => {
   const svg = (content) => check({ '.github/readme/two.svg': content });
   const rule = (content, text) => has(svg(content), '.github/readme/two.svg', 'SVG-RULES', text);
   rule(svgWith('<script>alert(1)</script>'), 'script');
+  rule(svgWith('<s:script xmlns:s="http://www.w3.org/2000/svg">alert(1)</s:script>'), 'script');
   rule(svgWith('<foreignObject><div/></foreignObject>'), 'foreignObject');
   rule(svgWith('<rect width="1" height="1" onclick="alert(1)"/>'), 'event-handler');
   rule(svgWith('<a href="https://evil.example/">x</a>'), 'href');
@@ -119,6 +120,69 @@ test('svg rules', () => {
   none(svg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><style>text{fill:#000} @media (prefers-color-scheme: dark) { text { fill: #fff } }</style><text>x</text></svg>'));
   none(svg('<?xml version="1.0"?>\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="100%" height="100%" fill="#0B1220"/><![CDATA[ <not a tag> ]]></svg>'));
   none(svg(SVG_OK));
+});
+
+/** Runs `body` and fails when it takes 2 seconds or more: the fixed code needs milliseconds. */
+function fast(what, body) {
+  const start = performance.now();
+  const result = body();
+  const ms = performance.now() - start;
+  assert.ok(ms < 2000, `${what} took ${Math.round(ms)} ms`);
+  return result;
+}
+
+test('an SVG cannot hide content between CDATA sections (SPEC-0195 AC-1)', () => {
+  const script = '<script>alert(1)</script>';
+  const problems = (inner) => svgProblems(svgWith(inner));
+  assert.deepEqual(problems(`<text><![CDATA[<!--]]></text>${script}<text><![CDATA[-->]]></text>`), ['contains <script>']);
+  // the other way round, and with a processing instruction
+  assert.deepEqual(problems(`<!-- <![CDATA[ -->${script}<!-- ]]> -->`), ['contains <script>']);
+  assert.deepEqual(problems(`<!-- <? -->${script}<!-- ?> -->`), ['contains <script>']);
+  // a comment start in an attribute value is only text too
+  assert.deepEqual(problems(`<g id="<!--"/>${script}<g id="-->"/>`), ['contains <script>']);
+  assert.deepEqual(problems(`<g id='<!--'></g>${script}<g id='-->'/>`), ['contains <script>']);
+  // XML knows CDATA in upper case only
+  assert.match(problems(`<![cdata[ > ${script} ]]>`)[0], /not well-formed/);
+  // what really is a comment or character data does not count
+  assert.deepEqual(problems(`<!-- ${script} --><![CDATA[ ${script} ]]><?pi ${script} ?>`), []);
+  assert.deepEqual(svgProblems(`<!doctype svg>\n${svgWith('')}`), []);
+  assert.deepEqual(svgProblems(`<!DOCTYPE svg PUBLIC "a > b" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">${svgWith('')}`), []);
+  // a DOCTYPE with definitions of its own can add attributes and content, so it is refused
+  for (const subset of ['<!-- a -->', '<!ENTITY a "><!--"><!ATTLIST svg onload CDATA #FIXED "alert(1)">']) {
+    assert.ok(svgProblems(`<!DOCTYPE svg [${subset}]><!-- -->${svgWith('')}`).includes('has a DOCTYPE with an internal subset ([…]) or without an end'), subset);
+  }
+  // without an end it is no XML
+  for (const open of ['<!-- ', '<![CDATA[ ', '<?pi ']) assert.match(problems(open)[0], /not well-formed/, open);
+});
+
+test('svg checks are fast on repeated markup (SPEC-0195 AC-2)', () => {
+  for (const part of ['<?', '<!--', '<![CDATA[', '<!DOCTYPE', '@media', '<a', '<a "']) {
+    const text = part.repeat(100_000);
+    assert.match(fast(part, () => svgProblems(text))[0], /not well-formed/, part);
+    fast(`${part} in an SVG`, () => svgProblems(svgWith(text)));
+  }
+});
+
+test('dark-mode styles are found as before (SPEC-0195 AC-2)', () => {
+  const before = /@media[^{]*prefers-color-scheme\s*:\s*dark/i;
+  const samples = [
+    '@media (prefers-color-scheme: dark) { a { fill: #fff } }',
+    '@MEDIA screen and (Prefers-Color-Scheme :\n dark){}',
+    'a{} @media print { b{} } @media (prefers-color-scheme:dark) {}',
+    '@media @media (prefers-color-scheme:dark)',
+    '@media (prefers-color-scheme: light) {}',
+    '@media print { /* prefers-color-scheme: dark */ }',
+    'prefers-color-scheme: dark @media print {}',
+    'prefers-color-scheme: dark',
+    '@media (prefers-color-scheme { : dark)',
+  ];
+  const seen = new Set();
+  for (const css of samples) {
+    const light = svgProblems(`<svg viewBox="0 0 1 1"><style>${css}</style><text>x</text></svg>`).some((p) => p.startsWith('no background'));
+    assert.equal(!light, before.test(css), css);
+    seen.add(light);
+  }
+  assert.equal(seen.size, 2, 'samples of both kinds');
 });
 
 test('service README needs sections, an SVG and the configured port', () => {

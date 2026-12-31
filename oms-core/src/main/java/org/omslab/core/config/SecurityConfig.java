@@ -82,6 +82,8 @@ public class SecurityConfig {
         // rethrows it (a 500); here it is a 401 like any other refused token (AC-9).
         AuthenticationEntryPointFailureHandler failureHandler = new AuthenticationEntryPointFailureHandler(entryPoint);
         failureHandler.setRethrowAuthenticationServiceException(false);
+        // No CSRF protection: a caller is known only by its bearer token, which a browser never adds by
+        // itself, and there is no cookie or session (SPEC-0195, SecurityConfigWebTest#aCookieIsNoLogin).
         http.csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 // The MVC CORS mapping of WebConfig: a browser preflight passes without a token.
