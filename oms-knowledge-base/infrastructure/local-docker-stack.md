@@ -4,7 +4,7 @@ title: "Local Docker Stack"
 description: "The root docker-compose.yml: every OMS service and its infrastructure with ports, how to start, rebuild and reset it, the development users and clients of Keycloak, host-native runs and the smoke tests."
 tags: [infrastructure, docker, docker-compose, local-development]
 status: stable
-updated: "2026-12-31T10:34:35Z"
+updated: "2026-12-31T13:04:56Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
   - resource: "repo:docker-compose.yml"
@@ -84,13 +84,21 @@ simulator ([Price Service](../architecture/context/price-service.md)).
 Remove the database volumes to start empty, or after a change that says so in the [log](../log.md):
 
 ```bash
+node oms-core/scripts/reset-databases.mjs                    # dry run: shows what would go
+node oms-core/scripts/reset-databases.mjs --execute --start  # asks, builds, deletes and starts the stack
+```
+
+Without `--start` it only stops the stack and deletes the volumes. The same by hand:
+
+```bash
 ./gradlew buildAll        # the images copy the jars from build/libs (oms-ui builds its own), so build them first
 docker compose --profile two-instances down
 docker volume rm oms_postgres oms_postgres-replica
 docker compose up -d --build
 ```
 
-- `down` also drops the Kafka messages and the registered schemas: the broker and the registry have no volume.
+- `down` also drops the Kafka messages, the registered schemas and the stored logs, metrics and traces: the broker, the
+  registry, Loki, Mimir and Tempo have no volume.
 - The profile also stops a second instance (`oms-core-2`), which a plain `down` leaves running. To start it again:
   `docker compose --profile two-instances up -d --build`.
 - `price-data` (closes and instruments), `grafana-storage` and `pgadmin` stay.
