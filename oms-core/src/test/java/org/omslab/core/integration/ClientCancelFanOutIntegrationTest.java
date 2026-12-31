@@ -42,7 +42,7 @@ class ClientCancelFanOutIntegrationTest extends AbstractOrderTreeIntegrationTest
     @Test
     void cancelRequestFansOutToOpenMarketOrders() throws Exception {
         Tree t = tree();
-        long m3Version = order(t.m3()).getTxNr();
+        long m3Version = order(t.m3()).getVersion();
 
         appliedOk(cancelRequest(t.c()));
 
@@ -56,12 +56,12 @@ class ClientCancelFanOutIntegrationTest extends AbstractOrderTreeIntegrationTest
             OrderEvent childRequest = lastEvent(m);
             assertEquals(Event.CXL_REQUEST, childRequest.getEvent());
             assertEquals(t.c(), childRequest.getCausedByOrderId(), "caused by the client's request");
-            assertEquals(request.getVersion(), childRequest.getCausedByVersion());
+            assertEquals(request.getVersion(), childRequest.getCausedByOrderVersion());
             OrderMessage published = (OrderMessage) awaitOrderRecord(m,
                     msg -> msg.getCancelState() == org.omslab.common.model.msg.CancelState.PCXL).value();
             assertEquals("MKT", published.getLeg());
         }
-        assertEquals(m3Version, order(t.m3()).getTxNr(), "a rejected market order is not asked");
+        assertEquals(m3Version, order(t.m3()).getVersion(), "a rejected market order is not asked");
     }
 
     /** AC-2. */
@@ -93,7 +93,7 @@ class ClientCancelFanOutIntegrationTest extends AbstractOrderTreeIntegrationTest
         long m2Cxl = lastEvent(t.m2()).getVersion();
         for (OrderEvent e : List.of(childCxl, cxl)) {
             assertEquals(t.m2(), e.getCausedByOrderId());
-            assertEquals(m2Cxl, e.getCausedByVersion());
+            assertEquals(m2Cxl, e.getCausedByOrderVersion());
         }
         assertEquals(null, cxl.getCommandId(), "the resolution leaves the command's key to CHILD_CXL");
     }
@@ -125,13 +125,13 @@ class ClientCancelFanOutIntegrationTest extends AbstractOrderTreeIntegrationTest
         appliedOk(cancelRequest(t.c()));
         appliedOk(venueCancelReject(t.m1(), "Too late to cancel"));
         appliedOk(venueCancelAfterAck(t.m2()));
-        long m2Version = order(t.m2()).getTxNr();
+        long m2Version = order(t.m2()).getVersion();
 
         appliedOk(cancelRequest(t.c()));
 
         assertEquals(CancelState.PCXL, order(t.c()).getCancelState());
         assertEquals(CancelState.PCXL, order(t.m1()).getCancelState());
-        assertEquals(m2Version, order(t.m2()).getTxNr(), "a cancelled market order is not asked again");
+        assertEquals(m2Version, order(t.m2()).getVersion(), "a cancelled market order is not asked again");
 
         appliedOk(venueCancel(t.m1()));
         assertEquals(State.CXL, order(t.c()).getState());
@@ -161,17 +161,17 @@ class ClientCancelFanOutIntegrationTest extends AbstractOrderTreeIntegrationTest
     void secondRequestWhilePendingIsRefused() throws Exception {
         Tree t = tree();
         appliedOk(cancelRequest(t.c()));
-        long c = order(t.c()).getTxNr();
-        long m1 = order(t.m1()).getTxNr();
-        long m2 = order(t.m2()).getTxNr();
+        long c = order(t.c()).getVersion();
+        long m1 = order(t.m1()).getVersion();
+        long m2 = order(t.m2()).getVersion();
 
         refusedWith(cancelRequest(t.c()), "already pending");
         refusedWith(requestReplace(t.c(), null, "171"), "already pending");
         refusedWith(requestReplace(t.c(), "900", null), "already pending");
 
-        assertEquals(c, order(t.c()).getTxNr());
-        assertEquals(m1, order(t.m1()).getTxNr());
-        assertEquals(m2, order(t.m2()).getTxNr());
+        assertEquals(c, order(t.c()).getVersion());
+        assertEquals(m1, order(t.m1()).getVersion());
+        assertEquals(m2, order(t.m2()).getVersion());
     }
 
     /** D8: no placement from a client order while its cancel is pending. */
@@ -179,11 +179,11 @@ class ClientCancelFanOutIntegrationTest extends AbstractOrderTreeIntegrationTest
     void placementWhilePendingIsRefused() throws Exception {
         Tree t = tree();
         appliedOk(cancelRequest(t.c()));
-        long version = order(t.c()).getTxNr();
+        long version = order(t.c()).getVersion();
 
         refusedWith(place(t.c(), "100"), "pending on client order");
 
-        assertEquals(version, order(t.c()).getTxNr());
+        assertEquals(version, order(t.c()).getVersion());
         assertEquals(0, new BigDecimal("700").compareTo(order(t.c()).getPlaceQty()));
     }
 
@@ -192,14 +192,14 @@ class ClientCancelFanOutIntegrationTest extends AbstractOrderTreeIntegrationTest
     void fanOutRefusedWhileChildRequestPending() throws Exception {
         Tree t = tree();
         appliedOk(requestReplace(t.m1(), "350", null)); // a desk replace on M1: PMOD
-        long c = order(t.c()).getTxNr();
-        long m2 = order(t.m2()).getTxNr();
+        long c = order(t.c()).getVersion();
+        long m2 = order(t.m2()).getVersion();
 
         refusedWith(cancelRequest(t.c()), "awaiting the venue's answer");
         refusedWith(requestReplace(t.c(), null, "171"), "awaiting the venue's answer");
 
-        assertEquals(c, order(t.c()).getTxNr());
-        assertEquals(m2, order(t.m2()).getTxNr());
+        assertEquals(c, order(t.c()).getVersion());
+        assertEquals(m2, order(t.m2()).getVersion());
         assertEquals(CancelState.PMOD, order(t.m1()).getCancelState());
 
         appliedOk(requestReplace(t.c(), "900", null)); // a quantity-only client replace asks no market order
@@ -221,7 +221,7 @@ class ClientCancelFanOutIntegrationTest extends AbstractOrderTreeIntegrationTest
         OrderEvent cxl = lastEvent(t.c());
         assertEquals(Event.CXL, cxl.getEvent());
         assertEquals(t.m2(), cxl.getCausedByOrderId());
-        assertEquals(lastEvent(t.m2()).getVersion(), cxl.getCausedByVersion());
+        assertEquals(lastEvent(t.m2()).getVersion(), cxl.getCausedByOrderVersion());
     }
 
     /** AC-13: causes both ways, and replay equals the stored order. */
@@ -234,13 +234,13 @@ class ClientCancelFanOutIntegrationTest extends AbstractOrderTreeIntegrationTest
 
         for (OrderEvent e : events(t.c())) {
             if (e.getCausedByOrderId() != null) {
-                OrderEvent cause = eventOf(e.getCausedByOrderId(), e.getCausedByVersion());
+                OrderEvent cause = eventOf(e.getCausedByOrderId(), e.getCausedByOrderVersion());
                 assertTrue(cause.getId() < e.getId(), "the cause comes first: " + e.getEvent());
             }
         }
         for (String m : List.of(t.m1(), t.m2())) {
             OrderEvent request = events(m).stream().filter(e -> e.getEvent() == Event.CXL_REQUEST).findFirst().orElseThrow();
-            assertEquals(Event.CXL_REQUEST, eventOf(request.getCausedByOrderId(), request.getCausedByVersion()).getEvent());
+            assertEquals(Event.CXL_REQUEST, eventOf(request.getCausedByOrderId(), request.getCausedByOrderVersion()).getEvent());
         }
         for (String id : List.of(t.c(), t.m1(), t.m2(), t.m3())) {
             assertReplayEquals(order(id), replay.replay(id).orElseThrow());

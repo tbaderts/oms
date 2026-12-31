@@ -50,11 +50,11 @@ class OrderEventDtoMapperTest {
                 .orderId("ORD-1")
                 .version(2)
                 .event(Event.ACK)
-                .transaction(command)
+                .command(command)
                 .commandId("CMD-2")
                 .resultingState(State.LIVE)
-                .orderSnapshot(OrderSnapshots.json(Order.builder().orderId("ORD-1").state(State.LIVE).txNr(2).build()))
-                .schemaVersion(2)
+                .orderSnapshot(OrderSnapshots.json(Order.builder().orderId("ORD-1").state(State.LIVE).version(2).build()))
+                .schemaVersion(1)
                 .timeStamp(recorded)
                 .build();
 
@@ -63,16 +63,17 @@ class OrderEventDtoMapperTest {
         assertEquals(1, dtos.size());
         OrderEventDto dto = dtos.get(0);
         assertEquals("ORD-1", dto.getOrderId());
+        assertEquals(99L, dto.getEventId(), "the id of the order_events row");
         assertEquals(2L, dto.getVersion());
         assertEquals(OrderEventType.ACK, dto.getEvent());
         assertEquals("CMD-2", dto.getCommandId());
         assertEquals(org.omslab.common.model.query.State.LIVE, dto.getResultingState());
         assertEquals(recorded.atOffset(ZoneOffset.UTC), dto.getTimeStamp());
-        Map<?, ?> transaction = (Map<?, ?>) dto.getTransaction();
-        assertEquals("OrderAcceptCmd", transaction.get("type"));
-        assertEquals("ORD-1", transaction.get("orderId"));
+        Map<?, ?> storedCommand = (Map<?, ?>) dto.getCommand();
+        assertEquals("OrderAcceptCmd", storedCommand.get("type"));
+        assertEquals("ORD-1", storedCommand.get("orderId"));
         assertEquals("ORD-1", dto.getOrderSnapshot().getOrderId());
         assertEquals(org.omslab.common.model.query.State.LIVE, dto.getOrderSnapshot().getState());
-        assertEquals(2L, dto.getOrderSnapshot().getTxNr());
+        assertEquals(2L, dto.getOrderSnapshot().getVersion());
     }
 }

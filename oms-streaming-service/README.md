@@ -40,7 +40,7 @@ fresh, so the service can be restarted or scaled without migrating any data.
     the token's `oms_accounts` claim (`*` means every account);
   - when a row it sent stops matching the filter, it sends a `LEAVE` event with the row's id and version only.
     `FilteredRows` remembers which rows were sent. Without a filter there is no such event.
-- **Deduplication.** Order events carry a version sequenced per order (`eventId`). A live event at
+- **Deduplication.** Order events carry the order's `version`. A live event at
   or below the version the snapshot showed is dropped, because the snapshot already reflects it.
   Fills are compared by `orderVersion` per `orderId` and `execId` in the same way.
 - **Backpressure.** Live events a subscriber has not yet requested wait in a buffer of at most

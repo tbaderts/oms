@@ -33,6 +33,7 @@ import org.omslab.core.service.ProcessorResult;
 import org.omslab.core.model.Event;
 import org.omslab.core.repository.OrderEventRepository;
 import org.omslab.core.repository.OrderRepository;
+import org.omslab.core.service.AppendedEvent;
 import org.omslab.core.service.OrderEventAppender;
 import org.omslab.core.service.command.tasks.PublishOrderEventTask;
 import org.omslab.core.service.lifecycle.tasks.ApplyLifecycleActionTask;
@@ -75,7 +76,7 @@ class OrderLifecycleCommandProcessorTest {
                         new TaskOrchestrator(),
                         new LoadOrderTask(new org.omslab.core.service.tree.TreeLock(orderRepository)),
                         new DeduplicateCommandTask(orderEventRepository),
-                        new org.omslab.core.service.command.tasks.CheckExpectedVersionTask(),
+                        new org.omslab.core.service.command.tasks.CheckExpectedOrderVersionTask(),
                         new ValidateLifecycleActionTask(new org.omslab.common.state.OrderStateMachines(), orderRepository),
                         new ApplyLifecycleActionTask(
                                 new org.omslab.core.service.sla.OrderSlaRecorder(
@@ -93,6 +94,7 @@ class OrderLifecycleCommandProcessorTest {
         lenient()
                 .when(orderRepository.saveAndFlush(any(Order.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
+        lenient().when(orderEventAppender.appendOrderEvent(any(), any(), any())).thenReturn(new AppendedEvent(901L, 1L));
     }
 
     // ----------------------------------------------------------------------------------------
@@ -514,7 +516,7 @@ class OrderLifecycleCommandProcessorTest {
     }
 
     // ----------------------------------------------------------------------------------------
-    // Concurrency (P-08): a txNr conflict must surface, not become a silent refusal
+    // Concurrency (P-08): a version conflict must surface, not become a silent refusal
     // ----------------------------------------------------------------------------------------
 
     @Test

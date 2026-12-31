@@ -318,10 +318,10 @@ describe('Blotter layout (SPEC-0058)', () => {
     render(<Blotter domainObject="Order" />);
     await waitFor(() => expect(mockGridProps?.onRowDoubleClicked).toBeDefined());
 
-    act(() => mockGridProps.onRowDoubleClicked({ data: { orderId: 'O-1', symbol: 'AAPL', state: 'LIVE', eventId: 3 } }));
+    act(() => mockGridProps.onRowDoubleClicked({ data: { orderId: 'O-1', symbol: 'AAPL', state: 'LIVE', version: 3 } }));
     await waitFor(() => expect(fakeLiveStream.open('orders')).toHaveLength(1));
     act(() => fakeLiveStream.emit('orders', {
-      eventType: 'UPDATE', orderId: 'O-1', eventId: 4, sequenceNumber: 4, timestamp: '',
+      eventType: 'UPDATE', orderId: 'O-1', version: 4, timestamp: '',
       order: { orderId: 'O-1', symbol: 'AAPL', side: 'BUY', state: 'FILLED' },
     }));
 

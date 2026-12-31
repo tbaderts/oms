@@ -20,11 +20,11 @@ vi.mock('../services/OMSApiService', () => ({
 }));
 
 const stuck = {
-  id: 7, state: 'STUCK', aggregateType: 'ORDER', topic: 'oms_orders', key: 'ORD-1', orderId: 'ORD-1',
-  aggregateVersion: 3, createdAt: '2026-11-25T08:00:00Z', attempts: 10, maxAttempts: 10,
+  id: 7, state: 'STUCK', aggregateType: 'ORDER', topic: 'oms_orders', messageKey: 'ORD-1', orderId: 'ORD-1',
+  orderVersion: 3, createdAt: '2026-11-25T08:00:00Z', attempts: 10, maxAttempts: 10,
   lastError: 'RecordTooLargeException: the message is too big',
 };
-const held = { ...stuck, id: 8, state: 'HELD', attempts: 0, aggregateVersion: 4, lastError: null };
+const held = { ...stuck, id: 8, state: 'HELD', attempts: 0, orderVersion: 4, lastError: null };
 const page = (content: any[], totalPages = 1, number = 0) => ({
   content, page: { size: 50, totalElements: content.length, totalPages, number },
 });
@@ -217,7 +217,7 @@ describe('OutboxView redrive (SPEC-0099)', () => {
   };
 
   it('redrives a stuck message after confirmation and reloads (AC-9)', async () => {
-    mockRedrive.mockResolvedValue({ outboxId: 7, topic: 'oms_orders', key: 'ORD-1', aggregateVersion: 3, heldBehind: 1 });
+    mockRedrive.mockResolvedValue({ outboxId: 7, topic: 'oms_orders', messageKey: 'ORD-1', orderVersion: 3, heldBehind: 1 });
     const detail = await openStuck();
 
     fireEvent.click(within(detail).getByRole('button', { name: 'Redrive' }));

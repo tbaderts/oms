@@ -47,8 +47,8 @@ class ClientReplaceIntegrationTest extends AbstractOrderTreeIntegrationTest {
     @Test
     void quantityWithinPlacedAppliesAtOnce() throws Exception {
         Tree t = tree();
-        long m1 = order(t.m1()).getTxNr();
-        long m2 = order(t.m2()).getTxNr();
+        long m1 = order(t.m1()).getVersion();
+        long m2 = order(t.m2()).getVersion();
         String clOrdId = order(t.c()).getClOrdId();
 
         for (String qty : List.of("800", "1500")) {
@@ -63,8 +63,8 @@ class ClientReplaceIntegrationTest extends AbstractOrderTreeIntegrationTest {
             assertEquals(Event.REPLACE, lastEvent(t.c()).getEvent());
             assertEquals(null, lastEvent(t.c()).getCausedByOrderId());
         }
-        assertEquals(m1, order(t.m1()).getTxNr(), "no market order changes");
-        assertEquals(m2, order(t.m2()).getTxNr(), "no market order changes");
+        assertEquals(m1, order(t.m1()).getVersion(), "no market order changes");
+        assertEquals(m2, order(t.m2()).getVersion(), "no market order changes");
         for (String id : List.of(t.c(), t.m1(), t.m2())) {
             assertTrue(events(id).stream().noneMatch(e -> e.getEvent() == Event.REPLACE_REQUEST), id);
         }
@@ -74,19 +74,19 @@ class ClientReplaceIntegrationTest extends AbstractOrderTreeIntegrationTest {
     @Test
     void quantityBelowPlacedOrFilledIsRefused() throws Exception {
         Tree t = tree();
-        long version = order(t.c()).getTxNr();
+        long version = order(t.c()).getVersion();
 
         refusedWith(requestReplace(t.c(), "600", null), "below the placed quantity 700");
         refusedWith(requestReplace(t.c(), "50", null), "below the executed quantity 100");
 
-        assertEquals(version, order(t.c()).getTxNr());
+        assertEquals(version, order(t.c()).getVersion());
     }
 
     /** AC-7. */
     @Test
     void priceFansOutToOpenMarketOrders() throws Exception {
         Tree t = tree();
-        long m3 = order(t.m3()).getTxNr();
+        long m3 = order(t.m3()).getVersion();
 
         appliedOk(requestReplace(t.c(), null, "171"));
 
@@ -103,12 +103,12 @@ class ClientReplaceIntegrationTest extends AbstractOrderTreeIntegrationTest {
             OrderEvent childRequest = lastEvent(m);
             assertEquals(Event.REPLACE_REQUEST, childRequest.getEvent());
             assertEquals(t.c(), childRequest.getCausedByOrderId());
-            assertEquals(request.getVersion(), childRequest.getCausedByVersion());
+            assertEquals(request.getVersion(), childRequest.getCausedByOrderVersion());
             OrderMessage published = (OrderMessage) awaitOrderRecord(m,
                     msg -> msg.getCancelState() == org.omslab.common.model.msg.CancelState.PMOD).value();
             assertEquals(0, new BigDecimal("171").compareTo(published.getPendingPrice()), m);
         }
-        assertEquals(m3, order(t.m3()).getTxNr(), "a rejected market order is not asked");
+        assertEquals(m3, order(t.m3()).getVersion(), "a rejected market order is not asked");
     }
 
     /** AC-8. */
@@ -140,7 +140,7 @@ class ClientReplaceIntegrationTest extends AbstractOrderTreeIntegrationTest {
         assertEquals(Event.CHILD_REPLACE, childReplace.getEvent());
         assertEquals(Event.REPLACE, replace.getEvent());
         assertEquals(t.m2(), replace.getCausedByOrderId());
-        assertEquals(lastEvent(t.m2()).getVersion(), replace.getCausedByVersion());
+        assertEquals(lastEvent(t.m2()).getVersion(), replace.getCausedByOrderVersion());
     }
 
     /** AC-9. */
@@ -193,17 +193,17 @@ class ClientReplaceIntegrationTest extends AbstractOrderTreeIntegrationTest {
     void requestWhilePriceReplacePendingIsRefused() throws Exception {
         Tree t = tree();
         appliedOk(requestReplace(t.c(), null, "171"));
-        long c = order(t.c()).getTxNr();
-        long m1 = order(t.m1()).getTxNr();
-        long m2 = order(t.m2()).getTxNr();
+        long c = order(t.c()).getVersion();
+        long m1 = order(t.m1()).getVersion();
+        long m2 = order(t.m2()).getVersion();
 
         refusedWith(cancelRequest(t.c()), "already pending");
         refusedWith(requestReplace(t.c(), null, "172"), "already pending");
         refusedWith(requestReplace(t.c(), "900", null), "already pending");
 
-        assertEquals(c, order(t.c()).getTxNr());
-        assertEquals(m1, order(t.m1()).getTxNr());
-        assertEquals(m2, order(t.m2()).getTxNr());
+        assertEquals(c, order(t.c()).getVersion());
+        assertEquals(m1, order(t.m1()).getVersion());
+        assertEquals(m2, order(t.m2()).getVersion());
     }
 
     /** D10: a client quantity decrease must cover placeQty plus the market orders' pending increases. */
@@ -211,11 +211,11 @@ class ClientReplaceIntegrationTest extends AbstractOrderTreeIntegrationTest {
     void decreaseCountsPendingIncreases() throws Exception {
         Tree t = tree(); // placeQty 700
         appliedOk(requestReplace(t.m1(), "600", null)); // M1 asks for +200 at the venue
-        long version = order(t.c()).getTxNr();
+        long version = order(t.c()).getVersion();
 
         refusedWith(requestReplace(t.c(), "800", null), "below the placed quantity 700");
 
-        assertEquals(version, order(t.c()).getTxNr());
+        assertEquals(version, order(t.c()).getVersion());
         appliedOk(requestReplace(t.c(), "900", null));
         appliedOk(venueReplace(t.m1()));
         Order c = order(t.c());
@@ -228,11 +228,11 @@ class ClientReplaceIntegrationTest extends AbstractOrderTreeIntegrationTest {
     void marketOrderRequestWhileClientPendingIsRefused() throws Exception {
         Tree t = tree();
         appliedOk(requestReplace(t.c(), null, "171"));
-        long m1 = order(t.m1()).getTxNr();
+        long m1 = order(t.m1()).getVersion();
 
         refusedWith(cancelRequest(t.m1()), "pending on client order");
 
-        assertEquals(m1, order(t.m1()).getTxNr());
+        assertEquals(m1, order(t.m1()).getVersion());
         assertEquals(CancelState.PMOD, order(t.m1()).getCancelState());
         assertEquals(CancelState.PMOD, order(t.c()).getCancelState(), "still waiting for M1 and M2");
     }
@@ -245,12 +245,12 @@ class ClientReplaceIntegrationTest extends AbstractOrderTreeIntegrationTest {
         // Such a market order can only be there from before SPEC-0178, which refuses to place it.
         String market = ack(placed(c, "200"));
         jdbc.update("update orders set ord_type = 'MARKET', price = null where order_id = ?", market);
-        long marketVersion = order(market).getTxNr();
+        long marketVersion = order(market).getVersion();
 
         appliedOk(requestReplace(c, null, "171"));
 
         assertEquals(CancelState.PMOD, order(limit).getCancelState());
-        assertEquals(marketVersion, order(market).getTxNr(), "a MARKET order has no price to replace");
+        assertEquals(marketVersion, order(market).getVersion(), "a MARKET order has no price to replace");
         appliedOk(venueReplace(limit));
         assertEquals(0, new BigDecimal("171").compareTo(order(c).getPrice()));
         assertNull(order(c).getCancelState());

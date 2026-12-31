@@ -78,7 +78,7 @@ class DuplicateCommandIntegrationTest extends AbstractKafkaOffIntegrationTest {
     void repeatedLifecycleCommandIs409() throws Exception {
         String orderId = accept(createOrder(), "A-" + UUID.randomUUID()).orderId();
         String commandId = "C-" + UUID.randomUUID();
-        String cancelRequest = "{\"type\":\"OrderCancelRequestCmd\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId
+        String cancelRequest = "{\"type\":\"OrderCancelRequestCmd\",\"apiVersion\":\"1.0.0\",\"orderId\":\"" + orderId
                 + "\",\"commandId\":\"" + commandId + "\"}";
         execute(cancelRequest).andExpect(status().isOk());
         Order before = orderRepository.findByOrderId(orderId).orElseThrow();
@@ -88,7 +88,7 @@ class DuplicateCommandIntegrationTest extends AbstractKafkaOffIntegrationTest {
                 .andExpect(jsonPath("$.type").value("urn:oms:error:duplicate-command"));
 
         Order after = orderRepository.findByOrderId(orderId).orElseThrow();
-        assertEquals(before.getTxNr(), after.getTxNr(), "the order is unchanged");
+        assertEquals(before.getVersion(), after.getVersion(), "the order is unchanged");
         assertEquals(before.getCancelState(), after.getCancelState());
         assertRefusedAsDuplicate(orderId, commandId);
     }
@@ -102,11 +102,11 @@ class DuplicateCommandIntegrationTest extends AbstractKafkaOffIntegrationTest {
     void commandIdConstraintRaceIsTheSame409() throws Exception {
         String orderId = accept(createOrder(), "A-" + UUID.randomUUID()).orderId();
         String commandId = "C-RACE-" + UUID.randomUUID();
-        String cancelRequest = "{\"type\":\"OrderCancelRequestCmd\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId
+        String cancelRequest = "{\"type\":\"OrderCancelRequestCmd\",\"apiVersion\":\"1.0.0\",\"orderId\":\"" + orderId
                 + "\",\"commandId\":\"" + commandId + "\"}";
         execute(cancelRequest).andExpect(status().isOk());
         // LIVE/REJ again, so the state allows another cancel request; only the commandId gives it away.
-        execute("{\"type\":\"OrderCancelRejectCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId + "\"}")
+        execute("{\"type\":\"OrderCancelRejectCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"apiVersion\":\"1.0.0\",\"orderId\":\"" + orderId + "\"}")
                 .andExpect(status().isOk());
         org.mockito.Mockito.doReturn(false)
                 .when(orderEventRepository).existsByOrderIdAndCommandId(orderId, commandId);
@@ -152,7 +152,7 @@ class DuplicateCommandIntegrationTest extends AbstractKafkaOffIntegrationTest {
     record Accepted(String orderId, String message) {}
 
     private String createOrder() throws Exception {
-        String body = execute("{\"type\":\"OrderCreateCmd\",\"version\":\"1.0.0\",\"order\":{"
+        String body = execute("{\"type\":\"OrderCreateCmd\",\"apiVersion\":\"1.0.0\",\"order\":{"
                         + "\"sessionId\":\"SES-DUP\",\"clOrdId\":\"CL-" + UUID.randomUUID() + "\",\"account\":\"ACC-DUP\","
                         + "\"symbol\":\"AAPL\",\"side\":\"BUY\",\"ordType\":\"LIMIT\",\"orderQty\":100,\"price\":170,"
                         + "\"timeInForce\":\"DAY\"}}")
@@ -169,12 +169,12 @@ class DuplicateCommandIntegrationTest extends AbstractKafkaOffIntegrationTest {
     }
 
     private static String acceptCmd(String orderId, String commandId) {
-        return "{\"type\":\"OrderAcceptCmd\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId
+        return "{\"type\":\"OrderAcceptCmd\",\"apiVersion\":\"1.0.0\",\"orderId\":\"" + orderId
                 + "\",\"commandId\":\"" + commandId + "\"}";
     }
 
     private static String fill(String orderId, String commandId, String execId) {
-        return "{\"type\":\"ExecutionCreateCmd\",\"version\":\"1.0.0\",\"commandId\":\"" + commandId + "\","
+        return "{\"type\":\"ExecutionCreateCmd\",\"apiVersion\":\"1.0.0\",\"commandId\":\"" + commandId + "\","
                 + "\"execution\":{\"symbol\":\"AAPL\",\"execId\":\"" + execId + "\",\"orderId\":\"" + orderId + "\","
                 + "\"lastQty\":100,\"lastPx\":170,\"execType\":\"F\"}}";
     }

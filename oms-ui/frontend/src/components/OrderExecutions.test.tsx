@@ -178,7 +178,7 @@ describe('OrderExecutions live (SPEC-0128)', () => {
   const rootFill = (n: number, extra: object = {}) => ({ ...fill(n), orderId: 'R1', rootOrderId: 'R1', orderVersion: n + 1, ...extra });
   const childFill = (n: number, extra: object = {}) => ({ ...fill(n), orderId: 'R1-C1', rootOrderId: 'R1', orderVersion: n + 1, ...extra });
   const event = (execution: Record<string, any>, eventType: ExecutionEvent['eventType'] = 'NEW'): ExecutionEvent =>
-    ({ eventType, execId: execution.execId, orderId: execution.orderId, sequenceNumber: 0, timestamp: '', execution: execution as any });
+    ({ eventType, execId: execution.execId, orderId: execution.orderId, orderVersion: execution.orderVersion, timestamp: '', execution: execution as any });
   const subscribed = () => vi.waitFor(() => expect(fakeLiveStream.open('executions')).toHaveLength(1));
 
   beforeEach(() => {
@@ -240,7 +240,7 @@ describe('OrderExecutions live (SPEC-0128)', () => {
     await subscribed();
 
     act(() => fakeLiveStream.emit('executions', {
-      eventType: 'LEAVE', orderId: 'R1', execId: 'E-1', sequenceNumber: 9, timestamp: '', execution: null as any,
+      eventType: 'LEAVE', orderId: 'R1', execId: 'E-1', orderVersion: 9, timestamp: '', execution: null as any,
     }));
 
     expect(mockGridProps.rowData.map((r: any) => r.execId)).toEqual(['E-1']);

@@ -5,7 +5,7 @@ title: "Command Log"
 description: "The command_log table: one row for every command received over REST, Kafka or from a job, with its outcome (applied, refused, forbidden, failed), reason and payload, and one for every operator redrive."
 tags: [audit, command, entity]
 status: stable
-updated: "2026-12-28T23:22:21Z"
+updated: "2026-12-31T08:37:48Z"
 entity: "CommandLogEntry"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
@@ -42,7 +42,7 @@ Table `command_log`, entity `CommandLogEntry`, one row per **attempt**.
 | `principal` | Who sent it: the token's user, the producer in the Kafka header, or the job |
 | `outcome` | `APPLIED`, `REFUSED`, `FORBIDDEN` (the role is missing; REST only) or `FAILED` (an exception) |
 | `reason` | Why it was not applied |
-| `eventVersion` | The version of the event it appended, when applied |
+| `orderVersion` | The version of the order after the command, when applied |
 | `payload` | What was sent, when it was not applied |
 | `loggedAt` | When the row was written |
 
@@ -53,7 +53,7 @@ on `(order_id, received_at)` and on `command_id`.
 ### Payload
 
 A command that was not applied is in no event, so its row keeps it as JSON, in the form the command API accepts.
-An applied command is the `transaction` of its [event](order-event.md), and its row has no payload.
+An applied command is the `command` of its [event](order-event.md), and its row has no payload.
 
 A payload longer than 32,768 characters, or with a NUL character, is not stored. The row is written all the
 same, and its reason says so.

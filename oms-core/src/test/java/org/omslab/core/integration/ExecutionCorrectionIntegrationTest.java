@@ -6,6 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 
 import org.omslab.common.model.Execution;
 import org.omslab.common.model.ExecutionStatus;
@@ -14,11 +17,15 @@ import org.omslab.common.model.State;
 import org.omslab.common.model.msg.OrderExecution;
 import org.omslab.core.model.Event;
 import org.omslab.core.model.OrderEvent;
+import org.omslab.core.service.OrderReplayService;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mock.web.MockHttpServletResponse;
 
 /** SPEC-0030 AC-5 and AC-6: a correcting execution replaces the one it names. */
 class ExecutionCorrectionIntegrationTest extends AbstractOrderTreeIntegrationTest {
+
+    @Autowired OrderReplayService replay;
 
     Execution execution(String orderId, String execId) {
         return executionRepository.findByOrderIdAndExecId(orderId, execId).orElseThrow();
@@ -68,6 +75,75 @@ class ExecutionCorrectionIntegrationTest extends AbstractOrderTreeIntegrationTes
         assertEquals("G", onOrderExecutions.getExecType());
         assertEquals(s + "-E1", onOrderExecutions.getExecRefId());
         assertEquals(0, new BigDecimal("450").compareTo(onOrderExecutions.getCumQty()));
+    }
+
+    /** SPEC-0190 AC-5: created 1, accepted 2, filled 3, corrected 4. */
+    @Test
+    void correctionSetsTheVersionsOfBothExecutions() throws Exception {
+        String o = ack(createDefaultOrder("500"));
+        fillMarket(o + "-F1", o, "100", "170");
+
+        assertEquals(200, postCommand(correctJson(o, o + "-F1", o + "-F1-C", "80", "171")).getStatus());
+
+        assertVersions(execution(o, o + "-F1"), 4L, 3L, 4L);
+        assertVersions(execution(o, o + "-F1-C"), 4L, 4L, null);
+        long eventId = eventOf(o, 4).getId();
+        for (String execId : List.of(o + "-F1", o + "-F1-C")) {
+            org.omslab.common.model.msg.Execution message = awaitRecord("oms_executions",
+                    org.omslab.common.model.msg.Execution.class,
+                    r -> execId.equals(r.getExecId()) && "G".equals(r.getExecType()));
+            assertEquals(4L, message.getOrderVersion(), execId);
+            assertEquals(eventId, message.getEventId(), execId);
+        }
+    }
+
+    private static void assertVersions(Execution e, Long order, Long applied, Long reversed) {
+        assertEquals(order, e.getOrderVersion(), e.getExecId());
+        assertEquals(applied, e.getAppliedAtOrderVersion(), e.getExecId());
+        assertEquals(reversed, e.getReversedAtOrderVersion(), e.getExecId());
+    }
+
+    /** What an order was at one version: the row, and the executions that counted. */
+    private record Recorded(Order order, List<String> inForce) {}
+
+    /** SPEC-0190 AC-12: orderVersion of an execution moves, and every earlier version still replays as it was. */
+    @Test
+    void everyEarlierVersionReplaysAsItWas() throws Exception {
+        String o = createDefaultOrder("500");
+        List<Recorded> recorded = new ArrayList<>();
+        recorded.add(record(o));
+        ack(o);
+        recorded.add(record(o));
+        fillMarket(o + "-F1", o, "100", "170");
+        recorded.add(record(o));
+        fillMarket(o + "-F2", o, "200", "171");
+        recorded.add(record(o));
+        assertEquals(200, postCommand(bustJson("ExecutionBustCmd", o, o + "-F1", null)).getStatus());
+        recorded.add(record(o));
+        assertEquals(200, postCommand(correctJson(o, o + "-F2", o + "-F2-C", "150", "172")).getStatus());
+        recorded.add(record(o));
+        fillMarket(o + "-F3", o, "50", "173");
+        recorded.add(record(o));
+
+        for (int i = 0; i < recorded.size(); i++) {
+            long version = i + 1L;
+            Recorded then = recorded.get(i);
+            assertEquals(version, then.order().getVersion());
+            Order replayed = replay.replayAt(o, version).orElseThrow();
+            assertReplayEquals(then.order(), replayed);
+            assertEquals(0, then.order().getNotional().compareTo(replayed.getNotional()), "notional at version " + version);
+            assertEquals(then.inForce(), replay.executionsAt(o, version).stream().map(Execution::getExecId).toList(),
+                    "executions in force at version " + version);
+            assertEquals(0, then.order().getNotional().compareTo(executionRepository.notionalInForceAt(o, version)),
+                    "notional of the executions in force at version " + version);
+        }
+    }
+
+    private Recorded record(String orderId) {
+        return new Recorded(order(orderId), executionRepository.findAll().stream()
+                .filter(e -> orderId.equals(e.getOrderId()) && e.getStatus() == ExecutionStatus.APPLIED)
+                .sorted(Comparator.comparing(Execution::getAppliedAtOrderVersion))
+                .map(Execution::getExecId).toList());
     }
 
     /** SPEC-0170 AC-6: the correcting execution's record equals its stored row, the corrected one's does not. */
@@ -129,7 +205,7 @@ class ExecutionCorrectionIntegrationTest extends AbstractOrderTreeIntegrationTes
         String o = ack(createDefaultOrder("500"));
         fillMarket(o + "-F1", o, "300", "170");
         fillMarket(o + "-F2", o, "100", "170");
-        long version = order(o).getTxNr();
+        long version = order(o).getVersion();
 
         for (String json : new String[] {
                 correctJson(o, o + "-F1", o + "-F1-C", "0", "170"),
@@ -142,7 +218,7 @@ class ExecutionCorrectionIntegrationTest extends AbstractOrderTreeIntegrationTes
             assertTrue(response.getContentAsString().contains("urn:oms:error:execution-refused"), response.getContentAsString());
         }
 
-        assertEquals(version, order(o).getTxNr());
+        assertEquals(version, order(o).getVersion());
         assertEquals(ExecutionStatus.APPLIED, execution(o, o + "-F1").getStatus());
         assertTrue(executionRepository.findByOrderIdAndExecId(o, o + "-F1-C").isEmpty());
 

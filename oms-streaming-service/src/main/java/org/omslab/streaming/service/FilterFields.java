@@ -22,8 +22,8 @@ import org.omslab.streaming.model.OrderDto;
  * search filters on too, and a fill's {@code rootOrderId}. {@code filters/filter-cases.json} in
  * oms-contracts lists them, and both services test their list against it.
  *
- * <p>Left out although the search knows them: a fill's {@code orderVersion}, because a bust publishes a new
- * one while the stored fill keeps its own; and fields the stream does not carry.
+ * <p>Left out although the search knows them: a fill's {@code orderVersion}, which the metamodel does
+ * not offer; and fields the stream does not carry.
  */
 final class FilterFields {
 

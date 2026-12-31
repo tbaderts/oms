@@ -71,8 +71,8 @@ public class CommandLogEntry {
 
     private String reason;
 
-    @Column(name = "event_version")
-    private Long eventVersion;
+    @Column(name = "order_version")
+    private Long orderVersion;
 
     /**
      * What was sent, as JSON, for a command that was not applied; for a redrive, what was redriven and

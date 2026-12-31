@@ -5,7 +5,7 @@ title: "User Interface Specification: OMS Admin Tool"
 description: "The React and AG Grid admin tool of the OMS: tabs by role, live and historical blotters for orders and executions, filters and columns, order details with executions and history, the operator tabs Outbox and Dead letters, runtime configuration and frontend services."
 tags: [ui, react, ag-grid, blotter, live-streaming, filters, rsocket]
 status: stable
-updated: "2026-12-28T23:45:32Z"
+updated: "2026-12-31T08:37:48Z"
 sources:
   - resource: "repo:oms-ui/src/main/java/org/omslab/ui/controller/ConfigController.java"
   - resource: "repo:oms-ui/frontend/src/App.tsx"
@@ -243,7 +243,7 @@ A Live blotter keeps the most recently changed rows in memory, outside React's s
 
 - When the window is full, the row that has gone longest without an update is dropped. A busy order
   stays.
-- A row is replaced only by a newer version of itself: an order by `eventId`, an execution by
+- A row is replaced only by a newer version of itself: an order by `version`, an execution by
   `orderVersion`. Late or repeated events change nothing.
 - A `LEAVE` event removes a row that no longer matches the filter.
 - Changes are collected and given to the grid once per animation frame, as one transaction. Changed
@@ -289,7 +289,7 @@ Live mode shows only the fields listed in `src/config/streamedFields.json`. `Str
 streaming service compares that list with its own data model.
 
 A saved column that is not streamed stays in the saved choice for History mode. In Live a note names
-it: "History only: …". Examples are `id`, `txNr` and the SLA timestamps of orders. All default columns
+it: "History only: …". Examples are `id` and the SLA timestamps of orders. All default columns
 and every column offered for executions are streamed.
 
 ### Formatting, Toolbar and Keyboard (SPEC-0059)
@@ -333,7 +333,7 @@ ignores Escape.
 
 The detail panel shows the fields of one order or execution, in sections that can be collapsed. It shows what the
 opened row carries and loads nothing more: opened from a Live blotter, an order has only the streamed fields, so
-`txNr` and the SLA timestamps are missing.
+the SLA timestamps are missing.
 
 | Object | Sections |
 |---|---|

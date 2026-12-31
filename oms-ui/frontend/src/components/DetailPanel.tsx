@@ -68,7 +68,7 @@ const orderFieldGroups: FieldGroups = {
   other: {
     title: 'Other',
     icon: 'misc',
-    fields: ['id', 'tx', 'txNr', 'text'],
+    fields: ['id', 'tx', 'version', 'text'],
   },
 };
 
@@ -189,7 +189,7 @@ const fieldDisplayNames: Record<string, string> = {
   tradeDate: 'Trade Date',
   id: 'Internal ID',
   tx: 'Transaction',
-  txNr: 'Transaction Number',
+  version: 'Version',
   text: 'Text',
 };
 

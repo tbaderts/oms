@@ -70,13 +70,13 @@ public class OrderSnapshotCodec {
      *
      * @param snapshotJson the stored {@code order_snapshot} JSON, or null
      * @param schemaVersion the row's {@code schema_version}, null on rows written before the column
-     * @param eventVersion the row's {@code version}
+     * @param version the row's {@code version}
      * @param orderId the row's order, named in a refusal
      * @return the order at {@link #currentVersion()}, or null when nothing was stored
      * @throws UnsupportedEventSchemaVersionException when the row is newer than this build reads
      */
-    public Order decode(String snapshotJson, Integer schemaVersion, long eventVersion, String orderId) {
-        int readAs = readAs(schemaVersion, eventVersion, orderId);
+    public Order decode(String snapshotJson, Integer schemaVersion, long version, String orderId) {
+        int readAs = readAs(schemaVersion, version, orderId);
         if (snapshotJson == null) {
             return null;
         }
@@ -87,18 +87,18 @@ public class OrderSnapshotCodec {
         if (tree == null || tree.isNull() || tree.isMissingNode()) {
             return null;
         }
-        return json.treeToValue(upcast(tree, schemaVersion, eventVersion), Order.class);
+        return json.treeToValue(upcast(tree, schemaVersion, version), Order.class);
     }
 
     /**
      * The stored snapshot brought to {@link #currentVersion()}, without decoding it into an
      * {@link Order}. The argument is not changed.
      */
-    public ObjectNode upcast(JsonNode snapshot, Integer schemaVersion, long eventVersion) {
+    public ObjectNode upcast(JsonNode snapshot, Integer schemaVersion, long version) {
         if (!snapshot.isObject()) {
             throw new IllegalStateException("A stored order snapshot must be a JSON object, was " + snapshot.getNodeType());
         }
-        return chain.upcast(((ObjectNode) snapshot).deepCopy(), schemaVersion, eventVersion);
+        return chain.upcast(((ObjectNode) snapshot).deepCopy(), schemaVersion, version);
     }
 
     /** The JSON stored for an order snapshot, at {@link #currentVersion()}. */
@@ -106,12 +106,12 @@ public class OrderSnapshotCodec {
         return json.writeValueAsString(order);
     }
 
-    private int readAs(Integer schemaVersion, long eventVersion, String orderId) {
+    private int readAs(Integer schemaVersion, long version, String orderId) {
         try {
             return chain.effectiveVersion(schemaVersion);
         } catch (UnsupportedEventSchemaVersionException e) {
             throw new UnsupportedEventSchemaVersionException(
-                    "order_events row for order " + orderId + " version " + eventVersion,
+                    "order_events row for order " + orderId + " version " + version,
                     e.storedVersion(), e.currentVersion());
         }
     }

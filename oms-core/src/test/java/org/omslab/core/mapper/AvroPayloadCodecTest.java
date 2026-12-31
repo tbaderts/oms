@@ -69,6 +69,7 @@ public class AvroPayloadCodecTest {
                 .setLeavesQty(new BigDecimal("59.8766"))
                 .setAvgPx(null)
                 .setState(State.LIVE)
+                .setEventId(907L)
                 .setOrderVersion(7L)
                 .setTradeDate(LocalDate.of(2026, 10, 30))
                 .build();
@@ -117,7 +118,7 @@ public class AvroPayloadCodecTest {
                 .setOrdType(OrdType.LIMIT).setPrice(new BigDecimal("170.0000")).setOrderQty(new BigDecimal("100.0000"))
                 .setSettlCurrency("USD").setExDestination("XNAS").setCumQty(new BigDecimal("40.0000"))
                 .setLeavesQty(new BigDecimal("60.0000")).setAvgPx(new BigDecimal("170.0000")).setState(State.LIVE)
-                .setOrderVersion(3L).setTradeDate(LocalDate.of(2026, 11, 8))
+                .setEventId(903L).setOrderVersion(3L).setTradeDate(LocalDate.of(2026, 11, 8))
                 .build();
         Schema older = withoutField(OrderExecution.getClassSchema(), "tradeDate");
         byte[] payload = encodeWith(older, current);

@@ -88,7 +88,7 @@ class SnapshotDiffTest {
         Order snapshot = Order.builder()
                 .id(id)
                 .orderId(orderId)
-                .txNr(version)
+                .version(version)
                 .orderQty(new BigDecimal(orderQty))
                 .cumQty(new BigDecimal(cumQty))
                 .leavesQty(new BigDecimal(orderQty).subtract(new BigDecimal(cumQty)))

@@ -89,7 +89,7 @@ class DecimalPrecisionIntegrationTest extends AbstractFillFlowIntegrationTest {
                 && rs.stream().filter(r -> r instanceof org.omslab.common.model.msg.Execution).count() == 2, orderId);
         OrderMessage last = published.stream()
                 .filter(r -> r instanceof OrderMessage).map(r -> (OrderMessage) r)
-                .max(java.util.Comparator.comparing(OrderMessage::getEventId)).orElseThrow();
+                .max(java.util.Comparator.comparing(OrderMessage::getVersion)).orElseThrow();
         assertExact(PRICE, last.getPrice(), "oms_orders price");
         assertExact(ORDER_QTY, last.getOrderQty(), "oms_orders orderQty");
         assertExact(cum, last.getCumQty(), "oms_orders cumQty");
@@ -137,7 +137,7 @@ class DecimalPrecisionIntegrationTest extends AbstractFillFlowIntegrationTest {
     // --- helpers -------------------------------------------------------------------------------
 
     private String createOverRest() throws Exception {
-        String body = "{\"type\":\"OrderCreateCmd\",\"version\":\"3.0.0\",\"order\":{\"sessionId\":\"SES-PREC\","
+        String body = "{\"type\":\"OrderCreateCmd\",\"apiVersion\":\"3.0.0\",\"order\":{\"sessionId\":\"SES-PREC\","
                 + "\"clOrdId\":\"CL-" + UUID.randomUUID() + "\",\"account\":\"ACC-PREC\",\"symbol\":\"AAPL\","
                 + "\"side\":\"BUY\",\"ordType\":\"LIMIT\",\"timeInForce\":\"DAY\","
                 + "\"price\":" + PRICE.toPlainString() + ",\"orderQty\":" + ORDER_QTY.toPlainString() + "}}";

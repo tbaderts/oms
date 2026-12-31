@@ -17,7 +17,7 @@ public class ReplicaVerifier {
     static final List<String[]> TABLES = List.of(
             new String[] {"orders", "id"},
             new String[] {"order_events", "id"},
-            new String[] {"order_event_keys", "version"},
+            new String[] {"order_event_keys", "order_version"},
             new String[] {"executions", "id"},
             new String[] {"command_log", "id"});
 

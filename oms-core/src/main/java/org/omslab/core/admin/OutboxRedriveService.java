@@ -81,14 +81,14 @@ public class OutboxRedriveService {
             throw new OutboxNotParkedException("Outbox message " + id + " is not parked (pending or held)");
         }
         attempt.unparked = true;
-        long heldBehind = outboxRepository.countByTopicAndAggregateIdAndIdGreaterThanAndParkedAtIsNull(
-                before.getTopic(), before.getAggregateId(), id);
+        long heldBehind = outboxRepository.countByTopicAndMessageKeyAndIdGreaterThanAndParkedAtIsNull(
+                before.getTopic(), before.getMessageKey(), id);
         outboxNudge.afterCommit();
         return OutboxRedriveResult.builder()
                 .outboxId(id)
                 .topic(before.getTopic())
-                .key(before.getAggregateId())
-                .aggregateVersion(before.getAggregateVersion())
+                .messageKey(before.getMessageKey())
+                .orderVersion(before.getOrderVersion())
                 .heldBehind((int) heldBehind)
                 .build();
     }

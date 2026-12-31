@@ -1,13 +1,13 @@
 {
   "order_id": "ORD-GOLDEN-3",
   "version": 3,
-  "schema_version": 2,
+  "schema_version": 1,
   "event": "FILL",
   "exec_id": "GOLDEN-EXEC-3",
   "resulting_state": "FILLED",
-  "transaction": {
+  "command": {
     "type": "ExecutionCreateCmd",
-    "version": "1.0.0",
+    "apiVersion": "1.0.0",
     "execution": {
       "execId": "GOLDEN-EXEC-3",
       "orderId": "ORD-GOLDEN-3",
@@ -22,7 +22,7 @@
   },
   "order_snapshot": {
     "orderId": "ORD-GOLDEN-3",
-    "txNr": 3,
+    "version": 3,
     "clOrdId": "20261205-golden-003",
     "account": "golden-account",
     "symbol": "AAPL",

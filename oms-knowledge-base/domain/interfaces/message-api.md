@@ -5,7 +5,7 @@ title: "Message API"
 description: "The Kafka topics the OMS consumes and publishes and the Avro schemas on them: keys, ordering, command header, order and execution messages, sequence numbers, decimal precision, subjects and registration."
 tags: [kafka, topics, events, avro, schemas, contracts]
 status: stable
-updated: "2026-12-30T21:07:49Z"
+updated: "2026-12-31T08:37:48Z"
 covers: ["kafka:oms_orders", "kafka:oms_executions", "kafka:oms_order_executions", "kafka:commands", "avro:CommandHeader", "avro:CommandResult", "avro:CommandStatus", "avro:OrderCreateCmd", "avro:OrderAcceptCmd", "avro:OrderRejectCmd", "avro:OrderCancelCmd", "avro:OrderCancelRequestCmd", "avro:OrderCancelRejectCmd", "avro:OrderExpireCmd", "avro:OrderCloseCmd", "avro:OrderPlaceCmd", "avro:OrderReplaceRequestCmd", "avro:OrderReplaceCmd", "avro:ExecutionCreateCmd", "avro:ExecutionBustCmd", "avro:ExecutionWhackCmd", "avro:ExecutionCorrectCmd", "avro:QuoteCreateCmd", "avro:QuoteRequestCreateCmd", "avro:Order", "avro:OrderMessage", "avro:OrderNotice", "avro:NoticeSeverity", "avro:Execution", "avro:OrderExecution", "avro:Quote", "avro:QuoteRequest", "avro:State", "avro:CancelState", "avro:Side", "avro:OrdType", "avro:TimeInForce", "avro:PriceType", "avro:ExecInst", "avro:HandlInst", "avro:PositionEffect", "avro:SecurityIDSource"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T10:00:00Z" }
 sources:
@@ -36,7 +36,7 @@ relations:
     - /capabilities/order-replace.md
     - /capabilities/order-expiry-and-close.md
     - /capabilities/execution-processing.md
-  decidedBy: [ADR-001, ADR-005]
+  decidedBy: [ADR-001, ADR-005, ADR-009]
 ---
 # Message API
 
@@ -85,11 +85,11 @@ name is the command type, and the first field of every command is `header`, a `C
 |---|---|---|
 | `commandId` | string | Identity of the command, stored in `order_events.command_id`. A command whose id the order already has is refused as a duplicate |
 | `correlationId` | optional string | The root order the command belongs to |
-| `causationId` | optional string | The event that caused it, as `orderId:eventId` |
+| `causationId` | optional string | The `eventId` of the order event that caused it, as text |
 | `sentAt` | `timestamp-micros` | When the producer sent it |
 | `producer` | string | Service name, for diagnosis |
-| `version` | string, default `1.0.0` | Command API version |
-| `expectedVersion` | optional long, default null | The order version the sender acted on (0 for a create). If set and the order is at another version, the command is refused, not retried (SPEC-0050). Null: no check |
+| `apiVersion` | string, default `1.0.0` | Command API version |
+| `expectedOrderVersion` | optional long, default null | The order version the sender acted on (0 for a create). If set and the order is at another version, the command is refused, not retried (SPEC-0050). Null: no check |
 
 oms-core copies the header onto the command model's base fields (`CommandHeaderMapper`), so the
 stored command of every event carries it. Only `producer` is not copied: it is stored as the command's
@@ -168,7 +168,8 @@ outbox stops publishing and the simulator cannot send.
 
 | Field | Meaning |
 |---|---|
-| `eventId` | the version of the order after this change |
+| `version` | the version of the order after this change |
+| `eventId` | the id of the [order event](../model/order-event.md) that caused the message |
 | `rootOrderId`, `parentOrderId`, `leg` | the order's place in its tree; `leg` is `CLI` or `MKT` |
 | `state`, `cancelState` | [order state](../model/order-state.md) |
 | `cumQty`, `leavesQty`, `placeQty`, `avgPx` | filled, open and placed quantity, and the average price |
@@ -179,19 +180,22 @@ The exchange simulator works only messages with `leg` MKT, and reads a change to
 
 ### Execution messages
 
-`Execution` (`oms_executions`) is the fill as the venue reported it, with `rootOrderId`, `orderVersion` and the
-order's `account`. All its fields are optional with a `null` default ([Execution](../model/execution.md)).
+`Execution` (`oms_executions`) is the fill as the venue reported it, with `rootOrderId`, `orderVersion`, `eventId`
+and the order's `account`. All its fields are optional with a `null` default ([Execution](../model/execution.md)):
+a venue sends the same record in its `ExecutionCreateCmd` and leaves out what only the OMS knows. On
+`oms_executions`, `orderVersion` and `eventId` are always set.
 
 `OrderExecution` (`oms_order_executions`) is the same execution with its order **as of that change**, so a system
 such as booking needs no query and no second message. The OMS only publishes it and keeps no copy; who
-needs fills later reads the [execution search](query-api.md#execution-search). Its fields, all optional too:
+needs fills later reads the [execution search](query-api.md#execution-search). `orderVersion` and `eventId` are
+required, the other fields optional:
 
 | Group | Fields |
 |---|---|
 | Identity | `orderId`, `execId`, `execRefId`, `rootOrderId`, `parentOrderId`, `leg` |
 | Order | `clOrdId`, `sessionId`, `account`, `side`, `symbol`, `securityId`, `ordType`, `price`, `orderQty`, `settlCurrency`, `exDestination` |
 | Execution | `lastQty`, `lastPx`, `execType`, `lastCapacity`, `lastMkt`, `transactTime`, `tradeDate` (UTC date of `transactTime`, or of the processing time if there is none) |
-| Order after the change | `cumQty`, `leavesQty`, `avgPx`, `state`, `orderVersion` |
+| Order after the change | `cumQty`, `leavesQty`, `avgPx`, `state`, `orderVersion`, `eventId` |
 
 **Busts, whacks and corrections** are published as records too, and `execRefId` tells them apart:
 
@@ -223,25 +227,35 @@ FIX value sets used by `Order`.
 
 ### Order sequence
 
-Every outbound record carries the order's transaction sequence: `eventId` on `OrderMessage`, and
+Every outbound record carries the order's version: `version` on `OrderMessage`, and
 `orderVersion` on `Execution` and `OrderExecution`. It is the `order_events.version` of the change
-the record publishes, and the order's `txNr` after that change. What a consumer can rely
+the record publishes. What a consumer can rely
 on (tested in `PublishedEventSequenceIntegrationTest`):
 
 - **Per order, starts at 1 and rises by exactly 1 per change.** Creation is 1. The topics are keyed
   by `rootOrderId`, so one order's records arrive in that order on one partition.
-- **One number per change.** The `OrderMessage` of a fill or bust has the same `eventId` as the
+- **One number per change.** The `OrderMessage` of a fill or bust has the same `version` as the
   `orderVersion` on its `Execution` and `OrderExecution` records.
 - **No gaps from refusals or races.** A refused command (illegal transition, stale
-  `expectedVersion`) or a writer that lost a race for the order appends no event and stages nothing,
+  `expectedOrderVersion`) or a writer that lost a race for the order appends no event and stages nothing,
   so it uses up no number. Two concurrent fills get consecutive numbers.
 - **Repeats are only redeliveries.** The relay can publish a record twice after a failure. Such a
-  record is identical, so deduplicating on `(orderId, eventId)` (or
+  record is identical, so deduplicating on `(orderId, version)` (or
   `(orderId, execId, orderVersion)`) is safe.
 
 Executions have no sequence of their own: a fill, bust or correction is a change of the order and
-is identified by `orderVersion`. The query API returns the same number as `eventVersion` (and
-`txNr`).
+is identified by `orderVersion`. The query API returns the same number as `version` of the order.
+
+**`eventId` names the event, `version` orders the changes.** Every record also carries `eventId`, the id of the
+`order_events` row that caused it. The query API returns it in the
+[order event log](query-api.md#order-event-log), so it leads from a message to its event.
+
+- **All records of one event have the same `eventId`.** A fill of a market order below a client order appends two
+  events, one per order, so the client order's `OrderMessage` has its own.
+- **Do not deduplicate on it.** A correction publishes two `Execution` records with one `eventId`. Use the
+  version, as above.
+- **It rises in commit order within one order tree**, may have gaps, and says nothing about the order of changes
+  in different trees.
 
 ### Precision and versions
 

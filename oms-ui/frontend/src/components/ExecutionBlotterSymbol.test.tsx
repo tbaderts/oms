@@ -146,7 +146,7 @@ describe('executions blotter symbol (SPEC-0131 AC-5)', () => {
 
     act(() => {
       mockExecutionCallbacks.onNext({
-        eventType: 'NEW', execId: 'E-1', orderId: 'O-1', sequenceNumber: 1, timestamp: '', execution,
+        eventType: 'NEW', execId: 'E-1', orderId: 'O-1', orderVersion: 1, timestamp: '', execution,
       });
     });
     await waitFor(() => expect(mockLiveRows).toHaveLength(1));

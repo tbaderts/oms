@@ -72,7 +72,7 @@ class OutboxDeadLetterIntegrationTest extends AbstractSpiedWorldIntegrationTest 
     void releaseParkedAggregates() {
         // A parked row holds its order; remove it and everything behind it, in one go.
         outboxRepository.deleteAllByIdInBatch(outboxRepository.findAll().stream()
-                .filter(row -> parkedOrders.contains(row.getAggregateId()))
+                .filter(row -> parkedOrders.contains(row.getMessageKey()))
                 .map(OutboxMessage::getId)
                 .toList());
     }
@@ -87,7 +87,7 @@ class OutboxDeadLetterIntegrationTest extends AbstractSpiedWorldIntegrationTest 
         accept(orderId);
 
         awaitUntil(() -> rowsOf(orderId).isEmpty(), "the accept published once the broker came back, past the window");
-        assertThat(ordersMessagesUntil(orderId, 2L, Duration.ofSeconds(3)).stream().filter(m -> m.getEventId() == 2L)).hasSize(1);
+        assertThat(ordersMessagesUntil(orderId, 2L, Duration.ofSeconds(3)).stream().filter(m -> m.getVersion() == 2L)).hasSize(1);
         assertThat(noDeadLetters(orderId)).isEmpty();
     }
 
@@ -102,7 +102,7 @@ class OutboxDeadLetterIntegrationTest extends AbstractSpiedWorldIntegrationTest 
 
         awaitUntil(() -> rowsOf(orderId).isEmpty(), "the accept published after two retryable failures");
         assertThat(failures.get()).isEqualTo(3);
-        assertThat(ordersMessagesUntil(orderId, 2L, Duration.ofSeconds(3)).stream().filter(m -> m.getEventId() == 2L)).hasSize(1);
+        assertThat(ordersMessagesUntil(orderId, 2L, Duration.ofSeconds(3)).stream().filter(m -> m.getVersion() == 2L)).hasSize(1);
         assertThat(noDeadLetters(orderId)).isEmpty();
     }
 
@@ -140,7 +140,7 @@ class OutboxDeadLetterIntegrationTest extends AbstractSpiedWorldIntegrationTest 
         assertThat(rowsOf(orderId).stream().filter(row -> !row.isParked() && ORDERS.equals(row.getTopic())))
                 .as("held behind the parked row").isNotEmpty()
                 .allMatch(row -> row.getAttempts() == 0);
-        assertThat(ordersMessages(orderId, TestWindows.QUIET)).noneMatch(m -> m.getEventId() >= 2L);
+        assertThat(ordersMessages(orderId, TestWindows.QUIET)).noneMatch(m -> m.getVersion() >= 2L);
     }
 
     @Test
@@ -169,7 +169,7 @@ class OutboxDeadLetterIntegrationTest extends AbstractSpiedWorldIntegrationTest 
         awaitUntil(() -> rowsOf(orderId).isEmpty(), "the new order published");
         failAcceptOf(orderId, () -> new SerializationException("bad"));
         doReturn(new OutboxDeadLetterPublisher.Outcome.Refused(new org.apache.kafka.common.errors.TopicAuthorizationException("no write")))
-                .when(deadLetterPublisher).deadLetter(argThat(row -> row != null && orderId.equals(row.getAggregateId())), any(), any());
+                .when(deadLetterPublisher).deadLetter(argThat(row -> row != null && orderId.equals(row.getMessageKey())), any(), any());
 
         accept(orderId);
         awaitUntil(() -> rowsOf(orderId).stream().anyMatch(OutboxMessage::isParked), "parked though the DLT refused it");
@@ -188,7 +188,7 @@ class OutboxDeadLetterIntegrationTest extends AbstractSpiedWorldIntegrationTest 
             RuntimeException f = failure.get();
             return f == null ? invocation.callRealMethod() : CompletableFuture.failedFuture(f);
         }).when(messagePublisher).publishAsync(
-                argThat(row -> row != null && orderId.equals(row.getAggregateId()) && row.getAggregateVersion() >= 2 && ORDERS.equals(row.getTopic())),
+                argThat(row -> row != null && orderId.equals(row.getMessageKey()) && row.getOrderVersion() >= 2 && ORDERS.equals(row.getTopic())),
                 any());
     }
 
@@ -214,7 +214,7 @@ class OutboxDeadLetterIntegrationTest extends AbstractSpiedWorldIntegrationTest 
     }
 
     private List<OutboxMessage> rowsOf(String orderId) {
-        return outboxRepository.findAll().stream().filter(row -> orderId.equals(row.getAggregateId())).toList();
+        return outboxRepository.findAll().stream().filter(row -> orderId.equals(row.getMessageKey())).toList();
     }
 
     private double counted(String exception) {
@@ -280,20 +280,20 @@ class OutboxDeadLetterIntegrationTest extends AbstractSpiedWorldIntegrationTest 
     }
 
     /**
-     * The order's messages on the orders topic, read from the start until the one with {@code eventId}
+     * The order's messages on the orders topic, read from the start until the one with {@code version}
      * has arrived and {@link TestWindows#SETTLE} more, or until {@code deadline} (SPEC-0091 R1).
      */
-    private List<OrderMessage> ordersMessagesUntil(String orderId, long eventId, Duration deadline) {
-        return ordersMessages(orderId, deadline, eventId);
+    private List<OrderMessage> ordersMessagesUntil(String orderId, long version, Duration deadline) {
+        return ordersMessages(orderId, deadline, version);
     }
 
-    private List<OrderMessage> ordersMessages(String orderId, Duration window, Long untilEventId) {
+    private List<OrderMessage> ordersMessages(String orderId, Duration window, Long untilVersion) {
         Properties fromStart = TestCommands.avroValues();
         fromStart.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
         List<OrderMessage> found = new ArrayList<>();
         try (Consumer<Object, Object> consumer = consumerFactory.createConsumer("it-" + UUID.randomUUID(), null, null, fromStart)) {
             consumer.subscribe(List.of(ORDERS));
-            if (untilEventId == null) {
+            if (untilVersion == null) {
                 // nothing more expected: read to the end, then watch for window (SPEC-0091 R2)
                 TestWindows.QuietWatch watch = new TestWindows.QuietWatch(consumer, window);
                 do {
@@ -306,7 +306,7 @@ class OutboxDeadLetterIntegrationTest extends AbstractSpiedWorldIntegrationTest 
                 return found;
             }
             long deadline = System.nanoTime() + window.toNanos();
-            while (System.nanoTime() < deadline && found.stream().noneMatch(m -> m.getEventId() == untilEventId)) {
+            while (System.nanoTime() < deadline && found.stream().noneMatch(m -> m.getVersion() == untilVersion)) {
                 for (ConsumerRecord<Object, Object> record : consumer.poll(Duration.ofMillis(200))) {
                     if (record.value() instanceof OrderMessage message && orderId.equals(message.getOrderId())) {
                         found.add(message);

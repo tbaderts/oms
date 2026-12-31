@@ -67,8 +67,14 @@ public class Execution implements Serializable {
     @lombok.Builder.Default
     private ExecutionStatus status = ExecutionStatus.APPLIED;
 
-    /** The order event version that applied this execution (SPEC-0044). */
+    /**
+     * The order's version at the latest change to this execution: its fill, or the bust, whack or
+     * correction that took it off (SPEC-0190). An execution has no version of its own.
+     */
     private Long orderVersion;
+
+    /** The order's version at which this fill was applied; it never changes. */
+    private Long appliedAtOrderVersion;
 
     /** The Kafka key of the order tree, so a message about the execution needs no join (SPEC-0044). */
     private String rootOrderId;
@@ -77,10 +83,10 @@ public class Execution implements Serializable {
     private String execRefId;
 
     /**
-     * The order event version from which this execution no longer counts: its bust, whack or
+     * The order's version from which this execution no longer counts: its bust, whack or
      * correction (SPEC-0044). Null while it is APPLIED.
      */
-    private Long bustedAtVersion;
+    private Long reversedAtOrderVersion;
 
     /** FIX Symbol (55), as the venue reported it (SPEC-0069). */
     private String symbol;
@@ -96,17 +102,19 @@ public class Execution implements Serializable {
     public void recordApplied(long orderVersion, String rootOrderId) {
         this.status = ExecutionStatus.APPLIED;
         this.orderVersion = orderVersion;
+        this.appliedAtOrderVersion = orderVersion;
         this.rootOrderId = rootOrderId;
     }
 
     /**
-     * Records a bust, whack or correction at the given order event version. The first such version
-     * is kept, so a later bust of a corrected execution does not move the point it stopped counting.
+     * Records a bust, whack or correction at the given version of the order. The first such version
+     * is kept as {@link #reversedAtOrderVersion}, so a later bust of a corrected execution does not move the point it stopped counting.
      */
-    public void recordReversal(ExecutionStatus status, long version) {
+    public void recordReversal(ExecutionStatus status, long orderVersion) {
         this.status = status;
-        if (this.bustedAtVersion == null) {
-            this.bustedAtVersion = version;
+        this.orderVersion = orderVersion;
+        if (this.reversedAtOrderVersion == null) {
+            this.reversedAtOrderVersion = orderVersion;
         }
     }
 

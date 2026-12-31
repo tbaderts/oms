@@ -37,6 +37,8 @@ class ProjectionTableRemovalIntegrationTest {
     private static final List<String> KEPT = List.of("orders", "order_events", "order_event_keys", "executions");
 
     private String world;
+    /** What this version runs; an upgrade with orders in it needs the state before 039 (SPEC-0190). */
+    private String changelog = MigrationDatabase.CHANGELOG;
     private MigrationDatabase primary;
     private JdbcTemplate jdbc;
     /** Null in the tests that need the primary only. */
@@ -225,6 +227,7 @@ class ProjectionTableRemovalIntegrationTest {
 
     /** Both databases as the version before 038 leaves them, the replica subscribed. */
     private void startBoth(String name) throws Exception {
+        changelog = MigrationDatabase.CHANGELOG_UP_TO_038;
         startPrimary(name);
         connectReplica(name);
         migratePrimary("updateToTag", BEFORE);
@@ -236,7 +239,7 @@ class ProjectionTableRemovalIntegrationTest {
 
     /** What oms-core does with the replica at start-up. */
     private void startOmsCore() {
-        ReplicaSchema schema = new ReplicaSchema(replica, jdbc);
+        ReplicaSchema schema = new ReplicaSchema(replica, jdbc, changelog);
         schema.run(null);
         assertTrue(schema.ready());
     }
@@ -336,10 +339,11 @@ class ProjectionTableRemovalIntegrationTest {
         migrate(p.url(), p.username(), p.password(), command, contexts, arguments);
     }
 
-    private static void migrate(String url, String user, String password, String command, String contexts,
+    private void migrate(String url, String user, String password, String command, String contexts,
             Map<String, Object> arguments) throws Exception {
         Map<String, Object> all = new java.util.HashMap<>(arguments);
         all.put("contexts", contexts);
+        all.put("changelogFile", changelog);
         InstrumentSyncMigrationIntegrationTest.migrate(url, user, password, command, all);
     }
 }

@@ -34,7 +34,7 @@ public class CommandSchemaTest {
     void headerFieldsAsSpecified() throws Exception {
         Schema header = classSchema("CommandHeader");
         assertEquals(
-                List.of("commandId", "correlationId", "causationId", "sentAt", "producer", "version", "expectedVersion"),
+                List.of("commandId", "correlationId", "causationId", "sentAt", "producer", "apiVersion", "expectedOrderVersion"),
                 header.getFields().stream().map(Schema.Field::name).toList());
 
         assertEquals(Schema.Type.STRING, header.getField("commandId").schema().getType());
@@ -44,8 +44,8 @@ public class CommandSchemaTest {
         assertEquals(Schema.Type.LONG, sentAt.getType(), "sentAt is a required long");
         assertEquals("timestamp-micros", sentAt.getLogicalType().getName());
         assertEquals(Schema.Type.STRING, header.getField("producer").schema().getType());
-        assertEquals(Schema.Type.STRING, header.getField("version").schema().getType());
-        assertEquals("1.0.0", header.getField("version").defaultVal());
+        assertEquals(Schema.Type.STRING, header.getField("apiVersion").schema().getType());
+        assertEquals("1.0.0", header.getField("apiVersion").defaultVal());
     }
 
     @Test

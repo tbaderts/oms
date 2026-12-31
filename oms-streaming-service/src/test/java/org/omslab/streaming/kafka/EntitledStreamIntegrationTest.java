@@ -236,12 +236,12 @@ class EntitledStreamIntegrationTest {
         Thread.sleep(500);
 
         assertThat(orders).hasSize(3);
-        assertThat(present(orders.getLast())).containsOnlyKeys("eventType", "orderId", "eventId", "sequenceNumber", "timestamp")
-                .containsEntry("eventType", "LEAVE").containsEntry("orderId", o1).containsEntry("eventId", 4);
+        assertThat(present(orders.getLast())).containsOnlyKeys("eventType", "orderId", "version", "timestamp")
+                .containsEntry("eventType", "LEAVE").containsEntry("orderId", o1).containsEntry("version", 4);
         assertThat(fills).hasSize(3);
-        assertThat(present(fills.getLast())).containsOnlyKeys("eventType", "orderId", "execId", "sequenceNumber", "timestamp")
+        assertThat(present(fills.getLast())).containsOnlyKeys("eventType", "orderId", "execId", "orderVersion", "timestamp")
                 .containsEntry("eventType", "LEAVE").containsEntry("orderId", o1)
-                .containsEntry("execId", o1 + "-F0").containsEntry("sequenceNumber", 5);
+                .containsEntry("execId", o1 + "-F0").containsEntry("orderVersion", 5);
     }
 
     /**
@@ -310,14 +310,15 @@ class EntitledStreamIntegrationTest {
         sendOrder(orderId, account, State.LIVE, 1L);
     }
 
-    private void sendOrder(String orderId, String account, State state, long eventId) throws Exception {
+    private void sendOrder(String orderId, String account, State state, long version) throws Exception {
         OrderMessage message = new OrderMessage();
         message.setOrderId(orderId);
         message.setRootOrderId(orderId);
         message.setAccount(account);
         message.setSymbol("AAPL");
         message.setState(state);
-        message.setEventId(eventId);
+        message.setVersion(version);
+        message.setEventId(900 + version);
         raw.send(new ProducerRecord<>(ORDERS, orderId, serializer.serialize(ORDERS, message))).get(10, TimeUnit.SECONDS);
     }
 
@@ -332,7 +333,7 @@ class EntitledStreamIntegrationTest {
     }
 
     private static OrderDto order(String orderId, String account) {
-        return OrderDto.builder().id(1L).orderId(orderId).account(account).eventVersion(1L).build();
+        return OrderDto.builder().id(1L).orderId(orderId).account(account).version(1L).build();
     }
 
     private static ExecutionDto stored(String orderId) {

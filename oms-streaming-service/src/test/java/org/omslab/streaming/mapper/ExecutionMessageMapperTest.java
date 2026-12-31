@@ -48,7 +48,6 @@ class ExecutionMessageMapperTest {
         assertEquals("A", dto.getLastCapacity());
         assertEquals(Instant.parse("2026-11-03T10:00:00Z"), dto.getTransactTime());
         assertEquals(4L, dto.getOrderVersion());
-        assertEquals(4L, dto.getSequenceNumber());
     }
 
     /**

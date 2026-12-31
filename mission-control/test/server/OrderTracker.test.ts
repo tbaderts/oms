@@ -11,7 +11,7 @@ function orderMsg(over: Partial<Extract<TrackerEvent, { kind: 'order' }>> = {}):
     sessionId: SESSION,
     clOrdId: 'r1-0',
     orderId: 'O1',
-    eventId: 1,
+    version: 1,
     state: 'UNACK',
     rejectReason: null,
     orderReceivedTime: null,
@@ -41,13 +41,13 @@ function playHappyPath({ clock, tracker }: ReturnType<typeof setup>) {
   clock.t = 10_005;
   tracker.markAck('r1-0', 'O1', clock.now());
   clock.t = 10_020;
-  tracker.onEvent(orderMsg({ eventId: 1, state: 'UNACK', orderReceivedTime: 1_000_000, ackTime: 1_002_500, marketSendTime: 1_004_000 }));
+  tracker.onEvent(orderMsg({ version: 1, state: 'UNACK', orderReceivedTime: 1_000_000, ackTime: 1_002_500, marketSendTime: 1_004_000 }));
   clock.t = 10_040;
-  tracker.onEvent(orderMsg({ eventId: 2, state: 'LIVE', orderReceivedTime: 1_000_000, ackTime: 1_002_500, marketSendTime: 1_004_000, marketAckTime: 1_016_000 }));
+  tracker.onEvent(orderMsg({ version: 2, state: 'LIVE', orderReceivedTime: 1_000_000, ackTime: 1_002_500, marketSendTime: 1_004_000, marketAckTime: 1_016_000 }));
   clock.t = 10_070;
   tracker.onEvent(execMsg());
   clock.t = 10_075;
-  tracker.onEvent(orderMsg({ eventId: 3, state: 'FILLED', orderReceivedTime: 1_000_000, ackTime: 1_002_500, marketSendTime: 1_004_000, marketAckTime: 1_016_000 }));
+  tracker.onEvent(orderMsg({ version: 3, state: 'FILLED', orderReceivedTime: 1_000_000, ackTime: 1_002_500, marketSendTime: 1_004_000, marketAckTime: 1_016_000 }));
 }
 
 describe('OrderTracker (AC-2)', () => {
@@ -57,9 +57,9 @@ describe('OrderTracker (AC-2)', () => {
     const [s] = h.tracker.samples();
     expect(s.orderId).toBe('O1');
     expect(s.timeline).toEqual([
-      { state: 'UNACK', seenAt: 10_020, eventId: 1 },
-      { state: 'LIVE', seenAt: 10_040, eventId: 2 },
-      { state: 'FILLED', seenAt: 10_075, eventId: 3 },
+      { state: 'UNACK', seenAt: 10_020, version: 1 },
+      { state: 'LIVE', seenAt: 10_040, version: 2 },
+      { state: 'FILLED', seenAt: 10_075, version: 3 },
     ]);
     expect(s.figures).toEqual({ toOmsAck: 5, toMarket: 20, toLive: 40, toFirstFill: 70, toFilled: 75 });
     // µs → ms: ackTime − orderReceivedTime, marketSendTime − orderReceivedTime, marketAckTime − marketSendTime
@@ -85,8 +85,8 @@ describe('OrderTracker (AC-2)', () => {
   it('counts a venue reject with its reason and no fill figures', () => {
     const h = setup();
     h.tracker.markAck('r1-0', 'O1', 10_003);
-    h.tracker.onEvent(orderMsg({ eventId: 1, state: 'UNACK' }));
-    h.tracker.onEvent(orderMsg({ eventId: 2, state: 'REJ', rejectReason: 'Unknown symbol ZZZ' }));
+    h.tracker.onEvent(orderMsg({ version: 1, state: 'UNACK' }));
+    h.tracker.onEvent(orderMsg({ version: 2, state: 'REJ', rejectReason: 'Unknown symbol ZZZ' }));
     expect(h.tracker.rejected()).toEqual([{ clOrdId: 'r1-0', orderId: 'O1', reason: 'Unknown symbol ZZZ' }]);
     const [s] = h.tracker.samples();
     expect(s.figures.toFilled).toBeUndefined();
@@ -109,9 +109,9 @@ describe('OrderTracker (AC-2)', () => {
     h.tracker.markSent('r1-0', 10_001);
     // The outbox published before the HTTP response; the request then timed out.
     h.clock.t = 10_020;
-    h.tracker.onEvent(orderMsg({ eventId: 1, state: 'UNACK', orderReceivedTime: 1_000_000, ackTime: 1_002_000 }));
+    h.tracker.onEvent(orderMsg({ version: 1, state: 'UNACK', orderReceivedTime: 1_000_000, ackTime: 1_002_000 }));
     h.clock.t = 10_050;
-    h.tracker.onEvent(orderMsg({ eventId: 2, state: 'FILLED' }));
+    h.tracker.onEvent(orderMsg({ version: 2, state: 'FILLED' }));
     h.tracker.markError('r1-0', { status: null, message: 'timeout after 300 ms' });
 
     const [s] = h.tracker.samples();
@@ -128,7 +128,7 @@ describe('OrderTracker (AC-2)', () => {
     const h = setup();
     h.tracker.markSent('r1-0', 10_001);
     h.clock.t = 10_020;
-    h.tracker.onEvent(orderMsg({ eventId: 1, state: 'UNACK' }));
+    h.tracker.onEvent(orderMsg({ version: 1, state: 'UNACK' }));
     expect(h.stats.figureStats().toMarket.count).toBe(0);
     h.tracker.markAck('r1-0', 'O1', 10_030);
     expect(h.stats.figureStats().toMarket).toMatchObject({ count: 1, p50: 20 });
@@ -138,7 +138,7 @@ describe('OrderTracker (AC-2)', () => {
   it('lists orders without a terminal state as incomplete with their last state', () => {
     const h = setup();
     h.tracker.markAck('r1-0', 'O1', 10_003);
-    h.tracker.onEvent(orderMsg({ eventId: 2, state: 'LIVE' }));
+    h.tracker.onEvent(orderMsg({ version: 2, state: 'LIVE' }));
     expect(h.tracker.allTerminal()).toBe(false);
     expect(h.tracker.incomplete()).toEqual([{ clOrdId: 'r1-0', orderId: 'O1', lastState: 'LIVE' }]);
   });
@@ -151,9 +151,9 @@ describe('OrderTracker deduplication (AC-3)', () => {
     const before = JSON.stringify({ s: h.tracker.samples(), f: h.stats.figureStats(), c: h.tracker.stateCounts(), series: h.stats.series(12_000) });
 
     h.clock.t = 11_000;
-    h.tracker.onEvent(orderMsg({ eventId: 1, state: 'UNACK' }));
-    h.tracker.onEvent(orderMsg({ eventId: 2, state: 'LIVE' }));
-    h.tracker.onEvent(orderMsg({ eventId: 3, state: 'FILLED' }));
+    h.tracker.onEvent(orderMsg({ version: 1, state: 'UNACK' }));
+    h.tracker.onEvent(orderMsg({ version: 2, state: 'LIVE' }));
+    h.tracker.onEvent(orderMsg({ version: 3, state: 'FILLED' }));
     h.tracker.onEvent(execMsg());
     h.tracker.onEvent(execMsg());
 

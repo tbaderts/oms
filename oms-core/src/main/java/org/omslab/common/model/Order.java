@@ -58,7 +58,7 @@ public class Order implements Serializable {
 
     /**
      * The order's version: the version of its latest event in {@code order_events}, 0 before the
-     * first (SPEC-0027). Published to Kafka as {@code eventId}/{@code orderVersion}.
+     * first (SPEC-0027). What refers to it calls it {@code orderVersion} (SPEC-0190).
      *
      * <p>Set only by {@code OrderEventAppender}, which takes the next version from here and appends
      * the event in the same transaction. That is also the optimistic lock: two writers that read the
@@ -69,7 +69,7 @@ public class Order implements Serializable {
      */
     @Setter
     @Column(nullable = false)
-    private long txNr;
+    private long version;
 
     private String sessionId;
     private String clOrdId;

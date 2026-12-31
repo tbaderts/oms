@@ -63,6 +63,7 @@ class MessagePublisherTest {
                 .setOrderId("ORD-9")
                 .setRootOrderId("ROOT-9")
                 .setLastQty(new java.math.BigDecimal("6.5536"))
+                .setEventId(904L)
                 .setOrderVersion(4L)
                 .setTradeDate(java.time.LocalDate.of(2026, 10, 31))
                 .build();
@@ -70,8 +71,9 @@ class MessagePublisherTest {
                 OutboxMessage.builder()
                         .id(5L)
                         .aggregateType(OutboxMessage.AggregateType.PROJECTION)
-                        .aggregateId("ROOT-9")
-                        .aggregateVersion(4L)
+                        .messageKey("ROOT-9")
+                        .eventId(904L)
+                        .orderVersion(4L)
                         .topic("oms_order_executions")
                         .payloadType(OrderExecution.getClassSchema().getFullName())
                         .payload(payloadCodec.encode(record))
@@ -97,8 +99,9 @@ class MessagePublisherTest {
                 OutboxMessage.builder()
                         .id(3L)
                         .aggregateType(OutboxMessage.AggregateType.ORDER_EXECUTION)
-                        .aggregateId("ROOT-1")
-                        .aggregateVersion(9L)
+                        .messageKey("ROOT-1")
+                        .eventId(909L)
+                        .orderVersion(9L)
                         .topic("oms_order_executions")
                         .orderPayload(order)
                         .executionPayload(execution)
@@ -106,7 +109,7 @@ class MessagePublisherTest {
                         .build();
 
         OrderExecution avro = org.mockito.Mockito.mock(OrderExecution.class);
-        when(orderExecutionMessageMapper.toOrderExecutionMessage(execution, order, 9L, stagedAt))
+        when(orderExecutionMessageMapper.toOrderExecutionMessage(execution, order, new AppendedEvent(909L, 9L), stagedAt))
                 .thenReturn(avro);
         when(kafkaTemplate.send(eq("oms_order_executions"), eq("ROOT-1"), any()))
                 .thenReturn(
@@ -124,7 +127,7 @@ class MessagePublisherTest {
                 OutboxMessage.builder()
                         .id(4L)
                         .aggregateType(OutboxMessage.AggregateType.ORDER_EXECUTION)
-                        .aggregateId("ROOT-1")
+                        .messageKey("ROOT-1")
                         .topic("oms_order_executions")
                         .createdAt(Instant.now())
                         .build();
@@ -138,7 +141,7 @@ class MessagePublisherTest {
         OutboxMessage message = orderOutbox(order);
 
         OrderMessage avro = org.mockito.Mockito.mock(OrderMessage.class);
-        when(orderMessageMapper.toOrderMessage(order, 7L)).thenReturn(avro);
+        when(orderMessageMapper.toOrderMessage(order, new AppendedEvent(907L, 7L))).thenReturn(avro);
         when(kafkaTemplate.send(eq("oms_orders"), eq("ORD-1"), any()))
                 .thenReturn(CompletableFuture.completedFuture(sendResult("oms_orders", "ORD-1")));
 
@@ -154,7 +157,9 @@ class MessagePublisherTest {
                 OutboxMessage.builder()
                         .id(2L)
                         .aggregateType(OutboxMessage.AggregateType.EXECUTION)
-                        .aggregateId("EX-1")
+                        .messageKey("EX-1")
+                        .eventId(905L)
+                        .orderVersion(5L)
                         .topic("oms_executions")
                         .executionPayload(execution)
                         .createdAt(Instant.now())
@@ -165,7 +170,7 @@ class MessagePublisherTest {
                         .setExecId("EX-1")
                         .setOrderId("ORD-1")
                         .build();
-        when(executionMessageMapper.toExecutionMessage(execution, null, 0L)).thenReturn(avro);
+        when(executionMessageMapper.toExecutionMessage(execution, null, new AppendedEvent(905L, 5L))).thenReturn(avro);
         when(kafkaTemplate.send(eq("oms_executions"), eq("EX-1"), any()))
                 .thenReturn(
                         CompletableFuture.completedFuture(sendResult("oms_executions", "EX-1")));
@@ -184,7 +189,7 @@ class MessagePublisherTest {
         Order order = Order.builder().orderId("ORD-2").build();
         OutboxMessage message = orderOutbox(order);
 
-        when(orderMessageMapper.toOrderMessage(order, 7L))
+        when(orderMessageMapper.toOrderMessage(order, new AppendedEvent(907L, 7L)))
                 .thenReturn(org.mockito.Mockito.mock(OrderMessage.class));
 
         CompletableFuture<SendResult<String, Object>> failed = new CompletableFuture<>();
@@ -201,7 +206,7 @@ class MessagePublisherTest {
     void publishAsync_returnsBeforeTheBrokerAcknowledges() {
         Order order = Order.builder().orderId("ORD-3").build();
         OutboxMessage message = orderOutbox(order);
-        when(orderMessageMapper.toOrderMessage(order, 7L)).thenReturn(org.mockito.Mockito.mock(OrderMessage.class));
+        when(orderMessageMapper.toOrderMessage(order, new AppendedEvent(907L, 7L))).thenReturn(org.mockito.Mockito.mock(OrderMessage.class));
         CompletableFuture<SendResult<String, Object>> pending = new CompletableFuture<>();
         when(kafkaTemplate.send(eq("oms_orders"), eq("ORD-3"), any())).thenReturn(pending);
 
@@ -235,8 +240,9 @@ class MessagePublisherTest {
         return OutboxMessage.builder()
                 .id(1L)
                 .aggregateType(OutboxMessage.AggregateType.ORDER)
-                .aggregateId(order.getOrderId())
-                .aggregateVersion(7L)
+                .messageKey(order.getOrderId())
+                .eventId(907L)
+                .orderVersion(7L)
                 .topic("oms_orders")
                 .orderPayload(order)
                 .createdAt(Instant.now())

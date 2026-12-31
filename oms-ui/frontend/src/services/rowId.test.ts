@@ -46,13 +46,13 @@ describe('rowIdOf', () => {
 // SPEC-0173 AC-4
 describe('rowVersionOf', () => {
   it('the version of an order and of a fill', () => {
-    expect(rowVersionOf('Order', { orderId: 'O-1', eventId: 5, orderVersion: 9 })).toBe(5);
-    expect(rowVersionOf('Execution', { orderId: 'O-1', execId: 'E-1', eventId: 9, orderVersion: 5 })).toBe(5);
+    expect(rowVersionOf('Order', { orderId: 'O-1', version: 5, orderVersion: 9 })).toBe(5);
+    expect(rowVersionOf('Execution', { orderId: 'O-1', execId: 'E-1', version: 9, orderVersion: 5 })).toBe(5);
   });
 
   it('a row that says none has none', () => {
     expect(rowVersionOf('Order', { orderId: 'O-1' })).toBeUndefined();
-    expect(rowVersionOf('Order', { orderId: 'O-1', eventId: null })).toBeUndefined();
+    expect(rowVersionOf('Order', { orderId: 'O-1', version: null })).toBeUndefined();
     expect(rowVersionOf('Execution', { orderId: 'O-1', execId: 'E-1', orderVersion: null })).toBeUndefined();
   });
 });

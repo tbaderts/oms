@@ -34,12 +34,12 @@ class OrderEventContractTest {
 
         assertEquals(
                 new TreeSet<>(List.of(
-                        "orderId", "version", "event", "commandId", "resultingState", "timeStamp",
-                        "transaction", "orderSnapshot",
+                        "eventId", "orderId", "version", "event", "commandId", "resultingState", "timeStamp",
+                        "command", "orderSnapshot",
                         // SPEC-0049: who caused the event and what it changed
                         "correlationId", "causationId", "principal", "source", "changes",
                         // SPEC-0022: the tree it belongs to and the child event that caused it
-                        "rootOrderId", "causedByOrderId", "causedByVersion")),
+                        "rootOrderId", "causedByOrderId", "causedByOrderVersion")),
                 properties);
     }
 

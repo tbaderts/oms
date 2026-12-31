@@ -58,8 +58,8 @@ class OmsQueryClientTest {
         assertEquals(6301L, rows.get(rows.size() - 1).getId());
         assertTrue(isDescending(rows), "ids descending");
         assertEquals(8300L, matching);
-        assertEquals(8300L % 7 + 1, rows.get(0).getEventVersion(),
-                "each order's event version, which live events are deduplicated against (SPEC-0018)");
+        assertEquals(8300L % 7 + 1, rows.get(0).getVersion(),
+                "each order's version, which live events are deduplicated against (SPEC-0018)");
         assertEquals(List.of("0,500,id,DESC", "0,500,id,DESC,<7801", "0,500,id,DESC,<7301", "0,500,id,DESC,<6801"), calls,
                 "the first page is fetched once, each other one reads on from the last row, and none past the limit");
     }
@@ -244,7 +244,6 @@ class OmsQueryClientTest {
         assertEquals("A", fill.getLastCapacity());
         assertEquals(java.time.Instant.parse("2026-11-16T17:12:07.556Z"), fill.getTransactTime());
         assertEquals(3L, fill.getOrderVersion());
-        assertEquals(3L, fill.getSequenceNumber());
         assertEquals(1L, snapshot.matching().block());
     }
 
@@ -371,7 +370,7 @@ class OmsQueryClientTest {
     private static String pageJson(NavigableSet<Long> matching, int page, int size) {
         String content = matching.descendingSet().stream()
                 .skip((long) page * size).limit(size)
-                .map(id -> "{\"id\":" + id + ",\"orderId\":\"O-" + id + "\",\"execId\":\"E-" + id + "\",\"eventVersion\":" + (id % 7 + 1) + "}")
+                .map(id -> "{\"id\":" + id + ",\"orderId\":\"O-" + id + "\",\"execId\":\"E-" + id + "\",\"version\":" + (id % 7 + 1) + "}")
                 .collect(Collectors.joining(","));
         int total = matching.size();
         int totalPages = (total + size - 1) / size;

@@ -127,7 +127,7 @@ class DeadLetterReaderIntegrationTest extends AbstractSharedWorldIntegrationTest
         assertFalse(avro.exceptionMessage().isBlank(), "exception message from the DLT headers");
         assertNotNull(avro.payload(), "decoded through the registry");
         assertEquals(key, avro.payload().get("orderId").asString());
-        assertEquals("1.0.0", avro.payload().get("header").get("version").asString());
+        assertEquals("1.0.0", avro.payload().get("header").get("apiVersion").asString());
         assertTrue(avro.headers().containsKey("kafka_dlt-original-topic"), avro.headers().toString());
 
         assertEquals(text, records.get(1).payloadText());
@@ -203,7 +203,7 @@ class DeadLetterReaderIntegrationTest extends AbstractSharedWorldIntegrationTest
         header.put("commandId", UUID.randomUUID().toString());
         header.put("sentAt", Instant.now().toEpochMilli() * 1_000);
         header.put("producer", TestCommands.PRODUCER);
-        header.put("version", "1.0.0");
+        header.put("apiVersion", "1.0.0");
         GenericRecord record = new GenericData.Record(schema);
         record.put("header", header);
         record.put("orderId", orderId);

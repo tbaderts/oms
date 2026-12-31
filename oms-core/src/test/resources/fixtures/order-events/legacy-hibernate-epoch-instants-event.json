@@ -4,9 +4,9 @@
   "event": "PARTIAL_FILL",
   "exec_id": "GOLDEN-EXEC-4",
   "resulting_state": "LIVE",
-  "transaction": {
+  "command": {
     "type": "ExecutionCreateCmd",
-    "version": "1.0.0",
+    "apiVersion": "1.0.0",
     "execution": {
       "execId": "GOLDEN-EXEC-4",
       "orderId": "ORD-GOLDEN-4",
@@ -21,7 +21,7 @@
   },
   "order_snapshot": {
     "orderId": "ORD-GOLDEN-4",
-    "txNr": 4,
+    "version": 4,
     "clOrdId": "20261205-golden-004",
     "account": "golden-account",
     "symbol": "AAPL",

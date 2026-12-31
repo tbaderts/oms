@@ -97,11 +97,12 @@ public class OrderEventAppender {
         stage(
                 OutboxMessage.builder()
                         .aggregateType(OutboxMessage.AggregateType.PROJECTION)
-                        .aggregateId(message.key())
+                        .messageKey(message.messageKey())
                         .orderId(message.orderId())
                         .traceParent(traces.current())
                         .topic(message.topic())
-                        .aggregateVersion(message.version())
+                        .eventId(message.eventId())
+                        .orderVersion(message.orderVersion())
                         .payloadType(message.payload().getSchema().getFullName())
                         // The schema the payload is encoded with, so the relay can resolve it against
                         // a later version of the record (SPEC-0049); null until its id is known.
@@ -117,9 +118,9 @@ public class OrderEventAppender {
     /**
      * Records an order state change and stages the resulting order for publication.
      *
-     * @return the version assigned to the appended event
+     * @return the appended event
      */
-    public long appendOrderEvent(Order order, Event event, Command command) {
+    public AppendedEvent appendOrderEvent(Order order, Event event, Command command) {
         return appendOrderEvent(order, event, command, null, null, true);
     }
 
@@ -127,9 +128,9 @@ public class OrderEventAppender {
      * Records a change of a client order that one of its market orders' events caused (SPEC-0022), and
      * stages the resulting order for publication. The event names the causing event.
      *
-     * @return the version assigned to the appended event
+     * @return the appended event
      */
-    public long appendOrderEvent(Order order, Event event, Command command, Cause cause) {
+    public AppendedEvent appendOrderEvent(Order order, Event event, Command command, Cause cause) {
         return appendOrderEvent(order, event, command, null, cause, true);
     }
 
@@ -139,7 +140,7 @@ public class OrderEventAppender {
      * (SPEC-0023). It stores the command but not its id, which the first event holds under the order's
      * (order_id, command_id) key.
      */
-    public long appendFollowUpEvent(Order order, Event event, Command command, Cause cause) {
+    public AppendedEvent appendFollowUpEvent(Order order, Event event, Command command, Cause cause) {
         return appendOrderEvent(order, event, command, null, cause, false);
     }
 
@@ -147,11 +148,11 @@ public class OrderEventAppender {
      * Records an order state change about one execution, or about none when {@code execId} is null,
      * and stages the resulting order for publication (SPEC-0044).
      */
-    private long appendOrderEvent(Order order, Event event, Command command, String execId, Cause cause, boolean recordCommandId) {
+    private AppendedEvent appendOrderEvent(Order order, Event event, Command command, String execId, Cause cause, boolean recordCommandId) {
         // The order's version is the version of its latest event (SPEC-0027): the next one is taken
         // from the order and set on it, so the row, the snapshot and the message all carry it.
-        long version = order.getTxNr() + 1;
-        order.setTxNr(version);
+        long version = order.getVersion() + 1;
+        order.setVersion(version);
 
         // Who caused the change and what it changed (SPEC-0049): the command's ids, where it entered
         // the OMS, and the diff from the order as this transaction loaded it.
@@ -161,12 +162,12 @@ public class OrderEventAppender {
                 .toString();
         CommandOrigin origin = CommandContext.current();
 
-        OrderEvent appended =
+        OrderEvent row =
                 OrderEvent.builder()
                         .orderId(order.getOrderId())
                         .version(version)
                         .event(event)
-                        .transaction(command)
+                        .command(command)
                         .commandId(recordCommandId ? commandIdOf(command) : null)
                         .execId(execId)
                         .resultingState(order.getState())
@@ -180,16 +181,16 @@ public class OrderEventAppender {
                         // The tree it belongs to, and the child event that caused it (SPEC-0022).
                         .rootOrderId(partitionKey(order))
                         .causedByOrderId(cause != null ? cause.orderId() : null)
-                        .causedByVersion(cause != null ? cause.version() : null)
+                        .causedByOrderVersion(cause != null ? cause.orderVersion() : null)
                         .timeStamp(Instant.now())
                         .build();
         try {
             // Flushed here so a concurrent writer surfaces now, as the conflict it is.
-            orderEventRepository.saveAndFlush(appended);
+            row = orderEventRepository.saveAndFlush(row);
         } catch (DataIntegrityViolationException e) {
             if (violates(e, VERSION_CONSTRAINT)) {
                 throw new OptimisticLockingFailureException(
-                        "Order " + order.getOrderId() + " was modified concurrently (event version "
+                        "Order " + order.getOrderId() + " was modified concurrently (version "
                                 + version + " already exists)",
                         e);
             }
@@ -199,6 +200,8 @@ public class OrderEventAppender {
             throw e;
         }
 
+        AppendedEvent appended = new AppendedEvent(row.getId(), version);
+
         // A second event in this transaction diffs from this one's result.
         LoadedOrders.remember(order.getOrderId(), saved);
 
@@ -207,13 +210,14 @@ public class OrderEventAppender {
         stage(
                 OutboxMessage.builder()
                         .aggregateType(OutboxMessage.AggregateType.ORDER)
-                        .aggregateId(partitionKey(order))
+                        .messageKey(partitionKey(order))
                         .orderId(order.getOrderId())
                         // For the relay's publish span (SPEC-0082).
                         .correlationId(correlationIdOf(command, order))
                         .traceParent(traces.current())
                         .topic(orderTopic)
-                        .aggregateVersion(version)
+                        .eventId(appended.eventId())
+                        .orderVersion(version)
                         .createdAt(Instant.now())
                         .attempts(0)
                         .build());
@@ -228,7 +232,7 @@ public class OrderEventAppender {
                 order.getOrderId(),
                 orderTopic);
 
-        return version;
+        return appended;
     }
 
     /**
@@ -238,34 +242,35 @@ public class OrderEventAppender {
      * order state read the orders topic. The fill with its order (the order-executions topic) is
      * staged afterwards by {@code StageOrderExecutionTask}, through {@link #stageMessage}.
      *
-     * <p>The execution is staged under the order's partition key, not its execId, because the
-     * aggregate id is the Kafka key: all fills of one order tree then land on one partition and are
+     * <p>The execution is staged under the order's partition key, not its execId, because it
+     * is the Kafka key: all fills of one order tree then land on one partition and are
      * consumed in order.
      */
-    public long appendExecutionEvent(Order order, Execution execution, Event event, Command command) {
-        long version = appendOrderEvent(order, event, command, execution.getExecId(), null, true);
+    public AppendedEvent appendExecutionEvent(Order order, Execution execution, Event event, Command command) {
+        AppendedEvent appended = appendOrderEvent(order, event, command, execution.getExecId(), null, true);
         // The execution row points at the event that applied it, and carries the Kafka key (SPEC-0044).
-        execution.recordApplied(version, partitionKey(order));
+        execution.recordApplied(appended.orderVersion(), partitionKey(order));
         orderFlowMetrics.recordFill(order.getSide(), execution.getLastQty());
-        stageExecutionPointer(order, execution.getExecId(), version, command);
-        return version;
+        stageExecutionPointer(order, execution.getExecId(), appended, command);
+        return appended;
     }
 
     /**
      * A pointer (SPEC-0047): the relay reads the execution back by (order_id, execid); the root order id
      * it needs is this row's key, so no copy of the order is staged.
      */
-    private void stageExecutionPointer(Order order, String execId, long version, Command command) {
+    private void stageExecutionPointer(Order order, String execId, AppendedEvent appended, Command command) {
         stage(
                 OutboxMessage.builder()
                         .aggregateType(OutboxMessage.AggregateType.EXECUTION)
-                        .aggregateId(partitionKey(order))
+                        .messageKey(partitionKey(order))
                         .orderId(order.getOrderId())
                         .execId(execId)
                         .correlationId(correlationIdOf(command, order))
                         .traceParent(traces.current())
                         .topic(executionTopic)
-                        .aggregateVersion(version)
+                        .eventId(appended.eventId())
+                        .orderVersion(appended.orderVersion())
                         .createdAt(Instant.now())
                         .attempts(0)
                         .build());
@@ -321,8 +326,8 @@ public class OrderEventAppender {
                             event, execId, order.getOrderId(), from));
         }
 
-        long version = appendOrderEvent(order, event, command, execId, null, true);
-        execution.recordReversal(effect.getResultingStatus(), version);
+        AppendedEvent appended = appendOrderEvent(order, event, command, execId, null, true);
+        execution.recordReversal(effect.getResultingStatus(), appended.orderVersion());
 
         // The execution taken off, as consumers of oms_executions see it: ExecType H (busted) or G
         // (corrected), naming itself in execRefId, with the order's quantities after the change. A copy:
@@ -335,8 +340,9 @@ public class OrderEventAppender {
                 .leavesQty(order.getLeavesQty())
                 .avgPx(order.getAvgPx())
                 .build();
-        stageMessage(new StagedMessage(executionTopic, partitionKey(order), order.getOrderId(), version,
-                executionMessageMapper.toTakenOffMessage(takenOff, execution, order, version)));
+        stageMessage(new StagedMessage(executionTopic, partitionKey(order), order.getOrderId(),
+                appended.eventId(), appended.orderVersion(),
+                executionMessageMapper.toTakenOffMessage(takenOff, execution, order, appended)));
 
         Execution record = takenOff;
         if (correcting != null) {
@@ -348,34 +354,34 @@ public class OrderEventAppender {
                     .leavesQty(order.getLeavesQty())
                     .avgPx(order.getAvgPx())
                     .build();
-            record.recordApplied(version, partitionKey(order));
+            record.recordApplied(appended.orderVersion(), partitionKey(order));
             record = executionRepository.save(record);
-            stageExecutionPointer(order, record.getExecId(), version, command);
+            stageExecutionPointer(order, record.getExecId(), appended, command);
         }
 
         log.debug(
                 "Recorded {} v{} - orderId={}, execId={}, status {} -> {}{}",
                 event,
-                version,
+                appended.orderVersion(),
                 order.getOrderId(),
                 execId,
                 from,
                 effect.getResultingStatus(),
                 correcting != null ? ", corrected by " + record.getExecId() : "");
 
-        return new LifecycleRecord(version, record);
+        return new LifecycleRecord(appended, record);
     }
 
-    /** As {@link #recordExecutionLifecycle} for a bust or whack, returning the event's version. */
-    public long appendExecutionLifecycleEvent(Order order, String execId, Event event, Command command) {
-        return recordExecutionLifecycle(order, execId, event, command, null).version();
+    /** As {@link #recordExecutionLifecycle} for a bust or whack, returning the event. */
+    public AppendedEvent appendExecutionLifecycleEvent(Order order, String execId, Event event, Command command) {
+        return recordExecutionLifecycle(order, execId, event, command, null).event();
     }
 
     /**
-     * What a bust, whack or correction recorded: the event's version, and the execution consumers are
+     * What a bust, whack or correction recorded: the event, and the execution consumers are
      * told about (the H copy, or the correcting execution), for the {@code OrderExecution}.
      */
-    public record LifecycleRecord(long version, Execution record) {}
+    public record LifecycleRecord(AppendedEvent event, Execution record) {}
 
     /**
      * Stages a row in the caller's transaction, and asks the relay to drain once it commits

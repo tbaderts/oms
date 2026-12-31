@@ -63,7 +63,7 @@ class ExecutionTreeRippleIntegrationTest extends AbstractOrderTreeIntegrationTes
         assertEquals(t.m1(), childBust.getCausedByOrderId());
         OrderEvent m1Bust = lastEvent(t.m1());
         assertEquals(Event.EXEC_BUST, m1Bust.getEvent());
-        assertEquals(m1Bust.getVersion(), childBust.getCausedByVersion());
+        assertEquals(m1Bust.getVersion(), childBust.getCausedByOrderVersion());
     }
 
     /** AC-8: a FILLED client order goes back to LIVE. */
@@ -143,13 +143,13 @@ class ExecutionTreeRippleIntegrationTest extends AbstractOrderTreeIntegrationTes
         fillMarket(m1 + "-F1", m1, "100", "170");
         appliedOk(venueCancel(m1)); // placeQty 100
         placed(c, "900"); // placeQty 1000
-        long version = order(c).getTxNr();
+        long version = order(c).getVersion();
 
         var response = postCommand(correctJson(m1, m1 + "-F1", m1 + "-F1-C", "300", "170"));
 
         assertEquals(400, response.getStatus(), response.getContentAsString());
         assertTrue(response.getContentAsString().contains("client order"), response.getContentAsString());
-        assertEquals(version, order(c).getTxNr());
+        assertEquals(version, order(c).getVersion());
     }
 
     /**

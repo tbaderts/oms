@@ -47,7 +47,7 @@ class CommandBaseContractTest {
     }
 
     @Test
-    void versionIs3110() throws IOException {
+    void versionIs400() throws IOException {
         Matcher version = Pattern.compile("(?m)^info:\\s*\\n(?:\\s+.*\\n)*?\\s+version:\\s*(\\S+)").matcher(commandContract());
         assertTrue(version.find(), "info.version");
         // 3.3.0: the 409 response on /execute (SPEC-0046); 3.4.0: expectedVersion and eventVersion (SPEC-0050);
@@ -57,8 +57,9 @@ class CommandBaseContractTest {
         // 3.8.0: the bearerAuth security scheme, required globally (SPEC-0097);
         // 3.9.0: the 403 response on /execute and the role of each command type (SPEC-0098);
         // 3.10.0: the two Redrive operations and their result schemas (SPEC-0099);
-        // 3.11.0: the refusals of a price beyond the client order's limit, descriptions only (SPEC-0178)
-        assertEquals("3.11.0", version.group(1));
+        // 3.11.0: the refusals of a price beyond the client order's limit, descriptions only (SPEC-0178);
+        // 4.0.0: apiVersion, expectedOrderVersion and orderVersion replace the old names (SPEC-0190)
+        assertEquals("4.0.0", version.group(1));
     }
 
     /** SPEC-0098: /execute and every Admin operation document the 403 for a missing role. */
@@ -88,23 +89,23 @@ class CommandBaseContractTest {
      * version the command produced. Both optional, additive.
      */
     @Test
-    void expectedVersionAndEventVersionAreOptionalInt64() throws Exception {
+    void expectedOrderVersionAndOrderVersionAreOptionalInt64() throws Exception {
         Class<?> base = Class.forName(CMD_MODEL + "Command");
-        assertEquals(Long.class, getter(base, "getExpectedVersion").getReturnType());
-        assertFalse(getter(base, "getExpectedVersion").isAnnotationPresent(NotNull.class), "expectedVersion is optional");
+        assertEquals(Long.class, getter(base, "getExpectedOrderVersion").getReturnType());
+        assertFalse(getter(base, "getExpectedOrderVersion").isAnnotationPresent(NotNull.class), "expectedOrderVersion is optional");
 
         Class<?> result = Class.forName(CMD_MODEL + "CommandResult");
-        assertEquals(Long.class, getter(result, "getEventVersion").getReturnType());
-        assertFalse(getter(result, "getEventVersion").isAnnotationPresent(NotNull.class), "eventVersion is optional");
+        assertEquals(Long.class, getter(result, "getOrderVersion").getReturnType());
+        assertFalse(getter(result, "getOrderVersion").isAnnotationPresent(NotNull.class), "orderVersion is optional");
 
-        org.apache.avro.Schema.Field header = org.omslab.common.model.msg.CommandHeader.getClassSchema().getField("expectedVersion");
-        assertTrue(header != null, "CommandHeader.expectedVersion exists");
+        org.apache.avro.Schema.Field header = org.omslab.common.model.msg.CommandHeader.getClassSchema().getField("expectedOrderVersion");
+        assertTrue(header != null, "CommandHeader.expectedOrderVersion exists");
         assertEquals("[\"null\",\"long\"]", header.schema().toString(), "nullable long");
         assertTrue(header.hasDefaultValue() && header.defaultVal() == org.apache.avro.JsonProperties.NULL_VALUE, "default null");
 
         try (InputStream in = CommandBaseContractTest.class.getResourceAsStream("/META-INF/oms-contracts/openapi/oms-query-api.yml")) {
             String query = new String(in.readAllBytes(), StandardCharsets.UTF_8);
-            assertTrue(query.contains("Read-your-writes"), "the query contract documents read-your-writes on eventVersion");
+            assertTrue(query.contains("Read-your-writes"), "the query contract documents read-your-writes on version");
         }
     }
 

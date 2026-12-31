@@ -5,7 +5,7 @@ title: "Command API"
 description: "POST /api/command/execute: every command type with its effect, required role and answer, plus command ids and repeats, expected version, string lengths, authentication, and the operator redrive calls."
 tags: [api, commands, rest, roles, authentication, redrive]
 status: stable
-updated: "2026-12-28T23:22:21Z"
+updated: "2026-12-31T08:37:48Z"
 covers: ["openapi:/execute", "openapi:/admin/outbox/messages/{id}/redrive", "openapi:/admin/dead-letters/{topic}/records/{partition}/{offset}/redrive", "http:/api/command"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -35,7 +35,7 @@ relations:
     - /capabilities/execution-processing.md
     - /capabilities/failure-recovery.md
     - /capabilities/access-control.md
-  decidedBy: [ADR-007]
+  decidedBy: [ADR-007, ADR-009]
 ---
 # Command API
 
@@ -74,12 +74,12 @@ Every command has these base fields. They match the Kafka `CommandHeader`, and t
 
 | Field | Meaning |
 |---|---|
-| `type`, `version` | The command type, and the version of the command API |
+| `type`, `apiVersion` | The command type, and the version of the command API |
 | `commandId` | Unique id of this command; required except on a create |
 | `correlationId` | Joins everything that belongs to one business flow. Without one, the root order id is recorded |
-| `causationId` | The event that caused the command, as `orderId:eventId` |
+| `causationId` | The event that caused the command, by its `eventId` |
 | `sentAt` | When the sender sent it |
-| `expectedVersion` | The order version the sender acted on, see [below](#expected-and-produced-version) |
+| `expectedOrderVersion` | The order version the sender acted on, see [below](#expected-and-produced-version) |
 
 ## Command id and repeats
 
@@ -99,10 +99,10 @@ More on [Idempotence](../../architecture/concepts/idempotence.md).
 
 Versions let a client act on what it saw and read what it wrote.
 
-- **`eventVersion`** in the `CommandResult` is the version of the event the command appended; 1 for a create.
+- **`orderVersion`** in the `CommandResult` is the version of the order after the command; 1 for a create.
   A client that must see its own change waits until the [Query API](query-api.md) returns the order with at
   least this version.
-- **`expectedVersion`** makes the OMS refuse the command when the order is at another version: 400 with
+- **`expectedOrderVersion`** makes the OMS refuse the command when the order is at another version: 400 with
   "Expected version 4 but order … is at version 5". The check runs with the order locked, after the check for
   repeats. Without the field there is no check.
 

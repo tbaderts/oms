@@ -117,6 +117,10 @@ not in commit order; finding 1 is a bug caused by that. SPEC-0190 lets the datab
 one order tree the ids then rise in commit order, because its changes wait for the same lock. Across unrelated orders
 they can still have gaps and appear slightly out of order.
 
+**Resolved by SPEC-0190:** the names are as described in this section, and `eventId` is on all three messages. The rule
+is recorded in [ADR-009](../../oms-knowledge-base/architecture/decisions/ADR-009-order-version-naming.md). Sections 2 to
+10 describe the code as it was reviewed, with the old names.
+
 ## 3. Event sourcing, replay and audit
 
 The OMS stores state and events side by side. It is not event-sourced in the strict sense: `orders` is the
@@ -369,7 +373,8 @@ TD-35 and T-13 share a fix: a unique, non-null `order_id`.
 ## 11. Suggested tickets
 
 `T-n` are placeholders until a ticket exists. Created so far: T-1 is SPEC-0188 (done on 2026-12-30), T-2 is SPEC-0189
-(done on 2026-12-30) and T-15 is SPEC-0191 (done, finding 16). The naming cleanup from section 2 is SPEC-0190.
+(done on 2026-12-30) and T-15 is SPEC-0191 (done, finding 16). The naming cleanup from section 2 is SPEC-0190
+(done on 2026-12-31, finding 15).
 
 | Ticket | Type | Priority | Size | Depends on |
 |---|---|---|---|---|

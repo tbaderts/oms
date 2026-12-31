@@ -3,6 +3,9 @@ package org.omslab.core.integration;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -60,7 +63,7 @@ class ExecutionBustIntegrationTest extends AbstractOrderTreeIntegrationTest {
         assertEquals(s.e1(), bust.getExecId());
         Execution e1 = execution(s.id(), s.e1());
         assertEquals(ExecutionStatus.BUSTED, e1.getStatus());
-        assertEquals(bust.getVersion(), e1.getBustedAtVersion());
+        assertEquals(bust.getVersion(), e1.getReversedAtOrderVersion());
         assertEquals(ExecutionStatus.APPLIED, execution(s.id(), s.e2()).getStatus());
 
         org.omslab.common.model.msg.Execution onExecutions = awaitRecord("oms_executions",
@@ -76,6 +79,36 @@ class ExecutionBustIntegrationTest extends AbstractOrderTreeIntegrationTest {
         assertEquals(s.e1(), onOrderExecutions.getExecRefId());
         assertEquals(0, new BigDecimal("200").compareTo(onOrderExecutions.getCumQty()));
         awaitOrderRecord(s.id(), m -> m.getCumQty() != null && m.getCumQty().compareTo(new BigDecimal("200")) == 0);
+    }
+
+    /** SPEC-0190 AC-4: created 1, accepted 2, filled 3, busted 4. */
+    @Test
+    void bustMovesTheOrderVersionOfTheExecution() throws Exception {
+        String o = ack(createDefaultOrder("500"));
+        fillMarket(o + "-F1", o, "100", "170");
+        Execution applied = execution(o, o + "-F1");
+        assertEquals(3L, applied.getOrderVersion());
+        assertEquals(3L, applied.getAppliedAtOrderVersion());
+        assertNull(applied.getReversedAtOrderVersion());
+
+        assertEquals(200, postCommand(bustJson("ExecutionBustCmd", o, o + "-F1", null)).getStatus());
+
+        Execution busted = execution(o, o + "-F1");
+        assertEquals(4L, busted.getOrderVersion());
+        assertEquals(3L, busted.getAppliedAtOrderVersion());
+        assertEquals(4L, busted.getReversedAtOrderVersion());
+        mockMvc().perform(get("/api/query/executions/search").param("orderId", o)
+                        .param("appliedAtOrderVersion", "3").param("reversedAtOrderVersion__gte", "4"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].orderVersion").value(4))
+                .andExpect(jsonPath("$.content[0].appliedAtOrderVersion").value(3))
+                .andExpect(jsonPath("$.content[0].reversedAtOrderVersion").value(4));
+        org.omslab.common.model.msg.Execution message = awaitRecord("oms_executions",
+                org.omslab.common.model.msg.Execution.class,
+                r -> o.equals(r.getOrderId()) && "H".equals(r.getExecType()));
+        assertEquals(4L, message.getOrderVersion());
+        assertEquals(eventOf(o, 4).getId(), message.getEventId());
     }
 
     /** SPEC-0170 AC-6: a filter of a live stream can judge the fill as the execution search does. */
@@ -171,7 +204,7 @@ class ExecutionBustIntegrationTest extends AbstractOrderTreeIntegrationTest {
     void refusalsChangeNothing() throws Exception {
         S s = standalone();
         assertEquals(200, postCommand(bustJson("ExecutionBustCmd", s.id(), s.e1(), null)).getStatus());
-        long version = order(s.id()).getTxNr();
+        long version = order(s.id()).getVersion();
         int eventCount = events(s.id()).size();
 
         for (String json : List.of(
@@ -189,7 +222,7 @@ class ExecutionBustIntegrationTest extends AbstractOrderTreeIntegrationTest {
                     "a problem detail (D9): " + response.getContentAsString());
         }
 
-        assertEquals(version, order(s.id()).getTxNr());
+        assertEquals(version, order(s.id()).getVersion());
         assertEquals(ExecutionStatus.APPLIED, execution(s.id(), s.e2()).getStatus());
         assertEquals(eventCount, events(s.id()).size(), "no event, so nothing staged: the appender stages only with an event");
         assertEquals(1, events(s.id()).stream().filter(e -> e.getEvent() == Event.EXEC_BUST).count());
@@ -214,9 +247,9 @@ class ExecutionBustIntegrationTest extends AbstractOrderTreeIntegrationTest {
     @Test
     void replayAndExecutionsAt() throws Exception {
         S s = standalone();
-        long before = order(s.id()).getTxNr();
+        long before = order(s.id()).getVersion();
         assertEquals(200, postCommand(bustJson("ExecutionBustCmd", s.id(), s.e1(), null)).getStatus());
-        long after = order(s.id()).getTxNr();
+        long after = order(s.id()).getVersion();
 
         assertReplayEquals(order(s.id()), replay.replay(s.id()).orElseThrow());
         assertEquals(0, order(s.id()).getAvgPx().compareTo(replay.replay(s.id()).orElseThrow().getAvgPx()));

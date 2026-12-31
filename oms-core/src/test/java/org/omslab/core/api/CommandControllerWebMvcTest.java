@@ -116,7 +116,7 @@ class CommandControllerWebMvcTest {
 
         mockMvc.perform(post("/api/command/execute")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"OrderCreateCmd\",\"version\":\"1.0.0\",\"order\":{\"sessionId\":\"S1\",\"clOrdId\":\"C1\",\"symbol\":\"AAPL\",\"account\":\"A1\",\"ordType\":\"LIMIT\",\"orderQty\":1,\"price\":1,\"side\":\"BUY\"}}"))
+                        .content("{\"type\":\"OrderCreateCmd\",\"apiVersion\":\"1.0.0\",\"order\":{\"sessionId\":\"S1\",\"clOrdId\":\"C1\",\"symbol\":\"AAPL\",\"account\":\"A1\",\"ordType\":\"LIMIT\",\"orderQty\":1,\"price\":1,\"side\":\"BUY\"}}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value("ORD-100"))
                 .andExpect(jsonPath("$.status").value(CommandStatus.OK.name()));
@@ -212,7 +212,7 @@ class CommandControllerWebMvcTest {
     void orderCreate_withoutSessionId_returns400ValidationFailed(String sessionField) throws Exception {
         mockMvc.perform(post("/api/command/execute")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"OrderCreateCmd\",\"version\":\"1.0.0\",\"order\":{" + sessionField
+                        .content("{\"type\":\"OrderCreateCmd\",\"apiVersion\":\"1.0.0\",\"order\":{" + sessionField
                                 + "\"clOrdId\":\"C1\",\"symbol\":\"AAPL\",\"account\":\"A1\",\"ordType\":\"LIMIT\",\"orderQty\":1,\"price\":1,\"side\":\"BUY\"}}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.type").value("urn:oms:error:validation-failed"))
@@ -265,9 +265,9 @@ class CommandControllerWebMvcTest {
      */
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
-        "{\"type\":\"OrderCreateCmd\",\"version\":\"3.0.0\",\"order\":{\"sessionId\":\"S1\",\"clOrdId\":\"C1\",\"symbol\":\"AAPL\",\"account\":\"A1\",\"ordType\":\"LIMIT\",\"orderQty\":1,\"price\":170.123456789,\"side\":\"BUY\"}} | order.price",
-        "{\"type\":\"ExecutionCreateCmd\",\"commandId\":\"C-1\",\"version\":\"3.0.0\",\"execution\":{\"execId\":\"E1\",\"orderId\":\"O1\",\"lastQty\":1,\"lastPx\":170.123456789}} | execution.lastPx",
-        "{\"type\":\"ExecutionCreateCmd\",\"commandId\":\"C-1\",\"version\":\"3.0.0\",\"execution\":{\"execId\":\"E1\",\"orderId\":\"O1\",\"lastQty\":12345678901,\"lastPx\":170}} | execution.lastQty"
+        "{\"type\":\"OrderCreateCmd\",\"apiVersion\":\"3.0.0\",\"order\":{\"sessionId\":\"S1\",\"clOrdId\":\"C1\",\"symbol\":\"AAPL\",\"account\":\"A1\",\"ordType\":\"LIMIT\",\"orderQty\":1,\"price\":170.123456789,\"side\":\"BUY\"}} | order.price",
+        "{\"type\":\"ExecutionCreateCmd\",\"commandId\":\"C-1\",\"apiVersion\":\"3.0.0\",\"execution\":{\"execId\":\"E1\",\"orderId\":\"O1\",\"lastQty\":1,\"lastPx\":170.123456789}} | execution.lastPx",
+        "{\"type\":\"ExecutionCreateCmd\",\"commandId\":\"C-1\",\"apiVersion\":\"3.0.0\",\"execution\":{\"execId\":\"E1\",\"orderId\":\"O1\",\"lastQty\":12345678901,\"lastPx\":170}} | execution.lastQty"
     })
     void overPrecisePrice_isRejected(String body, String field) throws Exception {
         mockMvc.perform(post("/api/command/execute").contentType(MediaType.APPLICATION_JSON).content(body))
@@ -348,7 +348,7 @@ class CommandControllerWebMvcTest {
 
         mockMvc.perform(post("/api/command/execute")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"OrderCreateCmd\",\"version\":\"1.0.0\",\"order\":{\"sessionId\":\"S1\",\"clOrdId\":\"C1\",\"symbol\":\"AAPL\",\"account\":\"A1\",\"ordType\":\"LIMIT\",\"orderQty\":1,\"price\":1,\"side\":\"BUY\"}}"))
+                        .content("{\"type\":\"OrderCreateCmd\",\"apiVersion\":\"1.0.0\",\"order\":{\"sessionId\":\"S1\",\"clOrdId\":\"C1\",\"symbol\":\"AAPL\",\"account\":\"A1\",\"ordType\":\"LIMIT\",\"orderQty\":1,\"price\":1,\"side\":\"BUY\"}}"))
                 .andExpect(status().isCreated());
 
         verify(orderCreateCommandProcessor).process(any(), any());
@@ -386,7 +386,7 @@ class CommandControllerWebMvcTest {
 
         mockMvc.perform(post("/api/command/execute")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"OrderCreateCmd\",\"version\":\"1.0.0\",\"order\":{\"sessionId\":\"S1\",\"clOrdId\":\"C1\",\"symbol\":\"AAPL\",\"account\":\"A1\",\"ordType\":\"LIMIT\",\"orderQty\":1,\"price\":1,\"side\":\"BUY\"}}"))
+                        .content("{\"type\":\"OrderCreateCmd\",\"apiVersion\":\"1.0.0\",\"order\":{\"sessionId\":\"S1\",\"clOrdId\":\"C1\",\"symbol\":\"AAPL\",\"account\":\"A1\",\"ordType\":\"LIMIT\",\"orderQty\":1,\"price\":1,\"side\":\"BUY\"}}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.retryable").value(true));
     }
@@ -501,7 +501,7 @@ class CommandControllerWebMvcTest {
         org.springframework.security.core.context.SecurityContextHolder.clearContext();
         mockMvc.perform(post("/api/command/execute")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"OrderCreateCmd\",\"version\":\"1.0.0\",\"order\":{\"sessionId\":\"S1\",\"clOrdId\":\"C1\",\"symbol\":\"AAPL\",\"account\":\"A1\",\"ordType\":\"LIMIT\",\"orderQty\":1,\"price\":1,\"side\":\"BUY\"}}"))
+                        .content("{\"type\":\"OrderCreateCmd\",\"apiVersion\":\"1.0.0\",\"order\":{\"sessionId\":\"S1\",\"clOrdId\":\"C1\",\"symbol\":\"AAPL\",\"account\":\"A1\",\"ordType\":\"LIMIT\",\"orderQty\":1,\"price\":1,\"side\":\"BUY\"}}"))
                 .andExpect(status().isForbidden());
         org.mockito.Mockito.verifyNoInteractions(orderCreateCommandProcessor);
     }
@@ -520,7 +520,7 @@ class CommandControllerWebMvcTest {
             mockMvc.perform(post("/api/command/execute")
                             .contentType(MediaType.APPLICATION_JSON)
                             .header("X-Principal", "someone-else")
-                            .content("{\"type\":\"OrderCreateCmd\",\"version\":\"1.0.0\",\"principal\":\"someone-else\",\"order\":{\"sessionId\":\"S1\",\"clOrdId\":\"C7\",\"symbol\":\"AAPL\",\"account\":\"A1\",\"ordType\":\"LIMIT\",\"orderQty\":1,\"price\":1,\"side\":\"BUY\"}}"))
+                            .content("{\"type\":\"OrderCreateCmd\",\"apiVersion\":\"1.0.0\",\"principal\":\"someone-else\",\"order\":{\"sessionId\":\"S1\",\"clOrdId\":\"C7\",\"symbol\":\"AAPL\",\"account\":\"A1\",\"ordType\":\"LIMIT\",\"orderQty\":1,\"price\":1,\"side\":\"BUY\"}}"))
                     .andExpect(status().isCreated());
         } finally {
             org.springframework.security.core.context.SecurityContextHolder.clearContext();

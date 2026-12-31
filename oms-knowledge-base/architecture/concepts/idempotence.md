@@ -4,7 +4,7 @@ title: "Idempotence"
 description: "How the OMS makes sure that a command, fill or message that arrives twice takes effect once: the identity and unique key at each layer, what the sender of a duplicate is told, and what a Kafka consumer must do."
 tags: [idempotence, duplicate, retry, at-least-once, command-id, deduplication]
 status: stable
-updated: "2026-12-30T21:07:49Z"
+updated: "2026-12-31T08:37:48Z"
 generated: { by: claude-code/claude-opus-5-6, at: "2026-12-28T22:46:49Z" }
 sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/CommandDispatcher.java"
@@ -37,7 +37,7 @@ This table lists what identifies a repeat at each layer.
 | Fill, in addition | `(orderId, execId)` | `DeduplicateExecutionTask` | `uq_executions_order_id_execid` |
 | Outbox to Kafka | none | the row is deleted after the broker's acknowledgement | nothing: a crash in between publishes the message again |
 | Kafka producer | the client's sequence numbers | the broker | `enable.idempotence`; covers the client's own resends only |
-| Streaming service | `(orderId, eventId)` | `LateVersionFilter`, in memory | nothing after a restart; each subscription's snapshot judges the message then |
+| Streaming service | `(orderId, version)` | `LateVersionFilter`, in memory | nothing after a restart; each subscription's snapshot judges the message then |
 
 The unique key `(order_id, version)` on the event log is not a duplicate check. It catches a lost
 race between two different commands, which is
@@ -63,7 +63,7 @@ race between two different commands, which is
 ## Where duplicates are checked in a pipeline
 
 The check runs after the [tree lock](../patterns/transaction-handling.md#order-in-which-rows-are-locked) and before
-the check of `expectedVersion`. So a resent command is told "duplicate" and not "wrong version", and
+the check of `expectedOrderVersion`. So a resent command is told "duplicate" and not "wrong version", and
 two copies cannot both pass the lookup of the same order.
 
 - **A fill is recognised in any order state**, because `DeduplicateExecutionTask` runs before the
@@ -76,7 +76,7 @@ two copies cannot both pass the lookup of the same order.
   [held behind a dead letter](../patterns/kafka-messaging.md#held-behind-a-dead-letter), a repeat is
   answered as held and not as a duplicate.
 
-`expectedVersion` is a precondition and not idempotence: it protects a client from acting on an old
+`expectedOrderVersion` is a precondition and not idempotence: it protects a client from acting on an old
 state ([optimistic check](../patterns/transaction-handling.md#optimistic-check)).
 
 ## When the same command arrives twice
@@ -102,7 +102,7 @@ A sender must derive its ids from what it reports, so that a resend carries the 
 | Sender | Ids |
 |---|---|
 | [Order entry](../../ui/order-entry.md) | one `clOrdId` per ticket |
-| Exchange simulator, answers | `<orderId>-<kind>-<eventId>`, from the order event it answers. Without an event id it is random |
+| Exchange simulator, answers | `<orderId>-<kind>-<version>`, from the order message it answers |
 | Exchange simulator, fills | `execId` from the order, its transact time and the fill's number (`ExecIds`); `commandId` = `FILL-<execId>` |
 | Expiry and end of day | `<step>-<orderId>-<UTC day>` (`JobCommandIds`) |
 
@@ -111,7 +111,7 @@ A sender must derive its ids from what it reports, so that a resend carries the 
 Every consumer of the event topics has to handle repeats itself. The relay can publish a message twice,
 and a redriven message can arrive behind newer ones.
 
-- **Orders** (`oms_orders`): ignore a message whose `eventId` is at or below the last one applied for that
+- **Orders** (`oms_orders`): ignore a message whose `version` is at or below the last one applied for that
   order.
 - **Fills** (`oms_executions`, `oms_order_executions`): deduplicate on
   `(orderId, execId, orderVersion)`. The version belongs to the key, because a bust or correction is

@@ -5,7 +5,7 @@ title: "State Store"
 description: "Which PostgreSQL tables oms-core keeps its state in (orders, executions, order_events, command_log, outbox), what one command writes, and how the read-only query service runs on the replica."
 tags: [state-store, persistence, tables, postgresql, replica, query-service]
 status: stable
-updated: "2026-12-30T21:07:49Z"
+updated: "2026-12-31T08:37:48Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OrderEventAppender.java"
@@ -34,7 +34,7 @@ What each table holds and where it is described.
 
 | Store | Table | What it holds | Detail |
 |---|---|---|---|
-| Current state | `orders` | The order as it is now. `tx_nr` is the version of its latest event and its optimistic lock | [Order](../../domain/model/order.md) |
+| Current state | `orders` | The order as it is now. `version` is that of its latest event and its optimistic lock | [Order](../../domain/model/order.md) |
 | Executions | `executions` | One row per execution, unique on order and execution id | [Execution](../../domain/model/execution.md) |
 | Event log | `order_events`, `order_event_keys` | One row per change with a full snapshot; the unique keys | [Event Log](../../framework/event-log.md) |
 | Command log | `command_log` | Every command and its outcome | [Command Log](../../domain/model/command-log.md) |

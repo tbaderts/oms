@@ -102,7 +102,7 @@ class PreTradeLimitPriceServiceIntegrationTest extends AbstractKafkaPostgresInte
         String clOrdId = "CL-PTL-PS-" + UUID.randomUUID();
         String commandId = "CMD-PTL-PS-" + UUID.randomUUID();
         String correlationId = "COR-PTL-PS-" + UUID.randomUUID();
-        String json = "{\"type\":\"OrderCreateCmd\",\"version\":\"1.0.0\",\"commandId\":\"" + commandId
+        String json = "{\"type\":\"OrderCreateCmd\",\"apiVersion\":\"1.0.0\",\"commandId\":\"" + commandId
                 + "\",\"correlationId\":\"" + correlationId + "\",\"order\":{"
                 + "\"sessionId\":\"SES-PTL-PS\",\"clOrdId\":\"" + clOrdId + "\",\"account\":\"" + account + "\","
                 + "\"symbol\":\"" + symbol + "\",\"side\":\"BUY\",\"ordType\":\"MARKET\",\"orderQty\":10,"

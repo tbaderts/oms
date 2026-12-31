@@ -4,7 +4,7 @@ title: "Logging and Tracing"
 description: "How a service logs, traces and correlates work in the OMS: one outcome line per command, the correlation block on every log line, the command's ids in the MDC, the payload logger, OTLP export of traces, logs and metrics to Alloy, and how a trace crosses Kafka and the outbox."
 tags: [pattern, logging, tracing, opentelemetry, correlation, observability]
 status: stable
-updated: "2026-12-30T21:07:49Z"
+updated: "2026-12-31T08:37:48Z"
 sources:
   - resource: "repo:oms-core/src/main/resources/application.yml"
   - resource: "repo:oms-core/src/main/resources/logback-spring.xml"
@@ -168,7 +168,7 @@ http post /api/command/execute        (or: commands process — the Kafka consum
   add no line at INFO or above for it.
 - **The relay's send is `outbox publish <topic>`**, with the template's `<topic> send` producer
   span inside it. It carries `oms.order_id`, `oms.correlation_id` (from the outbox row's
-  `correlation_id`) and `oms.aggregate_id`.
+  `correlation_id`) and `oms.message_key`.
 
 ### Following one flow in Tempo
 

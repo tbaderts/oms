@@ -71,7 +71,7 @@ class OrderExpiryCloseIntegrationTest extends AbstractFillFlowIntegrationTest {
         assertEquals(0, BigDecimal.ZERO.compareTo(closedLive.getLeavesQty()));
         assertEquals(0, new BigDecimal("40").compareTo(closedLive.getCumQty()));
         assertEquals(Event.CLOSE, lastEvent(live).getEvent());
-        assertEquals("Closed by operations", lastEvent(live).getTransaction() instanceof org.omslab.common.model.cmd.OrderCloseCmd c ? c.getText() : null,
+        assertEquals("Closed by operations", lastEvent(live).getCommand() instanceof org.omslab.common.model.cmd.OrderCloseCmd c ? c.getText() : null,
                 "the reason is recorded with the event");
         assertTrue(published(live, org.omslab.common.model.msg.State.CLOSED), "OrderMessage with state CLOSED on orders");
 
@@ -91,7 +91,7 @@ class OrderExpiryCloseIntegrationTest extends AbstractFillFlowIntegrationTest {
     // ----------------------------------------------------------------------------------------
 
     private int lifecycle(String type, String orderId, String commandId, String text) throws Exception {
-        String body = "{\"type\":\"" + type + "\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId + "\""
+        String body = "{\"type\":\"" + type + "\",\"apiVersion\":\"1.0.0\",\"orderId\":\"" + orderId + "\""
                 + ",\"commandId\":\"" + (commandId != null ? commandId + "-" + orderId : java.util.UUID.randomUUID().toString()) + "\""
                 + (text != null ? ",\"text\":\"" + text + "\"" : "")
                 + "}";

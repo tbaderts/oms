@@ -99,7 +99,7 @@ class CommandLogOneConnectionIntegrationTest extends AbstractFillFlowIntegration
         double failuresBefore = writeFailures();
         String commandId = "A-" + UUID.randomUUID();
 
-        Timed refused = execute("{\"type\":\"OrderAcceptCmd\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId
+        Timed refused = execute("{\"type\":\"OrderAcceptCmd\",\"apiVersion\":\"1.0.0\",\"orderId\":\"" + orderId
                 + "\",\"commandId\":\"" + commandId + "\"}");
 
         String body = refused.answer().getContentAsString();
@@ -202,8 +202,8 @@ class CommandLogOneConnectionIntegrationTest extends AbstractFillFlowIntegration
     void anOutboxRedriveIsLoggedOnOneConnection() throws Exception {
         double failuresBefore = writeFailures();
         String orderId = "O-ONE-" + UUID.randomUUID();
-        Long id = jdbc.queryForObject("insert into outbox (id, aggregate_type, aggregate_id, order_id, topic, aggregate_version, "
-                + "created_at, attempts, parked_at, dead_letter_topic) values (nextval('outbox_seq'), 'ORDER', ?, ?, 'orders', 2, "
+        Long id = jdbc.queryForObject("insert into outbox (id, aggregate_type, message_key, order_id, topic, event_id, order_version, "
+                + "created_at, attempts, parked_at, dead_letter_topic) values (nextval('outbox_seq'), 'ORDER', ?, ?, 'orders', 902, 2, "
                 + "now(), 1, now(), 'orders.oms-core.DLT') returning id", Long.class, orderId, orderId);
         long start = System.nanoTime();
         try {
@@ -272,12 +272,12 @@ class CommandLogOneConnectionIntegrationTest extends AbstractFillFlowIntegration
     }
 
     private static String cancelRequest(String orderId, String commandId) {
-        return "{\"type\":\"OrderCancelRequestCmd\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId
+        return "{\"type\":\"OrderCancelRequestCmd\",\"apiVersion\":\"1.0.0\",\"orderId\":\"" + orderId
                 + "\",\"commandId\":\"" + commandId + "\"}";
     }
 
     private static String fillJson(String execId, String orderId, String commandId) {
-        return "{\"type\":\"ExecutionCreateCmd\",\"version\":\"1.0.0\",\"commandId\":\"" + commandId + "\",\"execution\":{"
+        return "{\"type\":\"ExecutionCreateCmd\",\"apiVersion\":\"1.0.0\",\"commandId\":\"" + commandId + "\",\"execution\":{"
                 + "\"symbol\":\"AAPL\",\"execId\":\"" + execId + "\",\"orderId\":\"" + orderId + "\","
                 + "\"lastQty\":10,\"lastPx\":170,\"execType\":\"F\",\"lastMkt\":\"XSIM\"}}";
     }

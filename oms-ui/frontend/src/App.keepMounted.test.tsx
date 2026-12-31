@@ -82,8 +82,7 @@ vi.mock('./services/BlotterStateService', () => ({
 const order = (orderId: string) => ({
   eventType: 'NEW',
   orderId,
-  eventId: 1,
-  sequenceNumber: 1,
+  version: 1,
   timestamp: '2026-11-09T10:00:00Z',
   order: { orderId, symbol: 'AAPL', side: 'BUY' },
 });

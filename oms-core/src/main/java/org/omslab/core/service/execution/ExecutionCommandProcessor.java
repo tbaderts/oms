@@ -7,10 +7,11 @@ import org.omslab.common.orchestration.TaskOrchestrator;
 import org.omslab.common.orchestration.TaskOrchestrator.PipelineResult;
 import org.omslab.common.orchestration.TaskPipeline;
 import org.omslab.core.model.OrderTaskContext;
+import org.omslab.core.service.AppendedEvent;
 import org.omslab.core.service.tree.TreeLock;
 import org.omslab.core.service.PipelineResults;
 import org.omslab.core.service.ProcessorResult;
-import org.omslab.core.service.command.tasks.CheckExpectedVersionTask;
+import org.omslab.core.service.command.tasks.CheckExpectedOrderVersionTask;
 import org.omslab.core.service.execution.tasks.CalculateOrderQuantitiesTask;
 import org.omslab.core.service.execution.tasks.DeduplicateExecutionTask;
 import org.omslab.core.service.execution.tasks.DetermineOrderStateTask;
@@ -36,7 +37,7 @@ import lombok.extern.slf4j.Slf4j;
  * <ol>
  *   <li>DeduplicateCommandTask - Refuses a command the order already applied</li>
  *   <li>DeduplicateExecutionTask - Refuses a fill whose execId the order already has (SPEC-0135)</li>
- *   <li>CheckExpectedVersionTask - Refuses the command if its expected version does not match</li>
+ *   <li>CheckExpectedOrderVersionTask - Refuses the command if its expected version does not match</li>
  *   <li>ValidateExecutionTask - Validates execution report fields</li>
  *   <li>CalculateOrderQuantitiesTask - Calculates cumQty, leavesQty</li>
  *   <li>DetermineOrderStateTask - Determines new order state</li>
@@ -60,7 +61,7 @@ public class ExecutionCommandProcessor {
     private final ValidateExecutionTask validateExecutionTask;
     private final DeduplicateCommandTask deduplicateCommandTask;
     private final DeduplicateExecutionTask deduplicateExecutionTask;
-    private final CheckExpectedVersionTask checkExpectedVersionTask;
+    private final CheckExpectedOrderVersionTask checkExpectedOrderVersionTask;
     private final CalculateOrderQuantitiesTask calculateOrderQuantitiesTask;
     private final DetermineOrderStateTask determineOrderStateTask;
     private final PersistExecutionTask persistExecutionTask;
@@ -123,7 +124,7 @@ public class ExecutionCommandProcessor {
     /**
      * Loads the order under its row lock, as the lifecycle pipeline does (SPEC-0048): a concurrent
      * fill or lifecycle command on the same order waits for this one to commit, then applies on top,
-     * instead of losing the race for the next event version and failing. The version check stays as
+     * instead of losing the race for the next version and failing. The version check stays as
      * the safety net. The tree's root is locked first (SPEC-0022), so a fill on a market order and any
      * other command on its client order or a sibling run one after the other.
      */
@@ -147,7 +148,7 @@ public class ExecutionCommandProcessor {
         return TaskPipeline.of("ExecutionProcessingPipeline",
                 deduplicateCommandTask,
                 deduplicateExecutionTask,
-                checkExpectedVersionTask,
+                checkExpectedOrderVersionTask,
                 validateExecutionTask,
                 calculateOrderQuantitiesTask,
                 determineOrderStateTask,
@@ -186,7 +187,8 @@ public class ExecutionCommandProcessor {
                 .success(true)
                 .orderId(context.getOrder().getOrderId())
                 .resultId(context.getExecution().getExecId())
-                .eventVersion(context.getOrDefault("eventVersion", null))
+                .orderVersion(context.<AppendedEvent>get(AppendedEvent.KEY)
+                        .map(AppendedEvent::orderVersion).orElse(null))
                 .order(context.getOrder())
                 .execution(context.getExecution())
                 .build();

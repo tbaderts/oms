@@ -5,7 +5,7 @@ title: "Glossary"
 description: "What the terms of the OMS mean, with the everyday and industry words for them: client and market order, fill, bust, whack, replace, leaves quantity, pending cancel, exposure, outbox, replay and more."
 tags: [glossary, terms, synonyms, fix]
 status: stable
-updated: "2026-12-30T21:07:49Z"
+updated: "2026-12-31T08:37:48Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
   - resource: "repo:oms-contracts/src/main/avro/State.avsc"
@@ -296,9 +296,16 @@ Rebuilding the state of an order from its event log, now or as of an earlier ver
 stored orders and to answer what was known at a point in time. See [Event
 Sourcing](../../architecture/concepts/event-sourcing.md).
 
-### txNr (order version, optimistic locking)
+### Version (order version, optimistic locking)
 
 The version of an order: 1 after creation, plus 1 with each event. Each version is written only once, so no update
-is lost. A command that names an `expectedVersion` is refused when the order has moved on; without one, it applies to
-the current version. In messages it is `eventId` or `orderVersion`, in the APIs `eventVersion`. See
+is lost. A command that names an `expectedOrderVersion` is refused when the order has moved on; without one, it
+applies to the current version. The order and its events call it `version`; everything else that refers to it calls
+it `orderVersion` ([ADR-009](../../architecture/decisions/ADR-009-order-version-naming.md)). See
 [Order](order.md#version-and-uniqueness).
+
+### Event id
+
+`eventId`, the id of one row of the event log. All Kafka messages caused by one event carry it, so it leads from a
+message to its event. It identifies the event and not the message, and it is no version: it has gaps. See
+[Order sequence](../interfaces/message-api.md#order-sequence).

@@ -190,7 +190,7 @@ public class RetentionJob {
     private Outcome archive(String orderId) {
         Long version;
         try {
-            version = jdbc.queryForObject("select tx_nr from orders where order_id = ?", Long.class, orderId);
+            version = jdbc.queryForObject("select version from orders where order_id = ?", Long.class, orderId);
         } catch (EmptyResultDataAccessException e) {
             // archived meanwhile, e.g. by the previous leader just before a hand-over
             return fail(orderId, Outcome.CHANGED, "changed: the order is gone");
@@ -211,12 +211,12 @@ public class RetentionJob {
         try {
             Boolean deleted = tx.execute(s -> {
                 List<Map<String, Object>> rows = jdbc.queryForList(
-                        "select state, tx_nr from orders where order_id = ? for update", orderId);
+                        "select state, version from orders where order_id = ? for update", orderId);
                 if (rows.isEmpty()) {
                     return false; // gone since it was verified: changed, not an error
                 }
                 Map<String, Object> locked = rows.get(0);
-                if (!"CLOSED".equals(locked.get("state")) || !version.equals(((Number) locked.get("tx_nr")).longValue())) {
+                if (!"CLOSED".equals(locked.get("state")) || !version.equals(((Number) locked.get("version")).longValue())) {
                     return false;
                 }
                 for (String table : DELETE_ORDER) {

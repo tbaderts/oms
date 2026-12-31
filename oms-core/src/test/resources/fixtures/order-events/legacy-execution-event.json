@@ -4,9 +4,9 @@
   "event": "FILL",
   "exec_id": "GOLDEN-EXEC-1",
   "resulting_state": "FILLED",
-  "transaction": {
+  "command": {
     "type": "ExecutionCreateCmd",
-    "version": "1.0.0",
+    "apiVersion": "1.0.0",
     "execution": {
       "execId": "GOLDEN-EXEC-1",
       "orderId": "ORD-GOLDEN-1",

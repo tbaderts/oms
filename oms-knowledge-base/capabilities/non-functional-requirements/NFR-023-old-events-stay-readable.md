@@ -4,7 +4,7 @@ title: "Old events stay readable"
 description: "Stored events of every older schema version can be read by the current code, and the stored rows are never rewritten."
 tags: [non-functional, maintainability, schema-evolution, event-log]
 status: stable
-updated: "2026-12-30T21:07:49Z"
+updated: "2026-12-31T08:37:48Z"
 id: "NFR-023"
 priority: "must"
 implementation: "implemented"
@@ -30,7 +30,7 @@ Stored events of every older schema version can be read by the current code, and
 
 ## How it is met
 
-Each event row has a `schema_version`; a row without one counts as version 1, and the current version is 2.
+Each event row has a `schema_version`; a row without one counts as version 1, and the current version is 1, so there are no steps yet.
 `OrderSnapshotCodec` is the only way to read a snapshot. It runs an old one through the steps of `SnapshotUpcastChain` in
 memory. A newer version ends in `UnsupportedEventSchemaVersionException` instead of a wrong order.
 

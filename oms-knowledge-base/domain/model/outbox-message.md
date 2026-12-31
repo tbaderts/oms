@@ -5,7 +5,7 @@ title: "Outbox Message"
 description: "The outbox row that announces a change on Kafka: staged in the transaction of the change, usually as a pointer to the stored event, published and deleted by the relay; its fields, states, redrive, and the measured relay throughput behind the default batch size."
 tags: [outbox, kafka, entity, relay, throughput, batch-size]
 status: stable
-updated: "2026-12-30T21:07:49Z"
+updated: "2026-12-31T08:37:48Z"
 entity: "OutboxMessage"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -36,8 +36,9 @@ change and the message exist, or neither does.
 |---|---|
 | `id` | Primary key, from `outbox_seq` one at a time. The relay publishes the rows of one topic and key in id order |
 | `aggregateType` | `ORDER`, `EXECUTION` or `PROJECTION`; selects the message. `ORDER_EXECUTION` exists only for old rows |
-| `aggregateId` | The Kafka key: the root order id of the tree |
-| `aggregateVersion` | The event version that produced the message (`eventId` or `orderVersion` in the message) |
+| `messageKey` | The Kafka key: the root order id of the tree |
+| `eventId` | The [order event](order-event.md) that caused the message, by its id; the message carries it |
+| `orderVersion` | The version of the order after that event (`version` or `orderVersion` in the message) |
 | `orderId`, `execId` | The order and, for `EXECUTION`, the execution the message is about |
 | `topic` | Target topic |
 | `payloadType`, `payload` | For `PROJECTION` rows: the schema's full name and the Avro binary |

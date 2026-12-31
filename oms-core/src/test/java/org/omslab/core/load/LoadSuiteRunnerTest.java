@@ -294,7 +294,7 @@ class LoadSuiteRunnerTest {
     /** Submits one order; a refused create is recorded with its Problem detail, not thrown (SPEC-0101 AC-3). */
     private Created create(String clOrdId) throws IOException, InterruptedException {
         String body = """
-                {"type":"OrderCreateCmd","version":"1.0.0","order":{
+                {"type":"OrderCreateCmd","apiVersion":"1.0.0","order":{
                   "sessionId":"load-suite","clOrdId":"%s","account":"load-account","handlInst":"AUTO",
                   "securityIdSource":"ISIN","securityId":"US0378331005","symbol":"AAPL","side":"BUY",
                   "ordType":"MARKET","priceType":"PER_UNIT","orderQty":100,"timeInForce":"DAY",
@@ -531,7 +531,7 @@ class LoadSuiteRunnerTest {
 
     private void close(String orderId) throws IOException, InterruptedException {
         String body = """
-                {"type":"OrderCloseCmd","version":"1.0.0","commandId":"load-close-%1$s","orderId":"%1$s","text":"load suite retention pass"}""".formatted(orderId);
+                {"type":"OrderCloseCmd","apiVersion":"1.0.0","commandId":"load-close-%1$s","orderId":"%1$s","text":"load suite retention pass"}""".formatted(orderId);
         HttpResponse<String> response = http.send(
                 HttpRequest.newBuilder(URI.create(baseUrl + "/api/command/execute"))
                         .header("Content-Type", "application/json")

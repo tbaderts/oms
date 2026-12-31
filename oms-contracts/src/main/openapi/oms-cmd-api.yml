@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Digital Assets OMS Command API
-  version: 3.11.0
+  version: 4.0.0
   description: Command API for submitting commands to oms
 
 paths:
@@ -18,7 +18,7 @@ paths:
               $ref: '#/components/schemas/Command'
             example:
               type: "OrderCreateCmd"
-              version: "1.0.0"
+              apiVersion: "1.0.0"
               order:
                 sessionId: "test-session"
                 clOrdId: "20261027-test-001"
@@ -180,12 +180,12 @@ components:
   schemas:
     OutboxRedriveResult:
       type: object
-      required: [outboxId, topic, key, aggregateVersion, heldBehind]
+      required: [outboxId, topic, messageKey, orderVersion, heldBehind]
       properties:
         outboxId: { type: integer, format: int64 }
         topic: { type: string }
-        key: { type: string, description: The Kafka key (aggregate id) }
-        aggregateVersion: { type: integer, format: int64 }
+        messageKey: { type: string, description: "The Kafka key: the id of the root order" }
+        orderVersion: { type: integer, format: int64, description: "The order's version at the change the message publishes" }
         heldBehind: { type: integer, format: int32, description: Messages of the same topic and key queued behind it }
     CommandRedriveResult:
       type: object
@@ -225,7 +225,7 @@ components:
           type: string
           maxLength: 64
           description: Command type discriminator
-        version:
+        apiVersion:
           type: string
           maxLength: 255
           description: Command API version
@@ -242,17 +242,17 @@ components:
         causationId:
           type: string
           maxLength: 255
-          description: The event that caused this command, as orderId:eventId
+          description: The eventId of the order event that caused this command
         sentAt:
           type: string
           format: date-time
           description: When the sender sent the command
-        expectedVersion:
+        expectedOrderVersion:
           type: integer
           format: int64
           minimum: 0
           description: >-
-            The order version the sender acted on: the order's eventVersion as it saw it (0 for a
+            The order's version the sender acted on: its `version` in the query API or on oms_orders (0 for a
             create). When set and the order is at a different version, the command is refused
             (400; on Kafka acknowledged, not retried) and nothing is applied. Absent: no check.
             SPEC-0050.
@@ -823,9 +823,9 @@ components:
         message:
           type: string
           description: human-readable description of the command result
-        eventVersion:
+        orderVersion:
           type: integer
           format: int64
           description: >-
-            The event version the applied command produced: the order's eventVersion once the
-            change is visible to search. Absent on a refusal. SPEC-0050.
+            The order's version after the applied command: its `version` once the change is
+            visible to search. Absent on a refusal. SPEC-0050.

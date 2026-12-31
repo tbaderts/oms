@@ -25,8 +25,7 @@ public class OrderEvent {
     private String eventType;     // CREATE, UPDATE, CANCEL, FILL, SNAPSHOT, LEAVE, etc.
     private String orderId;
     private OrderDto order;
-    private Long eventId;         // The order's event-log version (OrderMessage.eventId, its txNr), for deduplication
-    private Long sequenceNumber;
+    private Long version;         // The order's version (OrderMessage.version); a client drops an older one
     private Instant timestamp;
     /** On the {@code SNAPSHOT_END} marker only: the number of orders matching the filter (SPEC-0057). */
     private Long snapshotTotal;
@@ -45,8 +44,7 @@ public class OrderEvent {
         return OrderEvent.builder()
                 .eventType(LEAVE)
                 .orderId(orderId)
-                .eventId(version)
-                .sequenceNumber(version)
+                .version(version)
                 .timestamp(Instant.now())
                 .build();
     }
@@ -71,8 +69,7 @@ public class OrderEvent {
                 .eventType(eventType)
                 .orderId(order.getOrderId())
                 .order(order)
-                .eventId(order.getEventId())
-                .sequenceNumber(order.getSequenceNumber())
+                .version(order.getVersion())
                 .timestamp(Instant.now())
                 .build();
     }

@@ -15,6 +15,7 @@ import org.omslab.common.state.StateMachine;
 import org.omslab.core.model.Event;
 import org.omslab.core.model.OrderTaskContext;
 import org.omslab.core.repository.OrderRepository;
+import org.omslab.core.service.AppendedEvent;
 import org.omslab.core.service.Cause;
 import org.omslab.core.service.OrderEventAppender;
 import org.omslab.core.service.command.LoadedOrders;
@@ -59,9 +60,9 @@ public class FanOutToChildrenTask implements ConditionalTask<OrderTaskContext> {
     public TaskResult execute(OrderTaskContext context) throws TaskExecutionException {
         Order client = context.getOrder();
         boolean replace = context.getLifecycleAction() == LifecycleAction.REPLACE_REQUEST;
-        long clientVersion = context.<Long>get("eventVersion").orElseThrow(() -> new TaskExecutionException(
-                getName(), "the client order's event version is not in the context"));
-        Cause cause = new Cause(client.getOrderId(), clientVersion);
+        AppendedEvent clientEvent = context.<AppendedEvent>get(AppendedEvent.KEY).orElseThrow(() -> new TaskExecutionException(
+                getName(), "the client order's event is not in the context"));
+        Cause cause = new Cause(client.getOrderId(), clientEvent.orderVersion());
         ReplaceValues values = context.<ReplaceValues>get(ReplaceValues.KEY).orElse(null);
         if (replace && (values == null || values.price() == null)) {
             throw new TaskExecutionException(getName(), "a replace fans out its price, and none was given");
@@ -91,7 +92,7 @@ public class FanOutToChildrenTask implements ConditionalTask<OrderTaskContext> {
         }
 
         log.debug("Fanned out the {} of client order {} v{} to {} market orders",
-                replace ? "replace" : "cancel", client.getOrderId(), clientVersion, children.size());
+                replace ? "replace" : "cancel", client.getOrderId(), clientEvent.orderVersion(), children.size());
         return TaskResult.success(getName(), (replace ? "replace" : "cancel") + " asked of " + children.size()
                 + " market orders");
     }

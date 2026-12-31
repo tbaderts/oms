@@ -69,8 +69,8 @@ public class CommandLogWriter {
 
     /** Logs an applied command, in the command's transaction. */
     @Transactional(propagation = Propagation.MANDATORY)
-    public void applied(Command command, CommandOrigin origin, String orderId, Long eventVersion) {
-        repository.save(entry(command, origin, orderId, CommandOutcome.APPLIED, null, eventVersion));
+    public void applied(Command command, CommandOrigin origin, String orderId, Long orderVersion) {
+        repository.save(entry(command, origin, orderId, CommandOutcome.APPLIED, null, orderVersion));
     }
 
     /** Logs a refused command in a transaction of its own; never throws. */
@@ -128,8 +128,8 @@ public class CommandLogWriter {
     }
 
     private CommandLogEntry entry(
-            Command command, CommandOrigin origin, String orderId, CommandOutcome outcome, String reason, Long eventVersion) {
-        // An applied command is in its event (order_events.transaction).
+            Command command, CommandOrigin origin, String orderId, CommandOutcome outcome, String reason, Long orderVersion) {
+        // An applied command is in its event (order_events.command).
         Payload payload = outcome == CommandOutcome.APPLIED ? Payload.NONE : payloadOf(command);
         return CommandLogEntry.builder()
                 .commandId(storable(OrderEventAppender.commandIdOf(command)))
@@ -141,7 +141,7 @@ public class CommandLogWriter {
                 .outcome(outcome)
                 .reason(reason(reason, payload))
                 .payload(payload.json())
-                .eventVersion(eventVersion)
+                .orderVersion(orderVersion)
                 .loggedAt(Instant.now())
                 .build();
     }

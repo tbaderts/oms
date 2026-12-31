@@ -110,7 +110,7 @@ describe('toOrderCreateCmd (SPEC-0072 AC-1)', () => {
 
     expect(toOrderCreateCmd(ticket, 'OMS-UI', NOW)).toEqual({
       type: 'OrderCreateCmd',
-      version: '1.0.0',
+      apiVersion: '1.0.0',
       order: {
         clOrdId: ticket.clOrdId,
         sessionId: 'OMS-UI',

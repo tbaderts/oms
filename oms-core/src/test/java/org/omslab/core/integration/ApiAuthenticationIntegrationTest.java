@@ -104,10 +104,10 @@ class ApiAuthenticationIntegrationTest extends AbstractKafkaPostgresIntegrationT
         String body = mockMvc.perform(create(clOrdId, "C-" + UUID.randomUUID()).header("Authorization", bearer))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         String orderId = JsonPath.read(body, "$.id");
-        mockMvc.perform(execute("{\"type\":\"OrderAcceptCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId + "\"}")
+        mockMvc.perform(execute("{\"type\":\"OrderAcceptCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"apiVersion\":\"1.0.0\",\"orderId\":\"" + orderId + "\"}")
                         .header("Authorization", bearer))
                 .andExpect(status().isOk());
-        mockMvc.perform(execute("{\"type\":\"OrderCancelRequestCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId + "\"}")
+        mockMvc.perform(execute("{\"type\":\"OrderCancelRequestCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"apiVersion\":\"1.0.0\",\"orderId\":\"" + orderId + "\"}")
                         .header("Authorization", bearer))
                 .andExpect(status().isOk());
 
@@ -137,7 +137,7 @@ class ApiAuthenticationIntegrationTest extends AbstractKafkaPostgresIntegrationT
     @Test
     void aSpoofedPrincipalIsIgnored() throws Exception {
         String clOrdId = "CL-AUTH-" + UUID.randomUUID();
-        String body = mockMvc.perform(execute("{\"type\":\"OrderCreateCmd\",\"version\":\"1.0.0\",\"principal\":\"someone-else\","
+        String body = mockMvc.perform(execute("{\"type\":\"OrderCreateCmd\",\"apiVersion\":\"1.0.0\",\"principal\":\"someone-else\","
                                 + "\"order\":" + order(clOrdId).replace("{\"sessionId\"", "{\"principal\":\"someone-else\",\"sessionId\"") + "}")
                         .header("Authorization", ISSUER.bearer("trader-1", OmsRole.CLIENT))
                         .header("X-Principal", "someone-else")
@@ -184,7 +184,7 @@ class ApiAuthenticationIntegrationTest extends AbstractKafkaPostgresIntegrationT
     }
 
     private static MockHttpServletRequestBuilder create(String clOrdId, String commandId) {
-        return execute("{\"type\":\"OrderCreateCmd\",\"version\":\"1.0.0\",\"commandId\":\"" + commandId + "\",\"order\":"
+        return execute("{\"type\":\"OrderCreateCmd\",\"apiVersion\":\"1.0.0\",\"commandId\":\"" + commandId + "\",\"order\":"
                 + order(clOrdId) + "}");
     }
 

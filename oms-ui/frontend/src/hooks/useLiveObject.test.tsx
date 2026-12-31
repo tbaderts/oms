@@ -4,29 +4,29 @@ import { useLiveObject } from './useLiveObject';
 import { fakeLiveStream } from '../testing/fakeLiveStream';
 
 describe('useLiveObject (SPEC-0128)', () => {
-  // review finding 4: a REST-loaded order's txNr follows the stream's version
-  it("a REST order's txNr follows the streamed version", async () => {
-    const loaded = { orderId: 'O-1', txNr: 3, state: 'LIVE' };
+  it('a streamed order replaces an older loaded one', async () => {
+    const loaded = { orderId: 'O-1', version: 3, state: 'LIVE' };
     const { result } = renderHook(() => useLiveObject('Order', loaded));
     await waitFor(() => expect(fakeLiveStream.open('orders')).toHaveLength(1));
 
     act(() => fakeLiveStream.emit('orders', {
-      eventType: 'UPDATE', orderId: 'O-1', eventId: 4, sequenceNumber: 4, timestamp: '',
-      order: { orderId: 'O-1', symbol: 'AAPL', side: 'BUY', state: 'FILLED' },
+      eventType: 'UPDATE', orderId: 'O-1', version: 4, timestamp: '',
+      order: { orderId: 'O-1', version: 4, symbol: 'AAPL', side: 'BUY', state: 'FILLED' },
     }));
 
-    expect(result.current).toMatchObject({ txNr: 4, eventId: 4, state: 'FILLED' });
+    expect(result.current).toMatchObject({ version: 4, state: 'FILLED' });
   });
 
-  it('a streamed order keeps no txNr it did not have', async () => {
-    const loaded = { orderId: 'O-1', eventId: 3 };
+  // SPEC-0190: the version decides, not the time an event arrives
+  it('an older streamed order changes nothing', async () => {
+    const loaded = { orderId: 'O-1', version: 5, state: 'FILLED' };
     const { result } = renderHook(() => useLiveObject('Order', loaded));
     await waitFor(() => expect(fakeLiveStream.open('orders')).toHaveLength(1));
     act(() => fakeLiveStream.emit('orders', {
-      eventType: 'UPDATE', orderId: 'O-1', eventId: 4, sequenceNumber: 4, timestamp: '',
-      order: { orderId: 'O-1', symbol: 'AAPL', side: 'BUY' },
+      eventType: 'UPDATE', orderId: 'O-1', version: 4, timestamp: '',
+      order: { orderId: 'O-1', version: 4, symbol: 'AAPL', side: 'BUY', state: 'LIVE' },
     }));
-    expect(result.current).not.toHaveProperty('txNr');
+    expect(result.current).toMatchObject({ version: 5, state: 'FILLED' });
   });
 
   // review finding 3: the execution keeps the exec type the venue reported
@@ -35,7 +35,7 @@ describe('useLiveObject (SPEC-0128)', () => {
     const { result } = renderHook(() => useLiveObject('Execution', loaded));
     await waitFor(() => expect(fakeLiveStream.open('executions')).toHaveLength(1));
     act(() => fakeLiveStream.emit('executions', {
-      eventType: 'BUST', orderId: 'O-1', execId: 'E-1', sequenceNumber: 5, timestamp: '',
+      eventType: 'BUST', orderId: 'O-1', execId: 'E-1', orderVersion: 5, timestamp: '',
       execution: { orderId: 'O-1', execId: 'E-1', execType: 'H', status: 'BUSTED', orderVersion: 5 } as any,
     }));
     expect(result.current).toMatchObject({ execType: 'F', status: 'BUSTED' });
@@ -43,7 +43,7 @@ describe('useLiveObject (SPEC-0128)', () => {
 
   // SPEC-0169 AC-9: an object followed by its id never leaves; if the server says so, the dialog keeps it
   it('ignores a leave event', async () => {
-    const order = { orderId: 'O-1', eventId: 3, state: 'LIVE' };
+    const order = { orderId: 'O-1', version: 3, state: 'LIVE' };
     const { result: orderResult } = renderHook(() => useLiveObject('Order', order));
     const execution = { orderId: 'O-1', execId: 'E-1', orderVersion: 3, status: 'APPLIED' };
     const { result: executionResult } = renderHook(() => useLiveObject('Execution', execution));
@@ -52,10 +52,10 @@ describe('useLiveObject (SPEC-0128)', () => {
 
     act(() => {
       fakeLiveStream.emit('orders', {
-        eventType: 'LEAVE', orderId: 'O-1', eventId: 4, sequenceNumber: 4, timestamp: '', order: null as any,
+        eventType: 'LEAVE', orderId: 'O-1', version: 4, timestamp: '', order: null as any,
       });
       fakeLiveStream.emit('executions', {
-        eventType: 'LEAVE', orderId: 'O-1', execId: 'E-1', sequenceNumber: 4, timestamp: '', execution: null as any,
+        eventType: 'LEAVE', orderId: 'O-1', execId: 'E-1', orderVersion: 4, timestamp: '', execution: null as any,
       });
     });
 

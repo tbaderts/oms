@@ -101,7 +101,7 @@ for (const base of INSTANCES) {
       headers: { authorization: `Bearer ${await token()}`, 'content-type': 'application/json' },
       body: JSON.stringify({
         type: 'OrderCreateCmd',
-        version: '1.0.0',
+        apiVersion: '1.0.0',
         commandId: randomUUID(),
         order: {
           sessionId: 'SMOKE-TWO', clOrdId: `SMOKE-TWO-${randomUUID()}`, account: 'ACC-SMOKE', handlInst: 'AUTO',

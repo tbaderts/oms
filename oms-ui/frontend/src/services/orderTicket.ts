@@ -179,7 +179,7 @@ export function toOrderCreateCmd(t: OrderTicket, sessionId: string, now: Date = 
     if (value && value.trim()) order[key] = value.trim();
   });
   // Keys in a stable order: the required ones first, as above.
-  return { type: 'OrderCreateCmd', version: '1.0.0', order };
+  return { type: 'OrderCreateCmd', apiVersion: '1.0.0', order };
 }
 
 /** oms-core's refusal, as a message and per-field errors (AC-3). */

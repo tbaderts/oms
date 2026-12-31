@@ -26,8 +26,8 @@ export class InMemoryEventSource implements EventSource {
   }
 }
 
-export function orderEvent(sessionId: string, clOrdId: string, orderId: string, eventId: number, state: string, rejectReason: string | null = null): TrackerEvent {
-  return { kind: 'order', sessionId, clOrdId, orderId, eventId, state, rejectReason, orderReceivedTime: null, ackTime: null, marketSendTime: null, marketAckTime: null };
+export function orderEvent(sessionId: string, clOrdId: string, orderId: string, version: number, state: string, rejectReason: string | null = null): TrackerEvent {
+  return { kind: 'order', sessionId, clOrdId, orderId, version, state, rejectReason, orderReceivedTime: null, ackTime: null, marketSendTime: null, marketAckTime: null };
 }
 
 export function execEvent(sessionId: string, clOrdId: string, orderId: string, execId: string, orderVersion: number): TrackerEvent {

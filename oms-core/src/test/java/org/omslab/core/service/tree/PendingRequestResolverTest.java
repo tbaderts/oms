@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.RETURNS_DEFAULTS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -25,6 +26,7 @@ import org.omslab.core.model.OrderEvent;
 import org.omslab.core.repository.OrderEventRepository;
 import org.omslab.core.repository.OrderRepository;
 import org.omslab.core.service.Cause;
+import org.omslab.core.service.AppendedEvent;
 import org.omslab.core.service.OrderEventAppender;
 import org.omslab.core.service.notice.OrderNotices;
 import org.junit.jupiter.api.BeforeEach;
@@ -36,7 +38,8 @@ class PendingRequestResolverTest {
 
     private final OrderRepository orders = mock(OrderRepository.class);
     private final OrderEventRepository events = mock(OrderEventRepository.class);
-    private final OrderEventAppender appender = mock(OrderEventAppender.class);
+    private final OrderEventAppender appender = mock(OrderEventAppender.class, call ->
+            call.getMethod().getReturnType() == AppendedEvent.class ? new AppendedEvent(901L, 1L) : RETURNS_DEFAULTS.answer(call));
     private final PendingRequestResolver resolver =
             new PendingRequestResolver(orders, events, appender, new OrderStateMachines());
     private final Cause cause = new Cause("M2", 4L);

@@ -7,27 +7,17 @@ import java.sql.DriverManager;
 import java.sql.Statement;
 import java.util.Map;
 
-import org.omslab.core.OmsApplication;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
-
-import liquibase.Scope;
-import liquibase.command.CommandScope;
-import liquibase.resource.ClassLoaderResourceAccessor;
 
 /**
  * SPEC-0077 (changelog 020): a row stuck under the old attempt budget stays stuck by being parked; a
  * row still being retried stays pending.
  *
  * <p>The database is migrated to the tag just before the change, legacy rows are inserted, and only
- * then does Spring start and apply the rest of the changelog, as a real upgrade would.
+ * then is the changelog applied up to 039, which refuses a database that holds orders.
  */
-@SpringBootTest(classes = OmsApplication.class)
 @Tag("integration")
 class OutboxDeadLetterMigrationIntegrationTest {
 
@@ -36,18 +26,10 @@ class OutboxDeadLetterMigrationIntegrationTest {
 
     static {
         migrateToTagAndSeedLegacyRows();
+        postgres.migrateTo(MigrationDatabase.BEFORE_ORDER_VERSION_NAMES);
     }
 
-    @DynamicPropertySource
-    static void registerProperties(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", postgres::getJdbcUrl);
-        registry.add("spring.datasource.username", postgres::getUsername);
-        registry.add("spring.datasource.password", postgres::getPassword);
-        registry.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
-        registry.add("kafka.enabled", () -> "false");
-    }
-
-    @Autowired private JdbcTemplate jdbcTemplate;
+    private final JdbcTemplate jdbcTemplate = postgres.jdbc();
 
     @Test
     void stuckRowsStayStuck() {
@@ -70,15 +52,7 @@ class OutboxDeadLetterMigrationIntegrationTest {
 
     private static void migrateToTagAndSeedLegacyRows() {
         try {
-            Scope.child(
-                    Map.of(Scope.Attr.resourceAccessor.name(), new ClassLoaderResourceAccessor()),
-                    () -> new CommandScope("updateToTag")
-                            .addArgumentValue("changelogFile", "db/changelog/db.changelog-master.yaml")
-                            .addArgumentValue("url", postgres.getJdbcUrl())
-                            .addArgumentValue("username", postgres.getUsername())
-                            .addArgumentValue("password", postgres.getPassword())
-                            .addArgumentValue("tag", "before-020-outbox-dead-letter")
-                            .execute());
+            postgres.migrateTo("before-020-outbox-dead-letter");
             try (Connection connection =
                             DriverManager.getConnection(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
                     Statement statement = connection.createStatement()) {

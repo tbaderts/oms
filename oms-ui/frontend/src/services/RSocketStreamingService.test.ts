@@ -114,8 +114,7 @@ describe('RSocketStreamingService.normalizeOrderEvent', () => {
     const event = {
       eventType: 'UPDATE',
       orderId: 'O-1',
-      eventId: 5,
-      sequenceNumber: 10,
+      version: 5,
       timestamp: '2026-08-21T00:00:00Z',
       order: {
         orderId: 'O-1',

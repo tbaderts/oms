@@ -82,6 +82,8 @@ export interface Order {
  * (`OrderEventDto` in oms-query-api.yml, SPEC-0049). Shown by the order History view (SPEC-0074).
  */
 export interface OrderEventEntry {
+  /** The id of the event's row; the messages it published carry it. */
+  eventId: number;
   orderId: string;
   version: number;
   event: string;
@@ -89,7 +91,7 @@ export interface OrderEventEntry {
   resultingState?: string | null;
   timeStamp?: string | null;
   /** The causing command, as accepted by the command API. */
-  transaction?: unknown;
+  command?: unknown;
   /** The order after the change. */
   orderSnapshot?: unknown;
   correlationId?: string | null;
@@ -115,8 +117,8 @@ export interface CommandLogEntry {
   /** APPLIED, REFUSED, FAILED or FORBIDDEN (the sender lacks the role). */
   outcome: string;
   reason?: string | null;
-  /** The version of the event it appended, when applied. */
-  eventVersion?: number | null;
+  /** The order's version after the command, when applied. */
+  orderVersion?: number | null;
   [key: string]: any;
 }
 
@@ -140,11 +142,11 @@ export interface OutboxMessageEntry {
   state: OutboxState;
   aggregateType: string;
   topic: string;
-  /** The Kafka key (the outbox's aggregate id). */
-  key: string;
+  /** The Kafka key: the id of the root order. */
+  messageKey: string;
   orderId?: string | null;
   execId?: string | null;
-  aggregateVersion?: number | null;
+  orderVersion?: number | null;
   payloadType?: string | null;
   createdAt: string;
   attempts: number;
@@ -169,8 +171,8 @@ export interface OutboxMessagePage {
 export interface OutboxRedriveResult {
   outboxId: number;
   topic: string;
-  key: string;
-  aggregateVersion: number;
+  messageKey: string;
+  orderVersion: number;
   /** Messages of the same topic and key queued behind it, published after it. */
   heldBehind: number;
 }

@@ -60,7 +60,6 @@ public class ExecutionMessageMapper {
                 .orderVersion(fill.getOrderVersion())
                 .account(fill.getAccount())
                 .stored(storedValues(fill.getStored()))
-                .sequenceNumber(fill.getOrderVersion())
                 .eventTime(Instant.now())
                 .build();
     }

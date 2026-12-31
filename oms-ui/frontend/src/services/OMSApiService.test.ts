@@ -210,10 +210,10 @@ describe('OMSApiService', () => {
 
   // SPEC-0072 AC-1, AC-3: order entry sends one command and reads oms-core's answer.
   describe('createOrder', () => {
-    const cmd = { type: 'OrderCreateCmd', version: '1.0.0', order: { clOrdId: 'UI-1' } };
+    const cmd = { type: 'OrderCreateCmd', apiVersion: '1.0.0', order: { clOrdId: 'UI-1' } };
 
     it('posts the command and returns the new order id', async () => {
-      mockPost.mockResolvedValue({ id: 'ORD-9', status: 'SUCCESS', eventVersion: 1 });
+      mockPost.mockResolvedValue({ id: 'ORD-9', status: 'SUCCESS', orderVersion: 1 });
 
       expect(await apiService.createOrder(cmd)).toEqual({ kind: 'created', orderId: 'ORD-9' });
       expect(mockPost).toHaveBeenCalledTimes(1);
@@ -283,12 +283,12 @@ describe('OMSApiService', () => {
     });
 
     it('getOrderCommands calls the commands endpoint with the encoded order id', async () => {
-      mockGet.mockResolvedValue([{ type: 'OrderCreateCmd', outcome: 'APPLIED', eventVersion: 1 }]);
+      mockGet.mockResolvedValue([{ type: 'OrderCreateCmd', outcome: 'APPLIED', orderVersion: 1 }]);
 
       const commands = await apiService.getOrderCommands('ORD-1');
 
       expect(mockGet).toHaveBeenCalledWith('/api/query/orders/ORD-1/commands');
-      expect(commands).toEqual([{ type: 'OrderCreateCmd', outcome: 'APPLIED', eventVersion: 1 }]);
+      expect(commands).toEqual([{ type: 'OrderCreateCmd', outcome: 'APPLIED', orderVersion: 1 }]);
     });
 
     it('answers an empty list for a null body', async () => {
@@ -346,9 +346,9 @@ describe('OMSApiService', () => {
     });
 
     it('posts the redrive endpoints', async () => {
-      mockPost.mockResolvedValueOnce({ outboxId: 7, topic: 'orders', key: 'O-1', aggregateVersion: 2, heldBehind: 1 });
+      mockPost.mockResolvedValueOnce({ outboxId: 7, topic: 'orders', messageKey: 'O-1', orderVersion: 2, heldBehind: 1 });
       expect(await apiService.redriveOutboxMessage(7)).toEqual(
-        { outboxId: 7, topic: 'orders', key: 'O-1', aggregateVersion: 2, heldBehind: 1 });
+        { outboxId: 7, topic: 'orders', messageKey: 'O-1', orderVersion: 2, heldBehind: 1 });
       expect(mockPost).toHaveBeenCalledWith('/api/command/admin/outbox/messages/7/redrive');
 
       const written = { deadLetterTopic: 'commands.oms-core.DLT', deadLetterPartition: 1, deadLetterOffset: 17,

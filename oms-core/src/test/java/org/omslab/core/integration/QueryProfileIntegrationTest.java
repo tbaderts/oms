@@ -113,7 +113,7 @@ class QueryProfileIntegrationTest extends AbstractFillFlowIntegrationTest {
         MvcResult command = queryMvc().perform(post("/api/command/execute")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"type":"OrderCreateCmd","version":"1.0.0","order":{
+                                {"type":"OrderCreateCmd","apiVersion":"1.0.0","order":{
                                   "sessionId":"SES-Q","clOrdId":"CL-Q-1","account":"ACC-Q","symbol":"AAPL",
                                   "side":"BUY","ordType":"LIMIT","price":170,"orderQty":100,"timeInForce":"DAY"}}
                                 """))

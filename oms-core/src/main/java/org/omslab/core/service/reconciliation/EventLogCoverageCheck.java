@@ -16,7 +16,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Checks, for every order that got an event since the last run, that {@code orders.tx_nr} is the highest
+ * Checks, for every order that got an event since the last run, that {@code orders.version} is the highest
  * version of its keys and that the keys run from 1 without a gap (SPEC-0147). One statement per time
  * slice over {@code order_event_keys} and {@code orders}: no event and no snapshot is read, and a command
  * that commits meanwhile is wholly in the statement's snapshot or not at all.
@@ -35,13 +35,13 @@ public class EventLogCoverageCheck {
     /**
      * An order whose keys do not fit its row.
      *
-     * @param txNr the version on the order row; null when there is no row, or more than one
+     * @param orderVersion the version on the order row; null when there is no row, or more than one
      */
-    public record Finding(String orderId, Long txNr, long highestVersion, long lowestVersion, long keys) {
+    public record Finding(String orderId, Long orderVersion, long highestVersion, long lowestVersion, long keys) {
 
         /** The row is not at the latest event, is missing, or is there twice. */
         public boolean inconsistent() {
-            return txNr == null || txNr != highestVersion;
+            return orderVersion == null || orderVersion != highestVersion;
         }
 
         /** The versions are not 1 to n: with the primary key on (order, version), the count tells. */
@@ -70,18 +70,18 @@ public class EventLogCoverageCheck {
               WHERE recorded_at >= ? AND recorded_at < ?
             ), checked AS (
               SELECT c.order_id,
-                     (SELECT CASE count(*) WHEN 1 THEN max(tx_nr) END FROM orders WHERE order_id = c.order_id) AS tx_nr,
+                     (SELECT CASE count(*) WHEN 1 THEN max(version) END FROM orders WHERE order_id = c.order_id) AS order_version,
                      k.max_version, k.min_version, k.n
               FROM changed c
               CROSS JOIN LATERAL (
-                SELECT max(version) AS max_version, min(version) AS min_version, count(*) AS n
+                SELECT max(order_version) AS max_version, min(order_version) AS min_version, count(*) AS n
                 FROM order_event_keys WHERE order_id = c.order_id) k
             )
             SELECT count(*) AS covered,
                    coalesce(jsonb_agg(jsonb_build_object(
-                       'orderId', order_id, 'txNr', tx_nr, 'highestVersion', max_version,
+                       'orderId', order_id, 'orderVersion', order_version, 'highestVersion', max_version,
                        'lowestVersion', min_version, 'keys', n))
-                     FILTER (WHERE tx_nr IS DISTINCT FROM max_version OR n <> max_version OR min_version <> 1),
+                     FILTER (WHERE order_version IS DISTINCT FROM max_version OR n <> max_version OR min_version <> 1),
                      '[]'::jsonb) AS findings
             FROM checked
             """;
@@ -149,8 +149,8 @@ public class EventLogCoverageCheck {
     private static List<Finding> findings(String json) {
         Collection<Finding> findings = new ArrayList<>();
         for (JsonNode node : JsonMapper.shared().readTree(json)) {
-            JsonNode txNr = node.get("txNr");
-            findings.add(new Finding(node.get("orderId").asString(), txNr.isNull() ? null : txNr.asLong(),
+            JsonNode orderVersion = node.get("orderVersion");
+            findings.add(new Finding(node.get("orderId").asString(), orderVersion.isNull() ? null : orderVersion.asLong(),
                     node.get("highestVersion").asLong(), node.get("lowestVersion").asLong(), node.get("keys").asLong()));
         }
         return List.copyOf(findings);

@@ -4,7 +4,7 @@ title: "Local Docker Stack"
 description: "The root docker-compose.yml: every OMS service and its infrastructure with ports, how to start, rebuild and reset it, the development users and clients of Keycloak, host-native runs and the smoke tests."
 tags: [infrastructure, docker, docker-compose, local-development]
 status: stable
-updated: "2026-12-30T21:07:49Z"
+updated: "2026-12-31T10:34:35Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
   - resource: "repo:docker-compose.yml"
@@ -94,6 +94,10 @@ docker compose up -d --build
 - The profile also stops a second instance (`oms-core-2`), which a plain `down` leaves running. To start it again:
   `docker compose --profile two-instances up -d --build`.
 - `price-data` (closes and instruments), `grafana-storage` and `pgadmin` stay.
+- Remove both volumes. After SPEC-0190 it is not enough to empty the primary, for example with `db-cleanup.ps1` without
+  `-IncludeReplica`: the primary then starts, but the replica still holds orders and refuses the new schema with
+  `[replica] not ready` in the oms-core log. The first new order stops replication of every table, and the primary keeps
+  its write-ahead log for the replica up to `max_slot_wal_keep_size`.
 
 Reset also when an outbox row or a Kafka message names an Avro class that no longer exists, for example after a
 package was renamed: the relay refuses such a row and parks it. The Schema Registry does not warn, because its

@@ -339,7 +339,7 @@ class VenueFactRefusalIntegrationTest extends AbstractFillFlowIntegrationTest {
         return mockMvc()
                 .perform(post("/api/command/execute")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"ExecutionCreateCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"execution\":{"
+                        .content("{\"type\":\"ExecutionCreateCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"apiVersion\":\"1.0.0\",\"execution\":{"
                                 + "\"symbol\":\"AAPL\",\"execId\":\"" + execId + "\",\"orderId\":\"" + orderId + "\","
                                 + "\"lastQty\":" + lastQty + ",\"lastPx\":170,\"execType\":\"F\",\"lastMkt\":\"XSIM\"}}"))
                 .andReturn()

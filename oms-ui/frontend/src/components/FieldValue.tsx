@@ -76,7 +76,7 @@ export function formatFieldValue(key: string, value: any, domainObject?: DomainO
 
   // Numbers as in the grid: prices with 2 to 8 decimals, others with separators (SPEC-0059)
   if (typeof value === 'number') {
-    if (key === 'id' || key === 'txNr' || key === 'orderVersion') {
+    if (key === 'id' || key === 'version' || key === 'orderVersion') {
       return <span className="value-number">{value}</span>;
     }
     const formatted = isPriceField(key) ? formatPrice(value) : formatNumber(value);

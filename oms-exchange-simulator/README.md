@@ -43,7 +43,7 @@ exactly as a real venue adapter would. To test against a real venue, switch it o
   - Each fill's execId is a ULID derived from the order id and fill number. A redelivered order
     repeats its execIds, so oms-core refuses the duplicates.
   - Each answer's `commandId` is derived from the OMS event it answers (for example
-    `<orderId>-ACK-<eventId>`), and a fill's from its execId (`FILL-<execId>`), so a replayed
+    `<orderId>-ACK-<version>`), and a fill's from its execId (`FILL-<execId>`), so a replayed
     request cannot be applied twice, even across restarts.
 - **`ReferencePriceService`** gives each symbol one reference price: the price market orders fill
   at, and the price limit orders are checked against. It looks in three places, in order:

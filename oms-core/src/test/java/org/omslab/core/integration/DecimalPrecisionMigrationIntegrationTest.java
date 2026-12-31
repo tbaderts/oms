@@ -49,7 +49,7 @@ class DecimalPrecisionMigrationIntegrationTest {
         execute(url, "insert into executions (id, order_id, execid, last_px, last_qty) "
                 + "values (nextval('execution_seq'), 'ORD-P1', 'EX-P1', 9999999999.99999999, 0.00000001)");
 
-        liquibase("update", url, null);
+        liquibase("updateToTag", url, MigrationDatabase.BEFORE_ORDER_VERSION_NAMES);
 
         assertEquals(new BigDecimal("170.12345678"), decimal(url, "select price from orders where order_id = 'ORD-P1'"));
         assertEquals(new BigDecimal("100.50000000"), decimal(url, "select order_qty from orders where order_id = 'ORD-P1'"));

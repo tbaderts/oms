@@ -117,7 +117,7 @@ class OrderValidationIntegrationTest extends AbstractKafkaPostgresIntegrationTes
         String clOrdId = "CL-VAL-" + UUID.randomUUID();
         String commandId = "CMD-VAL-" + UUID.randomUUID();
         String correlationId = "COR-VAL-" + UUID.randomUUID();
-        String json = "{\"type\":\"OrderCreateCmd\",\"version\":\"1.0.0\",\"commandId\":\"" + commandId
+        String json = "{\"type\":\"OrderCreateCmd\",\"apiVersion\":\"1.0.0\",\"commandId\":\"" + commandId
                 + "\",\"correlationId\":\"" + correlationId + "\",\"order\":{"
                 + "\"sessionId\":\"SES-VAL\",\"clOrdId\":\"" + clOrdId + "\",\"account\":\"" + account + "\","
                 + "\"symbol\":\"" + symbol + "\",\"side\":\"BUY\",\"ordType\":\"" + ordType + "\",\"orderQty\":100,"

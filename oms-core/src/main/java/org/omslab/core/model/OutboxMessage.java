@@ -66,8 +66,8 @@ public class OutboxMessage {
      * The Kafka partition key: the order's root order id, or its own order id when it has none. All
      * messages of one order tree therefore land on one partition of each topic.
      */
-    @Column(name = "aggregate_id", nullable = false)
-    private String aggregateId;
+    @Column(name = "message_key", nullable = false)
+    private String messageKey;
 
     /**
      * The order this row is about (SPEC-0047). A pointer row names it so the relay can read the
@@ -100,15 +100,16 @@ public class OutboxMessage {
     @Column(nullable = false)
     private String topic;
 
+    /** The {@code order_events} row that caused this message; all messages of one event carry it (SPEC-0190). */
+    @Column(name = "event_id", nullable = false)
+    private long eventId;
+
     /**
-     * The event-log version this message corresponds to, published as the Avro {@code eventId}.
-     *
-     * <p>It equals the order's {@code txNr} at staging time (SPEC-0027: the order's version is the
-     * version of its latest event). It is carried on the row so the publisher needs neither the
-     * order row nor a join, and rows of the old {@code ORDER_EXECUTION} kind keep working.
+     * The version of the order {@link #orderId} at the change this message publishes. It is carried on
+     * the row, so the publisher needs neither the order row nor a join.
      */
-    @Column(name = "aggregate_version", nullable = false)
-    private long aggregateVersion;
+    @Column(name = "order_version", nullable = false)
+    private long orderVersion;
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb", name = "order_payload")

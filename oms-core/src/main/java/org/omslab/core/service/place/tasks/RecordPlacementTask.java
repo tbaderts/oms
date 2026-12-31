@@ -9,6 +9,7 @@ import org.omslab.common.orchestration.TaskResult;
 import org.omslab.core.model.Event;
 import org.omslab.core.model.OrderTaskContext;
 import org.omslab.core.repository.OrderRepository;
+import org.omslab.core.service.AppendedEvent;
 import org.omslab.core.service.Cause;
 import org.omslab.core.service.OrderEventAppender;
 import org.springframework.stereotype.Component;
@@ -25,8 +26,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class RecordPlacementTask implements Task<OrderTaskContext> {
 
-    /** Context key carrying the version of the client order's PLACE event. */
-    public static final String CLIENT_EVENT_VERSION = "clientEventVersion";
+    /** Context key carrying the {@link AppendedEvent} of the client order's PLACE. */
+    public static final String CLIENT_EVENT = "clientEvent";
 
     private final OrderRepository orders;
     private final OrderEventAppender appender;
@@ -34,7 +35,7 @@ public class RecordPlacementTask implements Task<OrderTaskContext> {
     @Override
     public TaskResult execute(OrderTaskContext context) {
         Order market = context.getOrder();
-        long marketVersion = context.<Long>get("eventVersion").orElseThrow();
+        AppendedEvent placedEvent = context.<AppendedEvent>get(AppendedEvent.KEY).orElseThrow();
         Order client = context.<Order>get(PlaceOrderTask.CLIENT).orElseThrow();
 
         BigDecimal placed = client.getPlaceQty() != null ? client.getPlaceQty() : BigDecimal.ZERO;
@@ -43,11 +44,11 @@ public class RecordPlacementTask implements Task<OrderTaskContext> {
                 .transactTime(Instant.now())
                 .build();
         Order saved = orders.saveAndFlush(updated);
-        long version = appender.appendOrderEvent(
-                saved, Event.PLACE, context.getCommand(), new Cause(market.getOrderId(), marketVersion));
+        AppendedEvent clientEvent = appender.appendOrderEvent(
+                saved, Event.PLACE, context.getCommand(), new Cause(market.getOrderId(), placedEvent.orderVersion()));
 
         context.put(PlaceOrderTask.CLIENT, saved);
-        context.put(CLIENT_EVENT_VERSION, version);
+        context.put(CLIENT_EVENT, clientEvent);
         return TaskResult.success(getName(), "Client order " + client.getOrderId() + " placed " + market.getOrderQty());
     }
 }

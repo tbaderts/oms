@@ -63,12 +63,19 @@ public class ReplicaSchema implements ApplicationRunner {
 
     private final ReplicaDatabase replica;
     private final JdbcTemplate primary;
+    private final String changelog;
     /** Set once the replica is migrated and subscribed in this run; the heartbeat waits for it (SPEC-0021). */
     private volatile boolean ready;
 
     public ReplicaSchema(ReplicaDatabase replica, JdbcTemplate primary) {
+        this(replica, primary, CHANGELOG);
+    }
+
+    /** With an earlier state of the changelog, for the tests of an upgrade. */
+    public ReplicaSchema(ReplicaDatabase replica, JdbcTemplate primary, String changelog) {
         this.replica = replica;
         this.primary = primary;
+        this.changelog = changelog;
     }
 
     @Override
@@ -138,11 +145,11 @@ public class ReplicaSchema implements ApplicationRunner {
         return true;
     }
 
-    private static void migrate(ReplicaDatabase.ReplicaProperties p, String contexts) throws Exception {
+    private void migrate(ReplicaDatabase.ReplicaProperties p, String contexts) throws Exception {
         Scope.child(
                 Map.of(Scope.Attr.resourceAccessor.name(), new ClassLoaderResourceAccessor()),
                 () -> new CommandScope("update")
-                        .addArgumentValue("changelogFile", CHANGELOG)
+                        .addArgumentValue("changelogFile", changelog)
                         .addArgumentValue("url", p.url())
                         .addArgumentValue("username", p.username())
                         .addArgumentValue("password", p.password())

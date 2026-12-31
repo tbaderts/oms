@@ -63,7 +63,7 @@ class OutboxClaimIntegrationTest extends AbstractKafkaOffIntegrationTest {
         // The new leader claims meanwhile.
         CompletableFuture<List<Long>> newLeader = CompletableFuture.supplyAsync(() -> transactionTemplate.execute(status ->
                 outboxRepository.claimPending(Limit.of(10)).stream()
-                        .filter(m -> aggregate.equals(m.getAggregateId()))
+                        .filter(m -> aggregate.equals(m.getMessageKey()))
                         .map(OutboxMessage::getId)
                         .toList()));
 
@@ -108,20 +108,21 @@ class OutboxClaimIntegrationTest extends AbstractKafkaOffIntegrationTest {
     private List<String> claimAndPublish(String run) {
         return transactionTemplate.execute(status -> {
             List<OutboxMessage> claimed = outboxRepository.claimPending(Limit.of(50)).stream()
-                    .filter(m -> m.getAggregateId().endsWith(run))
+                    .filter(m -> m.getMessageKey().endsWith(run))
                     .toList();
             outboxRepository.deleteAll(claimed);
-            return claimed.stream().map(m -> m.getAggregateId() + " v" + m.getAggregateVersion()).toList();
+            return claimed.stream().map(m -> m.getMessageKey() + " v" + m.getOrderVersion()).toList();
         });
     }
 
     private static OutboxMessage pointer(String orderId, long version) {
         return OutboxMessage.builder()
                 .aggregateType(OutboxMessage.AggregateType.ORDER)
-                .aggregateId(orderId)
+                .messageKey(orderId)
                 .orderId(orderId)
                 .topic("orders")
-                .aggregateVersion(version)
+                .eventId(900 + version)
+                .orderVersion(version)
                 .createdAt(Instant.now())
                 .attempts(0)
                 .build();
@@ -130,9 +131,10 @@ class OutboxClaimIntegrationTest extends AbstractKafkaOffIntegrationTest {
     private static OutboxMessage row(String aggregate, long version) {
         return OutboxMessage.builder()
                 .aggregateType(OutboxMessage.AggregateType.ORDER)
-                .aggregateId(aggregate)
+                .messageKey(aggregate)
                 .topic("orders")
-                .aggregateVersion(version)
+                .eventId(900 + version)
+                .orderVersion(version)
                 .createdAt(Instant.now())
                 .attempts(0)
                 .build();

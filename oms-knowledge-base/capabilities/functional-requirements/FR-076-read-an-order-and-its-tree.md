@@ -4,7 +4,7 @@ title: "Read an order and its tree"
 description: "A reader can fetch one order by its id, or a whole order tree by the id of its root."
 tags: [functional, query, order-tree, lookup]
 status: stable
-updated: "2026-12-28T23:20:29Z"
+updated: "2026-12-31T10:34:35Z"
 id: "FR-076"
 priority: "must"
 implementation: "implemented"
@@ -20,7 +20,7 @@ A reader can fetch one order by its id, or a whole order tree by the id of its r
 
 - **Given** an order id, or the id of a root order,
 - **when** a reader asks for the order or for its tree,
-- **then** they get the order with its event version, or the root order with its descendants; an unknown id is `404`.
+- **then** they get the order with its `version`, or the root order with its descendants; an unknown id is `404`.
 
 The tree of an order that is not a root holds only that order: use its `rootOrderId` for the whole tree. An order of an account the reader may not see also answers `404`, and is left out of a tree.
 

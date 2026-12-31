@@ -16,7 +16,7 @@ import lombok.RequiredArgsConstructor;
  * command that changes a member of a tree therefore takes the root's row lock before the member's:
  * writes to one tree run one after the other, different trees run in parallel, and since every
  * transaction locks in the same order, none can wait on another in reverse. A standalone order is its
- * own root, so it is locked once, as before. The order's version ({@code txNr}) stays as the safety
+ * own root, so it is locked once, as before. The order's version ({@code version}) stays as the safety
  * net against a stale read.
  *
  * <p>Both orders are remembered as loaded, for the record of what the command changes (SPEC-0049).

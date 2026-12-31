@@ -236,7 +236,7 @@ class HeldKeysTest extends AbstractKafkaPostgresIntegrationTest {
     }
 
     private void order(String orderId, String rootOrderId) {
-        jdbc.update("insert into orders (id, order_id, root_order_id, tx_nr) values (nextval('order_seq'), ?, ?, 1)",
+        jdbc.update("insert into orders (id, order_id, root_order_id, version) values (nextval('order_seq'), ?, ?, 1)",
                 orderId, rootOrderId);
     }
 }

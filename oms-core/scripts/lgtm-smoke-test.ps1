@@ -270,7 +270,7 @@ function Check-ServiceTelemetry {
     # A market order: the simulator acks and fills it over Kafka
     $orderId = ''
     try {
-        $order = '{"type":"OrderCreateCmd","version":"1.0.0","order":{"sessionId":"SES-SMOKE","clOrdId":"CL-smoke-' + (New-HexId 12) + '","symbol":"AAPL","account":"ACC-SMOKE","ordType":"MARKET","orderQty":10,"side":"BUY"}}'
+        $order = '{"type":"OrderCreateCmd","apiVersion":"1.0.0","order":{"sessionId":"SES-SMOKE","clOrdId":"CL-smoke-' + (New-HexId 12) + '","symbol":"AAPL","account":"ACC-SMOKE","ordType":"MARKET","orderQty":10,"side":"BUY"}}'
         $orderId = (Invoke-RestMethod -Uri 'http://localhost:8090/api/command/execute' -Method Post -ContentType 'application/json' `
             -Headers (Get-OmsAuthHeader) -Body $order -TimeoutSec 10 -ErrorAction Stop).id
     } catch { }
@@ -485,7 +485,7 @@ function Check-PipelineTelemetry {
     $correlationId = 'CORR-smoke-' + (New-HexId 12)
     $orderId = ''
     try {
-        $order = '{"type":"OrderCreateCmd","version":"1.0.0","correlationId":"' + $correlationId + '","order":{"sessionId":"SES-SMOKE","clOrdId":"CL-smoke-' + (New-HexId 12) + '","symbol":"AAPL","account":"ACC-SMOKE","ordType":"MARKET","orderQty":10,"side":"BUY"}}'
+        $order = '{"type":"OrderCreateCmd","apiVersion":"1.0.0","correlationId":"' + $correlationId + '","order":{"sessionId":"SES-SMOKE","clOrdId":"CL-smoke-' + (New-HexId 12) + '","symbol":"AAPL","account":"ACC-SMOKE","ordType":"MARKET","orderQty":10,"side":"BUY"}}'
         $orderId = (Invoke-RestMethod -Uri 'http://localhost:8090/api/command/execute' -Method Post -ContentType 'application/json' `
             -Headers (Get-OmsAuthHeader) -Body $order -TimeoutSec 10 -ErrorAction Stop).id
     } catch { }

@@ -64,7 +64,7 @@ export type RunStatus = 'PREFLIGHT' | 'RUNNING' | 'DRAINING' | 'COMPLETED' | 'ST
 export interface TimelineEntry {
   state: string;
   seenAt: number;
-  eventId: number | null;
+  version: number | null;
 }
 
 /** One order created by a run. Times are epoch ms on Mission Control's clock. */
@@ -169,7 +169,7 @@ export type TrackerEvent =
       sessionId: string | null;
       clOrdId: string | null;
       orderId: string;
-      eventId: number | null;
+      version: number | null;
       state: string | null;
       rejectReason: string | null;
       orderReceivedTime: number | null;

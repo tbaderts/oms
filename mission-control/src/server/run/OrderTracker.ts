@@ -21,7 +21,7 @@ const usToMs = (us: number) => us / 1000;
  * Follows the orders of one run (design: OrderTracker). Messages are matched by the run's
  * sessionId and the order's clOrdId (D4), never by the 201's orderId, because the outbox can
  * publish before the HTTP response is handled. Redeliveries are dropped by
- * (orderId, eventId) and (orderId, execId, orderVersion) (AC-3).
+ * (orderId, version) and (orderId, execId, orderVersion) (AC-3).
  *
  * An order counts in the run's statistics only once its create is confirmed by the 201. Events
  * that arrive earlier are held; if the create then fails (4xx, 5xx, timeout), the order is
@@ -91,16 +91,16 @@ export class OrderTracker {
       return;
     }
 
-    if (ev.eventId !== null) {
-      if (t.seenOrderEvents.has(ev.eventId)) return;
-      t.seenOrderEvents.add(ev.eventId);
+    if (ev.version !== null) {
+      if (t.seenOrderEvents.has(ev.version)) return;
+      t.seenOrderEvents.add(ev.version);
     }
     this.applyDeltas(t.sample, ev);
     if (ev.rejectReason) t.sample.rejectReason = ev.rejectReason;
     const state = ev.state;
     if (!state || state === t.lastState) return;
     t.lastState = state;
-    t.sample.timeline.push({ state, seenAt: seen, eventId: ev.eventId });
+    t.sample.timeline.push({ state, seenAt: seen, version: ev.version });
     t.sample.finalState = state;
     if (state === 'UNACK') this.setFigure(t, 'toMarket', seen);
     if (state === 'LIVE') this.setFigure(t, 'toLive', seen);

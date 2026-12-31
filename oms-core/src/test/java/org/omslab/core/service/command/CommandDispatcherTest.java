@@ -193,7 +193,7 @@ class CommandDispatcherTest {
     void appliedRowIsWrittenInsideTheTransaction() {
         var command = new OrderCancelRequestCmd().type("OrderCancelRequestCmd").commandId("CMD-1").orderId("ORD-1");
         when(lifecycle.process(command, RECEIVED)).thenReturn(ProcessorResult.builder()
-                .success(true).orderId("ORD-1").resultId("ORD-1").action(LifecycleAction.CANCEL_REQUEST).eventVersion(3L).build());
+                .success(true).orderId("ORD-1").resultId("ORD-1").action(LifecycleAction.CANCEL_REQUEST).orderVersion(3L).build());
 
         dispatcher.dispatch(command, REST);
 
@@ -226,7 +226,7 @@ class CommandDispatcherTest {
     void commitFailureOfAnAppliedCommandLeavesNoRow() {
         var command = new OrderCancelRequestCmd().type("OrderCancelRequestCmd").commandId("CMD-1").orderId("ORD-1");
         when(lifecycle.process(command, RECEIVED)).thenReturn(ProcessorResult.builder()
-                .success(true).orderId("ORD-1").resultId("ORD-1").action(LifecycleAction.CANCEL_REQUEST).eventVersion(3L).build());
+                .success(true).orderId("ORD-1").resultId("ORD-1").action(LifecycleAction.CANCEL_REQUEST).orderVersion(3L).build());
         var commitFailed = new TransactionSystemException("Could not commit JPA transaction");
         doThrow(commitFailed).when(transactionManager).commit(any());
 
@@ -338,12 +338,12 @@ class CommandDispatcherTest {
     void appliedLifecycleCommandIsLoggedWithItsEventVersion() {
         var command = new OrderCancelRequestCmd().type("OrderCancelRequestCmd").commandId("C-1").orderId("ORD-1");
         when(lifecycle.process(command, RECEIVED)).thenReturn(ProcessorResult.builder()
-                .success(true).orderId("ORD-1").resultId("ORD-1").action(LifecycleAction.CANCEL_REQUEST).eventVersion(3L).build());
+                .success(true).orderId("ORD-1").resultId("ORD-1").action(LifecycleAction.CANCEL_REQUEST).orderVersion(3L).build());
 
         var applied = assertInstanceOf(CommandDispatch.Applied.class, dispatcher.dispatch(command, REST));
 
         assertEquals("ORD-1", applied.orderId());
-        assertEquals(3L, applied.eventVersion());
+        assertEquals(3L, applied.orderVersion());
         assertEquals("CANCEL_REQUEST applied to order ORD-1", applied.message());
         verify(log).applied(command, REST, "ORD-1", 3L);
         verify(log, never()).refused(any(), any(), any(), any());
@@ -353,7 +353,7 @@ class CommandDispatcherTest {
     void acceptKeepsItsMessages() {
         var command = new OrderAcceptCmd().type("OrderAcceptCmd").commandId("CMD-1").orderId("ORD-2");
         when(lifecycle.process(command, RECEIVED)).thenReturn(ProcessorResult.builder()
-                .success(true).orderId("ORD-2").resultId("ORD-2").action(LifecycleAction.ACCEPT).eventVersion(2L).build());
+                .success(true).orderId("ORD-2").resultId("ORD-2").action(LifecycleAction.ACCEPT).orderVersion(2L).build());
 
         var applied = assertInstanceOf(CommandDispatch.Applied.class, dispatcher.dispatch(command, REST));
 
@@ -428,7 +428,7 @@ class CommandDispatcherTest {
     void lockTimeoutAtTheFlushIsAConcurrencyFailure() {
         var command = new OrderCancelRequestCmd().type("OrderCancelRequestCmd").commandId("CMD-1").orderId("ORD-1");
         when(lifecycle.process(command, RECEIVED)).thenReturn(ProcessorResult.builder()
-                .success(true).orderId("ORD-1").resultId("ORD-1").action(LifecycleAction.CANCEL_REQUEST).eventVersion(3L).build());
+                .success(true).orderId("ORD-1").resultId("ORD-1").action(LifecycleAction.CANCEL_REQUEST).orderVersion(3L).build());
         var lockTimeout = new jakarta.persistence.PessimisticLockException("could not execute batch",
                 new org.hibernate.exception.LockTimeoutException("canceling statement due to lock timeout",
                         new java.sql.SQLException("canceling statement due to lock timeout", "55P03"), "insert into t"));
@@ -447,7 +447,7 @@ class CommandDispatcherTest {
     void optimisticConflictAtTheFlushIsAConcurrencyFailure() {
         var command = new OrderCancelRequestCmd().type("OrderCancelRequestCmd").commandId("CMD-1").orderId("ORD-1");
         when(lifecycle.process(command, RECEIVED)).thenReturn(ProcessorResult.builder()
-                .success(true).orderId("ORD-1").resultId("ORD-1").action(LifecycleAction.CANCEL_REQUEST).eventVersion(3L).build());
+                .success(true).orderId("ORD-1").resultId("ORD-1").action(LifecycleAction.CANCEL_REQUEST).orderVersion(3L).build());
         org.mockito.Mockito.doThrow(new jakarta.persistence.OptimisticLockException("row was updated by another transaction",
                 new org.hibernate.StaleObjectStateException("Order", 1L))).when(entityManager).flush();
 
@@ -461,7 +461,7 @@ class CommandDispatcherTest {
     void otherFailureOfTheFlushKeepsItsType() {
         var command = new OrderCancelRequestCmd().type("OrderCancelRequestCmd").commandId("CMD-1").orderId("ORD-1");
         when(lifecycle.process(command, RECEIVED)).thenReturn(ProcessorResult.builder()
-                .success(true).orderId("ORD-1").resultId("ORD-1").action(LifecycleAction.CANCEL_REQUEST).eventVersion(3L).build());
+                .success(true).orderId("ORD-1").resultId("ORD-1").action(LifecycleAction.CANCEL_REQUEST).orderVersion(3L).build());
         var broken = new jakarta.persistence.PersistenceException("could not write");
         org.mockito.Mockito.doThrow(broken).when(entityManager).flush();
 
@@ -487,10 +487,10 @@ class CommandDispatcherTest {
         Execution mapped = Execution.builder().execId("EX-1").orderId("ORD-1").build();
         when(orderMapper.toExecution(fill.getExecution())).thenReturn(mapped);
         when(execution.process(mapped, fill)).thenReturn(ProcessorResult.builder()
-                .success(true).orderId("ORD-1").resultId("EX-1").order(Order.builder().orderId("ORD-1").build()).execution(mapped).eventVersion(4L).build());
+                .success(true).orderId("ORD-1").resultId("EX-1").order(Order.builder().orderId("ORD-1").build()).execution(mapped).orderVersion(4L).build());
         var created = new OrderCreateCmd().type("OrderCreateCmd");
         when(create.process(created, RECEIVED)).thenReturn(ProcessorResult.builder()
-                .success(true).orderId("ORD-9").resultId("ORD-9").eventVersion(1L).build());
+                .success(true).orderId("ORD-9").resultId("ORD-9").orderVersion(1L).build());
 
         var appliedFill = assertInstanceOf(CommandDispatch.Applied.class, dispatcher.dispatch(fill, REST));
         var appliedCreate = assertInstanceOf(CommandDispatch.Applied.class, dispatcher.dispatch(created, REST));
@@ -688,7 +688,7 @@ class CommandDispatcherTest {
 
     private static ProcessorResult applied(String orderId, long version) {
         return ProcessorResult.builder().success(true).orderId(orderId).resultId(orderId).action(LifecycleAction.CANCEL_REQUEST)
-                .eventVersion(version).order(Order.builder().orderId(orderId).state(org.omslab.common.model.State.LIVE).build()).build();
+                .orderVersion(version).order(Order.builder().orderId(orderId).state(org.omslab.common.model.State.LIVE).build()).build();
     }
 
     /** The one line the command path logs at INFO or above while the action runs. */

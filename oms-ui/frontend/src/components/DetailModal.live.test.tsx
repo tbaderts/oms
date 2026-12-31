@@ -26,17 +26,17 @@ vi.mock('../services/OMSApiService', () => ({
   },
 }));
 
-const order = { orderId: 'O-1', rootOrderId: 'O-1', symbol: 'AAPL', state: 'LIVE', cumQty: 0, orderQty: 100, eventId: 3 };
+const order = { orderId: 'O-1', rootOrderId: 'O-1', symbol: 'AAPL', state: 'LIVE', cumQty: 0, orderQty: 100, version: 3 };
 const fill = {
   id: 7, orderId: 'O-1', execId: 'E-1', execType: 'F', status: 'APPLIED', lastQty: 100, lastPx: 170.01,
   orderVersion: 4, transactTime: '2026-12-14T09:00:00Z',
 };
 
-const orderEvent = (o: Record<string, unknown>, eventId: number, eventType: OrderEvent['eventType'] = 'UPDATE'): OrderEvent =>
-  ({ eventType, orderId: o.orderId as string, eventId, sequenceNumber: eventId, timestamp: '', order: { ...o, eventId } as any });
+const orderEvent = (o: Record<string, unknown>, version: number, eventType: OrderEvent['eventType'] = 'UPDATE'): OrderEvent =>
+  ({ eventType, orderId: o.orderId as string, version, timestamp: '', order: { ...o, version } as any });
 
 const executionEvent = (e: Record<string, unknown>, eventType: ExecutionEvent['eventType'] = 'BUST'): ExecutionEvent =>
-  ({ eventType, execId: e.execId as string, orderId: e.orderId as string, sequenceNumber: 0, timestamp: '', execution: e as any });
+  ({ eventType, execId: e.execId as string, orderId: e.orderId as string, orderVersion: e.orderVersion as number, timestamp: '', execution: e as any });
 
 const details = () => document.getElementById('detail-panel-details') as HTMLElement;
 

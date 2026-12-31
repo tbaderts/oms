@@ -1,10 +1,10 @@
 ---
 type: Architecture
 title: "CQRS"
-description: "How the OMS separates commands from queries: two code paths on shared tables, what each side may do, how fresh a read is, read-your-writes with eventVersion, and the read-only query service on the replica."
+description: "How the OMS separates commands from queries: two code paths on shared tables, what each side may do, how fresh a read is, read-your-writes with the order version, and the read-only query service on the replica."
 tags: [cqrs, query, command-processing, consistency, replica, read-model]
 status: stable
-updated: "2026-12-30T21:07:49Z"
+updated: "2026-12-31T08:37:48Z"
 generated: { by: claude-code/claude-opus-5-6, at: "2026-12-28T22:52:13Z" }
 sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/CommandDispatcher.java"
@@ -73,11 +73,11 @@ its count agree.
 
 ## Read your own write
 
-A client that must see its own change compares versions. An applied command answers with `eventVersion`, the
-version of the event it appended. Every order in a query answer carries its own `eventVersion`. The client reads
+A client that must see its own change compares versions. An applied command answers with `orderVersion`, the
+version of the order after it. Every order in a query answer carries its `version`. The client reads
 again until the order's version is at least the command's. This works on oms-core and on oms-query.
 
-The same number guards the next command: sent as `expectedVersion`, it makes the OMS refuse a command that was
+The same number guards the next command: sent as `expectedOrderVersion`, it makes the OMS refuse a command that was
 decided on an older version of the order.
 
 ## Read-only query service

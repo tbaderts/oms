@@ -47,7 +47,7 @@ class OrderTreeRippleIntegrationTest extends AbstractOrderTreeIntegrationTest {
         OrderEvent partial = last(client);
         assertEquals(Event.PARTIAL_FILL, partial.getEvent());
         assertEquals(m1, partial.getCausedByOrderId());
-        assertEquals(last(m1).getVersion(), partial.getCausedByVersion(), "caused by the market order's fill event");
+        assertEquals(last(m1).getVersion(), partial.getCausedByOrderVersion(), "caused by the market order's fill event");
         assertEquals(m1 + "-F1", last(m1).getExecId());
 
         fill(m2 + "-F1", m2, "600", "171");
@@ -108,7 +108,7 @@ class OrderTreeRippleIntegrationTest extends AbstractOrderTreeIntegrationTest {
         OrderEvent childRej = last(client);
         assertEquals(Event.CHILD_REJ, childRej.getEvent());
         assertEquals(m1, childRej.getCausedByOrderId());
-        assertEquals(Event.REJ, eventAt(m1, childRej.getCausedByVersion()).getEvent());
+        assertEquals(Event.REJ, eventAt(m1, childRej.getCausedByOrderVersion()).getEvent());
     }
 
     /** AC-8. */
@@ -208,7 +208,7 @@ class OrderTreeRippleIntegrationTest extends AbstractOrderTreeIntegrationTest {
         for (Map<String, Object> event : clientEvents) {
             if (!"NEW_ORDER".equals(event.get("event"))) {
                 String cause = (String) event.get("causedByOrderId");
-                long causeVersion = ((Number) event.get("causedByVersion")).longValue();
+                long causeVersion = ((Number) event.get("causedByOrderVersion")).longValue();
                 assertTrue(List.of(m1, m2).contains(cause), event.toString());
                 assertEquals(client, eventAt(cause, causeVersion).getRootOrderId());
             }
@@ -220,7 +220,7 @@ class OrderTreeRippleIntegrationTest extends AbstractOrderTreeIntegrationTest {
         for (String orderId : List.of(client, m1, m2)) {
             Order replayed = replay.replay(orderId).orElseThrow();
             Order row = order(orderId);
-            assertEquals(row.getTxNr(), replayed.getTxNr(), orderId);
+            assertEquals(row.getVersion(), replayed.getVersion(), orderId);
             assertEquals(row.getState(), replayed.getState(), orderId);
             assertEquals(0, compare(row.getPlaceQty(), replayed.getPlaceQty()), orderId + " placeQty");
             assertEquals(0, compare(row.getCumQty(), replayed.getCumQty()), orderId + " cumQty");
@@ -242,7 +242,7 @@ class OrderTreeRippleIntegrationTest extends AbstractOrderTreeIntegrationTest {
             assertTrue(previous == null || previous < version, "versions rise in id order: " + row);
         }
         for (OrderEvent caused : events(client).stream().filter(e -> e.getCausedByOrderId() != null).toList()) {
-            OrderEvent cause = eventAt(caused.getCausedByOrderId(), caused.getCausedByVersion());
+            OrderEvent cause = eventAt(caused.getCausedByOrderId(), caused.getCausedByOrderVersion());
             assertTrue(cause.getId() < caused.getId(), "the cause is recorded first: " + caused.getEvent());
         }
     }

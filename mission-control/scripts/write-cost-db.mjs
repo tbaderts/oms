@@ -25,7 +25,7 @@ const SCHEMA = 'write_cost_profile';
 const CLIENTS = 8;
 const REPETITIONS = 3;
 /** The columns ApplyFill changes; Hibernate updates all of them. */
-const FILL_COLUMNS = ['avg_px', 'cum_qty', 'leaves_qty', 'notional', 'state', 'transact_time', 'tx_nr'];
+const FILL_COLUMNS = ['avg_px', 'cum_qty', 'leaves_qty', 'notional', 'state', 'transact_time', 'version'];
 const CHANGE_FROM = 0.05;
 
 export const verdict = (share) => (share >= CHANGE_FROM ? 'change' : 'leave');
@@ -197,7 +197,7 @@ function indexComparison(db) {
     INSERT INTO ${SCHEMA}.events_pk SELECT * FROM public.order_events;
     INSERT INTO ${SCHEMA}.event_keys SELECT * FROM public.order_event_keys;
     ALTER TABLE ${SCHEMA}.events_pk ADD PRIMARY KEY (id, time_stamp);
-    CREATE FUNCTION ${SCHEMA}.record_key() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN INSERT INTO ${SCHEMA}.event_keys (order_id, version, command_id) VALUES (NEW.order_id, NEW.version, NEW.command_id); RETURN NULL; END $$;
+    CREATE FUNCTION ${SCHEMA}.record_key() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN INSERT INTO ${SCHEMA}.event_keys (order_id, order_version, command_id) VALUES (NEW.order_id, NEW.version, NEW.command_id); RETURN NULL; END $$;
     CREATE TRIGGER record_key AFTER INSERT ON ${SCHEMA}.events_all FOR EACH ROW EXECUTE FUNCTION ${SCHEMA}.record_key();
     CREATE TABLE ${SCHEMA}.fill_events AS SELECT row_number() OVER () AS n, e.* FROM public.order_events e WHERE e.exec_id IS NOT NULL;
     ALTER TABLE ${SCHEMA}.fill_events ADD PRIMARY KEY (n);
@@ -228,7 +228,7 @@ function pipelineComparison(db, fill) {
   }
   if (real.includes('order_events')) {
     db.sql(`CREATE TABLE ${SCHEMA}.order_event_keys (LIKE public.order_event_keys INCLUDING ALL);
-      CREATE FUNCTION ${SCHEMA}.record_fill_key() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN INSERT INTO ${SCHEMA}.order_event_keys (order_id, version, command_id) VALUES (NEW.order_id, NEW.version, NEW.command_id); RETURN NULL; END $$;
+      CREATE FUNCTION ${SCHEMA}.record_fill_key() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN INSERT INTO ${SCHEMA}.order_event_keys (order_id, order_version, command_id) VALUES (NEW.order_id, NEW.version, NEW.command_id); RETURN NULL; END $$;
       CREATE TRIGGER record_fill_key AFTER INSERT ON ${SCHEMA}.order_events FOR EACH ROW EXECUTE FUNCTION ${SCHEMA}.record_fill_key();`);
   }
   for (const s of new Set([...all.matchAll(/nextval\('([a-z_]+)'\)/gi)].map((m) => m[1]))) db.sql(`CREATE SEQUENCE ${SCHEMA}.${s} INCREMENT 50;`);

@@ -84,7 +84,7 @@ public class OutboxDeadLetterPublisher {
             }
         }
         ProducerRecord<String, byte[]> dead =
-                new ProducerRecord<>(topic, row.getAggregateId(), avro != null ? avro : document(row, record));
+                new ProducerRecord<>(topic, row.getMessageKey(), avro != null ? avro : document(row, record));
         deadLetters.addFailure(dead.headers(), row.getTopic(), failure, DeadLetters.PRODUCER);
         if (avro == null) {
             dead.headers().add("content-type", "application/json".getBytes(StandardCharsets.UTF_8));
@@ -98,7 +98,7 @@ public class OutboxDeadLetterPublisher {
         }
         metrics.deadLetterFailed(row.getTopic());
         log.error("Dead-letter topic {} refused outbox message {} ({} {}): {}",
-                topic, row.getId(), row.getAggregateType(), row.getAggregateId(), sendFailure.toString());
+                topic, row.getId(), row.getAggregateType(), row.getMessageKey(), sendFailure.toString());
         return new Outcome.Refused(sendFailure);
     }
 
@@ -110,8 +110,8 @@ public class OutboxDeadLetterPublisher {
     private Outcome deadLettered(OutboxMessage row, String topic, Throwable failure) {
         metrics.deadLettered(row.getTopic(), DeadLetters.PRODUCER, failure);
         log.error("Outbox message {} ({} {}) dead-lettered to {}: {}. It holds the later messages of {} on {}.",
-                row.getId(), row.getAggregateType(), row.getAggregateId(), topic, failure.toString(),
-                row.getAggregateId(), row.getTopic());
+                row.getId(), row.getAggregateType(), row.getMessageKey(), topic, failure.toString(),
+                row.getMessageKey(), row.getTopic());
         return new Outcome.DeadLettered(topic);
     }
 
@@ -141,9 +141,10 @@ public class OutboxDeadLetterPublisher {
         Map<String, Object> doc = new LinkedHashMap<>();
         doc.put("outboxId", row.getId());
         doc.put("topic", row.getTopic());
-        doc.put("key", row.getAggregateId());
+        doc.put("messageKey", row.getMessageKey());
         doc.put("aggregateType", row.getAggregateType() == null ? null : row.getAggregateType().name());
-        doc.put("aggregateVersion", row.getAggregateVersion());
+        doc.put("orderVersion", row.getOrderVersion());
+        doc.put("eventId", row.getEventId());
         doc.put("orderId", row.getOrderId());
         doc.put("execId", row.getExecId());
         doc.put("createdAt", row.getCreatedAt() == null ? null : row.getCreatedAt().toString());

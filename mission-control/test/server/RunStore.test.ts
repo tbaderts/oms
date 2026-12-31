@@ -35,7 +35,7 @@ function finishedRun(runId: string): StoredRun {
     summary,
     series: [{ t: 0, submitted: 2, completed: 1, p: { toFilled: { p50: 75, p95: 75, p99: 75 } } }],
     samples: [
-      { seq: 0, clOrdId: `${runId}-0`, orderId: 'O1', scheduledAt: 1000, sentAt: 1001, ackAt: 1005, timeline: [{ state: 'FILLED', seenAt: 1075, eventId: 3 }], figures: { toOmsAck: 5, toFilled: 75 }, deltas: { omsAck: 2.5 }, finalState: 'FILLED' },
+      { seq: 0, clOrdId: `${runId}-0`, orderId: 'O1', scheduledAt: 1000, sentAt: 1001, ackAt: 1005, timeline: [{ state: 'FILLED', seenAt: 1075, version: 3 }], figures: { toOmsAck: 5, toFilled: 75 }, deltas: { omsAck: 2.5 }, finalState: 'FILLED' },
       { seq: 1, clOrdId: `${runId}-1`, orderId: 'O2', scheduledAt: 1100, sentAt: 1100.4, timeline: [], figures: {}, deltas: {} },
     ],
   };

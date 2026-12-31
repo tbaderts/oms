@@ -742,8 +742,8 @@ const StreamingBlotter: React.FC<StreamingBlotterProps> = ({
 
     // Updated cells flash through the column default enableCellChangeFlash when the grid applies
     // the update, so there is no per-event flash.
-    // An order's first event version is its creation (`OrderEventAppender`: version = txNr + 1).
-    takeRow(event.eventType === 'SNAPSHOT', orderId, order, event.eventId === 1);
+    // Version 1 of an order is its creation.
+    takeRow(event.eventType === 'SNAPSHOT', orderId, order, event.version === 1);
   }, [takeRow, dropRow, handleSnapshotEnd]);
 
   const handleExecutionEvent = useCallback((event: ExecutionEvent) => {

@@ -5,7 +5,6 @@ import static org.omslab.simulator.engine.TestOrders.market;
 import static org.omslab.simulator.engine.TestOrders.order;
 import static org.omslab.simulator.engine.TestOrders.update;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
@@ -194,9 +193,9 @@ class ExchangeEngineTest {
         engine.onOrderMessage(request);
         engine.flush();
 
-        Cause newOrder = new Cause("ROOT-1", "O1", 1L);
+        Cause newOrder = new Cause("ROOT-1", "O1", 901L);
         assertEquals(List.of("ACCEPT", "FILL", "FILL", "CANCEL_REJECT"), sink.types());
-        assertEquals(List.of(newOrder, newOrder, newOrder, new Cause("ROOT-1", "O1", 3L)),
+        assertEquals(List.of(newOrder, newOrder, newOrder, new Cause("ROOT-1", "O1", 903L)),
                 sink.sent().stream().map(Sent::cause).toList());
     }
 
@@ -300,7 +299,7 @@ class ExchangeEngineTest {
         OrderMessage resting = limit("O2", Side.BUY, "100", "165.00");
         OrderMessage cancelRequest = update(update(resting, State.LIVE, null), State.LIVE, CancelState.PCXL);
         OrderMessage unknownRequest = update(limit("O9", Side.BUY, "1", "165.00"), State.LIVE, CancelState.PCXL);
-        unknownRequest.setEventId(7L);
+        unknownRequest.setVersion(7L);
 
         engine.onOrderMessage(order("O3", "ZZZZ", OrdType.MARKET, Side.BUY, "100", null, TimeInForce.DAY));
         engine.onOrderMessage(order("O1", "AAPL", OrdType.LIMIT, Side.BUY, "100", "165.00", TimeInForce.IMMEDIATE_OR_CANCEL));
@@ -337,7 +336,7 @@ class ExchangeEngineTest {
     @Test
     void acceptIdsDifferPerOrderAndPerEvent() {
         OrderMessage laterEvent = market("O1", Side.BUY, "100");
-        laterEvent.setEventId(4L);
+        laterEvent.setVersion(4L);
 
         assertEquals(
                 List.of("O1-ACK-1", "O2-ACK-1", "O1-ACK-4"),
@@ -361,21 +360,12 @@ class ExchangeEngineTest {
     @Test
     void derivedIdsFitTheCommandIdLimit() {
         OrderMessage order = market("x".repeat(36), Side.BUY, "100");
-        order.setEventId(Long.MAX_VALUE);
+        order.setVersion(Long.MAX_VALUE);
 
         for (String type : List.of("ACCEPT", "FILL")) {
             String commandId = answer(type, order).commandId();
             assertTrue(commandId.length() <= 64, commandId);
         }
-    }
-
-    // SPEC-0151 AC-5: without an event id there is nothing to derive from; the header gets a UUID
-    @Test
-    void acceptWithoutAnEventIdHasNoDerivedId() {
-        OrderMessage order = market("O1", Side.BUY, "100");
-        order.setEventId(null);
-
-        assertNull(answer("ACCEPT", order).commandId());
     }
 
     // Bounded memory: the oldest orders are forgotten beyond the window, recent ones are not, so a

@@ -293,11 +293,11 @@ public class ExchangeEngine {
     }
 
     /**
-     * The id of an answer: the order, the kind of answer, and the event-log version of the OMS message
+     * The id of an answer: the order, the kind of answer, and the order's version in the OMS message
      * being answered. Stable across replays and simulator restarts, distinct for every new request.
      */
     private static String commandId(String orderId, String kind, OrderMessage trigger) {
-        return trigger.getEventId() == null ? null : orderId + "-" + kind + "-" + trigger.getEventId();
+        return orderId + "-" + kind + "-" + trigger.getVersion();
     }
 
     /** The id of a fill: from its execId, which a replayed order repeats (SPEC-0087) and which no other fill has. */

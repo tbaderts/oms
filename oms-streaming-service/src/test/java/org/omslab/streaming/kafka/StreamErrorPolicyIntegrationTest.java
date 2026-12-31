@@ -285,7 +285,8 @@ class StreamErrorPolicyIntegrationTest {
         message.setRootOrderId(orderId);
         message.setSymbol("AAPL");
         message.setState(State.LIVE);
-        message.setEventId(1L);
+        message.setVersion(1L);
+        message.setEventId(901L);
         return raw.send(new ProducerRecord<>(ORDERS, orderId, serializer.serialize(ORDERS, message))).get(10, TimeUnit.SECONDS);
     }
 

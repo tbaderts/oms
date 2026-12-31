@@ -107,40 +107,40 @@ class EventLogCoverageIntegrationTest extends AbstractOrderTreeIntegrationTest {
 
     /** AC-2. */
     @Test
-    void aTxNrAheadOfTheEventsIsInconsistent() {
+    void aVersionAheadOfTheEventsIsInconsistent() {
         orders(200, 3);
-        jdbc.update("update orders set tx_nr = tx_nr + 1 where order_id = 'COV-77'");
+        jdbc.update("update orders set version = version + 1 where order_id = 'COV-77'");
 
         EventLogReconciler.Result run = reconciler.reconcile();
 
         assertThat(run.inconsistent()).containsExactly("COV-77");
         assertThat(run.gaps()).isEmpty();
         assertThat(gauge("oms.event_log.inconsistent")).isEqualTo(1.0);
-        assertThat(warnings()).containsExactly("Event log inconsistent for order COV-77: txNr=4 highestVersion=3 keys=3");
+        assertThat(warnings()).containsExactly("Event log inconsistent for order COV-77: orderVersion=4 highestVersion=3 keys=3");
     }
 
     /** AC-3. */
     @Test
     void aMissingVersionIsAGap() {
         orders(5, 4);
-        jdbc.update("delete from order_event_keys where order_id = 'COV-2' and version = 3");
-        jdbc.update("delete from order_event_keys where order_id = 'COV-4' and version = 1");
+        jdbc.update("delete from order_event_keys where order_id = 'COV-2' and order_version = 3");
+        jdbc.update("delete from order_event_keys where order_id = 'COV-4' and order_version = 1");
 
         EventLogReconciler.Result run = reconciler.reconcile();
 
         assertThat(run.gaps()).containsExactlyInAnyOrder("COV-2", "COV-4");
         assertThat(run.inconsistent()).isEmpty();
         assertThat(gauge("oms.event_log.gaps")).isEqualTo(2.0);
-        assertThat(warnings()).containsExactlyInAnyOrder("Event log gap for order COV-2: txNr=4 highestVersion=4 keys=3",
-                "Event log gap for order COV-4: txNr=4 highestVersion=4 keys=3");
+        assertThat(warnings()).containsExactlyInAnyOrder("Event log gap for order COV-2: orderVersion=4 highestVersion=4 keys=3",
+                "Event log gap for order COV-4: orderVersion=4 highestVersion=4 keys=3");
     }
 
     /** An order can be both, and the log is bounded: 20 lines, then how many were left out. */
     @Test
     void theLogIsBounded() {
         orders(30, 3);
-        jdbc.update("update orders set tx_nr = 9");
-        jdbc.update("delete from order_event_keys where order_id = 'COV-1' and version = 2");
+        jdbc.update("update orders set version = 9");
+        jdbc.update("delete from order_event_keys where order_id = 'COV-1' and order_version = 2");
 
         EventLogReconciler.Result run = reconciler.reconcile();
 
@@ -171,14 +171,14 @@ class EventLogCoverageIntegrationTest extends AbstractOrderTreeIntegrationTest {
         jdbc.update("delete from orders where order_id = 'COV-2'");
 
         assertThat(reconciler.reconcile().inconsistent()).containsExactly("COV-2");
-        assertThat(warnings()).containsExactly("Event log inconsistent for order COV-2: txNr=null highestVersion=3 keys=3");
+        assertThat(warnings()).containsExactly("Event log inconsistent for order COV-2: orderVersion=null highestVersion=3 keys=3");
     }
 
     /** No constraint keeps order_id unique in orders: a second row is a finding, and the run goes on. */
     @Test
     void anOrderWithTwoRowsIsInconsistent() {
         orders(3, 3);
-        jdbc.update("insert into orders (id, order_id, tx_nr) values (nextval('order_seq'), 'COV-2', 3)");
+        jdbc.update("insert into orders (id, order_id, version) values (nextval('order_seq'), 'COV-2', 3)");
 
         EventLogCoverageCheck.Coverage run = check(jdbc, Duration.ofMinutes(5)).run();
 
@@ -202,7 +202,7 @@ class EventLogCoverageIntegrationTest extends AbstractOrderTreeIntegrationTest {
     @Test
     void theFirstRunLooksBack() {
         orders(2, 2);
-        jdbc.update("update orders set tx_nr = 7 where order_id = 'COV-1'");
+        jdbc.update("update orders set version = 7 where order_id = 'COV-1'");
         recordedAgo(Duration.ofMinutes(10));
         assertThat(reconciler.reconcile().inconsistent()).containsExactly("COV-1");
 
@@ -221,7 +221,7 @@ class EventLogCoverageIntegrationTest extends AbstractOrderTreeIntegrationTest {
         for (int i = 1; i <= 4; i++) { // one order in each slice, oldest first
             jdbc.update("update order_event_keys set recorded_at = now() - make_interval(mins => ?) where order_id = ?", 40 - i * 10, "COV-" + i);
         }
-        jdbc.update("update orders set tx_nr = 7 where order_id = 'COV-1'");
+        jdbc.update("update orders set version = 7 where order_id = 'COV-1'");
         RecordingJdbc recording = new RecordingJdbc(jdbc);
         EventLogCoverageCheck check = check(recording, Duration.ofMinutes(35));
 
@@ -247,8 +247,8 @@ class EventLogCoverageIntegrationTest extends AbstractOrderTreeIntegrationTest {
     /** AC-9: one statement, over keys and orders only. */
     @Test
     void twentyThousandOrdersInOneStatement() {
-        jdbc.update("insert into orders (id, order_id, tx_nr) select nextval('order_seq'), 'COV-' || o, 4 from generate_series(1, 20000) o");
-        jdbc.update("insert into order_event_keys (order_id, version) "
+        jdbc.update("insert into orders (id, order_id, version) select nextval('order_seq'), 'COV-' || o, 4 from generate_series(1, 20000) o");
+        jdbc.update("insert into order_event_keys (order_id, order_version) "
                 + "select 'COV-' || o, v from generate_series(1, 20000) o, generate_series(1, 4) v");
         RecordingJdbc recording = new RecordingJdbc(jdbc);
 
@@ -304,15 +304,13 @@ class EventLogCoverageIntegrationTest extends AbstractOrderTreeIntegrationTest {
                 + "values (nextval('order_event_seq'), ?, 1, 'NEW_ORDER', 'UNACK', now())";
         upgraded.update(event, "OLD");
 
-        liquibase("update", db, null, "primary");
+        liquibase("updateToTag", db, MigrationDatabase.BEFORE_ORDER_VERSION_NAMES, "primary");
         upgraded.update(event, "NEW");
 
         assertThat(upgraded.queryForList("select order_id from order_event_keys where recorded_at is null", String.class))
                 .containsExactly("OLD");
         assertThat(upgraded.queryForObject("select count(*) from order_event_keys where order_id = 'NEW' "
                 + "and recorded_at between now() - interval '1 minute' and now()", Integer.class)).isEqualTo(1);
-        assertThat(new EventLogCoverageCheck(upgraded, Duration.ofHours(1), Duration.ofMinutes(2), Duration.ofMinutes(10)).run().covered())
-                .isEqualTo(1);
 
         liquibase("rollback", db, TAG_BEFORE, "primary");
         upgraded.update(event, "AFTER-ROLLBACK");
@@ -335,7 +333,7 @@ class EventLogCoverageIntegrationTest extends AbstractOrderTreeIntegrationTest {
 
     /** Orders COV-1 to COV-n, each with events 1 to {@code versions}; the trigger writes the keys. */
     private void orders(int n, int versions) {
-        jdbc.update("insert into orders (id, order_id, tx_nr) select nextval('order_seq'), 'COV-' || o, ? from generate_series(1, ?) o", versions, n);
+        jdbc.update("insert into orders (id, order_id, version) select nextval('order_seq'), 'COV-' || o, ? from generate_series(1, ?) o", versions, n);
         jdbc.update("insert into order_events (id, order_id, version, event, resulting_state, time_stamp) "
                 + "select nextval('order_event_seq'), 'COV-' || o, v, 'NEW_ORDER', 'UNACK', now() "
                 + "from generate_series(1, ?) o, generate_series(1, ?) v", n, versions);

@@ -58,6 +58,7 @@ class AvroJsonTest {
                 .setLeavesQty(new BigDecimal("59.8766"))
                 .setAvgPx(null)
                 .setState(State.LIVE)
+                .setEventId(907L)
                 .setOrderVersion(7L)
                 .setTradeDate(LocalDate.of(2026, 10, 30))
                 .build();

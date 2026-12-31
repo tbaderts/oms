@@ -9,6 +9,7 @@ import org.omslab.common.orchestration.ConditionalTask;
 import org.omslab.common.orchestration.TaskResult;
 import org.omslab.core.model.Event;
 import org.omslab.core.model.OrderTaskContext;
+import org.omslab.core.service.AppendedEvent;
 import org.omslab.core.service.OrderEventAppender;
 import org.springframework.stereotype.Component;
 
@@ -42,17 +43,17 @@ public class PublishExecutionEventTask implements ConditionalTask<OrderTaskConte
 
         Event event = order.getState() == State.FILLED ? Event.FILL : Event.PARTIAL_FILL;
 
-        long version =
+        AppendedEvent appended =
                 orderEventAppender.appendExecutionEvent(
                         order, execution, event, context.getCommand());
 
-        context.put("eventVersion", version);
+        context.put(AppendedEvent.KEY, appended);
 
         log.debug(
                 "Recorded {} v{} - orderId={}, execId={}, lastQty={}, lastPx={}, "
                         + "cumQty={}, leavesQty={}, state={}",
                 event,
-                version,
+                appended.orderVersion(),
                 order.getOrderId(),
                 execution.getExecId(),
                 execution.getLastQty(),
@@ -65,7 +66,7 @@ public class PublishExecutionEventTask implements ConditionalTask<OrderTaskConte
                 getName(),
                 String.format(
                         "%s v%d recorded for orderId=%s, execId=%s",
-                        event, version, order.getOrderId(), execution.getExecId()));
+                        event, appended.orderVersion(), order.getOrderId(), execution.getExecId()));
     }
 
     @Override

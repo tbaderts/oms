@@ -128,7 +128,7 @@ class OtlpExportIntegrationTest {
         String body = mockMvc()
                 .perform(post("/api/command/execute")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"OrderCreateCmd\",\"version\":\"1.0.0\",\"order\":{"
+                        .content("{\"type\":\"OrderCreateCmd\",\"apiVersion\":\"1.0.0\",\"order\":{"
                                 + "\"sessionId\":\"SES-OTLP\",\"clOrdId\":\"CL-" + UUID.randomUUID() + "\","
                                 + "\"symbol\":\"AAPL\",\"account\":\"ACC-OTLP\",\"ordType\":\"LIMIT\","
                                 + "\"orderQty\":100,\"price\":170,\"side\":\"BUY\"}}"))

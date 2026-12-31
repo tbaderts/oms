@@ -14,7 +14,7 @@ public interface SnapshotUpcastStep {
 
     /**
      * A pure JSON transformation of one snapshot. It may change and return its argument (the caller
-     * passes a private tree); it reads nothing but the snapshot and the row's event version.
+     * passes a private tree); it reads nothing but the snapshot and the row's version.
      */
-    ObjectNode apply(ObjectNode snapshot, long eventVersion);
+    ObjectNode apply(ObjectNode snapshot, long version);
 }

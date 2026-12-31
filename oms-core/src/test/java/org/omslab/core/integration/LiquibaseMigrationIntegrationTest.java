@@ -114,12 +114,12 @@ class LiquibaseMigrationIntegrationTest {
         assertColumnType("orders", "cancel_state", "character varying");
     }
 
-    /** tx_nr backs the JPA @Version column, so it must be present and non-null on every row. */
+    /** version backs the JPA @Version column, so it must be present and non-null on every row. */
     @Test
     void orderVersionColumnIsNotNull() {
         String nullable = jdbcTemplate.queryForObject(
                 "select is_nullable from information_schema.columns "
-                        + "where table_schema = 'public' and table_name = 'orders' and column_name = 'tx_nr'",
+                        + "where table_schema = 'public' and table_name = 'orders' and column_name = 'version'",
                 String.class);
         assertEquals("NO", nullable);
     }
@@ -152,12 +152,12 @@ class LiquibaseMigrationIntegrationTest {
 
     /** SPEC-0026: the relay's held-aggregate check probes the outbox by topic and aggregate id. */
     @Test
-    void outboxHasTopicAggregateIndex() {
+    void outboxHasTopicMessageKeyIndex() {
         String definition = jdbcTemplate.queryForObject(
                 "select coalesce(max(indexdef), '') from pg_indexes "
-                        + "where schemaname = 'public' and tablename = 'outbox' and indexname = 'idx_outbox_topic_aggregate_id'",
+                        + "where schemaname = 'public' and tablename = 'outbox' and indexname = 'idx_outbox_topic_message_key'",
                 String.class);
-        assertTrue(definition.contains("(topic, aggregate_id)"), () -> "index definition: " + definition);
+        assertTrue(definition.contains("(topic, message_key)"), () -> "index definition: " + definition);
     }
 
     /** SPEC-0046: every command attempt is logged; read per order in received order. */
@@ -165,7 +165,7 @@ class LiquibaseMigrationIntegrationTest {
     void commandLogTableIsApplied() {
         assertTableExists("command_log");
         assertColumnType("command_log", "received_at", "timestamp with time zone");
-        assertColumnType("command_log", "event_version", "bigint");
+        assertColumnType("command_log", "order_version", "bigint");
         for (String column : List.of("type", "received_at", "source", "outcome", "logged_at")) {
             assertEquals(
                     "NO",
@@ -198,7 +198,7 @@ class LiquibaseMigrationIntegrationTest {
                 + "(2, 'C-2', 'OrderCancelRequestCmd', 'O-1', now(), 'REST', 'trader-1', 'REFUSED', 'not allowed', null, now())");
         List<Map<String, Object>> before = upgraded.queryForList("select * from command_log order by id");
 
-        liquibase("update", db, null);
+        liquibase("updateToTag", db, MigrationDatabase.BEFORE_ORDER_VERSION_NAMES);
 
         List<Map<String, Object>> after = upgraded.queryForList("select * from command_log order by id");
         assertEquals(2, after.size());

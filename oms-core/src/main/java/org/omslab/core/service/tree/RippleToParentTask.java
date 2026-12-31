@@ -15,6 +15,7 @@ import org.omslab.common.state.OrderStateMachines;
 import org.omslab.core.model.Event;
 import org.omslab.core.model.OrderTaskContext;
 import org.omslab.core.repository.OrderRepository;
+import org.omslab.core.service.AppendedEvent;
 import org.omslab.core.service.Cause;
 import org.omslab.core.service.OrderEventAppender;
 import org.omslab.core.service.command.LoadedOrders;
@@ -133,10 +134,10 @@ public class RippleToParentTask implements ConditionalTask<OrderTaskContext> {
         }
 
         Order saved = orders.saveAndFlush(updated.build());
-        long childVersion = context.<Long>get("eventVersion").orElseThrow(() -> new TaskExecutionException(
-                getName(), "the market order's event version is not in the context"));
-        Cause cause = new Cause(child.getOrderId(), childVersion);
-        long version = appender.appendOrderEvent(saved, parentEvent, context.getCommand(), cause);
+        AppendedEvent childAppended = context.<AppendedEvent>get(AppendedEvent.KEY).orElseThrow(() -> new TaskExecutionException(
+                getName(), "the market order's event is not in the context"));
+        Cause cause = new Cause(child.getOrderId(), childAppended.orderVersion());
+        AppendedEvent appended = appender.appendOrderEvent(saved, parentEvent, context.getCommand(), cause);
         context.put(TreeLock.ROOT, saved);
 
         // The answer that leaves no market order pending resolves the client's cancel or replace
@@ -144,7 +145,8 @@ public class RippleToParentTask implements ConditionalTask<OrderTaskContext> {
         resolver.resolve(saved, context.getCommand(), cause).ifPresent(resolved -> context.put(TreeLock.ROOT, resolved));
 
         log.debug("Rippled {} of market order {} v{} to client order {} as {} v{}: placeQty {}, cumQty {}, state {}",
-                childEvent, child.getOrderId(), childVersion, parent.getOrderId(), parentEvent, version,
+                childEvent, child.getOrderId(), childAppended.orderVersion(), parent.getOrderId(), parentEvent,
+                appended.orderVersion(),
                 placeQty, cumQty, saved.getState());
         return TaskResult.success(getName(), parentEvent + " recorded on client order " + parent.getOrderId());
     }
@@ -162,9 +164,9 @@ public class RippleToParentTask implements ConditionalTask<OrderTaskContext> {
         if (!pending) {
             return TaskResult.success(getName(), childEvent + " does not change the client order");
         }
-        long childVersion = context.<Long>get("eventVersion").orElseThrow(() -> new TaskExecutionException(
-                getName(), "the market order's event version is not in the context"));
-        return resolver.resolve(parent, context.getCommand(), new Cause(child.getOrderId(), childVersion))
+        AppendedEvent childAppended = context.<AppendedEvent>get(AppendedEvent.KEY).orElseThrow(() -> new TaskExecutionException(
+                getName(), "the market order's event is not in the context"));
+        return resolver.resolve(parent, context.getCommand(), new Cause(child.getOrderId(), childAppended.orderVersion()))
                 .map(resolved -> {
                     context.put(TreeLock.ROOT, resolved);
                     return TaskResult.success(getName(), childEvent + " of " + child.getOrderId()

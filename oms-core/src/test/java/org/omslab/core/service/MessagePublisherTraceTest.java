@@ -113,7 +113,7 @@ class MessagePublisherTraceTest {
 
     private static OutboxMessage row(String traceParent) {
         return OutboxMessage.builder().id(1L).aggregateType(OutboxMessage.AggregateType.ORDER)
-                .aggregateId("ORD-1").orderId("ORD-1").topic("orders").traceParent(traceParent).build();
+                .messageKey("ORD-1").orderId("ORD-1").topic("orders").traceParent(traceParent).build();
     }
 
     private static SendResult<String, Object> acknowledged() {

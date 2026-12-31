@@ -177,7 +177,7 @@ class RedriveControllerWebMvcTest {
     @Test
     void principalFromTokenIsPassedToService() throws Exception {
         when(outbox.redrive(7L, "ops-7")).thenReturn(OutboxRedriveResult.builder()
-                .outboxId(7L).topic("orders").key("O-1").aggregateVersion(2L).heldBehind(1).build());
+                .outboxId(7L).topic("orders").messageKey("O-1").orderVersion(2L).heldBehind(1).build());
         when(command.redrive(DLT, 1, 17L, "ops-7")).thenReturn(CommandRedriveResult.builder()
                 .deadLetterTopic(DLT).deadLetterPartition(1).deadLetterOffset(17L)
                 .topic("commands").partition(3).offset(99L).key("O-1").build());

@@ -6,7 +6,7 @@ description: "Local load-test tool that creates orders over REST at a set rate, 
 tags: [mission-control, load-test, latency, kafka, testing, ai]
 status: stable
 version: "1.0"
-updated: "2026-12-28T23:40:27Z"
+updated: "2026-12-31T08:37:48Z"
 component: "mission-control"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T10:00:00Z" }
 sources:
@@ -108,7 +108,7 @@ carry. They are not matched by the 201's `orderId`, because the outbox can publi
 the HTTP response is handled. Other sessions' messages are ignored.
 
 **Deduplication.** Redeliveries are dropped by:
-- `(orderId, eventId)` for orders;
+- `(orderId, version)` for orders;
 - `(orderId, execId, orderVersion)` for executions.
 
 Kafka delivers at least once ([Kafka Topics](../domain/interfaces/message-api.md)).

@@ -40,7 +40,7 @@ class OutboxRedriveServiceTest {
 
     private static OutboxMessage parked(long id) {
         return OutboxMessage.builder()
-                .id(id).topic("orders").aggregateId("O-1").orderId("O-1").aggregateVersion(2)
+                .id(id).topic("orders").messageKey("O-1").orderId("O-1").orderVersion(2)
                 .parkedAt(Instant.parse("2026-12-06T08:00:00Z")).deadLetterTopic("orders.oms-core.DLT")
                 .build();
     }
@@ -58,7 +58,7 @@ class OutboxRedriveServiceTest {
 
     @Test
     void pendingRowIsConflictAndUnchanged() {
-        OutboxMessage pending = OutboxMessage.builder().id(5L).topic("orders").aggregateId("O-1").build();
+        OutboxMessage pending = OutboxMessage.builder().id(5L).topic("orders").messageKey("O-1").build();
         when(repository.findById(5L)).thenReturn(Optional.of(pending));
         when(repository.unpark(5L)).thenReturn(0);
         when(repository.existsById(5L)).thenReturn(true);
@@ -73,15 +73,15 @@ class OutboxRedriveServiceTest {
     void parkedRowIsUnparkedNudgedAndCountsHeldBehind() {
         when(repository.findById(7L)).thenReturn(Optional.of(parked(7L)));
         when(repository.unpark(7L)).thenReturn(1);
-        when(repository.countByTopicAndAggregateIdAndIdGreaterThanAndParkedAtIsNull("orders", "O-1", 7L))
+        when(repository.countByTopicAndMessageKeyAndIdGreaterThanAndParkedAtIsNull("orders", "O-1", 7L))
                 .thenReturn(2L);
 
         OutboxRedriveResult result = service.redrive(7L, "ops-1");
 
         assertThat(result.getOutboxId()).isEqualTo(7L);
         assertThat(result.getTopic()).isEqualTo("orders");
-        assertThat(result.getKey()).isEqualTo("O-1");
-        assertThat(result.getAggregateVersion()).isEqualTo(2L);
+        assertThat(result.getMessageKey()).isEqualTo("O-1");
+        assertThat(result.getOrderVersion()).isEqualTo(2L);
         assertThat(result.getHeldBehind()).isEqualTo(2);
         verify(nudge).afterCommit();
         verify(audit).record(eq(Kind.OUTBOX), eq("outbox/7"), eq(Outcome.REDRIVEN), eq("ops-1"),
@@ -123,7 +123,7 @@ class OutboxRedriveServiceTest {
     @Test
     void aRedrivenRowIsAuditedWithItsOrder() {
         when(repository.findById(8L)).thenReturn(Optional.of(OutboxMessage.builder()
-                .id(8L).topic("orders").aggregateId("ROOT-1").orderId("MKT-1").aggregateVersion(2).build()));
+                .id(8L).topic("orders").messageKey("ROOT-1").orderId("MKT-1").orderVersion(2).build()));
         when(repository.unpark(8L)).thenReturn(1);
 
         service.redrive(8L, "ops-1");

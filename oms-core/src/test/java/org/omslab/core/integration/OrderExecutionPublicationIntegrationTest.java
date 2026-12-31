@@ -28,6 +28,7 @@ import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.omslab.common.model.Order;
 import org.omslab.common.model.State;
+import org.omslab.common.model.cmd.Leg;
 import org.omslab.common.model.cmd.OrdType;
 import org.omslab.common.model.cmd.OrderCreateCmd;
 import org.omslab.common.model.cmd.Side;
@@ -37,6 +38,7 @@ import org.omslab.common.model.msg.ExecutionCreateCmd;
 import org.omslab.common.model.msg.OrderAcceptCmd;
 import org.omslab.common.model.msg.OrderExecution;
 import org.omslab.common.model.msg.OrderMessage;
+import org.omslab.core.service.AppendedEvent;
 import org.omslab.core.model.OrderEvent;
 import org.omslab.core.model.OutboxMessage;
 import org.omslab.core.repository.ExecutionRepository;
@@ -44,6 +46,9 @@ import org.omslab.core.repository.OrderEventRepository;
 import org.omslab.core.repository.OrderRepository;
 import org.omslab.core.service.MessagePublisher;
 import org.omslab.core.service.OrderEventAppender;
+import org.omslab.core.service.command.CommandDispatch;
+import org.omslab.core.service.command.CommandDispatcher;
+import org.omslab.core.service.command.CommandOrigin;
 import org.omslab.core.service.command.OrderCreateCommandProcessor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -74,6 +79,7 @@ class OrderExecutionPublicationIntegrationTest extends AbstractKafkaPostgresInte
     private static final String ORDER_EXECUTIONS = "oms_order_executions";
 
     @Autowired private OrderCreateCommandProcessor orderCreateCommandProcessor;
+    @Autowired private CommandDispatcher dispatcher;
     @Autowired private OrderRepository orderRepository;
     @Autowired private ExecutionRepository executionRepository;
     @Autowired private OrderEventRepository orderEventRepository;
@@ -109,15 +115,15 @@ class OrderExecutionPublicationIntegrationTest extends AbstractKafkaPostgresInte
 
         List<ConsumerRecord<Object, Object>> published = orderExecutions(records, orderId);
         assertEquals(2, published.size(), "one OrderExecution per applied fill");
-        Map<Long, OrderMessage> orderMessagesByEventId = orderMessages(records, orderId).stream()
+        Map<Long, OrderMessage> orderMessagesByVersion = orderMessages(records, orderId).stream()
                 .map(r -> (OrderMessage) r.value())
-                .collect(Collectors.toMap(OrderMessage::getEventId, m -> m));
-        Map<String, Long> expectedVersion = Map.of(restExecId, 3L, kafkaExecId, 4L);
+                .collect(Collectors.toMap(OrderMessage::getVersion, m -> m));
+        Map<String, Long> expectedOrderVersion = Map.of(restExecId, 3L, kafkaExecId, 4L);
 
         for (ConsumerRecord<Object, Object> record : published) {
             OrderExecution oe = (OrderExecution) record.value();
             assertEquals(orderId, String.valueOf(record.key()), "key");
-            long version = expectedVersion.get(oe.getExecId());
+            long version = expectedOrderVersion.get(oe.getExecId());
             assertEquals(version, oe.getOrderVersion(), "orderVersion of " + oe.getExecId());
 
             OrderEvent fillEvent = event(orderId, version);
@@ -138,7 +144,7 @@ class OrderExecutionPublicationIntegrationTest extends AbstractKafkaPostgresInte
             assertQty(asOfFill.getCumQty(), oe.getCumQty());
             assertQty(asOfFill.getLeavesQty(), oe.getLeavesQty());
             assertEquals(asOfFill.getState().name(), oe.getState().name());
-            assertNotNull(orderMessagesByEventId.get(version), "an orders record with eventId " + version);
+            assertNotNull(orderMessagesByVersion.get(version), "an orders record with version " + version);
 
             LocalDate expectedTradeDate = restExecId.equals(oe.getExecId())
                     ? LocalDate.of(2026, 10, 30)
@@ -199,6 +205,7 @@ class OrderExecutionPublicationIntegrationTest extends AbstractKafkaPostgresInte
             }
         };
         field.accept("orderVersion", version);
+        field.accept("eventId", event(orderId, version).getId());
         field.accept("execId", execId);
         field.accept("execType", execType);
         field.accept("execRefId", execRefId);
@@ -229,6 +236,41 @@ class OrderExecutionPublicationIntegrationTest extends AbstractKafkaPostgresInte
         field.accept("exDestination", "XSIM");
         assertEquals(actual.getSchema().getFields().stream().map(org.apache.avro.Schema.Field::name)
                 .collect(Collectors.toCollection(java.util.TreeSet::new)), compared, "every field of the message is compared");
+    }
+
+    /** SPEC-0190 AC-2: one event, one eventId on its three messages; the client order has an event of its own. */
+    @Test
+    void messagesOfOneFillShareTheEventId() throws Exception {
+        String clientId = applied(new OrderCreateCmd().type("OrderCreateCmd")
+                .order(AbstractOrderTreeIntegrationTest.newOrder("1000").leg(Leg.CLI))).orderId();
+        String marketId = applied(AbstractOrderTreeIntegrationTest.placeCmd(clientId, "100")
+                .commandId(UUID.randomUUID().toString())).resultId();
+        applied(new org.omslab.common.model.cmd.OrderAcceptCmd().type("OrderAcceptCmd").orderId(marketId));
+        postFill(marketId + "-F1", marketId, "40", null);
+
+        // The market order: created, accepted, filled. The client order: created, placed, filled.
+        List<ConsumerRecord<Object, Object>> records = consumeUntil(List.of(ORDERS, EXECUTIONS, ORDER_EXECUTIONS),
+                rs -> orderMessages(rs, marketId).size() == 3 && orderMessages(rs, clientId).size() == 3
+                        && executionMessages(rs, marketId).size() == 1 && orderExecutions(rs, marketId).size() == 1);
+
+        long eventId = event(marketId, 3).getId();
+        assertEquals(eventId, orderMessage(records, marketId, 3).getEventId(), ORDERS);
+        assertEquals(eventId, ((Execution) executionMessages(records, marketId).getFirst().value()).getEventId(), EXECUTIONS);
+        assertEquals(eventId, ((OrderExecution) orderExecutions(records, marketId).getFirst().value()).getEventId(), ORDER_EXECUTIONS);
+        long clientEventId = event(clientId, 3).getId();
+        assertNotEquals(eventId, clientEventId);
+        assertEquals(clientEventId, orderMessage(records, clientId, 3).getEventId(), "the client order's own event");
+    }
+
+    private CommandDispatch.Applied applied(org.omslab.common.model.cmd.Command command) {
+        CommandDispatch outcome = dispatcher.dispatch(command, CommandOrigin.rest(null, Instant.now()));
+        AbstractOrderTreeIntegrationTest.appliedOk(outcome);
+        return (CommandDispatch.Applied) outcome;
+    }
+
+    private static OrderMessage orderMessage(List<ConsumerRecord<Object, Object>> records, String orderId, long version) {
+        return orderMessages(records, orderId).stream().map(r -> (OrderMessage) r.value())
+                .filter(m -> m.getVersion() == version).findFirst().orElseThrow();
     }
 
     // AC-3
@@ -366,14 +408,17 @@ class OrderExecutionPublicationIntegrationTest extends AbstractKafkaPostgresInte
                 .findFirst()
                 .orElseThrow();
         // Since SPEC-0020 it is staged as a generic payload: the encoded record.
-        var snapshot = org.omslab.core.model.OrderSnapshots.decode(event(orderId, version));
-        var record = orderExecutionMessageMapper.toOrderExecutionMessage(fill, snapshot, version, Instant.now());
+        var event = event(orderId, version);
+        var snapshot = org.omslab.core.model.OrderSnapshots.decode(event);
+        var record = orderExecutionMessageMapper.toOrderExecutionMessage(
+                fill, snapshot, new AppendedEvent(event.getId(), version), Instant.now());
         messagePublisher.publishAsync(OutboxMessage.builder()
                 .id(-1L)
                 .aggregateType(OutboxMessage.AggregateType.PROJECTION)
-                .aggregateId(OrderEventAppender.partitionKey(snapshot))
+                .messageKey(OrderEventAppender.partitionKey(snapshot))
                 .topic(ORDER_EXECUTIONS)
-                .aggregateVersion(version)
+                .eventId(event.getId())
+                .orderVersion(version)
                 .payloadType(record.getSchema().getFullName())
                 .payload(payloadCodec.encode(record))
                 .createdAt(Instant.now())
@@ -397,7 +442,7 @@ class OrderExecutionPublicationIntegrationTest extends AbstractKafkaPostgresInte
         mockMvc()
                 .perform(post("/api/command/execute")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"ExecutionCreateCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"execution\":{\"symbol\":\"AAPL\","
+                        .content("{\"type\":\"ExecutionCreateCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"apiVersion\":\"1.0.0\",\"execution\":{\"symbol\":\"AAPL\","
                                 + "\"execId\":\"" + execId + "\",\"orderId\":\"" + orderId + "\","
                                 + "\"lastQty\":" + lastQty + ",\"lastPx\":170,"
                                 + "\"execType\":\"F\",\"lastMkt\":\"XSIM\"}}"))
@@ -459,7 +504,7 @@ class OrderExecutionPublicationIntegrationTest extends AbstractKafkaPostgresInte
         mockMvc()
                 .perform(post("/api/command/execute")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"ExecutionCreateCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"execution\":{\"symbol\":\"AAPL\","
+                        .content("{\"type\":\"ExecutionCreateCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"apiVersion\":\"1.0.0\",\"execution\":{\"symbol\":\"AAPL\","
                                 + "\"execId\":\"" + execId + "\",\"orderId\":\"" + orderId + "\","
                                 + "\"lastQty\":" + lastQty + ",\"lastPx\":" + lastPx + ","
                                 + "\"execType\":\"F\",\"lastMkt\":\"XSIM\""

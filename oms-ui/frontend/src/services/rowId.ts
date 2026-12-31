@@ -20,9 +20,9 @@ export function rowIdOf(domainObject: DomainObjectType, row: any): string {
  * The version of a streamed row (SPEC-0173): of two states of one row, the higher is the newer. Undefined
  * when the row says none.
  *
- * - Order: `eventId`, the version of the order's last event.
- * - Execution: `orderVersion`, the version of the order event that applied the fill or took it off.
+ * - Order: `version`.
+ * - Execution: `orderVersion`, the order's version at the fill's last change: applied, busted or corrected.
  */
 export function rowVersionOf(domainObject: DomainObjectType, row: any): number | undefined {
-  return (domainObject === 'Execution' ? row.orderVersion : row.eventId) ?? undefined;
+  return (domainObject === 'Execution' ? row.orderVersion : row.version) ?? undefined;
 }

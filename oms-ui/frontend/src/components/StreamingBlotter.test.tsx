@@ -170,7 +170,7 @@ const fill = (orderId: string, execId: string) => ({
   eventType: 'NEW',
   execId,
   orderId,
-  sequenceNumber: 1,
+  orderVersion: 1,
   timestamp: '2026-11-03T10:00:00Z',
   execution: { orderId, execId, avgPx: 10 },
 });
@@ -717,7 +717,7 @@ describe('StreamingBlotter rolling window (SPEC-0054)', () => {
     await waitFor(() => expect(showing()).toBe('Showing 0 of 5'));
 
     const bare = {
-      eventType: 'F', execId: 'E-1', orderId: 'O-1', sequenceNumber: 3, timestamp: '2026-11-24T10:00:00Z',
+      eventType: 'F', execId: 'E-1', orderId: 'O-1', orderVersion: 3, timestamp: '2026-11-24T10:00:00Z',
       execution: { orderId: 'O-1', execId: 'E-1', symbol: 'AAPL', lastQty: 10, lastPx: 170, orderVersion: 3 },
     };
     act(() => {
@@ -735,8 +735,8 @@ describe('StreamingBlotter rolling window (SPEC-0054)', () => {
     render(<StreamingBlotter domainObject="Order" />);
     await waitFor(() => expect(mockOrderCallbacks).not.toBeNull());
     const showing = () => document.querySelector('.showing-count')?.textContent;
-    const order = (orderId: string, eventId: number, eventType = 'UPDATE') =>
-      ({ eventType, orderId, eventId, order: { orderId, eventId, symbol: 'AAPL' } });
+    const order = (orderId: string, version: number, eventType = 'UPDATE') =>
+      ({ eventType, orderId, version, order: { orderId, version, symbol: 'AAPL' } });
 
     act(() => {
       mockOrderCallbacks.onNext(order('A', 4, 'SNAPSHOT'));
@@ -755,12 +755,12 @@ describe('StreamingBlotter rolling window (SPEC-0054)', () => {
   });
 
   // SPEC-0169: the server says when a row stops matching the filter; the blotter takes it out.
-  const orderEvent = (orderId: string, eventId: number, eventType = 'UPDATE') =>
-    ({ eventType, orderId, eventId, order: { orderId, eventId, symbol: 'AAPL' } });
-  const orderLeaves = (orderId: string, eventId: number) =>
-    ({ eventType: 'LEAVE', orderId, eventId, sequenceNumber: eventId, timestamp: '2026-12-27T10:00:00Z', order: null });
+  const orderEvent = (orderId: string, version: number, eventType = 'UPDATE') =>
+    ({ eventType, orderId, version, order: { orderId, version, symbol: 'AAPL' } });
+  const orderLeaves = (orderId: string, version: number) =>
+    ({ eventType: 'LEAVE', orderId, version, timestamp: '2026-12-27T10:00:00Z', order: null });
   const fillLeaves = (orderId: string, execId: string) =>
-    ({ eventType: 'LEAVE', orderId, execId, sequenceNumber: 9, timestamp: '2026-12-27T10:00:00Z', execution: null });
+    ({ eventType: 'LEAVE', orderId, execId, orderVersion: 9, timestamp: '2026-12-27T10:00:00Z', execution: null });
   const orderIds = () => gridRows().map((r: any) => r.orderId);
   const showing = () => document.querySelector('.showing-count')?.textContent;
   const renderOrders = async () => {
@@ -784,7 +784,7 @@ describe('StreamingBlotter rolling window (SPEC-0054)', () => {
 
     act(() => mockOrderCallbacks.onNext(orderEvent('A', 5)));
     await waitFor(() => expect(orderIds()).toEqual(['B', 'A']));
-    expect(gridRows()[1].eventId).toBe(5);
+    expect(gridRows()[1].version).toBe(5);
   });
 
   it('a fill that leaves the filter goes; the same execId on another order stays', async () => {
@@ -809,10 +809,10 @@ describe('StreamingBlotter rolling window (SPEC-0054)', () => {
       mockOrderCallbacks.onNext({ eventType: 'SNAPSHOT_END', snapshotTotal: 2 });
     });
     await waitFor(() => expect(orderIds().sort()).toEqual(['A', 'B']));
-    expect(gridRows().find((r: any) => r.orderId === 'A').eventId).toBe(5);
+    expect(gridRows().find((r: any) => r.orderId === 'A').version).toBe(5);
 
     act(() => mockOrderCallbacks.onNext(orderEvent('A', 6)));
-    await waitFor(() => expect(gridRows().find((r: any) => r.orderId === 'A').eventId).toBe(6));
+    await waitFor(() => expect(gridRows().find((r: any) => r.orderId === 'A').version).toBe(6));
   });
 
   // SPEC-0173 AC-4
@@ -822,7 +822,7 @@ describe('StreamingBlotter rolling window (SPEC-0054)', () => {
     await waitFor(() => expect(orderIds()).toEqual(['A']));
     act(() => mockOrderCallbacks.onNext(orderEvent('A', 4)));
     await settle();
-    expect(gridRows()[0].eventId).toBe(5);
+    expect(gridRows()[0].version).toBe(5);
     unmount();
 
     await renderAndSubscribe();
@@ -837,6 +837,28 @@ describe('StreamingBlotter rolling window (SPEC-0054)', () => {
     expect(gridRows()[0].status).toBe('BUSTED');
     act(() => mockExecutionCallbacks.onNext(version(6, 'CORRECTED')));
     await waitFor(() => expect(gridRows()[0].status).toBe('CORRECTED'));
+  });
+
+  // SPEC-0190 AC-9
+  it("a live bust replaces its fill's row and an older fill does not bring it back", async () => {
+    await renderAndSubscribe();
+    const at = (orderVersion: number, eventType: string, status: string) => {
+      const event = fill('O-1', 'E-1');
+      return { ...event, eventType, orderVersion, execution: { ...event.execution, orderVersion, status } };
+    };
+    act(() => {
+      mockExecutionCallbacks.onNext(at(4, 'SNAPSHOT', 'APPLIED'));
+      mockExecutionCallbacks.onNext({ eventType: 'SNAPSHOT_END', snapshotTotal: 1 });
+    });
+    await waitFor(() => expect(gridRows()).toHaveLength(1));
+
+    act(() => mockExecutionCallbacks.onNext(at(5, 'BUST', 'BUSTED')));
+    await waitFor(() => expect(gridRows()[0]).toMatchObject({ status: 'BUSTED', orderVersion: 5 }));
+    act(() => mockExecutionCallbacks.onNext(at(4, 'NEW', 'APPLIED')));
+    await settle();
+
+    expect(gridRows()).toHaveLength(1);
+    expect(gridRows()[0]).toMatchObject({ status: 'BUSTED', orderVersion: 5 });
   });
 
   it('a paused or hidden blotter drops the row when it is released', async () => {
@@ -1273,10 +1295,10 @@ describe('StreamingBlotter ergonomics (SPEC-0059)', () => {
     render(<StreamingBlotter domainObject="Order" />);
     await settle();
 
-    act(() => mockGridProps.onRowDoubleClicked({ data: { orderId: 'O-1', symbol: 'AAPL', state: 'LIVE', eventId: 3 } }));
+    act(() => mockGridProps.onRowDoubleClicked({ data: { orderId: 'O-1', symbol: 'AAPL', state: 'LIVE', version: 3 } }));
     await waitFor(() => expect(fakeLiveStream.open('orders')).toHaveLength(1));
     act(() => fakeLiveStream.emit('orders', {
-      eventType: 'UPDATE', orderId: 'O-1', eventId: 4, sequenceNumber: 4, timestamp: '',
+      eventType: 'UPDATE', orderId: 'O-1', version: 4, timestamp: '',
       order: { orderId: 'O-1', symbol: 'AAPL', side: 'BUY', state: 'FILLED' },
     }));
 
@@ -1368,17 +1390,17 @@ describe('StreamingBlotter recovery (SPEC-0174)', () => {
     });
     await advance(5);
   };
-  const order = (id: string, eventId: number, eventType: string) =>
-    ({ eventType, orderId: id, eventId, order: { orderId: id, eventId } });
-  const deliver = async (ids: string[], total = ids.length, eventId = 1) => {
+  const order = (id: string, version: number, eventType: string) =>
+    ({ eventType, orderId: id, version, order: { orderId: id, version } });
+  const deliver = async (ids: string[], total = ids.length, version = 1) => {
     act(() => {
-      ids.forEach(id => last().callbacks.onNext(order(id, eventId, 'SNAPSHOT')));
+      ids.forEach(id => last().callbacks.onNext(order(id, version, 'SNAPSHOT')));
       last().callbacks.onNext({ eventType: 'SNAPSHOT_END', snapshotTotal: total });
     });
     await advance(5);
   };
-  const send = async (id: string, eventId: number) => {
-    act(() => last().callbacks.onNext(order(id, eventId, 'UPDATE')));
+  const send = async (id: string, version: number) => {
+    act(() => last().callbacks.onNext(order(id, version, 'UPDATE')));
     await advance(5);
   };
   const status = () => document.querySelector('.streaming-status')?.textContent;

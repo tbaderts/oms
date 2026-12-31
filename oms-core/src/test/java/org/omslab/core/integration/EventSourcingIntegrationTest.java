@@ -74,8 +74,8 @@ class EventSourcingIntegrationTest extends AbstractKafkaOffIntegrationTest {
 
         OutboxMessage projected = staged.getLast();
         assertEquals("org.omslab.common.model.msg.OrderExecution", projected.getPayloadType());
-        assertEquals(ORDER_ID, projected.getAggregateId());
-        assertEquals(2L, projected.getAggregateVersion());
+        assertEquals(ORDER_ID, projected.getMessageKey());
+        assertEquals(2L, projected.getOrderVersion());
         var record = (org.omslab.common.model.msg.OrderExecution)
                 payloadCodec.decode(projected.getPayloadType(), projected.getPayload());
         assertEquals("EX-G1", record.getExecId());
@@ -137,7 +137,7 @@ class EventSourcingIntegrationTest extends AbstractKafkaOffIntegrationTest {
         List<Long> orderMessageVersions =
                 outboxRepository.findAll().stream()
                         .filter(m -> m.getAggregateType() == OutboxMessage.AggregateType.ORDER)
-                        .map(OutboxMessage::getAggregateVersion)
+                        .map(OutboxMessage::getOrderVersion)
                         .sorted()
                         .toList();
         assertEquals(List.of(1L, 2L, 3L), orderMessageVersions);
@@ -349,17 +349,17 @@ class EventSourcingIntegrationTest extends AbstractKafkaOffIntegrationTest {
                 "claimable again once its back-off has passed"));
     }
 
-    /** tx_nr is the per-order sequence published to Kafka as eventId; it must actually advance. */
+    /** version is the per-order sequence published to Kafka as eventId; it must actually advance. */
     @Test
     void orderVersionAdvancesOnEveryUpdate() {
-        long initial = orderRepository.findByOrderId(ORDER_ID).orElseThrow().getTxNr();
+        long initial = orderRepository.findByOrderId(ORDER_ID).orElseThrow().getVersion();
 
         accept();
-        long afterAccept = orderRepository.findByOrderId(ORDER_ID).orElseThrow().getTxNr();
+        long afterAccept = orderRepository.findByOrderId(ORDER_ID).orElseThrow().getVersion();
         assertTrue(afterAccept > initial, "accept must bump the version");
 
         TestCommands.applyFill(executionCommandProcessor, execution("EX-V", "1.0000"));
-        long afterFill = orderRepository.findByOrderId(ORDER_ID).orElseThrow().getTxNr();
+        long afterFill = orderRepository.findByOrderId(ORDER_ID).orElseThrow().getVersion();
         assertTrue(afterFill > afterAccept, "fill must bump the version");
     }
 

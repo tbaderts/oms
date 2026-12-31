@@ -45,7 +45,7 @@ public class OrderQueryController implements OrdersApi {
     @Override
     public ResponseEntity<OrderDto> getOrder(String orderId) {
         return orderQueryService.findOrder(orderId, entitlements.current())
-                .map(queryOrderDtoMapper::toOrderDtoWithEventVersion)
+                .map(queryOrderDtoMapper::toOrderDto)
                 .map(ResponseEntity::ok)
                 .orElseThrow(() -> new OrderNotFoundException(orderId));
     }
@@ -53,7 +53,7 @@ public class OrderQueryController implements OrdersApi {
     @Override
     public ResponseEntity<List<OrderDto>> getOrderTree(String orderId) {
         return orderQueryService.findTree(orderId, entitlements.current())
-                .map(queryOrderDtoMapper::toOrderDtosWithEventVersion)
+                .map(queryOrderDtoMapper::toOrderDtos)
                 .map(ResponseEntity::ok)
                 .orElseThrow(() -> new OrderNotFoundException(orderId));
     }

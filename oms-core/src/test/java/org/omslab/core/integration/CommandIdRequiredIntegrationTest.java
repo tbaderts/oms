@@ -61,11 +61,11 @@ class CommandIdRequiredIntegrationTest extends AbstractKafkaOffIntegrationTest {
         int events = events(orderId).size();
         int staged = outbox(orderId).size();
 
-        MockHttpServletResponse refused = execute("{\"type\":\"OrderCancelRequestCmd\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId + "\"}");
+        MockHttpServletResponse refused = execute("{\"type\":\"OrderCancelRequestCmd\",\"apiVersion\":\"1.0.0\",\"orderId\":\"" + orderId + "\"}");
 
         assertThat(refused.getStatus()).isEqualTo(400);
         assertThat(this.<List<String>>read(refused, "$.errors.commandId")).containsExactly("must not be blank");
-        assertThat(order(orderId).getTxNr()).isEqualTo(before.getTxNr());
+        assertThat(order(orderId).getVersion()).isEqualTo(before.getVersion());
         assertThat(order(orderId).getCancelState()).isEqualTo(before.getCancelState());
         assertThat(events(orderId)).hasSize(events);
         assertThat(outbox(orderId)).hasSize(staged);
@@ -153,7 +153,7 @@ class CommandIdRequiredIntegrationTest extends AbstractKafkaOffIntegrationTest {
         Order after = order(orderId);
         assertThat(after.getCumQty()).isEqualByComparingTo(before.getCumQty());
         assertThat(after.getLeavesQty()).isEqualByComparingTo(before.getLeavesQty());
-        assertThat(after.getTxNr()).isEqualTo(before.getTxNr());
+        assertThat(after.getVersion()).isEqualTo(before.getVersion());
         assertThat(events(orderId)).hasSize(events);
         assertThat(executionRepository.findAll()).filteredOn(execution -> orderId.equals(execution.getOrderId())).hasSize(1);
     }
@@ -181,7 +181,7 @@ class CommandIdRequiredIntegrationTest extends AbstractKafkaOffIntegrationTest {
 
         long version = events(orderId).getLast().getVersion();
         assertThat(events(orderId).getLast().getCorrelationId()).isEqualTo(correlationId);
-        assertThat(pointers(orderId)).filteredOn(row -> row.getAggregateVersion() == version)
+        assertThat(pointers(orderId)).filteredOn(row -> row.getOrderVersion() == version)
                 .hasSize(2).extracting(OutboxMessage::getCorrelationId).containsOnly(correlationId);
     }
 
@@ -204,13 +204,13 @@ class CommandIdRequiredIntegrationTest extends AbstractKafkaOffIntegrationTest {
     }
 
     private static String create(String clOrdId) {
-        return "{\"type\":\"OrderCreateCmd\",\"version\":\"1.0.0\",\"order\":{\"sessionId\":\"SES-0145\",\"clOrdId\":\"" + clOrdId
+        return "{\"type\":\"OrderCreateCmd\",\"apiVersion\":\"1.0.0\",\"order\":{\"sessionId\":\"SES-0145\",\"clOrdId\":\"" + clOrdId
                 + "\",\"account\":\"ACC-DUP\",\"symbol\":\"AAPL\",\"side\":\"BUY\",\"ordType\":\"LIMIT\",\"orderQty\":100,"
                 + "\"price\":170,\"timeInForce\":\"DAY\"}}";
     }
 
     private static String command(String type, String orderId, String commandId) {
-        return "{\"type\":\"" + type + "\",\"version\":\"1.0.0\",\"commandId\":\"" + commandId + "\",\"orderId\":\"" + orderId + "\"}";
+        return "{\"type\":\"" + type + "\",\"apiVersion\":\"1.0.0\",\"commandId\":\"" + commandId + "\",\"orderId\":\"" + orderId + "\"}";
     }
 
     private static String fill(String orderId, String execId, String correlation) {
@@ -218,7 +218,7 @@ class CommandIdRequiredIntegrationTest extends AbstractKafkaOffIntegrationTest {
     }
 
     private static String fill(String orderId, String execId, String correlation, String commandId) {
-        return "{\"type\":\"ExecutionCreateCmd\",\"version\":\"1.0.0\"," + correlation + "\"commandId\":\"" + commandId
+        return "{\"type\":\"ExecutionCreateCmd\",\"apiVersion\":\"1.0.0\"," + correlation + "\"commandId\":\"" + commandId
                 + "\",\"execution\":{\"symbol\":\"AAPL\",\"execId\":\"" + execId + "\",\"orderId\":\"" + orderId
                 + "\",\"lastQty\":40,\"lastPx\":170,\"execType\":\"F\"}}";
     }

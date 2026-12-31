@@ -3,9 +3,9 @@
   "version": 1,
   "event": "NEW_ORDER",
   "resulting_state": "UNACK",
-  "transaction": {
+  "command": {
     "type": "OrderCreateCmd",
-    "version": "1.0.0",
+    "apiVersion": "1.0.0",
     "order": {
       "sessionId": "golden-session",
       "clOrdId": "20250621-golden-001",

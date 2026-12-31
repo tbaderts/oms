@@ -59,9 +59,9 @@ class FillWriteSetIntegrationTest extends AbstractSqlCountingIntegrationTest {
         long statements = statistics.getPrepareStatementCount();
         long nextvals = SqlCounter.nextvals();
 
-        long version = ((CommandDispatch.Applied) outcome).eventVersion();
+        long version = ((CommandDispatch.Applied) outcome).orderVersion();
         long outboxBytes = jdbc.queryForObject(
-                "select coalesce(sum(pg_column_size(o.*)), 0) from outbox o where aggregate_id = ? and aggregate_version = ?",
+                "select coalesce(sum(pg_column_size(o.*)), 0) from outbox o where message_key = ? and order_version = ?",
                 Long.class, orderId, version);
         long snapshotBytes = jdbc.queryForObject(
                 "select pg_column_size(order_snapshot) from order_events where order_id = ? and version = ?",

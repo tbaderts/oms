@@ -6,7 +6,7 @@ description: "How a FIX execution report becomes an OMS command, how a fill is v
 tags: [executions, fills, execution-report, bust, trade-correction, fix]
 status: stable
 version: "2.0"
-updated: "2026-12-30T21:07:49Z"
+updated: "2026-12-31T08:37:48Z"
 sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/execution/ExecutionCommandProcessor.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/execution/ExecutionLifecycleCommandProcessor.java"
@@ -62,7 +62,7 @@ list in its `pipeline()` method is the only place that sets the order; `CommandP
 |---|---|---|
 | 1 | `DeduplicateCommandTask` | Refuses a `commandId` that the order already applied |
 | 2 | `DeduplicateExecutionTask` | Refuses an `execId` that the order already has |
-| 3 | `CheckExpectedVersionTask` | Compares the expected version, if one is given |
+| 3 | `CheckExpectedOrderVersionTask` | Compares the expected order version, if one is given |
 | 4 | `ValidateExecutionTask` | Checks the fill, see below |
 | 5 | `CalculateOrderQuantitiesTask` | `cumQty`, `leavesQty`, `notional`, `avgPx`; refuses an overfill |
 | 6 | `DetermineOrderStateTask` | LIVE, or FILLED when `leavesQty` is 0 |
@@ -112,7 +112,7 @@ correction also brings its own `execId`, `lastQty` and `lastPx`.
 ## Workflow of a bust or trade correction
 
 `ExecutionLifecycleCommandProcessor` handles the three commands with one pipeline: `DeduplicateCommandTask`,
-`CheckExpectedVersionTask`, `ValidateExecutionLifecycleTask`, `ApplyExecutionLifecycleTask`,
+`CheckExpectedOrderVersionTask`, `ValidateExecutionLifecycleTask`, `ApplyExecutionLifecycleTask`,
 `RecordExecutionLifecycleTask`, `StageOrderExecutionTask`, `RippleToParentTask`.
 
 **Refused when** the execution is unknown or not `APPLIED`. A correction is also refused when its `execId` already
@@ -130,7 +130,8 @@ Kafka it is only logged in the [command log](../model/command-log.md), not dead-
 ## Records of an undone or corrected trade
 
 - **Order event.** One event, with `exec_id` naming the execution taken off or corrected.
-- **Execution row.** It keeps what the venue reported and gets its new `status` and `busted_at_version`.
+- **Execution row.** It keeps what the venue reported and gets its new `status`, `order_version` and
+  `reversed_at_order_version`.
 - **`oms_executions`.** The execution taken off is published again with ExecType `H` or `G` and `execRefId` =
   itself. A correction publishes the correcting execution as a second record.
 - **`oms_order_executions`.** One record: the execution taken off for a bust or whack, the correcting execution

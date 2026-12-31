@@ -46,15 +46,15 @@ public interface OutboxRepository extends JpaRepository<OutboxMessage, Long> {
     @Query("""
             SELECT o FROM OutboxMessage o
             WHERE NOT EXISTS (SELECT 1 FROM OutboxMessage s
-                              WHERE s.topic = o.topic AND s.aggregateId = o.aggregateId
+                              WHERE s.topic = o.topic AND s.messageKey = o.messageKey
                                 AND (s.parkedAt IS NOT NULL OR s.nextAttemptAt > CURRENT_TIMESTAMP))
               AND (NOT EXISTS (SELECT 1 FROM OutboxMessage v
                                WHERE v.topic = o.topic AND v.orderId = o.orderId
-                                 AND v.aggregateVersion < o.aggregateVersion)
+                                 AND v.orderVersion < o.orderVersion)
                    OR NOT EXISTS (SELECT 1 FROM OutboxMessage a, OutboxMessage b
                                   WHERE a.topic = o.topic AND a.orderId = o.orderId
                                     AND b.topic = o.topic AND b.orderId = o.orderId
-                                    AND a.aggregateVersion < b.aggregateVersion AND a.id > b.id))
+                                    AND a.orderVersion < b.orderVersion AND a.id > b.id))
             ORDER BY o.id ASC""")
     List<OutboxMessage> claimPending(Limit limit);
 
@@ -73,7 +73,7 @@ public interface OutboxRepository extends JpaRepository<OutboxMessage, Long> {
     int unpark(@Param("id") long id);
 
     /** Messages of the same topic and key queued behind {@code id} and not parked themselves (SPEC-0099). */
-    long countByTopicAndAggregateIdAndIdGreaterThanAndParkedAtIsNull(String topic, String aggregateId, Long id);
+    long countByTopicAndMessageKeyAndIdGreaterThanAndParkedAtIsNull(String topic, String messageKey, Long id);
 
     /** Parked messages (dead-lettered, or refused by their dead-letter topic) that need operator attention. */
     long countByParkedAtIsNotNull();

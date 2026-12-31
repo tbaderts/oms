@@ -117,7 +117,7 @@ class OrderEventIndexIntegrationTest extends AbstractSqlCountingIntegrationTest 
                 + "from generate_series(1, " + EVENTS + ") n");
 
         long start = System.nanoTime();
-        liquibase("update", db, null);
+        liquibase("updateToTag", db, MigrationDatabase.BEFORE_ORDER_VERSION_NAMES);
         System.out.printf("SPEC-0142 changelog 030 over %d events: %d ms, Liquibase's own start included%n",
                 EVENTS, (System.nanoTime() - start) / 1_000_000);
         assertThat(eventIndexes(old)).contains(INDEX).doesNotContain("idx_order_events_order_id");
@@ -178,7 +178,7 @@ class OrderEventIndexIntegrationTest extends AbstractSqlCountingIntegrationTest 
                 .as("partitions with events of the order").isEqualTo(partitions.size());
         jdbc.execute("analyze order_events");
         jdbc.update("insert into executions (id, order_id, execid) "
-                + "select nextval('execution_seq'), 'IDX-' || o, 'E' || v from generate_series(1, 100) o, generate_series(1, 10) v");
+                + "select -(o * 10 + v), 'IDX-' || o, 'E' || v from generate_series(1, 100) o, generate_series(1, 10) v");
         jdbc.execute("analyze executions");
     }
 

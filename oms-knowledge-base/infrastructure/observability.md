@@ -4,7 +4,7 @@ title: "Observability"
 description: "How to watch the OMS: how services send traces, logs and metrics to the Grafana LGTM stack, useful queries, the dashboards, and every alert rule with its runbook."
 tags: [infrastructure, observability, telemetry, grafana, opentelemetry, logs, traces, metrics, alerting]
 status: stable
-updated: "2026-12-30T21:07:49Z"
+updated: "2026-12-31T08:37:48Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
   - resource: "repo:docker-compose.yml"
@@ -496,7 +496,7 @@ The OMS and the venue disagree about that order.
 3. If the order's state will not allow it (the order is expired or closed), the OMS cannot apply
    the fact. Book it outside the OMS, tell the venue's operator, and release its hold without redriving
    (above, step 3). The same holds for a fact
-   refused on its `expectedVersion` (`Expected version … but order … is at version …`): the
+   refused on its `expectedOrderVersion` (`Expected version … but order … is at version …`): the
    redrive sends the original bytes, so the same version is refused again. Release its
    hold (above, step 3) and then have the sender send it again without the version, or book it. Sent before the
    release, the new one is held behind the old one. A fact refused for a string that is too long
@@ -810,7 +810,7 @@ path, or a bug did. The audit trail of these orders cannot be trusted until it i
 
 1. **Find the orders.** The alert does not name them; the oms-core log does, at WARN:
    `{service_name="oms-core"} |~ "Event log (inconsistent|gap)"`. A line is one of
-   - `… order <id>: txNr=… highestVersion=… keys=…`, from the check of every changed order. `txNr=null`: no
+   - `… order <id>: orderVersion=… highestVersion=… keys=…`, from the check of every changed order. `orderVersion=null`: no
      `orders` row has this id, or more than one;
    - `… the row differs from its latest event in {…}`, `… the order has no events`, `running notional …` or
      `missing versions [...]`, from the sample.

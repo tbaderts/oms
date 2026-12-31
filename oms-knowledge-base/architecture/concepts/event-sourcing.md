@@ -4,7 +4,7 @@ title: "Event Sourcing and Aggregates"
 description: "How the OMS applies event sourcing: current state and an append-only event log written together, a full snapshot in every event, the order as the aggregate with its executions inside it, the order tree as the consistency boundary, replay, reconciliation, and schema versions with upcasting."
 tags: [event-sourcing, aggregate, order-events, snapshot, replay, upcasting, schema-version, reconciliation]
 status: stable
-updated: "2026-12-30T21:07:49Z"
+updated: "2026-12-31T08:37:48Z"
 generated: { by: claude-code/claude-opus-5-6, at: "2026-12-28T22:47:25Z" }
 sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OrderEventAppender.java"
@@ -18,7 +18,7 @@ sources:
   - resource: "repo:oms-core/src/test/java/org/omslab/core/service/eventlog/SnapshotUpcastRecipeTest.java"
 relations:
   specifies: [/capabilities/event-sourcing-and-replay.md]
-  decidedBy: [ADR-002, ADR-008]
+  decidedBy: [ADR-002, ADR-008, ADR-009]
 ---
 # Event Sourcing and Aggregates
 
@@ -46,7 +46,7 @@ The OMS keeps the current state and its history side by side, and writes both in
 ## The aggregate: one order with its executions
 
 An aggregate is one order. It has its own event stream (`order_id`) with versions 1, 2, 3 and so on,
-without gaps. The version of its latest event is `orders.tx_nr`, `txNr` in the APIs.
+without gaps. The version of its latest event is `orders.version`.
 
 **Executions are part of the order** and have no stream of their own. An execution is identified within
 its order by `(orderId, execId)`. A fill, bust or correction is an event of the order, and
@@ -71,7 +71,7 @@ tree's root.
 | A client's cancel request, or a replace request that changes the price | the client order | each open market order; for a replace, only those whose order type has a price (`FanOutToChildrenTask`) |
 
 - **Each changed order gets its own event.** An event on a related order names its cause in
-  `caused_by_order_id` and `caused_by_version`. `root_order_id` joins the events of a tree.
+  `caused_by_order_id` and `caused_by_order_version`. `root_order_id` joins the events of a tree.
 - **This is on purpose more than one aggregate per transaction.** A client order never disagrees with its
   market orders, and no process has to repair it later. The cost is that one tree handles one command at a
   time ([Lock order](../patterns/transaction-handling.md#order-in-which-rows-are-locked)).
@@ -85,8 +85,22 @@ One transaction holds all of this, so none of it can exist without the rest:
 - the [outbox messages](../../domain/model/outbox-message.md) that announce them;
 - the `APPLIED` row of the command log.
 
-`OrderEventAppender` gives the event the version `txNr + 1` and sets it on the order. Two writers that
+`OrderEventAppender` gives the event the order's `version` plus 1 and sets it on the order. Two writers that
 start from the same version cannot both commit: the unique key on `(order_id, version)` stops the second.
+
+## Version and event id
+
+An event has two numbers. They answer different questions, so neither replaces the other.
+
+| | `version` | `eventId` |
+|---|---|---|
+| What it is | the event's place in its order's stream | the id of the row in `order_events` |
+| Unique | within the order | over all orders |
+| Gaps | never | yes, after a rollback |
+| Use it to | order changes, drop late ones, state what a command expects | find the event behind a message |
+
+**`eventId` rises in commit order within an order tree.** It is drawn while the tree is locked, from a
+sequence that all instances share and that hands out one number at a time.
 
 ## Replay: rebuilding an order from its events
 
@@ -107,8 +121,8 @@ outbox relay (`OutboxPayloads`). `ReplayHarnessIntegrationTest` checks in the bu
 ## The log is not a feed
 
 **Never read new events by polling `order_events.id` or `outbox.id`.** A reader that remembers the highest
-id it has seen will miss events: each instance draws `order_events` ids in blocks of 50, and a
-transaction with a lower id can commit after one with a higher id.
+id it has seen will miss events: two order trees are changed at the same time, so a transaction with a lower
+id can commit after one with a higher id.
 
 - **To follow changes, consume the Kafka topics** ([Message API](../../domain/interfaces/message-api.md)).
   They carry each order's changes in version order.
@@ -123,7 +137,7 @@ leader, reports and never repairs.
 
 | Check | Orders | What it compares |
 |---|---|---|
-| Coverage (`EventLogCoverageCheck`) | every order with a new event since the last run | `tx_nr` is the highest version, and there is no gap |
+| Coverage (`EventLogCoverageCheck`) | every order with a new event since the last run | `orders.version` is the highest version, and there is no gap |
 | Sample | the 50 most recent, and 10 in a row from a random place | the order row equals the latest snapshot; the notional equals the sum of the executions; there is no gap |
 
 Coverage cannot see a row that was changed *without* an event. Only the sample can.
@@ -144,10 +158,10 @@ properties, so a renamed field would be lost silently. Every row therefore recor
 JSON, and older rows are upcast when they are read. Stored rows are never rewritten.
 
 - **`order_events.schema_version`** holds the version. Null means 1.
-- **The current version is 2.** `OrderEventSchemaVersion.CURRENT` is the only place that defines it.
-- **Steps.** Each step turns the JSON of one version into the next. The only one is
-  `TxNrIsEventVersionStep` (1 to 2), which sets `txNr` to the row's version. `SnapshotUpcasters.STEPS`
-  registers the steps and `SnapshotUpcastChain` applies them.
+- **The current version is 1.** `OrderEventSchemaVersion.CURRENT` is the only place that defines it. The
+  numbering started again in December 2026, when changelog 039 refused every database with older events.
+- **Steps.** Each step turns the JSON of one version into the next. `SnapshotUpcasters.STEPS` registers them and
+  `SnapshotUpcastChain` applies them. There are none yet.
 - **`OrderSnapshotCodec` is the only encoder and decoder.** `OrderEvent.orderSnapshot` is a raw string, so
   no code gets an `Order` from a row without it. It keeps every digit of a decimal.
 - **The chain is checked at start-up.** A missing step, two steps from one version, or a step beyond

@@ -70,7 +70,7 @@ class CommandHeaderIntegrationTest extends AbstractFillFlowIntegrationTest {
         for (int i = 0; i < headers.size(); i++) {
             CommandHeader header = headers.get(i);
             OrderEvent event = events.get(i);
-            Command stored = event.getTransaction();
+            Command stored = event.getCommand();
             String which = "event v" + event.getVersion();
             assertEquals(header.getCommandId(), event.getCommandId(), which + " command_id");
             assertEquals(header.getCommandId(), stored.getCommandId(), which + " commandId");

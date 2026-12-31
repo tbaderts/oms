@@ -167,10 +167,10 @@ public class KafkaEventStreamProvider implements EventStreamProvider {
             log.debug("Received OrderMessage: orderId={}, state={}", msg.getOrderId(), msg.getState());
             OrderEvent event = orderMessageMapper.toOrderEvent(msg, "UPDATE");
             // Asked last, when nothing can fail any more: a retried record must not be late to itself.
-            if (lateVersions.isNew(event.getOrderId(), event.getEventId())) {
+            if (lateVersions.isNew(event.getOrderId(), event.getVersion())) {
                 orderEventSink.tryEmitNext(event);
             } else {
-                log.debug("Dropped a late OrderMessage: orderId={}, eventId={}", event.getOrderId(), event.getEventId());
+                log.debug("Dropped a late OrderMessage: orderId={}, version={}", event.getOrderId(), event.getVersion());
                 meterRegistry.counter("streaming.order.events.dropped", "reason", "late-version").increment();
             }
         })));
@@ -236,9 +236,9 @@ public class KafkaEventStreamProvider implements EventStreamProvider {
             } catch (FilterRefusedException refused) {
                 return Flux.error(refused); // before oms-core is asked for anything (SPEC-0170)
             }
-            FilteredRows<OrderEvent> rows = new FilteredRows<>(OrderEvent::getOrderId, OrderEvent::getEventId,
+            FilteredRows<OrderEvent> rows = new FilteredRows<>(OrderEvent::getOrderId, OrderEvent::getVersion,
                     matches,
-                    event -> OrderEvent.leave(event.getOrderId(), event.getEventId()),
+                    event -> OrderEvent.leave(event.getOrderId(), event.getVersion()),
                     MAX_FILTERED_ROWS, maxPendingPerSubscriber);
             return filteredStream(withSnapshot ? orderSnapshot(filter, subscriber) : Flux.empty(), liveStream, rows,
                     OrderEvent::getEventType, ORDERS_ROUTE);
@@ -247,12 +247,12 @@ public class KafkaEventStreamProvider implements EventStreamProvider {
             return boundedForSubscriber(liveStream, ORDERS_ROUTE);
         }
 
-        // Each order's event version in the snapshot. eventId is a per-order sequence: a live event at
+        // Each order's version in the snapshot: a live event at
         // or below the snapshot's version is already reflected in it, or older (SPEC-0018).
         Map<String, Long> snapshotVersions = new ConcurrentHashMap<>();
         Flux<OrderEvent> snapshotStream = orderSnapshot(filter, subscriber).doOnNext(event -> {
-            if (event.getEventId() != null) {
-                snapshotVersions.put(event.getOrderId(), event.getEventId());
+            if (event.getVersion() != null) {
+                snapshotVersions.put(event.getOrderId(), event.getVersion());
             }
         });
         // Live is attached now, before the snapshot is read, and its events are held until the snapshot
@@ -263,7 +263,7 @@ public class KafkaEventStreamProvider implements EventStreamProvider {
                         return true;
                     }
                     Long seen = snapshotVersions.get(event.getOrderId());
-                    return seen == null || event.getEventId() == null || event.getEventId() > seen;
+                    return seen == null || event.getVersion() == null || event.getVersion() > seen;
                 });
     }
 
@@ -379,9 +379,8 @@ public class KafkaEventStreamProvider implements EventStreamProvider {
     }
 
     /**
-     * The order event that a live record publishes; it orders the changes of one fill. A stored fill has the
-     * event that applied it, also after a bust, whose record is newer. One without a version (an old row)
-     * counts as the newest: no live event replaces it.
+     * The order's version at the fill's last change; it orders the changes of one fill, stored and live. A
+     * stored fill without a version counts as the newest: no live event replaces it.
      */
     private static Long orderVersion(ExecutionEvent event) {
         Long version = event.getExecution() != null ? event.getExecution().getOrderVersion() : null;
@@ -389,14 +388,12 @@ public class KafkaEventStreamProvider implements EventStreamProvider {
     }
 
     /**
-     * Converts the query API's OrderDto to the streaming OrderDto. Its {@code eventVersion} becomes
-     * {@code eventId}, the per-order sequence live order messages carry, so the two can be compared.
+     * Converts the query API's OrderDto to the streaming OrderDto. Its {@code version}
+     * is the one live order messages carry, so the two can be compared.
      */
     private OrderDto convertQueryDtoToOrderDto(org.omslab.common.model.query.OrderDto queryDto) {
         return OrderDto.builder()
-                .eventId(queryDto.getEventVersion())
-                // As on live orders, whose sequenceNumber is their eventId (SPEC-0114).
-                .sequenceNumber(queryDto.getEventVersion())
+                .version(queryDto.getVersion())
                 .orderId(queryDto.getOrderId())
                 .parentOrderId(queryDto.getParentOrderId())
                 .rootOrderId(queryDto.getRootOrderId())

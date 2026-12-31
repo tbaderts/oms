@@ -43,7 +43,7 @@ $failuresBefore = Get-AuthFailures
 Write-Host "1. order created on oms-core with a dev-tools token"
 $clOrdId = "SMOKE-AUTH-" + [guid]::NewGuid().ToString('N').Substring(0, 12)
 $body = @"
-{"type":"OrderCreateCmd","version":"1.0.0","order":{
+{"type":"OrderCreateCmd","apiVersion":"1.0.0","order":{
   "sessionId":"SMOKE-AUTH","clOrdId":"$clOrdId","account":"ACC-SMOKE","handlInst":"AUTO",
   "securityIdSource":"ISIN","securityId":"US0378331005","symbol":"AAPL","side":"BUY",
   "ordType":"LIMIT","price":1.00,"priceType":"PER_UNIT","orderQty":10,"timeInForce":"DAY",

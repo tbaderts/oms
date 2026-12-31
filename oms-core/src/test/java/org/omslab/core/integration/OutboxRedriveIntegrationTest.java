@@ -76,7 +76,7 @@ class OutboxRedriveIntegrationTest extends AbstractSpiedWorldIntegrationTest {
     @AfterEach
     void releaseParkedAggregates() {
         outboxRepository.deleteAllByIdInBatch(outboxRepository.findAll().stream()
-                .filter(row -> orders.contains(row.getAggregateId()))
+                .filter(row -> orders.contains(row.getMessageKey()))
                 .map(OutboxMessage::getId)
                 .toList());
     }
@@ -94,10 +94,10 @@ class OutboxRedriveIntegrationTest extends AbstractSpiedWorldIntegrationTest {
         assertThat(answer.getStatus()).as(answer.getContentAsString()).isEqualTo(202);
         assertThat((Integer) JsonPath.read(answer.getContentAsString(), "$.outboxId")).isEqualTo(parked.getId().intValue());
         assertThat((Integer) JsonPath.read(answer.getContentAsString(), "$.heldBehind")).isGreaterThanOrEqualTo(1);
-        assertThat((String) JsonPath.read(answer.getContentAsString(), "$.key")).isEqualTo(orderId);
+        assertThat((String) JsonPath.read(answer.getContentAsString(), "$.messageKey")).isEqualTo(orderId);
 
         List<Long> published = ordersMessagesUntil(orderId, 3L, Duration.ofSeconds(10)).stream()
-                .map(OrderMessage::getEventId).filter(id -> id >= 2L).toList();
+                .map(OrderMessage::getVersion).filter(id -> id >= 2L).toList();
         assertThat(published).as("the accept, then the held fill, once each").containsExactly(2L, 3L);
         awaitUntil(() -> rowsOf(orderId).isEmpty(), "no outbox row of the order left");
 
@@ -143,7 +143,7 @@ class OutboxRedriveIntegrationTest extends AbstractSpiedWorldIntegrationTest {
         assertThat(again.getAttempts()).as("one fresh attempt").isEqualTo(1);
         assertThat(deadLetters(orderId, 2, Duration.ofSeconds(10))).as("a second dead letter").hasSize(2);
         assertThat(heldRows(orderId)).as("still held").isNotEmpty().allMatch(row -> row.getAttempts() == 0);
-        assertThat(ordersMessages(orderId, TestWindows.QUIET)).noneMatch(m -> m.getEventId() >= 2L);
+        assertThat(ordersMessages(orderId, TestWindows.QUIET)).noneMatch(m -> m.getVersion() >= 2L);
     }
 
     // --- helpers -------------------------------------------------------------------------------
@@ -157,8 +157,8 @@ class OutboxRedriveIntegrationTest extends AbstractSpiedWorldIntegrationTest {
                 ? CompletableFuture.failedFuture(new SerializationException("Error serializing Avro message: unknown field"))
                 : invocation.callRealMethod())
                 .when(messagePublisher).publishAsync(
-                        argThat(row -> row != null && orderId.equals(row.getAggregateId())
-                                && row.getAggregateVersion() == 2 && ORDERS.equals(row.getTopic())),
+                        argThat(row -> row != null && orderId.equals(row.getMessageKey())
+                                && row.getOrderVersion() == 2 && ORDERS.equals(row.getTopic())),
                         any());
         var accepted = orderLifecycleCommandProcessor.process(new OrderAcceptCmd().orderId(orderId).type("OrderAcceptCmd"), Instant.now());
         assertThat(accepted.isSuccess()).as(accepted.getErrorMessage()).isTrue();
@@ -181,7 +181,7 @@ class OutboxRedriveIntegrationTest extends AbstractSpiedWorldIntegrationTest {
     }
 
     private List<OutboxMessage> rowsOf(String orderId) {
-        return outboxRepository.findAll().stream().filter(row -> orderId.equals(row.getAggregateId())).toList();
+        return outboxRepository.findAll().stream().filter(row -> orderId.equals(row.getMessageKey())).toList();
     }
 
     private static void assertUnchanged(OutboxMessage before, OutboxMessage after) {
@@ -248,12 +248,12 @@ class OutboxRedriveIntegrationTest extends AbstractSpiedWorldIntegrationTest {
         return found;
     }
 
-    /** The order's messages, read until the one with {@code eventId} arrived and {@link TestWindows#SETTLE} more, or until {@code deadline}. */
-    private List<OrderMessage> ordersMessagesUntil(String orderId, long eventId, Duration deadline) {
+    /** The order's messages, read until the one with {@code version} arrived and {@link TestWindows#SETTLE} more, or until {@code deadline}. */
+    private List<OrderMessage> ordersMessagesUntil(String orderId, long version, Duration deadline) {
         List<OrderMessage> found = new ArrayList<>();
         try (Consumer<Object, Object> consumer = ordersConsumer()) {
             long until = System.nanoTime() + deadline.toNanos();
-            while (System.nanoTime() < until && found.stream().noneMatch(m -> m.getEventId() == eventId)) {
+            while (System.nanoTime() < until && found.stream().noneMatch(m -> m.getVersion() == version)) {
                 collect(consumer.poll(Duration.ofMillis(200)), orderId, found);
             }
             long settled = System.nanoTime() + TestWindows.SETTLE.toNanos();

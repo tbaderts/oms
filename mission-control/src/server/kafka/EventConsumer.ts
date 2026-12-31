@@ -46,7 +46,7 @@ export class RecordDecoder {
         sessionId: str(rec.sessionId),
         clOrdId: str(rec.clOrdId),
         orderId,
-        eventId: num(rec.eventId),
+        version: num(rec.version),
         state: str(rec.state),
         rejectReason: str(rec.rejectReason),
         orderReceivedTime: num(rec.orderReceivedTime),

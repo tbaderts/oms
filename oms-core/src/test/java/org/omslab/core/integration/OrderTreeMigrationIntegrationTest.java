@@ -9,18 +9,9 @@ import java.sql.Statement;
 import java.util.List;
 import java.util.Map;
 
-import org.omslab.core.OmsApplication;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
-
-import liquibase.Scope;
-import liquibase.command.CommandScope;
-import liquibase.resource.ClassLoaderResourceAccessor;
 
 /**
  * SPEC-0022 AC-2 and AC-11: changelog 023 on an existing database. Orders stored before order trees
@@ -28,9 +19,8 @@ import liquibase.resource.ClassLoaderResourceAccessor;
  * it; the event log gains the tree columns, null on old rows.
  *
  * <p>The database is migrated to the tag just before the change, legacy rows are inserted, and only
- * then does Spring start and apply the rest of the changelog, as a real upgrade would.
+ * then is the changelog applied up to 039, which refuses a database that holds orders.
  */
-@SpringBootTest(classes = OmsApplication.class)
 @Tag("integration")
 class OrderTreeMigrationIntegrationTest {
 
@@ -42,18 +32,10 @@ class OrderTreeMigrationIntegrationTest {
 
     static {
         migrateToTagAndSeedLegacyOrders();
+        postgres.migrateTo(MigrationDatabase.BEFORE_ORDER_VERSION_NAMES);
     }
 
-    @DynamicPropertySource
-    static void registerProperties(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", postgres::getJdbcUrl);
-        registry.add("spring.datasource.username", postgres::getUsername);
-        registry.add("spring.datasource.password", postgres::getPassword);
-        registry.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
-        registry.add("kafka.enabled", () -> "false");
-    }
-
-    @Autowired private JdbcTemplate jdbc;
+    private final JdbcTemplate jdbc = postgres.jdbc();
 
     @Test
     void backfillsLegAndRoot() {
@@ -100,16 +82,7 @@ class OrderTreeMigrationIntegrationTest {
 
     private static void migrateToTagAndSeedLegacyOrders() {
         try {
-            Scope.child(
-                    Map.of(Scope.Attr.resourceAccessor.name(), new ClassLoaderResourceAccessor()),
-                    () -> new CommandScope("updateToTag")
-                            .addArgumentValue("changelogFile", "db/changelog/db.changelog-master.yaml")
-                            .addArgumentValue("url", postgres.getJdbcUrl())
-                            .addArgumentValue("username", postgres.getUsername())
-                            .addArgumentValue("password", postgres.getPassword())
-                            .addArgumentValue("contexts", "primary")
-                            .addArgumentValue("tag", "before-023-order-trees")
-                            .execute());
+            postgres.migrateTo("before-023-order-trees");
             try (Connection connection =
                             DriverManager.getConnection(
                                     postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());

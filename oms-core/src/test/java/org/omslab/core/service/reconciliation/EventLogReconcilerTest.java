@@ -29,7 +29,7 @@ import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 class EventLogReconcilerTest {
 
     private static final Coverage FOUND = new Coverage(5, List.of(
-            new Finding("O-1", 4L, 3, 1, 3), // tx_nr ahead of the keys
+            new Finding("O-1", 4L, 3, 1, 3), // version ahead of the keys
             new Finding("O-2", 4L, 4, 1, 3)), null); // a version missing
 
     private final OrderRepository orders = mock(OrderRepository.class);

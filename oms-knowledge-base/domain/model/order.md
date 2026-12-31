@@ -5,7 +5,7 @@ title: "Order"
 description: "The fields of the Order entity with their FIX tags: identity, instrument, price, quantities, state, notices and timestamps, plus its version, database ids and the mapping to commands, messages and DTOs."
 tags: [order, entity, aggregate, mapstruct, fix]
 status: stable
-updated: "2026-12-30T21:07:49Z"
+updated: "2026-12-31T08:37:48Z"
 entity: "Order"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -88,9 +88,9 @@ There is one `Order` for all asset classes, with no subclass per class.
 
 ## Version and uniqueness
 
-- **`txNr` is the order's version:** the version of its latest event, 1 after creation. `OrderEventAppender` takes
-  the next one with every event. The same number is `eventId` on `OrderMessage`, `orderVersion` on execution
-  messages and `eventVersion` in the APIs.
+- **`version`** is the version of the order's latest event: 1 after creation, 0 before. `OrderEventAppender` takes
+  the next one with every event. `OrderMessage` and the APIs call it `version` too; an execution, a command result
+  or an outbox row, which refer to the order, call it `orderVersion`.
 - **It is also the optimistic lock.** The unique key `(order_id, version)` of the event log lets only one of two
   writers commit ([NFR-002](../../capabilities/non-functional-requirements/NFR-002-optimistic-concurrency.md)).
   So every write of an order must append an event.
@@ -102,11 +102,12 @@ There is one `Order` for all asset classes, with no subclass per class.
 
 ## Database ids are not in commit order
 
-`Order`, `Execution` and `OrderEvent` draw their `id` in blocks of 50 from a
+`Order` and `Execution` draw their `id` in blocks of 50 from a
 sequence (`allocationSize = 50`, Hibernate's pooled-lo optimizer), to save a database call per row. With several
 instances the blocks interleave. Order by `(orderId, version)` or by time where order matters, not by `id`.
-`OutboxMessage` and `CommandLogEntry` take ids one by one. A sequence's increment and the annotation change
-together.
+`OrderEvent`, `OutboxMessage` and `CommandLogEntry` take ids one by one; those of `OrderEvent` rise in commit order
+[within an order tree](../../architecture/concepts/event-sourcing.md#version-and-event-id). A sequence's increment and the
+annotation change together.
 
 ## Mapping between order models
 

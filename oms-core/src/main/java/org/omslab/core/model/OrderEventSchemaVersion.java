@@ -6,15 +6,12 @@ package org.omslab.core.model;
  * {@code org.omslab.core.service.eventlog.SnapshotUpcasters}, not a scatter of literals; the rule
  * for older rows is documented in oms-knowledge-base/architecture/concepts/event-sourcing.md.
  *
- * <ul>
- *   <li>1: rows written before the column existed (null) and up to SPEC-0111;
- *   <li>2 (SPEC-0111): a snapshot's {@code txNr} is the event version. The v1 → v2 step,
- *       {@code TxNrIsEventVersionStep}, sets it on older rows; it is the identity on commands.
- * </ul>
+ * <p>1 (SPEC-0190): the numbering starts again with this version, because changelog 039 refuses a
+ * database that holds older events. A row without a schema version is read as 1.
  */
 public final class OrderEventSchemaVersion {
 
-    public static final int CURRENT = 2;
+    public static final int CURRENT = 1;
 
     private OrderEventSchemaVersion() {
     }

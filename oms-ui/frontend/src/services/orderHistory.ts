@@ -15,7 +15,7 @@ const time = (iso: string | null | undefined): number => {
  * The order's history, oldest first.
  *
  * - Events stay in ascending version, the order in which the changes happened.
- * - An applied command joins the event it appended: by `eventVersion`, or else by `commandId`. It is
+ * - An applied command joins the event it appended: by `orderVersion`, or else by `commandId`. It is
  *   then shown on that event, not as an entry of its own.
  * - Every other command (refused, failed, or applied without a matching event) is an entry of its
  *   own, placed before the first event recorded after it was received.
@@ -29,8 +29,8 @@ export function buildTimeline(events: OrderEventEntry[], commands: CommandLogEnt
   const unjoined: CommandLogEntry[] = [];
   for (const command of commands) {
     let target: OrderEventEntry | undefined;
-    if (command.eventVersion != null) {
-      target = byVersion.get(command.eventVersion);
+    if (command.orderVersion != null) {
+      target = byVersion.get(command.orderVersion);
     } else if (command.outcome === 'APPLIED' && command.commandId) {
       target = byCommandId.get(command.commandId);
     }

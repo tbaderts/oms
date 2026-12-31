@@ -19,6 +19,7 @@ import org.omslab.common.model.Order;
 import org.omslab.common.model.Side;
 import org.omslab.common.model.State;
 import org.omslab.common.model.msg.OrderExecution;
+import org.omslab.core.service.AppendedEvent;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -36,7 +37,7 @@ class OrderExecutionMessageMapperTest {
         Order order = order().rootOrderId("ROOT-1").parentOrderId("ROOT-1").build();
         Execution execution = execution(Instant.parse("2026-10-30T23:30:00Z"));
 
-        OrderExecution decoded = roundTrip(mapper.toOrderExecutionMessage(execution, order, 7L, STAGED_AT));
+        OrderExecution decoded = roundTrip(mapper.toOrderExecutionMessage(execution, order, new AppendedEvent(907L, 7L), STAGED_AT));
 
         assertEquals("EX-1", decoded.getExecId());
         assertEquals(0, new BigDecimal("40").compareTo(decoded.getLastQty()));
@@ -72,7 +73,7 @@ class OrderExecutionMessageMapperTest {
     @Test
     void rootOrderIdFallsBackToOrderIdAndTradeDateToStagingTime() throws Exception {
         OrderExecution decoded =
-                roundTrip(mapper.toOrderExecutionMessage(execution(null), order().build(), 2L, STAGED_AT));
+                roundTrip(mapper.toOrderExecutionMessage(execution(null), order().build(), new AppendedEvent(902L, 2L), STAGED_AT));
 
         assertEquals("ORD-1", decoded.getRootOrderId());
         assertNull(decoded.getParentOrderId());
@@ -86,7 +87,7 @@ class OrderExecutionMessageMapperTest {
     @Test
     void transactTimeIsTruncatedToMillis() {
         OrderExecution record = mapper.toOrderExecutionMessage(
-                execution(Instant.parse("2026-10-30T23:30:00.123456Z")), order().build(), 1L, STAGED_AT);
+                execution(Instant.parse("2026-10-30T23:30:00.123456Z")), order().build(), new AppendedEvent(901L, 1L), STAGED_AT);
 
         assertEquals(Instant.parse("2026-10-30T23:30:00.123Z"), record.getTransactTime());
     }

@@ -14,9 +14,10 @@ import org.omslab.common.orchestration.TaskOrchestrator;
 import org.omslab.common.orchestration.TaskOrchestrator.PipelineResult;
 import org.omslab.common.orchestration.TaskPipeline;
 import org.omslab.core.model.OrderTaskContext;
+import org.omslab.core.service.AppendedEvent;
 import org.omslab.core.service.PipelineResults;
 import org.omslab.core.service.ProcessorResult;
-import org.omslab.core.service.command.tasks.CheckExpectedVersionTask;
+import org.omslab.core.service.command.tasks.CheckExpectedOrderVersionTask;
 import org.omslab.core.service.command.tasks.PublishOrderEventTask;
 import org.omslab.core.service.lifecycle.tasks.ApplyLifecycleActionTask;
 import org.omslab.core.service.lifecycle.tasks.DeduplicateCommandTask;
@@ -57,7 +58,7 @@ public class OrderLifecycleCommandProcessor {
     private final TaskOrchestrator orchestrator;
     private final LoadOrderTask loadOrderTask;
     private final DeduplicateCommandTask deduplicateCommandTask;
-    private final CheckExpectedVersionTask checkExpectedVersionTask;
+    private final CheckExpectedOrderVersionTask checkExpectedOrderVersionTask;
     private final ValidateLifecycleActionTask validateLifecycleActionTask;
     private final ApplyLifecycleActionTask applyLifecycleActionTask;
     private final SaveOrderTask saveOrderTask;
@@ -174,7 +175,8 @@ public class OrderLifecycleCommandProcessor {
                 .orderId(orderId)
                 .resultId(orderId)
                 .action(action)
-                .eventVersion(context.getOrDefault("eventVersion", null))
+                .orderVersion(context.<AppendedEvent>get(AppendedEvent.KEY)
+                        .map(AppendedEvent::orderVersion).orElse(null))
                 .order(context.getOrder())
                 .build();
     }
@@ -184,7 +186,7 @@ public class OrderLifecycleCommandProcessor {
         return TaskPipeline.of("OrderLifecyclePipeline",
                 loadOrderTask,
                 deduplicateCommandTask,
-                checkExpectedVersionTask,
+                checkExpectedOrderVersionTask,
                 validateLifecycleActionTask,
                 applyLifecycleActionTask,
                 saveOrderTask,

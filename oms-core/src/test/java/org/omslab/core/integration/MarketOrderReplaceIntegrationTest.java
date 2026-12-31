@@ -61,11 +61,11 @@ class MarketOrderReplaceIntegrationTest extends AbstractOrderTreeIntegrationTest
     @Test
     void belowFilledIsRefused() throws Exception {
         String s = filledStandalone("30");
-        long version = order(s).getTxNr();
+        long version = order(s).getVersion();
 
         assertRefused(dispatch(replaceRequest(s, "20", null)), "below the executed quantity");
         assertRefused(dispatch(replaceRequest(s, "100", "170")), "changes nothing");
-        assertEquals(version, order(s).getTxNr());
+        assertEquals(version, order(s).getVersion());
 
         applied(dispatch(replaceRequest(s, "90", null)));
         assertRefused(dispatch(replaceRequest(s, "95", null)), "pending");
@@ -118,7 +118,7 @@ class MarketOrderReplaceIntegrationTest extends AbstractOrderTreeIntegrationTest
         OrderEvent childReplace = last(c);
         assertEquals(Event.CHILD_REPLACE, childReplace.getEvent());
         assertEquals(m1, childReplace.getCausedByOrderId());
-        assertEquals(last(m1).getVersion(), childReplace.getCausedByVersion());
+        assertEquals(last(m1).getVersion(), childReplace.getCausedByOrderVersion());
         assertNull(client.getCancelState(), "a market order's own replace leaves the client's cancelState alone");
     }
 
@@ -128,10 +128,10 @@ class MarketOrderReplaceIntegrationTest extends AbstractOrderTreeIntegrationTest
         String c = createClientOrder("1000");
         String m1 = ack(placed(c, "400"));
         placed(c, "300");
-        long version = order(m1).getTxNr();
+        long version = order(m1).getVersion();
 
         assertRefused(dispatch(replaceRequest(m1, "800", null)), "unplaced quantity");
-        assertEquals(version, order(m1).getTxNr());
+        assertEquals(version, order(m1).getVersion());
 
         applied(dispatch(replaceRequest(m1, "700", null)));
     }
@@ -156,11 +156,11 @@ class MarketOrderReplaceIntegrationTest extends AbstractOrderTreeIntegrationTest
         String s = filledStandalone("30");
         applied(dispatch(replaceRequest(s, "50", null)));
         assertEquals(201, postFill(s + "-F2", s, "30", null, "170", INSTRUMENT)); // 60 filled now
-        long version = order(s).getTxNr();
+        long version = order(s).getVersion();
 
         assertRefused(venueReplace(s), "below the executed quantity");
 
-        assertEquals(version, order(s).getTxNr());
+        assertEquals(version, order(s).getVersion());
         assertEquals(0, new BigDecimal("100").compareTo(order(s).getOrderQty()));
     }
 
@@ -181,7 +181,7 @@ class MarketOrderReplaceIntegrationTest extends AbstractOrderTreeIntegrationTest
     void aPriceBeyondTheClientsLimitIsRefused() throws Exception {
         String c = createClientOrder("1000");
         String m = ack(placed(c, "400"));
-        long version = order(m).getTxNr();
+        long version = order(m).getVersion();
         int events = events(m).size();
 
         MvcResult refused = mockMvc().perform(post("/api/command/execute").contentType(MediaType.APPLICATION_JSON)
@@ -191,7 +191,7 @@ class MarketOrderReplaceIntegrationTest extends AbstractOrderTreeIntegrationTest
         String body = refused.getResponse().getContentAsString();
         assertEquals(400, refused.getResponse().getStatus(), body);
         assertTrue(body.contains("price 170.01 is beyond the limit 170 of client order " + c), body);
-        assertEquals(version, order(m).getTxNr());
+        assertEquals(version, order(m).getVersion());
         assertEquals(events, events(m).size(), "no event");
         assertNull(order(m).getCancelState());
         assertEquals(0, new BigDecimal("170").compareTo(order(m).getPrice()));

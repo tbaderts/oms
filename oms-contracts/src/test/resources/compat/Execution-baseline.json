@@ -1,171 +1,209 @@
 {
-  "type": "record",
-  "name": "Execution",
-  "namespace": "org.omslab.common.model.msg",
-  "doc": "An execution (fill) against an order, published on the executions topic.",
-  "fields": [
-    {
-      "name": "execId",
-      "type": [
-        "null",
-        {
-          "type": "string",
-          "avro.java.string": "String"
-        }
-      ],
-      "doc": "Execution identifier, unique per order.",
-      "default": null
-    },
-    {
-      "name": "orderId",
-      "type": [
-        "null",
-        {
-          "type": "string",
-          "avro.java.string": "String"
-        }
-      ],
-      "doc": "The order this execution filled.",
-      "default": null
-    },
-    {
-      "name": "lastQty",
-      "type": [
-        "null",
-        {
-          "type": "bytes",
-          "logicalType": "decimal",
-          "precision": 18,
-          "scale": 8
-        }
-      ],
-      "doc": "Quantity filled by this execution. Scale 4 to match the OMS quantity scale.",
-      "default": null
-    },
-    {
-      "name": "lastPx",
-      "type": [
-        "null",
-        {
-          "type": "bytes",
-          "logicalType": "decimal",
-          "precision": 18,
-          "scale": 8
-        }
-      ],
-      "doc": "Price of this execution.",
-      "default": null
-    },
-    {
-      "name": "cumQty",
-      "type": [
-        "null",
-        {
-          "type": "bytes",
-          "logicalType": "decimal",
-          "precision": 18,
-          "scale": 8
-        }
-      ],
-      "doc": "Order's cumulative executed quantity after this execution.",
-      "default": null
-    },
-    {
-      "name": "leavesQty",
-      "type": [
-        "null",
-        {
-          "type": "bytes",
-          "logicalType": "decimal",
-          "precision": 18,
-          "scale": 8
-        }
-      ],
-      "doc": "Order's remaining open quantity after this execution.",
-      "default": null
-    },
-    {
-      "name": "avgPx",
-      "type": [
-        "null",
-        {
-          "type": "bytes",
-          "logicalType": "decimal",
-          "precision": 18,
-          "scale": 8
-        }
-      ],
-      "doc": "Average price across the order's fills. Not currently computed by oms-core; always null until it is.",
-      "default": null
-    },
-    {
-      "name": "execType",
-      "type": [
-        "null",
-        {
-          "type": "string",
-          "avro.java.string": "String"
-        }
-      ],
-      "doc": "Execution type.",
-      "default": null
-    },
-    {
-      "name": "lastMkt",
-      "type": [
-        "null",
-        {
-          "type": "string",
-          "avro.java.string": "String"
-        }
-      ],
-      "doc": "Market of execution.",
-      "default": null
-    },
-    {
-      "name": "lastCapacity",
-      "type": [
-        "null",
-        {
-          "type": "string",
-          "avro.java.string": "String"
-        }
-      ],
-      "doc": "Capacity in which the execution was made.",
-      "default": null
-    },
-    {
-      "name": "transactTime",
-      "type": [
-        "null",
-        {
-          "type": "long",
-          "logicalType": "timestamp-millis"
-        }
-      ],
-      "doc": "Time of the execution.",
-      "default": null
-    },
-    {
-      "name": "rootOrderId",
-      "type": [
-        "null",
-        {
-          "type": "string",
-          "avro.java.string": "String"
-        }
-      ],
-      "doc": "Root of the order's tree; the order's own id when it has no root. The record's Kafka key.",
-      "default": null
-    },
-    {
-      "name": "orderVersion",
-      "type": [
-        "null",
-        "long"
-      ],
-      "doc": "The order's event-log version this fill produced (order_events.version).",
-      "default": null
-    }
-  ]
+  "type" : "record",
+  "name" : "Execution",
+  "namespace" : "org.omslab.common.model.msg",
+  "doc" : "An execution (fill) against an order, published on the executions topic.",
+  "fields" : [ {
+    "name" : "execId",
+    "type" : [ "null", {
+      "type" : "string",
+      "avro.java.string" : "String"
+    } ],
+    "doc" : "Execution identifier, unique per order.",
+    "default" : null
+  }, {
+    "name" : "orderId",
+    "type" : [ "null", {
+      "type" : "string",
+      "avro.java.string" : "String"
+    } ],
+    "doc" : "The order this execution filled.",
+    "default" : null
+  }, {
+    "name" : "lastQty",
+    "type" : [ "null", {
+      "type" : "bytes",
+      "logicalType" : "decimal",
+      "precision" : 18,
+      "scale" : 8
+    } ],
+    "doc" : "Quantity filled by this execution. Scale 4 to match the OMS quantity scale.",
+    "default" : null
+  }, {
+    "name" : "lastPx",
+    "type" : [ "null", {
+      "type" : "bytes",
+      "logicalType" : "decimal",
+      "precision" : 18,
+      "scale" : 8
+    } ],
+    "doc" : "Price of this execution.",
+    "default" : null
+  }, {
+    "name" : "cumQty",
+    "type" : [ "null", {
+      "type" : "bytes",
+      "logicalType" : "decimal",
+      "precision" : 18,
+      "scale" : 8
+    } ],
+    "doc" : "Order's cumulative executed quantity after this execution.",
+    "default" : null
+  }, {
+    "name" : "leavesQty",
+    "type" : [ "null", {
+      "type" : "bytes",
+      "logicalType" : "decimal",
+      "precision" : 18,
+      "scale" : 8
+    } ],
+    "doc" : "Order's remaining open quantity after this execution.",
+    "default" : null
+  }, {
+    "name" : "avgPx",
+    "type" : [ "null", {
+      "type" : "bytes",
+      "logicalType" : "decimal",
+      "precision" : 18,
+      "scale" : 8
+    } ],
+    "doc" : "Volume-weighted average price of the order's applied fills up to and including this one: sum(lastQty*lastPx)/cumQty, scale 8, HALF_EVEN. Null for fills recorded before SPEC-0041.",
+    "default" : null
+  }, {
+    "name" : "execType",
+    "type" : [ "null", {
+      "type" : "string",
+      "avro.java.string" : "String"
+    } ],
+    "doc" : "Execution type.",
+    "default" : null
+  }, {
+    "name" : "lastMkt",
+    "type" : [ "null", {
+      "type" : "string",
+      "avro.java.string" : "String"
+    } ],
+    "doc" : "Market of execution.",
+    "default" : null
+  }, {
+    "name" : "lastCapacity",
+    "type" : [ "null", {
+      "type" : "string",
+      "avro.java.string" : "String"
+    } ],
+    "doc" : "Capacity in which the execution was made.",
+    "default" : null
+  }, {
+    "name" : "transactTime",
+    "type" : [ "null", {
+      "type" : "long",
+      "logicalType" : "timestamp-millis"
+    } ],
+    "doc" : "Time of the execution.",
+    "default" : null
+  }, {
+    "name" : "rootOrderId",
+    "type" : [ "null", {
+      "type" : "string",
+      "avro.java.string" : "String"
+    } ],
+    "doc" : "Root of the order's tree; the order's own id when it has no root. The record's Kafka key.",
+    "default" : null
+  }, {
+    "name" : "orderVersion",
+    "type" : [ "null", "long" ],
+    "doc" : "The order's version (order_events.version) at the change this record publishes; equals version in the OrderMessage of the same event. Always set on the executions topic; null in a venue's ExecutionCreateCmd.",
+    "default" : null
+  }, {
+    "name" : "eventId",
+    "type" : [ "null", "long" ],
+    "doc" : "Id of the order_events row that caused this message. All messages caused by one event carry it, so it identifies the event, not the message. Rises in commit order within one order tree, may have gaps, and does not order changes of unrelated orders (SPEC-0190). Always set on the executions topic; null in a venue's ExecutionCreateCmd.",
+    "default" : null
+  }, {
+    "name" : "symbol",
+    "type" : [ "null", {
+      "type" : "string",
+      "avro.java.string" : "String"
+    } ],
+    "doc" : "Instrument traded (FIX Symbol, 55), as the venue reported it.",
+    "default" : null
+  }, {
+    "name" : "securityId",
+    "type" : [ "null", {
+      "type" : "string",
+      "avro.java.string" : "String"
+    } ],
+    "doc" : "Instrument identifier (FIX SecurityID, 48), as the venue reported it.",
+    "default" : null
+  }, {
+    "name" : "securityIdSource",
+    "type" : [ "null", {
+      "type" : "enum",
+      "name" : "SecurityIDSource",
+      "doc" : "Source of security identifier",
+      "symbols" : [ "ISIN", "RIC", "EXCHANGE_SYMBOL", "BLOOMBERG_SYMBOL" ]
+    } ],
+    "doc" : "Source of securityId (FIX SecurityIDSource, 22).",
+    "default" : null
+  }, {
+    "name" : "execRefId",
+    "type" : [ "null", {
+      "type" : "string",
+      "avro.java.string" : "String"
+    } ],
+    "doc" : "FIX ExecRefID (19): on a bust (ExecType H) or a correction (G), the execId it refers to (SPEC-0030).",
+    "default" : null
+  }, {
+    "name" : "account",
+    "type" : [ "null", {
+      "type" : "string",
+      "avro.java.string" : "String"
+    } ],
+    "doc" : "Account of the order this execution filled (FIX Account, 1), as of the fill; lets consumers filter fills by account without reading orders (SPEC-0105). Null on records written before SPEC-0105.",
+    "default" : null
+  }, {
+    "name" : "stored",
+    "type" : [ "null", {
+      "type" : "record",
+      "name" : "StoredExecutionValues",
+      "doc" : "What the execution's stored row holds where this record differs from it.",
+      "fields" : [ {
+        "name" : "execType",
+        "type" : [ "null", {
+          "type" : "string",
+          "avro.java.string" : "String"
+        } ],
+        "default" : null
+      }, {
+        "name" : "cumQty",
+        "type" : [ "null", {
+          "type" : "bytes",
+          "logicalType" : "decimal",
+          "precision" : 18,
+          "scale" : 8
+        } ],
+        "default" : null
+      }, {
+        "name" : "leavesQty",
+        "type" : [ "null", {
+          "type" : "bytes",
+          "logicalType" : "decimal",
+          "precision" : 18,
+          "scale" : 8
+        } ],
+        "default" : null
+      }, {
+        "name" : "avgPx",
+        "type" : [ "null", {
+          "type" : "bytes",
+          "logicalType" : "decimal",
+          "precision" : 18,
+          "scale" : 8
+        } ],
+        "default" : null
+      } ]
+    } ],
+    "doc" : "Set only on the record of an execution taken off by a bust or a correction (execRefId = execId): the values it was stored with, which the execution search still answers with. Null: the record equals the stored row (SPEC-0170).",
+    "default" : null
+  } ]
 }

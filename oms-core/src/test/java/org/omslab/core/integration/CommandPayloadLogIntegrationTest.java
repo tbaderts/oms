@@ -50,7 +50,7 @@ class CommandPayloadLogIntegrationTest extends AbstractCommandLogLinesIntegratio
         assertThat(order(orderId)).usingRecursiveComparison()
                 .withComparatorForType(java.math.BigDecimal::compareTo, java.math.BigDecimal.class)
                 .comparingOnlyFields("orderId", "sessionId", "clOrdId", "account", "symbol", "side", "ordType", "orderQty", "price",
-                        "timeInForce", "state", "cumQty", "leavesQty", "txNr")
+                        "timeInForce", "state", "cumQty", "leavesQty", "version")
                 .isEqualTo(first);
     }
 
@@ -75,7 +75,7 @@ class CommandPayloadLogIntegrationTest extends AbstractCommandLogLinesIntegratio
     }
 
     private static String createJson(String orderId, String clOrdId) {
-        return "{\"type\":\"OrderCreateCmd\",\"version\":\"1.0.0\",\"order\":{"
+        return "{\"type\":\"OrderCreateCmd\",\"apiVersion\":\"1.0.0\",\"order\":{"
                 + (orderId != null ? "\"orderId\":\"" + orderId + "\"," : "")
                 + "\"sessionId\":\"SES-LOG\",\"clOrdId\":\"" + clOrdId + "\",\"account\":\"ACC-TREE\",\"symbol\":\"AAPL\","
                 + "\"side\":\"BUY\",\"ordType\":\"LIMIT\",\"orderQty\":100,\"price\":172.06,\"timeInForce\":\"DAY\"}}";

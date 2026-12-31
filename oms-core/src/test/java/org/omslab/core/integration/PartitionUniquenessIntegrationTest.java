@@ -47,7 +47,7 @@ class PartitionUniquenessIntegrationTest extends AbstractKafkaPostgresIntegratio
         return orderId;
     }
 
-    private static Order order(String orderId, long txNr) {
+    private static Order order(String orderId, long version) {
         Order order = Order.builder()
                 .orderId(orderId)
                 .clOrdId("CL-" + orderId)
@@ -61,7 +61,7 @@ class PartitionUniquenessIntegrationTest extends AbstractKafkaPostgresIntegratio
                 .leavesQty(new BigDecimal("10"))
                 .state(State.LIVE)
                 .build();
-        order.setTxNr(txNr);
+        order.setVersion(version);
         return order;
     }
 
@@ -73,7 +73,7 @@ class PartitionUniquenessIntegrationTest extends AbstractKafkaPostgresIntegratio
     void sameVersionInAnotherMonthIsAVersionConflict() {
         String orderId = seedEventInAugust("C-" + UUID.randomUUID());
 
-        // The appender takes version txNr + 1 = 1 and stamps now: a different month's partition.
+        // The appender takes version version + 1 = 1 and stamps now: a different month's partition.
         assertThrows(
                 OptimisticLockingFailureException.class,
                 () -> tx.executeWithoutResult(s -> appender.appendOrderEvent(
@@ -104,7 +104,7 @@ class PartitionUniquenessIntegrationTest extends AbstractKafkaPostgresIntegratio
         assertEquals(2, jdbc.queryForObject("select count(*) from order_events where order_id = ?", Integer.class, orderId));
         assertEquals(
                 commandId,
-                jdbc.queryForObject("select command_id from order_event_keys where order_id = ? and version = 2", String.class, orderId));
+                jdbc.queryForObject("select command_id from order_event_keys where order_id = ? and order_version = 2", String.class, orderId));
     }
 
     @Test

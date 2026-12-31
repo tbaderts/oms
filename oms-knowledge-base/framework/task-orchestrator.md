@@ -5,7 +5,7 @@ title: "Task Orchestrator and Pipelines"
 description: "The task pipeline framework and the five command pipelines of oms-core: which task runs in which order for create, place, lifecycle, fill and bust commands, refusals versus faults, tracing, and how to add a task."
 tags: [task-orchestration, pipeline, command-processing, tasks, observability]
 status: stable
-updated: "2026-12-28T23:09:57Z"
+updated: "2026-12-31T08:37:48Z"
 sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/common/orchestration/TaskOrchestrator.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/common/orchestration/TaskPipeline.java"
@@ -53,7 +53,7 @@ from `OrderLifecycleCommandProcessor.java`:
 return TaskPipeline.of("OrderLifecyclePipeline",
         loadOrderTask,
         deduplicateCommandTask,
-        checkExpectedVersionTask,
+        checkExpectedOrderVersionTask,
         validateLifecycleActionTask,
         applyLifecycleActionTask,
         saveOrderTask,
@@ -78,16 +78,16 @@ The tasks in the order they run. Every name ends in `Task` in the code.
 
 | Step | Create | Place | Lifecycle | Fill | Bust, whack, correct |
 |---|---|---|---|---|---|
-| 1 | CheckExpectedVersion | PlaceOrder | LoadOrder | DeduplicateCommand | DeduplicateCommand |
-| 2 | ValidateOrder | DeduplicateCommand | DeduplicateCommand | DeduplicateExecution | CheckExpectedVersion |
-| 3 | AssignOrderId | CheckExpectedVersion | CheckExpectedVersion | CheckExpectedVersion | ValidateExecutionLifecycle |
+| 1 | CheckExpectedOrderVersion | PlaceOrder | LoadOrder | DeduplicateCommand | DeduplicateCommand |
+| 2 | ValidateOrder | DeduplicateCommand | DeduplicateCommand | DeduplicateExecution | CheckExpectedOrderVersion |
+| 3 | AssignOrderId | CheckExpectedOrderVersion | CheckExpectedOrderVersion | CheckExpectedOrderVersion | ValidateExecutionLifecycle |
 | 4 | AssignExpireTime | ValidatePlacement | ValidateLifecycleAction | ValidateExecution | ApplyExecutionLifecycle |
 | 5 | SetOrderState | BuildMarketOrder | ApplyLifecycleAction | CalculateOrderQuantities | RecordExecutionLifecycle |
-| 6 | PersistOrder | SetOrderState | SaveOrder | DetermineOrderState | Project |
+| 6 | PersistOrder | SetOrderState | SaveOrder | DetermineOrderState | StageOrderExecution |
 | 7 | PublishOrderEvent | PersistOrder | PublishOrderEvent | PersistExecution | RippleToParent |
 | 8 | | PublishOrderEvent | FanOutToChildren | UpdateOrder | |
 | 9 | | RecordPlacement | RippleToParent | PublishExecutionEvent | |
-| 10 | | | | Project | |
+| 10 | | | | StageOrderExecution | |
 | 11 | | | | RippleToParent | |
 
 - **Locking.** Placement and lifecycle lock the order tree in their first task. The two execution processors
@@ -131,7 +131,7 @@ A processor answers the dispatcher with a `ProcessorResult`.
 | `duplicate` | The order had already applied this command id |
 | `alreadyApplied` | The fact was already stored, for example a fill with a known execution id |
 | `notFound` | The order does not exist (placement only) |
-| `orderId`, `resultId`, `eventVersion` | What was created or changed, and the version of its event |
+| `orderId`, `resultId`, `orderVersion` | What was created or changed, and the version of the order after it |
 | `errorMessage` | Why it was refused |
 
 ## Tracing and metrics

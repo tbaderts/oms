@@ -53,30 +53,30 @@ public interface ExecutionRepository
     BigDecimal sumNotionalByRootOrderId(@Param("rootOrderId") String rootOrderId);
 
     /**
-     * The order's executions in force at an event version: applied at or before it, and not busted or
+     * The order's executions in force at a version of the order: applied at or before it, and not busted or
      * corrected by then, in the order they were applied (SPEC-0044).
      */
-    @Query("select e from Execution e where e.orderId = :orderId and e.orderVersion <= :version"
-            + " and (e.bustedAtVersion is null or e.bustedAtVersion > :version) order by e.orderVersion")
+    @Query("select e from Execution e where e.orderId = :orderId and e.appliedAtOrderVersion <= :version"
+            + " and (e.reversedAtOrderVersion is null or e.reversedAtOrderVersion > :version) order by e.appliedAtOrderVersion")
     List<Execution> findInForceAt(@Param("orderId") String orderId, @Param("version") long version);
 
     /**
-     * Sum of lastQty × lastPx over the executions in force at an event version, zero when there are
+     * Sum of lastQty × lastPx over the executions in force at a version of the order, zero when there are
      * none (SPEC-0143): the order's own, as {@link #findInForceAt} reads them, and for a client order
      * those of its market orders. A market order counts as of its latest version that the client's
      * events up to there name as their cause, which is the state the client reflects. A fill from before
-     * changelog 011 whose version could not be told ({@code order_version} null) counts, as it does in
+     * changelog 011 whose version could not be told ({@code applied_at_order_version} null) counts, as it does in
      * the backfill.
      */
     @Query(nativeQuery = true, value = """
             SELECT coalesce(sum(x.last_qty * x.last_px), 0)
             FROM (SELECT cast(:orderId AS text) AS order_id, cast(:version AS bigint) AS v
                   UNION ALL
-                  SELECT e.caused_by_order_id, max(e.caused_by_version)
+                  SELECT e.caused_by_order_id, max(e.caused_by_order_version)
                   FROM order_events e
                   WHERE e.order_id = :orderId AND e.version <= :version AND e.caused_by_order_id IS NOT NULL
                   GROUP BY e.caused_by_order_id) k
-            JOIN executions x ON x.order_id = k.order_id AND (x.order_version IS NULL OR x.order_version <= k.v)
-             AND (x.busted_at_version IS NULL OR x.busted_at_version > k.v)""")
+            JOIN executions x ON x.order_id = k.order_id AND (x.applied_at_order_version IS NULL OR x.applied_at_order_version <= k.v)
+             AND (x.reversed_at_order_version IS NULL OR x.reversed_at_order_version > k.v)""")
     BigDecimal notionalInForceAt(@Param("orderId") String orderId, @Param("version") long version);
 }

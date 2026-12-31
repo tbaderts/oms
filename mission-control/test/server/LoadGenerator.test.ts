@@ -49,7 +49,7 @@ describe('LoadGenerator (AC-1)', () => {
     expect(stub.requests.every((r) => r.method === 'POST' && r.url === '/api/command/execute')).toBe(true);
     const bodies = stub.requests.map((r) => JSON.parse(r.body));
     expect(new Set(bodies.map((b) => b.order.clOrdId)).size).toBe(stub.requests.length);
-    expect(bodies[0]).toMatchObject({ type: 'OrderCreateCmd', version: '1.0.0', order: { ...template, sessionId: 'mc-r1', clOrdId: expect.stringMatching(/^r1-\d+$/) } });
+    expect(bodies[0]).toMatchObject({ type: 'OrderCreateCmd', apiVersion: '1.0.0', order: { ...template, sessionId: 'mc-r1', clOrdId: expect.stringMatching(/^r1-\d+$/) } });
     expect(bodies[0].order.price).toBeUndefined();
 
     const lateness = rec.sends.map((s) => s.sentAt - s.scheduledAt);

@@ -53,7 +53,7 @@ content-type: application/json
 
 {
   "type": "OrderAcceptCmd",
-  "version": "1.0.0",
+  "apiVersion": "1.0.0",
   "orderId": "{{orderId}}",
   "commandId": "{{$guid}}"
 }
@@ -66,7 +66,7 @@ content-type: application/json
 
 {
   "type": "OrderRejectCmd",
-  "version": "1.0.0",
+  "apiVersion": "1.0.0",
   "orderId": "{{orderId}}",
   "commandId": "{{$guid}}",
   "text": "Rejected by hand"
@@ -80,7 +80,7 @@ content-type: application/json
 
 {
   "type": "ExecutionCreateCmd",
-  "version": "1.0.0",
+  "apiVersion": "1.0.0",
   "commandId": "{{$guid}}",
   "execution": {
     "execId": "{{$guid}}",
@@ -101,7 +101,7 @@ content-type: application/json
 
 {
   "type": "OrderCancelRequestCmd",
-  "version": "1.0.0",
+  "apiVersion": "1.0.0",
   "orderId": "{{orderId}}",
   "commandId": "{{$guid}}"
 }
@@ -114,7 +114,7 @@ content-type: application/json
 
 {
   "type": "OrderCancelCmd",
-  "version": "1.0.0",
+  "apiVersion": "1.0.0",
   "orderId": "{{orderId}}",
   "commandId": "{{$guid}}",
   "text": "Cancelled on request"
@@ -128,7 +128,7 @@ content-type: application/json
 
 {
   "type": "OrderCancelRejectCmd",
-  "version": "1.0.0",
+  "apiVersion": "1.0.0",
   "orderId": "{{orderId}}",
   "commandId": "{{$guid}}",
   "text": "Too late to cancel"
@@ -142,7 +142,7 @@ content-type: application/json
 
 {
   "type": "OrderExpireCmd",
-  "version": "1.0.0",
+  "apiVersion": "1.0.0",
   "orderId": "{{orderId}}",
   "commandId": "{{$guid}}",
   "text": "Time in force expired"
@@ -156,7 +156,7 @@ content-type: application/json
 
 {
   "type": "OrderCloseCmd",
-  "version": "1.0.0",
+  "apiVersion": "1.0.0",
   "orderId": "{{orderId}}",
   "commandId": "{{$guid}}",
   "text": "Closed by operations"

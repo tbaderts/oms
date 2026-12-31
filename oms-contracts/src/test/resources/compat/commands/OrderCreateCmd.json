@@ -8,7 +8,7 @@
     "type" : {
       "type" : "record",
       "name" : "CommandHeader",
-      "doc" : "Shared by every command, as its first field. Replaces the type and version fields repeated per record; the record name is the type.",
+      "doc" : "Shared by every command, as its first field. The record name is the command type.",
       "fields" : [ {
         "name" : "commandId",
         "type" : {
@@ -30,7 +30,7 @@
           "type" : "string",
           "avro.java.string" : "String"
         } ],
-        "doc" : "The event that caused it, as orderId:eventId.",
+        "doc" : "The eventId of the order event that caused this command.",
         "default" : null
       }, {
         "name" : "sentAt",
@@ -47,13 +47,18 @@
         },
         "doc" : "Service name, for diagnosis."
       }, {
-        "name" : "version",
+        "name" : "apiVersion",
         "type" : {
           "type" : "string",
           "avro.java.string" : "String"
         },
         "doc" : "Command API version.",
         "default" : "1.0.0"
+      }, {
+        "name" : "expectedOrderVersion",
+        "type" : [ "null", "long" ],
+        "doc" : "The order's version the sender acted on (0 for a create); the command is refused if the order is at another version. Null: no check. SPEC-0050.",
+        "default" : null
       } ]
     },
     "doc" : "Identity, causality and origin of this command."
@@ -349,6 +354,14 @@
           "avro.java.string" : "String"
         } ],
         "doc" : "Free form text",
+        "default" : null
+      }, {
+        "name" : "leg",
+        "type" : [ "null", {
+          "type" : "string",
+          "avro.java.string" : "String"
+        } ],
+        "doc" : "CLI creates a client order that stays in the OMS; MKT or null a market order sent to the venue, as before (SPEC-0022).",
         "default" : null
       } ]
     },

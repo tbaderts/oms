@@ -217,7 +217,7 @@ public class CommandRegistrations {
         ProcessorResult result = processor.process(command, origin.receivedAt());
         if (result.isSuccess()) {
             return new CommandDispatch.Applied(
-                    result.getOrderId(), result.getResultId(), result.getEventVersion(),
+                    result.getOrderId(), result.getResultId(), result.getOrderVersion(),
                     "Order created successfully: " + result.getOrderId(), true, CommandFacts.of(command, result));
         }
         // A refused create never got an order: the id assigned in the pipeline was rolled back.
@@ -230,7 +230,7 @@ public class CommandRegistrations {
         ProcessorResult result = processor.process(execution, fill);
         if (result.isSuccess()) {
             return new CommandDispatch.Applied(
-                    result.getOrderId(), result.getResultId(), result.getEventVersion(),
+                    result.getOrderId(), result.getResultId(), result.getOrderVersion(),
                     "Execution processed successfully", true, CommandFacts.of(fill, result));
         }
         // The processor falls back to "Execution processing failed" when no task gave a reason.
@@ -250,7 +250,7 @@ public class CommandRegistrations {
             // Logged under the client order the command addresses, with its PLACE version; the API
             // reports the new market order's id (SPEC-0022).
             return new CommandDispatch.Applied(
-                    result.getOrderId(), result.getResultId(), result.getEventVersion(),
+                    result.getOrderId(), result.getResultId(), result.getOrderVersion(),
                     "Market order " + result.getResultId() + " placed for client order " + result.getOrderId(),
                     true, CommandFacts.of(command, result));
         }
@@ -265,7 +265,7 @@ public class CommandRegistrations {
         ProcessorResult result = processor.process(command, origin.receivedAt());
         if (result.isSuccess()) {
             return new CommandDispatch.Applied(
-                    result.getOrderId(), result.getResultId(), result.getEventVersion(),
+                    result.getOrderId(), result.getResultId(), result.getOrderVersion(),
                     result.getAction() + " applied to order " + result.getOrderId() + ", execution " + result.getResultId(),
                     false, CommandFacts.of(command, result));
         }
@@ -277,7 +277,7 @@ public class CommandRegistrations {
         boolean accept = result.getAction() == LifecycleAction.ACCEPT;
         if (result.isSuccess()) {
             return new CommandDispatch.Applied(
-                    result.getOrderId(), result.getResultId(), result.getEventVersion(),
+                    result.getOrderId(), result.getResultId(), result.getOrderVersion(),
                     accept
                             ? "Order accepted successfully: " + result.getOrderId()
                             : result.getAction() + " applied to order " + result.getOrderId(),

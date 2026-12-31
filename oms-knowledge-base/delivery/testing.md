@@ -6,7 +6,7 @@ description: "How the OMS is tested: the unit and integration Gradle tasks, the 
 tags: [testing, junit, testcontainers, vitest, playwright, archunit, jacoco, replay]
 status: stable
 version: "2.0"
-updated: "2026-12-30T21:07:49Z"
+updated: "2026-12-31T08:37:48Z"
 sources:
   - resource: "repo:oms-core/build.gradle"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/testsupport/TestTierGuard.java"
@@ -277,8 +277,7 @@ Golden fixtures are stored `order_events` rows, kept as JSON in
 |---|---|
 | `legacy-create-event.json`, `legacy-execution-event.json` | rows without `schema_version` read as version 1 |
 | `legacy-hibernate-epoch-instants-event.json` | instants stored as epoch seconds keep their nanoseconds |
-| `legacy-pre-spec-0027-txnr-event.json` | an old `txNr` counter is replaced by the event version |
-| `v2-fill-event.json` | a row of the current schema version 2 |
+| `v1-fill-event.json` | a row of the current schema version 1 |
 
 `OrderEventSchemaVersionTest` decodes each one with the production decoder and checks that no field
 is lost and that a newer schema version is refused. `SnapshotUpcastRecipeTest` is the recipe for a

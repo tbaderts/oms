@@ -136,7 +136,7 @@ public class CommandDispatcher {
         }
         switch (outcome) {
             case CommandDispatch.Applied applied -> log.info("{} applied: orderId={} version={} {}",
-                    type, applied.orderId(), orDash(applied.eventVersion()), oneLine(applied.facts()));
+                    type, applied.orderId(), orDash(applied.orderVersion()), oneLine(applied.facts()));
             case CommandDispatch.Refused refused when refused.isRepeat() -> log.info("{} repeated: orderId={} commandId={} reason={}",
                     type, orderOf(command, refused.orderId()), orDash(refused.commandId()), oneLine(refused.reason()));
             case CommandDispatch.Refused refused -> log.warn("{} refused: orderId={} reason={}",
@@ -243,7 +243,7 @@ public class CommandDispatcher {
                     refuseIfHeld(command, origin);
                     CommandDispatch outcome = route(command, origin);
                     if (outcome instanceof CommandDispatch.Applied applied) {
-                        commandLog.applied(command, origin, applied.orderId(), applied.eventVersion());
+                        commandLog.applied(command, origin, applied.orderId(), applied.orderVersion());
                         // Write everything now, while a failure can still be logged as one: left to
                         // the commit, it would roll back the APPLIED row with the change and leave
                         // no trace.

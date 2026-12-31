@@ -36,7 +36,7 @@ public class ProcessorResult {
     String resultId;
 
     /** The version of the event the command appended, when applied. */
-    Long eventVersion;
+    Long orderVersion;
 
     /** Why it was refused; null when applied. */
     String errorMessage;

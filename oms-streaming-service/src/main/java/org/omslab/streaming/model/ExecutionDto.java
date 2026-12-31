@@ -48,10 +48,9 @@ public class ExecutionDto {
     private Instant transactTime;
     private Instant creationDate;
 
-    private Long sequenceNumber;
     private Instant eventTime;
 
-    /** The order's event-log version this fill produced; with execId, the dedup key (SPEC-0019). */
+    /** The order's version at the last change of this fill: applied, busted or corrected (SPEC-0190). */
     private Long orderVersion;
 
     /**

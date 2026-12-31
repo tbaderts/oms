@@ -1,7 +1,6 @@
 package org.omslab.core.integration;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -49,7 +48,7 @@ class OrderTreeQueryIntegrationTest extends AbstractKafkaOffIntegrationTest {
         orderRepository.save(order("G", "C1", "R"));
         orderRepository.save(order("X", null, null));
         // R has had three events; X none yet.
-        jdbc.update("update orders set tx_nr = 3 where order_id = 'R'");
+        jdbc.update("update orders set version = 3 where order_id = 'R'");
     }
 
     @Test
@@ -60,12 +59,11 @@ class OrderTreeQueryIntegrationTest extends AbstractKafkaOffIntegrationTest {
         assertEquals("R", JsonPath.read(body, "$.orderId"));
         assertEquals("AAPL", JsonPath.read(body, "$.symbol"));
         assertEquals("CL-R", JsonPath.read(body, "$.clOrdId"));
-        assertEquals(3, ((Number) JsonPath.read(body, "$.eventVersion")).intValue());
+        assertEquals(3, ((Number) JsonPath.read(body, "$.version")).intValue());
 
         String x = mvc.perform(get("/api/query/orders/X")).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        // null fields are omitted from the JSON: no eventVersion before the first event
-        assertNull(JsonPath.parse(x).read("$", java.util.Map.class).get("eventVersion"), "no events yet: no eventVersion");
+        assertEquals(0, ((Number) JsonPath.read(x, "$.version")).intValue(), "no events yet");
     }
 
     @Test
@@ -83,7 +81,7 @@ class OrderTreeQueryIntegrationTest extends AbstractKafkaOffIntegrationTest {
         List<java.util.Map<String, Object>> orders = JsonPath.read(body, "$");
         List<Object> parents = orders.stream().map(o -> o.get("parentOrderId")).toList();
         assertEquals(java.util.Arrays.asList(null, "R", "R", "C1"), parents);
-        assertEquals(3, ((Number) JsonPath.read(body, "$[0].eventVersion")).intValue());
+        assertEquals(3, ((Number) JsonPath.read(body, "$[0].version")).intValue());
     }
 
     @Test

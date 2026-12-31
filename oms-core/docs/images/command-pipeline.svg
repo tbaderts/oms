@@ -48,7 +48,7 @@
 
     <rect x="418" y="128" width="170" height="72" rx="10" fill="#F1F5F9" stroke="#334155"/>
     <circle cx="436" cy="146" r="10" fill="#334155"/><text x="436" y="150" class="n" text-anchor="middle">2</text>
-    <text x="452" y="151" class="t" style="font-size:12.5px">CheckExpectedVersion</text>
+    <text x="452" y="151" class="t">CheckOrderVersion</text>
     <text x="432" y="174" class="m">refuses a stale version;</text>
     <text x="432" y="188" class="m">the order row is locked</text>
 
@@ -91,7 +91,7 @@
     <circle cx="436" cy="246" r="10" fill="#0F766E"/><text x="436" y="250" class="n" text-anchor="middle">7</text>
     <text x="452" y="251" class="t">UpdateOrder</text>
     <text x="432" y="274" class="m">quantities, state and</text>
-    <text x="432" y="288" class="m">txNr on the orders row</text>
+    <text x="432" y="288" class="m">version on the orders row</text>
 
     <rect x="604" y="228" width="170" height="72" rx="10" fill="#CCFBF1" stroke="#0F766E"/>
     <circle cx="622" cy="246" r="10" fill="#0F766E"/><text x="622" y="250" class="n" text-anchor="middle">8</text>
@@ -136,8 +136,8 @@
   <text x="30" y="468" class="sec">THE SAME SHAPE, OTHER COMMANDS</text>
   <rect x="30" y="480" width="1140" height="42" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
   <text x="46" y="506" class="t">OrderCreationPipeline</text>
-  <text x="222" y="506" class="c">CheckExpectedVersion → ValidateOrder → AssignOrderId → AssignExpireTime → SetOrderState → PersistOrder → PublishOrderEvent</text>
+  <text x="222" y="506" class="c">CheckOrderVersion → ValidateOrder → AssignOrderId → AssignExpireTime → SetOrderState → PersistOrder → PublishOrderEvent</text>
   <rect x="30" y="530" width="1140" height="42" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
   <text x="46" y="556" class="t">OrderPlacementPipeline</text>
-  <text x="222" y="556" class="c">Place → Deduplicate → CheckExpectedVersion → ValidatePlacement → BuildMarketOrder → SetOrderState → Persist → Publish → RecordPlacement</text>
+  <text x="222" y="556" class="c">Place → Deduplicate → CheckOrderVersion → ValidatePlacement → BuildMarketOrder → SetOrderState → Persist → Publish → RecordPlacement</text>
 </svg>

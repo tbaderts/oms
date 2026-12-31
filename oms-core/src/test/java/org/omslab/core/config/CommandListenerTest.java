@@ -130,7 +130,7 @@ class CommandListenerTest {
     /** The header fields every mapped command must carry. */
     private static boolean hasHeader(Command cmd, String type, String commandId) {
         return type.equals(cmd.getType())
-                && "1.0.0".equals(cmd.getVersion())
+                && "1.0.0".equals(cmd.getApiVersion())
                 && commandId.equals(cmd.getCommandId())
                 && "ROOT-1".equals(cmd.getCorrelationId())
                 && "ORD-1:3".equals(cmd.getCausationId())

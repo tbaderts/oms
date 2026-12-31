@@ -5,12 +5,12 @@ title: "Validation"
 description: "How oms-core validates commands: request checks, string lengths, expected version, the ordered create rules in OrderRules with the pre-trade limits, the validation tasks of the other commands, and how to add a rule."
 tags: [validation, business-rules, pre-trade-limits, order-rules, decimals]
 status: stable
-updated: "2026-12-29T00:37:16Z"
+updated: "2026-12-31T08:37:48Z"
 sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/validation/OrderRules.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/validation/OrderRule.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/tasks/ValidateOrderTask.java"
-  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/tasks/CheckExpectedVersionTask.java"
+  - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/tasks/CheckExpectedOrderVersionTask.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/CommandStringLimits.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/api/CommandIdRequiredValidator.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/place/tasks/ValidatePlacementTask.java"
@@ -46,7 +46,7 @@ The checks run in this order.
 | `CommandStringLimits`: strings longer than the contract allows | Every entry point | Caught by the first layer |
 | Held tree (`HeldKeys`): an earlier command waits as a dead letter | Every command except a redrive | 409 `key-held` |
 | Repeat check | Commands on an existing order | 409 `duplicate-command` |
-| `CheckExpectedVersionTask`: the order moved on since the sender looked | Commands with `expectedVersion` | 400 |
+| `CheckExpectedOrderVersionTask`: the order moved on since the sender looked | Commands with `expectedOrderVersion` | 400 |
 | Business rules of the pipeline | Every command | 400; 404 for a placement on an unknown client order |
 
 Kafka commands and scheduled jobs start at `CommandStringLimits`. Their required fields are not checked by bean

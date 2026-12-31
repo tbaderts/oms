@@ -37,8 +37,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * SPEC-0088: an order's transaction sequence ({@code txNr} = {@code order_events.version}) as
- * consumers see it. Per order, the published {@code eventId}s start at 1 and rise by exactly 1 per
+ * SPEC-0088: an order's transaction sequence ({@code version} = {@code order_events.version}) as
+ * consumers see it. Per order, the published {@code version}s start at 1 and rise by exactly 1 per
  * change, in topic order, with no gaps and no repeats; the execution records of a change carry the
  * same number as {@code orderVersion}; refusals and races consume no number.
  *
@@ -58,22 +58,28 @@ class PublishedEventSequenceIntegrationTest extends AbstractOrderTreeIntegration
     @Autowired ExecutionCommandProcessor executionCommandProcessor;
     @Autowired OrderMapper orderMapper;
 
-    // AC-1
+    // AC-1; SPEC-0190 AC-1
     @Test
-    void lifecyclePublishesEventIdsOneToFourInOrder() throws Exception {
+    void lifecyclePublishesVersionsOneToFour() throws Exception {
         String orderId = filledOrder();
 
-        List<Long> published = eventIds(orderId, 4);
+        List<OrderMessage> messages = messages(orderId, 4);
+        List<Long> published = messages.stream().map(OrderMessage::getVersion).toList();
 
-        assertEquals(List.of(1L, 2L, 3L, 4L), published, "eventIds in topic order");
+        assertEquals(List.of(1L, 2L, 3L, 4L), published, "versions in topic order");
         assertEquals(events(orderId).stream().map(OrderEvent::getVersion).toList(), published,
-                "each eventId is the order_events.version of its change");
-        assertEquals(4, order(orderId).getTxNr(), "the last eventId is the order's txNr");
+                "each published version is the order_events.version of its change");
+        assertEquals(4, order(orderId).getVersion(), "the last published version is the order's version");
+        for (OrderMessage message : messages) {
+            OrderEvent event = orderEventRepository.findById(message.getEventId()).orElseThrow();
+            assertEquals(orderId, event.getOrderId(), "eventId leads to an event of this order");
+            assertEquals(message.getVersion(), event.getVersion(), "eventId leads to the event of this version");
+        }
     }
 
     // AC-2
     @Test
-    void executionRecordsCarryTheOrderMessagesEventId() throws Exception {
+    void executionRecordsCarryTheOrderMessagesVersion() throws Exception {
         String orderId = filledOrder();
 
         List<ConsumerRecord<Object, Object>> records = consume(List.of(ORDERS, EXECUTIONS, ORDER_EXECUTIONS),
@@ -87,12 +93,12 @@ class PublishedEventSequenceIntegrationTest extends AbstractOrderTreeIntegration
                     .filter(e -> execId.equals(e.getExecId())).findFirst().orElseThrow();
             OrderExecution orderExecution = values(records, OrderExecution.class, orderId).stream()
                     .filter(e -> execId.equals(e.getExecId())).findFirst().orElseThrow();
-            long eventId = orderMessages(records, orderId).stream()
+            long version = orderMessages(records, orderId).stream()
                     .filter(m -> m.getCumQty().compareTo(execution.getCumQty()) == 0)
-                    .mapToLong(OrderMessage::getEventId).findFirst().orElseThrow();
+                    .mapToLong(OrderMessage::getVersion).findFirst().orElseThrow();
 
-            assertEquals(eventId, execution.getOrderVersion(), EXECUTIONS + " orderVersion of " + execId);
-            assertEquals(eventId, orderExecution.getOrderVersion(), ORDER_EXECUTIONS + " orderVersion of " + execId);
+            assertEquals(version, execution.getOrderVersion(), EXECUTIONS + " orderVersion of " + execId);
+            assertEquals(version, orderExecution.getOrderVersion(), ORDER_EXECUTIONS + " orderVersion of " + execId);
         }
         assertEquals(List.of(3L, 4L), values(records, Execution.class, orderId).stream()
                 .map(Execution::getOrderVersion).toList(), "the fills are the order's changes 3 and 4");
@@ -102,30 +108,30 @@ class PublishedEventSequenceIntegrationTest extends AbstractOrderTreeIntegration
     @Test
     void refusedCommandsConsumeNoVersion() throws Exception {
         String orderId = ack(createDefaultOrder("1000"));
-        long n = order(orderId).getTxNr();
+        long n = order(orderId).getVersion();
         int eventCount = events(orderId).size();
 
         refusedWith(dispatch(new OrderCancelRequestCmd().type("OrderCancelRequestCmd")
-                .orderId(orderId).expectedVersion(n - 1)), "Expected version " + (n - 1));
+                .orderId(orderId).expectedOrderVersion(n - 1)), "Expected version " + (n - 1));
         refusedWith(dispatch(new OrderAcceptCmd().type("OrderAcceptCmd").orderId(orderId)), "LIVE");
 
-        assertEquals(n, order(orderId).getTxNr(), "txNr unchanged");
+        assertEquals(n, order(orderId).getVersion(), "version unchanged");
         assertEquals(eventCount, events(orderId).size(), "no event appended");
 
         // The relay deletes published outbox rows, so the proof that the refusals staged nothing is
         // the topic: the next change follows the last applied one with nothing in between.
         fillMarket(orderId + "-F1", orderId, "100", "170");
-        assertEquals(n + 1, order(orderId).getTxNr());
-        assertEquals(sequence(n + 1), eventIds(orderId, (int) n + 1),
+        assertEquals(n + 1, order(orderId).getVersion());
+        assertEquals(sequence(n + 1), versions(orderId, (int) n + 1),
                 "the refusals published nothing and the next change is n + 1");
     }
 
-    // AC-4: fill A holds the order's row lock in its open transaction; fill B waits for it, then
+    // AC-4, SPEC-0190 AC-7: fill A holds the order's row lock in its open transaction; fill B waits for it, then
     // applies on top (the pattern of OrderVersionIntegrationTest, SPEC-0048).
     @Test
     void concurrentFillsPublishEachVersionOnce() throws Exception {
         String orderId = createLiveOrder();
-        long n = order(orderId).getTxNr();
+        long n = order(orderId).getVersion();
         CountDownLatch appended = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
 
@@ -144,26 +150,28 @@ class PublishedEventSequenceIntegrationTest extends AbstractOrderTreeIntegration
         fillA.get(15, TimeUnit.SECONDS);
         assertTrue(fillB.get(15, TimeUnit.SECONDS), "fill B applies once A has committed");
 
-        assertEquals(n + 2, order(orderId).getTxNr());
+        assertEquals(n + 2, order(orderId).getVersion());
         assertEquals(sequence(n + 2), events(orderId).stream().map(OrderEvent::getVersion).toList(), "events n+1 and n+2");
-        assertEquals(sequence(n + 2), eventIds(orderId, (int) n + 2), "each version published exactly once");
+        List<OrderMessage> messages = messages(orderId, (int) n + 2);
+        assertEquals(sequence(n + 2), messages.stream().map(OrderMessage::getVersion).toList(), "each version published exactly once");
+        assertEquals(n + 2, messages.stream().map(OrderMessage::getEventId).distinct().count(), "each change has an event of its own");
     }
 
     // AC-5
     @Test
     void bustPublishesTheNextVersion() throws Exception {
         String orderId = filledOrder();
-        long n = order(orderId).getTxNr();
+        long n = order(orderId).getVersion();
 
         var response = postCommand(bustJson("ExecutionBustCmd", orderId, orderId + "-F1", null));
         assertEquals(200, response.getStatus(), response.getContentAsString());
 
-        assertEquals(n + 1, order(orderId).getTxNr());
+        assertEquals(n + 1, order(orderId).getVersion());
         List<ConsumerRecord<Object, Object>> records = consume(List.of(ORDERS, EXECUTIONS),
                 rs -> orderMessages(rs, orderId).size() >= n + 1
                         && values(rs, Execution.class, orderId).stream().anyMatch(e -> "H".equals(e.getExecType())));
         List<OrderMessage> messages = orderMessages(records, orderId);
-        assertEquals(sequence(n + 1), messages.stream().map(OrderMessage::getEventId).toList(),
+        assertEquals(sequence(n + 1), messages.stream().map(OrderMessage::getVersion).toList(),
                 "one order message per change, the bust's last");
         OrderMessage bustMessage = messages.getLast();
         assertEquals(0, new BigDecimal("700").compareTo(bustMessage.getCumQty()),
@@ -175,14 +183,13 @@ class PublishedEventSequenceIntegrationTest extends AbstractOrderTreeIntegration
 
     // AC-6
     @Test
-    void getOrderReportsTxNrEqualToEventVersion() throws Exception {
+    void getOrderReportsTheLatestEventVersion() throws Exception {
         String orderId = ack(createDefaultOrder("1000"));
         fillMarket(orderId + "-F1", orderId, "300", "170");
 
         mockMvc().perform(get("/api/query/orders/{orderId}", orderId))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.txNr").value(3))
-                .andExpect(jsonPath("$.eventVersion").value(3));
+                .andExpect(jsonPath("$.version").value(3));
     }
 
     // ----------------------------------------------------------------------------------------
@@ -199,10 +206,13 @@ class PublishedEventSequenceIntegrationTest extends AbstractOrderTreeIntegration
         return LongStream.rangeClosed(1, last).boxed().toList();
     }
 
-    /** The order's eventIds on the orders topic in offset order, read until {@code expected} arrived. */
-    private List<Long> eventIds(String orderId, int expected) {
-        return orderMessages(consume(List.of(ORDERS), rs -> orderMessages(rs, orderId).size() >= expected), orderId)
-                .stream().map(OrderMessage::getEventId).toList();
+    /** The order's versions on the orders topic in offset order, read until {@code expected} arrived. */
+    private List<Long> versions(String orderId, int expected) {
+        return messages(orderId, expected).stream().map(OrderMessage::getVersion).toList();
+    }
+
+    private List<OrderMessage> messages(String orderId, int expected) {
+        return orderMessages(consume(List.of(ORDERS), rs -> orderMessages(rs, orderId).size() >= expected), orderId);
     }
 
     /**

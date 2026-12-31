@@ -178,7 +178,7 @@ class SlaTimerIntegrationTest extends AbstractFillFlowIntegrationTest {
 
     /** A LIMIT create over REST, through the dispatcher; {@code leg} null means a market order (MKT). */
     private MockHttpServletResponse create(String clOrdId, String leg) throws Exception {
-        String json = "{\"type\":\"OrderCreateCmd\",\"version\":\"1.0.0\",\"commandId\":\"CMD-SLA-" + UUID.randomUUID()
+        String json = "{\"type\":\"OrderCreateCmd\",\"apiVersion\":\"1.0.0\",\"commandId\":\"CMD-SLA-" + UUID.randomUUID()
                 + "\",\"order\":{\"sessionId\":\"SES-SLA\",\"clOrdId\":\"" + clOrdId + "\",\"account\":\"ACC-PRJ\","
                 + "\"symbol\":\"AAPL\",\"side\":\"BUY\",\"ordType\":\"LIMIT\",\"price\":170,\"orderQty\":10,"
                 + (leg != null ? "\"leg\":\"" + leg + "\"," : "")

@@ -4,7 +4,7 @@ title: "Order Entry"
 description: "The Order Entry tab of the OMS UI: a new order's instrument, economics and account, checked before it is sent to oms-core as an OrderCreateCmd, with instrument lookup and quotes from the price service."
 tags: [ui, order-entry, market-data]
 status: stable
-updated: "2026-12-29T08:53:29Z"
+updated: "2026-12-31T08:37:48Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-24T18:00:00Z" }
 sources:
   - resource: "repo:oms-ui/frontend/src/components/OrderEntry.tsx"
@@ -44,7 +44,7 @@ is sent while any remain.
 
 ## Submitting
 
-- **Command:** `{"type":"OrderCreateCmd","version":"1.0.0","order":{…}}` with the entered fields,
+- **Command:** `{"type":"OrderCreateCmd","apiVersion":"1.0.0","order":{…}}` with the entered fields,
   `sendingTime`, the `sessionId` of this oms-ui (`oms.ui.order-entry.session-id`, env
   `OMS_UI_SESSION_ID`, default `OMS-UI`, served in `/api/config` as `orderEntry.sessionId`) and the
   ticket's `clOrdId`. Empty optional fields are left out.

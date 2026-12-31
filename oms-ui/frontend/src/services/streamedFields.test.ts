@@ -19,7 +19,7 @@ describe('streamed fields (SPEC-0056)', () => {
     expect(isStreamed('Execution', 'creationDate')).toBe(false);
     // Streamed since SPEC-0071: from the execution search and the fill's ExecType.
     expect(isStreamed('Execution', 'status')).toBe(true);
-    expect(isStreamed('Order', 'txNr')).toBe(false);
+    expect(isStreamed('Order', 'tx')).toBe(false);
   });
 
   it('splits saved columns into live and history-only, keeping their order', () => {

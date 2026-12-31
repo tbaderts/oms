@@ -8,9 +8,9 @@ import org.omslab.common.model.msg.OrderMessage;
  *
  * @param rootOrderId the order tree, or null if the message had none
  * @param orderId the order answered
- * @param eventId the event-log version of the message answered, or null if it carried none
+ * @param eventId the event the message answered publishes; the answer names it as its {@code causationId}
  */
-public record Cause(String rootOrderId, String orderId, Long eventId) {
+public record Cause(String rootOrderId, String orderId, long eventId) {
 
     public static Cause of(OrderMessage message) {
         return new Cause(message.getRootOrderId(), message.getOrderId(), message.getEventId());

@@ -87,7 +87,7 @@ public class TradeBlotterController {
      *   <li>Real-time Kafka stream filtering</li>
      * </ol>
      * 
-     * <p>Deduplication is performed using eventId when merging snapshot with live stream.
+     * <p>Deduplication is performed by version when merging snapshot with live stream.
      * 
      * @param filter optional filter criteria matching Query API format
      * @return Flux of order events

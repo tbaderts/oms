@@ -21,6 +21,7 @@ import org.omslab.common.model.SecurityIdSource;
 import org.omslab.common.model.Side;
 import org.omslab.common.model.State;
 import org.omslab.common.model.msg.OrderMessage;
+import org.omslab.core.service.AppendedEvent;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -50,11 +51,12 @@ class AvroMessageMapperTest {
                         .leavesQty(new BigDecimal("6.0000"))
                         .build();
 
-        OrderMessage decoded = roundTrip(orderMessageMapper.toOrderMessage(order, 3L));
+        OrderMessage decoded = roundTrip(orderMessageMapper.toOrderMessage(order, new AppendedEvent(903L, 3L)));
 
         assertEquals(0, new BigDecimal("4.0000").compareTo(decoded.getCumQty()));
         assertEquals(0, new BigDecimal("6.0000").compareTo(decoded.getLeavesQty()));
-        assertEquals(3L, decoded.getEventId());
+        assertEquals(3L, decoded.getVersion());
+        assertEquals(903L, decoded.getEventId());
         assertEquals("LIVE", decoded.getState().name());
     }
 
@@ -76,11 +78,12 @@ class AvroMessageMapperTest {
 
         Order order = Order.builder().orderId("ORD-1").rootOrderId("ROOT-1").build();
 
-        var decoded = roundTrip(executionMessageMapper.toExecutionMessage(execution, order, 5L));
+        var decoded = roundTrip(executionMessageMapper.toExecutionMessage(execution, order, new AppendedEvent(905L, 5L)));
 
         assertEquals("EX-1", decoded.getExecId());
         assertEquals("ROOT-1", decoded.getRootOrderId());
         assertEquals(5L, decoded.getOrderVersion());
+        assertEquals(905L, decoded.getEventId());
         assertEquals("ORD-1", decoded.getOrderId());
         assertEquals(0, new BigDecimal("4.0000").compareTo(decoded.getLastQty()));
         assertEquals(0, new BigDecimal("101.2500").compareTo(decoded.getLastPx()));
@@ -102,7 +105,7 @@ class AvroMessageMapperTest {
     void executionMessage_withoutOrder_usesTheOrderIdAsRoot() throws Exception {
         Execution execution = Execution.builder().execId("EX-2").orderId("ORD-2").build();
 
-        var decoded = roundTrip(executionMessageMapper.toExecutionMessage(execution, null, 3L));
+        var decoded = roundTrip(executionMessageMapper.toExecutionMessage(execution, null, new AppendedEvent(903L, 3L)));
 
         assertEquals("ORD-2", decoded.getRootOrderId());
         assertEquals(3L, decoded.getOrderVersion());
@@ -114,14 +117,14 @@ class AvroMessageMapperTest {
         Execution execution = Execution.builder().execId("EX-3").orderId("ORD-3")
                 .symbol("MSFT").securityId("US5949181045").securityIdSource(SecurityIdSource.ISIN).build();
 
-        var decoded = roundTrip(executionMessageMapper.toExecutionMessage(execution, null, 2L));
+        var decoded = roundTrip(executionMessageMapper.toExecutionMessage(execution, null, new AppendedEvent(902L, 2L)));
 
         assertEquals("MSFT", decoded.getSymbol());
         assertEquals("US5949181045", decoded.getSecurityId());
         assertEquals(org.omslab.common.model.msg.SecurityIDSource.ISIN, decoded.getSecurityIdSource());
 
         var bare = roundTrip(executionMessageMapper.toExecutionMessage(
-                Execution.builder().execId("EX-4").orderId("ORD-3").symbol("MSFT").build(), null, 3L));
+                Execution.builder().execId("EX-4").orderId("ORD-3").symbol("MSFT").build(), null, new AppendedEvent(903L, 3L)));
         assertNull(bare.getSecurityIdSource(), "no source without one");
     }
 
@@ -139,7 +142,7 @@ class AvroMessageMapperTest {
                         .leavesQty(new BigDecimal("0.8766"))
                         .build();
 
-        OrderMessage decoded = roundTrip(orderMessageMapper.toOrderMessage(order, 1L));
+        OrderMessage decoded = roundTrip(orderMessageMapper.toOrderMessage(order, new AppendedEvent(901L, 1L)));
 
         assertEquals(0, new BigDecimal("0.1234").compareTo(decoded.getCumQty()));
         assertEquals(0, new BigDecimal("0.8766").compareTo(decoded.getLeavesQty()));
@@ -149,7 +152,7 @@ class AvroMessageMapperTest {
     void unfilledOrder_encodesNullQuantitiesRatherThanFailing() throws Exception {
         Order order = Order.builder().orderId("ORD-NEW").rootOrderId("ORD-NEW").build();
 
-        OrderMessage decoded = roundTrip(orderMessageMapper.toOrderMessage(order, 1L));
+        OrderMessage decoded = roundTrip(orderMessageMapper.toOrderMessage(order, new AppendedEvent(901L, 1L)));
 
         assertNotNull(decoded);
         assertNull(decoded.getCumQty());

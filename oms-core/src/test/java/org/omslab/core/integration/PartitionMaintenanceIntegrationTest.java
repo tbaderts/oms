@@ -79,6 +79,16 @@ class PartitionMaintenanceIntegrationTest extends AbstractKafkaPostgresIntegrati
         assertTrue(exists("order_events_p203007"));
     }
 
+    /** SPEC-0190 AC-13: a partition gets its indexes from the table, which has none on the root order id. */
+    @Test
+    void aNewPartitionHasNoRootOrderIdIndex() {
+        at("2030-05-15T12:00:00Z", 2, 90).ensureAhead();
+
+        List<String> indexes = jdbc.queryForList("select indexdef from pg_indexes where tablename = 'order_events_p203005'", String.class);
+        assertFalse(indexes.isEmpty(), "it has the table's other indexes");
+        assertTrue(indexes.stream().noneMatch(index -> index.contains("root_order_id")), indexes::toString);
+    }
+
     /** SPEC-0142 AC-3: an index of the parent comes with every partition created later. */
     @Test
     void aNewPartitionCarriesTheOrderIdVersionIndex() {

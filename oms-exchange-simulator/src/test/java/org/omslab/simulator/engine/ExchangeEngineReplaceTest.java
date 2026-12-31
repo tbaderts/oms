@@ -51,7 +51,7 @@ class ExchangeEngineReplaceTest {
         Sent replace = sink.sent().getLast();
         assertEquals("O1", replace.orderId());
         assertEquals("O1-REPL-3", replace.commandId(), "derived from the request's event");
-        assertEquals(new Cause("O1", "O1", 3L), replace.cause(), "answers the request");
+        assertEquals(new Cause("O1", "O1", 903L), replace.cause(), "answers the request");
         assertEquals(1.0, meterRegistry.counter("simulator.replaces").count());
     }
 

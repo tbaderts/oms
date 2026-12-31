@@ -8,7 +8,7 @@
     "type" : {
       "type" : "record",
       "name" : "CommandHeader",
-      "doc" : "Shared by every command, as its first field. Replaces the type and version fields repeated per record; the record name is the type.",
+      "doc" : "Shared by every command, as its first field. The record name is the command type.",
       "fields" : [ {
         "name" : "commandId",
         "type" : {
@@ -30,7 +30,7 @@
           "type" : "string",
           "avro.java.string" : "String"
         } ],
-        "doc" : "The event that caused it, as orderId:eventId.",
+        "doc" : "The eventId of the order event that caused this command.",
         "default" : null
       }, {
         "name" : "sentAt",
@@ -47,13 +47,18 @@
         },
         "doc" : "Service name, for diagnosis."
       }, {
-        "name" : "version",
+        "name" : "apiVersion",
         "type" : {
           "type" : "string",
           "avro.java.string" : "String"
         },
         "doc" : "Command API version.",
         "default" : "1.0.0"
+      }, {
+        "name" : "expectedOrderVersion",
+        "type" : [ "null", "long" ],
+        "doc" : "The order's version the sender acted on (0 for a create); the command is refused if the order is at another version. Null: no check. SPEC-0050.",
+        "default" : null
       } ]
     },
     "doc" : "Identity, causality and origin of this command."
@@ -127,7 +132,7 @@
           "precision" : 18,
           "scale" : 8
         } ],
-        "doc" : "Average price across the order's fills. Not currently computed by oms-core; always null until it is.",
+        "doc" : "Volume-weighted average price of the order's applied fills up to and including this one: sum(lastQty*lastPx)/cumQty, scale 8, HALF_EVEN. Null for fills recorded before SPEC-0041.",
         "default" : null
       }, {
         "name" : "execType",
@@ -172,7 +177,98 @@
       }, {
         "name" : "orderVersion",
         "type" : [ "null", "long" ],
-        "doc" : "The order's event-log version this fill produced (order_events.version).",
+        "doc" : "The order's version (order_events.version) at the change this record publishes; equals version in the OrderMessage of the same event. Always set on the executions topic; null in a venue's ExecutionCreateCmd.",
+        "default" : null
+      }, {
+        "name" : "eventId",
+        "type" : [ "null", "long" ],
+        "doc" : "Id of the order_events row that caused this message. All messages caused by one event carry it, so it identifies the event, not the message. Rises in commit order within one order tree, may have gaps, and does not order changes of unrelated orders (SPEC-0190). Always set on the executions topic; null in a venue's ExecutionCreateCmd.",
+        "default" : null
+      }, {
+        "name" : "symbol",
+        "type" : [ "null", {
+          "type" : "string",
+          "avro.java.string" : "String"
+        } ],
+        "doc" : "Instrument traded (FIX Symbol, 55), as the venue reported it.",
+        "default" : null
+      }, {
+        "name" : "securityId",
+        "type" : [ "null", {
+          "type" : "string",
+          "avro.java.string" : "String"
+        } ],
+        "doc" : "Instrument identifier (FIX SecurityID, 48), as the venue reported it.",
+        "default" : null
+      }, {
+        "name" : "securityIdSource",
+        "type" : [ "null", {
+          "type" : "enum",
+          "name" : "SecurityIDSource",
+          "doc" : "Source of security identifier",
+          "symbols" : [ "ISIN", "RIC", "EXCHANGE_SYMBOL", "BLOOMBERG_SYMBOL" ]
+        } ],
+        "doc" : "Source of securityId (FIX SecurityIDSource, 22).",
+        "default" : null
+      }, {
+        "name" : "execRefId",
+        "type" : [ "null", {
+          "type" : "string",
+          "avro.java.string" : "String"
+        } ],
+        "doc" : "FIX ExecRefID (19): on a bust (ExecType H) or a correction (G), the execId it refers to (SPEC-0030).",
+        "default" : null
+      }, {
+        "name" : "account",
+        "type" : [ "null", {
+          "type" : "string",
+          "avro.java.string" : "String"
+        } ],
+        "doc" : "Account of the order this execution filled (FIX Account, 1), as of the fill; lets consumers filter fills by account without reading orders (SPEC-0105). Null on records written before SPEC-0105.",
+        "default" : null
+      }, {
+        "name" : "stored",
+        "type" : [ "null", {
+          "type" : "record",
+          "name" : "StoredExecutionValues",
+          "doc" : "What the execution's stored row holds where this record differs from it.",
+          "fields" : [ {
+            "name" : "execType",
+            "type" : [ "null", {
+              "type" : "string",
+              "avro.java.string" : "String"
+            } ],
+            "default" : null
+          }, {
+            "name" : "cumQty",
+            "type" : [ "null", {
+              "type" : "bytes",
+              "logicalType" : "decimal",
+              "precision" : 18,
+              "scale" : 8
+            } ],
+            "default" : null
+          }, {
+            "name" : "leavesQty",
+            "type" : [ "null", {
+              "type" : "bytes",
+              "logicalType" : "decimal",
+              "precision" : 18,
+              "scale" : 8
+            } ],
+            "default" : null
+          }, {
+            "name" : "avgPx",
+            "type" : [ "null", {
+              "type" : "bytes",
+              "logicalType" : "decimal",
+              "precision" : 18,
+              "scale" : 8
+            } ],
+            "default" : null
+          } ]
+        } ],
+        "doc" : "Set only on the record of an execution taken off by a bust or a correction (execRefId = execId): the values it was stored with, which the execution search still answers with. Null: the record equals the stored row (SPEC-0170).",
         "default" : null
       } ]
     },

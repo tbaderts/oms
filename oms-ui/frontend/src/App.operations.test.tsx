@@ -42,7 +42,7 @@ vi.mock('./services/OMSApiService', () => ({
 beforeEach(() => {
   mockSummary.mockReset().mockResolvedValue({ pending: 0, stuck: 1, held: 0, maxAttempts: 10 });
   mockMessages.mockReset().mockResolvedValue({
-    content: [{ id: 7, state: 'STUCK', aggregateType: 'ORDER', topic: 'oms_orders', key: 'ORD-1', orderId: 'ORD-1',
+    content: [{ id: 7, state: 'STUCK', aggregateType: 'ORDER', topic: 'oms_orders', messageKey: 'ORD-1', orderId: 'ORD-1',
       createdAt: '2026-11-25T08:00:00Z', attempts: 10, maxAttempts: 10, lastError: 'too big' }],
     page: { size: 50, totalElements: 1, totalPages: 1, number: 0 },
   });

@@ -16,7 +16,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 /**
- * SPEC-0027 AC-5: an order's eventVersion is its own version, read with the order itself, so it
+ * SPEC-0027 AC-5: an order's version is its own version, read with the order itself, so it
  * always belongs to the state on the same page and the event log is not queried.
  *
  * <p>Replaces SPEC-0018's isolation check: with two queries the version had to be read in the same
@@ -37,11 +37,10 @@ class QuerySearchVersionIntegrationTest extends AbstractKafkaOffIntegrationTest 
         var mvc = MockMvcBuilders.webAppContextSetup(webApplicationContext).build();
         mvc.perform(get("/api/query/search").param("orderId", "ORD-VER-1"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content[0].txNr").value(4))
-                .andExpect(jsonPath("$.content[0].eventVersion").value(4));
+                .andExpect(jsonPath("$.content[0].version").value(4));
         mvc.perform(get("/api/query/search").param("orderId", "ORD-VER-NONE"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content[0].eventVersion").doesNotExist());
+                .andExpect(jsonPath("$.content[0].version").value(0));
 
         verifyNoInteractions(orderEventRepository);
     }
@@ -59,7 +58,7 @@ class QuerySearchVersionIntegrationTest extends AbstractKafkaOffIntegrationTest 
                 .cumQty(BigDecimal.ZERO)
                 .leavesQty(new BigDecimal("10.0000"))
                 .state(State.NEW)
-                .txNr(version)
+                .version(version)
                 .build();
     }
 }

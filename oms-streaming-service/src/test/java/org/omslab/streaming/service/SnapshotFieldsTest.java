@@ -76,7 +76,7 @@ class SnapshotFieldsTest {
     @Test
     void aRejectedOrderHasItsReason() {
         JsonNode order = snapshotOf("""
-                {"id":1,"orderId":"ORD-1","eventVersion":2,"state":"REJ","rejectReason":"Unknown symbol ZZZZ"}""");
+                {"id":1,"orderId":"ORD-1","version":2,"state":"REJ","rejectReason":"Unknown symbol ZZZZ"}""");
 
         assertEquals("Unknown symbol ZZZZ", order.path("rejectReason").asString());
     }
@@ -85,7 +85,7 @@ class SnapshotFieldsTest {
     @Test
     void theNoticesEqualThoseOfALiveEvent() {
         JsonNode order = snapshotOf("""
-                {"id":1,"orderId":"ORD-1","eventVersion":3,"notices":[
+                {"id":1,"orderId":"ORD-1","version":3,"notices":[
                   {"type":"VENUE_REJECT","severity":"ERROR","text":"Unknown symbol ZZZZ","time":"2026-12-27T09:30:00.123456Z"},
                   {"type":"EXPIRY","severity":"INFO","text":"Expired at the end of the day","time":"2026-12-27T16:30:00Z"}]}""");
 
@@ -186,7 +186,7 @@ class SnapshotFieldsTest {
     private static OrderDto fullOrder() {
         return OrderDto.builder()
                 .id(41L).orderId("ORD-2").parentOrderId("ORD-1").rootOrderId("ORD-0")
-                .tx("NEW").txNr(7L).eventVersion(7L).sessionId("SESSION-1").clOrdId("CL-2")
+                .tx("NEW").version(7L).sessionId("SESSION-1").clOrdId("CL-2")
                 .sendingTime(OffsetDateTime.parse("2026-12-27T09:29:58.250Z"))
                 .account("ACC-1").origClOrdId("CL-1").execInst("NOT_HELD").handlInst("AUTOMATED_EXECUTION_NO_INTERVENTION")
                 .securityIdSource("ISIN").leg("MKT")

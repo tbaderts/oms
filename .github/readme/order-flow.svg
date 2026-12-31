@@ -52,7 +52,7 @@
     <circle cx="482" cy="112" r="12" fill="#2563EB"/><text x="482" y="117" text-anchor="middle" class="num">3</text>
     <text x="502" y="117" class="t">OrderCreationPipeline</text>
     <g class="c">
-      <rect x="476" y="130" width="142" height="22" rx="5" fill="#FFFFFF" stroke="#93C5FD"/><text x="484" y="145">CheckExpectedVersion</text>
+      <rect x="476" y="130" width="142" height="22" rx="5" fill="#FFFFFF" stroke="#93C5FD"/><text x="484" y="145">CheckOrderVersion</text>
       <rect x="622" y="130" width="142" height="22" rx="5" fill="#FFFFFF" stroke="#93C5FD"/><text x="630" y="145">ValidateOrder</text>
       <rect x="476" y="158" width="142" height="22" rx="5" fill="#FFFFFF" stroke="#93C5FD"/><text x="484" y="173">AssignOrderId</text>
       <rect x="622" y="158" width="142" height="22" rx="5" fill="#FFFFFF" stroke="#93C5FD"/><text x="630" y="173">AssignExpireTime</text>
@@ -70,7 +70,7 @@
     <text x="832" y="117" class="t">One PostgreSQL transaction</text>
     <use href="#cyl" x="818" y="136" width="44" height="48"/>
     <text x="840" y="206" class="c" text-anchor="middle">orders</text>
-    <text x="840" y="222" class="m" text-anchor="middle">state, txNr</text>
+    <text x="840" y="222" class="m" text-anchor="middle">state, version</text>
     <use href="#cyl" x="938" y="136" width="44" height="48"/>
     <text x="960" y="206" class="c" text-anchor="middle">order_events</text>
     <text x="960" y="222" class="m" text-anchor="middle">append-only log</text>

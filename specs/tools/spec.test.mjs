@@ -2453,8 +2453,9 @@ test('this repository declares the inputs of spec-tooling and oms-knowledge-base
   assert.deepEqual(modules['spec-tooling'].verify, ['node --test', 'node --test ../../tools/spec-hooks/check-hooks.test.mjs', 'node --test ../../tools/ci-status/ci-status.test.mjs'],
     'the registered hooks (SPEC-0165 AC-12) and the CI status command (SPEC-0187) are checked too');
   assert.deepEqual([...modules['oms-knowledge-base'].inputs].sort(), [
-    '.github/workflows', 'oms-contracts/src/main/avro', 'oms-contracts/src/main/openapi', 'oms-core/src/main', 'openwiki',
-    'specs/config.json', 'specs/templates', 'tools/docs-check', 'tools/okf-check',
+    '.github/workflows', 'mission-control/scripts', 'mission-control/src', 'oms-contracts/src/main', 'oms-core/scripts', 'oms-core/src/main',
+    'oms-exchange-simulator/src/main', 'oms-kafka-errors/src/main', 'oms-price-service/src/main', 'oms-streaming-service/src/main',
+    'oms-ui/frontend/src', 'openwiki', 'specs/config.json', 'specs/templates', 'tools/api-templates', 'tools/docs-check', 'tools/okf-check',
   ]);
   for (const [m, { inputs = [] }] of Object.entries(modules)) {
     for (const p of inputs) assert.ok(fs.existsSync(path.join(OMS, p)), `${m}: ${p} does not exist`);

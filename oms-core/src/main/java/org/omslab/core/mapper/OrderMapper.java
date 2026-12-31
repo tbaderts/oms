@@ -39,7 +39,7 @@ public interface OrderMapper {
     @Mapping(target = "notional", ignore = true)
     @Mapping(target = "pendingOrderQty", ignore = true)
     @Mapping(target = "pendingPrice", ignore = true)
-    @Mapping(target = "txNr", ignore = true)
+    @Mapping(target = "version", ignore = true)
     // Only the OMS writes notices (SPEC-0094); a client cannot send one.
     @Mapping(target = "notices", ignore = true)
     // Set by the OMS from the price service when it values a MARKET order (SPEC-0103), never by a client.

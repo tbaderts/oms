@@ -93,16 +93,17 @@ class ProjectionSchemaEvolutionIntegrationTest extends AbstractFillFlowIntegrati
                 .setOrdType(OrdType.LIMIT).setPrice(new BigDecimal("170.0000")).setOrderQty(new BigDecimal("100.0000"))
                 .setSettlCurrency("USD").setExDestination("XNAS").setCumQty(new BigDecimal("40.0000"))
                 .setLeavesQty(new BigDecimal("60.0000")).setAvgPx(new BigDecimal("170.0000")).setState(State.LIVE)
-                .setOrderVersion(3L).setTradeDate(LocalDate.of(2026, 11, 8))
+                .setEventId(903L).setOrderVersion(3L).setTradeDate(LocalDate.of(2026, 11, 8))
                 .build();
 
         try (Consumer<Object, Object> consumer = TestConsumers.atEnd(consumerFactory, ORDER_EXECUTIONS)) {
             OutboxMessage row = outboxRepository.save(OutboxMessage.builder()
                     .aggregateType(OutboxMessage.AggregateType.PROJECTION)
-                    .aggregateId(orderId)
+                    .messageKey(orderId)
                     .orderId(orderId)
                     .topic(ORDER_EXECUTIONS)
-                    .aggregateVersion(3)
+                    .eventId(903)
+                    .orderVersion(3)
                     .payloadType(OrderExecution.getClassSchema().getFullName())
                     .payload(AvroPayloadCodecTest.encodeWith(older, staged))
                     .payloadSchemaId(olderId)
@@ -116,6 +117,7 @@ class ProjectionSchemaEvolutionIntegrationTest extends AbstractFillFlowIntegrati
             assertEquals(orderId + "-E1", published.getExecId());
             assertEquals(0, new BigDecimal("40").compareTo(published.getCumQty()));
             assertEquals(State.LIVE, published.getState());
+            assertEquals(903L, published.getEventId());
             assertEquals(3L, published.getOrderVersion());
             assertNull(published.getTradeDate(), "the field the older schema lacks takes its default");
             awaitUntil(() -> outboxRepository.findById(row.getId()).isEmpty(), "the row was published, not failed");

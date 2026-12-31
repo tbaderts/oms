@@ -204,6 +204,8 @@ class ExecutionSearchIntegrationTest extends AbstractFillFlowIntegrationTest {
         assertEquals(Instant.parse("2026-11-24T09:15:00Z"), Instant.parse(entry.get("transactTime").asString()));
         assertEquals("APPLIED", entry.get("status").asString());
         assertTrue(entry.get("orderVersion").asLong() > 0);
+        assertEquals(entry.get("orderVersion").asLong(), entry.get("appliedAtOrderVersion").asLong());
+        assertFalse(entry.has("reversedAtOrderVersion"), "absent while the fill counts: " + entry);
         for (String orderField : List.of("side", "price", "orderQty", "account", "state")) {
             assertFalse(entry.has(orderField), orderField + " is the order's: " + entry);
         }

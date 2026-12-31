@@ -1,0 +1,141 @@
+databaseChangeLog:
+  # ---------------------------------------------------------------------------
+  # SPEC-0190: one name for the version of an order. An order and its events call
+  # it version; everything that refers to an order's version calls it
+  # order_version. event_id is always the id of a row in order_events.
+  #
+  # A database with orders is refused, not converted: snapshots, stored commands
+  # and outbox payloads hold the old names in their JSON. Recreate the primary and
+  # the replica: "Resetting the database" in
+  # oms-knowledge-base/infrastructure/local-docker-stack.md.
+  #
+  # Runs on the primary and on the replica: DDL is not replicated.
+  # ---------------------------------------------------------------------------
+  - changeSet:
+      id: 039-tag-before-order-version-names
+      author: oms
+      changes:
+        - tagDatabase:
+            tag: before-039-order-version-names
+  - changeSet:
+      id: 039-refuse-existing-orders
+      author: oms
+      preConditions:
+        - onFail: HALT
+        - onFailMessage: >-
+            This database holds orders of an older version, which this version cannot read (SPEC-0190).
+            This change was not applied. Recreate the primary and the replica database: see "Resetting the database" in
+            oms-knowledge-base/infrastructure/local-docker-stack.md.
+        - sqlCheck:
+            expectedResult: 0
+            sql: >-
+              SELECT count(*) FROM (
+                (SELECT 1 FROM orders LIMIT 1)
+                UNION ALL (SELECT 1 FROM order_events LIMIT 1)
+                UNION ALL (SELECT 1 FROM executions LIMIT 1)
+                UNION ALL (SELECT 1 FROM outbox LIMIT 1)
+                UNION ALL (SELECT 1 FROM command_log LIMIT 1)
+              ) AS existing_rows
+      changes:
+        - empty: {}
+      rollback:
+        - empty: {}
+  - changeSet:
+      id: 039-rename-order-version-columns
+      author: oms
+      changes:
+        - sql:
+            sql: >-
+              ALTER TABLE orders RENAME COLUMN tx_nr TO version;
+              ALTER TABLE order_events RENAME COLUMN transaction TO command;
+              ALTER TABLE order_events RENAME COLUMN caused_by_version TO caused_by_order_version;
+              ALTER TABLE order_event_keys RENAME COLUMN version TO order_version;
+              ALTER TABLE executions RENAME COLUMN busted_at_version TO reversed_at_order_version;
+              ALTER TABLE executions ADD COLUMN applied_at_order_version BIGINT;
+              ALTER TABLE outbox RENAME COLUMN aggregate_id TO message_key;
+              ALTER TABLE outbox RENAME COLUMN aggregate_version TO order_version;
+              ALTER TABLE outbox ADD COLUMN event_id BIGINT NOT NULL;
+              ALTER INDEX idx_outbox_topic_aggregate_id RENAME TO idx_outbox_topic_message_key;
+              ALTER TABLE command_log RENAME COLUMN event_version TO order_version
+        # The trigger functions of changelog 017 name the columns of order_event_keys.
+        - sql:
+            splitStatements: false
+            sql: |
+              CREATE OR REPLACE FUNCTION order_events_record_key() RETURNS trigger LANGUAGE plpgsql AS $$
+              BEGIN
+                INSERT INTO order_event_keys (order_id, order_version, command_id)
+                VALUES (NEW.order_id, NEW.version, NEW.command_id);
+                RETURN NULL;
+              END $$
+        - sql:
+            splitStatements: false
+            sql: |
+              CREATE OR REPLACE FUNCTION order_events_forget_key() RETURNS trigger LANGUAGE plpgsql AS $$
+              BEGIN
+                DELETE FROM order_event_keys WHERE order_id = OLD.order_id AND order_version = OLD.version;
+                RETURN NULL;
+              END $$
+      rollback:
+        - sql:
+            splitStatements: false
+            sql: |
+              CREATE OR REPLACE FUNCTION order_events_forget_key() RETURNS trigger LANGUAGE plpgsql AS $$
+              BEGIN
+                DELETE FROM order_event_keys WHERE order_id = OLD.order_id AND version = OLD.version;
+                RETURN NULL;
+              END $$
+        - sql:
+            splitStatements: false
+            sql: |
+              CREATE OR REPLACE FUNCTION order_events_record_key() RETURNS trigger LANGUAGE plpgsql AS $$
+              BEGIN
+                INSERT INTO order_event_keys (order_id, version, command_id)
+                VALUES (NEW.order_id, NEW.version, NEW.command_id);
+                RETURN NULL;
+              END $$
+        - sql:
+            sql: >-
+              ALTER TABLE command_log RENAME COLUMN order_version TO event_version;
+              ALTER INDEX idx_outbox_topic_message_key RENAME TO idx_outbox_topic_aggregate_id;
+              ALTER TABLE outbox DROP COLUMN event_id;
+              ALTER TABLE outbox RENAME COLUMN order_version TO aggregate_version;
+              ALTER TABLE outbox RENAME COLUMN message_key TO aggregate_id;
+              ALTER TABLE executions DROP COLUMN applied_at_order_version;
+              ALTER TABLE executions RENAME COLUMN reversed_at_order_version TO busted_at_version;
+              ALTER TABLE order_event_keys RENAME COLUMN order_version TO version;
+              ALTER TABLE order_events RENAME COLUMN caused_by_order_version TO caused_by_version;
+              ALTER TABLE order_events RENAME COLUMN command TO transaction;
+              ALTER TABLE orders RENAME COLUMN version TO tx_nr
+  # Every message carries the id of its event. With blocks of 50 per instance, the ids of one order could go
+  # down when two instances take turns; one at a time, they rise with its versions.
+  - changeSet:
+      id: 039-number-events-one-at-a-time
+      author: oms
+      changes:
+        - sql:
+            sql: ALTER SEQUENCE order_event_seq INCREMENT BY 1
+      rollback:
+        - sql:
+            sql: ALTER SEQUENCE order_event_seq INCREMENT BY 50
+  # No query reads a tree's events by their root; each insert paid for the index. The column stays.
+  - changeSet:
+      id: 039-drop-order-events-root-index
+      author: oms
+      changes:
+        - sql:
+            sql: DROP INDEX idx_order_events_root_order_id
+      # A rollback starts here. The old version cannot read what this one stored, so it is refused as well.
+      rollback:
+        - sql:
+            splitStatements: false
+            sql: |
+              DO $$
+              BEGIN
+                IF EXISTS (SELECT 1 FROM orders) OR EXISTS (SELECT 1 FROM order_events)
+                    OR EXISTS (SELECT 1 FROM executions) OR EXISTS (SELECT 1 FROM outbox)
+                    OR EXISTS (SELECT 1 FROM command_log) THEN
+                  RAISE EXCEPTION 'This database holds orders that the older version cannot read (SPEC-0190). Recreate it instead.';
+                END IF;
+              END $$
+        - sql:
+            sql: CREATE INDEX idx_order_events_root_order_id ON order_events (root_order_id, id)

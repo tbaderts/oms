@@ -199,7 +199,7 @@ class EndOfDayIntegrationTest extends AbstractFillFlowIntegrationTest {
                 for (var record : consumer.poll(java.time.Duration.ofMillis(200))) {
                     if (record.value() instanceof org.omslab.common.model.msg.OrderMessage message
                             && orderId.equals(message.getOrderId())
-                            && Long.valueOf(version).equals(message.getEventId())) {
+                            && Long.valueOf(version).equals(message.getVersion())) {
                         return message;
                     }
                 }
@@ -213,7 +213,7 @@ class EndOfDayIntegrationTest extends AbstractFillFlowIntegrationTest {
         var exp = orderEventRepository.findByOrderIdOrderByVersionAsc(orderId).stream()
                 .filter(e -> e.getEvent() == Event.EXP).findFirst()
                 .orElseThrow(() -> new AssertionError("EXP of " + orderId + " not recorded"));
-        return ((org.omslab.common.model.cmd.OrderExpireCmd) exp.getTransaction()).getText();
+        return ((org.omslab.common.model.cmd.OrderExpireCmd) exp.getCommand()).getText();
     }
 
     /** A GTD order received {@link #DAYS_AGO} whose expire time has long passed. */
@@ -334,12 +334,12 @@ class EndOfDayIntegrationTest extends AbstractFillFlowIntegrationTest {
         assertEquals(org.omslab.core.model.CommandSource.SCHEDULER, close.getSource());
         assertEquals("oms-core:end-of-day", close.getPrincipal());
         assertEquals(org.omslab.core.model.CommandOutcome.APPLIED, close.getOutcome());
-        assertEquals(versionOf(filled, Event.CLOSE), close.getEventVersion(), "the CLOSE event's version");
+        assertEquals(versionOf(filled, Event.CLOSE), close.getOrderVersion(), "the CLOSE event's version");
         org.omslab.core.model.CommandLogEntry expiry = scheduled(due, "OrderExpireCmd");
         assertEquals(org.omslab.core.model.CommandSource.SCHEDULER, expiry.getSource());
         assertEquals("oms-core:expiry", expiry.getPrincipal());
         assertEquals(org.omslab.core.model.CommandOutcome.APPLIED, expiry.getOutcome());
-        assertEquals(versionOf(due, Event.EXP), expiry.getEventVersion(), "the EXP event's version");
+        assertEquals(versionOf(due, Event.EXP), expiry.getOrderVersion(), "the EXP event's version");
     }
 
     private long versionOf(String orderId, Event event) {

@@ -80,7 +80,7 @@ class AdminControllerWebMvcTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].id").value(7))
                 .andExpect(jsonPath("$.content[0].state").value("STUCK"))
-                .andExpect(jsonPath("$.content[0].key").value("ORD-1"))
+                .andExpect(jsonPath("$.content[0].messageKey").value("ORD-1"))
                 .andExpect(jsonPath("$.content[0].attempts").value(10))
                 .andExpect(jsonPath("$.content[0].maxAttempts").value(10))
                 .andExpect(jsonPath("$.content[0].lastError").value("boom"))

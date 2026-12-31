@@ -73,7 +73,7 @@ class ParentOrderIndexIntegrationTest extends AbstractSqlCountingIntegrationTest
         assertThat(database.update(INSERT_TREES, 1_000)).isEqualTo(1_000);
         List<String> before = rows(database);
 
-        liquibase("update", db.getJdbcUrl(), null);
+        liquibase("updateToTag", db.getJdbcUrl(), MigrationDatabase.BEFORE_ORDER_VERSION_NAMES);
         assertThat(validIndexes(database)).hasSize(1);
         assertThat(rows(database)).isEqualTo(before);
 
@@ -91,7 +91,7 @@ class ParentOrderIndexIntegrationTest extends AbstractSqlCountingIntegrationTest
         database.update("update pg_index set indisvalid = false where indexrelid = ?::regclass", INDEX);
         assertThat(validIndexes(database)).isEmpty();
 
-        liquibase("update", db.getJdbcUrl(), null);
+        liquibase("updateToTag", db.getJdbcUrl(), MigrationDatabase.BEFORE_ORDER_VERSION_NAMES);
 
         assertThat(validIndexes(database)).hasSize(1);
     }
@@ -112,7 +112,7 @@ class ParentOrderIndexIntegrationTest extends AbstractSqlCountingIntegrationTest
             open.createStatement().executeUpdate("insert into orders (id, order_id) values (-1, 'PIX-OPEN')");
             migration = CompletableFuture.runAsync(() -> {
                 try {
-                    liquibase("update", url, null);
+                    liquibase("updateToTag", url, MigrationDatabase.BEFORE_ORDER_VERSION_NAMES);
                 } catch (Exception e) {
                     throw new IllegalStateException(e);
                 }

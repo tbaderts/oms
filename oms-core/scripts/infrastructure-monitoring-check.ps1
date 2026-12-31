@@ -99,7 +99,7 @@ function Send-Orders {
     $sent = 0
     for ($i = 0; $i -lt $Count; $i++) {
         $clOrdId = 'CL-s133-' + [guid]::NewGuid().ToString('N').Substring(0, 12)
-        $order = '{"type":"OrderCreateCmd","version":"1.0.0","order":{"sessionId":"SES-S133","clOrdId":"' + $clOrdId + '","symbol":"AAPL","account":"ACC-SMOKE","ordType":"MARKET","orderQty":10,"side":"BUY"}}'
+        $order = '{"type":"OrderCreateCmd","apiVersion":"1.0.0","order":{"sessionId":"SES-S133","clOrdId":"' + $clOrdId + '","symbol":"AAPL","account":"ACC-SMOKE","ordType":"MARKET","orderQty":10,"side":"BUY"}}'
         try {
             Invoke-RestMethod -Uri "$OmsUrl/api/command/execute" -Method Post -ContentType 'application/json' `
                 -Headers (Get-OmsAuthHeader) -Body $order -TimeoutSec 10 -ErrorAction Stop | Out-Null

@@ -13,9 +13,8 @@ import org.apache.avro.Schema;
 import org.junit.jupiter.api.Test;
 
 /**
- * SPEC-0019 AC-1: the OrderExecution record carries the fill, the order context, orderVersion and
- * tradeDate, and Execution gains rootOrderId and orderVersion. Every field is optional with a null
- * default, so a reader with an older schema and a writer with a newer one stay compatible (P-04).
+ * SPEC-0019 AC-1: the OrderExecution record carries the fill, the order context and tradeDate, and
+ * Execution carries rootOrderId. Every one of these fields is optional with a null default, so a reader with an older schema and a writer with a newer one stay compatible (P-04).
  *
  * <p>Reads the schemas from the jar's {@code META-INF/oms-contracts/avro} copy rather than the
  * generated classes, so a missing record fails here with a message instead of a compile error.
@@ -26,7 +25,7 @@ class OrderExecutionSchemaTest {
             "execId", "lastQty", "lastPx", "execType", "lastCapacity", "lastMkt", "transactTime",
             "orderId", "rootOrderId", "parentOrderId", "leg", "clOrdId", "sessionId", "account",
             "side", "symbol", "securityId", "ordType", "price", "orderQty", "settlCurrency",
-            "exDestination", "cumQty", "leavesQty", "avgPx", "state", "orderVersion", "tradeDate");
+            "exDestination", "cumQty", "leavesQty", "avgPx", "state", "tradeDate");
 
     @Test
     void hasEveryContextFieldNullableWithNullDefault() throws IOException {
@@ -41,7 +40,6 @@ class OrderExecutionSchemaTest {
 
         Schema execution = parse("Execution");
         assertOptional(execution, "rootOrderId");
-        assertOptional(execution, "orderVersion");
     }
 
     private static void assertOptional(Schema record, String name) {

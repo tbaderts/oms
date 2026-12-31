@@ -159,7 +159,7 @@ abstract class AbstractOrderTreeIntegrationTest extends AbstractFillFlowIntegrat
     /** The order rebuilt from its event log equals its stored row, field by field that the tree changes. */
     static void assertReplayEquals(Order row, Order replayed) {
         String id = row.getOrderId();
-        org.junit.jupiter.api.Assertions.assertEquals(row.getTxNr(), replayed.getTxNr(), id);
+        org.junit.jupiter.api.Assertions.assertEquals(row.getVersion(), replayed.getVersion(), id);
         org.junit.jupiter.api.Assertions.assertEquals(row.getState(), replayed.getState(), id);
         org.junit.jupiter.api.Assertions.assertEquals(row.getCancelState(), replayed.getCancelState(), id);
         for (String field : List.of("orderQty", "cumQty", "leavesQty", "placeQty", "price", "pendingOrderQty", "pendingPrice")) {
@@ -220,14 +220,14 @@ abstract class AbstractOrderTreeIntegrationTest extends AbstractFillFlowIntegrat
 
     /** A bust or whack; without a {@code commandId} it gets a fresh one, which the API requires (SPEC-0145). */
     static String bustJson(String type, String orderId, String execId, String commandId) {
-        return "{\"type\":\"" + type + "\",\"version\":\"1.0.0\""
+        return "{\"type\":\"" + type + "\",\"apiVersion\":\"1.0.0\""
                 + ",\"commandId\":\"" + (commandId != null ? commandId : UUID.randomUUID().toString()) + "\""
                 + (orderId != null ? ",\"orderId\":\"" + orderId + "\"" : "")
                 + ",\"executionId\":\"" + execId + "\"}";
     }
 
     static String correctJson(String orderId, String execRefId, String execId, String lastQty, String lastPx) {
-        return "{\"type\":\"ExecutionCorrectCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId
+        return "{\"type\":\"ExecutionCorrectCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"apiVersion\":\"1.0.0\",\"orderId\":\"" + orderId
                 + "\",\"execRefId\":\"" + execRefId + "\",\"execId\":\"" + execId
                 + "\",\"lastQty\":" + lastQty + ",\"lastPx\":" + lastPx + "}";
     }

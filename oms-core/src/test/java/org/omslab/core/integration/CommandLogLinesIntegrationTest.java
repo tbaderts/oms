@@ -80,7 +80,7 @@ class CommandLogLinesIntegrationTest extends AbstractCommandLogLinesIntegrationT
         awaitPublished(orderId);
         log.clear();
 
-        assertThat(postCommand("{\"type\":\"OrderCancelRequestCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId + "\"}").getStatus())
+        assertThat(postCommand("{\"type\":\"OrderCancelRequestCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"apiVersion\":\"1.0.0\",\"orderId\":\"" + orderId + "\"}").getStatus())
                 .isEqualTo(400);
         assertRefused(onlyLineAbout(orderId), orderId);
         log.clear();
@@ -126,7 +126,7 @@ class CommandLogLinesIntegrationTest extends AbstractCommandLogLinesIntegrationT
     @Test
     void aRepeatedCommandIdOverRestLogsOneInfoLine() throws Exception {
         String orderId = createLiveOrder();
-        String request = "{\"type\":\"OrderCancelRequestCmd\",\"version\":\"1.0.0\",\"commandId\":\"C-" + orderId
+        String request = "{\"type\":\"OrderCancelRequestCmd\",\"apiVersion\":\"1.0.0\",\"commandId\":\"C-" + orderId
                 + "\",\"orderId\":\"" + orderId + "\"}";
         assertThat(postCommand(request).getStatus()).isEqualTo(200);
         log.clear();
@@ -330,7 +330,7 @@ class CommandLogLinesIntegrationTest extends AbstractCommandLogLinesIntegrationT
     }
 
     private static String createJson(String clOrdId, String terms, String ids) {
-        return "{\"type\":\"OrderCreateCmd\",\"version\":\"1.0.0\"," + ids + "\"order\":{\"sessionId\":\"SES-LOG\",\"clOrdId\":\"" + clOrdId
+        return "{\"type\":\"OrderCreateCmd\",\"apiVersion\":\"1.0.0\"," + ids + "\"order\":{\"sessionId\":\"SES-LOG\",\"clOrdId\":\"" + clOrdId
                 + "\",\"account\":\"ACC-TREE\",\"symbol\":\"AAPL\",\"side\":\"BUY\",\"orderQty\":100,\"timeInForce\":\"DAY\"," + terms + "}}";
     }
 

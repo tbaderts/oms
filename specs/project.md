@@ -74,7 +74,7 @@ It holds the OMS guidance that used to be written into the skills (SPEC-0086).
 - Quantity and price arithmetic and rounding.
 - State left inconsistent on exceptions; transaction boundaries.
 - Duplicate Kafka delivery (consumer idempotency).
-- Concurrent updates of the same order (`txNr`, optimistic locking).
+- Concurrent updates of the same order (`version`, optimistic locking).
 - An unknown order; null handling from optional contract fields.
 - An event appended for every state change (P-05), outbox only (P-06), changelog immutability
   (P-07), idempotency (P-08), state machine and task pipeline (P-10).

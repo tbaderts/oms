@@ -5,6 +5,7 @@
 // never replaces a newer one.
 import { useCallback, useMemo, useState } from 'react';
 import { useLiveSubscription } from './useLiveSubscription';
+import { rowVersionOf } from '../services/rowId';
 import { DomainObjectType } from '../types/types';
 import { ExecutionEvent, OrderEvent, StreamFilterCondition } from '../types/streaming';
 
@@ -25,19 +26,9 @@ export function mergeNewer(current: Row, update: Row, versionOf: (row: Row) => n
   return { ...current, ...definedFields(update) };
 }
 
-const orderVersion = (row: Row) => row.eventId ?? row.txNr;
-const executionVersion = (row: Row) => row.orderVersion;
-
-/**
- * An order with a streamed update over it. A REST-loaded order shows its version as `txNr`, which
- * follows the event's `eventId` (the same number) so the two never disagree.
- */
+/** An order with a streamed update over it. */
 export function mergeOrder(current: Row, update: Row): Row {
-  const merged = mergeNewer(current, update, orderVersion);
-  if (merged !== current && 'txNr' in current && update.eventId != null) {
-    return { ...merged, txNr: update.eventId };
-  }
-  return merged;
+  return mergeNewer(current, update, row => rowVersionOf('Order', row));
 }
 
 /**
@@ -46,7 +37,7 @@ export function mergeOrder(current: Row, update: Row): Row {
  * known execution keeps its exec type, and its status says what happened to it.
  */
 export function mergeExecution(current: Row, update: Row): Row {
-  const merged = mergeNewer(current, update, executionVersion);
+  const merged = mergeNewer(current, update, row => rowVersionOf('Execution', row));
   if (merged !== current && current.execType != null) {
     return { ...merged, execType: current.execType };
   }
@@ -77,10 +68,9 @@ export function useLiveObject<T extends Row | null | undefined>(domainObject: Do
   const onEvent = useCallback((event: OrderEvent | ExecutionEvent) => {
     if (event.eventType === 'SNAPSHOT_END') return;
     if (kind === 'order') {
-      const { order, eventId } = event as OrderEvent;
+      const { order } = event as OrderEvent;
       if (!order || order.orderId !== orderId) return;
-      const update = { ...order, eventId: eventId ?? order.eventId };
-      setLive(current => mergeOrder(current ?? {}, update) as T);
+      setLive(current => mergeOrder(current ?? {}, order) as T);
     } else if (kind === 'execution') {
       const { execution } = event as ExecutionEvent;
       if (!execution || execution.orderId !== orderId || execution.execId !== execId) return;

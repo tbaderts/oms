@@ -3,6 +3,7 @@ package org.omslab.core.mapper;
 import org.omslab.common.model.Execution;
 import org.omslab.common.model.Order;
 import org.omslab.common.model.msg.StoredExecutionValues;
+import org.omslab.core.service.AppendedEvent;
 import org.springframework.stereotype.Component;
 
 /**
@@ -23,10 +24,10 @@ public class ExecutionMessageMapper {
     /**
      * @param order the order as of this fill, for its root and account; null for outbox rows staged
      *     before SPEC-0019, which then publish the execution's own order id as the root and no account
-     * @param orderVersion the event-log version the fill produced
+     * @param event the event of the change this message publishes
      */
     public org.omslab.common.model.msg.Execution toExecutionMessage(
-            Execution execution, Order order, long orderVersion) {
+            Execution execution, Order order, AppendedEvent event) {
         if (execution == null) {
             return null;
         }
@@ -35,7 +36,7 @@ public class ExecutionMessageMapper {
                 execution,
                 order != null ? OrderMessageMapper.rootOrderIdOf(order) : execution.getOrderId(),
                 order != null ? order.getAccount() : null,
-                orderVersion);
+                event);
     }
 
     /**
@@ -47,8 +48,8 @@ public class ExecutionMessageMapper {
      * @param stored the execution's row
      */
     public org.omslab.common.model.msg.Execution toTakenOffMessage(
-            Execution takenOff, Execution stored, Order order, long orderVersion) {
-        org.omslab.common.model.msg.Execution message = toExecutionMessage(takenOff, order, orderVersion);
+            Execution takenOff, Execution stored, Order order, AppendedEvent event) {
+        org.omslab.common.model.msg.Execution message = toExecutionMessage(takenOff, order, event);
         message.setStored(StoredExecutionValues.newBuilder()
                 .setExecType(stored.getExecType())
                 .setCumQty(stored.getCumQty())
@@ -64,9 +65,11 @@ public class ExecutionMessageMapper {
      *
      * @param account the order's account as of the fill (SPEC-0105), so consumers can filter fills
      *     by account; null when unknown
+     * @param event the event of the change this message publishes; not read from the execution, which may
+     *     already have been busted when its fill is published
      */
     public org.omslab.common.model.msg.Execution toExecutionMessageUnderRoot(
-            Execution execution, String rootOrderId, String account, long orderVersion) {
+            Execution execution, String rootOrderId, String account, AppendedEvent event) {
         if (execution == null) {
             return null;
         }
@@ -74,7 +77,8 @@ public class ExecutionMessageMapper {
                 .setExecId(execution.getExecId())
                 .setOrderId(execution.getOrderId())
                 .setRootOrderId(rootOrderId)
-                .setOrderVersion(orderVersion)
+                .setOrderVersion(event.orderVersion())
+                .setEventId(event.eventId())
                 .setLastQty(execution.getLastQty())
                 .setLastPx(execution.getLastPx())
                 .setCumQty(execution.getCumQty())

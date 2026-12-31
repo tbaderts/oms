@@ -39,7 +39,7 @@ final class CommandStringColumns {
             // As the parent of an order placed from it, and as the cause of another order's event.
             "orders.parent_order_id", "order_events.caused_by_order_id",
             // As the root of its tree, the Kafka key, and the correlation id of a command sent without one.
-            "orders.root_order_id", "executions.root_order_id", "order_events.root_order_id", "outbox.aggregate_id",
+            "orders.root_order_id", "executions.root_order_id", "order_events.root_order_id", "outbox.message_key",
             "order_events.correlation_id", "outbox.correlation_id");
 
     private static final List<String> EXEC_ID = List.of(
@@ -71,7 +71,7 @@ final class CommandStringColumns {
     private static Map<String, List<String>> columns() {
         Map<String, List<String>> columns = new HashMap<>(Map.ofEntries(
                 entry("Command.type", List.of("command_log.type")),
-                entry("Command.version", NOT_STORED),
+                entry("Command.apiVersion", NOT_STORED),
                 entry("Command.commandId",
                         List.of("order_events.command_id", "order_event_keys.command_id", "command_log.command_id")),
                 entry("Command.correlationId", List.of("order_events.correlation_id", "outbox.correlation_id")),
@@ -80,7 +80,7 @@ final class CommandStringColumns {
                 entry("Order.orderId", ORDER_ID),
                 entry("Order.parentOrderId", List.of("orders.parent_order_id")),
                 entry("Order.rootOrderId", List.of("orders.root_order_id", "executions.root_order_id",
-                        "order_events.root_order_id", "outbox.aggregate_id",
+                        "order_events.root_order_id", "outbox.message_key",
                         "order_events.correlation_id", "outbox.correlation_id")),
                 entry("Order.sessionId", List.of("orders.session_id")),
                 entry("Order.clOrdId", List.of("orders.cl_ord_id")),

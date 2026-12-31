@@ -18,12 +18,12 @@ class OrderChangesTest {
 
     @Test
     void listsOnlyChangedFieldsWithOldAndNewValues() {
-        JsonNode before = json("{\"orderId\":\"O1\",\"state\":\"LIVE\",\"cumQty\":0,\"leavesQty\":100,\"avgPx\":null,\"txNr\":2,\"symbol\":\"AAPL\"}");
-        JsonNode after = json("{\"orderId\":\"O1\",\"state\":\"PARTIALLY_FILLED\",\"cumQty\":40,\"leavesQty\":60,\"avgPx\":170,\"txNr\":3,\"symbol\":\"AAPL\"}");
+        JsonNode before = json("{\"orderId\":\"O1\",\"state\":\"LIVE\",\"cumQty\":0,\"leavesQty\":100,\"avgPx\":null,\"version\":2,\"symbol\":\"AAPL\"}");
+        JsonNode after = json("{\"orderId\":\"O1\",\"state\":\"PARTIALLY_FILLED\",\"cumQty\":40,\"leavesQty\":60,\"avgPx\":170,\"version\":3,\"symbol\":\"AAPL\"}");
 
         JsonNode changes = OrderChanges.diff(before, after);
 
-        assertEquals(new TreeSet<>(List.of("state", "cumQty", "leavesQty", "avgPx", "txNr")), names(changes));
+        assertEquals(new TreeSet<>(List.of("state", "cumQty", "leavesQty", "avgPx", "version")), names(changes));
         assertEquals("LIVE", changes.get("state").get("from").asString());
         assertEquals("PARTIALLY_FILLED", changes.get("state").get("to").asString());
         assertEquals(0, changes.get("cumQty").get("from").asInt());
@@ -56,20 +56,20 @@ class OrderChangesTest {
     /** AC-4: a first event lists every field set at creation, each from null. */
     @Test
     void withoutABeforeEveryFieldSetIsListedFromNull() {
-        JsonNode changes = OrderChanges.diff(null, json("{\"orderId\":\"O1\",\"state\":\"NEW\",\"price\":null,\"txNr\":1}"));
+        JsonNode changes = OrderChanges.diff(null, json("{\"orderId\":\"O1\",\"state\":\"NEW\",\"price\":null,\"version\":1}"));
 
-        assertEquals(new TreeSet<>(List.of("orderId", "state", "txNr")), names(changes), "unset fields are not listed");
+        assertEquals(new TreeSet<>(List.of("orderId", "state", "version")), names(changes), "unset fields are not listed");
         assertTrue(changes.get("orderId").get("from").isNull());
         assertEquals("O1", changes.get("orderId").get("to").asString());
     }
 
-    /** AC-4: a command that changes nothing but the version records only txNr. */
+    /** AC-4: a command that changes nothing but the version records only version. */
     @Test
     void onlyTheVersionChanged() {
-        JsonNode changes = OrderChanges.diff(json("{\"orderId\":\"O1\",\"state\":\"LIVE\",\"txNr\":4}"),
-                json("{\"orderId\":\"O1\",\"state\":\"LIVE\",\"txNr\":5}"));
+        JsonNode changes = OrderChanges.diff(json("{\"orderId\":\"O1\",\"state\":\"LIVE\",\"version\":4}"),
+                json("{\"orderId\":\"O1\",\"state\":\"LIVE\",\"version\":5}"));
 
-        assertEquals(new TreeSet<>(List.of("txNr")), names(changes));
+        assertEquals(new TreeSet<>(List.of("version")), names(changes));
     }
 
     private static JsonNode json(String text) {

@@ -67,7 +67,7 @@ class OrderVersionIntegrationTest extends AbstractFillFlowIntegrationTest {
 
     // AC-1, AC-6
     @Test
-    void txNrIsTheLatestEventVersionAfterEveryCommand() throws Exception {
+    void theOrderVersionIsTheLatestEventVersionAfterEveryCommand() throws Exception {
         String orderId = createOverRest();
         assertVersion(orderId, 1, "created over REST");
 
@@ -82,7 +82,7 @@ class OrderVersionIntegrationTest extends AbstractFillFlowIntegrationTest {
 
         mockMvc().perform(post("/api/command/execute")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"OrderCancelRequestCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId + "\"}"))
+                        .content("{\"type\":\"OrderCancelRequestCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"apiVersion\":\"1.0.0\",\"orderId\":\"" + orderId + "\"}"))
                 .andExpect(status().isOk());
         assertVersion(orderId, 5, "cancel requested over REST");
 
@@ -91,7 +91,7 @@ class OrderVersionIntegrationTest extends AbstractFillFlowIntegrationTest {
         assertEquals(State.CXL, state(orderId));
 
         assertEquals(new TreeSet<>(List.of(1L, 2L, 3L, 4L, 5L, 6L)), publishedEventIds(orderId, 6),
-                "the published eventIds are the order's versions");
+                "the published versions are the order's versions");
         replayMatchesTheStoredOrderIncludingVersion(orderId);
     }
 
@@ -101,7 +101,7 @@ class OrderVersionIntegrationTest extends AbstractFillFlowIntegrationTest {
     @Test
     void concurrentWritersAppliedOnceThenRetried() throws Exception {
         String orderId = createLiveOrder();
-        long before = txNr(orderId);
+        long before = version(orderId);
         CountDownLatch bothRead = new CountDownLatch(2);
         CountDownLatch firstCommitted = new CountDownLatch(1);
 
@@ -120,7 +120,7 @@ class OrderVersionIntegrationTest extends AbstractFillFlowIntegrationTest {
         assertInstanceOf(OptimisticLockingFailureException.class, lost.getCause(), "the second writer conflicts");
 
         Order afterRace = orderRepository.findByOrderId(orderId).orElseThrow();
-        assertEquals(before + 1, afterRace.getTxNr());
+        assertEquals(before + 1, afterRace.getVersion());
         assertEquals("A", afterRace.getText(), "only the winner applied");
         assertEquals(before + 1, events(orderId).size(), "the loser left no event");
 
@@ -140,7 +140,7 @@ class OrderVersionIntegrationTest extends AbstractFillFlowIntegrationTest {
     @Test
     void concurrentFillsThroughThePipelineOneWaitsThenApplies() throws Exception {
         String orderId = createLiveOrder();
-        long before = txNr(orderId);
+        long before = version(orderId);
         CountDownLatch appended = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
 
@@ -162,7 +162,7 @@ class OrderVersionIntegrationTest extends AbstractFillFlowIntegrationTest {
         Order after = orderRepository.findByOrderId(orderId).orElseThrow();
         assertEquals(2, executionCount(orderId));
         assertEquals(0, new BigDecimal("30").compareTo(after.getCumQty()), "both fills, once each");
-        assertEquals(before + 2, after.getTxNr());
+        assertEquals(before + 2, after.getVersion());
         assertTrue(orderReplayService.isContiguous(orderId));
     }
 
@@ -171,7 +171,7 @@ class OrderVersionIntegrationTest extends AbstractFillFlowIntegrationTest {
     @Test
     void kafkaFillRetriedAfterAConflict() throws Exception {
         String orderId = createLiveOrder();
-        long next = txNr(orderId) + 1;
+        long next = version(orderId) + 1;
         jdbcTemplate.update(
                 "insert into order_events (id, order_id, version, event, resulting_state, time_stamp) "
                         + "values (nextval('order_event_seq'), ?, ?, 'ACK', 'LIVE', now())",
@@ -188,7 +188,7 @@ class OrderVersionIntegrationTest extends AbstractFillFlowIntegrationTest {
         }
 
         awaitUntil(() -> executionCount(orderId) == 1, "the retry applied the fill");
-        assertEquals(next, txNr(orderId), "the fill took the version the conflict had blocked");
+        assertEquals(next, version(orderId), "the fill took the version the conflict had blocked");
         assertEquals(0, deadLetters(orderId), "a conflict is never dead-lettered");
     }
 
@@ -198,7 +198,7 @@ class OrderVersionIntegrationTest extends AbstractFillFlowIntegrationTest {
     @Test
     void fillConflictingWithAConcurrentWriterIsRethrownNotRefused() throws Exception {
         String orderId = createLiveOrder();
-        long next = txNr(orderId) + 1;
+        long next = version(orderId) + 1;
         jdbcTemplate.update(
                 "insert into order_events (id, order_id, version, event, resulting_state, time_stamp) "
                         + "values (nextval('order_event_seq'), ?, ?, 'ACK', 'LIVE', now())",
@@ -207,7 +207,7 @@ class OrderVersionIntegrationTest extends AbstractFillFlowIntegrationTest {
         try {
             var response = mockMvc().perform(post("/api/command/execute")
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content("{\"type\":\"ExecutionCreateCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"execution\":{\"symbol\":\"AAPL\","
+                            .content("{\"type\":\"ExecutionCreateCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"apiVersion\":\"1.0.0\",\"execution\":{\"symbol\":\"AAPL\","
                                     + "\"execId\":\"" + orderId + "-RACE\",\"orderId\":\"" + orderId + "\","
                                     + "\"lastQty\":10,\"lastPx\":170,\"execType\":\"F\",\"lastMkt\":\"XSIM\"}}"))
                     .andReturn().getResponse();
@@ -215,7 +215,7 @@ class OrderVersionIntegrationTest extends AbstractFillFlowIntegrationTest {
             assertEquals(409, response.getStatus(), response.getContentAsString());
             assertTrue(response.getContentAsString().contains("concurrent-modification"), response.getContentAsString());
             assertEquals(0, executionCount(orderId), "the fill rolled back");
-            assertEquals(next - 1, txNr(orderId), "the order is unchanged");
+            assertEquals(next - 1, version(orderId), "the order is unchanged");
         } finally {
             // The planted event has no snapshot; other tests in this context read the whole log.
             jdbcTemplate.update("delete from order_events where order_id = ? and version = ?", orderId, next);
@@ -224,15 +224,13 @@ class OrderVersionIntegrationTest extends AbstractFillFlowIntegrationTest {
 
     // AC-5
     @Test
-    void queryApiReportsTxNrEqualToEventVersion() throws Exception {
+    void queryApiReportsTheLatestEventVersion() throws Exception {
         String orderId = createLiveOrder();
         assertEquals(201, postFill(orderId + "-F1", orderId, "10", null));
 
-        String body = mockMvc().perform(get("/api/query/search").param("orderId", orderId))
+        mockMvc().perform(get("/api/query/search").param("orderId", orderId))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content[0].eventVersion").value(3))
-                .andReturn().getResponse().getContentAsString();
-        assertEquals(3, ((Number) JsonPath.read(body, "$.content[0].txNr")).intValue(), "txNr is the event version");
+                .andExpect(jsonPath("$.content[0].version").value(3));
     }
 
     // ----------------------------------------------------------------------------------------
@@ -240,7 +238,7 @@ class OrderVersionIntegrationTest extends AbstractFillFlowIntegrationTest {
     private void replayMatchesTheStoredOrderIncludingVersion(String orderId) {
         Order stored = orderRepository.findByOrderId(orderId).orElseThrow();
         Order replayed = orderReplayService.replay(orderId).orElseThrow();
-        assertEquals(stored.getTxNr(), replayed.getTxNr());
+        assertEquals(stored.getVersion(), replayed.getVersion());
         assertEquals(stored.getState(), replayed.getState());
         assertEquals(stored.getCancelState(), replayed.getCancelState());
         assertEquals(0, stored.getCumQty().compareTo(replayed.getCumQty()));
@@ -248,7 +246,7 @@ class OrderVersionIntegrationTest extends AbstractFillFlowIntegrationTest {
     }
 
     private String createOverRest() throws Exception {
-        String body = "{\"type\":\"OrderCreateCmd\",\"version\":\"3.1.0\",\"order\":{\"sessionId\":\"SES-VER\","
+        String body = "{\"type\":\"OrderCreateCmd\",\"apiVersion\":\"3.1.0\",\"order\":{\"sessionId\":\"SES-VER\","
                 + "\"clOrdId\":\"CL-" + UUID.randomUUID() + "\",\"account\":\"ACC-VER\",\"symbol\":\"AAPL\","
                 + "\"side\":\"BUY\",\"ordType\":\"LIMIT\",\"timeInForce\":\"DAY\",\"price\":170,\"orderQty\":100}}";
         var response = mockMvc().perform(post("/api/command/execute").contentType(MediaType.APPLICATION_JSON).content(body))
@@ -306,7 +304,7 @@ class OrderVersionIntegrationTest extends AbstractFillFlowIntegrationTest {
     private long change(Order read, String marker) {
         String text = read.getText() == null ? marker : read.getText() + marker;
         Order changed = orderRepository.save(read.toBuilder().text(text).build());
-        return orderEventAppender.appendOrderEvent(changed, Event.CXL_REJ, null);
+        return orderEventAppender.appendOrderEvent(changed, Event.CXL_REJ, null).orderVersion();
     }
 
     private Order read(String orderId, CountDownLatch bothRead) {
@@ -326,7 +324,7 @@ class OrderVersionIntegrationTest extends AbstractFillFlowIntegrationTest {
     }
 
     private void assertVersion(String orderId, long expected, String after) {
-        assertEquals(expected, txNr(orderId), "txNr " + after);
+        assertEquals(expected, version(orderId), "version " + after);
         assertEquals(expected, latestEventVersion(orderId), "latest event version " + after);
     }
 
@@ -335,8 +333,8 @@ class OrderVersionIntegrationTest extends AbstractFillFlowIntegrationTest {
         assertVersion(orderId, expected, after);
     }
 
-    private long txNr(String orderId) {
-        return orderRepository.findByOrderId(orderId).orElseThrow().getTxNr();
+    private long version(String orderId) {
+        return orderRepository.findByOrderId(orderId).orElseThrow().getVersion();
     }
 
     private long latestEventVersion(String orderId) {
@@ -358,7 +356,7 @@ class OrderVersionIntegrationTest extends AbstractFillFlowIntegrationTest {
             while (ids.size() < expected && System.nanoTime() < deadline) {
                 for (ConsumerRecord<Object, Object> record : consumer.poll(Duration.ofMillis(200))) {
                     if (record.value() instanceof OrderMessage message && orderId.equals(message.getOrderId())) {
-                        ids.add(message.getEventId());
+                        ids.add(message.getVersion());
                     }
                 }
             }

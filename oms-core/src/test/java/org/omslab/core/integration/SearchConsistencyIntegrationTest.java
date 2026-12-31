@@ -50,11 +50,11 @@ class SearchConsistencyIntegrationTest extends AbstractKafkaOffIntegrationTest {
         OrderQueryService service = transactional(new OrderQueryService(changingBeforeTheCount(OrderRepository.class,
                 orderRepository, "update orders set symbol = 'GONE' where order_id = ?", symbol + 2)));
 
-        Page<Order> page = service.search(filter, 0, 2, null, AccountEntitlement.ALL).orders();
+        Page<Order> page = service.search(filter, 0, 2, null, AccountEntitlement.ALL);
 
         assertEquals(List.of(symbol + 2, symbol + 1), page.map(Order::getOrderId).toList());
         assertEquals(3, page.getTotalElements(), "one more to read");
-        assertEquals(2, service.search(filter, 0, 1, null, AccountEntitlement.ALL).orders().getTotalElements());
+        assertEquals(2, service.search(filter, 0, 1, null, AccountEntitlement.ALL).getTotalElements());
     }
 
     @Test

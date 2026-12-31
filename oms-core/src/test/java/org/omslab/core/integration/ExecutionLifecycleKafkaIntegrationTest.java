@@ -77,7 +77,7 @@ class ExecutionLifecycleKafkaIntegrationTest extends AbstractOrderTreeIntegratio
         String o = filled();
         String unknown = "KR-" + UUID.randomUUID();
         String noOrder = "KN-" + UUID.randomUUID();
-        long version = order(o).getTxNr();
+        long version = order(o).getVersion();
 
         send(o, new ExecutionBustCmd(TestCommands.header(unknown), "NO-SUCH-EXEC", o));
         send(o, new ExecutionBustCmd(TestCommands.header(noOrder), o + "-E1", null));
@@ -90,7 +90,7 @@ class ExecutionLifecycleKafkaIntegrationTest extends AbstractOrderTreeIntegratio
             assertEquals(CommandOutcome.REFUSED, logged.getFirst().getOutcome(), logged.getFirst().getReason());
         }
         assertTrue(entries(noOrder).getFirst().getReason().contains("orderId is required"), entries(noOrder).getFirst().getReason());
-        assertEquals(version, order(o).getTxNr());
+        assertEquals(version, order(o).getVersion());
         assertEquals(0, deadLetterCount(o, TestWindows.QUIET), "acknowledged, not dead-lettered");
     }
 

@@ -388,7 +388,7 @@ class InstrumentSyncIntegrationTest extends AbstractKafkaPostgresIntegrationTest
     private MockHttpServletResponse create(String symbol) throws Exception {
         String id = UUID.randomUUID().toString();
         return mockMvc.perform(post("/api/command/execute").contentType(MediaType.APPLICATION_JSON).content("""
-                {"type":"OrderCreateCmd","version":"1.0.0","commandId":"CMD-%1$s","correlationId":"COR-%1$s",
+                {"type":"OrderCreateCmd","apiVersion":"1.0.0","commandId":"CMD-%1$s","correlationId":"COR-%1$s",
                  "order":{"sessionId":"SES-SYNC","clOrdId":"CL-%1$s","account":"ACC-1","symbol":"%2$s","side":"BUY",
                  "ordType":"LIMIT","orderQty":100,"price":12,"timeInForce":"DAY"}}""".formatted(id, symbol)))
                 .andReturn().getResponse();

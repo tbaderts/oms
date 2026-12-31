@@ -3,7 +3,6 @@ package org.omslab.simulator.kafka;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Duration;
@@ -24,30 +23,29 @@ class CommandHeadersTest {
 
     @Test
     void answerWithoutItsOwnId_getsAFreshUuidAndTheCause() {
-        CommandHeader first = headers.build(new Cause("ROOT-1", "ORD-1", 7L), null);
-        CommandHeader second = headers.build(new Cause("ROOT-1", "ORD-1", 7L), null);
+        CommandHeader first = headers.build(new Cause("ROOT-1", "ORD-1", 907L), null);
+        CommandHeader second = headers.build(new Cause("ROOT-1", "ORD-1", 907L), null);
 
         assertDoesNotThrow(() -> UUID.fromString(first.getCommandId()));
         assertNotEquals(first.getCommandId(), second.getCommandId(), "a fresh id per command");
         assertEquals("ROOT-1", first.getCorrelationId());
-        assertEquals("ORD-1:7", first.getCausationId());
+        assertEquals("907", first.getCausationId());
         assertEquals("oms-exchange-simulator", first.getProducer());
-        assertEquals("1.0.0", first.getVersion());
+        assertEquals("1.0.0", first.getApiVersion());
         assertTrue(Duration.between(first.getSentAt(), Instant.now()).abs().toSeconds() < 5, "sentAt is now");
     }
 
     @Test
     void lifecycleAnswer_keepsItsDeterministicId() {
-        CommandHeader header = headers.build(new Cause("ROOT-1", "ORD-1", 7L), "ORD-1-CXL-7");
+        CommandHeader header = headers.build(new Cause("ROOT-1", "ORD-1", 907L), "ORD-1-CXL-7");
 
         assertEquals("ORD-1-CXL-7", header.getCommandId());
     }
 
     @Test
-    void withoutRootOrEvent_correlatesToTheOrderAndHasNoCausation() {
-        CommandHeader header = headers.build(new Cause(null, "ORD-2", null), null);
+    void withoutRoot_correlatesToTheOrder() {
+        CommandHeader header = headers.build(new Cause(null, "ORD-2", 908L), null);
 
         assertEquals("ORD-2", header.getCorrelationId());
-        assertNull(header.getCausationId());
     }
 }

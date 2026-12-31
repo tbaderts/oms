@@ -12,8 +12,8 @@ import org.omslab.core.model.OrderEventSchemaVersion;
  */
 public final class SnapshotUpcasters {
 
-    /** Every production step, from version 1 to {@link OrderEventSchemaVersion#CURRENT}. */
-    public static final List<SnapshotUpcastStep> STEPS = List.of(new TxNrIsEventVersionStep());
+    /** Every production step, from version 1 to {@link OrderEventSchemaVersion#CURRENT}; none while that is 1. */
+    public static final List<SnapshotUpcastStep> STEPS = List.of();
 
     private SnapshotUpcasters() {
     }

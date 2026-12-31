@@ -5,7 +5,7 @@ title: "Execution"
 description: "The fields of the Execution entity with their FIX tags: a fill reported by a venue, identified by orderId and execId, with its status APPLIED, BUSTED or CORRECTED."
 tags: [executions, fills, entity, fix]
 status: stable
-updated: "2026-12-28T22:59:45Z"
+updated: "2026-12-31T08:37:48Z"
 entity: "Execution"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -50,8 +50,9 @@ A fill is identified by **`(orderId, execId)`**. The unique key `uq_executions_o
 | `execType` | 150 | As the venue reported it; `G` on a correcting execution |
 | `execRefId` | 19 | On a correcting execution: the `execId` that it replaces |
 | `status` | none | `APPLIED`, `BUSTED` or `CORRECTED`; only `APPLIED` fills count |
-| `orderVersion` | none | Version of the order event that applied the fill |
-| `bustedAtVersion` | none | Version from which the fill no longer counts; the first one is kept |
+| `orderVersion` | none | The order's version at the latest change of this execution: applied, busted or corrected |
+| `appliedAtOrderVersion` | none | The order's version from which the fill counts |
+| `reversedAtOrderVersion` | none | The order's version from which the fill no longer counts; the first one is kept. Empty while it counts |
 | `rootOrderId` | none | Root of the [order tree](../concepts/order-tree.md), the Kafka key |
 | `symbol`, `securityId`, `securityIdSource` | 55, 48, 22 | Instrument as the venue reported it |
 | `lastCapacity`, `lastMkt` | 29, 30 | Capacity and venue of the fill |
@@ -70,7 +71,8 @@ The published record on `oms_executions` also carries the order's `account`, whi
 | APPLIED | CORRECTED | Correction |
 | CORRECTED | BUSTED | In the machine, but no command does it: `ValidateExecutionLifecycleTask` needs an APPLIED execution |
 
-- **The row is never overwritten.** It keeps what the venue reported; only `status` and `bustedAtVersion` change.
+- **The row is never overwritten.** It keeps what the venue reported; only `status`, `orderVersion` and
+  `reversedAtOrderVersion` change.
 - **A correction adds a row:** the correcting execution, `APPLIED`, with its own `execId`.
 - **History:** the [order events](order-event.md) whose `exec_id` names the execution.
   `OrderReplayService.executionsAt` gives the executions that counted at a version of the order.

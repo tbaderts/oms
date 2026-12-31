@@ -88,8 +88,8 @@ class RetentionJobIntegrationTest extends AbstractSharedArchiveWorldIntegrationT
         // After the last end of day: that run would expire and close a DAY order created before it.
         String open = createLiveOrder();
         // a pending outbox row the relay leaves alone (attempts far beyond its maximum)
-        jdbc.update("insert into outbox (id, aggregate_type, aggregate_id, topic, aggregate_version, created_at, attempts, order_id) "
-                + "values (nextval('outbox_seq'), 'Order', ?, 'held', 99, now(), 1000000, ?)", pending, pending);
+        jdbc.update("insert into outbox (id, aggregate_type, message_key, topic, event_id, order_version, created_at, attempts, order_id) "
+                + "values (nextval('outbox_seq'), 'Order', ?, 'held', 999, 99, now(), 1000000, ?)", pending, pending);
         awaitReplicated(recent);
         awaitReplicated(pending);
 

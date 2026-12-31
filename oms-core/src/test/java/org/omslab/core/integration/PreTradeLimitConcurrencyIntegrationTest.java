@@ -84,7 +84,7 @@ class PreTradeLimitConcurrencyIntegrationTest extends AbstractKafkaPostgresInteg
     }
 
     private static String create(String account) {
-        return "{\"type\":\"OrderCreateCmd\",\"version\":\"1.0.0\",\"commandId\":\"CMD-PTL-CC-" + UUID.randomUUID()
+        return "{\"type\":\"OrderCreateCmd\",\"apiVersion\":\"1.0.0\",\"commandId\":\"CMD-PTL-CC-" + UUID.randomUUID()
                 + "\",\"order\":{\"sessionId\":\"SES-PTL-CC\",\"clOrdId\":\"CL-PTL-CC-" + UUID.randomUUID()
                 + "\",\"account\":\"" + account + "\",\"symbol\":\"AAPL\",\"side\":\"BUY\",\"ordType\":\"LIMIT\","
                 + "\"orderQty\":1000,\"price\":100,\"timeInForce\":\"DAY\"}}";

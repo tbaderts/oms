@@ -43,7 +43,7 @@ public final class ReplayHarness {
     private static final Logger log = LoggerFactory.getLogger(ReplayHarness.class);
 
     private static final String SELECT_EVENTS = "select id, order_id, version, event, resulting_state, schema_version,"
-            + " transaction::text, order_snapshot::text from order_events order by id";
+            + " command::text, order_snapshot::text from order_events order by id";
 
     private static final StoredEventDecoder DECODER = new StoredEventDecoder();
 
@@ -100,7 +100,7 @@ public final class ReplayHarness {
                         rows.getString("event"),
                         rows.getString("resulting_state"),
                         schemaVersion,
-                        rows.getString("transaction"),
+                        rows.getString("command"),
                         rows.getString("order_snapshot")));
             }
         } catch (SQLException e) {

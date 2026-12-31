@@ -12,9 +12,9 @@ import org.omslab.core.model.OrderTaskContext;
 import org.junit.jupiter.api.Test;
 
 /** SPEC-0050: the expected-version check on its own: no version, equal, unequal, and a create. */
-class CheckExpectedVersionTaskTest {
+class CheckExpectedOrderVersionTaskTest {
 
-    private final CheckExpectedVersionTask task = new CheckExpectedVersionTask();
+    private final CheckExpectedOrderVersionTask task = new CheckExpectedOrderVersionTask();
 
     @Test
     void withoutAnExpectedVersionThereIsNoCheck() {
@@ -23,12 +23,12 @@ class CheckExpectedVersionTaskTest {
 
     @Test
     void theCurrentVersionPasses() {
-        assertTrue(run(new OrderCancelRequestCmd().orderId("O1").expectedVersion(5L), order("O1", 5)).isSuccess());
+        assertTrue(run(new OrderCancelRequestCmd().orderId("O1").expectedOrderVersion(5L), order("O1", 5)).isSuccess());
     }
 
     @Test
     void anotherVersionIsRefusedNamingBoth() {
-        TaskResult result = run(new OrderCancelRequestCmd().orderId("O1").expectedVersion(4L), order("O1", 5));
+        TaskResult result = run(new OrderCancelRequestCmd().orderId("O1").expectedOrderVersion(4L), order("O1", 5));
 
         assertFalse(result.isSuccess());
         assertEquals("Expected version 4 but order O1 is at version 5", result.getMessage());
@@ -36,9 +36,9 @@ class CheckExpectedVersionTaskTest {
 
     @Test
     void aCreateExpectsVersionZero() {
-        assertTrue(run(new OrderCreateCmd().expectedVersion(0L), order(null, 0)).isSuccess());
+        assertTrue(run(new OrderCreateCmd().expectedOrderVersion(0L), order(null, 0)).isSuccess());
 
-        TaskResult refused = run(new OrderCreateCmd().expectedVersion(3L), order(null, 0));
+        TaskResult refused = run(new OrderCreateCmd().expectedOrderVersion(3L), order(null, 0));
         assertFalse(refused.isSuccess());
         assertEquals("Expected version 3 but the order is new (version 0)", refused.getMessage());
     }
@@ -49,7 +49,7 @@ class CheckExpectedVersionTaskTest {
         return task.execute(context);
     }
 
-    private static Order order(String orderId, long txNr) {
-        return Order.builder().orderId(orderId).txNr(txNr).build();
+    private static Order order(String orderId, long version) {
+        return Order.builder().orderId(orderId).version(version).build();
     }
 }

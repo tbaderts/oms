@@ -5,7 +5,7 @@ title: "Order Event"
 description: "The fields of an order_events row: version, event type, command, resulting state, order snapshot, changed fields, principal, correlation and tree links, with the list of all 25 event types."
 tags: [event-sourcing, order-events, audit, entity, event-types]
 status: stable
-updated: "2026-12-28T23:28:12Z"
+updated: "2026-12-31T08:37:48Z"
 entity: "OrderEvent"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -32,19 +32,20 @@ The entity is `OrderEvent`. The query API returns nearly the same fields as `Ord
 
 | Field | Meaning |
 |---|---|
-| `orderId`, `version` | The order, and its sequence of changes from 1 without gaps. The order's `txNr` is the version of its latest event |
+| `id` | The database id, `eventId` in the messages and the query API. Unique over all orders, rising within an order tree |
+| `orderId`, `version` | The order, and its sequence of changes from 1 without gaps. The order's `version` is that of its latest event |
 | `event` | What happened, see [below](#event-types) |
-| `transaction` | The command that caused the change, as JSON |
+| `command` | The command that caused the change, as JSON |
 | `commandId` | The command's id; unique per order. Empty for a create sent without one and for the event that settles a client order's pending request |
 | `execId` | The execution, for a fill, bust, whack or correction. A correction names the corrected execution, not the new one. Empty on the event a client order gets from it |
 | `resultingState` | The order state after the change |
 | `orderSnapshot`, `schemaVersion` | The full order after the change as JSON, and the version of that JSON |
 | `changes` | The fields that changed, as `{"cumQty": {"from": 0, "to": 40}}`. The first event lists every field that was set |
 | `timeStamp` | When it was recorded; decides the partition |
-| `correlationId`, `causationId` | The business flow, and the event that caused the command. Without a correlation id, the root order id is recorded |
+| `correlationId`, `causationId` | The business flow, and the `eventId` of the event that caused the command. Without a correlation id, the root order id is recorded |
 | `principal`, `source` | Who sent the command, and where it came in: `REST`, `KAFKA` or `SCHEDULER` |
 | `rootOrderId` | The root of the order's tree; the order itself when it is the root |
-| `causedByOrderId`, `causedByVersion` | The event of another order in the tree that caused this one |
+| `causedByOrderId`, `causedByOrderVersion` | The event of another order in the tree that caused this one |
 
 The principal is the token's user on REST, the producer named in the header on Kafka, and `oms-core:expiry` or
 `oms-core:end-of-day` for a job.
@@ -68,7 +69,7 @@ with which event is on [Order Lifecycle](../concepts/order-lifecycle.md).
 
 ## Events in an order tree
 
-One command can append events on several orders in one transaction. `causedByOrderId` and `causedByVersion` link
+One command can append events on several orders in one transaction. `causedByOrderId` and `causedByOrderVersion` link
 them.
 
 - **Upward.** A market order's change appends an event on its client order, for example `CHILD_REJ`. An
@@ -79,14 +80,14 @@ them.
   `CXL` or `REPLACE`. This one never has a `commandId`, because the event before it usually holds the command's
   id. When a market order's close settles the request, it is the client order's only event of that command.
 
-The history of a tree is one query on `rootOrderId`, in the order of the database id. The rules are on
+`rootOrderId` marks the events of one tree, and the database id gives their order. No index covers it. The rules are on
 [Order Tree Handling](../concepts/order-tree.md).
 
 ## Executions in the log
 
 An [execution](execution.md) belongs to its order and has no log of its own. A fill event creates it, and a
 later event of the same order takes it off or corrects it, named in `execId`. A correction also creates the
-execution that replaces it; `transaction` holds its data. So the order's versions answer
+execution that replaces it; `command` holds its data. So the order's versions answer
 questions such as "was this fill busted before the next one came?".
 
 ## Older rows

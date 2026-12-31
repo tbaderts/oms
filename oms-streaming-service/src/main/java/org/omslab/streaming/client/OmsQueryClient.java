@@ -198,7 +198,6 @@ public class OmsQueryClient {
 
     /** One stored fill of the execution search as the streaming ExecutionDto: the execution's own fields. */
     private ExecutionDto toStoredExecutionDto(JsonNode node) {
-        Long orderVersion = getLong(node, "orderVersion");
         OffsetDateTime transactTime = getOffsetDateTime(node, "transactTime");
         return ExecutionDto.builder()
                 .execId(getText(node, "execId"))
@@ -216,8 +215,7 @@ public class OmsQueryClient {
                 .lastCapacity(getText(node, "lastCapacity"))
                 .status(getText(node, "status"))
                 .transactTime(transactTime != null ? transactTime.toInstant() : null)
-                .orderVersion(orderVersion)
-                .sequenceNumber(orderVersion)
+                .orderVersion(getLong(node, "orderVersion"))
                 .eventTime(java.time.Instant.now())
                 .build();
     }
@@ -225,9 +223,9 @@ public class OmsQueryClient {
     private OrderDto toOrderDto(JsonNode node) {
         return OrderDto.builder()
                 .id(getLong(node, "id"))
-                // The order's event-log version: live events at or below it are already in the
+                // The order's version: live events at or below it are already in the
                 // snapshot (SPEC-0018); read since SPEC-0057, it was dropped before.
-                .eventVersion(getLong(node, "eventVersion"))
+                .version(getLong(node, "version"))
                 .orderId(getText(node, "orderId"))
                 .parentOrderId(getText(node, "parentOrderId"))
                 .rootOrderId(getText(node, "rootOrderId"))

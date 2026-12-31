@@ -70,10 +70,10 @@ public final class SnapshotUpcastChain {
      * Applies the steps from the row's effective version up to {@link #current()}, in order. The
      * snapshot is changed in place; the caller passes a private tree.
      */
-    public ObjectNode upcast(ObjectNode snapshot, Integer stored, long eventVersion) {
+    public ObjectNode upcast(ObjectNode snapshot, Integer stored, long version) {
         ObjectNode result = snapshot;
         for (int v = effectiveVersion(stored); v < current; v++) {
-            result = steps.get(v).apply(result, eventVersion);
+            result = steps.get(v).apply(result, version);
         }
         return result;
     }

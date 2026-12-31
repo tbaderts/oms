@@ -58,15 +58,15 @@ class ExpectedVersionIntegrationTest extends AbstractFillFlowIntegrationTest {
 
         MockHttpServletResponse fill = execute(fillJson(orderId, orderId + "-E1", "10", n));
         assertEquals(201, fill.getStatus(), fill.getContentAsString());
-        assertEquals(n + 1, body(fill).get("eventVersion").asLong(), "the version the fill produced");
+        assertEquals(n + 1, body(fill).get("orderVersion").asLong(), "the version the fill produced");
         assertEquals(n + 1, version(orderId));
 
         MockHttpServletResponse cancel = execute(
-                "{\"type\":\"OrderCancelRequestCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId + "\",\"expectedVersion\":" + (n + 1) + "}");
+                "{\"type\":\"OrderCancelRequestCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"apiVersion\":\"1.0.0\",\"orderId\":\"" + orderId + "\",\"expectedOrderVersion\":" + (n + 1) + "}");
         assertEquals(200, cancel.getStatus(), cancel.getContentAsString());
-        assertEquals(n + 2, body(cancel).get("eventVersion").asLong());
+        assertEquals(n + 2, body(cancel).get("orderVersion").asLong());
         assertEquals(n + 2, orderEventRepository.findByOrderIdOrderByVersionAsc(orderId).getLast().getVersion(),
-                "eventVersion is the event the command wrote");
+                "orderVersion is the event the command wrote");
     }
 
     /** AC-2: a stale version over REST is refused with 400, changes nothing, and is logged REFUSED. */
@@ -82,7 +82,7 @@ class ExpectedVersionIntegrationTest extends AbstractFillFlowIntegrationTest {
         JsonNode result = body(refused);
         assertEquals("FAILED", result.get("status").asString());
         assertNamesBoth(result.get("message").asString(), n - 1, n);
-        assertTrue(result.get("eventVersion") == null || result.get("eventVersion").isNull(), "no version on a refusal");
+        assertTrue(result.get("orderVersion") == null || result.get("orderVersion").isNull(), "no version on a refusal");
         assertEquals(n, version(orderId), "the order is unchanged");
         assertEquals(events, orderEventRepository.findByOrderIdOrderByVersionAsc(orderId).size(), "no event");
         assertEquals(0, executionCount(orderId));
@@ -93,7 +93,7 @@ class ExpectedVersionIntegrationTest extends AbstractFillFlowIntegrationTest {
 
         // A lifecycle command is refused the same way.
         MockHttpServletResponse cancel = execute(
-                "{\"type\":\"OrderCancelRequestCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId + "\",\"expectedVersion\":" + (n - 1) + "}");
+                "{\"type\":\"OrderCancelRequestCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"apiVersion\":\"1.0.0\",\"orderId\":\"" + orderId + "\",\"expectedOrderVersion\":" + (n - 1) + "}");
         assertEquals(400, cancel.getStatus(), cancel.getContentAsString());
         assertNamesBoth(body(cancel).get("message").asString(), n - 1, n);
         assertEquals(n, version(orderId), "the cancel request changed nothing");
@@ -154,8 +154,8 @@ class ExpectedVersionIntegrationTest extends AbstractFillFlowIntegrationTest {
     void aDuplicateIsReportedAsADuplicate() throws Exception {
         String orderId = createLiveOrder();
         long n = version(orderId);
-        String command = "{\"type\":\"OrderCancelRequestCmd\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId
-                + "\",\"commandId\":\"C-" + UUID.randomUUID() + "\",\"expectedVersion\":" + n + "}";
+        String command = "{\"type\":\"OrderCancelRequestCmd\",\"apiVersion\":\"1.0.0\",\"orderId\":\"" + orderId
+                + "\",\"commandId\":\"C-" + UUID.randomUUID() + "\",\"expectedOrderVersion\":" + n + "}";
 
         assertEquals(200, execute(command).getStatus());
         MockHttpServletResponse again = execute(command);
@@ -169,11 +169,11 @@ class ExpectedVersionIntegrationTest extends AbstractFillFlowIntegrationTest {
     void createExpectsNoVersion() throws Exception {
         MockHttpServletResponse absent = execute(createJson("CL-" + UUID.randomUUID(), null));
         assertEquals(201, absent.getStatus(), absent.getContentAsString());
-        assertEquals(1, body(absent).get("eventVersion").asLong());
+        assertEquals(1, body(absent).get("orderVersion").asLong());
 
         MockHttpServletResponse zero = execute(createJson("CL-" + UUID.randomUUID(), 0L));
         assertEquals(201, zero.getStatus(), zero.getContentAsString());
-        assertEquals(1, body(zero).get("eventVersion").asLong());
+        assertEquals(1, body(zero).get("orderVersion").asLong());
 
         String clOrdId = "CL-" + UUID.randomUUID();
         MockHttpServletResponse three = execute(createJson(clOrdId, 3L));
@@ -195,29 +195,29 @@ class ExpectedVersionIntegrationTest extends AbstractFillFlowIntegrationTest {
     }
 
     private long version(String orderId) {
-        return orderRepository.findByOrderId(orderId).orElseThrow().getTxNr();
+        return orderRepository.findByOrderId(orderId).orElseThrow().getVersion();
     }
 
-    private static String fillJson(String orderId, String execId, String qty, long expectedVersion) {
-        return "{\"type\":\"ExecutionCreateCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"expectedVersion\":" + expectedVersion + ","
+    private static String fillJson(String orderId, String execId, String qty, long expectedOrderVersion) {
+        return "{\"type\":\"ExecutionCreateCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"apiVersion\":\"1.0.0\",\"expectedOrderVersion\":" + expectedOrderVersion + ","
                 + "\"execution\":{\"symbol\":\"AAPL\",\"execId\":\"" + execId + "\",\"orderId\":\"" + orderId + "\","
                 + "\"lastQty\":" + qty + ",\"lastPx\":170,\"execType\":\"F\",\"lastMkt\":\"XSIM\"}}";
     }
 
-    private static String createJson(String clOrdId, Long expectedVersion) {
-        return "{\"type\":\"OrderCreateCmd\",\"version\":\"1.0.0\""
-                + (expectedVersion != null ? ",\"expectedVersion\":" + expectedVersion : "")
+    private static String createJson(String clOrdId, Long expectedOrderVersion) {
+        return "{\"type\":\"OrderCreateCmd\",\"apiVersion\":\"1.0.0\""
+                + (expectedOrderVersion != null ? ",\"expectedOrderVersion\":" + expectedOrderVersion : "")
                 + ",\"order\":{\"sessionId\":\"SES-EXP\",\"clOrdId\":\"" + clOrdId + "\",\"account\":\"ACC-EXP\","
                 + "\"symbol\":\"AAPL\",\"side\":\"BUY\",\"ordType\":\"LIMIT\",\"price\":170,\"orderQty\":100,"
                 + "\"timeInForce\":\"DAY\"}}";
     }
 
-    private static CommandHeader header(long expectedVersion) {
+    private static CommandHeader header(long expectedOrderVersion) {
         return CommandHeader.newBuilder()
                 .setCommandId(UUID.randomUUID().toString())
                 .setSentAt(Instant.now())
                 .setProducer("it-expected")
-                .setExpectedVersion(expectedVersion)
+                .setExpectedOrderVersion(expectedOrderVersion)
                 .build();
     }
 

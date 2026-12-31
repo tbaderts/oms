@@ -22,7 +22,7 @@ public interface EventStreamProvider {
      *
      * <p>When filter.includeSnapshot is true, fetches filtered snapshot from
      * OMS Core REST API and merges with real-time filtered Kafka stream. Nothing is cached (SPEC-0071).
-     * Uses eventId for deduplication when merging snapshot with live stream.
+     * Uses the version for deduplication when merging snapshot with live stream.
      *
      * @param filter the stream filter (null for a live-only stream)
      * @param subscriber whose stream it is: its entitlement filters live events, its token reads the snapshot

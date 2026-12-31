@@ -41,9 +41,9 @@ public class OutboxInspector {
     public record Summary(long pending, long stuck, long held, int maxAttempts,
             Instant oldestWaitingCreatedAt, Long oldestWaitingAgeSeconds) {}
 
-    /** One message, as listed. {@code key} is the Kafka key (the outbox's aggregate id). */
-    public record Entry(long id, OutboxState state, String aggregateType, String topic, String key,
-            String orderId, String execId, long aggregateVersion, String payloadType,
+    /** One message, as listed. {@code messageKey} is the Kafka key. */
+    public record Entry(long id, OutboxState state, String aggregateType, String topic, String messageKey,
+            String orderId, String execId, long orderVersion, String payloadType,
             Instant createdAt, int attempts, int maxAttempts, String lastError) {}
 
     /** A page of messages, and how many match in all. */
@@ -59,13 +59,13 @@ public class OutboxInspector {
     private static final String STATE = """
             CASE WHEN o.parked_at IS NOT NULL THEN 'STUCK'
                  WHEN EXISTS (SELECT 1 FROM outbox s
-                              WHERE s.topic = o.topic AND s.aggregate_id = o.aggregate_id
+                              WHERE s.topic = o.topic AND s.message_key = o.message_key
                                 AND s.parked_at IS NOT NULL) THEN 'HELD'
                  ELSE 'PENDING' END""";
 
     private static final String ROWS = """
-            SELECT o.id, o.aggregate_type, o.topic, o.aggregate_id, o.order_id, o.exec_id,
-                   o.aggregate_version, o.payload_type, o.payload_schema_id, o.created_at, o.attempts,
+            SELECT o.id, o.aggregate_type, o.topic, o.message_key, o.order_id, o.exec_id,
+                   o.order_version, o.payload_type, o.payload_schema_id, o.created_at, o.attempts,
                    o.last_error, %s AS state
             FROM outbox o""".formatted(STATE);
 
@@ -165,10 +165,10 @@ public class OutboxInspector {
                 OutboxState.valueOf(rs.getString("state")),
                 rs.getString("aggregate_type"),
                 rs.getString("topic"),
-                rs.getString("aggregate_id"),
+                rs.getString("message_key"),
                 rs.getString("order_id"),
                 rs.getString("exec_id"),
-                rs.getLong("aggregate_version"),
+                rs.getLong("order_version"),
                 rs.getString("payload_type"),
                 rs.getTimestamp("created_at").toInstant(),
                 rs.getInt("attempts"),

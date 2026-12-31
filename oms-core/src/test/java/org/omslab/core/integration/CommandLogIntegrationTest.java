@@ -78,7 +78,7 @@ class CommandLogIntegrationTest extends AbstractKafkaOffIntegrationTest {
         assertNull(entry.getReason());
         OrderEvent event = orderEventRepository.findByOrderIdOrderByVersionAsc(orderId).getLast();
         assertEquals(Event.CXL_REQUEST, event.getEvent());
-        assertEquals(event.getVersion(), entry.getEventVersion());
+        assertEquals(event.getVersion(), entry.getOrderVersion());
         assertNotNull(entry.getReceivedAt());
     }
 
@@ -96,7 +96,7 @@ class CommandLogIntegrationTest extends AbstractKafkaOffIntegrationTest {
         CommandLogEntry entry = last(orderId);
         assertEquals(commandId, entry.getCommandId());
         assertEquals(CommandOutcome.REFUSED, entry.getOutcome());
-        assertNull(entry.getEventVersion());
+        assertNull(entry.getOrderVersion());
         assertTrue(entry.getReason() != null && entry.getReason().contains("CANCEL_REQUEST not allowed"), entry.getReason());
     }
 
@@ -172,7 +172,7 @@ class CommandLogIntegrationTest extends AbstractKafkaOffIntegrationTest {
     @Test
     void aRefusedRestCommandKeepsItsPayload() throws Exception {
         String orderId = liveOrder();
-        String sent = "{\"type\":\"OrderReplaceRequestCmd\",\"version\":\"1.0.0\",\"commandId\":\"R-" + UUID.randomUUID()
+        String sent = "{\"type\":\"OrderReplaceRequestCmd\",\"apiVersion\":\"1.0.0\",\"commandId\":\"R-" + UUID.randomUUID()
                 + "\",\"orderId\":\"" + orderId + "\",\"orderQty\":120.12345678,\"price\":170.5}";
         execute(cancelRequest(orderId, "C-" + UUID.randomUUID())).andExpect(status().isOk());
 
@@ -223,7 +223,7 @@ class CommandLogIntegrationTest extends AbstractKafkaOffIntegrationTest {
         String orderId = liveOrder();
         execute(cancelRequest(orderId, "C-" + UUID.randomUUID())).andExpect(status().isOk());
 
-        execute("{\"type\":\"OrderCancelRequestCmd\",\"commandId\":\"C-NUL\",\"version\":\"a\\u0000b\",\"orderId\":\"" + orderId + "\"}")
+        execute("{\"type\":\"OrderCancelRequestCmd\",\"commandId\":\"C-NUL\",\"apiVersion\":\"a\\u0000b\",\"orderId\":\"" + orderId + "\"}")
                 .andExpect(status().isBadRequest());
 
         CommandLogEntry entry = last(orderId);
@@ -236,8 +236,8 @@ class CommandLogIntegrationTest extends AbstractKafkaOffIntegrationTest {
     @Test
     void anOutboxRedriveIsInTheCommandLog() throws Exception {
         String orderId = "O-RED-" + UUID.randomUUID();
-        Long id = jdbc.queryForObject("insert into outbox (id, aggregate_type, aggregate_id, order_id, topic, aggregate_version, "
-                + "created_at, attempts, parked_at, dead_letter_topic) values (nextval('outbox_seq'), 'ORDER', ?, ?, 'orders', 2, "
+        Long id = jdbc.queryForObject("insert into outbox (id, aggregate_type, message_key, order_id, topic, event_id, order_version, "
+                + "created_at, attempts, parked_at, dead_letter_topic) values (nextval('outbox_seq'), 'ORDER', ?, ?, 'orders', 902, 2, "
                 + "now(), 1, now(), 'orders.oms-core.DLT') returning id", Long.class, orderId, orderId);
         try {
             RestCaller.as("ops-1", OmsRole.OPS, () -> mockMvc.perform(post("/api/command/admin/outbox/messages/{id}/redrive", id)))
@@ -257,7 +257,7 @@ class CommandLogIntegrationTest extends AbstractKafkaOffIntegrationTest {
         assertEquals("outbox/" + id, JsonPath.read(entry.getPayload(), "$.target"));
         assertEquals("REDRIVEN", JsonPath.read(entry.getPayload(), "$.result"));
         assertNull(entry.getCommandId());
-        assertNull(entry.getEventVersion());
+        assertNull(entry.getOrderVersion());
     }
 
     /** SPEC-0146 AC-7: a redrive that was refused is recorded as well. */
@@ -325,27 +325,27 @@ class CommandLogIntegrationTest extends AbstractKafkaOffIntegrationTest {
     }
 
     private static String create(String clOrdId) {
-        return "{\"type\":\"OrderCreateCmd\",\"version\":\"1.0.0\",\"order\":{"
+        return "{\"type\":\"OrderCreateCmd\",\"apiVersion\":\"1.0.0\",\"order\":{"
                 + "\"sessionId\":\"SES-CL\",\"clOrdId\":\"" + clOrdId + "\",\"account\":\"ACC-CL\","
                 + "\"symbol\":\"AAPL\",\"side\":\"BUY\",\"ordType\":\"LIMIT\",\"orderQty\":100,\"price\":170,"
                 + "\"timeInForce\":\"DAY\"}}";
     }
 
     private String liveOrder() throws Exception {
-        String body = execute("{\"type\":\"OrderCreateCmd\",\"version\":\"1.0.0\",\"order\":{"
+        String body = execute("{\"type\":\"OrderCreateCmd\",\"apiVersion\":\"1.0.0\",\"order\":{"
                         + "\"sessionId\":\"SES-CL\",\"clOrdId\":\"CL-" + UUID.randomUUID() + "\",\"account\":\"ACC-CL\","
                         + "\"symbol\":\"AAPL\",\"side\":\"BUY\",\"ordType\":\"LIMIT\",\"orderQty\":100,\"price\":170,"
                         + "\"timeInForce\":\"DAY\"}}")
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         String orderId = JsonPath.read(body, "$.id");
-        execute("{\"type\":\"OrderAcceptCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId + "\"}")
+        execute("{\"type\":\"OrderAcceptCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"apiVersion\":\"1.0.0\",\"orderId\":\"" + orderId + "\"}")
                 .andExpect(status().isOk());
         return orderId;
     }
 
     private static String cancelRequest(String orderId, String commandId) {
-        return "{\"type\":\"OrderCancelRequestCmd\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId
+        return "{\"type\":\"OrderCancelRequestCmd\",\"apiVersion\":\"1.0.0\",\"orderId\":\"" + orderId
                 + "\",\"commandId\":\"" + commandId + "\"}";
     }
 

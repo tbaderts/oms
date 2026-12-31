@@ -263,13 +263,13 @@ class ReferencePriceOutsideTransactionIntegrationTest extends AbstractFillFlowIn
     }
 
     private String marketCreate(String clOrdId) {
-        return "{\"type\":\"OrderCreateCmd\",\"version\":\"1.0.0\",\"order\":{"
+        return "{\"type\":\"OrderCreateCmd\",\"apiVersion\":\"1.0.0\",\"order\":{"
                 + "\"sessionId\":\"SES-PF\",\"clOrdId\":\"" + clOrdId + "\",\"account\":\"" + account + "\","
                 + "\"symbol\":\"AAPL\",\"side\":\"BUY\",\"ordType\":\"MARKET\",\"orderQty\":10,\"timeInForce\":\"DAY\"}}";
     }
 
     private static String fillJson(String execId, String orderId) {
-        return "{\"type\":\"ExecutionCreateCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"execution\":{"
+        return "{\"type\":\"ExecutionCreateCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"apiVersion\":\"1.0.0\",\"execution\":{"
                 + "\"symbol\":\"AAPL\",\"execId\":\"" + execId + "\",\"orderId\":\"" + orderId + "\","
                 + "\"lastQty\":10,\"lastPx\":170,\"execType\":\"F\",\"lastMkt\":\"XSIM\"}}";
     }

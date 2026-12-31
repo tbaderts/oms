@@ -230,7 +230,7 @@ class CommandAuthorizationIntegrationTest extends AbstractFillFlowIntegrationTes
         assertEquals(403, answer.getStatus(), answer.getContentAsString());
         assertEquals("urn:oms:error:forbidden", JsonPath.read(answer.getContentAsString(), "$.type"));
         List<Map<String, Object>> rows = jdbc.queryForList(
-                "select type, order_id, source, principal, outcome, reason, event_version, payload ->> 'type' as sent_type, "
+                "select type, order_id, source, principal, outcome, reason, order_version, payload ->> 'type' as sent_type, "
                         + "payload ->> 'orderId' as sent_order, payload ->> 'text' as sent_text "
                         + "from command_log where command_id = ?", commandId);
         assertEquals(1, rows.size());
@@ -241,7 +241,7 @@ class CommandAuthorizationIntegrationTest extends AbstractFillFlowIntegrationTes
         assertEquals("client-2", row.get("principal"));
         assertEquals("FORBIDDEN", row.get("outcome"));
         assertTrue(((String) row.get("reason")).contains("oms-venue"), "names the role: " + row.get("reason"));
-        assertNull(row.get("event_version"));
+        assertNull(row.get("order_version"));
         assertEquals("OrderRejectCmd", row.get("sent_type"));
         assertEquals(orderId, row.get("sent_order"));
         assertEquals("forged", row.get("sent_text"));
@@ -289,7 +289,7 @@ class CommandAuthorizationIntegrationTest extends AbstractFillFlowIntegrationTes
     }
 
     private static String createBody(String clOrdId) {
-        return "{\"type\":\"OrderCreateCmd\",\"version\":\"1.0.0\",\"order\":{\"sessionId\":\"SES-AUTHZ\",\"clOrdId\":\"" + clOrdId
+        return "{\"type\":\"OrderCreateCmd\",\"apiVersion\":\"1.0.0\",\"order\":{\"sessionId\":\"SES-AUTHZ\",\"clOrdId\":\"" + clOrdId
                 + "\",\"account\":\"" + ACCOUNT + "\",\"symbol\":\"AAPL\",\"side\":\"BUY\",\"ordType\":\"LIMIT\","
                 + "\"orderQty\":10,\"price\":170,\"timeInForce\":\"DAY\"}}";
     }
@@ -305,22 +305,22 @@ class CommandAuthorizationIntegrationTest extends AbstractFillFlowIntegrationTes
         assertEquals(status, answer.getStatus(), body);
         assertEquals("OK", JsonPath.read(body, "$.status"));
         assertEquals(id, JsonPath.read(body, "$.id"));
-        assertTrue(((Number) JsonPath.read(body, "$.eventVersion")).longValue() > 0, body);
+        assertTrue(((Number) JsonPath.read(body, "$.orderVersion")).longValue() > 0, body);
     }
 
     /** The order's state, version and its rows in every table a command writes to. */
     private Map<String, Object> records(String orderId) {
-        Map<String, Object> order = jdbc.queryForMap("select state, tx_nr from orders where order_id = ?", orderId);
-        long txNr = ((Number) order.get("tx_nr")).longValue();
+        Map<String, Object> order = jdbc.queryForMap("select state, version from orders where order_id = ?", orderId);
+        long version = ((Number) order.get("version")).longValue();
         return Map.of(
                 "state", order.get("state"),
-                "txNr", txNr,
+                "version", version,
                 "order_events", count("select count(*) from order_events where order_id = ?", orderId),
                 "command_log", commandLogRows(orderId, "APPLIED"),
                 "executions", count("select count(*) from executions where order_id = ?", orderId),
                 // Rows are deleted once published, so count those staged beyond the version seen.
-                "outbox", jdbc.queryForObject("select count(*) from outbox where order_id = ? and aggregate_version > ?",
-                        Integer.class, orderId, txNr));
+                "outbox", jdbc.queryForObject("select count(*) from outbox where order_id = ? and order_version > ?",
+                        Integer.class, orderId, version));
     }
 
     private int commandLogRows(String orderId, String outcome) {

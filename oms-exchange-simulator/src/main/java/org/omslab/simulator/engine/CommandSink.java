@@ -11,8 +11,7 @@ import java.math.BigDecimal;
  *
  * <p>Every answer has a stable {@code commandId}, so a replayed event produces the same id and
  * oms-core refuses the answer as a duplicate. A fill's id is derived from its {@code execId}; every
- * other id is derived from the OMS event being answered, and is null when that message carried no
- * event id.
+ * other id is derived from the order's version in the OMS message being answered.
  */
 public interface CommandSink {
 

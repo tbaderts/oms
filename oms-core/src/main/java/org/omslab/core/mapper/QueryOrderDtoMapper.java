@@ -11,7 +11,6 @@ import org.omslab.common.model.Order;
 import org.omslab.common.model.query.OrderDto;
 import org.omslab.common.model.query.PageMetadata;
 import org.omslab.common.model.query.PagedOrderDto;
-import org.omslab.core.service.OrderSearchResult;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Named;
@@ -72,43 +71,12 @@ public interface QueryOrderDtoMapper {
         return toOffsetDateTime(instant);
     }
 
-    /**
-     * One order for {@code getOrder} and {@code getOrderTree} (SPEC-0021), with its eventVersion: the
-     * order row's version, as search sets it, and null for an order without events (version 0).
-     */
-    @Named("withEventVersion")
-    default OrderDto toOrderDtoWithEventVersion(Order order) {
-        OrderDto dto = toOrderDto(order);
-        if (dto != null) {
-            dto.setEventVersion(order.getTxNr() > 0 ? order.getTxNr() : null);
-        }
-        return dto;
-    }
-
-    /** {@link #toOrderDtoWithEventVersion} for each order, in list order. */
-    @Named("allWithEventVersion")
-    default List<OrderDto> toOrderDtosWithEventVersion(List<Order> orders) {
-        return orders.stream().map(this::toOrderDtoWithEventVersion).collect(Collectors.toList());
-    }
-
     /** Maps a list of Order entities to OrderDto list. */
     default List<OrderDto> toOrderDtos(List<Order> orders) {
         if (orders == null) {
             return new ArrayList<>();
         }
         return orders.stream().map(this::toOrderDto).collect(Collectors.toList());
-    }
-
-    /**
-     * Converts a search result to PagedOrderDto, setting each order's eventVersion (null when the
-     * order has no events).
-     */
-    default PagedOrderDto toPagedOrderDto(OrderSearchResult result) {
-        PagedOrderDto paged = toPagedOrderDto(result.orders());
-        for (OrderDto dto : paged.getContent()) {
-            dto.setEventVersion(result.eventVersions().get(dto.getOrderId()));
-        }
-        return paged;
     }
 
     /** Converts a Spring Data Page of Orders to simple PagedOrderDto. */

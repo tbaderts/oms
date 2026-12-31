@@ -27,8 +27,8 @@ class CommandHeaderMapperTest {
                 .setCausationId("ORD-1:7")
                 .setSentAt(sentAt)
                 .setProducer("oms-exchange-simulator")
-                .setVersion("1.0.0")
-                .setExpectedVersion(4L)
+                .setApiVersion("1.0.0")
+                .setExpectedOrderVersion(4L)
                 .build();
         OrderCancelRequestCmd command = new OrderCancelRequestCmd();
         command.setOrderId("ORD-1");
@@ -37,13 +37,13 @@ class CommandHeaderMapperTest {
 
         assertSame(command, mapped);
         assertEquals("OrderCancelRequestCmd", mapped.getType());
-        assertEquals("1.0.0", mapped.getVersion());
+        assertEquals("1.0.0", mapped.getApiVersion());
         assertEquals("cmd-1", mapped.getCommandId());
         assertEquals("ROOT-1", mapped.getCorrelationId());
         assertEquals("ORD-1:7", mapped.getCausationId());
         assertEquals(OffsetDateTime.of(2026, 11, 1, 10, 15, 30, 123_456_000, ZoneOffset.UTC), mapped.getSentAt());
         assertEquals("ORD-1", mapped.getOrderId());
-        assertEquals(4L, mapped.getExpectedVersion(), "the version the sender acted on (SPEC-0050)");
+        assertEquals(4L, mapped.getExpectedOrderVersion(), "the version the sender acted on (SPEC-0050)");
     }
 
     @Test
@@ -59,6 +59,6 @@ class CommandHeaderMapperTest {
         assertEquals("cmd-2", mapped.getCommandId());
         assertNull(mapped.getCorrelationId());
         assertNull(mapped.getCausationId());
-        assertNull(mapped.getExpectedVersion(), "no expected version: no check (SPEC-0050)");
+        assertNull(mapped.getExpectedOrderVersion(), "no expected version: no check (SPEC-0050)");
     }
 }

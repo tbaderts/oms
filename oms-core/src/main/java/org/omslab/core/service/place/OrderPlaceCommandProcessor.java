@@ -8,9 +8,10 @@ import org.omslab.common.orchestration.TaskOrchestrator.PipelineResult;
 import org.omslab.common.orchestration.TaskOrchestrator;
 import org.omslab.common.orchestration.TaskPipeline;
 import org.omslab.core.model.OrderTaskContext;
+import org.omslab.core.service.AppendedEvent;
 import org.omslab.core.service.PipelineResults;
 import org.omslab.core.service.ProcessorResult;
-import org.omslab.core.service.command.tasks.CheckExpectedVersionTask;
+import org.omslab.core.service.command.tasks.CheckExpectedOrderVersionTask;
 import org.omslab.core.service.command.tasks.PersistOrderTask;
 import org.omslab.core.service.command.tasks.PublishOrderEventTask;
 import org.omslab.core.service.command.tasks.SetOrderStateTask;
@@ -33,7 +34,7 @@ import lombok.extern.slf4j.Slf4j;
  *   <li>{@link PlaceOrderTask}: lock the client order, root first;
  *   <li>{@code DeduplicateCommandTask}: a redelivered placement is a duplicate (409), even after the
  *       first one used up the unplaced quantity (design D15);
- *   <li>{@link CheckExpectedVersionTask}: the client's version, when the command names one;
+ *   <li>{@link CheckExpectedOrderVersionTask}: the client's version, when the command names one;
  *   <li>{@link ValidatePlacementTask}: a LIVE client order, a positive quantity within the unplaced;
  *   <li>{@link BuildMarketOrderTask}: the market order, now the context's order;
  *   <li>{@link SetOrderStateTask}, {@link PersistOrderTask}, {@link PublishOrderEventTask}: as for any
@@ -51,7 +52,7 @@ public class OrderPlaceCommandProcessor {
     private final TaskOrchestrator orchestrator;
     private final PlaceOrderTask placeOrderTask;
     private final DeduplicateCommandTask deduplicateCommandTask;
-    private final CheckExpectedVersionTask checkExpectedVersionTask;
+    private final CheckExpectedOrderVersionTask checkExpectedOrderVersionTask;
     private final ValidatePlacementTask validatePlacementTask;
     private final BuildMarketOrderTask buildMarketOrderTask;
     private final SetOrderStateTask setOrderStateTask;
@@ -89,7 +90,8 @@ public class OrderPlaceCommandProcessor {
                 .success(true)
                 .orderId(command.getOrderId())
                 .resultId(marketOrderId)
-                .eventVersion(context.<Long>get(RecordPlacementTask.CLIENT_EVENT_VERSION).orElse(null))
+                .orderVersion(context.<AppendedEvent>get(RecordPlacementTask.CLIENT_EVENT)
+                        .map(AppendedEvent::orderVersion).orElse(null))
                 .order(context.<Order>get(PlaceOrderTask.CLIENT).orElse(null))
                 .build();
     }
@@ -99,7 +101,7 @@ public class OrderPlaceCommandProcessor {
         return TaskPipeline.of("OrderPlacementPipeline",
                 placeOrderTask,
                 deduplicateCommandTask,
-                checkExpectedVersionTask,
+                checkExpectedOrderVersionTask,
                 validatePlacementTask,
                 buildMarketOrderTask,
                 setOrderStateTask,

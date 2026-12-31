@@ -18,6 +18,7 @@ import org.omslab.common.model.Execution;
 import org.omslab.common.model.Order;
 import org.omslab.common.model.msg.OrderMessage;
 import org.apache.avro.specific.SpecificRecord;
+import org.omslab.core.service.AppendedEvent;
 import org.omslab.core.mapper.AvroPayloadCodec;
 import org.omslab.core.mapper.ExecutionMessageMapper;
 import org.omslab.core.mapper.OrderMessageMapper;
@@ -64,7 +65,6 @@ class PointerOutboxIntegrationTest extends AbstractFillFlowIntegrationTest {
     @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     /** A plain mapper: the stored JSON decoded with no upcasting. */
-    private static final tools.jackson.databind.json.JsonMapper PLAIN = tools.jackson.databind.json.JsonMapper.builder().build();
 
     private final List<String> plantedKeys = new ArrayList<>();
 
@@ -80,7 +80,7 @@ class PointerOutboxIntegrationTest extends AbstractFillFlowIntegrationTest {
         // One bulk delete: deleting a held row first would release the rows behind it to the relay,
         // which could then delete them under a row-by-row cleanup.
         outboxRepository.deleteAllByIdInBatch(outboxRepository.findAll().stream()
-                .filter(row -> plantedKeys.contains(row.getAggregateId()))
+                .filter(row -> plantedKeys.contains(row.getMessageKey()))
                 .map(OutboxMessage::getId)
                 .toList());
     }
@@ -97,9 +97,9 @@ class PointerOutboxIntegrationTest extends AbstractFillFlowIntegrationTest {
         relay.stop();
         try {
             assertEquals(201, postFill(orderId + "-E1", orderId, "10", null));
-            long version = orderRepository.findByOrderId(orderId).orElseThrow().getTxNr();
+            long version = orderRepository.findByOrderId(orderId).orElseThrow().getVersion();
 
-            List<OutboxMessage> staged = rowsOf(orderId).stream().filter(row -> row.getAggregateVersion() == version).toList();
+            List<OutboxMessage> staged = rowsOf(orderId).stream().filter(row -> row.getOrderVersion() == version).toList();
             OutboxMessage order = only(staged, OutboxMessage.AggregateType.ORDER);
             OutboxMessage execution = only(staged, OutboxMessage.AggregateType.EXECUTION);
             assertEquals(orderId, order.getOrderId());
@@ -133,9 +133,9 @@ class PointerOutboxIntegrationTest extends AbstractFillFlowIntegrationTest {
         try {
             assertEquals(201, postFill(orderId + "-E1", orderId, "10", null));
             Order order = orderRepository.findByOrderId(orderId).orElseThrow();
-            long version = order.getTxNr();
+            long version = order.getVersion();
             List<OutboxMessage> pointers = rowsOf(orderId).stream()
-                    .filter(row -> row.getAggregateVersion() == version)
+                    .filter(row -> row.getOrderVersion() == version)
                     .filter(row -> row.getAggregateType() != OutboxMessage.AggregateType.PROJECTION)
                     .toList();
             assertEquals(2, pointers.size(), "ORDER and EXECUTION: " + pointers);
@@ -144,9 +144,10 @@ class PointerOutboxIntegrationTest extends AbstractFillFlowIntegrationTest {
             for (OutboxMessage pointer : pointers) {
                 OutboxMessage payloadForm = OutboxMessage.builder()
                         .aggregateType(pointer.getAggregateType())
-                        .aggregateId(pointer.getAggregateId())
+                        .messageKey(pointer.getMessageKey())
                         .topic(pointer.getTopic())
-                        .aggregateVersion(pointer.getAggregateVersion())
+                        .eventId(pointer.getEventId())
+                        .orderVersion(pointer.getOrderVersion())
                         // The order entity as saved by the fill: what the code before SPEC-0047 staged.
                         .orderPayload(order)
                         .executionPayload(pointer.getAggregateType() == OutboxMessage.AggregateType.EXECUTION ? execution : null)
@@ -157,7 +158,7 @@ class PointerOutboxIntegrationTest extends AbstractFillFlowIntegrationTest {
                 assertEquals(null, resolved.get(pointer).failure(), "the pointer resolves");
                 assertEquals(resolved.get(payloadForm).record(), resolved.get(pointer).record(),
                         pointer.getAggregateType() + " record equals the pre-change record");
-                assertEquals(OrderEventAppender.partitionKey(order), pointer.getAggregateId(), "same key");
+                assertEquals(OrderEventAppender.partitionKey(order), pointer.getMessageKey(), "same key");
             }
         } finally {
             relay.start();
@@ -180,7 +181,8 @@ class PointerOutboxIntegrationTest extends AbstractFillFlowIntegrationTest {
 
             Order order = orderRepository.findByOrderId(orderId).orElseThrow();
             Execution execution = executionRepository.findByOrderIdAndExecId(orderId, orderId + "-E1").orElseThrow();
-            assertEquals(wire(executionMessageMapper.toExecutionMessage(execution, order, order.getTxNr())), published,
+            assertEquals(wire(executionMessageMapper.toExecutionMessage(execution, order,
+                    new AppendedEvent(eventIdOf(orderId, order.getVersion()), order.getVersion()))), published,
                     "the pointer record equals the payload-path record");
         }
     }
@@ -205,12 +207,12 @@ class PointerOutboxIntegrationTest extends AbstractFillFlowIntegrationTest {
                     .orderPayload(order).executionPayload(execution).build());
 
             Object orderRecord = awaitRecord(orders, r -> r instanceof OrderMessage m
-                    && orderId.equals(m.getOrderId()) && m.getEventId() == 701);
+                    && orderId.equals(m.getOrderId()) && m.getVersion() == 701);
             Object executionRecord = awaitRecord(executions, r -> r instanceof org.omslab.common.model.msg.Execution e
                     && orderId.equals(e.getOrderId()) && e.getOrderVersion() == 702);
 
-            assertEquals(wire(orderMessageMapper.toOrderMessage(order, 701)), orderRecord, "the ORDER payload row publishes as before");
-            assertEquals(wire(executionMessageMapper.toExecutionMessage(execution, order, 702)), executionRecord,
+            assertEquals(wire(orderMessageMapper.toOrderMessage(order, new AppendedEvent(9701, 701))), orderRecord, "the ORDER payload row publishes as before");
+            assertEquals(wire(executionMessageMapper.toExecutionMessage(execution, order, new AppendedEvent(9702, 702))), executionRecord,
                     "the EXECUTION payload row publishes as before");
         }
     }
@@ -240,10 +242,11 @@ class PointerOutboxIntegrationTest extends AbstractFillFlowIntegrationTest {
             try {
                 broken = outboxRepository.save(OutboxMessage.builder()
                         .aggregateType(OutboxMessage.AggregateType.ORDER)
-                        .aggregateId(key)
+                        .messageKey(key)
                         .orderId(orderId)
                         .topic(ORDERS)
-                        .aggregateVersion(missing)
+                        .eventId(9000 + missing)
+                        .orderVersion(missing)
                         .createdAt(Instant.now())
                         .attempts(0)
                         .build());
@@ -252,21 +255,23 @@ class PointerOutboxIntegrationTest extends AbstractFillFlowIntegrationTest {
                         .orderPayload(order).build());
                 brokenExecution = outboxRepository.save(OutboxMessage.builder()
                         .aggregateType(OutboxMessage.AggregateType.EXECUTION)
-                        .aggregateId(key)
+                        .messageKey(key)
                         .orderId(orderId)
                         .execId("NO-SUCH-EXEC")
                         .topic(EXECUTIONS)
-                        .aggregateVersion(missing)
+                        .eventId(9000 + missing)
+                        .orderVersion(missing)
                         .createdAt(Instant.now())
                         .attempts(0)
                         .build());
                 // SPEC-0142 AC-8: another order's pointer, read by the same query as the broken one.
                 sound = outboxRepository.save(OutboxMessage.builder()
                         .aggregateType(OutboxMessage.AggregateType.ORDER)
-                        .aggregateId(OrderEventAppender.partitionKey(otherOrder))
+                        .messageKey(OrderEventAppender.partitionKey(otherOrder))
                         .orderId(other)
                         .topic(ORDERS)
-                        .aggregateVersion(otherOrder.getTxNr())
+                        .eventId(eventIdOf(other, otherOrder.getVersion()))
+                        .orderVersion(otherOrder.getVersion())
                         .createdAt(Instant.now())
                         .attempts(0)
                         .build());
@@ -295,45 +300,8 @@ class PointerOutboxIntegrationTest extends AbstractFillFlowIntegrationTest {
                     () -> behind(key, missing + 1).getAttempts() == 0);
             assertEquals(0, behind(key, missing + 1).getAttempts(), "the row behind the broken pointer was never attempted");
             assertTrue(records(orders, TestWindows.QUIET).stream().noneMatch(r -> r instanceof OrderMessage m
-                            && orderId.equals(m.getOrderId()) && m.getEventId() >= missing),
+                            && orderId.equals(m.getOrderId()) && m.getVersion() >= missing),
                     "nothing at or behind the broken pointer was published");
-        }
-    }
-
-    /**
-     * SPEC-0111 AC-3, AC-5: a pointer to an order_events row stored as schema version 1 with a
-     * pre-SPEC-0027 txNr publishes the event version as its eventId and every other value as stored
-     * (the snapshot goes through the upcasting codec), and the stored row is left byte-for-byte as it
-     * was.
-     */
-    @Test
-    void aLegacyPointerPublishesTheEventVersion() throws Exception {
-        try (Consumer<Object, Object> orders = subscribed(ORDERS)) {
-            relay.stop();
-            String orderId;
-            Object expected;
-            String storedBefore;
-            try {
-                orderId = createLiveOrder();
-                assertTrue(rowsOf(orderId).stream().anyMatch(row -> row.getAggregateVersion() == 1
-                                && row.getAggregateType() == OutboxMessage.AggregateType.ORDER && row.getOrderPayload() == null),
-                        "the create event's ORDER pointer waits for the relay");
-                Order asCreated = PLAIN.readValue(storedSnapshot(orderId, 1), Order.class);
-                expected = wire(orderMessageMapper.toOrderMessage(asCreated, 1));
-
-                assertEquals(1, jdbc.update("update order_events set schema_version = null, "
-                        + "order_snapshot = jsonb_set(order_snapshot, '{txNr}', '17') where order_id = ? and version = 1", orderId));
-                storedBefore = storedRow(orderId, 1);
-            } finally {
-                relay.start();
-            }
-
-            String published = orderId;
-            Object record = awaitRecord(orders, r -> r instanceof OrderMessage m && published.equals(m.getOrderId()) && m.getEventId() == 1);
-            assertEquals(1L, ((OrderMessage) record).getEventId(), "the event version, not the stale counter 17");
-            assertEquals(expected, record, "every other value as stored");
-            awaitUntil(() -> rowsOf(published).isEmpty(), "the order published");
-            assertEquals(storedBefore, storedRow(orderId, 1), "the stored row is unchanged");
         }
     }
 
@@ -348,17 +316,18 @@ class PointerOutboxIntegrationTest extends AbstractFillFlowIntegrationTest {
         awaitUntil(() -> rowsOf(orderId).isEmpty(), "the order published");
         Order order = orderRepository.findByOrderId(orderId).orElseThrow();
         String key = OrderEventAppender.partitionKey(order);
-        long version = order.getTxNr();
+        long version = order.getVersion();
         int newer = snapshotCodec.currentVersion() + 1;
 
         jdbc.update("update order_events set schema_version = ? where order_id = ? and version = ?", newer, orderId, version);
         try (Consumer<Object, Object> orders = subscribed(ORDERS)) {
             OutboxMessage pointer = outboxRepository.save(OutboxMessage.builder()
                     .aggregateType(OutboxMessage.AggregateType.ORDER)
-                    .aggregateId(key)
+                    .messageKey(key)
                     .orderId(orderId)
                     .topic(ORDERS)
-                    .aggregateVersion(version)
+                    .eventId(eventIdOf(orderId, version))
+                    .orderVersion(version)
                     .createdAt(Instant.now())
                     .attempts(0)
                     .build());
@@ -378,17 +347,11 @@ class PointerOutboxIntegrationTest extends AbstractFillFlowIntegrationTest {
         }
     }
 
-    private String storedSnapshot(String orderId, long version) {
-        return jdbc.queryForObject("select order_snapshot::text from order_events where order_id = ? and version = ?",
-                String.class, orderId, version);
-    }
-
-    private String storedRow(String orderId, long version) {
-        return jdbc.queryForObject("select order_snapshot::text || '|' || coalesce(schema_version::text, 'null') "
-                + "from order_events where order_id = ? and version = ?", String.class, orderId, version);
-    }
-
     // --- helpers -------------------------------------------------------------------------------
+
+    private long eventIdOf(String orderId, long version) {
+        return jdbc.queryForObject("select id from order_events where order_id = ? and version = ?", Long.class, orderId, version);
+    }
 
     /** The record as a consumer receives it: Avro keeps timestamps to the millisecond. */
     Object wire(SpecificRecord record) {
@@ -400,9 +363,10 @@ class PointerOutboxIntegrationTest extends AbstractFillFlowIntegrationTest {
         plantedKeys.add(key);
         return OutboxMessage.builder()
                 .aggregateType(type)
-                .aggregateId(key)
+                .messageKey(key)
                 .topic(topic)
-                .aggregateVersion(version)
+                .eventId(9000 + version)
+                .orderVersion(version)
                 .createdAt(Instant.now())
                 .attempts(0);
     }
@@ -414,11 +378,11 @@ class PointerOutboxIntegrationTest extends AbstractFillFlowIntegrationTest {
     }
 
     private OutboxMessage behind(String key, long version) {
-        return rowsOf(key).stream().filter(row -> row.getAggregateVersion() == version).findFirst().orElseThrow();
+        return rowsOf(key).stream().filter(row -> row.getOrderVersion() == version).findFirst().orElseThrow();
     }
 
     private List<OutboxMessage> rowsOf(String key) {
-        return outboxRepository.findAll().stream().filter(row -> key.equals(row.getAggregateId())).toList();
+        return outboxRepository.findAll().stream().filter(row -> key.equals(row.getMessageKey())).toList();
     }
 
     private Consumer<Object, Object> subscribed(String topic) throws InterruptedException {

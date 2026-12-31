@@ -11,7 +11,7 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.DeserializationFeature;
 
 /**
- * Turns a stored command into the free-form {@code transaction} object of an event-log entry
+ * Turns a stored command into the free-form {@code command} object of an event-log entry
  * (SPEC-0035). Generated commands write their {@code type} only through {@code @JsonTypeInfo}, which
  * Jackson applies when the command is serialised as itself, not as a plain {@code Object}
  * property, so the command is converted here and keeps its {@code type}.
@@ -22,8 +22,8 @@ public class CommandJsonConverter {
 
     private final ObjectMapper objectMapper;
 
-    @Named("toTransaction")
-    public Object toTransaction(Command command) {
+    @Named("toCommand")
+    public Object toCommand(Command command) {
         return command == null ? null : objectMapper.convertValue(command, Map.class);
     }
 

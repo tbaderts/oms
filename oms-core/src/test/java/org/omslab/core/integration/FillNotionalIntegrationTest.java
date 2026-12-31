@@ -84,16 +84,16 @@ class FillNotionalIntegrationTest extends AbstractSqlCountingIntegrationTest {
         String client = create("1000", Leg.CLI);
         String market = live(place(client, "400"));
         fill(market, "E1", "100", "170");
-        long marketVersion = order(market).getTxNr();
-        long clientVersion = order(client).getTxNr();
+        long marketVersion = order(market).getVersion();
+        long clientVersion = order(client).getVersion();
 
         CommandDispatch again = dispatch(fillCmd(market, "E1", "100", "170"));
 
         assertThat(again).isInstanceOfSatisfying(CommandDispatch.Refused.class, refused -> assertThat(refused.isRepeat()).isTrue());
         assertThat(order(market).getNotional()).isEqualByComparingTo("17000");
         assertThat(order(client).getNotional()).isEqualByComparingTo("17000");
-        assertThat(order(market).getTxNr()).isEqualTo(marketVersion);
-        assertThat(order(client).getTxNr()).isEqualTo(clientVersion);
+        assertThat(order(market).getVersion()).isEqualTo(marketVersion);
+        assertThat(order(client).getVersion()).isEqualTo(clientVersion);
     }
 
     /** AC-8. */
@@ -113,7 +113,7 @@ class FillNotionalIntegrationTest extends AbstractSqlCountingIntegrationTest {
     void aSnapshotWithoutANotionalReplaysWithItsExecutions() {
         Tree tree = treeWithABustAndACorrection();
         for (String orderId : tree.all()) {
-            long latest = order(orderId).getTxNr();
+            long latest = order(orderId).getVersion();
             List<BigDecimal> stored = java.util.stream.LongStream.rangeClosed(1, latest)
                     .mapToObj(version -> replay.replayAt(orderId, version).orElseThrow().getNotional()).toList();
             assertThat(java.util.Set.copyOf(stored)).as("steps to tell apart: " + stored).hasSizeGreaterThan(2);

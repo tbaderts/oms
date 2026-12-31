@@ -82,10 +82,10 @@ const MessageDetail: React.FC<{ detail: Detail; onClose: () => void; onRedrive: 
           <Field label="State" value={<span className={STATE_CLASS[detail.message.state]}>{detail.message.state}</span>} />
           <Field label="Type" value={detail.message.aggregateType} />
           <Field label="Topic" value={detail.message.topic} />
-          <Field label="Key" value={detail.message.key} />
+          <Field label="Key" value={detail.message.messageKey} />
           <Field label="Order" value={detail.message.orderId} />
           <Field label="Execution" value={detail.message.execId} />
-          <Field label="Version" value={detail.message.aggregateVersion} />
+          <Field label="Order Version" value={detail.message.orderVersion} />
           <Field label="Payload type" value={detail.message.payloadType} />
           <Field label="Created" value={when(detail.message.createdAt)} />
           <Field label="Attempts" value={`${detail.message.attempts} / ${detail.message.maxAttempts}`} />
@@ -109,7 +109,7 @@ const MessageDetail: React.FC<{ detail: Detail; onClose: () => void; onRedrive: 
         ) : (
           <p className="ops-help">
             This is a pointer message: its record is built at publish time from order {detail.message.orderId}
-            {detail.message.execId ? `, execution ${detail.message.execId}` : ''}, version {detail.message.aggregateVersion}.
+            {detail.message.execId ? `, execution ${detail.message.execId}` : ''}, version {detail.message.orderVersion}.
           </p>
         )}
       </>
@@ -272,7 +272,7 @@ const OutboxView: React.FC = () => {
                       </button>
                     </td>
                     <td>{m.topic}</td>
-                    <td><span className="outbox-key">{m.key}</span></td>
+                    <td><span className="outbox-key">{m.messageKey}</span></td>
                     <td>{m.orderId ?? '—'}</td>
                     <td>{m.execId ?? '—'}</td>
                     <td>

@@ -112,7 +112,6 @@ class ExchangeSimulatorKafkaIntegrationTest extends AbstractKafkaIntegrationTest
         ExecutionCreateCmd fill = assertInstanceOf(ExecutionCreateCmd.class, sent.get(1));
         for (CommandHeader header : List.of(accept.getHeader(), fill.getHeader())) {
             assertEquals("ROOT-" + orderId, header.getCorrelationId());
-            assertEquals(orderId + ":1", header.getCausationId());
             assertEquals("oms-exchange-simulator", header.getProducer());
         }
         assertEquals(orderId, accept.getOrderId());
@@ -126,6 +125,20 @@ class ExchangeSimulatorKafkaIntegrationTest extends AbstractKafkaIntegrationTest
         assertEquals("F", fill.getExecution().getExecType());
         assertEquals("AAPL", fill.getExecution().getSymbol(), "the fill names the order's instrument (SPEC-0069)");
         assertEquals(2, awaitCommands(orderId, 3, Duration.ofSeconds(1)).size(), "nothing after the fill");
+    }
+
+    /** SPEC-0190 AC-8: every answer names the event it answers, by the id oms-core gave that event. */
+    @Test
+    void answersNameTheEventTheyAnswer() throws Exception {
+        String orderId = newOrderId();
+        OrderMessage order = market(orderId, Side.BUY, "100");
+        order.setEventId(4_711L);
+
+        publish(order);
+
+        List<Object> sent = awaitCommands(orderId, 2, Duration.ofSeconds(10));
+        assertEquals("4711", assertInstanceOf(OrderAcceptCmd.class, sent.get(0)).getHeader().getCausationId());
+        assertEquals("4711", assertInstanceOf(ExecutionCreateCmd.class, sent.get(1)).getHeader().getCausationId());
     }
 
     // AC-3

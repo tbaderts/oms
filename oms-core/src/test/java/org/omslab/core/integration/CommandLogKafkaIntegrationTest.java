@@ -72,7 +72,7 @@ class CommandLogKafkaIntegrationTest extends AbstractFillFlowIntegrationTest {
         assertEquals(TestCommands.PRODUCER, entry.getPrincipal());
         assertEquals(CommandOutcome.APPLIED, entry.getOutcome());
         assertEquals(ack.getCommandId(), entry.getCommandId(), "the header's commandId");
-        assertEquals(ack.getVersion(), entry.getEventVersion());
+        assertEquals(ack.getVersion(), entry.getOrderVersion());
     }
 
     /**
@@ -97,7 +97,7 @@ class CommandLogKafkaIntegrationTest extends AbstractFillFlowIntegrationTest {
         assertEquals(1, refused.size(), "one attempt: acknowledged, not retried");
         assertEquals(CommandOutcome.REFUSED, refused.getFirst().getOutcome());
         assertEquals("OrderCancelRequestCmd", refused.getFirst().getType());
-        assertNull(refused.getFirst().getEventVersion());
+        assertNull(refused.getFirst().getOrderVersion());
         assertEquals(0, deadLetterCount(orderId, Duration.ofSeconds(2)), "acknowledged, not dead-lettered");
     }
 
@@ -125,7 +125,7 @@ class CommandLogKafkaIntegrationTest extends AbstractFillFlowIntegrationTest {
                 refused.getFirst().getReason());
         assertEquals(0, deadLetterCount(clientId, Duration.ofSeconds(2)), "acknowledged, not dead-lettered");
         Order after = orderRepository.findByOrderId(clientId).orElseThrow();
-        assertEquals(before.getTxNr(), after.getTxNr());
+        assertEquals(before.getVersion(), after.getVersion());
         assertEquals(0, before.getPlaceQty().compareTo(after.getPlaceQty()));
         assertEquals(events, events(clientId).size(), "no event");
         assertEquals(outbox, lastOutboxRow(), "nothing to publish");
@@ -211,8 +211,8 @@ class CommandLogKafkaIntegrationTest extends AbstractFillFlowIntegrationTest {
                 .toList();
         assertEquals(2, fills.size());
         for (OrderEvent fill : fills) {
-            assertInstanceOf(ExecutionCreateCmd.class, fill.getTransaction(), "v" + fill.getVersion());
-            assertEquals(fill.getExecId(), ((ExecutionCreateCmd) fill.getTransaction()).getExecution().getExecId());
+            assertInstanceOf(ExecutionCreateCmd.class, fill.getCommand(), "v" + fill.getVersion());
+            assertEquals(fill.getExecId(), ((ExecutionCreateCmd) fill.getCommand()).getExecution().getExecId());
         }
     }
 

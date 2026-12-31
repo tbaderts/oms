@@ -123,7 +123,7 @@ class CommandDeadLetterIntegrationTest extends AbstractFillFlowIntegrationTest {
         header.put("commandId", UUID.randomUUID().toString());
         header.put("sentAt", Instant.now().toEpochMilli() * 1_000);
         header.put("producer", TestCommands.PRODUCER);
-        header.put("version", "1.0.0");
+        header.put("apiVersion", "1.0.0");
         GenericRecord record = new GenericData.Record(schema);
         record.put("header", header);
         record.put("orderId", orderId);

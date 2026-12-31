@@ -93,7 +93,7 @@ const EventEntry: React.FC<{ event: OrderEventEntry; command?: CommandLogEntry }
     </div>
     {event.changes && <ChangesList changes={event.changes} />}
     <div className="history-json">
-      {event.transaction != null && <JsonTree value={event.transaction} label="Command" />}
+      {event.command != null && <JsonTree value={event.command} label="Command" />}
       {event.orderSnapshot != null && <JsonTree value={event.orderSnapshot} label="Order snapshot" />}
     </div>
   </li>

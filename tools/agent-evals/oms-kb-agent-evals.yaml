@@ -37,7 +37,7 @@ cases:
       - "Nothing is processed or logged in command_log."
 
   - id: expected-version
-    question: "What happens when a command carries an expectedVersion that does not match the order's current version?"
+    question: "What happens when a command carries an expectedOrderVersion that does not match the order's current version?"
     expected_documents:
       - oms-knowledge-base/domain/interfaces/command-api.md
       - oms-knowledge-base/capabilities/functional-requirements/FR-050-refuse-stale-version-commands.md

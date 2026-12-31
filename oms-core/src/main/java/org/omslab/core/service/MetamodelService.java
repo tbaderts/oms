@@ -42,7 +42,7 @@ public class MetamodelService {
      * (32), LastPx (31), LastMkt (30), LeavesQty (151), CumQty (14), AvgPx (6), TransactTime (60),
      * plus the OMS's own status (applied or reversed). Fields that are never filled (the day-order
      * fields, SecondaryExecID, creationDate, LastCapacity until a venue sends it, ExecRefID until
-     * busts exist) and internal bookkeeping (id, orderVersion, rootOrderId, bustedAtVersion) stay on
+     * busts exist) and internal bookkeeping (id, orderVersion, rootOrderId, reversedAtOrderVersion) stay on
      * the entity and the APIs but are not offered. A ticket that fills one adds it here, as
      * SPEC-0030 will for execRefId.
      */

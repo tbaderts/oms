@@ -67,9 +67,9 @@ class OutboxNudgeIntegrationTest extends AbstractFillFlowIntegrationTest {
 
         try (Consumer<Object, Object> orders = TestConsumers.atEnd(consumerFactory, "orders")) {
             assertEquals(201, postFill(orderId + "-N", orderId, "10", null));
-            long version = orderRepository.findByOrderId(orderId).orElseThrow().getTxNr();
+            long version = orderRepository.findByOrderId(orderId).orElseThrow().getVersion();
 
-            List<Long> seen = eventIds(orders, orderId, Set.of(version));
+            List<Long> seen = versions(orders, orderId, Set.of(version));
 
             assertTrue(seen.contains(version), "the fill's order record arrived: " + seen);
             assertBeforeTheNextPoll();
@@ -82,7 +82,7 @@ class OutboxNudgeIntegrationTest extends AbstractFillFlowIntegrationTest {
         String orderId = createLiveOrder();
 
         try (Consumer<Object, Object> orders = TestConsumers.atEnd(consumerFactory, "orders")) {
-            long before = orderRepository.findByOrderId(orderId).orElseThrow().getTxNr();
+            long before = orderRepository.findByOrderId(orderId).orElseThrow().getVersion();
             // Twelve rows in one commit, so one nudge; the batch size is 5.
             transactionTemplate.executeWithoutResult(status -> {
                 Order order = orderRepository.findByOrderId(orderId).orElseThrow();
@@ -95,7 +95,7 @@ class OutboxNudgeIntegrationTest extends AbstractFillFlowIntegrationTest {
             for (long v = before + 1; v <= before + 12; v++) {
                 expected.add(v);
             }
-            List<Long> seen = eventIds(orders, orderId, Set.copyOf(expected));
+            List<Long> seen = versions(orders, orderId, Set.copyOf(expected));
             assertEquals(expected, seen.stream().filter(v -> v > before).toList(),
                     "all twelve, in order, before the next poll: three batches drained by one nudge");
             assertBeforeTheNextPoll();
@@ -113,13 +113,13 @@ class OutboxNudgeIntegrationTest extends AbstractFillFlowIntegrationTest {
                         + TestWindows.NUDGE_POLL_MS + " ms: the nudge published them");
     }
 
-    /** The eventIds of the order's records on orders, in arrival order, once the awaited ones arrived (R1). */
-    private static List<Long> eventIds(Consumer<Object, Object> consumer, String orderId, Set<Long> awaited)
+    /** The versions of the order's records on orders, in arrival order, once the awaited ones arrived (R1). */
+    private static List<Long> versions(Consumer<Object, Object> consumer, String orderId, Set<Long> awaited)
             throws InterruptedException {
         List<Long> ids = new ArrayList<>();
         TestConsumers.collect(consumer, record -> {
             if (orderId.equals(record.key()) && record.value() instanceof OrderMessage message) {
-                ids.add(message.getEventId());
+                ids.add(message.getVersion());
             }
         }, () -> ids.containsAll(awaited), "the records " + awaited + " of " + orderId + " on orders");
         return ids;

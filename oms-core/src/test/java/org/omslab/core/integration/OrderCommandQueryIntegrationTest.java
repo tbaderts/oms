@@ -36,7 +36,7 @@ import com.jayway.jsonpath.JsonPath;
 class OrderCommandQueryIntegrationTest extends AbstractKafkaOffIntegrationTest {
 
     private static final Set<String> CONTRACTED_PROPERTIES = Set.of(
-            "commandId", "type", "orderId", "receivedAt", "source", "principal", "outcome", "reason", "eventVersion", "payload");
+            "commandId", "type", "orderId", "receivedAt", "source", "principal", "outcome", "reason", "orderVersion", "payload");
 
     @Autowired private WebApplicationContext webApplicationContext;
 
@@ -57,7 +57,7 @@ class OrderCommandQueryIntegrationTest extends AbstractKafkaOffIntegrationTest {
     @Test
     void entriesHaveOnlyContractedPropertiesInReceivedOrder() throws Exception {
         String orderId = createdOrder();
-        execute("{\"type\":\"OrderAcceptCmd\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId + "\",\"commandId\":\"A-1\"}", 200);
+        execute("{\"type\":\"OrderAcceptCmd\",\"apiVersion\":\"1.0.0\",\"orderId\":\"" + orderId + "\",\"commandId\":\"A-1\"}", 200);
         execute(cancelRequest(orderId, "C-1"), 200);
         execute(cancelRequest(orderId, "C-2"), 400);
 
@@ -71,7 +71,7 @@ class OrderCommandQueryIntegrationTest extends AbstractKafkaOffIntegrationTest {
                 entries.stream().map(e -> e.get("type")).toList());
         assertEquals(List.of("APPLIED", "APPLIED", "APPLIED", "REFUSED"),
                 entries.stream().map(e -> e.get("outcome")).toList());
-        assertEquals(List.of(1, 2, 3), entries.subList(0, 3).stream().map(e -> ((Number) e.get("eventVersion")).intValue()).toList());
+        assertEquals(List.of(1, 2, 3), entries.subList(0, 3).stream().map(e -> ((Number) e.get("orderVersion")).intValue()).toList());
         Instant previous = Instant.MIN;
         for (Map<String, Object> entry : entries) {
             assertTrue(CONTRACTED_PROPERTIES.containsAll(entry.keySet()), "uncontracted properties in " + entry.keySet());
@@ -125,7 +125,7 @@ class OrderCommandQueryIntegrationTest extends AbstractKafkaOffIntegrationTest {
     // --- helpers -------------------------------------------------------------------------------
 
     private String createdOrder() throws Exception {
-        String body = execute("{\"type\":\"OrderCreateCmd\",\"version\":\"1.0.0\",\"order\":{"
+        String body = execute("{\"type\":\"OrderCreateCmd\",\"apiVersion\":\"1.0.0\",\"order\":{"
                 + "\"sessionId\":\"SES-CQ\",\"clOrdId\":\"CL-" + UUID.randomUUID() + "\",\"account\":\"ACC-CQ\","
                 + "\"symbol\":\"AAPL\",\"side\":\"BUY\",\"ordType\":\"LIMIT\",\"orderQty\":100,\"price\":170,"
                 + "\"timeInForce\":\"DAY\"}}", 201);
@@ -133,7 +133,7 @@ class OrderCommandQueryIntegrationTest extends AbstractKafkaOffIntegrationTest {
     }
 
     private static String cancelRequest(String orderId, String commandId) {
-        return "{\"type\":\"OrderCancelRequestCmd\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId
+        return "{\"type\":\"OrderCancelRequestCmd\",\"apiVersion\":\"1.0.0\",\"orderId\":\"" + orderId
                 + "\",\"commandId\":\"" + commandId + "\"}";
     }
 

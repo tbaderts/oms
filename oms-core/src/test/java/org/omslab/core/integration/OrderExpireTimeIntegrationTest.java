@@ -133,7 +133,7 @@ class OrderExpireTimeIntegrationTest extends AbstractOrderTreeIntegrationTest {
     void gtdWithoutOrPastExpireTimeIsRejectedOverRest() throws Exception {
         for (String expireTime : new String[] {null, Instant.now().minusSeconds(60).toString()}) {
             String clOrdId = "CL-" + UUID.randomUUID();
-            String body = "{\"type\":\"OrderCreateCmd\",\"version\":\"1.0.0\",\"order\":{"
+            String body = "{\"type\":\"OrderCreateCmd\",\"apiVersion\":\"1.0.0\",\"order\":{"
                     + "\"sessionId\":\"SES-EXP\",\"clOrdId\":\"" + clOrdId + "\",\"account\":\"ACC-EXP\","
                     + "\"symbol\":\"AAPL\",\"side\":\"BUY\",\"ordType\":\"LIMIT\",\"orderQty\":100,\"price\":170,"
                     + "\"timeInForce\":\"GOOD_TILL_DATE\""

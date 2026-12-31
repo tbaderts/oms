@@ -5,7 +5,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 import org.omslab.common.model.Order;
 import org.omslab.core.repository.OrderRepository;
@@ -39,9 +38,9 @@ public class OrderQueryService {
     private final OrderRepository repository;
 
     /**
-     * Searches orders, each with its latest event-log version.
+     * Searches orders.
      *
-     * <p>The version is the order row's own (SPEC-0027): the appender sets it with the event, in one
+     * <p>Each order's version is the order row's own (SPEC-0027): the appender sets it with the event, in one
      * transaction, so it always belongs to the state on the page. A streaming subscriber therefore
      * never pairs a newer version with an older state and drops the live event that carries the
      * newer state.
@@ -54,7 +53,7 @@ public class OrderQueryService {
      * who goes on while the total says so misses no row (SPEC-0173).
      */
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-    public OrderSearchResult search(Map<String, List<String>> params, Integer page, Integer size, String sort,
+    public Page<Order> search(Map<String, List<String>> params, Integer page, Integer size, String sort,
             AccountEntitlement entitlement) {
         log.info(
                 "Searching orders with params: {}, page: {}, size: {}, sort: {}",
@@ -65,13 +64,7 @@ public class OrderQueryService {
         Pageable pageable = buildPageable(page, size, sort);
         Specification<Order> spec = OrderSpecifications.dynamic(params)
                 .and(AccountEntitlementSpecifications.orders(entitlement));
-        Page<Order> orders = repository.findAll(spec, pageable);
-        // An order without events (version 0) has no eventVersion, as before.
-        Map<String, Long> eventVersions =
-                orders.getContent().stream()
-                        .filter(order -> order.getTxNr() > 0)
-                        .collect(Collectors.toMap(Order::getOrderId, Order::getTxNr));
-        return new OrderSearchResult(orders, eventVersions);
+        return repository.findAll(spec, pageable);
     }
 
     /**

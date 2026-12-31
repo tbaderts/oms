@@ -68,7 +68,8 @@ class OtlpExportIntegrationTest {
         order.setRootOrderId(orderId);
         order.setSymbol("AAPL");
         order.setState(State.LIVE);
-        order.setEventId(1L);
+        order.setVersion(1L);
+        order.setEventId(901L);
 
         // The receiver starts at the latest offset (SPEC-0092), so a record sent before it has joined is
         // never read: send again until one arrives.

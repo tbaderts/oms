@@ -2,6 +2,7 @@ package org.omslab.core.mapper;
 
 import org.omslab.core.model.OutboxMessage;
 import org.springframework.stereotype.Component;
+import org.omslab.core.service.AppendedEvent;
 import org.omslab.core.service.WriterSchemaIds;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.apache.avro.Schema;
@@ -51,15 +52,15 @@ public class OutboxRecordMapper {
         Object payload =
                 switch (message.getAggregateType()) {
                     case ORDER -> orderMessageMapper.toOrderMessage(
-                            message.getOrderPayload(), message.getAggregateVersion());
+                            message.getOrderPayload(), eventOf(message));
                     case EXECUTION -> executionMessageMapper.toExecutionMessage(
                             message.getExecutionPayload(),
                             message.getOrderPayload(),
-                            message.getAggregateVersion());
+                            eventOf(message));
                     case ORDER_EXECUTION -> orderExecutionMessageMapper.toOrderExecutionMessage(
                             message.getExecutionPayload(),
                             message.getOrderPayload(),
-                            message.getAggregateVersion(),
+                            eventOf(message),
                             message.getCreatedAt());
                     case PROJECTION -> message.getPayload() == null
                             ? null
@@ -72,6 +73,11 @@ public class OutboxRecordMapper {
                             + message.getAggregateType());
         }
         return payload;
+    }
+
+    /** The event that caused the row's message. */
+    public static AppendedEvent eventOf(OutboxMessage row) {
+        return new AppendedEvent(row.getEventId(), row.getOrderVersion());
     }
 
     /** The schema a PROJECTION payload was encoded with, when the row recorded it (SPEC-0049). */

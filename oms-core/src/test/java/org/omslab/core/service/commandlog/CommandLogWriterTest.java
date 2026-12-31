@@ -140,7 +140,7 @@ class CommandLogWriterTest {
         assertThat(entry.getReason()).isEqualTo("REDRIVEN outbox/1");
         assertThat(entry.getOrderId()).isEqualTo("O-1");
         assertThat(entry.getCommandId()).isNull();
-        assertThat(entry.getEventVersion()).isNull();
+        assertThat(entry.getOrderVersion()).isNull();
         assertThat(entry.getReceivedAt()).isNotNull();
         assertThat(entry.getLoggedAt()).isNotNull();
     }

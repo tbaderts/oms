@@ -158,7 +158,7 @@ class OrderLifecycleIntegrationTest extends AbstractKafkaOffIntegrationTest {
         accept();
         MockMvc mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext).build();
         String cancelRequest =
-                "{\"type\":\"OrderCancelRequestCmd\",\"version\":\"1.0.0\",\"orderId\":\"" + ORDER_ID
+                "{\"type\":\"OrderCancelRequestCmd\",\"apiVersion\":\"1.0.0\",\"orderId\":\"" + ORDER_ID
                         + "\",\"commandId\":\"C-AC5\"}";
         mockMvc.perform(post("/api/command/execute").contentType(MediaType.APPLICATION_JSON).content(cancelRequest))
                 .andExpect(status().isOk());
@@ -170,7 +170,7 @@ class OrderLifecycleIntegrationTest extends AbstractKafkaOffIntegrationTest {
         int eventsBefore = orderEventRepository.findByOrderIdOrderByVersionAsc(ORDER_ID).size();
 
         String cancelReusingId =
-                "{\"type\":\"OrderCancelCmd\",\"version\":\"1.0.0\",\"orderId\":\"" + ORDER_ID
+                "{\"type\":\"OrderCancelCmd\",\"apiVersion\":\"1.0.0\",\"orderId\":\"" + ORDER_ID
                         + "\",\"commandId\":\"C-AC5\"}";
         for (String duplicate : new String[] {cancelRequest, cancelReusingId}) {
             mockMvc.perform(post("/api/command/execute").contentType(MediaType.APPLICATION_JSON).content(duplicate))
@@ -182,7 +182,7 @@ class OrderLifecycleIntegrationTest extends AbstractKafkaOffIntegrationTest {
             Order after = orderRepository.findByOrderId(ORDER_ID).orElseThrow();
             assertEquals(before.getState(), after.getState());
             assertEquals(before.getCancelState(), after.getCancelState());
-            assertEquals(before.getTxNr(), after.getTxNr());
+            assertEquals(before.getVersion(), after.getVersion());
             assertEquals(eventsBefore, orderEventRepository.findByOrderIdOrderByVersionAsc(ORDER_ID).size());
         }
     }
@@ -198,7 +198,7 @@ class OrderLifecycleIntegrationTest extends AbstractKafkaOffIntegrationTest {
 
         mockMvc.perform(post("/api/command/execute")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"OrderCreateCmd\",\"version\":\"1.0.0\",\"order\":{\"clOrdId\":\"SPEC-0034-1\","
+                        .content("{\"type\":\"OrderCreateCmd\",\"apiVersion\":\"1.0.0\",\"order\":{\"clOrdId\":\"SPEC-0034-1\","
                                 + "\"account\":\"A1\",\"symbol\":\"AAPL\",\"side\":\"BUY\",\"ordType\":\"LIMIT\",\"orderQty\":1,\"price\":1}}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.type").value("urn:oms:error:validation-failed"))
@@ -250,8 +250,8 @@ class OrderLifecycleIntegrationTest extends AbstractKafkaOffIntegrationTest {
         MockMvc mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext).build();
         for (String text : List.of("Too late to cancel", "Still too late")) {
             // Each attempt is a command of its own, so it carries its own commandId.
-            String cancelRequest = "{\"type\":\"OrderCancelRequestCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"orderId\":\"" + ORDER_ID + "\"}";
-            String cancelReject = "{\"type\":\"OrderCancelRejectCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"orderId\":\"" + ORDER_ID
+            String cancelRequest = "{\"type\":\"OrderCancelRequestCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"apiVersion\":\"1.0.0\",\"orderId\":\"" + ORDER_ID + "\"}";
+            String cancelReject = "{\"type\":\"OrderCancelRejectCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"apiVersion\":\"1.0.0\",\"orderId\":\"" + ORDER_ID
                     + "\",\"text\":\"%s\"}";
             mockMvc.perform(post("/api/command/execute").contentType(MediaType.APPLICATION_JSON).content(cancelRequest))
                     .andExpect(status().isOk());

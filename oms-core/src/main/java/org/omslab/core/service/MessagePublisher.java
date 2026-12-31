@@ -88,7 +88,7 @@ public class MessagePublisher implements DeadLetterSender, CommandRedriveSender 
      * completes with the acknowledgement, or exceptionally if the broker rejected the record. The
      * relay awaits it, so the sends of different aggregates are in flight together.
      *
-     * <p>The record key is the message's aggregate id, the order's root order id (its own id when it
+     * <p>The record key is the row's message key, the order's root order id (its own id when it
      * has no root), so every record of one order tree goes to the same partition of each topic.
      *
      * @throws IllegalStateException if the row has no payload for its type; mapping and
@@ -105,7 +105,7 @@ public class MessagePublisher implements DeadLetterSender, CommandRedriveSender 
      *
      * <p>Each send is an {@value #PUBLISH_OBSERVATION} observation (SPEC-0082): a span named {@code
      * outbox publish <topic>} with the template's producer span inside it, carrying the row's order,
-     * correlation and aggregate ids, and a timer tagged with the topic and aggregate type. It ends
+     * correlation id and message key, and a timer tagged with the topic and aggregate type. It ends
      * when the broker answers; a rejected send is recorded as its error. The span is a child of the
      * command's span that staged the row, so every send of a row, a retry or a redrive too, is in the
      * command's trace (SPEC-0148).
@@ -117,7 +117,7 @@ public class MessagePublisher implements DeadLetterSender, CommandRedriveSender 
                 .lowCardinalityKeyValue("oms.aggregate_type", String.valueOf(message.getAggregateType()));
         putIfPresent(observation, "oms.order_id", message.getOrderId());
         putIfPresent(observation, "oms.correlation_id", message.getCorrelationId());
-        putIfPresent(observation, "oms.aggregate_id", message.getAggregateId());
+        putIfPresent(observation, "oms.message_key", message.getMessageKey());
         // Only while it starts, which is when the span takes its parent.
         try (CurrentTraceContext.Scope command = traces.open(message)) {
             observation.start();
@@ -125,7 +125,7 @@ public class MessagePublisher implements DeadLetterSender, CommandRedriveSender 
 
         CompletableFuture<SendResult<String, Object>> sent;
         try (Observation.Scope scope = observation.openScope()) {
-            sent = kafkaTemplate.send(message.getTopic(), message.getAggregateId(), record);
+            sent = kafkaTemplate.send(message.getTopic(), message.getMessageKey(), record);
         } catch (RuntimeException e) {
             observation.error(e);
             observation.stop();
@@ -142,7 +142,7 @@ public class MessagePublisher implements DeadLetterSender, CommandRedriveSender 
                         log.debug(
                                 "Published {} {} to {}-{} at offset {}",
                                 message.getAggregateType(),
-                                message.getAggregateId(),
+                                message.getMessageKey(),
                                 metadata.topic(),
                                 metadata.partition(),
                                 metadata.offset());

@@ -4,7 +4,7 @@ title: "Read the command log of an order"
 description: "A reader can list every command sent for an order, in the order received, refused and forbidden ones included."
 tags: [functional, audit, command-log, who-sent-what]
 status: stable
-updated: "2026-12-28T23:20:29Z"
+updated: "2026-12-31T08:37:48Z"
 id: "FR-078"
 priority: "should"
 implementation: "implemented"
@@ -22,7 +22,7 @@ A reader can list every command sent for an order, in the order received, refuse
 - **when** a reader asks for them,
 - **then** all are returned in the order received, with sender and outcome, refused and forbidden ones included.
 
-The content is returned only for a command that was not applied. An applied one is in the `transaction` of its event.
+The content is returned only for a command that was not applied. An applied one is in the `command` of its event.
 
 Writing the log is [FR-049](FR-049-log-every-command.md).
 

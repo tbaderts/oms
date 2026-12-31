@@ -48,8 +48,8 @@ export type ExecutionEventType = 'NEW' | 'CORRECT' | 'BUST' | 'SNAPSHOT' | 'SNAP
 export interface OrderEvent {
   eventType: OrderEventType;
   orderId: string;
-  eventId: number;
-  sequenceNumber: number;
+  /** The order's version. */
+  version: number;
   timestamp: string;
   order: StreamingOrderDto;
   /** On the SNAPSHOT_END marker only: how many orders match on the server (SPEC-0057). */
@@ -63,7 +63,8 @@ export interface ExecutionEvent {
   eventType: ExecutionEventType;
   execId: string;
   orderId: string;
-  sequenceNumber: number;
+  /** The order's version at the fill's last change. */
+  orderVersion: number;
   timestamp: string;
   execution: StreamingExecutionDto;
   /** On the SNAPSHOT_END marker only: how many executions match on the server (SPEC-0057). */
@@ -86,8 +87,7 @@ export interface OrderNotice {
 export interface StreamingOrderDto {
   id?: string;
   orderId: string;
-  eventId?: number;
-  sequenceNumber?: number;
+  version?: number;
   eventTime?: string;
   parentOrderId?: string | null;
   rootOrderId?: string;
@@ -131,7 +131,6 @@ export interface StreamingExecutionDto extends Execution {
   lastMkt?: string;
   lastCapacity?: string;
   creationDate?: string;
-  sequenceNumber?: number;
   eventTime?: string;
 }
 

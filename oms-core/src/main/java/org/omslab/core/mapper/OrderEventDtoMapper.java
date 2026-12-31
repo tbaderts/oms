@@ -25,8 +25,9 @@ import org.mapstruct.ValueMapping;
         injectionStrategy = InjectionStrategy.CONSTRUCTOR)
 public interface OrderEventDtoMapper {
 
-    @Mapping(target = "transaction", source = "transaction", qualifiedByName = "toTransaction")
+    @Mapping(target = "command", source = "command", qualifiedByName = "toCommand")
     @Mapping(target = "changes", source = "changes", qualifiedByName = "toJsonObject")
+    @Mapping(target = "eventId", source = "id")
     // The whole row, not just its snapshot: decoding needs its schema version and version (SPEC-0111).
     @Mapping(target = "orderSnapshot", source = "orderEvent", qualifiedByName = "toSnapshotDto")
     OrderEventDto toOrderEventDto(OrderEvent orderEvent);

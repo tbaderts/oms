@@ -35,7 +35,7 @@ class CommandLogContractTest {
         assertEquals(
                 new TreeSet<>(List.of(
                         "commandId", "type", "orderId", "receivedAt", "source", "principal", "outcome", "reason",
-                        "eventVersion", "payload")),
+                        "orderVersion", "payload")),
                 properties);
         assertEquals(List.of("REST", "KAFKA", "SCHEDULER", "REDRIVE"), names(QUERY_MODEL + "CommandSource"));
         assertEquals(List.of("APPLIED", "REFUSED", "FAILED", "FORBIDDEN"), names(QUERY_MODEL + "CommandOutcome"));

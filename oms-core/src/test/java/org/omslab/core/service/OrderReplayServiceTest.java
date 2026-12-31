@@ -33,25 +33,24 @@ class OrderReplayServiceTest {
     }
 
     /**
-     * SPEC-0027 AC-6, now through the upcasting codec (SPEC-0111 AC-2): the replayed order's version
-     * is the event's. A v1 snapshot written before the order version and the event version were
-     * unified carries Hibernate's old counter instead; the v1 → v2 step corrects it on read.
+     * Replay reads the snapshot through the codec (SPEC-0111 AC-2): a row without a schema version is
+     * version 1.
      */
     @Test
     void replayAtDecodesThroughTheCodec() {
-        String legacySnapshot = OrderSnapshots.json(Order.builder().orderId("ORD-1").state(State.LIVE).txNr(17L).build());
+        String snapshot = OrderSnapshots.json(Order.builder().orderId("ORD-1").state(State.LIVE).version(2L).build());
         when(orderEventRepository.findFirstByOrderIdAndVersionLessThanEqualOrderByVersionDesc("ORD-1", Long.MAX_VALUE))
                 .thenReturn(Optional.of(OrderEvent.builder()
                         .orderId("ORD-1")
                         .version(2L)
                         .event(Event.ACK)
-                        .orderSnapshot(legacySnapshot)
+                        .orderSnapshot(snapshot)
                         .schemaVersion(null)
                         .build()));
 
         Order replayed = orderReplayService.replay("ORD-1").orElseThrow();
 
-        assertEquals(2L, replayed.getTxNr());
+        assertEquals(2L, replayed.getVersion());
         assertEquals(State.LIVE, replayed.getState());
     }
 
@@ -63,19 +62,19 @@ class OrderReplayServiceTest {
                         .orderId("ORD-1")
                         .version(3L)
                         .event(Event.ACK)
-                        .orderSnapshot(OrderSnapshots.json(Order.builder().orderId("ORD-1").state(State.LIVE).txNr(3L).build()))
-                        .schemaVersion(2)
+                        .orderSnapshot(OrderSnapshots.json(Order.builder().orderId("ORD-1").state(State.LIVE).version(3L).build()))
+                        .schemaVersion(1)
                         .build()));
 
-        assertEquals(3L, orderReplayService.replayAt("ORD-1", 3L).orElseThrow().getTxNr());
+        assertEquals(3L, orderReplayService.replayAt("ORD-1", 3L).orElseThrow().getVersion());
     }
 
     /** SPEC-0143: a filled order whose snapshot has no notional gets it from the executions; no other order asks. */
     @Test
     void completesASnapshotFromBeforeTheNotional() {
         when(orderEventRepository.findFirstByOrderIdAndVersionLessThanEqualOrderByVersionDesc("ORD-1", 7L))
-                .thenReturn(Optional.of(OrderEvent.builder().orderId("ORD-1").version(5L).event(Event.PARTIAL_FILL).schemaVersion(2)
-                        .orderSnapshot("{\"orderId\":\"ORD-1\",\"txNr\":5,\"cumQty\":100}").build()));
+                .thenReturn(Optional.of(OrderEvent.builder().orderId("ORD-1").version(5L).event(Event.PARTIAL_FILL).schemaVersion(1)
+                        .orderSnapshot("{\"orderId\":\"ORD-1\",\"version\":5,\"cumQty\":100}").build()));
         when(executionRepository.notionalInForceAt("ORD-1", 5L)).thenReturn(new java.math.BigDecimal("1000"));
 
         assertEquals(0, new java.math.BigDecimal("1000").compareTo(orderReplayService.replayAt("ORD-1", 7L).orElseThrow().getNotional()));

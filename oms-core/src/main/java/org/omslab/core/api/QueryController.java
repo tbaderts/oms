@@ -1,11 +1,12 @@
 package org.omslab.core.api;
 
 import org.omslab.common.api.SearchApi;
+import org.omslab.common.model.Order;
 import org.omslab.common.model.query.PagedOrderDto;
 import org.omslab.core.mapper.QueryOrderDtoMapper;
 import org.omslab.core.security.AccountEntitlementResolver;
 import org.omslab.core.service.OrderQueryService;
-import org.omslab.core.service.OrderSearchResult;
+import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.lang.Nullable;
 import org.springframework.beans.factory.ObjectProvider;
@@ -32,9 +33,9 @@ public class QueryController implements SearchApi {
             @Nullable Integer page,
             @Nullable Integer size,
             @Nullable String sort) {
-        OrderSearchResult result = service.search(
+        Page<Order> orders = service.search(
                 SearchFilters.of(requestProvider.getIfAvailable()), page, size, sort, entitlements.current());
-        PagedOrderDto pagedDto = mapper.toPagedOrderDto(result);
+        PagedOrderDto pagedDto = mapper.toPagedOrderDto(orders);
         return ResponseEntity.ok(pagedDto);
     }
 }

@@ -69,9 +69,9 @@ class OrderPlaceIntegrationTest extends AbstractOrderTreeIntegrationTest {
         OrderEvent place = events(clientId).get(1);
         assertEquals(Event.PLACE, place.getEvent());
         assertEquals(marketId, place.getCausedByOrderId());
-        assertEquals(marketEvents.get(0).getVersion(), place.getCausedByVersion());
+        assertEquals(marketEvents.get(0).getVersion(), place.getCausedByOrderVersion());
         assertEquals(clientId, place.getRootOrderId());
-        assertEquals(place.getVersion(), ((Number) JsonPath.read(result.getResponse().getContentAsString(), "$.eventVersion")).longValue(),
+        assertEquals(place.getVersion(), ((Number) JsonPath.read(result.getResponse().getContentAsString(), "$.orderVersion")).longValue(),
                 "the result's version is the client order's PLACE");
 
         ConsumerRecord<Object, Object> marketRecord = awaitOrderRecord(marketId, m -> true);
@@ -217,14 +217,14 @@ class OrderPlaceIntegrationTest extends AbstractOrderTreeIntegrationTest {
         String clientId = createClientOrder("1000");
         placed(clientId, "500");
         placed(clientId, "300");
-        long version = order(clientId).getTxNr();
+        long version = order(clientId).getVersion();
         long orders = orderCount();
 
         MvcResult result = postPlace(clientId, "300", UUID.randomUUID().toString());
 
         assertProblem(result, 400, "urn:oms:error:placement-refused", "unplaced quantity 200");
         assertEquals(0, new BigDecimal("800").compareTo(order(clientId).getPlaceQty()));
-        assertEquals(version, order(clientId).getTxNr());
+        assertEquals(version, order(clientId).getVersion());
         assertEquals(orders, orderCount(), "no market order created");
 
         // The same through Kafka: REFUSED in the command log.
@@ -240,7 +240,7 @@ class OrderPlaceIntegrationTest extends AbstractOrderTreeIntegrationTest {
     @Test
     void refusesNonPositiveQuantity() throws Exception {
         String clientId = createClientOrder("1000");
-        long version = order(clientId).getTxNr();
+        long version = order(clientId).getVersion();
         long orders = orderCount();
 
         for (String qty : List.of("0", "-5")) {
@@ -253,7 +253,7 @@ class OrderPlaceIntegrationTest extends AbstractOrderTreeIntegrationTest {
         awaitUntil(() -> "REFUSED".equals(outcome(commandId)), commandId + " refused");
 
         assertEquals(0, BigDecimal.ZERO.compareTo(order(clientId).getPlaceQty()));
-        assertEquals(version, order(clientId).getTxNr());
+        assertEquals(version, order(clientId).getVersion());
         assertEquals(orders, orderCount(), "no market order created");
     }
 
@@ -261,7 +261,7 @@ class OrderPlaceIntegrationTest extends AbstractOrderTreeIntegrationTest {
     @Test
     void refusesNonPositivePlacementPrice() throws Exception {
         String clientId = createClientOrder("1000");
-        long version = order(clientId).getTxNr();
+        long version = order(clientId).getVersion();
 
         for (String price : List.of("0", "-1")) {
             MvcResult result = mockMvc().perform(post("/api/command/execute")
@@ -273,7 +273,7 @@ class OrderPlaceIntegrationTest extends AbstractOrderTreeIntegrationTest {
         }
 
         assertEquals(0, BigDecimal.ZERO.compareTo(order(clientId).getPlaceQty()));
-        assertEquals(version, order(clientId).getTxNr());
+        assertEquals(version, order(clientId).getVersion());
         assertEquals(0, children(clientId), "no market order created");
     }
 

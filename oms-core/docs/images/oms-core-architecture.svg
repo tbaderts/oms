@@ -88,7 +88,7 @@
     </g>
     <text x="306" y="362" class="s">A failed task fails the pipeline: the transaction is rolled back, the command is refused</text>
     <text x="306" y="378" class="s">(REST 4xx; Kafka acknowledged or dead-lettered) and only its command-log entry remains.</text>
-    <text x="306" y="396" class="m">Concurrency: the order row is locked; txNr is the optimistic version; (order_id, version) is unique.</text>
+    <text x="306" y="396" class="m">Concurrency: the order row is locked; version is the optimistic lock; (order_id, version) is unique.</text>
   </g>
 
   <!-- ===================== query path ===================== -->

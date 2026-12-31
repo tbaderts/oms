@@ -45,7 +45,7 @@ function Get-Status {
 function New-OrderCreate {
     param([string]$ClOrdId)
     return @"
-{"type":"OrderCreateCmd","version":"1.0.0","order":{
+{"type":"OrderCreateCmd","apiVersion":"1.0.0","order":{
   "sessionId":"SMOKE-QUERY","clOrdId":"$ClOrdId","account":"ACC-SMOKE","handlInst":"AUTO",
   "securityIdSource":"ISIN","securityId":"US0378331005","symbol":"AAPL","side":"BUY",
   "ordType":"MARKET","priceType":"PER_UNIT","orderQty":100,"timeInForce":"DAY",

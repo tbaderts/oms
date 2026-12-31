@@ -19,11 +19,11 @@ public class CommandHeaderMapper {
 
     public <C extends Command> C apply(CommandHeader header, C command) {
         command.setType(command.getClass().getSimpleName());
-        command.setVersion(header.getVersion());
+        command.setApiVersion(header.getApiVersion());
         command.setCommandId(header.getCommandId());
         command.setCorrelationId(header.getCorrelationId());
         command.setCausationId(header.getCausationId());
-        command.setExpectedVersion(header.getExpectedVersion());
+        command.setExpectedOrderVersion(header.getExpectedOrderVersion());
         command.setSentAt(OffsetDateTime.ofInstant(header.getSentAt(), ZoneOffset.UTC));
         return command;
     }

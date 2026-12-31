@@ -83,7 +83,8 @@ class StreamedFieldsTest {
         m.setSendingTime(Instant.parse("2026-11-09T09:59:00Z"));
         m.setTransactTime(Instant.parse("2026-11-09T10:00:00Z"));
         m.setExpireTime(Instant.parse("2026-11-10T21:00:00Z"));
-        m.setEventId(3L);
+        m.setVersion(3L);
+        m.setEventId(903L);
         m.setNotices(java.util.List.of(new org.omslab.common.model.msg.OrderNotice(
                 "CANCEL_REJECT", org.omslab.common.model.msg.NoticeSeverity.WARNING, "Too late",
                 Instant.parse("2026-11-09T10:00:00Z"))));

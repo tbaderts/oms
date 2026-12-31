@@ -1,542 +1,409 @@
 {
-  "type": "record",
-  "name": "OrderMessage",
-  "namespace": "org.omslab.common.model.msg",
-  "fields": [
-    {
-      "name": "account",
-      "type": [
-        "null",
-        {
-          "type": "string",
-          "avro.java.string": "String"
-        }
-      ]
-    },
-    {
-      "name": "cancelState",
-      "type": [
-        "null",
-        {
-          "type": "enum",
-          "name": "CancelState",
-          "doc": "Cancel state",
-          "symbols": [
-            "CXL",
-            "PCXL",
-            "PMOD",
-            "REJ"
-          ]
-        }
-      ]
-    },
-    {
-      "name": "cashOrderQty",
-      "type": [
-        "null",
-        {
-          "type": "bytes",
-          "logicalType": "decimal",
-          "precision": 18,
-          "scale": 8
-        }
-      ]
-    },
-    {
-      "name": "clOrdId",
-      "type": [
-        "null",
-        {
-          "type": "string",
-          "avro.java.string": "String"
-        }
-      ]
-    },
-    {
-      "name": "exDestination",
-      "type": [
-        "null",
-        {
-          "type": "string",
-          "avro.java.string": "String"
-        }
-      ]
-    },
-    {
-      "name": "execInst",
-      "type": [
-        "null",
-        {
-          "type": "enum",
-          "name": "ExecInst",
-          "doc": "Execution instructions",
-          "symbols": [
-            "NO_CROSS",
-            "OK_TO_CROSS",
-            "MID_PEG"
-          ]
-        }
-      ]
-    },
-    {
-      "name": "expireTime",
-      "type": [
-        "null",
-        {
-          "type": "long",
-          "logicalType": "timestamp-millis"
-        }
-      ]
-    },
-    {
-      "name": "handlInst",
-      "type": [
-        "null",
-        {
-          "type": "enum",
-          "name": "HandlInst",
-          "doc": "Handling instructions",
-          "symbols": [
-            "AUTO",
-            "BROKER_INTERVENTION_OK",
-            "MANUAL"
-          ]
-        }
-      ]
-    },
-    {
-      "name": "maturityMonthYear",
-      "type": [
-        "null",
-        {
-          "type": "string",
-          "avro.java.string": "String"
-        }
-      ]
-    },
-    {
-      "name": "ordType",
-      "type": [
-        "null",
-        {
-          "type": "enum",
-          "name": "OrdType",
-          "doc": "Order type",
-          "symbols": [
-            "MARKET",
-            "LIMIT",
-            "STOP",
-            "STOP_LIMIT",
-            "MARKET_ON_CLOSE"
-          ]
-        }
-      ]
-    },
-    {
-      "name": "orderId",
-      "type": {
-        "type": "string",
-        "avro.java.string": "String"
-      }
-    },
-    {
-      "name": "orderQty",
-      "type": [
-        "null",
-        {
-          "type": "bytes",
-          "logicalType": "decimal",
-          "precision": 18,
-          "scale": 8
-        }
-      ]
-    },
-    {
-      "name": "cumQty",
-      "type": [
-        "null",
-        {
-          "type": "bytes",
-          "logicalType": "decimal",
-          "precision": 18,
-          "scale": 8
-        }
-      ],
-      "doc": "Cumulative executed quantity. Scale 4 to match the OMS quantity scale, so no rounding is ever needed on the wire.",
-      "default": null
-    },
-    {
-      "name": "leavesQty",
-      "type": [
-        "null",
-        {
-          "type": "bytes",
-          "logicalType": "decimal",
-          "precision": 18,
-          "scale": 8
-        }
-      ],
-      "doc": "Quantity still open for execution.",
-      "default": null
-    },
-    {
-      "name": "origClOrdId",
-      "type": [
-        "null",
-        {
-          "type": "string",
-          "avro.java.string": "String"
-        }
-      ]
-    },
-    {
-      "name": "parentOrderId",
-      "type": [
-        "null",
-        {
-          "type": "string",
-          "avro.java.string": "String"
-        }
-      ]
-    },
-    {
-      "name": "positionEffect",
-      "type": [
-        "null",
-        {
-          "type": "enum",
-          "name": "PositionEffect",
-          "doc": "Position effect (OPEN/CLOSE)",
-          "symbols": [
-            "OPEN",
-            "CLOSE"
-          ]
-        }
-      ]
-    },
-    {
-      "name": "price",
-      "type": [
-        "null",
-        {
-          "type": "bytes",
-          "logicalType": "decimal",
-          "precision": 18,
-          "scale": 8
-        }
-      ]
-    },
-    {
-      "name": "priceType",
-      "type": [
-        "null",
-        {
-          "type": "enum",
-          "name": "PriceType",
-          "doc": "Price type",
-          "symbols": [
-            "PERCENTAGE",
-            "PER_UNIT",
-            "FIXED_AMOUNT",
-            "DISCOUNT",
-            "PREMIUM",
-            "SPREAD",
-            "YIELD"
-          ]
-        }
-      ]
-    },
-    {
-      "name": "putOrCall",
-      "type": [
-        "null",
-        "int"
-      ]
-    },
-    {
-      "name": "rootOrderId",
-      "type": {
-        "type": "string",
-        "avro.java.string": "String"
-      }
-    },
-    {
-      "name": "securityDesc",
-      "type": [
-        "null",
-        {
-          "type": "string",
-          "avro.java.string": "String"
-        }
-      ]
-    },
-    {
-      "name": "securityExchange",
-      "type": [
-        "null",
-        {
-          "type": "string",
-          "avro.java.string": "String"
-        }
-      ]
-    },
-    {
-      "name": "securityIDSource",
-      "type": [
-        "null",
-        {
-          "type": "enum",
-          "name": "SecurityIDSource",
-          "doc": "Source of security identifier",
-          "symbols": [
-            "ISIN",
-            "RIC",
-            "EXCHANGE_SYMBOL",
-            "BLOOMBERG_SYMBOL"
-          ]
-        }
-      ]
-    },
-    {
-      "name": "securityId",
-      "type": [
-        "null",
-        {
-          "type": "string",
-          "avro.java.string": "String"
-        }
-      ]
-    },
-    {
-      "name": "sendingTime",
-      "type": [
-        "null",
-        {
-          "type": "long",
-          "logicalType": "timestamp-millis"
-        }
-      ]
-    },
-    {
-      "name": "sessionId",
-      "type": [
-        "null",
-        {
-          "type": "string",
-          "avro.java.string": "String"
-        }
-      ]
-    },
-    {
-      "name": "settlCurrency",
-      "type": [
-        "null",
-        {
-          "type": "string",
-          "avro.java.string": "String"
-        }
-      ]
-    },
-    {
-      "name": "side",
-      "type": [
-        "null",
-        {
-          "type": "enum",
-          "name": "Side",
-          "doc": "Order side",
-          "symbols": [
-            "BUY",
-            "SELL",
-            "SELL_SHORT",
-            "SUBSCRIBE",
-            "REDEEM"
-          ]
-        }
-      ]
-    },
-    {
-      "name": "state",
-      "type": [
-        "null",
-        {
-          "type": "enum",
-          "name": "State",
-          "doc": "Order state",
-          "symbols": [
-            "NEW",
-            "UNACK",
-            "LIVE",
-            "FILLED",
-            "CXL",
-            "REJ",
-            "CLOSED",
-            "EXP"
-          ]
-        }
-      ]
-    },
-    {
-      "name": "stopPx",
-      "type": [
-        "null",
-        {
-          "type": "bytes",
-          "logicalType": "decimal",
-          "precision": 18,
-          "scale": 8
-        }
-      ]
-    },
-    {
-      "name": "strikePrice",
-      "type": [
-        "null",
-        {
-          "type": "bytes",
-          "logicalType": "decimal",
-          "precision": 18,
-          "scale": 8
-        }
-      ]
-    },
-    {
-      "name": "symbol",
-      "type": [
-        "null",
-        {
-          "type": "string",
-          "avro.java.string": "String"
-        }
-      ]
-    },
-    {
-      "name": "text",
-      "type": [
-        "null",
-        {
-          "type": "string",
-          "avro.java.string": "String"
-        }
-      ]
-    },
-    {
-      "name": "tifTimestamp",
-      "type": [
-        "null",
-        {
-          "type": "long",
-          "logicalType": "timestamp-millis"
-        }
-      ]
-    },
-    {
-      "name": "timeInForce",
-      "type": [
-        "null",
-        {
-          "type": "enum",
-          "name": "TimeInForce",
-          "doc": "Time in force",
-          "symbols": [
-            "DAY",
-            "GOOD_TILL_CANCEL",
-            "AT_THE_OPENING",
-            "IMMEDIATE_OR_CANCEL",
-            "FILL_OR_KILL",
-            "GOOD_TILL_CROSSING",
-            "GOOD_TILL_DATE",
-            "AT_THE_CLOSE"
-          ]
-        }
-      ]
-    },
-    {
-      "name": "transactTime",
-      "type": [
-        "null",
-        {
-          "type": "long",
-          "logicalType": "timestamp-millis"
-        }
-      ]
-    },
-    {
-      "name": "eventId",
-      "type": [
-        "null",
-        "long"
-      ]
-    },
-    {
-      "name": "underlyingSecurityType",
-      "type": [
-        "null",
-        {
-          "type": "string",
-          "avro.java.string": "String"
-        }
-      ]
-    },
-    {
-      "name": "orderReceivedTime",
-      "type": [
-        "null",
-        {
-          "type": "long",
-          "logicalType": "timestamp-micros"
-        }
-      ],
-      "doc": "SLA checkpoint: order crossed the OMS boundary. FIX TrdRegTimestampType 2 (TimeIn). Microsecond precision — the business timestamps above are millis, which would truncate the latencies these fields exist to measure.",
-      "default": null
-    },
-    {
-      "name": "ackTime",
-      "type": [
-        "null",
-        {
-          "type": "long",
-          "logicalType": "timestamp-micros"
-        }
-      ],
-      "doc": "SLA checkpoint: OMS assumed responsibility and acknowledged the client. CLI leg only.",
-      "default": null
-    },
-    {
-      "name": "marketSendTime",
-      "type": [
-        "null",
-        {
-          "type": "long",
-          "logicalType": "timestamp-micros"
-        }
-      ],
-      "doc": "SLA checkpoint: order released downstream. FIX TrdRegTimestampType 3 (TimeOut). MKT leg only.",
-      "default": null
-    },
-    {
-      "name": "marketAckTime",
-      "type": [
-        "null",
-        {
-          "type": "long",
-          "logicalType": "timestamp-micros"
-        }
-      ],
-      "doc": "SLA checkpoint: downstream ack observed at the OMS boundary. FIX TrdRegTimestampType 4 (BrokerReceipt). MKT leg only.",
-      "default": null
-    },
-    {
-      "name": "rejectReason",
-      "type": [
-        "null",
-        {
-          "type": "string",
-          "avro.java.string": "String"
-        }
-      ],
-      "doc": "Latest reason the venue gave for refusing the order or a cancel request (FIX Text 58 on the ExecutionReport ExecType=8 or the OrderCancelReject). Not the client's text.",
-      "default": null
+  "type" : "record",
+  "name" : "OrderMessage",
+  "namespace" : "org.omslab.common.model.msg",
+  "fields" : [ {
+    "name" : "account",
+    "type" : [ "null", {
+      "type" : "string",
+      "avro.java.string" : "String"
+    } ]
+  }, {
+    "name" : "cancelState",
+    "type" : [ "null", {
+      "type" : "enum",
+      "name" : "CancelState",
+      "doc" : "Cancel state",
+      "symbols" : [ "CXL", "PCXL", "PMOD", "REJ" ]
+    } ]
+  }, {
+    "name" : "cashOrderQty",
+    "type" : [ "null", {
+      "type" : "bytes",
+      "logicalType" : "decimal",
+      "precision" : 18,
+      "scale" : 8
+    } ]
+  }, {
+    "name" : "clOrdId",
+    "type" : [ "null", {
+      "type" : "string",
+      "avro.java.string" : "String"
+    } ]
+  }, {
+    "name" : "exDestination",
+    "type" : [ "null", {
+      "type" : "string",
+      "avro.java.string" : "String"
+    } ]
+  }, {
+    "name" : "execInst",
+    "type" : [ "null", {
+      "type" : "enum",
+      "name" : "ExecInst",
+      "doc" : "Execution instructions",
+      "symbols" : [ "NO_CROSS", "OK_TO_CROSS", "MID_PEG" ]
+    } ]
+  }, {
+    "name" : "expireTime",
+    "type" : [ "null", {
+      "type" : "long",
+      "logicalType" : "timestamp-millis"
+    } ],
+    "doc" : "When the order may be expired; set on every order from its time in force (SPEC-0089)."
+  }, {
+    "name" : "handlInst",
+    "type" : [ "null", {
+      "type" : "enum",
+      "name" : "HandlInst",
+      "doc" : "Handling instructions",
+      "symbols" : [ "AUTO", "BROKER_INTERVENTION_OK", "MANUAL" ]
+    } ]
+  }, {
+    "name" : "maturityMonthYear",
+    "type" : [ "null", {
+      "type" : "string",
+      "avro.java.string" : "String"
+    } ]
+  }, {
+    "name" : "ordType",
+    "type" : [ "null", {
+      "type" : "enum",
+      "name" : "OrdType",
+      "doc" : "Order type",
+      "symbols" : [ "MARKET", "LIMIT", "STOP", "STOP_LIMIT", "MARKET_ON_CLOSE" ]
+    } ]
+  }, {
+    "name" : "orderId",
+    "type" : {
+      "type" : "string",
+      "avro.java.string" : "String"
     }
-  ]
+  }, {
+    "name" : "orderQty",
+    "type" : [ "null", {
+      "type" : "bytes",
+      "logicalType" : "decimal",
+      "precision" : 18,
+      "scale" : 8
+    } ]
+  }, {
+    "name" : "cumQty",
+    "type" : [ "null", {
+      "type" : "bytes",
+      "logicalType" : "decimal",
+      "precision" : 18,
+      "scale" : 8
+    } ],
+    "doc" : "Cumulative executed quantity. Scale 4 to match the OMS quantity scale, so no rounding is ever needed on the wire.",
+    "default" : null
+  }, {
+    "name" : "leavesQty",
+    "type" : [ "null", {
+      "type" : "bytes",
+      "logicalType" : "decimal",
+      "precision" : 18,
+      "scale" : 8
+    } ],
+    "doc" : "Quantity still open for execution.",
+    "default" : null
+  }, {
+    "name" : "origClOrdId",
+    "type" : [ "null", {
+      "type" : "string",
+      "avro.java.string" : "String"
+    } ]
+  }, {
+    "name" : "parentOrderId",
+    "type" : [ "null", {
+      "type" : "string",
+      "avro.java.string" : "String"
+    } ]
+  }, {
+    "name" : "positionEffect",
+    "type" : [ "null", {
+      "type" : "enum",
+      "name" : "PositionEffect",
+      "doc" : "Position effect (OPEN/CLOSE)",
+      "symbols" : [ "OPEN", "CLOSE" ]
+    } ]
+  }, {
+    "name" : "price",
+    "type" : [ "null", {
+      "type" : "bytes",
+      "logicalType" : "decimal",
+      "precision" : 18,
+      "scale" : 8
+    } ]
+  }, {
+    "name" : "priceType",
+    "type" : [ "null", {
+      "type" : "enum",
+      "name" : "PriceType",
+      "doc" : "Price type",
+      "symbols" : [ "PERCENTAGE", "PER_UNIT", "FIXED_AMOUNT", "DISCOUNT", "PREMIUM", "SPREAD", "YIELD" ]
+    } ]
+  }, {
+    "name" : "putOrCall",
+    "type" : [ "null", "int" ]
+  }, {
+    "name" : "rootOrderId",
+    "type" : {
+      "type" : "string",
+      "avro.java.string" : "String"
+    }
+  }, {
+    "name" : "securityDesc",
+    "type" : [ "null", {
+      "type" : "string",
+      "avro.java.string" : "String"
+    } ]
+  }, {
+    "name" : "securityExchange",
+    "type" : [ "null", {
+      "type" : "string",
+      "avro.java.string" : "String"
+    } ]
+  }, {
+    "name" : "securityIDSource",
+    "type" : [ "null", {
+      "type" : "enum",
+      "name" : "SecurityIDSource",
+      "doc" : "Source of security identifier",
+      "symbols" : [ "ISIN", "RIC", "EXCHANGE_SYMBOL", "BLOOMBERG_SYMBOL" ]
+    } ]
+  }, {
+    "name" : "securityId",
+    "type" : [ "null", {
+      "type" : "string",
+      "avro.java.string" : "String"
+    } ]
+  }, {
+    "name" : "sendingTime",
+    "type" : [ "null", {
+      "type" : "long",
+      "logicalType" : "timestamp-millis"
+    } ]
+  }, {
+    "name" : "sessionId",
+    "type" : [ "null", {
+      "type" : "string",
+      "avro.java.string" : "String"
+    } ]
+  }, {
+    "name" : "settlCurrency",
+    "type" : [ "null", {
+      "type" : "string",
+      "avro.java.string" : "String"
+    } ]
+  }, {
+    "name" : "side",
+    "type" : [ "null", {
+      "type" : "enum",
+      "name" : "Side",
+      "doc" : "Order side",
+      "symbols" : [ "BUY", "SELL", "SELL_SHORT", "SUBSCRIBE", "REDEEM" ]
+    } ]
+  }, {
+    "name" : "state",
+    "type" : [ "null", {
+      "type" : "enum",
+      "name" : "State",
+      "doc" : "Order state",
+      "symbols" : [ "NEW", "UNACK", "LIVE", "FILLED", "CXL", "REJ", "CLOSED", "EXP" ]
+    } ]
+  }, {
+    "name" : "stopPx",
+    "type" : [ "null", {
+      "type" : "bytes",
+      "logicalType" : "decimal",
+      "precision" : 18,
+      "scale" : 8
+    } ]
+  }, {
+    "name" : "strikePrice",
+    "type" : [ "null", {
+      "type" : "bytes",
+      "logicalType" : "decimal",
+      "precision" : 18,
+      "scale" : 8
+    } ]
+  }, {
+    "name" : "symbol",
+    "type" : [ "null", {
+      "type" : "string",
+      "avro.java.string" : "String"
+    } ]
+  }, {
+    "name" : "text",
+    "type" : [ "null", {
+      "type" : "string",
+      "avro.java.string" : "String"
+    } ]
+  }, {
+    "name" : "tifTimestamp",
+    "type" : [ "null", {
+      "type" : "long",
+      "logicalType" : "timestamp-millis"
+    } ],
+    "doc" : "Deprecated (SPEC-0089): never set, always null. Use expireTime."
+  }, {
+    "name" : "timeInForce",
+    "type" : [ "null", {
+      "type" : "enum",
+      "name" : "TimeInForce",
+      "doc" : "Time in force",
+      "symbols" : [ "DAY", "GOOD_TILL_CANCEL", "AT_THE_OPENING", "IMMEDIATE_OR_CANCEL", "FILL_OR_KILL", "GOOD_TILL_CROSSING", "GOOD_TILL_DATE", "AT_THE_CLOSE" ]
+    } ]
+  }, {
+    "name" : "transactTime",
+    "type" : [ "null", {
+      "type" : "long",
+      "logicalType" : "timestamp-millis"
+    } ]
+  }, {
+    "name" : "version",
+    "type" : "long",
+    "doc" : "The order's version after this change: order_events.version. Starts at 1 and rises by 1 with each change of the order, with no gaps. Execution and OrderExecution records of the same change carry it as orderVersion."
+  }, {
+    "name" : "eventId",
+    "type" : "long",
+    "doc" : "Id of the order_events row that caused this message. All messages caused by one event carry it, so it identifies the event, not the message. Rises in commit order within one order tree, may have gaps, and does not order changes of unrelated orders (SPEC-0190)."
+  }, {
+    "name" : "underlyingSecurityType",
+    "type" : [ "null", {
+      "type" : "string",
+      "avro.java.string" : "String"
+    } ]
+  }, {
+    "name" : "orderReceivedTime",
+    "type" : [ "null", {
+      "type" : "long",
+      "logicalType" : "timestamp-micros"
+    } ],
+    "doc" : "SLA checkpoint: order crossed the OMS boundary. FIX TrdRegTimestampType 2 (TimeIn). Microsecond precision — the business timestamps above are millis, which would truncate the latencies these fields exist to measure.",
+    "default" : null
+  }, {
+    "name" : "ackTime",
+    "type" : [ "null", {
+      "type" : "long",
+      "logicalType" : "timestamp-micros"
+    } ],
+    "doc" : "SLA checkpoint: OMS assumed responsibility and acknowledged the client. CLI leg only.",
+    "default" : null
+  }, {
+    "name" : "marketSendTime",
+    "type" : [ "null", {
+      "type" : "long",
+      "logicalType" : "timestamp-micros"
+    } ],
+    "doc" : "SLA checkpoint: order released downstream. FIX TrdRegTimestampType 3 (TimeOut). MKT leg only.",
+    "default" : null
+  }, {
+    "name" : "marketAckTime",
+    "type" : [ "null", {
+      "type" : "long",
+      "logicalType" : "timestamp-micros"
+    } ],
+    "doc" : "SLA checkpoint: downstream ack observed at the OMS boundary. FIX TrdRegTimestampType 4 (BrokerReceipt). MKT leg only.",
+    "default" : null
+  }, {
+    "name" : "rejectReason",
+    "type" : [ "null", {
+      "type" : "string",
+      "avro.java.string" : "String"
+    } ],
+    "doc" : "Latest reason the venue gave for refusing the order or a cancel request (FIX Text 58 on the ExecutionReport ExecType=8 or the OrderCancelReject). Not the client's text.",
+    "default" : null
+  }, {
+    "name" : "leg",
+    "type" : [ "null", {
+      "type" : "string",
+      "avro.java.string" : "String"
+    } ],
+    "doc" : "CLI for a client order, MKT for a market order (SPEC-0022). The exchange simulator works MKT orders only. Null from producers before SPEC-0022.",
+    "default" : null
+  }, {
+    "name" : "placeQty",
+    "type" : [ "null", {
+      "type" : "bytes",
+      "logicalType" : "decimal",
+      "precision" : 18,
+      "scale" : 8
+    } ],
+    "doc" : "Quantity of a client order placed in the market through its market orders (SPEC-0022). Null on market orders.",
+    "default" : null
+  }, {
+    "name" : "avgPx",
+    "type" : [ "null", {
+      "type" : "bytes",
+      "logicalType" : "decimal",
+      "precision" : 18,
+      "scale" : 8
+    } ],
+    "doc" : "Fill-weighted average price of the order's applied fills; for a client order, of its market orders' fills (SPEC-0022). Null before the first fill.",
+    "default" : null
+  }, {
+    "name" : "pendingOrderQty",
+    "type" : [ "null", {
+      "type" : "bytes",
+      "logicalType" : "decimal",
+      "precision" : 18,
+      "scale" : 8
+    } ],
+    "doc" : "The order quantity a pending replace asks for (cancelState PMOD): the venue replace request carries it (SPEC-0023). Null otherwise.",
+    "default" : null
+  }, {
+    "name" : "pendingPrice",
+    "type" : [ "null", {
+      "type" : "bytes",
+      "logicalType" : "decimal",
+      "precision" : 18,
+      "scale" : 8
+    } ],
+    "doc" : "The price a pending replace asks for (cancelState PMOD) (SPEC-0023). Null otherwise.",
+    "default" : null
+  }, {
+    "name" : "notices",
+    "type" : [ "null", {
+      "type" : "array",
+      "items" : {
+        "type" : "record",
+        "name" : "OrderNotice",
+        "doc" : "Something the OMS recorded about an order (SPEC-0094): an expiry, a refusal. Never the client's text.",
+        "fields" : [ {
+          "name" : "type",
+          "type" : {
+            "type" : "string",
+            "avro.java.string" : "String"
+          },
+          "doc" : "What it is about, e.g. EXPIRY, VENUE_REJECT, CANCEL_REJECT, REPLACE_REJECT. A free code: new kinds need no schema change."
+        }, {
+          "name" : "severity",
+          "type" : {
+            "type" : "enum",
+            "name" : "NoticeSeverity",
+            "doc" : "How serious an order notice is (SPEC-0094).",
+            "symbols" : [ "INFO", "WARNING", "ERROR" ]
+          }
+        }, {
+          "name" : "text",
+          "type" : {
+            "type" : "string",
+            "avro.java.string" : "String"
+          },
+          "doc" : "Human-readable message, at most 255 characters."
+        }, {
+          "name" : "time",
+          "type" : {
+            "type" : "long",
+            "logicalType" : "timestamp-millis"
+          },
+          "doc" : "When the OMS recorded it."
+        } ]
+      }
+    } ],
+    "doc" : "What the OMS recorded about the order, oldest first, at most 50 (SPEC-0094). Empty when there is nothing; null from producers before SPEC-0094.",
+    "default" : null
+  } ]
 }

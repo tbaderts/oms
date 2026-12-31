@@ -18,6 +18,7 @@ import org.omslab.common.model.Execution;
 import org.omslab.common.model.Order;
 import org.omslab.common.model.msg.OrderExecution;
 import org.omslab.common.orchestration.TaskExecutionException;
+import org.omslab.core.service.AppendedEvent;
 import org.omslab.core.mapper.OrderExecutionMessageMapper;
 import org.omslab.core.model.OrderTaskContext;
 import org.omslab.core.service.OrderEventAppender;
@@ -32,25 +33,27 @@ class StageOrderExecutionTaskTest {
 
     @Test
     void stagesTheFillWithItsOrderUnderTheRootOrdersKey() throws Exception {
-        assertTrue(task.execute(context(7L)).isSuccess());
+        assertTrue(task.execute(context(new AppendedEvent(907L, 7L))).isSuccess());
 
         ArgumentCaptor<StagedMessage> staged = ArgumentCaptor.forClass(StagedMessage.class);
         verify(appender).stageMessage(staged.capture());
         StagedMessage message = staged.getValue();
         assertEquals("the-topic", message.topic());
-        assertEquals("ROOT-1", message.key(), "the order's partition key");
+        assertEquals("ROOT-1", message.messageKey(), "the order's partition key");
         assertEquals("ORD-1", message.orderId());
-        assertEquals(7L, message.version());
+        assertEquals(907L, message.eventId(), "the event that caused it");
+        assertEquals(7L, message.orderVersion());
         OrderExecution record = (OrderExecution) message.payload();
         assertEquals("EX-1", record.getExecId());
         assertEquals("ORD-1", record.getOrderId());
         assertEquals("ACC-1", record.getAccount(), "the order's values");
         assertEquals(0, BigDecimal.TEN.compareTo(record.getLastQty()), "the fill's values");
         assertEquals(7L, record.getOrderVersion());
+        assertEquals(907L, record.getEventId());
     }
 
     @Test
-    void withoutAnEventVersionTheTaskFails() {
+    void withoutAnAppendedEventTheTaskFails() {
         TaskExecutionException e = assertThrows(TaskExecutionException.class, () -> task.execute(context(null)));
 
         assertTrue(e.getMessage().contains("ORD-1"), e.getMessage());
@@ -63,16 +66,16 @@ class StageOrderExecutionTaskTest {
         IllegalStateException failure = new IllegalStateException("cannot encode");
         doThrow(failure).when(appender).stageMessage(any());
 
-        assertSame(failure, assertThrows(IllegalStateException.class, () -> task.execute(context(7L))));
+        assertSame(failure, assertThrows(IllegalStateException.class, () -> task.execute(context(new AppendedEvent(907L, 7L)))));
     }
 
-    private static OrderTaskContext context(Long eventVersion) {
+    private static OrderTaskContext context(AppendedEvent event) {
         OrderTaskContext context = new OrderTaskContext(
                 Order.builder().orderId("ORD-1").rootOrderId("ROOT-1").account("ACC-1").build());
         context.setExecution(Execution.builder().orderId("ORD-1").execId("EX-1")
                 .lastQty(BigDecimal.TEN).lastPx(new BigDecimal("170")).build());
-        if (eventVersion != null) {
-            context.put("eventVersion", eventVersion);
+        if (event != null) {
+            context.put(AppendedEvent.KEY, event);
         }
         return context;
     }

@@ -111,7 +111,7 @@ class PlacementLimitIntegrationTest extends AbstractOrderTreeIntegrationTest {
 
         assertProblem(result, 400, "urn:oms:error:placement-refused", reason);
         assertEquals(rows, rows(clientId), "no order, event or outbox row");
-        assertEquals(before.getTxNr(), order(clientId).getTxNr());
+        assertEquals(before.getVersion(), order(clientId).getVersion());
         assertEquals(0, before.getPlaceQty().compareTo(order(clientId).getPlaceQty()));
     }
 

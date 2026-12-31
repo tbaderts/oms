@@ -27,7 +27,7 @@ class OrderIdFormatIntegrationTest extends AbstractOrderTreeIntegrationTest {
     /** AC-1: the response, the order row, its event and its outbox message all carry one ULID. */
     @Test
     void createAssignsUlidOrderId() throws Exception {
-        String json = "{\"type\":\"OrderCreateCmd\",\"version\":\"1.0.0\",\"order\":{"
+        String json = "{\"type\":\"OrderCreateCmd\",\"apiVersion\":\"1.0.0\",\"order\":{"
                 + "\"clOrdId\":\"CL-" + UUID.randomUUID() + "\",\"sessionId\":\"" + SESSION + "\","
                 + "\"account\":\"ACC-TREE\",\"symbol\":\"AAPL\",\"securityId\":\"US0378331005\","
                 + "\"side\":\"BUY\",\"ordType\":\"LIMIT\",\"price\":170,\"orderQty\":100,\"timeInForce\":\"DAY\"}}";

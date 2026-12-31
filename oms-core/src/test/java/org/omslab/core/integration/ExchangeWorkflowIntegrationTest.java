@@ -239,7 +239,7 @@ class ExchangeWorkflowIntegrationTest extends AbstractKafkaPostgresIntegrationTe
             mockMvc()
                     .perform(post("/api/command/execute")
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content("{\"type\":\"OrderCancelRequestCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId + "\"}"))
+                            .content("{\"type\":\"OrderCancelRequestCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"apiVersion\":\"1.0.0\",\"orderId\":\"" + orderId + "\"}"))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.status").value("OK"));
 
@@ -288,8 +288,8 @@ class ExchangeWorkflowIntegrationTest extends AbstractKafkaPostgresIntegrationTe
         String live = createOrder(OrdType.LIMIT, "165.00", "100", null);
         String unack = createOrder(OrdType.MARKET, null, "100", null);
         String sentinel = createOrder(OrdType.MARKET, null, "100", null);
-        long liveTxNr = order(live).getTxNr();
-        long unackTxNr = order(unack).getTxNr();
+        long liveVersion = order(live).getVersion();
+        long unackVersion = order(unack).getVersion();
 
         // One key for everything: a single partition, so the sentinel is consumed strictly after
         // every duplicate and its arrival proves the duplicates have been processed.
@@ -311,12 +311,12 @@ class ExchangeWorkflowIntegrationTest extends AbstractKafkaPostgresIntegrationTe
         Order cancelled = order(live);
         assertEquals(State.CXL, cancelled.getState());
         assertEquals(CancelState.CXL, cancelled.getCancelState());
-        assertEquals(liveTxNr + 4, cancelled.getTxNr(), "only the four distinct commands may write");
+        assertEquals(liveVersion + 4, cancelled.getVersion(), "only the four distinct commands may write");
 
         assertEquals(List.of(Event.NEW_ORDER, Event.REJ), events(unack));
         Order rejected = order(unack);
         assertEquals(State.REJ, rejected.getState());
-        assertEquals(unackTxNr + 1, rejected.getTxNr());
+        assertEquals(unackVersion + 1, rejected.getVersion());
     }
 
     // AC-10: a Kafka replay from an uncommitted offset redelivers [request, reject] after both were
@@ -329,7 +329,7 @@ class ExchangeWorkflowIntegrationTest extends AbstractKafkaPostgresIntegrationTe
         send(orderId, new OrderCancelRequestCmd(TestCommands.header("CR-1"), orderId));
         send(orderId, new OrderCancelRejectCmd(TestCommands.header("CXLREJ-1"), orderId, "Unknown order"));
         awaitUntil(() -> cancelState(orderId) == CancelState.REJ, "cancelState REJ");
-        long txNr = order(orderId).getTxNr();
+        long version = order(orderId).getVersion();
 
         // The replay, then a genuinely new request with a new id, which must still be applied.
         send(orderId, new OrderCancelRequestCmd(TestCommands.header("CR-1"), orderId));
@@ -340,7 +340,7 @@ class ExchangeWorkflowIntegrationTest extends AbstractKafkaPostgresIntegrationTe
         assertEquals(
                 List.of(Event.NEW_ORDER, Event.ACK, Event.CXL_REQUEST, Event.CXL_REJ, Event.CXL_REQUEST),
                 events(orderId));
-        assertEquals(txNr + 1, order(orderId).getTxNr(), "only the new request may write");
+        assertEquals(version + 1, order(orderId).getVersion(), "only the new request may write");
         assertReplayMatches(orderId);
     }
 
@@ -394,7 +394,7 @@ class ExchangeWorkflowIntegrationTest extends AbstractKafkaPostgresIntegrationTe
         mockMvc()
                 .perform(post("/api/command/execute")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"ExecutionCreateCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"execution\":{\"symbol\":\"AAPL\","
+                        .content("{\"type\":\"ExecutionCreateCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"apiVersion\":\"1.0.0\",\"execution\":{\"symbol\":\"AAPL\","
                                 + "\"execId\":\"" + execId + "\",\"orderId\":\"" + orderId + "\","
                                 + "\"lastQty\":40,\"lastPx\":170,\"cumQty\":40,\"leavesQty\":60,"
                                 + "\"execType\":\"F\",\"lastMkt\":\"XSIM\"}}"))
@@ -403,11 +403,11 @@ class ExchangeWorkflowIntegrationTest extends AbstractKafkaPostgresIntegrationTe
         OrderEvent fillEvent = orderEventRepository.findByOrderIdOrderByVersionAsc(orderId).getLast();
         assertEquals(Event.PARTIAL_FILL, fillEvent.getEvent());
         assertTrue(
-                fillEvent.getTransaction() instanceof org.omslab.common.model.cmd.ExecutionCreateCmd,
-                () -> "transaction was " + fillEvent.getTransaction());
+                fillEvent.getCommand() instanceof org.omslab.common.model.cmd.ExecutionCreateCmd,
+                () -> "command was " + fillEvent.getCommand());
         assertEquals(
                 execId,
-                ((org.omslab.common.model.cmd.ExecutionCreateCmd) fillEvent.getTransaction())
+                ((org.omslab.common.model.cmd.ExecutionCreateCmd) fillEvent.getCommand())
                         .getExecution()
                         .getExecId());
     }
@@ -425,7 +425,7 @@ class ExchangeWorkflowIntegrationTest extends AbstractKafkaPostgresIntegrationTe
                 .perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                         .get("/api/query/search").param("orderId", orderId))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content[0].eventVersion").value(3));
+                .andExpect(jsonPath("$.content[0].version").value(3));
 
         send(orderId, fill(orderId, 2, "60", "100", "0"));
         awaitUntil(() -> events(orderId).size() == 4, "version 4");
@@ -434,7 +434,7 @@ class ExchangeWorkflowIntegrationTest extends AbstractKafkaPostgresIntegrationTe
                 .perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                         .get("/api/query/search").param("orderId", orderId))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content[0].eventVersion").value(4));
+                .andExpect(jsonPath("$.content[0].version").value(4));
     }
 
     // SPEC-0018 AC-5: over Kafka, a command whose commandId the order already applied is refused and
@@ -448,7 +448,7 @@ class ExchangeWorkflowIntegrationTest extends AbstractKafkaPostgresIntegrationTe
         send(key, accept(orderId));
         send(key, new OrderCancelRequestCmd(TestCommands.header("CK-1"), orderId));
         awaitUntil(() -> cancelState(orderId) == CancelState.PCXL, "cancel request applied");
-        long txNr = order(orderId).getTxNr();
+        long version = order(orderId).getVersion();
         List<Event> eventsBefore = events(orderId);
 
         // Dead letters are the original bytes (SPEC-0025), not necessarily Avro: read them as bytes,
@@ -466,7 +466,7 @@ class ExchangeWorkflowIntegrationTest extends AbstractKafkaPostgresIntegrationTe
             awaitUntil(() -> state(sentinel) == State.LIVE, "sentinel LIVE");
 
             assertEquals(eventsBefore, events(orderId));
-            assertEquals(txNr, order(orderId).getTxNr());
+            assertEquals(version, order(orderId).getVersion());
             assertEquals(CancelState.PCXL, order(orderId).getCancelState());
 
             long deadline = System.nanoTime() + Duration.ofSeconds(2).toNanos();

@@ -21,14 +21,14 @@ const events = [
   {
     orderId: 'ORD-1', version: 1, event: 'NEW_ORDER', resultingState: 'UNACK', timeStamp: '2026-11-25T09:00:00Z',
     source: 'REST', principal: 'trader-1', commandId: 'C-1',
-    transaction: { type: 'OrderCreateCmd', order: { symbol: 'AAPL', price: 170.5 } },
+    command: { type: 'OrderCreateCmd', order: { symbol: 'AAPL', price: 170.5 } },
     orderSnapshot: { orderId: 'ORD-1', state: 'UNACK', price: 170.5 },
     changes: { price: { from: null, to: 170.5 }, orderQty: { from: null, to: 1000 } }, // the backend writes from: null (OrderChanges)
   },
   {
     orderId: 'ORD-1', version: 2, event: 'REPLACE', resultingState: 'LIVE', timeStamp: '2026-11-25T09:05:00Z',
     source: 'KAFKA', principal: 'trader-2', commandId: 'C-2',
-    transaction: { type: 'OrderReplaceRequestCmd' },
+    command: { type: 'OrderReplaceRequestCmd' },
     orderSnapshot: { orderId: 'ORD-1', state: 'LIVE', price: 171.25 },
     changes: {
       price: { from: 170.5, to: 171.25 },
@@ -39,9 +39,9 @@ const events = [
 ];
 
 const commands = [
-  { commandId: 'C-1', type: 'OrderCreateCmd', receivedAt: '2026-11-25T09:00:00Z', outcome: 'APPLIED', eventVersion: 1, source: 'REST' },
+  { commandId: 'C-1', type: 'OrderCreateCmd', receivedAt: '2026-11-25T09:00:00Z', outcome: 'APPLIED', orderVersion: 1, source: 'REST' },
   { commandId: 'C-X', type: 'OrderCancelRequestCmd', receivedAt: '2026-11-25T09:02:00Z', outcome: 'REFUSED', reason: 'order is not cancellable', source: 'REST', principal: 'trader-3' },
-  { commandId: 'C-2', type: 'OrderReplaceRequestCmd', receivedAt: '2026-11-25T09:05:00Z', outcome: 'APPLIED', eventVersion: 2, source: 'KAFKA' },
+  { commandId: 'C-2', type: 'OrderReplaceRequestCmd', receivedAt: '2026-11-25T09:05:00Z', outcome: 'APPLIED', orderVersion: 2, source: 'KAFKA' },
 ];
 
 const entries = () => screen.getAllByRole('listitem').filter((li) => li.classList.contains('history-entry'));

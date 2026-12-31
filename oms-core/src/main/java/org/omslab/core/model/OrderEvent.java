@@ -52,7 +52,7 @@ public class OrderEvent {
     @SequenceGenerator(
             name = "order_event_sequence",
             sequenceName = "order_event_seq",
-            allocationSize = 50)
+            allocationSize = 1)
     private Long id;
 
     private String orderId;
@@ -67,7 +67,7 @@ public class OrderEvent {
     /** The command that caused this change. */
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb")
-    private Command transaction;
+    private Command command;
 
     /**
      * The command's commandId, when it has one. Unique per order: it is what lifecycle
@@ -149,8 +149,8 @@ public class OrderEvent {
     private String causedByOrderId;
 
     /** The version of that market order's event (SPEC-0022); null otherwise. */
-    @Column(name = "caused_by_version")
-    private Long causedByVersion;
+    @Column(name = "caused_by_order_version")
+    private Long causedByOrderVersion;
 
     private Instant timeStamp;
 

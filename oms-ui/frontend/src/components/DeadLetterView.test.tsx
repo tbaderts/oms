@@ -22,7 +22,7 @@ const avro = {
   originalTopic: 'commands', originalPartition: 0, originalOffset: 41, originalTimestamp: '2026-11-25T09:04:59Z',
   exceptionClass: 'org.springframework.kafka.listener.ListenerExecutionFailedException',
   exceptionMessage: 'Unknown command type org.omslab.common.model.msg.FutureCmd',
-  payloadFormat: 'AVRO', payload: { orderId: 'ORD-1', header: { version: '1.0.0' } },
+  payloadFormat: 'AVRO', payload: { orderId: 'ORD-1', header: { apiVersion: '1.0.0' } },
   headers: { 'kafka_dlt-original-topic': 'commands', 'kafka_dlt-exception-message': 'Unknown command type' },
 };
 const text = {

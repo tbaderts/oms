@@ -7,6 +7,7 @@ import org.omslab.common.orchestration.ConditionalTask;
 import org.omslab.common.orchestration.TaskResult;
 import org.omslab.core.model.Event;
 import org.omslab.core.model.OrderTaskContext;
+import org.omslab.core.service.AppendedEvent;
 import org.omslab.core.service.OrderEventAppender;
 import org.springframework.stereotype.Component;
 
@@ -33,11 +34,11 @@ public class PublishOrderEventTask implements ConditionalTask<OrderTaskContext> 
         // names the change it made.
         Event event = context.getEvent() != null ? context.getEvent() : Event.NEW_ORDER;
 
-        long version = orderEventAppender.appendOrderEvent(order, event, context.getCommand());
+        AppendedEvent appended = orderEventAppender.appendOrderEvent(order, event, context.getCommand());
 
-        context.put("eventVersion", version);
+        context.put(AppendedEvent.KEY, appended);
 
-        log.debug("Recorded {} v{} for order {}", event, version, order.getOrderId());
+        log.debug("Recorded {} v{} for order {}", event, appended.orderVersion(), order.getOrderId());
 
         return TaskResult.success(
                 getName(), "Event recorded for order: " + order.getOrderId());

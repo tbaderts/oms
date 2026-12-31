@@ -18,7 +18,7 @@ import org.junit.jupiter.params.provider.MethodSource;
  *
  * <p>Each command has its own Schema Registry subject, so each is checked on its own against a
  * frozen copy of its released schema in {@code compat/commands/<Record>.json}. The baselines are the
- * first release of the bare records (SPEC-0025; the envelope before it is intentionally
+ * release of SPEC-0190 (apiVersion and expectedOrderVersion; the header before it is intentionally
  * incompatible). Replace one only when a new version has actually been released.
  */
 class CommandCompatibilityTest {

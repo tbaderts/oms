@@ -13,6 +13,7 @@ import org.omslab.common.model.msg.Side;
 import org.omslab.common.model.msg.State;
 import org.omslab.common.model.msg.TimeInForce;
 import org.omslab.core.service.notice.OrderNotices;
+import org.omslab.core.service.AppendedEvent;
 import org.springframework.stereotype.Component;
 
 /**
@@ -25,10 +26,10 @@ public class OrderMessageMapper {
      * Converts a JPA Order entity to an Avro OrderMessage.
      *
      * @param order the JPA order entity
-     * @param eventId the order's event-log version this message represents
+     * @param event the event of the change this message publishes
      * @return the Avro OrderMessage
      */
-    public OrderMessage toOrderMessage(Order order, long eventId) {
+    public OrderMessage toOrderMessage(Order order, AppendedEvent event) {
         if (order == null) {
             return null;
         }
@@ -83,10 +84,10 @@ public class OrderMessageMapper {
                 .setAckTime(order.getAckTime())
                 .setMarketSendTime(order.getMarketSendTime())
                 .setMarketAckTime(order.getMarketAckTime())
-                // Per-order sequence, not the database primary key. The key never changes, so every
-                // message for an order used to carry an identical eventId and consumers had no way
-                // to deduplicate a redelivery or order two updates against each other.
-                .setEventId(eventId)
+                // The version orders two updates of an order and tells a redelivery; the event id
+                // names the event behind this and every other message it caused (SPEC-0190).
+                .setVersion(event.orderVersion())
+                .setEventId(event.eventId())
                 // The order's leg, and how much of a client order is placed (SPEC-0022). The
                 // exchange simulator works MKT orders only.
                 .setLeg(order.getLeg() != null ? order.getLeg().name() : null)

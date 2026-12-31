@@ -62,19 +62,29 @@ class OrderEventAppenderTest {
                 new OutboxTraceContext(io.micrometer.tracing.Tracer.NOOP));
     }
 
+    /** The database gives the row its id: 900 + the version here. */
+    private void storesEvents() {
+        when(orderEventRepository.saveAndFlush(any())).thenAnswer(call -> {
+            OrderEvent event = call.getArgument(0);
+            org.springframework.test.util.ReflectionTestUtils.setField(event, "id", 900 + event.getVersion());
+            return event;
+        });
+    }
+
     // AC-2
     @Test
     void appendsTheOrdersNextVersionWithoutQuerying() {
+        storesEvents();
         Order order = order(4L);
 
-        long version = appender.appendOrderEvent(order, Event.ACK, null);
+        AppendedEvent appended = appender.appendOrderEvent(order, Event.ACK, null);
 
-        assertEquals(5L, version);
-        assertEquals(5L, order.getTxNr(), "the order carries the version of its latest event");
+        assertEquals(new AppendedEvent(905L, 5L), appended, "the row's id and its version");
+        assertEquals(5L, order.getVersion(), "the order carries the version of its latest event");
         ArgumentCaptor<OrderEvent> event = ArgumentCaptor.forClass(OrderEvent.class);
         verify(orderEventRepository).saveAndFlush(event.capture());
         assertEquals(5L, event.getValue().getVersion());
-        assertEquals(5L, OrderSnapshots.decode(event.getValue()).getTxNr(), "the snapshot is the order after the event");
+        assertEquals(5L, OrderSnapshots.decode(event.getValue()).getVersion(), "the snapshot is the order after the event");
         verifyNoMoreInteractions(orderEventRepository);
     }
 
@@ -120,6 +130,7 @@ class OrderEventAppenderTest {
     // SPEC-0024: every appended event records its schema version.
     @Test
     void appendsTheCurrentSchemaVersion() {
+        storesEvents();
         appender.appendOrderEvent(order(4L), Event.ACK, null);
 
         ArgumentCaptor<OrderEvent> event = ArgumentCaptor.forClass(OrderEvent.class);
@@ -132,10 +143,11 @@ class OrderEventAppenderTest {
     /** SPEC-0022: every event names its tree, and an event a child's event caused names that event. */
     @Test
     void recordsTheTreeAndTheCausingChildEvent() {
-        Order client = Order.builder().orderId("C-1").rootOrderId("C-1").state(State.LIVE).txNr(2L).build();
+        storesEvents();
+        Order client = Order.builder().orderId("C-1").rootOrderId("C-1").state(State.LIVE).version(2L).build();
 
         appender.appendOrderEvent(client, Event.CHILD_CXL, null, new Cause("M-1", 4L));
-        Order child = Order.builder().orderId("M-1").rootOrderId("C-1").parentOrderId("C-1").state(State.CXL).txNr(4L).build();
+        Order child = Order.builder().orderId("M-1").rootOrderId("C-1").parentOrderId("C-1").state(State.CXL).version(4L).build();
         appender.appendOrderEvent(child, Event.CXL, null);
         appender.appendOrderEvent(order(0L), Event.NEW_ORDER, null);
 
@@ -144,15 +156,15 @@ class OrderEventAppenderTest {
         OrderEvent onClient = events.getAllValues().get(0);
         assertEquals("C-1", onClient.getRootOrderId());
         assertEquals("M-1", onClient.getCausedByOrderId());
-        assertEquals(4L, onClient.getCausedByVersion());
+        assertEquals(4L, onClient.getCausedByOrderVersion());
         OrderEvent onChild = events.getAllValues().get(1);
         assertEquals("C-1", onChild.getRootOrderId(), "a market order's events belong to its client order's tree");
         assertEquals(null, onChild.getCausedByOrderId());
         assertEquals("ORD-1", events.getAllValues().get(2).getRootOrderId(), "an order without a root is its own");
     }
 
-    private static Order order(long txNr) {
-        return Order.builder().orderId("ORD-1").state(State.LIVE).txNr(txNr).build();
+    private static Order order(long version) {
+        return Order.builder().orderId("ORD-1").state(State.LIVE).version(version).build();
     }
 
     private static DataIntegrityViolationException violation(String constraint) {

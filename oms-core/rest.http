@@ -121,7 +121,7 @@ POST http://localhost:8090/api/command/execute HTTP/1.1
 Authorization: Bearer {{token.response.body.access_token}}
 content-type: application/json
 
-{"type":"OrderCancelRequestCmd","version":"1.0.0","orderId":"<orderId>","commandId":"<unique id; a repeat is refused as duplicate>"}
+{"type":"OrderCancelRequestCmd","apiVersion":"1.0.0","orderId":"<orderId>","commandId":"<unique id; a repeat is refused as duplicate>"}
 
 ###
 # Market confirms a cancel (ExecType=4)
@@ -129,7 +129,7 @@ POST http://localhost:8090/api/command/execute HTTP/1.1
 Authorization: Bearer {{venueToken.response.body.access_token}}
 content-type: application/json
 
-{"type":"OrderCancelCmd","version":"1.0.0","orderId":"<orderId>","text":"Cancelled on request","commandId":"<orderId>-CXL-1"}
+{"type":"OrderCancelCmd","apiVersion":"1.0.0","orderId":"<orderId>","text":"Cancelled on request","commandId":"<orderId>-CXL-1"}
 
 ###
 # Market refuses a cancel request (35=9)
@@ -137,7 +137,7 @@ POST http://localhost:8090/api/command/execute HTTP/1.1
 Authorization: Bearer {{venueToken.response.body.access_token}}
 content-type: application/json
 
-{"type":"OrderCancelRejectCmd","version":"1.0.0","orderId":"<orderId>","text":"Too late to cancel","commandId":"<orderId>-CXLREJ-1"}
+{"type":"OrderCancelRejectCmd","apiVersion":"1.0.0","orderId":"<orderId>","text":"Too late to cancel","commandId":"<orderId>-CXLREJ-1"}
 
 ###
 # Market rejects an order (ExecType=8)
@@ -145,7 +145,7 @@ POST http://localhost:8090/api/command/execute HTTP/1.1
 Authorization: Bearer {{venueToken.response.body.access_token}}
 content-type: application/json
 
-{"type":"OrderRejectCmd","version":"1.0.0","orderId":"<orderId>","text":"Unknown symbol ZZZZ","commandId":"<orderId>-REJ-1"}
+{"type":"OrderRejectCmd","apiVersion":"1.0.0","orderId":"<orderId>","text":"Unknown symbol ZZZZ","commandId":"<orderId>-REJ-1"}
 
 ###
 # A fill (ExecType=F)
@@ -153,4 +153,4 @@ POST http://localhost:8090/api/command/execute HTTP/1.1
 Authorization: Bearer {{venueToken.response.body.access_token}}
 content-type: application/json
 
-{"type":"ExecutionCreateCmd","version":"1.0.0","commandId":"{{$guid}}","execution":{"execId":"<orderId>-F1","orderId":"<orderId>","symbol":"INTC","lastQty":100,"lastPx":170.00,"execType":"F","lastMkt":"XSIM"}}
+{"type":"ExecutionCreateCmd","apiVersion":"1.0.0","commandId":"{{$guid}}","execution":{"execId":"<orderId>-F1","orderId":"<orderId>","symbol":"INTC","lastQty":100,"lastPx":170.00,"execType":"F","lastMkt":"XSIM"}}

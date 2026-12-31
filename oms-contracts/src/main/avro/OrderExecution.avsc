@@ -155,9 +155,13 @@
     },
     {
       "name": "orderVersion",
-      "type": ["null", "long"],
-      "doc": "The order's transaction sequence (order_events.version, the order's txNr) of the change this record publishes; equals the eventId of the OrderMessage of the same change.",
-      "default": null
+      "type": "long",
+      "doc": "The order's version (order_events.version) at the change this record publishes; equals version in the OrderMessage of the same event."
+    },
+    {
+      "name": "eventId",
+      "type": "long",
+      "doc": "Id of the order_events row that caused this message. All messages caused by one event carry it, so it identifies the event, not the message. Rises in commit order within one order tree, may have gaps, and does not order changes of unrelated orders (SPEC-0190)."
     },
     {
       "name": "tradeDate",

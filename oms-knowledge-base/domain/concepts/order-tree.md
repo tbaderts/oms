@@ -4,7 +4,7 @@ title: "Order Tree Handling"
 description: "How a client order and the market orders placed from it form an order tree: parent and root ids, placement, how fills, rejects and busts roll up, how cancel and replace requests fan out, locking and Kafka keys."
 tags: [order-tree, client-order, market-order, quantities, order-replace, order-cancellation]
 status: stable
-updated: "2026-12-30T12:53:54Z"
+updated: "2026-12-31T08:37:48Z"
 sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/tree/TreeLock.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/tree/RippleToParentTask.java"
@@ -78,7 +78,7 @@ separate tree table.
 - **Depth is two.** Placing from a market order is refused by `ValidatePlacementTask`. Creating an order
   directly under a client order is refused by the order rule `no-market-order-under-client-order`, because it
   would bypass the quantity check of a placement.
-- `order_events` has `root_order_id`, and `caused_by_order_id` with `caused_by_version`: which event on
+- `order_events` has `root_order_id`, and `caused_by_order_id` with `caused_by_order_version`: which event on
   another order caused this one. `executions` has `root_order_id` too.
 
 ## Placing a market order

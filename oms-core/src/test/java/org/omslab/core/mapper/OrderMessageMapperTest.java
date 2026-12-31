@@ -12,6 +12,7 @@ import org.omslab.common.model.Order;
 import org.omslab.common.model.OrderNotice;
 import org.omslab.common.model.State;
 import org.omslab.common.model.msg.OrderMessage;
+import org.omslab.core.service.AppendedEvent;
 import org.junit.jupiter.api.Test;
 
 /** SPEC-0094 AC-6: the published order carries its notices, an empty list when it has none. */
@@ -21,7 +22,7 @@ class OrderMessageMapperTest {
 
     @Test
     void noticesEmptyWhenNone() {
-        OrderMessage message = mapper.toOrderMessage(Order.builder().orderId("O-1").state(State.LIVE).build(), 1);
+        OrderMessage message = mapper.toOrderMessage(Order.builder().orderId("O-1").state(State.LIVE).build(), new AppendedEvent(901L, 1L));
 
         assertNotNull(message.getNotices());
         assertTrue(message.getNotices().isEmpty());
@@ -34,7 +35,7 @@ class OrderMessageMapperTest {
                 .notices(List.of(new OrderNotice("EXPIRY", NoticeSeverity.INFO, "DAY order expired at end of day", time)))
                 .build();
 
-        OrderMessage message = mapper.toOrderMessage(order, 3);
+        OrderMessage message = mapper.toOrderMessage(order, new AppendedEvent(903L, 3L));
 
         assertEquals(1, message.getNotices().size());
         org.omslab.common.model.msg.OrderNotice notice = message.getNotices().get(0);

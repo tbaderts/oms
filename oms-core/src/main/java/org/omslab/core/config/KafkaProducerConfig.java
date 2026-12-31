@@ -12,7 +12,7 @@ import org.springframework.kafka.core.ProducerFactory;
  *
  * <p>Exists to expose a concretely typed {@code KafkaTemplate<String, Object>}: the outbox carries
  * both {@code OrderMessage} and {@code Execution} payloads on different topics, so the value type is
- * genuinely heterogeneous while keys are always the aggregate id.
+ * genuinely heterogeneous while keys are always the message key.
  *
  * <p>Producer guarantees are declared in {@code application.yml} — see the {@code enable.idempotence}
  * and {@code max.in.flight.requests.per.connection} settings. How long the client retries a send is

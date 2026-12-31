@@ -12,11 +12,13 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.LongStream;
 
 import org.omslab.common.model.Order;
 import org.omslab.common.model.State;
 import org.omslab.core.mapper.OrderMessageMapper;
 import org.omslab.core.model.OutboxMessage;
+import org.omslab.core.service.AppendedEvent;
 import org.omslab.core.service.OrderReplayService;
 import org.omslab.core.service.OutboxPayloads;
 import org.omslab.core.service.eventlog.OrderSnapshotCodec;
@@ -72,7 +74,7 @@ class SnapshotUpcastIntegrationTest extends AbstractSharedWorldIntegrationTest {
 
         for (String text : stored) {
             JsonNode written = JSON.readTree(text);
-            var order = codec.decode(text, codec.currentVersion(), written.get("txNr").asLong(), orderId);
+            var order = codec.decode(text, codec.currentVersion(), written.get("version").asLong(), orderId);
             JsonNode encoded = JSON.readTree(codec.encode(order));
             List<String> diff = new ArrayList<>();
             sameValues("", written, encoded, diff);
@@ -81,65 +83,17 @@ class SnapshotUpcastIntegrationTest extends AbstractSharedWorldIntegrationTest {
     }
 
     /**
-     * AC-1: an entry stored as a legacy row (no schema_version) with a pre-SPEC-0027 txNr reads, over
-     * the query API, with its txNr equal to its version and every other value as stored.
-     */
-    @Test
-    void eventHistoryCorrectsALegacyTxNr() throws Exception {
-        String orderId = filledOrder();
-        JsonNode before = entry(events(orderId), 2);
-        assertEquals(2, before.get("orderSnapshot").get("txNr").asLong(), "a current row reads as stored");
-
-        makeLegacy(orderId, 2);
-        JsonNode stored = JSON.readTree(storedSnapshot(orderId, 2));
-        assertEquals(STALE_TX_NR, stored.get("txNr").asLong(), "the row stores the old counter");
-
-        JsonNode after = entry(events(orderId), 2);
-        JsonNode snapshot = after.get("orderSnapshot");
-        assertEquals(after.get("version").asLong(), snapshot.get("txNr").asLong(), "txNr is the entry's version");
-        assertEquals(before, after, "the legacy entry reads exactly as the current one did");
-        List<String> diff = new ArrayList<>();
-        for (String field : stored.propertyNames()) {
-            if (!field.equals("txNr") && snapshot.has(field) && !emptyListForNull(stored.get(field), snapshot.get(field))) {
-                sameValues("orderSnapshot." + field, stored.get(field), snapshot.get(field), diff);
-            }
-        }
-        assertTrue(diff.isEmpty(), "every other snapshot value is the stored one: " + diff);
-        assertTrue(snapshot.has("orderId") && snapshot.has("cumQty") && snapshot.has("state"), "a full snapshot: " + snapshot);
-    }
-
-    /**
-     * AC-2: with every event of the order a legacy row (its latest one included), replay gives the
-     * latest version as txNr.
-     */
-    @Test
-    void replayReadsALegacyRowAsItsVersion() throws Exception {
-        String orderId = createLiveOrder(null, "ACC-UPCAST");
-        assertEquals(201, postFill("EX-" + UUID.randomUUID(), orderId, "40", "2025-06-21T10:15:31.123Z", "170.25"));
-        assertEquals(201, postFill("EX-" + UUID.randomUUID(), orderId, "60", "2025-06-21T10:15:32.456Z", "170.5"));
-        awaitUntil(() -> state(orderId) == State.FILLED, orderId + " FILLED");
-        awaitPublished(orderId);
-        long latest = latestVersion(orderId);
-
-        for (long v = 1; v <= latest; v++) {
-            makeLegacy(orderId, v);
-        }
-
-        assertEquals(latest, replayService.replay(orderId).orElseThrow().getTxNr(), "replay reads the event version");
-    }
-
-    /**
-     * AC-4: a new order's events are all stamped version 2 and every reader returns their snapshot
+     * AC-4: a new order's events are all stamped version 1 and every reader returns their snapshot
      * exactly as stored.
      */
     @Test
-    void newEventsAreStampedVersionTwoAndReadAsStored() throws Exception {
+    void newEventsAreStampedVersionOneAndReadAsStored() throws Exception {
         String orderId = filledOrder();
         awaitPublished(orderId);
         List<Integer> versions = jdbc.queryForList(
                 "select schema_version from order_events where order_id = ? order by version", Integer.class, orderId);
         assertTrue(versions.size() >= 3, "create, accept and fill: " + versions);
-        assertTrue(versions.stream().allMatch(v -> v != null && v == 2), "every row is stamped version 2: " + versions);
+        assertTrue(versions.stream().allMatch(v -> v != null && v == 1), "every row is stamped version 1: " + versions);
 
         JsonNode history = events(orderId);
         for (long v = 1; v <= versions.size(); v++) {
@@ -159,42 +113,45 @@ class SnapshotUpcastIntegrationTest extends AbstractSharedWorldIntegrationTest {
 
             OutboxMessage pointer = OutboxMessage.builder()
                     .aggregateType(OutboxMessage.AggregateType.ORDER)
-                    .aggregateId(orderId)
+                    .messageKey(orderId)
                     .orderId(orderId)
                     .topic("orders")
-                    .aggregateVersion(v)
+                    .eventId(900 + v)
+                    .orderVersion(v)
                     .createdAt(Instant.now())
                     .attempts(0)
                     .build();
             var resolution = outboxPayloads.resolve(List.of(pointer)).get(pointer);
             assertNull(resolution.failure(), "the pointer to v" + v + " resolves");
-            assertEquals(orderMessageMapper.toOrderMessage(asStored, v), resolution.record(),
+            assertEquals(orderMessageMapper.toOrderMessage(asStored, new AppendedEvent(900 + v, v)), resolution.record(),
                     "the pointer to v" + v + " publishes the stored snapshot");
         }
     }
 
     /**
-     * AC-5: reads that upcast never write: the legacy rows' stored snapshot text and schema version
-     * are byte-for-byte the same after the events endpoint, replay and replayAt.
+     * AC-5: a row without a schema version reads as version 1, and reading writes nothing: the history
+     * and every replay are the same as before, and so are the stored rows.
      */
     @Test
-    void upcastingReadsLeaveStoredRowsUnchanged() throws Exception {
+    void aRowWithoutASchemaVersionReadsAsVersionOneAndStaysAsItIs() throws Exception {
         String orderId = filledOrder();
         awaitPublished(orderId);
         long latest = latestVersion(orderId);
-        for (long v = 1; v <= latest; v++) {
-            makeLegacy(orderId, v);
-        }
-        List<Map<String, Object>> before = storedRows(orderId);
+        JsonNode history = events(orderId);
+        List<String> replays = replays(orderId, latest);
+        assertEquals(latest, jdbc.update("update order_events set schema_version = null where order_id = ?", orderId));
+        List<Map<String, Object>> stored = storedRows(orderId);
 
-        events(orderId);
-        replayService.replay(orderId).orElseThrow();
-        for (long v = 1; v <= latest; v++) {
-            replayService.replayAt(orderId, v).orElseThrow();
-        }
+        assertEquals(history, events(orderId), "the history reads as before");
+        assertEquals(replays, replays(orderId, latest), "every version replays as before");
 
-        assertEquals(before, storedRows(orderId), "the stored rows are unchanged");
-        assertTrue(before.stream().allMatch(row -> row.get("schema_version") == null), "still legacy rows: " + before);
+        assertEquals(stored, storedRows(orderId), "the stored rows are unchanged");
+    }
+
+    private List<String> replays(String orderId, long latest) {
+        return LongStream.rangeClosed(1, latest)
+                .mapToObj(v -> codec.encode(replayService.replayAt(orderId, v).orElseThrow()))
+                .toList();
     }
 
     /**
@@ -236,15 +193,6 @@ class SnapshotUpcastIntegrationTest extends AbstractSharedWorldIntegrationTest {
 
     // ---------------------------------------------------------------------------------------------
 
-    static final long STALE_TX_NR = 17;
-
-    /** Makes a stored row legacy: no schema_version, and a pre-SPEC-0027 counter as its snapshot's txNr. */
-    void makeLegacy(String orderId, long version) {
-        assertEquals(1, jdbc.update("update order_events set schema_version = null, "
-                + "order_snapshot = jsonb_set(order_snapshot, '{txNr}', '" + STALE_TX_NR + "') "
-                + "where order_id = ? and version = ?", orderId, version));
-    }
-
     String storedSnapshot(String orderId, long version) {
         return jdbc.queryForObject("select order_snapshot::text from order_events where order_id = ? and version = ?",
                 String.class, orderId, version);
@@ -261,7 +209,7 @@ class SnapshotUpcastIntegrationTest extends AbstractSharedWorldIntegrationTest {
 
     /** Waits until the relay has published every outbox row of the order, so no pointer reads it later. */
     void awaitPublished(String orderId) throws InterruptedException {
-        awaitUntil(() -> jdbc.queryForObject("select count(*) from outbox where aggregate_id = ?", Long.class, orderId) == 0,
+        awaitUntil(() -> jdbc.queryForObject("select count(*) from outbox where message_key = ?", Long.class, orderId) == 0,
                 orderId + " published");
     }
 

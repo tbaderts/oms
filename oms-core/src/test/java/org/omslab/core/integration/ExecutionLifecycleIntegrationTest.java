@@ -87,11 +87,11 @@ class ExecutionLifecycleIntegrationTest extends AbstractKafkaOffIntegrationTest 
         assertEquals(event.getVersion(), execution.getOrderVersion());
         assertEquals(root, execution.getRootOrderId());
         assertNull(execution.getExecRefId());
-        assertNull(execution.getBustedAtVersion());
+        assertNull(execution.getReversedAtOrderVersion());
     }
 
     /**
-     * AC-1: the migration reads a fill's execId from {@code transaction -> 'execution' ->> 'execId'}.
+     * AC-1: the migration reads a fill's execId from {@code command -> 'execution' ->> 'execId'}.
      * This proves that path against a command the application itself stored (a REST fill), not a
      * hand-written row: the backfill statement, run again on that row, recovers its execId.
      */
@@ -102,7 +102,7 @@ class ExecutionLifecycleIntegrationTest extends AbstractKafkaOffIntegrationTest 
         int status = MockMvcBuilders.webAppContextSetup(webApplicationContext).build()
                 .perform(post("/api/command/execute")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"ExecutionCreateCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"execution\":{\"symbol\":\"AAPL\","
+                        .content("{\"type\":\"ExecutionCreateCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"apiVersion\":\"1.0.0\",\"execution\":{\"symbol\":\"AAPL\","
                                 + "\"execId\":\"" + execId + "\",\"orderId\":\"" + orderId + "\","
                                 + "\"lastQty\":10,\"lastPx\":170,\"execType\":\"F\"}}"))
                 .andReturn().getResponse().getStatus();
@@ -112,9 +112,9 @@ class ExecutionLifecycleIntegrationTest extends AbstractKafkaOffIntegrationTest 
         jdbcTemplate.update("update order_events set exec_id = null where order_id = ? and version = ?", orderId, version);
         // Statement (1) of changeset 024-order-events-exec-id, limited to this order.
         jdbcTemplate.update(
-                "UPDATE order_events SET exec_id = transaction -> 'execution' ->> 'execId'"
+                "UPDATE order_events SET exec_id = command -> 'execution' ->> 'execId'"
                         + " WHERE event IN ('PARTIAL_FILL', 'FILL')"
-                        + " AND transaction -> 'execution' ->> 'execId' IS NOT NULL AND order_id = ?",
+                        + " AND command -> 'execution' ->> 'execId' IS NOT NULL AND order_id = ?",
                 orderId);
 
         assertEquals(
@@ -147,17 +147,17 @@ class ExecutionLifecycleIntegrationTest extends AbstractKafkaOffIntegrationTest 
         assertEquals(ex1, event.getExecId());
         assertEquals(State.LIVE, event.getResultingState());
         assertEquals(commandId, event.getCommandId(), "the caller's command is stored");
-        assertEquals(commandId, event.getTransaction().getCommandId());
+        assertEquals(commandId, event.getCommand().getCommandId());
         assertEquals(0, new BigDecimal("60").compareTo(org.omslab.core.model.OrderSnapshots.decode(event).getCumQty()));
 
         Execution busted = execution(orderId, ex1);
         assertEquals(ExecutionStatus.BUSTED, busted.getStatus());
-        assertEquals(5L, busted.getBustedAtVersion());
+        assertEquals(5L, busted.getReversedAtOrderVersion());
         assertEquals("F", busted.getExecType(), "the stored execution keeps what the venue sent");
         Execution untouched = execution(orderId, ex2);
         assertEquals(ExecutionStatus.APPLIED, untouched.getStatus());
         assertEquals(ex2VersionBefore, untouched.getOrderVersion());
-        assertNull(untouched.getBustedAtVersion());
+        assertNull(untouched.getReversedAtOrderVersion());
 
         OutboxMessage order = staged(orderId, 5L, OutboxMessage.AggregateType.ORDER);
         assertEquals("oms_orders", order.getTopic());
@@ -189,12 +189,12 @@ class ExecutionLifecycleIntegrationTest extends AbstractKafkaOffIntegrationTest 
                     .cumQty(new BigDecimal("30")).leavesQty(new BigDecimal("70")).build());
             Execution correcting = Execution.builder().orderId(orderId).execId(ex1c)
                     .lastQty(new BigDecimal("30")).lastPx(new BigDecimal("171")).symbol("AAPL").build();
-            return orderEventAppender.recordExecutionLifecycle(saved, ex1, Event.EXEC_CORRECT, null, correcting).version();
+            return orderEventAppender.recordExecutionLifecycle(saved, ex1, Event.EXEC_CORRECT, null, correcting).event().orderVersion();
         });
 
         Execution corrected = execution(orderId, ex1);
         assertEquals(ExecutionStatus.CORRECTED, corrected.getStatus());
-        assertEquals(version, corrected.getBustedAtVersion());
+        assertEquals(version, corrected.getReversedAtOrderVersion());
         assertEquals(Event.EXEC_CORRECT, lastEvent(orderId).getEvent());
         assertEquals(ex1, lastEvent(orderId).getExecId(), "the event names the execution corrected");
         Execution correcting = execution(orderId, ex1c);
@@ -220,7 +220,7 @@ class ExecutionLifecycleIntegrationTest extends AbstractKafkaOffIntegrationTest 
 
         Execution whacked = execution(orderId, ex1);
         assertEquals(ExecutionStatus.BUSTED, whacked.getStatus());
-        assertEquals(version, whacked.getBustedAtVersion());
+        assertEquals(version, whacked.getReversedAtOrderVersion());
         assertEquals(Event.EXEC_WHACK, lastEvent(orderId).getEvent());
         assertEquals("H", stagedExecutionRecord(orderId, version).getExecType());
     }
@@ -238,7 +238,7 @@ class ExecutionLifecycleIntegrationTest extends AbstractKafkaOffIntegrationTest 
 
         long events = orderEventRepository.findByOrderIdOrderByVersionAsc(orderId).size();
         long outbox = outboxRepository.count();
-        long txNr = orderRepository.findByOrderId(orderId).orElseThrow().getTxNr();
+        long version = orderRepository.findByOrderId(orderId).orElseThrow().getVersion();
 
         StateTransitionException again = assertThrows(
                 StateTransitionException.class,
@@ -251,7 +251,7 @@ class ExecutionLifecycleIntegrationTest extends AbstractKafkaOffIntegrationTest 
 
         assertEquals(events, orderEventRepository.findByOrderIdOrderByVersionAsc(orderId).size());
         assertEquals(outbox, outboxRepository.count());
-        assertEquals(txNr, orderRepository.findByOrderId(orderId).orElseThrow().getTxNr());
+        assertEquals(version, orderRepository.findByOrderId(orderId).orElseThrow().getVersion());
         assertEquals(ExecutionStatus.BUSTED, execution(orderId, ex1).getStatus());
     }
 
@@ -268,7 +268,7 @@ class ExecutionLifecycleIntegrationTest extends AbstractKafkaOffIntegrationTest 
         fill(orderId, ex2, "30", "172.00");
         Order first = orderRepository.findByOrderId(orderId).orElseThrow();
         Order second = orderRepository.findByOrderId(orderId).orElseThrow();
-        assertEquals(first.getTxNr(), second.getTxNr(), "both prepared from the same version");
+        assertEquals(first.getVersion(), second.getVersion(), "both prepared from the same version");
 
         reverseFrom(first, ex1, Event.EXEC_BUST, "30", "70");
         assertThrows(
@@ -345,7 +345,7 @@ class ExecutionLifecycleIntegrationTest extends AbstractKafkaOffIntegrationTest 
                     .leavesQty(new BigDecimal(leavesQty))
                     .notional(notionalWithout(snapshot, execId))
                     .build());
-            return orderEventAppender.appendExecutionLifecycleEvent(saved, execId, event, null);
+            return orderEventAppender.appendExecutionLifecycleEvent(saved, execId, event, null).orderVersion();
         });
     }
 
@@ -366,14 +366,14 @@ class ExecutionLifecycleIntegrationTest extends AbstractKafkaOffIntegrationTest 
             Command command = commandId == null
                     ? null
                     : new OrderCancelCmd().type("OrderCancelCmd").orderId(orderId).commandId(commandId);
-            return orderEventAppender.appendExecutionLifecycleEvent(saved, execId, event, command);
+            return orderEventAppender.appendExecutionLifecycleEvent(saved, execId, event, command).orderVersion();
         });
     }
 
     OutboxMessage staged(String orderId, long version, OutboxMessage.AggregateType type) {
         return outboxRepository.findAll().stream()
-                .filter(m -> orderId.equals(m.getAggregateId())
-                        && m.getAggregateVersion() == version
+                .filter(m -> orderId.equals(m.getMessageKey())
+                        && m.getOrderVersion() == version
                         && m.getAggregateType() == type)
                 .collect(java.util.stream.Collectors.collectingAndThen(java.util.stream.Collectors.toList(), rows -> {
                     assertEquals(1, rows.size(), "one " + type + " row at v" + version);
@@ -384,7 +384,7 @@ class ExecutionLifecycleIntegrationTest extends AbstractKafkaOffIntegrationTest 
     /** A fill's OrderExecution, staged by StageOrderExecutionTask. */
     OrderExecution stagedOrderExecution(String orderId, long version) {
         OutboxMessage row = outboxRepository.findAll().stream()
-                .filter(m -> orderId.equals(m.getAggregateId()) && m.getAggregateVersion() == version
+                .filter(m -> orderId.equals(m.getMessageKey()) && m.getOrderVersion() == version
                         && "oms_order_executions".equals(m.getTopic()))
                 .findFirst().orElseThrow();
         return (OrderExecution) payloadCodec.decode(row.getPayloadType(), row.getPayload());

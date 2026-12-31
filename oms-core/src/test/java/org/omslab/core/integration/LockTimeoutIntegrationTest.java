@@ -152,7 +152,7 @@ class LockTimeoutIntegrationTest extends AbstractFillFlowIntegrationTest {
     void restAnswers409RetryableWhileTheLockIsHeld() throws Exception {
         String orderId = createLiveOrder();
         int events = events(orderId);
-        String cancel = "{\"type\":\"OrderCancelRequestCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"orderId\":\"" + orderId + "\"}";
+        String cancel = "{\"type\":\"OrderCancelRequestCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"apiVersion\":\"1.0.0\",\"orderId\":\"" + orderId + "\"}";
 
         try (Connection holder = lockRow("select order_id from orders where order_id = ? for update", orderId)) {
             assertRetryable(execute(fillJson(orderId + "-R1", orderId)), "fill");
@@ -220,7 +220,7 @@ class LockTimeoutIntegrationTest extends AbstractFillFlowIntegrationTest {
                 new BigDecimal("1000000"), new BigDecimal("1000000000"), new BigDecimal("1000000000000"), "USD");
         String restClOrdId = "CL-LT-" + UUID.randomUUID();
         String kafkaClOrdId = "CL-LT-" + UUID.randomUUID();
-        String create = "{\"type\":\"OrderCreateCmd\",\"version\":\"1.0.0\",\"order\":{"
+        String create = "{\"type\":\"OrderCreateCmd\",\"apiVersion\":\"1.0.0\",\"order\":{"
                 + "\"sessionId\":\"SES-LT\",\"clOrdId\":\"" + restClOrdId + "\",\"account\":\"" + account + "\","
                 + "\"symbol\":\"AAPL\",\"side\":\"BUY\",\"ordType\":\"LIMIT\",\"orderQty\":100,\"price\":170,"
                 + "\"timeInForce\":\"DAY\"}}";
@@ -363,7 +363,7 @@ class LockTimeoutIntegrationTest extends AbstractFillFlowIntegrationTest {
     }
 
     private static String fillJson(String execId, String orderId) {
-        return "{\"type\":\"ExecutionCreateCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"execution\":{"
+        return "{\"type\":\"ExecutionCreateCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"apiVersion\":\"1.0.0\",\"execution\":{"
                 + "\"symbol\":\"AAPL\",\"execId\":\"" + execId + "\",\"orderId\":\"" + orderId + "\","
                 + "\"lastQty\":10,\"lastPx\":170,\"execType\":\"F\",\"lastMkt\":\"XSIM\"}}";
     }

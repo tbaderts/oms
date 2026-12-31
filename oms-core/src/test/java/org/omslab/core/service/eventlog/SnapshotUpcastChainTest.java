@@ -19,7 +19,7 @@ class SnapshotUpcastChainTest {
     /** A step that appends its version to a "trail" field, so the order of application shows. */
     private record Trail(int fromVersion) implements SnapshotUpcastStep {
         @Override
-        public ObjectNode apply(ObjectNode snapshot, long eventVersion) {
+        public ObjectNode apply(ObjectNode snapshot, long version) {
             snapshot.put("trail", snapshot.path("trail").asString("") + fromVersion);
             return snapshot;
         }

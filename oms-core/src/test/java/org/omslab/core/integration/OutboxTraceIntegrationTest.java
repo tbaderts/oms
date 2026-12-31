@@ -128,7 +128,7 @@ class OutboxTraceIntegrationTest extends AbstractFillFlowIntegrationTest {
         awaitUntil(() -> state(orderId) == State.LIVE, orderId + " LIVE");
         String trace = newTraceId();
 
-        MockHttpServletResponse filled = execute(trace, "01", "{\"type\":\"ExecutionCreateCmd\",\"version\":\"1.0.0\",\"commandId\":\""
+        MockHttpServletResponse filled = execute(trace, "01", "{\"type\":\"ExecutionCreateCmd\",\"apiVersion\":\"1.0.0\",\"commandId\":\""
                 + UUID.randomUUID() + "\",\"execution\":{\"symbol\":\"AAPL\",\"execId\":\"" + orderId + "-E1\",\"orderId\":\"" + orderId
                 + "\",\"lastQty\":10,\"lastPx\":170,\"execType\":\"F\",\"lastMkt\":\"XSIM\"}}");
         assertThat(filled.getStatus()).as(filled.getContentAsString()).isEqualTo(201);
@@ -153,8 +153,8 @@ class OutboxTraceIntegrationTest extends AbstractFillFlowIntegrationTest {
         publishSpan(trace, orderTopic);
         awaitUntil(() -> rowsOf(orderId).isEmpty(), "the create's row published");
 
-        jdbc.update("insert into outbox (id, aggregate_type, aggregate_id, order_id, topic, aggregate_version, created_at, attempts) "
-                + "values (nextval('outbox_seq'), 'ORDER', ?, ?, ?, 1, now(), 0)", orderId, orderId, orderTopic);
+        jdbc.update("insert into outbox (id, aggregate_type, message_key, order_id, topic, event_id, order_version, created_at, attempts) "
+                + "values (nextval('outbox_seq'), 'ORDER', ?, ?, ?, 901, 1, now(), 0)", orderId, orderId, orderTopic);
 
         SpanData publish = exporter.await(s -> s.getName().equals("outbox publish " + orderTopic)
                 && orderId.equals(attribute(s, "oms.order_id")) && !s.getTraceId().equals(trace), TIMEOUT, "a publish in another trace");
@@ -171,7 +171,7 @@ class OutboxTraceIntegrationTest extends AbstractFillFlowIntegrationTest {
         doAnswer(call -> refusing.get()
                 ? CompletableFuture.failedFuture(new SerializationException("unknown field"))
                 : call.callRealMethod())
-                .when(publisher).publishAsync(argThat(row -> row != null && orderId.equals(row.getAggregateId())), any());
+                .when(publisher).publishAsync(argThat(row -> row != null && orderId.equals(row.getMessageKey())), any());
         String trace = newTraceId();
         accept(orderId, trace);
         awaitUntil(() -> rowsOf(orderId).stream().anyMatch(OutboxMessage::isParked), "the accept parked");
@@ -194,7 +194,7 @@ class OutboxTraceIntegrationTest extends AbstractFillFlowIntegrationTest {
         awaitUntil(() -> rowsOf(orderId).isEmpty(), "the applied commands' rows published");
         String trace = newTraceId();
 
-        MockHttpServletResponse refused = execute(trace, "01", "{\"type\":\"OrderAcceptCmd\",\"version\":\"1.0.0\",\"commandId\":\""
+        MockHttpServletResponse refused = execute(trace, "01", "{\"type\":\"OrderAcceptCmd\",\"apiVersion\":\"1.0.0\",\"commandId\":\""
                 + UUID.randomUUID() + "\",\"orderId\":\"" + orderId + "\"}");
 
         assertThat(refused.getStatus()).as(refused.getContentAsString()).isBetween(400, 499);
@@ -207,7 +207,7 @@ class OutboxTraceIntegrationTest extends AbstractFillFlowIntegrationTest {
     // --- helpers -------------------------------------------------------------------------------
 
     private String create(String trace, String flags) throws Exception {
-        MockHttpServletResponse created = execute(trace, flags, "{\"type\":\"OrderCreateCmd\",\"version\":\"1.0.0\",\"order\":{"
+        MockHttpServletResponse created = execute(trace, flags, "{\"type\":\"OrderCreateCmd\",\"apiVersion\":\"1.0.0\",\"order\":{"
                 + "\"sessionId\":\"SES-OTR\",\"clOrdId\":\"CL-" + UUID.randomUUID() + "\",\"symbol\":\"AAPL\",\"account\":\"ACC-PRJ\","
                 + "\"ordType\":\"LIMIT\",\"price\":170,\"orderQty\":100,\"side\":\"BUY\"}}");
         assertThat(created.getStatus()).as(created.getContentAsString()).isEqualTo(201);
@@ -246,7 +246,7 @@ class OutboxTraceIntegrationTest extends AbstractFillFlowIntegrationTest {
     }
 
     /** The {@code traceparent} header of the order's message with this event id. */
-    private String publishedTraceparent(String orderId, long eventId) {
+    private String publishedTraceparent(String orderId, long version) {
         Properties fromStart = TestCommands.avroValues();
         fromStart.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
         try (Consumer<Object, Object> consumer = consumerFactory.createConsumer("it-" + UUID.randomUUID(), null, null, fromStart)) {
@@ -255,17 +255,17 @@ class OutboxTraceIntegrationTest extends AbstractFillFlowIntegrationTest {
             while (System.nanoTime() < deadline) {
                 for (var record : consumer.poll(Duration.ofMillis(200))) {
                     if (record.value() instanceof OrderMessage message && orderId.equals(message.getOrderId())
-                            && message.getEventId() == eventId) {
+                            && message.getVersion() == version) {
                         return new String(record.headers().lastHeader("traceparent").value(), StandardCharsets.UTF_8);
                     }
                 }
             }
         }
-        throw new AssertionError("no message " + eventId + " of " + orderId);
+        throw new AssertionError("no message " + version + " of " + orderId);
     }
 
     private List<OutboxMessage> rowsOf(String orderId) {
-        return outbox.findAll().stream().filter(row -> orderId.equals(row.getAggregateId())).toList();
+        return outbox.findAll().stream().filter(row -> orderId.equals(row.getMessageKey())).toList();
     }
 
     private static String newTraceId() {

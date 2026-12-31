@@ -114,7 +114,7 @@ class KafkaEventStreamProviderTest {
     }
 
     /**
-     * SPEC-0018 AC-4. The snapshot reports each order's latest event version; a live event at or
+     * SPEC-0018 AC-4. The snapshot reports each order's version; a live event at or
      * below that version for the same order is already in the snapshot (or older), while newer
      * events and other orders' events must pass.
      */
@@ -246,9 +246,9 @@ class KafkaEventStreamProviderTest {
                 .verifyComplete();
     }
 
-    /** SPEC-0114 AC-4. A snapshot order's sequence number is its event version, as a live order's is its eventId. */
+    /** SPEC-0114 AC-4. A snapshot order carries its version, as a live order does. */
     @Test
-    void snapshotSequenceNumberIsTheEventVersion() {
+    void snapshotOrdersCarryTheirVersion() {
         OmsQueryClient queryClient = mock(OmsQueryClient.class);
         when(queryClient.fetchOrderSnapshot(any(), anyInt(), any()))
                 .thenReturn(orderSnapshot(2, snapshotOrder("A", 7L), snapshotOrder("B", null)));
@@ -256,29 +256,30 @@ class KafkaEventStreamProviderTest {
 
         StepVerifier.create(provider.getOrderEventStream(StreamFilter.builder().includeSnapshot(true).build(), ALL_ACCOUNTS).take(2))
                 .assertNext(event -> {
-                    assertEquals(7L, event.getSequenceNumber());
-                    assertEquals(7L, event.getOrder().getSequenceNumber());
+                    assertEquals(7L, event.getVersion());
+                    assertEquals(7L, event.getOrder().getVersion());
                 })
                 .assertNext(event -> {
-                    assertNull(event.getSequenceNumber());
-                    assertNull(event.getOrder().getSequenceNumber());
+                    assertNull(event.getVersion());
+                    assertNull(event.getOrder().getVersion());
                 })
                 .verifyComplete();
     }
 
     /**
      * SPEC-0114 AC-3. The same rejected order from the query snapshot and from oms_orders converts to
-     * the same reject reason and sequence number.
+     * the same reject reason and version.
      */
     @Test
-    void snapshotAndLiveAgreeOnRejectReasonAndSequence() {
+    void snapshotAndLiveAgreeOnRejectReasonAndVersion() {
         OrderDto queryRow = snapshotOrder("A", 5L)
                 .state(org.omslab.common.model.query.State.REJ)
                 .rejectReason("Unknown symbol ZZZZ");
         OrderMessage message = new OrderMessage();
         message.setOrderId("A");
         message.setRootOrderId("A");
-        message.setEventId(5L);
+        message.setVersion(5L);
+        message.setEventId(905L);
         message.setState(org.omslab.common.model.msg.State.REJ);
         message.setRejectReason("Unknown symbol ZZZZ");
         org.omslab.streaming.model.OrderDto live = new OrderMessageMapper().toOrderDto(message);
@@ -292,8 +293,8 @@ class KafkaEventStreamProviderTest {
                     org.omslab.streaming.model.OrderDto snapshot = event.getOrder();
                     assertEquals("Unknown symbol ZZZZ", snapshot.getRejectReason());
                     assertEquals(live.getRejectReason(), snapshot.getRejectReason());
-                    assertEquals(5L, snapshot.getSequenceNumber());
-                    assertEquals(live.getSequenceNumber(), snapshot.getSequenceNumber());
+                    assertEquals(5L, snapshot.getVersion());
+                    assertEquals(live.getVersion(), snapshot.getVersion());
                 })
                 .verifyComplete();
     }
@@ -805,7 +806,7 @@ class KafkaEventStreamProviderTest {
                 .then(() -> emitState("A", 4, State.FILLED))
                 .assertNext(event -> {
                     assertEquals("LEAVE A 4", describe(event));
-                    assertEquals(4L, event.getSequenceNumber());
+                    assertEquals(4L, event.getVersion());
                     assertNull(event.getOrder());
                     assertNotNull(event.getTimestamp());
                 })
@@ -1014,7 +1015,7 @@ class KafkaEventStreamProviderTest {
                     assertEquals("LEAVE", event.getEventType());
                     assertEquals("A", event.getOrderId());
                     assertEquals("E1", event.getExecId());
-                    assertEquals(4L, event.getSequenceNumber());
+                    assertEquals(4L, event.getOrderVersion());
                     assertNull(event.getExecution());
                 })
                 .expectNoEvent(Duration.ofMillis(300))
@@ -1255,7 +1256,8 @@ class KafkaEventStreamProviderTest {
         OrderMessage message = new OrderMessage();
         message.setOrderId(orderId);
         message.setRootOrderId(orderId);
-        message.setEventId(1L);
+        message.setVersion(1L);
+        message.setEventId(901L);
         message.setOrderQty(orderQty);
         message.setCashOrderQty(cashOrderQty);
         message.setTransactTime(transactTime == null ? null : java.time.Instant.parse(transactTime));
@@ -1361,19 +1363,20 @@ class KafkaEventStreamProviderTest {
     }
 
     /** A live order message in this state (SPEC-0169). */
-    private void emitState(String orderId, long eventId, State state) {
-        emitState(orderId, eventId, state, null);
+    private void emitState(String orderId, long version, State state) {
+        emitState(orderId, version, state, null);
     }
 
-    private void emitState(String orderId, long eventId, State state, String account) {
+    private void emitState(String orderId, long version, State state, String account) {
         OrderMessage message = new OrderMessage();
         message.setOrderId(orderId);
         message.setRootOrderId(orderId);
-        message.setEventId(eventId);
+        message.setVersion(version);
+        message.setEventId(900 + version);
         message.setState(state);
         message.setAccount(account);
         orderRecords.tryEmitNext(new ReceiverRecord<>(
-                new ConsumerRecord<>("oms_orders", 0, eventId, orderId, decoder.encode(message)),
+                new ConsumerRecord<>("oms_orders", 0, version, orderId, decoder.encode(message)),
                 mock(ReceiverOffset.class)));
     }
 
@@ -1385,14 +1388,15 @@ class KafkaEventStreamProviderTest {
     }
 
     /** A live order message of this account (SPEC-0105). */
-    private void emitFor(String orderId, long eventId, String account) {
+    private void emitFor(String orderId, long version, String account) {
         OrderMessage message = new OrderMessage();
         message.setOrderId(orderId);
         message.setRootOrderId(orderId);
-        message.setEventId(eventId);
+        message.setVersion(version);
+        message.setEventId(900 + version);
         message.setAccount(account);
         orderRecords.tryEmitNext(new ReceiverRecord<>(
-                new ConsumerRecord<>("oms_orders", 0, eventId, orderId, decoder.encode(message)),
+                new ConsumerRecord<>("oms_orders", 0, version, orderId, decoder.encode(message)),
                 mock(ReceiverOffset.class)));
     }
 
@@ -1412,19 +1416,20 @@ class KafkaEventStreamProviderTest {
                 mock(ReceiverOffset.class)));
     }
 
-    private void emit(String orderId, long eventId) {
+    private void emit(String orderId, long version) {
         // The no-arg constructor, not the builder: the builder insists on every field.
         OrderMessage message = new OrderMessage();
         message.setOrderId(orderId);
         message.setRootOrderId(orderId);
-        message.setEventId(eventId);
+        message.setVersion(version);
+        message.setEventId(900 + version);
         orderRecords.tryEmitNext(new ReceiverRecord<>(
-                new ConsumerRecord<>("oms_orders", 0, eventId, orderId, decoder.encode(message)),
+                new ConsumerRecord<>("oms_orders", 0, version, orderId, decoder.encode(message)),
                 mock(ReceiverOffset.class)));
     }
 
-    private static OrderDto snapshotOrder(String orderId, Long eventVersion) {
-        return OrderDto.builder().id(100L).orderId(orderId).eventVersion(eventVersion).build();
+    private static OrderDto snapshotOrder(String orderId, Long version) {
+        return OrderDto.builder().id(100L).orderId(orderId).version(version).build();
     }
 
     private static ExecutionDto stored(String orderId, String execId, long orderVersion) {
@@ -1435,7 +1440,7 @@ class KafkaEventStreamProviderTest {
         if (OrderEvent.SNAPSHOT_END.equals(event.getEventType())) {
             return event.getEventType() + " " + event.getSnapshotTotal();
         }
-        return event.getEventType() + " " + event.getOrderId() + " " + event.getEventId();
+        return event.getEventType() + " " + event.getOrderId() + " " + event.getVersion();
     }
 
     private static String describe(ExecutionEvent event) {

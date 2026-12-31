@@ -8,6 +8,7 @@ import java.time.temporal.ChronoUnit;
 import org.omslab.common.model.Execution;
 import org.omslab.common.model.Order;
 import org.omslab.common.model.msg.OrderExecution;
+import org.omslab.core.service.AppendedEvent;
 import org.springframework.stereotype.Component;
 
 /**
@@ -23,7 +24,7 @@ import org.springframework.stereotype.Component;
 public class OrderExecutionMessageMapper {
 
     public OrderExecution toOrderExecutionMessage(
-            Execution execution, Order order, long orderVersion, Instant stagedAt) {
+            Execution execution, Order order, AppendedEvent event, Instant stagedAt) {
         if (execution == null || order == null) {
             return null;
         }
@@ -62,7 +63,8 @@ public class OrderExecutionMessageMapper {
                 .setLeavesQty(order.getLeavesQty())
                 .setAvgPx(execution.getAvgPx())
                 .setState(OrderMessageMapper.mapState(order.getState()))
-                .setOrderVersion(orderVersion)
+                .setOrderVersion(event.orderVersion())
+                .setEventId(event.eventId())
                 .setTradeDate(tradeTime != null ? LocalDate.ofInstant(tradeTime, ZoneOffset.UTC) : null)
                 .build();
     }

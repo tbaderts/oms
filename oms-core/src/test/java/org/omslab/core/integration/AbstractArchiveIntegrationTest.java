@@ -54,7 +54,7 @@ abstract class AbstractArchiveIntegrationTest extends AbstractFillFlowIntegratio
 
     /** One table's rows of an order, as JSON text in key order, on the given database. */
     static List<String> rows(JdbcTemplate db, String table, String orderId) {
-        String key = "order_event_keys".equals(table) ? "version" : "id";
+        String key = "order_event_keys".equals(table) ? "order_version" : "id";
         return db.queryForList(
                 "select row_to_json(t)::text from " + table + " t where order_id = ? order by " + key, String.class, orderId);
     }

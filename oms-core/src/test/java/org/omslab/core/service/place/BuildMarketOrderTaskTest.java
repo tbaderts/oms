@@ -36,7 +36,7 @@ class BuildMarketOrderTaskTest {
             java.time.Clock.fixed(RECEIVED, java.time.ZoneOffset.UTC));
 
     private final Order client = Order.builder()
-            .id(7L).orderId("C").rootOrderId("C").leg(Leg.CLI).state(State.LIVE).txNr(3)
+            .id(7L).orderId("C").rootOrderId("C").leg(Leg.CLI).state(State.LIVE).version(3)
             .sessionId("SES").clOrdId("CL-1").account("ACC").side(Side.BUY)
             .symbol("AAPL").securityId("US0378331005").settlCurrency("USD")
             .ordType(OrdType.LIMIT).price(new BigDecimal("170")).timeInForce(TimeInForce.DAY).exDestination("XNAS")
@@ -92,7 +92,7 @@ class BuildMarketOrderTaskTest {
         assertNull(market.getCumQty());
         assertNull(market.getAckTime());
         assertNull(market.getText());
-        assertEquals(0L, market.getTxNr());
+        assertEquals(0L, market.getVersion());
         assertSame(client, context.<Order>get(PlaceOrderTask.CLIENT).orElseThrow(), "the client stays in the context");
     }
 

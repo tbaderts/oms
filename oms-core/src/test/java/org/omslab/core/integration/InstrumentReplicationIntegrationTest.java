@@ -50,6 +50,8 @@ class InstrumentReplicationIntegrationTest {
     private static final String COPIED = SUBSCRIBED + " and srsubstate = 'r'";
 
     private String world;
+    /** What this version runs; an upgrade with orders in it needs the state before 039 (SPEC-0190). */
+    private String changelog = MigrationDatabase.CHANGELOG;
     private MigrationDatabase primary;
     private ReplicaDatabase replica;
     private JdbcTemplate jdbc;
@@ -90,7 +92,7 @@ class InstrumentReplicationIntegrationTest {
         migratePrimary("update", Map.of());
         migrateReplica("update", Map.of());
         ReplicaDatabase.ReplicaProperties p = replica.properties();
-        ReplicaSchema second = new ReplicaSchema(replica, jdbc);
+        ReplicaSchema second = new ReplicaSchema(replica, jdbc, changelog);
         CompletableFuture<Void> start;
         try (Connection first = DriverManager.getConnection(p.url(), p.username(), p.password());
                 Statement statement = first.createStatement()) {
@@ -133,6 +135,7 @@ class InstrumentReplicationIntegrationTest {
     @Test
     void upgradedInstallation() throws Exception {
         start("instrument_repl_upgrade");
+        changelog = MigrationDatabase.CHANGELOG_UP_TO_038;
         migratePrimary("updateToTag", BEFORE);
         migrateReplica("updateToTag", BEFORE);
         subscribeAsBefore();
@@ -156,6 +159,7 @@ class InstrumentReplicationIntegrationTest {
     @Test
     void upgradeAfterRollbackOfBoth() throws Exception {
         start("instrument_repl_both");
+        changelog = MigrationDatabase.CHANGELOG_UP_TO_038;
         migratePrimary("update", Map.of());
         startOmsCore();
         assertChangesReachTheReplica("F", "NEWCO");
@@ -177,6 +181,7 @@ class InstrumentReplicationIntegrationTest {
     @Test
     void upgradeAfterRollbackOfThePrimary() throws Exception {
         start("instrument_repl_primary");
+        changelog = MigrationDatabase.CHANGELOG_UP_TO_038;
         migratePrimary("update", Map.of());
         startOmsCore();
         assertChangesReachTheReplica("F", "NEWCO");
@@ -201,7 +206,7 @@ class InstrumentReplicationIntegrationTest {
 
     /** What oms-core does with the replica at start-up, up to the end of the initial copy. */
     private void startOmsCore() throws Exception {
-        ReplicaSchema schema = new ReplicaSchema(replica, jdbc);
+        ReplicaSchema schema = new ReplicaSchema(replica, jdbc, changelog);
         schema.run(null);
         assertTrue(schema.ready());
         awaitCopy();
@@ -283,10 +288,11 @@ class InstrumentReplicationIntegrationTest {
         migrate(p.url(), p.username(), p.password(), command, contexts, arguments);
     }
 
-    private static void migrate(String url, String user, String password, String command, String context,
+    private void migrate(String url, String user, String password, String command, String context,
             Map<String, Object> arguments) throws Exception {
         Map<String, Object> all = new java.util.HashMap<>(arguments);
         all.put("contexts", context);
+        all.put("changelogFile", changelog);
         InstrumentSyncMigrationIntegrationTest.migrate(url, user, password, command, all);
     }
 }

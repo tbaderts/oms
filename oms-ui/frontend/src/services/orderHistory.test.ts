@@ -11,12 +11,12 @@ const command = (type: string, receivedAt: string, extra: Partial<CommandLogEntr
 });
 
 describe('buildTimeline (SPEC-0074)', () => {
-  it('joins an applied command to the event it appended, by eventVersion', () => {
+  it('joins an applied command to the event it appended, by orderVersion', () => {
     const timeline = buildTimeline(
       [event(1, '2026-11-25T09:00:00Z'), event(2, '2026-11-25T09:01:00Z')],
       [
-        command('OrderCreateCmd', '2026-11-25T09:00:00Z', { eventVersion: 1 }),
-        command('OrderAcceptCmd', '2026-11-25T09:01:00Z', { eventVersion: 2 }),
+        command('OrderCreateCmd', '2026-11-25T09:00:00Z', { orderVersion: 1 }),
+        command('OrderAcceptCmd', '2026-11-25T09:01:00Z', { orderVersion: 2 }),
       ]);
 
     expect(timeline).toHaveLength(2);
@@ -25,7 +25,7 @@ describe('buildTimeline (SPEC-0074)', () => {
     expect(timeline[1]).toMatchObject({ kind: 'event', event: { version: 2 }, command: { type: 'OrderAcceptCmd' } });
   });
 
-  it('falls back to the commandId for an applied command without eventVersion', () => {
+  it('falls back to the commandId for an applied command without orderVersion', () => {
     const timeline = buildTimeline(
       [event(1, '2026-11-25T09:00:00Z', { commandId: 'C-1' })],
       [command('OrderCreateCmd', '2026-11-25T09:00:00Z', { commandId: 'C-1' })]);
@@ -46,10 +46,10 @@ describe('buildTimeline (SPEC-0074)', () => {
     const timeline = buildTimeline(
       [event(1, '2026-11-25T09:00:00Z'), event(2, '2026-11-25T09:05:00Z')],
       [
-        command('OrderCreateCmd', '2026-11-25T09:00:00Z', { eventVersion: 1 }),
+        command('OrderCreateCmd', '2026-11-25T09:00:00Z', { orderVersion: 1 }),
         command('OrderReplaceRequestCmd', '2026-11-25T09:02:00Z', { outcome: 'REFUSED', reason: 'price out of band' }),
         command('OrderCancelRequestCmd', '2026-11-25T09:03:00Z', { outcome: 'FAILED', reason: 'timeout' }),
-        command('OrderAcceptCmd', '2026-11-25T09:05:00Z', { eventVersion: 2 }),
+        command('OrderAcceptCmd', '2026-11-25T09:05:00Z', { orderVersion: 2 }),
         command('OrderCancelRequestCmd', '2026-11-25T09:09:00Z', { outcome: 'REFUSED', reason: 'already filled' }),
       ]);
 
@@ -58,7 +58,7 @@ describe('buildTimeline (SPEC-0074)', () => {
   });
 
   it('shows an applied command without a matching event on its own', () => {
-    const timeline = buildTimeline([], [command('OrderCreateCmd', '2026-11-25T09:00:00Z', { eventVersion: 7 })]);
+    const timeline = buildTimeline([], [command('OrderCreateCmd', '2026-11-25T09:00:00Z', { orderVersion: 7 })]);
 
     expect(timeline).toEqual([{ kind: 'command', command: expect.objectContaining({ type: 'OrderCreateCmd' }) }]);
   });

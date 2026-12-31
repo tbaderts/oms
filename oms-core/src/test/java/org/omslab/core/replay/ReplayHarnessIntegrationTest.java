@@ -182,7 +182,7 @@ class ReplayHarnessIntegrationTest extends AbstractKafkaOffIntegrationTest {
 
     private String create(String clOrdId) {
         CommandDispatch.Applied applied = apply("""
-                {"type":"OrderCreateCmd","version":"1.0.0","order":{
+                {"type":"OrderCreateCmd","apiVersion":"1.0.0","order":{
                   "sessionId":"replay-session","clOrdId":"%s","account":"replay-account","handlInst":"AUTO",
                   "securityIdSource":"ISIN","securityId":"US0378331005","symbol":"AAPL","side":"BUY",
                   "ordType":"LIMIT","price":172.06,"priceType":"PER_UNIT","orderQty":100,"timeInForce":"DAY",

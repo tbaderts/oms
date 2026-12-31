@@ -56,7 +56,7 @@ class OutboxHoldIntegrationTest extends AbstractFillFlowIntegrationTest {
             // One bulk delete: deleting the stuck row first would release the row behind it, which
             // the relay may then publish and delete before a row-by-row delete reaches it.
             outboxRepository.deleteAllByIdInBatch(outboxRepository.findAll().stream()
-                    .filter(row -> heldOrderId.equals(row.getAggregateId()))
+                    .filter(row -> heldOrderId.equals(row.getMessageKey()))
                     .map(OutboxMessage::getId)
                     .toList());
         }
@@ -69,7 +69,7 @@ class OutboxHoldIntegrationTest extends AbstractFillFlowIntegrationTest {
         // Another order goes through as usual.
         String other = createUnackOrder();
         awaitUntil(() -> rowsOf(other).isEmpty(), "the other order published");
-        assertTrue(ordersMessagesUntil(other, 1L, Duration.ofSeconds(10)).stream().anyMatch(m -> m.getEventId() == 1L),
+        assertTrue(ordersMessagesUntil(other, 1L, Duration.ofSeconds(10)).stream().anyMatch(m -> m.getVersion() == 1L),
                 "the other order's message reached " + ORDERS);
 
         // The held order's accept stays in the outbox, unattempted, and never reaches the topic.
@@ -77,7 +77,7 @@ class OutboxHoldIntegrationTest extends AbstractFillFlowIntegrationTest {
         assertEquals(2, heldRows.size(), "the stuck row and the accept behind it: " + heldRows);
         OutboxMessage accept = heldRows.stream().filter(row -> !row.isParked()).findFirst().orElseThrow();
         assertEquals(0, accept.getAttempts(), "the held row was never attempted");
-        assertTrue(ordersMessages(held, TestWindows.QUIET).stream().noneMatch(m -> m.getEventId() == 2L),
+        assertTrue(ordersMessages(held, TestWindows.QUIET).stream().noneMatch(m -> m.getVersion() == 2L),
                 "the accept of the held order must not be published past the stuck row");
         assertTrue(meterRegistry.get("oms.outbox.stuck").gauge().value() >= 1, "the stuck row is counted");
     }
@@ -108,9 +108,10 @@ class OutboxHoldIntegrationTest extends AbstractFillFlowIntegrationTest {
 
         outboxRepository.save(OutboxMessage.builder()
                 .aggregateType(OutboxMessage.AggregateType.ORDER)
-                .aggregateId(orderId)
+                .messageKey(orderId)
                 .topic(ORDERS)
-                .aggregateVersion(1L)
+                .eventId(901L)
+                .orderVersion(1L)
                 .orderPayload(order)
                 // An hour old: the age gauge must ignore it, as it is no longer to be published.
                 .createdAt(Instant.now().minus(Duration.ofHours(1)))
@@ -143,7 +144,7 @@ class OutboxHoldIntegrationTest extends AbstractFillFlowIntegrationTest {
     }
 
     private List<OutboxMessage> rowsOf(String orderId) {
-        return outboxRepository.findAll().stream().filter(row -> orderId.equals(row.getAggregateId())).toList();
+        return outboxRepository.findAll().stream().filter(row -> orderId.equals(row.getMessageKey())).toList();
     }
 
     /** The order's messages on the orders topic, read from the start to its end and then for {@code window}: nothing more is expected. */
@@ -152,21 +153,21 @@ class OutboxHoldIntegrationTest extends AbstractFillFlowIntegrationTest {
     }
 
     /**
-     * The order's messages on the orders topic, read from the start until the one with {@code eventId}
+     * The order's messages on the orders topic, read from the start until the one with {@code version}
      * has arrived and {@link TestWindows#SETTLE} more, or until {@code deadline} (SPEC-0091 R1).
      */
-    private List<OrderMessage> ordersMessagesUntil(String orderId, long eventId, Duration deadline) {
-        return ordersMessages(orderId, deadline, eventId);
+    private List<OrderMessage> ordersMessagesUntil(String orderId, long version, Duration deadline) {
+        return ordersMessages(orderId, deadline, version);
     }
 
-    private List<OrderMessage> ordersMessages(String orderId, Duration window, Long untilEventId) {
+    private List<OrderMessage> ordersMessages(String orderId, Duration window, Long untilVersion) {
         Properties fromStart = TestCommands.avroValues();
         fromStart.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
         List<OrderMessage> found = new ArrayList<>();
         try (Consumer<Object, Object> consumer =
                 consumerFactory.createConsumer("it-" + UUID.randomUUID(), null, null, fromStart)) {
             consumer.subscribe(List.of(ORDERS));
-            if (untilEventId == null) {
+            if (untilVersion == null) {
                 // nothing more expected: read to the end, then watch for window (SPEC-0091 R2)
                 TestWindows.QuietWatch watch = new TestWindows.QuietWatch(consumer, window);
                 do {
@@ -179,7 +180,7 @@ class OutboxHoldIntegrationTest extends AbstractFillFlowIntegrationTest {
                 return found;
             }
             long deadline = System.nanoTime() + window.toNanos();
-            while (System.nanoTime() < deadline && found.stream().noneMatch(m -> m.getEventId() == untilEventId)) {
+            while (System.nanoTime() < deadline && found.stream().noneMatch(m -> m.getVersion() == untilVersion)) {
                 for (ConsumerRecord<Object, Object> record : consumer.poll(Duration.ofMillis(200))) {
                     if (record.value() instanceof OrderMessage message && orderId.equals(message.getOrderId())) {
                         found.add(message);

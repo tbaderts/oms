@@ -78,7 +78,7 @@ public class OutboxPayloads {
     private record EventKey(String orderId, long version) {
 
         static EventKey of(OutboxMessage row) {
-            return new EventKey(row.getOrderId(), row.getAggregateVersion());
+            return new EventKey(row.getOrderId(), row.getOrderVersion());
         }
     }
 
@@ -162,12 +162,12 @@ public class OutboxPayloads {
             Map<EventKey, org.omslab.common.model.Order> snapshots) {
         if (isPointer(row)) {
             return switch (row.getAggregateType()) {
-                case ORDER -> orderMessageMapper.toOrderMessage(snapshotOf(row, events, snapshots), row.getAggregateVersion());
+                case ORDER -> orderMessageMapper.toOrderMessage(snapshotOf(row, events, snapshots), OutboxRecordMapper.eventOf(row));
                 // The account is the order's as of the fill, from the snapshot of the event the fill
                 // appended (an order's account never changes) (SPEC-0105).
                 case EXECUTION -> executionMessageMapper.toExecutionMessageUnderRoot(
-                        executionOf(row, executions), row.getAggregateId(), snapshotOf(row, events, snapshots).getAccount(),
-                        row.getAggregateVersion());
+                        executionOf(row, executions), row.getMessageKey(), snapshotOf(row, events, snapshots).getAccount(),
+                        OutboxRecordMapper.eventOf(row));
                 default -> throw new IllegalStateException("Outbox row " + row.getId() + " of type "
                         + row.getAggregateType() + " cannot be a pointer");
             };
@@ -199,12 +199,12 @@ public class OutboxPayloads {
         if (event == null) {
             throw new IllegalStateException(String.format(
                     "Outbox row %d: no order_events row for order %s version %d",
-                    row.getId(), row.getOrderId(), row.getAggregateVersion()));
+                    row.getId(), row.getOrderId(), row.getOrderVersion()));
         }
         if (event.getOrderSnapshot() == null) {
             throw new IllegalStateException(String.format(
                     "Outbox row %d: order_events row for order %s version %d has no snapshot",
-                    row.getId(), row.getOrderId(), row.getAggregateVersion()));
+                    row.getId(), row.getOrderId(), row.getOrderVersion()));
         }
         // Through the upcasting codec (SPEC-0111): a row of a newer schema version is refused here and
         // the row fails resolution, so nothing decoded from it is published.
@@ -219,7 +219,7 @@ public class OutboxPayloads {
         if (execution == null) {
             throw new IllegalStateException(String.format(
                     "Outbox row %d: no execution %s for order %s version %d",
-                    row.getId(), row.getExecId(), row.getOrderId(), row.getAggregateVersion()));
+                    row.getId(), row.getExecId(), row.getOrderId(), row.getOrderVersion()));
         }
         return execution;
     }

@@ -108,13 +108,14 @@ export class SyntheticStreamingService implements StreamingServiceLike {
         },
       });
     }
+    const version = 1 + Math.floor(i / this.params.keys); // the blotter ignores a version it has (SPEC-0173)
     return JSON.stringify({
       eventType: 'UPDATE',
       orderId,
-      eventId: 1 + Math.floor(i / this.params.keys), // the blotter ignores a version it has (SPEC-0173)
+      version,
       timestamp: transactTime,
       order: {
-        orderId, clOrdId: `C-${key}`, symbol: SYMBOLS[key % SYMBOLS.length], side: key % 2 ? 'SELL' : 'BUY',
+        orderId, version, clOrdId: `C-${key}`, symbol: SYMBOLS[key % SYMBOLS.length], side: key % 2 ? 'SELL' : 'BUY',
         ordType: 'LIMIT', state: 'LIVE', timeInForce: 'DAY', orderQty: 100, cumQty: i % 100,
         leavesQty: 100 - (i % 100), price: 100 + (i % 50) / 10, transactTime,
       },

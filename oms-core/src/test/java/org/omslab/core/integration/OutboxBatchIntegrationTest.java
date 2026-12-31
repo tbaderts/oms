@@ -27,6 +27,7 @@ import org.omslab.common.model.cmd.Side;
 import org.omslab.common.model.cmd.TimeInForce;
 import org.omslab.common.model.msg.OrderMessage;
 import org.omslab.kafka.errors.ErrorPolicyProperties;
+import org.omslab.core.service.AppendedEvent;
 import org.omslab.core.mapper.ExecutionMessageMapper;
 import org.omslab.core.mapper.OrderMessageMapper;
 import org.omslab.core.model.OrderEvent;
@@ -128,7 +129,7 @@ class OutboxBatchIntegrationTest extends AbstractSqlCountingIntegrationTest {
             orders.add(filledOrder(1));
         }
         // The fill's rows only: one ORDER and one EXECUTION pointer per order.
-        jdbc.update("delete from outbox where aggregate_version <> 3 or aggregate_type not in ('ORDER', 'EXECUTION')");
+        jdbc.update("delete from outbox where order_version <> 3 or aggregate_type not in ('ORDER', 'EXECUTION')");
         assertThat(outboxRepository.count()).isEqualTo(2L * each);
 
         Map<OutboxMessage, Object> published = drain();
@@ -151,9 +152,10 @@ class OutboxBatchIntegrationTest extends AbstractSqlCountingIntegrationTest {
         // A row staged before SPEC-0047, with the order and the execution as payloads.
         outboxRepository.save(OutboxMessage.builder()
                 .aggregateType(OutboxMessage.AggregateType.EXECUTION)
-                .aggregateId("LEGACY-" + orderId)
+                .messageKey("LEGACY-" + orderId)
                 .topic("oms_executions")
-                .aggregateVersion(3)
+                .eventId(eventIdOf(orderId, 3))
+                .orderVersion(3)
                 .orderPayload(orderRepository.findByOrderId(orderId).orElseThrow())
                 .executionPayload(executionRepository.findByOrderIdAndExecId(orderId, "E1").orElseThrow())
                 .createdAt(Instant.now())
@@ -183,9 +185,9 @@ class OutboxBatchIntegrationTest extends AbstractSqlCountingIntegrationTest {
         var soundOrder = orderRepository.findByOrderId(sound).orElseThrow();
         Object expectedExecution = executionMessageMapper.toExecutionMessageUnderRoot(
                 executionRepository.findByOrderIdAndExecId(sound, "E1").orElseThrow(),
-                OrderEventAppender.partitionKey(soundOrder), soundOrder.getAccount(), 3);
-        jdbc.update("delete from outbox where aggregate_version <> 3 or aggregate_type not in ('ORDER', 'EXECUTION')");
-        jdbc.update("update order_events set event = 'NO_SUCH_EVENT', transaction = '{\"type\":\"NoSuchCmd\"}' where order_id = ?", newerCommand);
+                OrderEventAppender.partitionKey(soundOrder), soundOrder.getAccount(), new AppendedEvent(eventIdOf(sound, 3), 3));
+        jdbc.update("delete from outbox where order_version <> 3 or aggregate_type not in ('ORDER', 'EXECUTION')");
+        jdbc.update("update order_events set event = 'NO_SUCH_EVENT', command = '{\"type\":\"NoSuchCmd\"}' where order_id = ?", newerCommand);
         jdbc.update("update order_events set order_snapshot = jsonb_set(order_snapshot, '{state}', '\"NO_SUCH_STATE\"') where order_id = ?", badSnapshot);
         jdbc.update("update executions set status = 'NO_SUCH_STATUS' where order_id = ?", badExecution);
         try {
@@ -227,8 +229,8 @@ class OutboxBatchIntegrationTest extends AbstractSqlCountingIntegrationTest {
         assertThat(SqlCounter.statements(".*")).isEqualTo(statementsOfOne);
         OrderEvent event = orderEventRepository.findByOrderIdOrderByVersionAsc(longOrder).get(149);
         assertThat(published.values()).singleElement()
-                .isEqualTo(orderMessageMapper.toOrderMessage(snapshotCodec.decode(event), 150));
-        assertThat(((OrderMessage) published.values().iterator().next()).getEventId()).isEqualTo(150);
+                .isEqualTo(orderMessageMapper.toOrderMessage(snapshotCodec.decode(event), new AppendedEvent(event.getId(), 150)));
+        assertThat(((OrderMessage) published.values().iterator().next()).getVersion()).isEqualTo(150);
     }
 
     // --- helpers -------------------------------------------------------------------------------
@@ -260,13 +262,18 @@ class OutboxBatchIntegrationTest extends AbstractSqlCountingIntegrationTest {
         }
     }
 
+    private long eventIdOf(String orderId, long version) {
+        return jdbc.queryForObject("select id from order_events where order_id = ? and version = ?", Long.class, orderId, version);
+    }
+
     private void plant(String orderId, long version) {
         outboxRepository.save(OutboxMessage.builder()
                 .aggregateType(OutboxMessage.AggregateType.ORDER)
-                .aggregateId(orderId)
+                .messageKey(orderId)
                 .orderId(orderId)
                 .topic("orders")
-                .aggregateVersion(version)
+                .eventId(eventIdOf(orderId, version))
+                .orderVersion(version)
                 .createdAt(Instant.now())
                 .attempts(0)
                 .build());

@@ -9,11 +9,12 @@ import org.omslab.common.orchestration.TaskOrchestrator.PipelineResult;
 import org.omslab.common.orchestration.TaskPipeline;
 import org.omslab.core.mapper.OrderMapper;
 import org.omslab.core.model.OrderTaskContext;
+import org.omslab.core.service.AppendedEvent;
 import org.omslab.core.service.PipelineResults;
 import org.omslab.core.service.ProcessorResult;
 import org.omslab.core.service.command.tasks.AssignExpireTimeTask;
 import org.omslab.core.service.command.tasks.AssignOrderIdTask;
-import org.omslab.core.service.command.tasks.CheckExpectedVersionTask;
+import org.omslab.core.service.command.tasks.CheckExpectedOrderVersionTask;
 import org.omslab.core.service.command.tasks.PersistOrderTask;
 import org.omslab.core.service.command.tasks.PublishOrderEventTask;
 import org.omslab.core.service.command.tasks.SetOrderStateTask;
@@ -31,7 +32,7 @@ import lombok.extern.slf4j.Slf4j;
  *
  * <p>The order creation pipeline runs these tasks, in the order {@link #pipeline()} declares:
  * <ol>
- *   <li>CheckExpectedVersionTask - Refuses the command if its expected version does not match</li>
+ *   <li>CheckExpectedOrderVersionTask - Refuses the command if its expected version does not match</li>
  *   <li>ValidateOrderTask - Validates order fields and business rules</li>
  *   <li>AssignOrderIdTask - Assigns unique orderId</li>
  *   <li>AssignExpireTimeTask - Sets expireTime from the time in force (SPEC-0089)</li>
@@ -55,7 +56,7 @@ public class OrderCreateCommandProcessor {
     private final AssignOrderIdTask assignOrderIdTask;
     private final AssignExpireTimeTask assignExpireTimeTask;
     private final SetOrderStateTask setOrderStateTask;
-    private final CheckExpectedVersionTask checkExpectedVersionTask;
+    private final CheckExpectedOrderVersionTask checkExpectedOrderVersionTask;
     private final PersistOrderTask persistOrderTask;
     private final PublishOrderEventTask publishOrderEventTask;
 
@@ -99,14 +100,14 @@ public class OrderCreateCommandProcessor {
         OrderTaskContext context = new OrderTaskContext(order);
         context.setCommand(command);
         context.putMetadata("commandType", "OrderCreateCmd");
-        context.putMetadata("commandVersion", command.getVersion());
+        context.putMetadata("apiVersion", command.getApiVersion());
         return context;
     }
 
     /** The OrderCreationPipeline, in the order its tasks run. The only place that order is declared. */
     public TaskPipeline<OrderTaskContext> pipeline() {
         return TaskPipeline.of("OrderCreationPipeline",
-                checkExpectedVersionTask,
+                checkExpectedOrderVersionTask,
                 validateOrderTask,
                 assignOrderIdTask,
                 assignExpireTimeTask,
@@ -151,7 +152,8 @@ public class OrderCreateCommandProcessor {
                 .success(true)
                 .orderId(orderId)
                 .resultId(orderId)
-                .eventVersion(context.getOrDefault("eventVersion", null))
+                .orderVersion(context.<AppendedEvent>get(AppendedEvent.KEY)
+                        .map(AppendedEvent::orderVersion).orElse(null))
                 .order(context.getOrder())
                 .build();
     }

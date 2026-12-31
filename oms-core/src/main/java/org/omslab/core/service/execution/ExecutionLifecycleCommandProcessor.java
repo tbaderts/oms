@@ -11,9 +11,10 @@ import org.omslab.common.orchestration.TaskOrchestrator;
 import org.omslab.common.orchestration.TaskOrchestrator.PipelineResult;
 import org.omslab.common.orchestration.TaskPipeline;
 import org.omslab.core.model.OrderTaskContext;
+import org.omslab.core.service.AppendedEvent;
 import org.omslab.core.service.PipelineResults;
 import org.omslab.core.service.ProcessorResult;
-import org.omslab.core.service.command.tasks.CheckExpectedVersionTask;
+import org.omslab.core.service.command.tasks.CheckExpectedOrderVersionTask;
 import org.omslab.core.service.execution.tasks.ApplyExecutionLifecycleTask;
 import org.omslab.core.service.execution.tasks.RecordExecutionLifecycleTask;
 import org.omslab.core.service.execution.tasks.StageOrderExecutionTask;
@@ -36,7 +37,7 @@ import lombok.extern.slf4j.Slf4j;
  *
  * <p>A refusal (no orderId, unknown order or execution, an execution no longer applied, an unsound
  * correction, a duplicate delivery) is a result, rolled back, with its reason. A lost race for the next
- * event version is rethrown, because retrying it can succeed. A task that fails with any other
+ * order version is rethrown, because retrying it can succeed. A task that fails with any other
  * exception is a fault, thrown as {@code PipelineFaultException} (SPEC-0134).
  */
 @Service
@@ -47,7 +48,7 @@ public class ExecutionLifecycleCommandProcessor {
     private final TaskOrchestrator orchestrator;
     private final TreeLock treeLock;
     private final DeduplicateCommandTask deduplicateCommandTask;
-    private final CheckExpectedVersionTask checkExpectedVersionTask;
+    private final CheckExpectedOrderVersionTask checkExpectedOrderVersionTask;
     private final ValidateExecutionLifecycleTask validateTask;
     private final ApplyExecutionLifecycleTask applyTask;
     private final RecordExecutionLifecycleTask recordTask;
@@ -131,7 +132,8 @@ public class ExecutionLifecycleCommandProcessor {
                 .orderId(orderId)
                 .resultId(resultExecId)
                 .action(action)
-                .eventVersion(context.getOrDefault("eventVersion", null))
+                .orderVersion(context.<AppendedEvent>get(AppendedEvent.KEY)
+                        .map(AppendedEvent::orderVersion).orElse(null))
                 .order(context.getOrder())
                 .build();
     }
@@ -140,7 +142,7 @@ public class ExecutionLifecycleCommandProcessor {
     public TaskPipeline<OrderTaskContext> pipeline() {
         return TaskPipeline.of("ExecutionLifecyclePipeline",
                 deduplicateCommandTask,
-                checkExpectedVersionTask,
+                checkExpectedOrderVersionTask,
                 validateTask,
                 applyTask,
                 recordTask,

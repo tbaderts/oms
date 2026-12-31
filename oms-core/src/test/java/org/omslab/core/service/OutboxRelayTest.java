@@ -265,7 +265,7 @@ class OutboxRelayTest {
         return OutboxMessage.builder()
                 .id(id)
                 .aggregateType(OutboxMessage.AggregateType.ORDER)
-                .aggregateId(aggregate)
+                .messageKey(aggregate)
                 .topic(topic)
                 .orderPayload(Order.builder().orderId(aggregate).build())
                 .createdAt(NOW.minusMillis(millis))
@@ -273,9 +273,10 @@ class OutboxRelayTest {
                 .build();
     }
 
-    private static OrderMessage orderMessage(long eventId, String leg, Instant received) {
+    private static OrderMessage orderMessage(long version, String leg, Instant received) {
         OrderMessage message = new OrderMessage();
-        message.setEventId(eventId);
+        message.setEventId(900 + version);
+        message.setVersion(version);
         message.setLeg(leg);
         message.setExDestination("XNAS");
         message.setOrderReceivedTime(received);
@@ -623,7 +624,7 @@ class OutboxRelayTest {
     void aRowOfTheFormerMessagePackageIsRefused() {
         String formerType = String.join(".", "org", "example", "common.model.msg.OrderExecution");
         OutboxMessage row = OutboxMessage.builder().id(1L).aggregateType(OutboxMessage.AggregateType.PROJECTION)
-                .aggregateId("A").topic("oms_order_executions").payloadType(formerType).payload(new byte[] {0})
+                .messageKey("A").topic("oms_order_executions").payloadType(formerType).payload(new byte[] {0})
                 .createdAt(Instant.now()).attempts(0).build();
         OutboxPayloads payloads = new OutboxPayloads(null, null, null, null,
                 new OutboxRecordMapper(null, null, null, new AvroPayloadCodec()), null);
@@ -841,7 +842,7 @@ class OutboxRelayTest {
         return OutboxMessage.builder()
                 .id(id)
                 .aggregateType(OutboxMessage.AggregateType.ORDER)
-                .aggregateId(aggregate)
+                .messageKey(aggregate)
                 .topic(topic)
                 .orderPayload(Order.builder().orderId(aggregate).build())
                 .createdAt(Instant.now())

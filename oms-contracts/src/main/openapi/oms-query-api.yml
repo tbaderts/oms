@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Digital Assets OMS Query API
-  version: 4.0.0
+  version: 5.0.0
   description: |
     Query (read-only) API for searching Orders with dynamic filtering, pagination, and sorting.
     
@@ -47,7 +47,8 @@ info:
       - `/executions/search` searches stored fills (the executions table) with the same filters,
         pagination and sorting as `/search` for orders; newest stored fill first by default.
       - Filterable: String execId, orderId, rootOrderId, symbol, securityId, execType, lastMkt,
-        lastCapacity; Numeric id, lastQty, lastPx, cumQty, leavesQty, avgPx, orderVersion;
+        lastCapacity; Numeric id, lastQty, lastPx, cumQty, leavesQty, avgPx, orderVersion,
+        appliedAtOrderVersion, reversedAtOrderVersion;
         DateTime transactTime; Enum status, securityIdSource.
       - Read a large result as described above, with the fill's `id`.
 
@@ -142,7 +143,7 @@ paths:
       operationId: getOrder
       summary: One order
       description: |
-        The order with this business orderId, with its eventVersion (null before its first event).
+        The order with this business orderId, with its version (0 before its first event).
         404 (problem detail) when no order has this id: unknown, or archived on an instance that
         reads the primary. The query service on the replica keeps archived orders. An order of an
         account the reader is not entitled to answers the same 404 (SPEC-0105).
@@ -487,7 +488,7 @@ paths:
       description: |
         Every field of one outbox message (SPEC-0075). A message that carries its payload (projection
         messages, and messages staged before SPEC-0047) has it decoded to JSON; a pointer message
-        names the order, execution and version its record will be built from.
+        names the order, execution and order version its record will be built from.
       tags:
         - Admin
       parameters:
@@ -682,16 +683,17 @@ components:
           description: ORDER, EXECUTION, ORDER_EXECUTION or PROJECTION.
         topic:
           type: string
-        key:
+        messageKey:
           type: string
-          description: The Kafka key (the outbox's aggregate id).
+          description: "The Kafka key: the id of the root order."
         orderId:
           type: string
         execId:
           type: string
-        aggregateVersion:
+        orderVersion:
           type: integer
           format: int64
+          description: The order's version at the change the message publishes.
         payloadType:
           type: string
           description: The message type of a projection message.
@@ -717,15 +719,16 @@ components:
           type: string
         topic:
           type: string
-        key:
+        messageKey:
           type: string
         orderId:
           type: string
         execId:
           type: string
-        aggregateVersion:
+        orderVersion:
           type: integer
           format: int64
+          description: The order's version at the change the message publishes.
         payloadType:
           type: string
         createdAt:
@@ -741,7 +744,7 @@ components:
           type: object
           description: >-
             The record the message carries, decoded to JSON; absent for a pointer message, whose
-            record is built from orderId, execId and aggregateVersion at publish time.
+            record is built from orderId, execId and orderVersion at publish time.
         payloadSchemaId:
           type: integer
           description: The schema registry id its payload was written with, when recorded.
@@ -891,7 +894,19 @@ components:
         orderVersion:
           type: integer
           format: int64
-          description: The order's event-log version the fill produced
+          description: >-
+            The order's version at the latest change to this execution: its fill, or the bust or
+            correction that took it off
+        appliedAtOrderVersion:
+          type: integer
+          format: int64
+          description: The order's version at which this fill was applied; it never changes
+        reversedAtOrderVersion:
+          type: integer
+          format: int64
+          description: >-
+            The order's version from which this fill no longer counts, because it was busted or
+            corrected; absent while it counts
     PagedExecutionDto:
       type: object
       description: Paged collection of ExecutionDto
@@ -948,17 +963,17 @@ components:
         reason:
           type: string
           description: Why it was refused or failed.
-        eventVersion:
+        orderVersion:
           type: integer
           format: int64
-          description: The version of the event it appended, when it was applied.
+          description: The order's version after the command, when it was applied.
         payload:
           type: object
           description: >-
             What was sent, for a command that was not applied: the command as accepted by the
             command API (a `Command` from oms-cmd-api.yml). For a REDRIVE row: what was redriven
             and how the call ended. Absent for an applied command, whose command is the
-            `transaction` of its event, for rows written before SPEC-0146, and when it could not be stored (over
+            `command` of its event, for rows written before SPEC-0146, and when it could not be stored (over
             32,768 characters, or with a NUL character), which `reason` then says.
     OrderEventType:
       type: string
@@ -970,14 +985,20 @@ components:
     OrderEventDto:
       type: object
       description: One entry of an order's event log.
-      required: [orderId, version, event]
+      required: [eventId, orderId, version, event]
       properties:
+        eventId:
+          type: integer
+          format: int64
+          description: >-
+            The id of this event, as on the Kafka messages it caused. Rises in commit order within
+            one order tree and may have gaps.
         orderId:
           type: string
         version:
           type: integer
           format: int64
-          description: Monotonic per-order sequence, starting at 1.
+          description: The order's version after this event. Starts at 1 and rises by 1.
         event:
           $ref: '#/components/schemas/OrderEventType'
         commandId:
@@ -990,7 +1011,7 @@ components:
           format: date-time
           x-java-type: java.time.Instant
           description: When the event was recorded, on the OMS clock.
-        transaction:
+        command:
           type: object
           description: >-
             The command that caused the change, as accepted by the command API (a `Command` from
@@ -1004,7 +1025,9 @@ components:
             SPEC-0049.
         causationId:
           type: string
-          description: The causing command's causationId, when it had one. SPEC-0049.
+          description: >-
+            The causing command's causationId, when it had one: the eventId of the order event that
+            caused that command. SPEC-0049.
         principal:
           type: string
           description: >-
@@ -1035,10 +1058,10 @@ components:
             PARTIAL_FILL or FILL, the resolution of a pending cancel or replace, or the record of a
             bust or correction; SPEC-0022, SPEC-0023, SPEC-0030); on a market order, the client order whose cancel or replace request it
             carries (CXL_REQUEST, REPLACE_REQUEST; SPEC-0023).
-        causedByVersion:
+        causedByOrderVersion:
           type: integer
           format: int64
-          description: The version of that order's event. SPEC-0022, SPEC-0023.
+          description: That order's version at that event. SPEC-0022, SPEC-0023.
     NoticeSeverity:
       type: string
       description: How serious an order notice is (SPEC-0094).
@@ -1084,21 +1107,14 @@ components:
         tx:
           type: string
           description: Command type (Cmd enum)
-        txNr:
+        version:
           type: integer
           format: int64
           description: >-
-            The order's transaction sequence: the order_events.version of its latest change, 0
-            before the first. Same value as eventVersion (which is absent at 0), as eventId on
-            oms_orders and as orderVersion on the execution topics (SPEC-0027). Prefer eventVersion.
-        eventVersion:
-          type: integer
-          format: int64
-          description: >-
-            The order's latest event-log version: the highest order_events.version for the order,
-            and the eventId of its newest oms_orders message. Absent when the order has no events.
+            The order's version: the order_events.version of its latest change, 0 before its first
+            event. Same value as version on oms_orders and as orderVersion on the execution topics.
             Read-your-writes: a client that needs to see its own change waits until search returns
-            the order with eventVersion at least the CommandResult.eventVersion its command got
+            the order with version at least the CommandResult.orderVersion its command got
             (SPEC-0050).
         sessionId:
           type: string

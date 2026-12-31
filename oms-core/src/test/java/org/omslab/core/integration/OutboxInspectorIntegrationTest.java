@@ -65,9 +65,9 @@ class OutboxInspectorIntegrationTest extends AbstractSharedWorldIntegrationTest 
 
     private long row(String topic, String key, int attempts, Instant createdAt, Map<String, Object> extra) {
         return jdbc.queryForObject(
-                "insert into outbox (id, aggregate_type, aggregate_id, topic, aggregate_version, created_at, attempts, "
+                "insert into outbox (id, aggregate_type, message_key, topic, event_id, order_version, created_at, attempts, "
                         + "order_id, exec_id, last_error, payload_type, payload, parked_at) "
-                        + "values (nextval('outbox_seq'), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) returning id",
+                        + "values (nextval('outbox_seq'), ?, ?, ?, 901, ?, ?, ?, ?, ?, ?, ?, ?, ?) returning id",
                 Long.class,
                 extra.getOrDefault("type", "ORDER"), key, topic, extra.getOrDefault("version", 1L),
                 Timestamp.from(createdAt), attempts, extra.get("orderId"), extra.get("execId"), extra.get("lastError"),
@@ -100,10 +100,10 @@ class OutboxInspectorIntegrationTest extends AbstractSharedWorldIntegrationTest 
 
             Entry s = entries.get(stuck);
             assertEquals("oi-orders", s.topic());
-            assertEquals("K1", s.key());
+            assertEquals("K1", s.messageKey());
             assertEquals("ORD-K1", s.orderId());
             assertEquals("ORDER", s.aggregateType());
-            assertEquals(3L, s.aggregateVersion());
+            assertEquals(3L, s.orderVersion());
             assertEquals(MAX, s.attempts());
             assertEquals(MAX, s.maxAttempts());
             assertEquals("RecordTooLargeException: too big", s.lastError());
@@ -182,7 +182,7 @@ class OutboxInspectorIntegrationTest extends AbstractSharedWorldIntegrationTest 
                 .setOrdType(OrdType.LIMIT).setPrice(new BigDecimal("102.0000")).setOrderQty(new BigDecimal("100.0000"))
                 .setSettlCurrency("USD").setExDestination("XNAS").setCumQty(new BigDecimal("10.0000"))
                 .setLeavesQty(new BigDecimal("90.0000")).setAvgPx(new BigDecimal("101.5000")).setState(State.LIVE)
-                .setOrderVersion(3L).setTradeDate(LocalDate.of(2026, 11, 25))
+                .setEventId(903L).setOrderVersion(3L).setTradeDate(LocalDate.of(2026, 11, 25))
                 .build();
 
         rolledBack(ignored -> {
@@ -204,7 +204,7 @@ class OutboxInspectorIntegrationTest extends AbstractSharedWorldIntegrationTest 
             assertNull(asPointer.payload(), "a pointer carries no payload");
             assertNull(asPointer.payloadError());
             assertEquals("ORD-2", asPointer.entry().orderId());
-            assertEquals(5L, asPointer.entry().aggregateVersion());
+            assertEquals(5L, asPointer.entry().orderVersion());
         });
     }
 

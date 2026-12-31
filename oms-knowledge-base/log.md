@@ -1,5 +1,23 @@
 # Knowledge Base Log
 
+## 2026-12-31
+
+**Breaking, and every database must be recreated:** the version of an order has one name (SPEC-0190). oms-core refuses to start on a
+database that holds orders; see [Resetting the database](infrastructure/local-docker-stack.md#resetting-the-database). The command API
+is 4.0.0, the query API 5.0.0, and all event topics and the `commands` topic have new schemas.
+
+| Before | Now |
+|---|---|
+| `txNr`, `eventVersion` of an order; `eventId` on `oms_orders` | `version` |
+| `eventVersion` of a command result or command log entry; `aggregateVersion` | `orderVersion` |
+| `expectedVersion`, `causedByVersion`, `bustedAtVersion` | `expectedOrderVersion`, `causedByOrderVersion`, `reversedAtOrderVersion` |
+| `version` of a command | `apiVersion` |
+| `transaction` of an order event | `command` |
+| `key` of an outbox message | `messageKey` |
+
+`eventId` is now the id of the order event, on all three Kafka messages and in the order event log. **A client that still sends
+`expectedVersion` loses its check without an error.** See [ADR-009](architecture/decisions/ADR-009-order-version-naming.md).
+
 ## 2026-12-30
 
 **Breaking:** a fill with its order is only published on `oms_order_executions` and no longer stored (SPEC-0191). The table

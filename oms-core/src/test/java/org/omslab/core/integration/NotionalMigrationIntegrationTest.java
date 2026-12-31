@@ -6,27 +6,15 @@ import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.Statement;
-import java.util.Map;
 
-import org.omslab.core.OmsApplication;
-import org.omslab.core.repository.ExecutionRepository;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
-
-import liquibase.Scope;
-import liquibase.command.CommandScope;
-import liquibase.resource.ClassLoaderResourceAccessor;
 
 /**
  * SPEC-0143 AC-7: changelog 031 on a database with filled orders. The database is migrated to the tag
- * just before the change and seeded; then Spring starts and applies the rest, as an upgrade does.
+ * just before the change and seeded; then the changelogs up to 039 run.
  */
-@SpringBootTest(classes = OmsApplication.class)
 @Tag("integration")
 class NotionalMigrationIntegrationTest {
 
@@ -34,28 +22,19 @@ class NotionalMigrationIntegrationTest {
 
     static {
         migrateToTagAndSeed();
+        postgres.migrateTo(MigrationDatabase.BEFORE_ORDER_VERSION_NAMES);
     }
 
-    @DynamicPropertySource
-    static void registerProperties(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", postgres::getJdbcUrl);
-        registry.add("spring.datasource.username", postgres::getUsername);
-        registry.add("spring.datasource.password", postgres::getPassword);
-        registry.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
-        registry.add("kafka.enabled", () -> "false");
-    }
-
-    @Autowired JdbcTemplate jdbc;
-    @Autowired ExecutionRepository executionRepository;
+    private final JdbcTemplate jdbc = postgres.jdbc();
 
     @Test
     void backfillsFromAppliedExecutions() {
         assertThat(notional("STANDALONE")).as("100 x 10 + 80 x 10.05: neither the busted nor the corrected fill counts")
-                .isEqualByComparingTo("1804").isEqualByComparingTo(executionRepository.sumNotionalByOrderId("STANDALONE"));
+                .isEqualByComparingTo("1804");
         assertThat(notional("M1")).as("exact to 16 decimals").isEqualByComparingTo("0.0000000100000001");
         assertThat(notional("M2")).isEqualByComparingTo("3400");
         assertThat(notional("CLIENT")).as("its market orders' fills")
-                .isEqualByComparingTo("3400.0000000100000001").isEqualByComparingTo(executionRepository.sumNotionalByRootOrderId("CLIENT"));
+                .isEqualByComparingTo("3400.0000000100000001");
         assertThat(notional("UNFILLED")).isEqualByComparingTo("0");
         assertThat(notional("ALL-BUSTED")).isEqualByComparingTo("0");
     }
@@ -74,16 +53,7 @@ class NotionalMigrationIntegrationTest {
 
     private static void migrateToTagAndSeed() {
         try {
-            Scope.child(
-                    Map.of(Scope.Attr.resourceAccessor.name(), new ClassLoaderResourceAccessor()),
-                    () -> new CommandScope("updateToTag")
-                            .addArgumentValue("changelogFile", "db/changelog/db.changelog-master.yaml")
-                            .addArgumentValue("url", postgres.getJdbcUrl())
-                            .addArgumentValue("username", postgres.getUsername())
-                            .addArgumentValue("password", postgres.getPassword())
-                            .addArgumentValue("contexts", "primary")
-                            .addArgumentValue("tag", "before-031-order-notional")
-                            .execute());
+            postgres.migrateTo("before-031-order-notional");
             try (Connection connection = DriverManager.getConnection(
                             postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
                     Statement statement = connection.createStatement()) {

@@ -5,7 +5,7 @@ title: "Query API"
 description: "The read API under /api/query: order search, one order and its tree, event and command logs, execution search, instruments, caller entitlements, and the operator views of outbox and dead letters, with filters, paging and access rules."
 tags: [api, query, search, filters, entitlements, rest]
 status: stable
-updated: "2026-12-30T21:07:49Z"
+updated: "2026-12-31T08:37:48Z"
 covers: ["openapi:/search", "openapi:/orders/{orderId}", "openapi:/orders/{orderId}/tree", "openapi:/admin/outbox/summary", "openapi:/admin/outbox/messages", "openapi:/admin/outbox/messages/{id}", "openapi:/admin/dead-letters", "openapi:/admin/dead-letters/{topic}/records", "openapi:/orders/{orderId}/commands", "openapi:/orders/{orderId}/events", "openapi:/executions/search", "openapi:/instruments", "openapi:/me", "http:/api/query"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -31,7 +31,7 @@ relations:
     - /capabilities/failure-recovery.md
     - /capabilities/access-control.md
     - /capabilities/market-and-reference-data.md
-  decidedBy: [ADR-003, ADR-007]
+  decidedBy: [ADR-003, ADR-007, ADR-009]
 ---
 # Query API
 
@@ -79,9 +79,9 @@ happens to unknown fields and bad values, are on
 
 `GET /api/query/search` returns `OrderDto` objects with the page data. Fields worth knowing:
 
-- **`eventVersion`** is the version of the order's latest event, the same number as `eventId` on `oms_orders`.
-  A client that waits for its own change compares it with the `eventVersion` of its `CommandResult`. It is
-  also what a later command sends as `expectedVersion` ([Command API](command-api.md#expected-and-produced-version)).
+- **`version`** is the version of the order's latest event, the same number as `version` on `oms_orders`.
+  A client that waits for its own change compares it with the `orderVersion` of its `CommandResult`. It is
+  also what a later command sends as `expectedOrderVersion` ([Command API](command-api.md#expected-and-produced-version)).
 - **`leg`** is CLI for a client order and MKT for a market order. `rootOrderId` names the root of the tree, so
   `?rootOrderId=R` finds the whole tree. `placeQty` is what a client order has placed.
 - **`pendingOrderQty` and `pendingPrice`** hold the values asked for while a replace is pending.
@@ -98,8 +98,8 @@ Both answer 404 `not-found` for an unknown order.
 
 ## Order event log
 
-`GET /api/query/orders/{orderId}/events` returns the events of one order, oldest first. Each entry has the
-version, the event type, the command, the order after the change, the changed fields and who caused it. The
+`GET /api/query/orders/{orderId}/events` returns the events of one order, oldest first. Each entry has its
+`eventId`, the version, the event type, the command, the order after the change, the changed fields and who caused it. The
 fields are described on [Order Event](../model/order-event.md). With `execId`, only the entries about that
 execution are returned.
 
@@ -119,7 +119,7 @@ messages are in the list too. The fields are described on [Command Log](../model
 | Kind | Filter fields |
 |---|---|
 | Text | `execId`, `orderId`, `rootOrderId`, `symbol`, `securityId`, `execType`, `lastMkt`, `lastCapacity` |
-| Number | `id`, `lastQty`, `lastPx`, `cumQty`, `leavesQty`, `avgPx`, `orderVersion` |
+| Number | `id`, `lastQty`, `lastPx`, `cumQty`, `leavesQty`, `avgPx`, `orderVersion`, `appliedAtOrderVersion`, `reversedAtOrderVersion` |
 | Time | `transactTime` |
 | Enum | `status` (`APPLIED`, `BUSTED`, `CORRECTED`), `securityIdSource` |
 

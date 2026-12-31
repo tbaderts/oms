@@ -22,9 +22,9 @@ import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * SPEC-0111 AC-8: the recipe for a non-additive change of {@code Order}. A test-only step (2 → 3)
+ * SPEC-0111 AC-8: the recipe for a non-additive change of {@code Order}. A test-only step (1 → 2)
  * renames a field and changes the JSON type of another; registered after the production steps, it
- * brings every golden fixture to version 3 with the renamed value under its new name and type and no
+ * brings every golden fixture to version 2 with the renamed value under its new name and type and no
  * value lost. A later ticket that renames or retypes a field writes its step and a test like this.
  */
 class SnapshotUpcastRecipeTest {
@@ -40,11 +40,11 @@ class SnapshotUpcastRecipeTest {
 
         @Override
         public int fromVersion() {
-            return 2;
+            return 1;
         }
 
         @Override
-        public ObjectNode apply(ObjectNode snapshot, long eventVersion) {
+        public ObjectNode apply(ObjectNode snapshot, long version) {
             JsonNode clOrdId = snapshot.remove("clOrdId");
             if (clOrdId != null) {
                 snapshot.set("clientOrderId", clOrdId);
@@ -69,7 +69,7 @@ class SnapshotUpcastRecipeTest {
 
     private final OrderSnapshotCodec codec = OrderSnapshotCodec.withChain(new SnapshotUpcastChain(
             Stream.concat(SnapshotUpcasters.STEPS.stream(), Stream.of(new RenameClOrdIdRetypeTransactTimeStep())).toList(),
-            3));
+            2));
 
     static Stream<Named<Path>> fixtures() throws IOException {
         try (Stream<Path> files = Files.list(FIXTURES)) {
@@ -78,7 +78,7 @@ class SnapshotUpcastRecipeTest {
                     .sorted()
                     .map(p -> Named.of(p.getFileName().toString(), p))
                     .toList();
-            assertEquals(5, fixtures.size(), "the five golden fixtures: " + fixtures);
+            assertEquals(4, fixtures.size(), "the four golden fixtures: " + fixtures);
             return fixtures.stream();
         }
     }
@@ -93,7 +93,7 @@ class SnapshotUpcastRecipeTest {
 
         ObjectNode upcast = codec.upcast(stored, schemaVersion, version);
 
-        assertEquals(3, codec.currentVersion());
+        assertEquals(2, codec.currentVersion());
         assertEquals(stored.get("clOrdId"), upcast.get("clientOrderId"), "the renamed value is under its new name");
         assertFalse(upcast.has("clOrdId"), "the old name is gone");
         if (stored.has("transactTime")) {
@@ -102,11 +102,10 @@ class SnapshotUpcastRecipeTest {
             assertTrue(transactTime.isIntegralNumber(), "epoch millis: " + transactTime);
             assertEquals(instant(stored.get("transactTime")).toEpochMilli(), transactTime.asLong());
         }
-        assertEquals(version, upcast.get("txNr").asLong(), "the v1 → v2 step ran first where the row needed it");
 
         List<String> lost = new ArrayList<>();
         for (String field : stored.propertyNames()) {
-            if (field.equals("clOrdId") || field.equals("transactTime") || field.equals("txNr")) {
+            if (field.equals("clOrdId") || field.equals("transactTime")) {
                 continue;
             }
             JsonNode before = stored.get(field);

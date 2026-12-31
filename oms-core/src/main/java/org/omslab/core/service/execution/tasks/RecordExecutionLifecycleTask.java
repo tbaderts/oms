@@ -8,6 +8,7 @@ import org.omslab.common.orchestration.Task;
 import org.omslab.common.orchestration.TaskExecutionException;
 import org.omslab.common.orchestration.TaskResult;
 import org.omslab.core.model.OrderTaskContext;
+import org.omslab.core.service.AppendedEvent;
 import org.omslab.core.service.OrderEventAppender;
 import org.omslab.core.service.execution.ExecutionCorrection;
 import org.omslab.core.service.execution.ExecutionLifecycleAction;
@@ -40,14 +41,15 @@ public class RecordExecutionLifecycleTask implements Task<OrderTaskContext> {
 
         OrderEventAppender.LifecycleRecord recorded = appender.recordExecutionLifecycle(
                 order, target.getExecId(), action.getEvent(), context.getCommand(), correcting);
-        context.put("eventVersion", recorded.version());
+        long version = recorded.event().orderVersion();
+        context.put(AppendedEvent.KEY, recorded.event());
         context.setExecution(recorded.record());
         context.setEvent(action.getEvent());
 
-        log.debug("Recorded {} v{} for order {}, execution {}", action.getEvent(), recorded.version(),
+        log.debug("Recorded {} v{} for order {}, execution {}", action.getEvent(), version,
                 order.getOrderId(), target.getExecId());
         return TaskResult.success(getName(), String.format("%s v%d recorded for order %s, execution %s",
-                action.getEvent(), recorded.version(), order.getOrderId(), target.getExecId()));
+                action.getEvent(), version, order.getOrderId(), target.getExecId()));
     }
 
     /** The correcting execution: the corrected values, the rest as the venue reported the original. */

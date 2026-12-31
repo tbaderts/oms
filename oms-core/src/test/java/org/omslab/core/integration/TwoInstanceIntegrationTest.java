@@ -33,6 +33,7 @@ import org.omslab.common.model.cmd.OrderCreateCmd;
 import org.omslab.common.model.cmd.Side;
 import org.omslab.common.model.cmd.TimeInForce;
 import org.omslab.common.model.msg.OrderMessage;
+import org.omslab.core.service.AppendedEvent;
 import org.omslab.core.model.CommandLogEntry;
 import org.omslab.core.model.Event;
 import org.omslab.core.model.OrderEvent;
@@ -312,10 +313,8 @@ class TwoInstanceIntegrationTest extends AbstractFillFlowIntegrationTest {
      * partition) and directly on the other instance. Nothing is dead-lettered, every order adds up,
      * and each order's records reach each of the three outbound topics in version order.
      *
-     * <p>SPEC-0047: pooled ids from two instances interleave, so an order's event ids need not follow
-     * its versions. The test makes that happen on one order, {@code interleaved}, before the concurrent
-     * phase (SPEC-0113 D9), so the ordering assertions below always cover an order whose ids are out of
-     * version order.
+     * <p>One order, {@code alternating}, takes its fills on the two instances in turn before the
+     * concurrent phase. Event ids are drawn one at a time (SPEC-0190), so they follow its versions.
      */
     @Test
     void contentionLeavesNothingDeadLettered() throws Exception {
@@ -328,7 +327,7 @@ class TwoInstanceIntegrationTest extends AbstractFillFlowIntegrationTest {
 
     private void contention(Map<String, Consumer<Object, Object>> topics) throws Exception {
         CommandDispatcher otherInstance = second.getBean(CommandDispatcher.class);
-        String interleaved = interleavedOrder(otherInstance);
+        String alternating = alternatingOrder(otherInstance);
         String hot = createLiveOrderOf("ACC-HOT", "1000");
         List<String> spread = new ArrayList<>();
         for (int i = 0; i < 10; i++) {
@@ -371,11 +370,11 @@ class TwoInstanceIntegrationTest extends AbstractFillFlowIntegrationTest {
 
         List<String> all = new ArrayList<>(spread);
         all.add(hot);
-        all.add(interleaved);
+        all.add(alternating);
         Map<String, Integer> versionCount = new HashMap<>();
         Map<String, Integer> fillCount = new HashMap<>();
         for (String orderId : all) {
-            versionCount.put(orderId, (int) orderRepository.findByOrderId(orderId).orElseThrow().getTxNr());
+            versionCount.put(orderId, (int) orderRepository.findByOrderId(orderId).orElseThrow().getVersion());
             fillCount.put(orderId, (int) executionCount(orderId));
         }
 
@@ -388,9 +387,10 @@ class TwoInstanceIntegrationTest extends AbstractFillFlowIntegrationTest {
             assertEquals(expected, versionsOf(orderMessages.get(orderId)), "every version of " + orderId + " on orders, in order");
             // SPEC-0047 AC-8: each record read back through a pointer is the stored snapshot of its version.
             for (Object record : orderMessages.get(orderId)) {
-                long version = ((OrderMessage) record).getEventId();
-                var snapshot = org.omslab.core.model.OrderSnapshots.decode(orderEventRepository.findByOrderIdOrderByVersionAsc(orderId).get((int) version - 1));
-                assertEquals(wire(orderMessageMapper.toOrderMessage(snapshot, version)), record, orderId + " v" + version);
+                long version = ((OrderMessage) record).getVersion();
+                var event = orderEventRepository.findByOrderIdOrderByVersionAsc(orderId).get((int) version - 1);
+                var snapshot = org.omslab.core.model.OrderSnapshots.decode(event);
+                assertEquals(wire(orderMessageMapper.toOrderMessage(snapshot, new AppendedEvent(event.getId(), version))), record, orderId + " v" + version);
             }
         }
         Map<String, List<Object>> executions = null;
@@ -412,34 +412,30 @@ class TwoInstanceIntegrationTest extends AbstractFillFlowIntegrationTest {
             executionRepository.findAll().stream()
                     .filter(e -> orderId.equals(e.getOrderId()))
                     .forEach(e -> byVersion.put(e.getOrderVersion(), e));
+            var events = orderEventRepository.findByOrderIdOrderByVersionAsc(orderId);
             for (Object record : executions.get(orderId)) {
                 long version = ((org.omslab.common.model.msg.Execution) record).getOrderVersion();
-                assertEquals(wire(executionMessageMapper.toExecutionMessage(byVersion.get(version), order, version)), record,
+                assertEquals(wire(executionMessageMapper.toExecutionMessage(byVersion.get(version), order,
+                                new AppendedEvent(events.get((int) version - 1).getId(), version))), record,
                         "the execution of " + orderId + " v" + version + " is the stored one");
             }
         }
     }
 
     /**
-     * A live order whose event ids are out of version order, made so on purpose (SPEC-0113 D9). Each
-     * instance draws event ids from its own pooled-lo block of {@code order_event_seq} (50 ids), and the
-     * two blocks are disjoint, so fills applied alternately on this instance and the other one produce
-     * a descending pair of ids within a few fills. Ids that keep rising across an alternation need the
-     * writer to have moved to a new block above the other's, and in three fills each an instance moves
-     * at most once; so six alternating fills (A, B, A, B, A, B) cannot all rise.
+     * A live order filled on this instance and the other one in turn. Its event ids rise with its
+     * versions: an instance that held a block of ids back would break that within these fills.
      */
-    private String interleavedOrder(CommandDispatcher otherInstance) throws Exception {
-        String interleaved = createLiveOrderOf("ACC-SPREAD", "50");
-        for (int i = 0; i < 6 && !eventIdsOutOfVersionOrder(interleaved); i++) {
+    private String alternatingOrder(CommandDispatcher otherInstance) throws Exception {
+        String alternating = createLiveOrderOf("ACC-SPREAD", "50");
+        for (int i = 0; i < 4; i++) {
             CommandDispatcher by = i % 2 == 0 ? commandDispatcher : otherInstance;
-            CommandDispatch outcome = by.dispatch(fillCommand(interleaved, interleaved + "-I" + i), CommandOrigin.rest(null, Instant.now()));
-            assertTrue(outcome instanceof CommandDispatch.Applied, "interleaving fill " + i + " applied: " + outcome);
+            CommandDispatch outcome = by.dispatch(fillCommand(alternating, alternating + "-I" + i), CommandOrigin.rest(null, Instant.now()));
+            assertTrue(outcome instanceof CommandDispatch.Applied, "alternating fill " + i + " applied: " + outcome);
         }
-        assertTrue(eventIdsOutOfVersionOrder(interleaved),
-                "precondition: " + interleaved + "'s event ids are out of version order, "
-                        + jdbc.queryForList("select version || ':' || id from order_events where order_id = ? order by version",
-                                String.class, interleaved));
-        return interleaved;
+        List<Long> ids = jdbc.queryForList("select id from order_events where order_id = ? order by version", Long.class, alternating);
+        assertEquals(ids.stream().sorted().toList(), ids, "the event ids of " + alternating + " follow its versions");
+        return alternating;
     }
 
     /** Records on the dead-letter topic {@code dlt}, from its beginning; 0 while it does not exist. */
@@ -450,11 +446,6 @@ class TwoInstanceIntegrationTest extends AbstractFillFlowIntegrationTest {
             Thread.currentThread().interrupt();
             throw new IllegalStateException(e);
         }
-    }
-
-    private boolean eventIdsOutOfVersionOrder(String orderId) {
-        List<Long> ids = jdbc.queryForList("select id from order_events where order_id = ? order by version", Long.class, orderId);
-        return !ids.equals(ids.stream().sorted().toList());
     }
 
     /** The record as a consumer receives it: Avro keeps timestamps to the millisecond. */
@@ -556,7 +547,7 @@ class TwoInstanceIntegrationTest extends AbstractFillFlowIntegrationTest {
     /**
      * Each order's records on the consumer's topic in arrival order, read until every order has at
      * least the expected number of records, then {@link TestWindows#SETTLE} longer so that a duplicate
-     * shows up too (R1). A record's version is the order message's eventId or the execution's
+     * shows up too (R1). A record's version is the order message's version or the execution's
      * orderVersion. The consumer was opened at the topic's end before the orders were created.
      */
     private static Map<String, List<Object>> recordsByOrder(Consumer<Object, Object> consumer, String topic,
@@ -575,7 +566,7 @@ class TwoInstanceIntegrationTest extends AbstractFillFlowIntegrationTest {
 
     private static Map.Entry<String, Long> version(Object value) {
         return switch (value) {
-            case OrderMessage message -> Map.entry(message.getOrderId(), message.getEventId());
+            case OrderMessage message -> Map.entry(message.getOrderId(), message.getVersion());
             case org.omslab.common.model.msg.Execution execution -> Map.entry(execution.getOrderId(), execution.getOrderVersion());
             case org.omslab.common.model.msg.OrderExecution fill -> Map.entry(fill.getOrderId(), fill.getOrderVersion());
             case null, default -> null;

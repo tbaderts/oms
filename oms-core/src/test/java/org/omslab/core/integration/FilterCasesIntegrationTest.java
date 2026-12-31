@@ -54,7 +54,7 @@ class FilterCasesIntegrationTest extends AbstractKafkaOffIntegrationTest {
         cases.path("rows").forEach(row -> orderRepository.save(order(row)));
 
         assertEveryCase(cases, (filters, row) -> orders.search(filters, 0, SIZE, null, AccountEntitlement.ALL)
-                .orders().stream().anyMatch(o -> o.getOrderId().equals(text(row, "orderId"))));
+                .stream().anyMatch(o -> o.getOrderId().equals(text(row, "orderId"))));
     }
 
     @Test

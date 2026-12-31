@@ -57,17 +57,17 @@ public final class StoredEventDecoder {
             String event,
             String resultingState,
             Integer schemaVersion,
-            String transactionJson,
+            String commandJson,
             String snapshotJson) {
         int readAs = codec.effectiveVersion(schemaVersion);
-        Command command = transactionJson == null ? null : json.readValue(transactionJson, Command.class);
+        Command command = commandJson == null ? null : json.readValue(commandJson, Command.class);
         Order order = codec.decode(snapshotJson, schemaVersion, version, orderId);
         return new StoredEvent(id, orderId, version, event, resultingState, readAs, schemaVersion == null, command, order);
     }
 
     /**
      * Decodes one row in the golden-fixture shape: an object keyed by column name, with
-     * {@code transaction} and {@code order_snapshot} as nested JSON.
+     * {@code command} and {@code order_snapshot} as nested JSON.
      */
     public StoredEvent decodeRow(JsonNode row) {
         return decode(
@@ -77,7 +77,7 @@ public final class StoredEventDecoder {
                 text(row, "event"),
                 text(row, "resulting_state"),
                 row.hasNonNull("schema_version") ? row.get("schema_version").asInt() : null,
-                isNull(row.get("transaction")) ? null : row.get("transaction").toString(),
+                isNull(row.get("command")) ? null : row.get("command").toString(),
                 isNull(row.get("order_snapshot")) ? null : row.get("order_snapshot").toString());
     }
 

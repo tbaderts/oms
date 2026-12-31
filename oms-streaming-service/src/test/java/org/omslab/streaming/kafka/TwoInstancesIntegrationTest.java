@@ -143,7 +143,7 @@ class TwoInstancesIntegrationTest {
             await(() -> gotOrders.size() >= 100 && gotFills.size() >= 100, "every event at instance " + i);
             for (int order = 0; order < 10; order++) {
                 String orderId = "O" + order;
-                assertThat(gotOrders.stream().filter(e -> orderId.equals(e.getOrderId())).map(OrderEvent::getEventId))
+                assertThat(gotOrders.stream().filter(e -> orderId.equals(e.getOrderId())).map(OrderEvent::getVersion))
                         .containsExactlyElementsOf(LongStream.rangeClosed(1, 10).boxed().toList());
                 assertThat(gotFills.stream().filter(e -> orderId.equals(e.getOrderId())).map(ExecutionEvent::getExecId))
                         .containsExactlyElementsOf(IntStream.rangeClosed(1, 10).mapToObj(n -> orderId + "-F" + n).toList());
@@ -478,7 +478,8 @@ class TwoInstancesIntegrationTest {
         message.setRootOrderId(orderId);
         message.setSymbol("AAPL");
         message.setState(State.LIVE);
-        message.setEventId(version);
+        message.setVersion(version);
+        message.setEventId(900 + version);
         return serializer.serialize(ordersTopic, message);
     }
 

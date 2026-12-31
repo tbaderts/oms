@@ -191,12 +191,12 @@ public class EventLogReconciler {
         int total = 0;
         for (EventLogCoverageCheck.Finding finding : findings) {
             if (finding.inconsistent() && total++ < maxLogged) {
-                log.warn("Event log inconsistent for order {}: txNr={} highestVersion={} keys={}",
-                        finding.orderId(), finding.txNr(), finding.highestVersion(), finding.keys());
+                log.warn("Event log inconsistent for order {}: orderVersion={} highestVersion={} keys={}",
+                        finding.orderId(), finding.orderVersion(), finding.highestVersion(), finding.keys());
             }
             if (finding.gap() && total++ < maxLogged) {
-                log.warn("Event log gap for order {}: txNr={} highestVersion={} keys={}",
-                        finding.orderId(), finding.txNr(), finding.highestVersion(), finding.keys());
+                log.warn("Event log gap for order {}: orderVersion={} highestVersion={} keys={}",
+                        finding.orderId(), finding.orderVersion(), finding.highestVersion(), finding.keys());
             }
         }
         if (total > maxLogged) {

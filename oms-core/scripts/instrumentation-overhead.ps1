@@ -40,7 +40,7 @@ if ($health -ne 200) { Write-Error "oms-core is not healthy at $OmsUrl (status $
 # Warm-up: JIT, connection pools and Kafka metadata, excluded from the window.
 $runId = [guid]::NewGuid().ToString('N').Substring(0, 10)
 for ($i = 0; $i -lt 20; $i++) {
-    $body = '{"type":"OrderCreateCmd","version":"1.0.0","order":{"sessionId":"SES-PERF","clOrdId":"CL-warm-' + $runId + '-' + $i + '","symbol":"AAPL","account":"ACC-PERF","ordType":"MARKET","orderQty":10,"side":"BUY"}}'
+    $body = '{"type":"OrderCreateCmd","apiVersion":"1.0.0","order":{"sessionId":"SES-PERF","clOrdId":"CL-warm-' + $runId + '-' + $i + '","symbol":"AAPL","account":"ACC-PERF","ordType":"MARKET","orderQty":10,"side":"BUY"}}'
     Invoke-RestMethod -Uri "$OmsUrl/api/command/execute" -Method Post -ContentType 'application/json' -Headers (Get-OmsAuthHeader) -Body $body -TimeoutSec 10 | Out-Null
 }
 # Let the warm-up fall into a metric step of its own.
@@ -50,7 +50,7 @@ $start = [DateTimeOffset]::UtcNow
 $latencies = New-Object System.Collections.Generic.List[double]
 $failures = 0
 for ($i = 0; $i -lt $Orders; $i++) {
-    $body = '{"type":"OrderCreateCmd","version":"1.0.0","order":{"sessionId":"SES-PERF","clOrdId":"CL-perf-' + $runId + '-' + $i + '","symbol":"AAPL","account":"ACC-PERF","ordType":"MARKET","orderQty":10,"side":"BUY"}}'
+    $body = '{"type":"OrderCreateCmd","apiVersion":"1.0.0","order":{"sessionId":"SES-PERF","clOrdId":"CL-perf-' + $runId + '-' + $i + '","symbol":"AAPL","account":"ACC-PERF","ordType":"MARKET","orderQty":10,"side":"BUY"}}'
     $sw = [System.Diagnostics.Stopwatch]::StartNew()
     try {
         Invoke-RestMethod -Uri "$OmsUrl/api/command/execute" -Method Post -ContentType 'application/json' -Headers (Get-OmsAuthHeader) -Body $body -TimeoutSec 10 | Out-Null

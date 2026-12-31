@@ -37,7 +37,8 @@ public final class TestOrders {
         message.setPrice(price != null ? new BigDecimal(price).setScale(2, RoundingMode.HALF_UP) : null);
         message.setTimeInForce(tif);
         message.setState(State.UNACK);
-        message.setEventId(1L);
+        message.setVersion(1L);
+        message.setEventId(901L);
         message.setCumQty(BigDecimal.ZERO.setScale(FillSlicer.QUANTITY_SCALE));
         message.setLeavesQty(message.getOrderQty() != null ? message.getOrderQty().setScale(FillSlicer.QUANTITY_SCALE) : null);
         return message;
@@ -48,7 +49,8 @@ public final class TestOrders {
         OrderMessage copy = OrderMessage.newBuilder(original).build();
         copy.setState(state);
         copy.setCancelState(cancelState);
-        copy.setEventId(original.getEventId() == null ? null : original.getEventId() + 1);
+        copy.setVersion(original.getVersion() + 1);
+        copy.setEventId(original.getEventId() + 1);
         return copy;
     }
 }

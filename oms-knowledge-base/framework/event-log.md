@@ -4,7 +4,7 @@ title: "Event Log"
 description: "The order_events table: how OrderEventAppender appends an event, how versions and command ids stay unique, monthly partitions, append-only rules, who reads the log and the check that it matches the orders."
 tags: [event-log, event-sourcing, order-events, partitioning, reconciliation, audit]
 status: stable
-updated: "2026-12-30T21:07:49Z"
+updated: "2026-12-31T08:37:48Z"
 generated: { by: claude-code/claude-opus-5-6, at: "2026-12-28T22:52:13Z" }
 sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OrderEventAppender.java"
@@ -33,7 +33,7 @@ order messages. The fields are described on [Order Event](../domain/model/order-
 
 `OrderEventAppender` is the only class that writes events. The append runs in the command's transaction.
 
-1. It takes the next version, the order's `txNr` plus 1, and sets it on the order.
+1. It takes the next version, the order's `version` plus 1, and sets it on the order.
 2. It computes `changes`: the fields that differ from the order as the command loaded it.
 3. It writes the row with the command, the full order snapshot, the resulting state and the metadata.
 4. It stages the outbox rows. An order row, or the row of a fill, only points at the event, so the snapshot is
@@ -72,9 +72,15 @@ The order row is normally locked before the append, so these constraints are the
 | `(order_id, version)` | Replay and the outbox relay |
 | `(order_id, command_id)` | The check for repeated commands |
 | `(order_id, exec_id)` | Events about one execution |
-| `(root_order_id, id)` | The history of an order tree |
 | `(correlation_id)` | One business flow |
 | `(time_stamp)` | The newest events |
+
+No index covers `root_order_id`: nothing in the OMS queries by it, and each index costs time on every write. A
+manual query for a whole tree is slow on a large table; go through the `order_id`s of the tree.
+
+The `id` is the `eventId` of the Kafka messages. It comes from `order_event_seq` one at a time, while the
+order tree is locked, so within a tree ids rise in commit order
+([Event Sourcing](../architecture/concepts/event-sourcing.md#version-and-event-id)).
 
 ## Append-only rule
 

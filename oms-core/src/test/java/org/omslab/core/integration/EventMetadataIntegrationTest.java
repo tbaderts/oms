@@ -95,7 +95,7 @@ class EventMetadataIntegrationTest extends AbstractFillFlowIntegrationTest {
         int status = secured.perform(post("/api/command/execute")
                         .header("Authorization", org.omslab.core.testsupport.TestJwtIssuer.shared().bearer("it-metadata-user", org.omslab.core.security.OmsRole.VENUE))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"ExecutionCreateCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"correlationId\":\"" + correlation + "\","
+                        .content("{\"type\":\"ExecutionCreateCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"apiVersion\":\"1.0.0\",\"correlationId\":\"" + correlation + "\","
                                 + "\"execution\":{\"symbol\":\"AAPL\",\"execId\":\"" + orderId + "-R1\",\"orderId\":\"" + orderId + "\","
                                 + "\"lastQty\":10,\"lastPx\":170,\"execType\":\"F\",\"lastMkt\":\"XSIM\"}}"))
                 .andReturn().getResponse().getStatus();
@@ -120,7 +120,7 @@ class EventMetadataIntegrationTest extends AbstractFillFlowIntegrationTest {
 
     /**
      * AC-3: a partial fill records exactly the fields it changed: cumQty 0 → 40, leavesQty
-     * 100 → 60, txNr; not state, which stays LIVE. (The order has no average price; the fill's is on
+     * 100 → 60, version; not state, which stays LIVE. (The order has no average price; the fill's is on
      * the execution.)
      */
     @Test
@@ -134,7 +134,7 @@ class EventMetadataIntegrationTest extends AbstractFillFlowIntegrationTest {
 
         assertNumber(changes, "cumQty", "0", "40");
         assertNumber(changes, "leavesQty", "100", "60");
-        assertTrue(changes.has("txNr"), "the version changed: " + changes);
+        assertTrue(changes.has("version"), "the version changed: " + changes);
         assertTrue(!changes.has("state"), "state stays LIVE, so it is not listed: " + changes);
 
         // Exactly the fields that differ between the snapshot before and after the fill. Instants are
@@ -176,7 +176,7 @@ class EventMetadataIntegrationTest extends AbstractFillFlowIntegrationTest {
         String correlation = "CORR-API-" + UUID.randomUUID();
         assertEquals(201, mockMvc().perform(post("/api/command/execute")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"ExecutionCreateCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"version\":\"1.0.0\",\"correlationId\":\"" + correlation + "\","
+                        .content("{\"type\":\"ExecutionCreateCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"apiVersion\":\"1.0.0\",\"correlationId\":\"" + correlation + "\","
                                 + "\"causationId\":\"CAUSE-API\",\"execution\":{\"symbol\":\"AAPL\",\"execId\":\"" + orderId + "-A1\",\"orderId\":\"" + orderId + "\","
                                 + "\"lastQty\":40,\"lastPx\":170,\"execType\":\"F\",\"lastMkt\":\"XSIM\"}}"))
                 .andReturn().getResponse().getStatus());

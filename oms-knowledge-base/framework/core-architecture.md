@@ -5,7 +5,7 @@ title: "Core Architecture"
 description: "How oms-core is built and how one command travels through it: entry points, dispatcher, transaction, task pipeline, event log, transactional outbox and relay, with a worked order example and the failure modes."
 tags: [architecture, command-processing, event-sourcing, cqrs, outbox, dispatcher]
 status: stable
-updated: "2026-12-30T21:07:49Z"
+updated: "2026-12-31T08:37:48Z"
 generated: { by: claude-code/claude-opus-5-6, at: "2026-12-28T22:52:13Z" }
 sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/api/CommandController.java"
@@ -101,7 +101,7 @@ One market order for 100 shares, filled twice and closed at end of day, leaves t
 | 4 | `ExecutionCreateCmd`, 60 at 172.00 | `FILL` | FILLED, filled 100, average 171.98 |
 | 5 | `OrderCloseCmd` from the end-of-day job | `CLOSE` | CLOSED |
 
-Each version is one row in `order_events` and one `oms_orders` message whose `eventId` is the version. A fill
+Each version is one row in `order_events` and one `oms_orders` message with the same `version`. A fill
 also adds a row to `executions` and stages three messages: the order, the execution, and the execution with its
 order.
 
@@ -114,8 +114,8 @@ sequenceDiagram
   participant V as Venue
   C->>O: OrderCreateCmd (REST)
   O->>DB: order, event 1, outbox row, command log
-  O-->>C: 201, eventVersion 1
-  O->>K: oms_orders, eventId 1
+  O-->>C: 201, orderVersion 1
+  O->>K: oms_orders, version 1
   K->>V: new order
   V->>K: OrderAcceptCmd, then fills
   K->>O: commands

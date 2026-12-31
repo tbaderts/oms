@@ -70,7 +70,7 @@ This arrangement holds three properties, and each one has a test:
   `(orderId, execId)`, so a replayed fill is refused rather than counted twice.
   - Operations can bust, whack or correct a fill.
   - Fills on a child order roll up to its parent.
-- **Optimistic versions.** `txNr` is the version of an order's latest event. A command may name the
+- **Optimistic versions.** An order's `version` is that of its latest event. A command may name the
   version it expects, and the order row is locked for the duration of the command.
 - **Event log and replay.** `order_events` is partitioned and sequenced per order.
   `OrderReplayService` rebuilds an order from it.

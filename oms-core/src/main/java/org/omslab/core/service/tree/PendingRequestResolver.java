@@ -17,6 +17,7 @@ import org.omslab.core.model.Event;
 import org.omslab.core.model.OrderEvent;
 import org.omslab.core.repository.OrderEventRepository;
 import org.omslab.core.repository.OrderRepository;
+import org.omslab.core.service.AppendedEvent;
 import org.omslab.core.service.Cause;
 import org.omslab.core.service.OrderEventAppender;
 import org.omslab.core.service.notice.OrderNotices;
@@ -107,9 +108,9 @@ public class PendingRequestResolver {
                     + " is not allowed for client order " + client.getOrderId());
         }
         Order saved = orders.saveAndFlush(outcome);
-        long version = appender.appendFollowUpEvent(saved, event, command, cause);
+        AppendedEvent appended = appender.appendFollowUpEvent(saved, event, command, cause);
         log.debug("Resolved the pending {} of client order {} as {} v{}, on {} v{}",
-                pending, client.getOrderId(), event, version, cause.orderId(), cause.version());
+                pending, client.getOrderId(), event, appended.orderVersion(), cause.orderId(), cause.orderVersion());
         return Optional.of(saved);
     }
 }

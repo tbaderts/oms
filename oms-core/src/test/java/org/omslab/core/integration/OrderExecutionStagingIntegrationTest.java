@@ -60,7 +60,7 @@ class OrderExecutionStagingIntegrationTest extends AbstractSpiedWorldIntegration
             Order after = orderRepository.findByOrderId(orderId).orElseThrow();
             assertEquals(before.getState(), after.getState(), "state");
             assertEquals(0, before.getCumQty().compareTo(after.getCumQty()), "cumQty");
-            assertEquals(before.getTxNr(), after.getTxNr(), "txNr");
+            assertEquals(before.getVersion(), after.getVersion(), "version");
             assertEquals(0, executionCount(orderId), "no executions row");
             assertEquals(List.of(1L, 2L), eventVersions(orderId), "NEW_ORDER and ACK only");
             assertTrue(outboxRepository.findAll().stream().noneMatch(row -> orderId.equals(row.getOrderId())

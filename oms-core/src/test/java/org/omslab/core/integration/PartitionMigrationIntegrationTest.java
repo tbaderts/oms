@@ -9,28 +9,18 @@ import java.sql.Statement;
 import java.util.List;
 import java.util.Map;
 
-import org.omslab.core.OmsApplication;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
-
-import liquibase.Scope;
-import liquibase.command.CommandScope;
-import liquibase.resource.ClassLoaderResourceAccessor;
 
 /**
  * SPEC-0052 AC-1: changelog 017 turns {@code order_events} into a table partitioned by month on
  * {@code time_stamp}, keeping every existing event unchanged in its month's partition.
  *
  * <p>The database is migrated to the tag just before 017, events are written in three past months
- * plus one legacy row without a time stamp, and only then does Spring apply the rest, as a real
- * upgrade would.
+ * plus one legacy row without a time stamp, and only then are the changelogs up to
+ * 039 applied.
  */
-@SpringBootTest(classes = OmsApplication.class)
 @Tag("integration")
 class PartitionMigrationIntegrationTest {
 
@@ -42,18 +32,10 @@ class PartitionMigrationIntegrationTest {
 
     static {
         migrateToTagAndSeed();
+        postgres.migrateTo(MigrationDatabase.BEFORE_ORDER_VERSION_NAMES);
     }
 
-    @DynamicPropertySource
-    static void registerProperties(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", postgres::getJdbcUrl);
-        registry.add("spring.datasource.username", postgres::getUsername);
-        registry.add("spring.datasource.password", postgres::getPassword);
-        registry.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
-        registry.add("kafka.enabled", () -> "false");
-    }
-
-    @Autowired private JdbcTemplate jdbc;
+    private final JdbcTemplate jdbc = postgres.jdbc();
 
     private static final String ROWS =
             "select id || '|' || order_id || '|' || version || '|' || event || '|' || coalesce(command_id, '-') || '|' "
@@ -92,16 +74,7 @@ class PartitionMigrationIntegrationTest {
 
     private static void migrateToTagAndSeed() {
         try {
-            Scope.child(
-                    Map.of(Scope.Attr.resourceAccessor.name(), new ClassLoaderResourceAccessor()),
-                    () -> new CommandScope("updateToTag")
-                            .addArgumentValue("changelogFile", "db/changelog/db.changelog-master.yaml")
-                            .addArgumentValue("url", postgres.getJdbcUrl())
-                            .addArgumentValue("username", postgres.getUsername())
-                            .addArgumentValue("password", postgres.getPassword())
-                            .addArgumentValue("tag", "before-017-partition-order-events")
-                            .execute());
-
+            postgres.migrateTo("before-017-partition-order-events");
             try (Connection connection = DriverManager.getConnection(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
                     Statement statement = connection.createStatement()) {
                 statement.execute(

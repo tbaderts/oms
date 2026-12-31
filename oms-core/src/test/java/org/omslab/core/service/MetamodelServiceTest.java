@@ -156,7 +156,7 @@ class MetamodelServiceTest {
 
         assertEquals(EXECUTION_FIELDS, fields);
         for (String removed : List.of("dayOrderQty", "dayCumQty", "dayAvgPx", "secondaryExecID", "creationDate",
-                "execRefId", "lastCapacity", "bustedAtVersion", "orderVersion", "rootOrderId", "id")) {
+                "execRefId", "lastCapacity", "reversedAtOrderVersion", "orderVersion", "rootOrderId", "id")) {
             assertFalse(fields.contains(removed), removed + " is not offered");
         }
         FieldMetadataDto status = service.getEntityMetadata("Execution").getFields().stream()

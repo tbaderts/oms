@@ -10,6 +10,7 @@ import org.omslab.common.model.Order;
 import org.omslab.common.model.cmd.OrderCancelRequestCmd;
 import org.omslab.common.model.cmd.OrderCreateCmd;
 import org.omslab.common.orchestration.TaskResult;
+import org.omslab.core.service.AppendedEvent;
 import org.omslab.core.model.Event;
 import org.omslab.core.model.OrderTaskContext;
 import org.omslab.core.service.OrderEventAppender;
@@ -33,13 +34,13 @@ class PublishOrderEventTaskTest {
         OrderCreateCmd command = new OrderCreateCmd().type("OrderCreateCmd");
         context.setCommand(command);
 
-        when(orderEventAppender.appendOrderEvent(order, Event.NEW_ORDER, command)).thenReturn(1L);
+        when(orderEventAppender.appendOrderEvent(order, Event.NEW_ORDER, command)).thenReturn(new AppendedEvent(901L, 1L));
 
         TaskResult result = task.execute(context);
 
         verify(orderEventAppender).appendOrderEvent(order, Event.NEW_ORDER, command);
         assertEquals(TaskResult.Status.SUCCESS, result.getStatus());
-        assertEquals(1L, context.get("eventVersion").orElseThrow());
+        assertEquals(new AppendedEvent(901L, 1L), context.get(AppendedEvent.KEY).orElseThrow());
     }
 
     @Test
@@ -50,13 +51,13 @@ class PublishOrderEventTaskTest {
         context.setCommand(command);
         context.setEvent(Event.CXL_REQUEST);
 
-        when(orderEventAppender.appendOrderEvent(order, Event.CXL_REQUEST, command)).thenReturn(4L);
+        when(orderEventAppender.appendOrderEvent(order, Event.CXL_REQUEST, command)).thenReturn(new AppendedEvent(904L, 4L));
 
         TaskResult result = task.execute(context);
 
         verify(orderEventAppender).appendOrderEvent(order, Event.CXL_REQUEST, command);
         assertEquals(TaskResult.Status.SUCCESS, result.getStatus());
-        assertEquals(4L, context.get("eventVersion").orElseThrow());
+        assertEquals(new AppendedEvent(904L, 4L), context.get(AppendedEvent.KEY).orElseThrow());
     }
 
     // SPEC-0134: the failure leaves the task as itself; the processor throws it on and the command rolls back.

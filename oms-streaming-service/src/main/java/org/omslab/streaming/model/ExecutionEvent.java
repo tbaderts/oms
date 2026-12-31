@@ -26,7 +26,7 @@ public class ExecutionEvent {
     private String execId;
     private String orderId;
     private ExecutionDto execution;
-    private Long sequenceNumber;
+    private Long orderVersion;    // The order's version at the fill's last change; a client drops an older one
     private Instant timestamp;
     /** On the {@code SNAPSHOT_END} marker only: the number of executions matching the filter (SPEC-0057). */
     private Long snapshotTotal;
@@ -47,12 +47,12 @@ public class ExecutionEvent {
      * Tells a client to remove an execution that no longer matches its filter (SPEC-0169); see
      * {@link OrderEvent#leave(String, Long)}.
      */
-    public static ExecutionEvent leave(String orderId, String execId, Long version) {
+    public static ExecutionEvent leave(String orderId, String execId, Long orderVersion) {
         return ExecutionEvent.builder()
                 .eventType(OrderEvent.LEAVE)
                 .orderId(orderId)
                 .execId(execId)
-                .sequenceNumber(version)
+                .orderVersion(orderVersion)
                 .timestamp(Instant.now())
                 .build();
     }
@@ -66,7 +66,7 @@ public class ExecutionEvent {
                 .execId(execution.getExecId())
                 .orderId(execution.getOrderId())
                 .execution(execution)
-                .sequenceNumber(execution.getSequenceNumber())
+                .orderVersion(execution.getOrderVersion())
                 .timestamp(Instant.now())
                 .build();
     }

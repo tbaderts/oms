@@ -34,7 +34,7 @@ import tools.jackson.databind.node.ObjectNode;
 /**
  * Golden-file fixtures of stored event JSON, locked against the current model (SPEC-0024, SPEC-0111).
  * Each fixture is an {@code order_events} row: legacy rows without {@code schema_version} (read as
- * version 1), one with a pre-SPEC-0027 {@code txNr}, and one stamped version 2. They decode through
+ * version 1) and one stamped version 1. They decode through
  * {@link StoredEventDecoder}, which delegates to the production {@code OrderSnapshotCodec}. A
  * failure here means the model moved away from history: add an upcast step to
  * {@code SnapshotUpcasters}, not a change to a fixture.
@@ -51,8 +51,7 @@ class OrderEventSchemaVersionTest {
             "legacy-create-event.json",
             "legacy-execution-event.json",
             "legacy-hibernate-epoch-instants-event.json",
-            "legacy-pre-spec-0027-txnr-event.json",
-            "v2-fill-event.json");
+            "v1-fill-event.json");
 
     private final StoredEventDecoder decoder = new StoredEventDecoder();
 
@@ -92,7 +91,7 @@ class OrderEventSchemaVersionTest {
 
         Command command = event.command();
         assertNotNull(command, "the stored command decodes");
-        String type = row.get("transaction").get("type").asString();
+        String type = row.get("command").get("type").asString();
         assertEquals(type, command.getType());
         Class<? extends Command> expected =
                 type.equals("ExecutionCreateCmd") ? ExecutionCreateCmd.class : OrderCreateCmd.class;
@@ -105,16 +104,16 @@ class OrderEventSchemaVersionTest {
         assertEquals(event.orderId(), snapshot.getOrderId(), "the snapshot is the fixture's order");
         assertEquals(row.get("order_snapshot").get("state").asString(), snapshot.getState().name());
         assertEquals(0, row.get("order_snapshot").get("cumQty").decimalValue().compareTo(snapshot.getCumQty()));
-        assertEquals(event.version(), snapshot.getTxNr(), "at the current version a snapshot's txNr is its event version");
+        if (row.get("order_snapshot").has("version")) {
+            assertEquals(event.version(), snapshot.getVersion(), "a snapshot's version is its event's");
+        }
     }
 
     /**
      * SPEC-0111 AC-8, and the point of the fixtures (architecture review finding 8): no field of a
      * stored row is lost on read. Every field the fixture holds must come back, with its value, when
      * the decoded command and snapshot are encoded again. A field the model renamed or dropped fails
-     * here, where the generated models' ignore-unknown would otherwise lose it silently. The one
-     * documented correction, the v1 → v2 step's {@code txNr} := version, is applied to the fixture
-     * first.
+     * here, where the generated models' ignore-unknown would otherwise lose it silently.
      */
     @ParameterizedTest
     @MethodSource("fixtures")
@@ -123,13 +122,9 @@ class OrderEventSchemaVersionTest {
 
         StoredEvent event = decoder.decodeRow(row);
 
-        ObjectNode expectedSnapshot = ((ObjectNode) row.get("order_snapshot")).deepCopy();
-        if (expectedSnapshot.has("txNr")) {
-            expectedSnapshot.put("txNr", row.get("version").asLong());
-        }
         List<String> lost = new ArrayList<>();
-        collectLost("transaction", row.get("transaction"), JSON.valueToTree(event.command()), lost);
-        collectLost("order_snapshot", expectedSnapshot, JSON.valueToTree(event.snapshot()), lost);
+        collectLost("command", row.get("command"), JSON.valueToTree(event.command()), lost);
+        collectLost("order_snapshot", row.get("order_snapshot"), JSON.valueToTree(event.snapshot()), lost);
         assertTrue(lost.isEmpty(), fixture.getFileName() + " loses fields on read: " + lost);
     }
 
@@ -137,7 +132,7 @@ class OrderEventSchemaVersionTest {
     @Test
     void legacyFixturesReadAsVersionOne() throws IOException {
         for (String fixture : List.of("legacy-create-event.json", "legacy-execution-event.json",
-                "legacy-hibernate-epoch-instants-event.json", "legacy-pre-spec-0027-txnr-event.json")) {
+                "legacy-hibernate-epoch-instants-event.json")) {
             JsonNode row = row(fixture);
             assertFalse(row.has("schema_version"), fixture + " is legacy: it has no schema_version");
 
@@ -148,24 +143,24 @@ class OrderEventSchemaVersionTest {
         }
     }
 
-    /** The v2 fixture is read as its version, not as legacy, and exactly as stored. */
+    /** The stamped fixture is read as its version, not as legacy, and exactly as stored. */
     @Test
-    void v2FixtureReadsAsItsVersion() throws IOException {
-        JsonNode row = row("v2-fill-event.json");
+    void aStampedFixtureReadsAsItsVersion() throws IOException {
+        JsonNode row = row("v1-fill-event.json");
 
         StoredEvent event = decoder.decodeRow(row);
 
         assertFalse(event.legacy());
-        assertEquals(2, event.schemaVersion());
-        assertEquals(row.get("order_snapshot").get("txNr").asLong(), event.snapshot().getTxNr());
+        assertEquals(1, event.schemaVersion());
+        assertEquals(row.get("order_snapshot").get("version").asLong(), event.snapshot().getVersion());
     }
 
     /**
      * A v1 snapshot as Hibernate wrote it before SPEC-0111 (instants as epoch-second decimals with
-     * nanoseconds) goes through the upcast tree path and keeps every instant to the nanosecond.
+     * nanoseconds) is decoded with every instant kept to the nanosecond.
      */
     @Test
-    void hibernateWrittenInstantsSurviveTheUpcastPath() throws IOException {
+    void hibernateWrittenInstantsAreRead() throws IOException {
         JsonNode row = row("legacy-hibernate-epoch-instants-event.json");
 
         Order snapshot = decoder.decodeRow(row).snapshot();
@@ -173,18 +168,6 @@ class OrderEventSchemaVersionTest {
         assertEquals(java.time.Instant.parse("2026-12-05T07:37:58.761277399Z"), snapshot.getTransactTime());
         assertEquals(java.time.Instant.parse("2026-12-05T07:37:55.102345678Z"), snapshot.getOrderReceivedTime());
         assertEquals(new java.math.BigDecimal("170.083333"), snapshot.getAvgPx());
-    }
-
-    /** SPEC-0111 AC-1, AC-8: the v1 → v2 step replaces a pre-SPEC-0027 counter with the event version. */
-    @Test
-    void preSpec0027FixtureGetsTheEventVersionAsTxNr() throws IOException {
-        JsonNode row = row("legacy-pre-spec-0027-txnr-event.json");
-        assertEquals(17, row.get("order_snapshot").get("txNr").asLong(), "the fixture stores the old counter");
-
-        StoredEvent event = decoder.decodeRow(row);
-
-        assertEquals(3, event.snapshot().getTxNr());
-        assertEquals(17, row.get("order_snapshot").get("txNr").asLong(), "the stored JSON is not changed");
     }
 
     /** Every field of {@code recorded} that is absent or different in {@code read}, by path. */
@@ -251,7 +234,7 @@ class OrderEventSchemaVersionTest {
 
     /** The constants holder is the single source of the current version. */
     @Test
-    void currentSchemaVersionIsTwo() {
-        assertEquals(2, OrderEventSchemaVersion.CURRENT);
+    void currentSchemaVersionIsOne() {
+        assertEquals(1, OrderEventSchemaVersion.CURRENT);
     }
 }

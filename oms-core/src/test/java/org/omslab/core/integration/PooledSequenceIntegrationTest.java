@@ -25,8 +25,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 import jakarta.persistence.EntityManager;
 
 /**
- * SPEC-0047 AC-6: the four hot entities draw ids in blocks. Sixty rows of each cost at most two
- * sequence calls per sequence, and every id is unique.
+ * SPEC-0047 AC-6: orders and executions draw ids in blocks. Sixty rows of each cost at most two
+ * sequence calls per sequence, and every id is unique. Events are numbered one at a time (SPEC-0190),
+ * so that their ids follow the order of the commits.
  *
  * <p>Runs in its own database with Kafka off. Sequence calls are counted by {@link SqlCounter}.
  */
@@ -42,13 +43,10 @@ class PooledSequenceIntegrationTest extends AbstractSqlCountingIntegrationTest {
         Map<String, IntFunction<Object>> entities = Map.of(
                 "order_seq", i -> Order.builder()
                         .orderId("ORD-" + run + "-" + i).clOrdId("CL-" + run + "-" + i).sessionId("SES-POOL")
-                        .state(State.NEW).txNr(0).build(),
+                        .state(State.NEW).version(0).build(),
                 "execution_seq", i -> Execution.builder()
                         .orderId("ORD-" + run).execId("E-" + run + "-" + i)
-                        .lastQty(BigDecimal.ONE).lastPx(BigDecimal.TEN).build(),
-                "order_event_seq", i -> OrderEvent.builder()
-                        .orderId("ORD-" + run + "-" + i).version(1).event(Event.NEW_ORDER)
-                        .timeStamp(Instant.now()).build());
+                        .lastQty(BigDecimal.ONE).lastPx(BigDecimal.TEN).build());
 
         for (Map.Entry<String, IntFunction<Object>> entity : entities.entrySet()) {
             SqlCounter.reset();
@@ -86,11 +84,31 @@ class PooledSequenceIntegrationTest extends AbstractSqlCountingIntegrationTest {
         }
     }
 
+    /** SPEC-0190 AC-3: no instance holds event ids back, so the next event of any instance gets a higher one. */
+    @Test
+    void eachEventDrawsItsOwnId() {
+        String run = UUID.randomUUID().toString().substring(0, 8);
+        SqlCounter.reset();
+        List<OrderEvent> saved = new ArrayList<>();
+        transactionTemplate.executeWithoutResult(status -> {
+            for (int i = 0; i < 3; i++) {
+                OrderEvent event = OrderEvent.builder().orderId("ORD-" + run + "-" + i).version(1).event(Event.NEW_ORDER)
+                        .timeStamp(Instant.now()).build();
+                entityManager.persist(event);
+                saved.add(event);
+            }
+        });
+
+        assertEquals(3, SqlCounter.nextvals("order_event_seq"), "one sequence call per event");
+        long last = jdbc.queryForObject("select last_value from order_event_seq", Long.class);
+        assertEquals(List.of(last - 2, last - 1, last), saved.stream().map(OrderEvent::getId).toList(),
+                "the sequence stands at the last id: none is held back");
+    }
+
     private static Long idOf(Object entity) {
         return switch (entity) {
             case Order order -> order.getId();
             case Execution execution -> execution.getId();
-            case OrderEvent event -> event.getId();
             default -> throw new IllegalArgumentException(String.valueOf(entity));
         };
     }

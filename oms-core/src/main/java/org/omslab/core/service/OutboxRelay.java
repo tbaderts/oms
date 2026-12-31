@@ -174,7 +174,7 @@ public class OutboxRelay implements SmartLifecycle {
     private final Set<AggregateKey> inFlight = ConcurrentHashMap.newKeySet();
 
     /** An ordering scope: rows of one topic and key land on one partition, in order. */
-    private record AggregateKey(String topic, String aggregateId) {}
+    private record AggregateKey(String topic, String messageKey) {}
 
     /** What happened to each row of one drain; written by the chains, read by the drain thread. */
     private static final class Outcomes {
@@ -309,7 +309,7 @@ public class OutboxRelay implements SmartLifecycle {
 
         Map<AggregateKey, List<OutboxMessage>> byAggregate = new LinkedHashMap<>();
         for (OutboxMessage message : pending) {
-            AggregateKey key = new AggregateKey(message.getTopic(), message.getAggregateId());
+            AggregateKey key = new AggregateKey(message.getTopic(), message.getMessageKey());
             if (inFlight.contains(key)) {
                 // A send of an earlier drain has not settled: resending now could land after a
                 // newer record. Its rows wait, untouched, until it does.
@@ -414,7 +414,7 @@ public class OutboxRelay implements SmartLifecycle {
     /**
      * Records, once the claiming transaction commits, each acknowledged row's dwell (SPEC-0139):
      * {@value #DWELL} from its {@code created_at} to the broker's acknowledgement, per topic. A row
-     * that publishes an order's creation (its first change, {@code eventId} 1) of an order that is not
+     * that publishes an order's creation (its first change, {@code version} 1) of an order that is not
      * a client order also ends that order's {@code oms_processing_time}. A drain whose transaction rolls
      * back records nothing; its rows are sent again and recorded then.
      */
@@ -432,7 +432,7 @@ public class OutboxRelay implements SmartLifecycle {
             }
             OutboxPayloads.Resolution resolution = records.get(row);
             if (resolution != null && resolution.record() instanceof org.omslab.common.model.msg.OrderMessage order
-                    && Long.valueOf(1L).equals(order.getEventId()) && !"CLI".equals(order.getLeg())) {
+                    && order.getVersion() == 1 && !"CLI".equals(order.getLeg())) {
                 slaRecorder.recordPublished(order.getLeg(), order.getExDestination(), order.getSecurityExchange(),
                         order.getOrderReceivedTime(), at);
             }
@@ -481,7 +481,7 @@ public class OutboxRelay implements SmartLifecycle {
                             "Outbox message {} ({} {}) not published, will retry without counting an attempt: {}",
                             row.getId(),
                             row.getAggregateType(),
-                            row.getAggregateId(),
+                            row.getMessageKey(),
                             describe(failure));
                 } else if (failure != null) {
                     OutboxPayloads.Resolution resolution = records.get(row);
@@ -540,7 +540,7 @@ public class OutboxRelay implements SmartLifecycle {
                         "Failed to publish outbox message {} ({} {}), attempt {}, retrying after {}: {}",
                         message.getId(),
                         message.getAggregateType(),
-                        message.getAggregateId(),
+                        message.getMessageKey(),
                         message.getAttempts(),
                         Duration.between(now, message.getNextAttemptAt()),
                         error);

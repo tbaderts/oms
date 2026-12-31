@@ -48,12 +48,12 @@ import com.jayway.jsonpath.JsonPath;
 class OrderEventQueryIntegrationTest extends AbstractKafkaOffIntegrationTest {
 
     private static final Set<String> CONTRACTED_PROPERTIES = Set.of(
-            "orderId", "version", "event", "commandId", "resultingState", "timeStamp", "transaction",
+            "orderId", "version", "eventId", "event", "commandId", "resultingState", "timeStamp", "command",
             "orderSnapshot",
             // SPEC-0049: who caused the event and what it changed
             "correlationId", "causationId", "principal", "source", "changes",
             // SPEC-0022: the tree and the child event that caused it
-            "rootOrderId", "causedByOrderId", "causedByVersion");
+            "rootOrderId", "causedByOrderId", "causedByOrderVersion");
 
     @Autowired private WebApplicationContext webApplicationContext;
     @Autowired private OrderCreateCommandProcessor orderCreateCommandProcessor;
@@ -90,8 +90,8 @@ class OrderEventQueryIntegrationTest extends AbstractKafkaOffIntegrationTest {
             assertEquals(row.getCommandId(), event.get("commandId"));
             assertEquals(row.getTimeStamp(), Instant.parse((String) event.get("timeStamp")));
             assertEquals(
-                    row.getTransaction().getType(),
-                    ((Map<?, ?>) event.get("transaction")).get("type"));
+                    row.getCommand().getType(),
+                    ((Map<?, ?>) event.get("command")).get("type"));
             assertEquals(orderId, ((Map<?, ?>) event.get("orderSnapshot")).get("orderId"));
         }
     }
@@ -113,7 +113,7 @@ class OrderEventQueryIntegrationTest extends AbstractKafkaOffIntegrationTest {
         assertEquals(3, events.size());
         assertEquals("CXL_REQUEST", events.get(2).get("event"));
         assertEquals("CR-SPEC35", events.get(2).get("commandId"));
-        assertEquals("CR-SPEC35", ((Map<?, ?>) events.get(2).get("transaction")).get("commandId"));
+        assertEquals("CR-SPEC35", ((Map<?, ?>) events.get(2).get("command")).get("commandId"));
     }
 
     @Test

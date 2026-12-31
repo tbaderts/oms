@@ -203,7 +203,7 @@ class PipelineTracingIntegrationTest extends AbstractFillFlowIntegrationTest {
     private static final Set<String> ID_KEYS = Set.of(
             "orderId", "order_id", "oms.order_id", "clOrdId", "cl_ord_id", "execId", "exec_id",
             "correlationId", "correlation_id", "oms.correlation_id", "commandId", "command_id",
-            "causationId", "aggregate_id", "oms.aggregate_id", "rootOrderId");
+            "causationId", "message_key", "oms.message_key", "rootOrderId");
 
     /**
      * Upper bound of distinct values per tag key, by the kind of value it holds. Exact where the
@@ -297,14 +297,14 @@ class PipelineTracingIntegrationTest extends AbstractFillFlowIntegrationTest {
 
     /** The tasks of OrderCreateCommandProcessor's pipeline. */
     private static final Set<String> CREATE_TASKS = Set.of(
-            "CheckExpectedVersionTask", "ValidateOrderTask", "AssignOrderIdTask",
+            "CheckExpectedOrderVersionTask", "ValidateOrderTask", "AssignOrderIdTask",
             "AssignExpireTimeTask", // SPEC-0089
             "SetOrderStateTask", "PersistOrderTask", "PublishOrderEventTask");
 
     /** The tasks of ExecutionCommandProcessor's pipeline. */
     private static final Set<String> EXECUTION_TASKS = Set.of(
             "DeduplicateCommandTask", "DeduplicateExecutionTask", // SPEC-0135
-            "CheckExpectedVersionTask", "ValidateExecutionTask",
+            "CheckExpectedOrderVersionTask", "ValidateExecutionTask",
             "CalculateOrderQuantitiesTask", "DetermineOrderStateTask", "PersistExecutionTask",
             "UpdateOrderTask", "PublishExecutionEventTask", "StageOrderExecutionTask",
             // SPEC-0022: the ripple to the client order, skipped for a standalone order but still a span
@@ -351,7 +351,7 @@ class PipelineTracingIntegrationTest extends AbstractFillFlowIntegrationTest {
     }
 
     private static String orderCreateJson(String correlationId, String priceJson) {
-        return "{\"type\":\"OrderCreateCmd\",\"version\":\"1.0.0\",\"correlationId\":\"" + correlationId + "\","
+        return "{\"type\":\"OrderCreateCmd\",\"apiVersion\":\"1.0.0\",\"correlationId\":\"" + correlationId + "\","
                 + "\"order\":{\"sessionId\":\"SES-TRC\",\"clOrdId\":\"CL-" + UUID.randomUUID() + "\","
                 + "\"symbol\":\"AAPL\",\"account\":\"ACC-TRC\",\"ordType\":\"LIMIT\"," + priceJson
                 + "\"orderQty\":100,\"side\":\"BUY\"}}";

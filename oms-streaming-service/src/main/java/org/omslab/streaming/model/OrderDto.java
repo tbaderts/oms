@@ -25,8 +25,8 @@ import lombok.NoArgsConstructor;
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class OrderDto {
 
-    /** Database event ID - used for deduplication when merging REST snapshot with Kafka stream */
-    private Long eventId;
+    /** The order's version: it tells a newer state from an older one, in the snapshot and live. */
+    private Long version;
     
     private String orderId;
     private String parentOrderId;
@@ -63,6 +63,5 @@ public class OrderDto {
     private Instant transactTime;
     private Instant expireTime;
     
-    private Long sequenceNumber;
     private Instant eventTime;
 }

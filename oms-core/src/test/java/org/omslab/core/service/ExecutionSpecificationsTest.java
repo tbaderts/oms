@@ -59,6 +59,7 @@ class ExecutionSpecificationsTest {
         assertEquals(
                 List.of("execId", "orderId", "rootOrderId", "symbol", "securityId", "execType", "lastMkt",
                         "lastCapacity", "id", "lastQty", "lastPx", "cumQty", "leavesQty", "avgPx", "orderVersion",
+                        "appliedAtOrderVersion", "reversedAtOrderVersion",
                         "transactTime", "status", "securityIdSource"),
                 List.copyOf(ExecutionSpecifications.FILTERABLE.keySet()));
     }

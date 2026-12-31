@@ -80,7 +80,7 @@ class ClientOrderIntegrationTest extends AbstractOrderTreeIntegrationTest {
     @Test
     void refusesVenueCommandsOnClientOrder() throws Exception {
         String clientId = createClientOrder("1000");
-        long version = order(clientId).getTxNr();
+        long version = order(clientId).getVersion();
 
         for (org.omslab.common.model.cmd.Command command : List.of(
                 new org.omslab.common.model.cmd.OrderAcceptCmd().orderId(clientId).type("OrderAcceptCmd"),
@@ -93,7 +93,7 @@ class ClientOrderIntegrationTest extends AbstractOrderTreeIntegrationTest {
         assertEquals(400, postFill(clientId + "-F1", clientId, "10", null), "fills apply to market orders");
 
         Order unchanged = order(clientId);
-        assertEquals(version, unchanged.getTxNr());
+        assertEquals(version, unchanged.getVersion());
         assertEquals(State.LIVE, unchanged.getState());
         assertEquals(null, unchanged.getCancelState());
     }

@@ -124,7 +124,7 @@ export class LoadGenerator {
     const account = this.o.accounts[Math.floor(seq / this.o.clients.length) % this.o.accounts.length];
     this.o.events.onSend(seq, clOrdId, scheduledAt, sentAt, target, account);
     const p = this.o.clients[target]
-      .create({ type: 'OrderCreateCmd', version: '1.0.0', order: { ...this.o.template, account, sessionId: this.o.sessionId, clOrdId } })
+      .create({ type: 'OrderCreateCmd', apiVersion: '1.0.0', order: { ...this.o.template, account, sessionId: this.o.sessionId, clOrdId } })
       .then((r) => {
         if (r.ok) this.o.events.onAck(clOrdId, r.orderId, this.o.clock.now(), target);
         else this.o.events.onError(clOrdId, { status: r.status, message: r.message, body: r.body }, target);

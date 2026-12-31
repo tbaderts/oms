@@ -4,7 +4,7 @@ title: "Transactions and Locking"
 description: "One command, one database transaction in oms-core: where the transaction begins and ends for each command, the lock order in an order tree, isolation, the version check, the limits on every database wait, what is retried, and what runs after commit."
 tags: [pattern, transactions, locking, concurrency, isolation, deadlock, timeouts, retry]
 status: stable
-updated: "2026-12-30T21:07:49Z"
+updated: "2026-12-31T08:37:48Z"
 sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/CommandDispatcher.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/BeforeTransaction.java"
@@ -58,11 +58,11 @@ order.
 
 | Command | Row locks | Tasks |
 |---|---|---|
-| Create | the account's limit row, if an exposure limit applies | `CheckExpectedVersionTask`, `ValidateOrderTask`, `AssignOrderIdTask`, `AssignExpireTimeTask`, `SetOrderStateTask`, `PersistOrderTask`, `PublishOrderEventTask` |
-| Lifecycle | tree | `LoadOrderTask` (locks), `DeduplicateCommandTask`, `CheckExpectedVersionTask`, `ValidateLifecycleActionTask`, `ApplyLifecycleActionTask`, `SaveOrderTask`, `PublishOrderEventTask`, `FanOutToChildrenTask`, `RippleToParentTask` |
-| Placement | tree | `PlaceOrderTask` (locks), `DeduplicateCommandTask`, `CheckExpectedVersionTask`, `ValidatePlacementTask`, `BuildMarketOrderTask`, `SetOrderStateTask`, `PersistOrderTask`, `PublishOrderEventTask`, `RecordPlacementTask` |
-| Fill | tree, by the processor | `DeduplicateCommandTask`, `DeduplicateExecutionTask`, `CheckExpectedVersionTask`, `ValidateExecutionTask`, `CalculateOrderQuantitiesTask`, `DetermineOrderStateTask`, `PersistExecutionTask`, `UpdateOrderTask`, `PublishExecutionEventTask`, `StageOrderExecutionTask`, `RippleToParentTask` |
-| Bust, whack, correct | tree, by the processor | `DeduplicateCommandTask`, `CheckExpectedVersionTask`, `ValidateExecutionLifecycleTask`, `ApplyExecutionLifecycleTask`, `RecordExecutionLifecycleTask`, `StageOrderExecutionTask`, `RippleToParentTask` |
+| Create | the account's limit row, if an exposure limit applies | `CheckExpectedOrderVersionTask`, `ValidateOrderTask`, `AssignOrderIdTask`, `AssignExpireTimeTask`, `SetOrderStateTask`, `PersistOrderTask`, `PublishOrderEventTask` |
+| Lifecycle | tree | `LoadOrderTask` (locks), `DeduplicateCommandTask`, `CheckExpectedOrderVersionTask`, `ValidateLifecycleActionTask`, `ApplyLifecycleActionTask`, `SaveOrderTask`, `PublishOrderEventTask`, `FanOutToChildrenTask`, `RippleToParentTask` |
+| Placement | tree | `PlaceOrderTask` (locks), `DeduplicateCommandTask`, `CheckExpectedOrderVersionTask`, `ValidatePlacementTask`, `BuildMarketOrderTask`, `SetOrderStateTask`, `PersistOrderTask`, `PublishOrderEventTask`, `RecordPlacementTask` |
+| Fill | tree, by the processor | `DeduplicateCommandTask`, `DeduplicateExecutionTask`, `CheckExpectedOrderVersionTask`, `ValidateExecutionTask`, `CalculateOrderQuantitiesTask`, `DetermineOrderStateTask`, `PersistExecutionTask`, `UpdateOrderTask`, `PublishExecutionEventTask`, `StageOrderExecutionTask`, `RippleToParentTask` |
+| Bust, whack, correct | tree, by the processor | `DeduplicateCommandTask`, `CheckExpectedOrderVersionTask`, `ValidateExecutionLifecycleTask`, `ApplyExecutionLifecycleTask`, `RecordExecutionLifecycleTask`, `StageOrderExecutionTask`, `RippleToParentTask` |
 
 ## Outcomes
 
@@ -117,11 +117,11 @@ row lock and does not block a command.
 
 Two version checks stand behind the locks.
 
-- **The event version is the safety net.** `OrderEventAppender` writes version `txNr + 1`. If another
+- **The event version is the safety net.** `OrderEventAppender` writes the order's `version` plus 1. If another
   transaction already wrote it, the unique key on `(order_id, version)` fails and the command counts as
   a concurrency failure. There is no JPA `@Version` field.
-- **`expectedVersion` is the client's check.** A command may carry the version of the order its sender saw
-  (0 for a create). `CheckExpectedVersionTask` refuses the command if the order has moved on. It is not
+- **`expectedOrderVersion` is the client's check.** A command may carry the version of the order its sender saw
+  (0 for a create). `CheckExpectedOrderVersionTask` refuses the command if the order has moved on. It is not
   retried, because the sender has to look again.
 
 ## Leader election with advisory locks

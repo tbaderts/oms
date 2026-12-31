@@ -5,7 +5,7 @@ title: "Concurrency on orders"
 description: "Concurrent commands on one order or order tree never overwrite each other: they wait for the row lock, and a command that loses is retried or answered 409."
 tags: [non-functional, consistency, locking, concurrency]
 status: stable
-updated: "2026-12-28T22:47:40Z"
+updated: "2026-12-31T08:37:48Z"
 id: "NFR-002"
 priority: "must"
 implementation: "implemented"
@@ -36,7 +36,7 @@ Concurrent commands on one order or order tree never overwrite each other: they 
 
 - **Row locks first.** `TreeLock` locks the root of the order tree and then the order, so commands on one tree
   run one after the other.
-- **Version check as the safety net.** `OrderEventAppender` writes the event with version `txNr + 1`. The unique key
+- **Version check as the safety net.** `OrderEventAppender` writes the event with the order's `version` plus 1. The unique key
   `(order_id, version)` lets only one of two writers commit; the other gets an optimistic locking failure.
 - **The loser is not refused.** A lock timeout, a deadlock and a version conflict are all Spring
   `ConcurrencyFailureException`s. Over Kafka the command is retried without end and never dead-lettered. Over REST the

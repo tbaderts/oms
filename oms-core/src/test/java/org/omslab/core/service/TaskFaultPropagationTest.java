@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -101,7 +100,7 @@ class TaskFaultPropagationTest {
     @Test
     void stageOrderExecutionTask() {
         OrderExecutionMessageMapper mapper = mock(OrderExecutionMessageMapper.class);
-        when(mapper.toOrderExecutionMessage(any(), any(), anyLong(), any())).thenThrow(timeout);
+        when(mapper.toOrderExecutionMessage(any(), any(), any(), any())).thenThrow(timeout);
 
         assertThrownAsItself(new StageOrderExecutionTask(mapper, appender, "oms_order_executions"), fillContext());
     }
@@ -132,7 +131,7 @@ class TaskFaultPropagationTest {
         context.setCalculatedCumQty(new BigDecimal("10"));
         context.setCalculatedLeavesQty(new BigDecimal("90"));
         context.setNewOrderState(State.LIVE);
-        context.put("eventVersion", 3L);
+        context.put(AppendedEvent.KEY, new AppendedEvent(903L, 3L));
         return context;
     }
 }

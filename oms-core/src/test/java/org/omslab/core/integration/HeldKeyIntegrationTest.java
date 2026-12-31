@@ -238,8 +238,8 @@ class HeldKeyIntegrationTest extends AbstractFillFlowIntegrationTest {
         assertThat(answer.getStatus()).isEqualTo(200);
         RecordPosition again = new RecordPosition(TOPIC, JsonPath.read(answer.getContentAsString(), "$.partition"),
                 ((Number) JsonPath.read(answer.getContentAsString(), "$.offset")).longValue());
-        awaitUntil(() -> holds().contains(again), "the new dead letter's hold");
-        assertThat(holds()).as("in place of the old one").containsExactly(again, position(cancel));
+        // Both holds stand for a moment: the old one goes only after the new one is stored.
+        awaitUntil(() -> holds().equals(List.of(again, position(cancel))), "the new dead letter's hold in place of the old one");
         assertThat(redrive(deadLetterOf(orderId, cancel)).getStatus()).as("still not the cancel's turn").isEqualTo(422);
 
         broken.clear();
@@ -412,7 +412,7 @@ class HeldKeyIntegrationTest extends AbstractFillFlowIntegrationTest {
 
     private MockHttpServletResponse postCancelRequest(String orderId) throws Exception {
         return mockMvc().perform(post("/api/command/execute").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"type\":\"OrderCancelRequestCmd\",\"version\":\"1.0.0\",\"commandId\":\"" + UUID.randomUUID()
+                .content("{\"type\":\"OrderCancelRequestCmd\",\"apiVersion\":\"1.0.0\",\"commandId\":\"" + UUID.randomUUID()
                         + "\",\"orderId\":\"" + orderId + "\"}")).andReturn().getResponse();
     }
 

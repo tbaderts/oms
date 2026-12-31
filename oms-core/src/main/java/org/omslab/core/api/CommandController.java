@@ -84,18 +84,18 @@ public class CommandController implements ExecuteApi {
                                                         name = "OrderCreateCmd",
                                                         summary = "Order create command",
                                                         value =
-                                                                "{\"type\":\"OrderCreateCmd\",\"version\":\"1.0.0\",\"order\":{\"orderId\":null,\"parentOrderId\":null,\"rootOrderId\":null,\"sessionId\":\"test-session\",\"clOrdId\":\"20250621-test-001\",\"sendingTime\":null,\"account\":\"test-account\",\"origClOrdId\":null,\"execInst\":\"NO_CROSS\",\"handlInst\":\"AUTO\",\"securityIdSource\":\"ISIN\",\"orderQty\":100.00,\"cashOrderQty\":null,\"positionEffect\":null,\"securityDesc\":\"desc\",\"securityType\":null,\"maturityMonthYear\":null,\"strikePrice\":null,\"priceType\":\"PER_UNIT\",\"putOrCall\":null,\"underlyingSecurityType\":null,\"ordType\":\"LIMIT\",\"price\":172.06,\"stopPx\":null,\"securityId\":\"US0378331005\",\"side\":\"BUY\",\"symbol\":\"AAPL\",\"timeInForce\":\"DAY\",\"exDestination\":\"XNAS\",\"settlCurrency\":\"USD\",\"expireTime\":null,\"securityExchange\":\"XNAS\",\"text\":\"Test"
+                                                                "{\"type\":\"OrderCreateCmd\",\"apiVersion\":\"1.0.0\",\"order\":{\"orderId\":null,\"parentOrderId\":null,\"rootOrderId\":null,\"sessionId\":\"test-session\",\"clOrdId\":\"20250621-test-001\",\"sendingTime\":null,\"account\":\"test-account\",\"origClOrdId\":null,\"execInst\":\"NO_CROSS\",\"handlInst\":\"AUTO\",\"securityIdSource\":\"ISIN\",\"orderQty\":100.00,\"cashOrderQty\":null,\"positionEffect\":null,\"securityDesc\":\"desc\",\"securityType\":null,\"maturityMonthYear\":null,\"strikePrice\":null,\"priceType\":\"PER_UNIT\",\"putOrCall\":null,\"underlyingSecurityType\":null,\"ordType\":\"LIMIT\",\"price\":172.06,\"stopPx\":null,\"securityId\":\"US0378331005\",\"side\":\"BUY\",\"symbol\":\"AAPL\",\"timeInForce\":\"DAY\",\"exDestination\":\"XNAS\",\"settlCurrency\":\"USD\",\"expireTime\":null,\"securityExchange\":\"XNAS\",\"text\":\"Test"
                                                                         + " order\"}}"),
                                                 @ExampleObject(
                                                         name = "OrderAcceptCmd",
                                                         summary = "Order accept command",
                                                         value =
-                                                                "{\"type\":\"OrderAcceptCmd\",\"version\":\"1.0\",\"commandId\":\"accept-12345-1\",\"orderId\":\"12345\"}"),
+                                                                "{\"type\":\"OrderAcceptCmd\",\"apiVersion\":\"1.0.0\",\"commandId\":\"accept-12345-1\",\"orderId\":\"12345\"}"),
                                                 @ExampleObject(
                                                         name = "OrderCancelRequestCmd",
                                                         summary = "Request cancellation of the open quantity",
                                                         value =
-                                                                "{\"type\":\"OrderCancelRequestCmd\",\"version\":\"1.0.0\",\"commandId\":\"cancel-12345-1\",\"orderId\":\"12345\"}")
+                                                                "{\"type\":\"OrderCancelRequestCmd\",\"apiVersion\":\"1.0.0\",\"commandId\":\"cancel-12345-1\",\"orderId\":\"12345\"}")
                                             })))
     public ResponseEntity<CommandResult> executeCommand(@Valid Command command) {
         // The SLA clock starts here, at the earliest point in the request we control. Taking it
@@ -114,7 +114,7 @@ public class CommandController implements ExecuteApi {
             case CommandDispatch.Applied applied -> ResponseEntity
                     .status(applied.created() ? HttpStatus.CREATED : HttpStatus.OK)
                     // The version the command produced, for read-your-writes (SPEC-0050).
-                    .body(result(applied.resultId(), CommandStatus.OK, applied.message()).eventVersion(applied.eventVersion()));
+                    .body(result(applied.resultId(), CommandStatus.OK, applied.message()).orderVersion(applied.orderVersion()));
             // The order already applied it: by its commandId, or the fill by its execId (SPEC-0145).
             case CommandDispatch.Refused refused when refused.isRepeat() -> {
                 markLogged();
