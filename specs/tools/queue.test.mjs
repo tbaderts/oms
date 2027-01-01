@@ -338,9 +338,9 @@ test('a module that is not heavy runs in two worktrees at once (SPEC-0158 AC-4)'
   assert.ok(overlap(interval(log, 'A'), interval(log, 'B')));
 });
 
-test('oms-core is heavy in this repository (SPEC-0158 AC-3)', () => {
+test('oms-core and the stack are heavy in this repository (SPEC-0158 AC-3, SPEC-0198 AC-6)', () => {
   const { modules } = json(path.join(SPECS, 'config.json'));
-  assert.deepEqual(Object.keys(modules).filter(m => modules[m].heavy === true), ['oms-core']);
+  assert.deepEqual(Object.keys(modules).filter(m => modules[m].heavy === true), ['oms-core', 'stack']);
 });
 
 test('--no-wait exits 4 without running (SPEC-0158 AC-11)', LIMIT, async () => {

@@ -4,7 +4,7 @@ title: "Software Factory"
 description: "The plan for running the OMS spec workflow with less and less supervision: the target picture, what is built today, the rules that hold at every stage, the missing building blocks (full-stack evidence, a branch and pull request per ticket, a runner script, an always-on host), the stages with their exit conditions, and the decisions."
 tags: [software-factory, autonomy, agents, spec-driven, mission-control, process]
 status: draft
-updated: "2027-01-01T08:30:57Z"
+updated: "2027-01-01T08:55:00Z"
 generated: { by: claude-code/claude-fable-5-2, at: "2026-12-19T18:00:00Z" }
 sources:
   - resource: "repo:specs/config.json"
@@ -39,7 +39,8 @@ The project is in stage 0, and stage 1 has started early ([Decisions made](#deci
 | One worktree per ticket | Pilot started, no result yet (SPEC-0159) |
 | Load run shaped like the target load | Blocked: needs a machine with more memory for Docker (SPEC-0144) |
 | Scenario suite on the running stack | Built ([Testing](testing.md#scenario-suite-on-the-running-stack)) |
-| Simulator control API, fault injection, `stack` verify module | Not built |
+| `stack` verify module: `spec verify` runs the scenarios | Built ([Testing](testing.md#in-spec-verify)) |
+| Simulator control API, fault injection | Not built |
 | GitHub review as approval, runner, notifications, scheduled reviews | Not built |
 
 ## Target picture
@@ -88,9 +89,8 @@ A stage may not weaken one of these rules without a decision recorded under
 
 ## Building block: full-stack evidence
 
-`spec verify` runs each module's own tests. Nothing in it starts the stack and drives an order through
-it. Mission control has the scenario suite (`npm run test:stack`) and an end-to-end script for load runs
-(`npm run e2e`), but neither is a verify command. Every
+`spec verify` runs each module's own tests and, for a change to the order flow, mission control's scenario suite on the
+running stack. Its end-to-end script for load runs (`npm run e2e`) is not a verify command. Every
 later stage rests on trusting the evidence, so this block comes first.
 
 - **Scenario suite in mission control** (built). A scenario sends commands and states the order states, events
@@ -102,7 +102,7 @@ later stage rests on trusting the evidence, so this block comes first.
 - **Fault injection:** a broker outage, a slow or refusing venue, a held database lock.
 - **Load runs against a baseline**, so that a ticket reports the difference it makes
   ([Load testing](../capabilities/load-testing.md)).
-- **A `stack` verify module** in `specs/config.json`, so that a failing scenario fails `spec verify`.
+- **A `stack` verify module** (built) in `specs/config.json`: a failing scenario fails `spec verify`.
 
 ## Building block: branch and pull request per ticket
 

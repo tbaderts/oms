@@ -6,7 +6,7 @@ description: "Local test tool: load runs that create orders over REST at a set r
 tags: [mission-control, load-test, latency, kafka, testing, ai]
 status: stable
 version: "1.0"
-updated: "2026-12-31T15:06:08Z"
+updated: "2027-01-01T08:55:00Z"
 component: "mission-control"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T10:00:00Z" }
 sources:
@@ -35,6 +35,8 @@ Mission Control follows every order on Kafka until it is terminal.
 
 **It also holds the scenario suite.** `npm run test:stack` sends single orders through the running stack and checks what
 follows. It needs no Mission Control server; see [Testing](../delivery/testing.md#scenario-suite-on-the-running-stack).
+`npm run verify:stack` also builds and starts the services first and stops them afterwards; `spec verify`
+[runs it](../delivery/testing.md#in-spec-verify).
 
 **What it is.** A local Node server (port 8099, loopback only) and a browser UI.
 

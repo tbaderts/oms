@@ -6,7 +6,7 @@ description: "How the OMS is tested: the unit and integration Gradle tasks, the 
 tags: [testing, junit, testcontainers, vitest, playwright, archunit, jacoco, replay]
 status: stable
 version: "2.0"
-updated: "2026-12-31T15:06:08Z"
+updated: "2027-01-01T08:55:00Z"
 sources:
   - resource: "repo:oms-core/build.gradle"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/testsupport/TestTierGuard.java"
@@ -348,7 +348,48 @@ npm run test:stack -- -t cancelled # those whose name contains the text
 - **Orders left behind:** each run leaves about eight finished orders of account `ACC-SMOKE`.
 - **Report:** `mission-control/test-results/stack-report.json`, with the order ids of each scenario.
 
-`npm test` never starts a scenario. Neither CI nor `spec verify` runs them yet.
+`npm test` never starts a scenario, and CI does not run them.
+
+### In `spec verify`
+
+`spec verify` runs all scenarios, as the module `stack`, for every ticket that changes oms-contracts, oms-kafka-errors,
+oms-core, oms-exchange-simulator, oms-price-service or mission-control. The ticket does not have to name it. It takes
+about 3 minutes when nothing has to be compiled. By hand, the same is:
+
+```bash
+cd mission-control
+npm run verify:stack
+```
+
+1. It builds the jars and images of the three services from the checkout, so the scenarios never test older code.
+2. It starts the services that the scenarios need, without the observability stack. A running container with an older
+   image is replaced.
+3. It waits up to 5 minutes until all are ready, then runs the scenarios.
+4. It stops the services it started and leaves the others running, also after a failure or Ctrl-C. It deletes no
+   container and no volume.
+
+It uses the local database: each run leaves its finished orders there, and oms-core applies the checkout's Liquibase
+changelogs.
+
+In a worktree it uses the containers of the main checkout, with the `.env` files and the Keycloak realm from there.
+
+It fails, and sends no command, when a build fails, when a service does not become ready (it prints the last log lines),
+while a load run is active, while `oms-core-2` runs, or while one of the services runs with other settings than
+`docker-compose.yml` and `.env` give, such as `SIMULATOR_FILL_MODEL=fixed`. What to do:
+
+- **A service does not answer in time:** memory is probably short. Stop the observability stack:
+  `docker compose stop alloy tempo mimir loki grafana`.
+- **oms-core ends because of a changed changelog:** [reset the database](../infrastructure/local-docker-stack.md#resetting-the-database).
+- **It waits with "The stack is in use":** one run at a time uses the stack, and holds port 28198 on localhost for it. If no
+  other verification runs, another program has that port: `ss -ltnp 'sport = :28198'` names it.
+- **The next run begins while services still stop,** after a terminal was closed or a run was ended with `kill`: a timing test can
+  then fail once. Run `spec verify` again.
+- **Services still run after a run was killed:** the next run leaves them running. Stop them with
+  `docker compose stop`.
+
+`LoadGenerator.test.ts` of mission-control measures send times and can fail while the stack is running. `spec verify` runs
+the two one after the other in one checkout; stop a stack that you started yourself before you verify a mission-control ticket.
+Another worktree is not held back: oms-core's integration tests there share the memory with the stack, and either can time out.
 
 ### When to write a scenario
 

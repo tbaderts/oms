@@ -1,6 +1,6 @@
 // Tests for the build-and-test workflow (SPEC-0096): .github/workflows/build.yml must run on push,
 // nightly, manually and on labelled pull requests, cover every module in specs/config.json, and let
-// modules fail independently. Every verify command of specs/config.json must run in it too (SPEC-0187). OMS-only: `spec install` does not copy this file.
+// modules fail independently. Every verify command of specs/config.json must run in it too (SPEC-0187), except LOCAL_ONLY. OMS-only: `spec install` does not copy this file.
 // Run with `node --test` in specs/tools. Needs `npm ci --prefix tools/okf-check` (for js-yaml).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -75,9 +75,14 @@ function coveredModules(wf) {
   return out;
 }
 
+/** Modules that CI does not run, each with the reason. The documentation names them: delivery/ci-cd.md. */
+const LOCAL_ONLY = {
+  stack: 'the scenarios need the whole stack; whether CI runs them is an open decision of the Software Factory (SPEC-0198)',
+};
+
 /** Each module with something to verify, plus the knowledge base, whose check is okf-check (TD-14). */
 function requiredModules(cfg) {
-  const names = Object.entries(cfg.modules).filter(([, m]) => (m.verify ?? []).length > 0).map(([n]) => n);
+  const names = Object.entries(cfg.modules).filter(([n, m]) => (m.verify ?? []).length > 0 && !Object.hasOwn(LOCAL_ONLY, n)).map(([n]) => n);
   return [...new Set([...names, 'oms-knowledge-base'])].sort();
 }
 
@@ -255,7 +260,7 @@ const pushCommands = (wf) => new Set(Object.values(wf.jobs).filter((j) => !j.if 
 function uncoveredCommands(cfg, wf) {
   const onPush = pushCommands(wf), integration = new Set(jobCommands(wf.jobs.integration ?? {}));
   const covered = (c) => onPush.has(c) || (Object.hasOwn(SPLIT, c) && onPush.has(SPLIT[c].push) && integration.has(SPLIT[c].integration));
-  return Object.entries(cfg.modules).flatMap(([name, m]) => (m.verify ?? [])
+  return Object.entries(cfg.modules).filter(([name]) => !Object.hasOwn(LOCAL_ONLY, name)).flatMap(([name, m]) => (m.verify ?? [])
     .filter((command) => !canonical(command, m.cwd ?? name).every(covered)).map((command) => `${name}: ${command}`));
 }
 /** A copy of the workflow in which `from` is replaced by `to`; fails when it has no `from`. */
@@ -287,6 +292,14 @@ test('a verify command missing from CI is reported (SPEC-0187 AC-7)', () => {
   assert.deepEqual(uncoveredCommands(config(), edited('integrationTest --no-daemon', 'integrationTest --no-daemon || true')), core, 'their failure ignored');
   assert.ok(uncoveredCommands(config(), edited('assemble check', 'assemble check -x test')).includes('oms-contracts: ./gradlew check'), 'tests left out');
   assert.ok(uncoveredCommands(config(), edited('matrix.tasks }}', 'matrix.tasks }} || true')).includes('oms-ui: ./gradlew check'), 'a failed build ignored');
+});
+
+test('only the stack is left out of CI, and its tests are not (SPEC-0198)', () => {
+  assert.deepEqual(Object.keys(LOCAL_ONLY), ['stack']);
+  assert.deepEqual(config().modules.stack.verify, ['npm run verify:stack'], 'nothing else hides behind the exception');
+  assert.ok(pushCommands(workflow()).has('mission-control: npm test'), 'the tests of the command run on every push');
+  const ciCd = fs.readFileSync(path.join(OMS, 'oms-knowledge-base', 'delivery', 'ci-cd.md'), 'utf8');
+  assert.match(ciCd, /^\| stack \| `npm run verify:stack`/m, 'the page names the command');
 });
 
 test('the added checks run on every push (SPEC-0187 AC-6)', () => {

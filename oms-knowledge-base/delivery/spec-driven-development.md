@@ -4,7 +4,7 @@ title: "Spec-Driven Development"
 description: "How a change goes from intent to verified result in the OMS: spec tickets with proposal, design, plan, implement and verify stages, gates run by specs/tools/spec.mjs, human approvals, autopilot, and where the developer cockpit fits."
 tags: [process, spec-driven, workflow, gates, agents]
 status: stable
-updated: "2026-12-28T23:45:32Z"
+updated: "2027-01-01T08:55:00Z"
 sources:
   - resource: "repo:specs/README.md"
   - resource: "repo:specs/config.json"
@@ -42,6 +42,11 @@ developer cockpit shows the same. Evidence is kept per module, so a second
 runs independent modules side by side; the Gradle modules take turns (SPEC-0155). Several sessions can
 start `spec verify` at any time: a run waits in a queue for a module that another run is using in the same
 checkout, for any Gradle module while another run uses one (they share a `lock`), and for oms-core, marked `heavy`, in any worktree (SPEC-0158).
+
+A ticket that changes a service of the order flow, its contracts or mission-control also gets the module `stack`: it starts
+the services it needs, runs the [scenarios](testing.md#in-spec-verify) on them and stops them again. It waits for the tests
+of those modules. mission-control and `stack` share the Gradle modules' `lock`, so that none of them runs beside it in the same
+checkout. `stack` is also `heavy`, because the containers exist once per machine.
 
 `node specs/tools/spec.mjs stats` shows how the workflow performs: lead time per stage, time awaiting approval,
 verify runs, reopens and blocks by cause, and how long the verify commands take (SPEC-0160). Compare a period

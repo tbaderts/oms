@@ -69,7 +69,7 @@ async function checkHealth(baseUrl: string, limitMs: number): Promise<string | n
 }
 
 /** Only a Mission Control that is off, or that says it is idle, lets the suite start. */
-async function checkNoActiveRun(baseUrl: string, limitMs: number): Promise<string | null> {
+export async function checkNoActiveRun(baseUrl: string, limitMs: number): Promise<string | null> {
   const url = `${baseUrl}/mc/health`;
   let answer: { status: number; body: unknown };
   try {

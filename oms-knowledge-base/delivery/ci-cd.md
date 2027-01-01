@@ -5,7 +5,7 @@ title: "Continuous Integration and Delivery"
 description: "What runs automatically when the OMS changes and how it is built and deployed: the GitHub Actions workflows for build, spec gates and OpenWiki, the verify commands per module, Docker images, schema registration, versions, and what does not exist yet (image publishing, a deployment pipeline)."
 tags: [ci, cd, github-actions, quality-gates, release, deploy, docker, versioning]
 status: stable
-updated: "2026-12-31T08:37:31Z"
+updated: "2027-01-01T08:55:00Z"
 sources:
   - resource: "repo:.github/workflows/build.yml"
   - resource: "repo:specs/tools/ci-workflow.test.mjs"
@@ -58,8 +58,11 @@ because they do not split them from the unit tests ([Testing](testing.md)).
 `specs/config.json` has no job in `build.yml`, when a push does not run one of the `verify` commands
 listed there, and when `build.yml` or `spec-gates.yml` pins an action at another major version than
 it expects. It also fails for any workflow that does not limit its token with `permissions`; without
-them a job gets the repository's default. The one exception to the `verify` rule is oms-core's
-`check`: its unit tests run on every push, its integration tests nightly.
+them a job gets the repository's default. The `verify` rule has two exceptions:
+
+- oms-core's `check`: its unit tests run on every push, its integration tests nightly;
+- the module `stack`, the scenarios on the running stack: no workflow runs them. Whether CI should is an
+  [open decision](software-factory.md#open-decisions).
 
 ## After a push
 
@@ -108,6 +111,7 @@ each setting says why, and a test holds the reason.
 | oms-contracts, oms-kafka-errors, oms-core, oms-streaming-service, oms-exchange-simulator, oms-price-service | `./gradlew check` |
 | oms-ui | the frontend's `npm test` and `npm run lint`, then `./gradlew check` |
 | mission-control | `npm run typecheck`, `npm test` |
+| stack | `npm run verify:stack` in `mission-control`: the [scenarios on the running stack](testing.md#in-spec-verify) |
 | oms-knowledge-base | `okf-check` and its tests, `check-kb-refs`, docs-check and its tests |
 | spec-tooling | `node --test` in `specs/tools`, the hook check and the tests of `tools/ci-status` |
 

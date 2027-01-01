@@ -30,6 +30,9 @@ import { dirname, join, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import yaml from 'js-yaml';
 
+/** Modules of specs/config.json that only name verify commands: the README has no folder to link. */
+const VERIFY_ONLY = ['spec-tooling', 'stack'];
+
 const SKIP_DIRS = new Set(['node_modules', '.git', 'build', '.gradle', 'bin', 'dist', 'media', '__pycache__', 'openwiki']);
 
 /** All repository-relative file paths (posix separators), excluding generated and vendored folders. */
@@ -381,7 +384,7 @@ export function checkRepo(root, config) {
       }
       if (exists('specs/config.json')) {
         for (const k of Object.keys(JSON.parse(read('specs/config.json')).modules ?? {})) {
-          if (k !== 'spec-tooling') modules.add(k);
+          if (!VERIFY_ONLY.includes(k)) modules.add(k);
         }
       }
       const section = sectionText(md, 'Modules');

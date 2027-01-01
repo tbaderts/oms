@@ -95,11 +95,13 @@ The server listens on 127.0.0.1 only. It accepts POSTs only with `Content-Type: 
 npm run typecheck
 npm test                                              # unit, server and component tests
 npm run test:stack                                    # scenarios against the live stack, no server needed
+npm run verify:stack                                  # builds and starts the services, runs the scenarios, stops them
 npm run e2e -- --rate 20 --duration 60 --out run.json # against the live stack, server running
 ```
 
 `test:stack` sends single orders (fill, cancel, replace, reject, bust, …) and checks what follows. How to add and read a
-scenario: [Testing](../oms-knowledge-base/delivery/testing.md#scenario-suite-on-the-running-stack).
+scenario: [Testing](../oms-knowledge-base/delivery/testing.md#scenario-suite-on-the-running-stack). `spec verify` runs
+`verify:stack`: [In spec verify](../oms-knowledge-base/delivery/testing.md#in-spec-verify).
 
 `e2e` exits 0 only if every order was filled, every figure has one sample per order, nothing failed
 or stayed open, and the generator kept the rate.

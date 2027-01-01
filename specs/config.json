@@ -55,7 +55,8 @@
         "oms-core",
         "oms-streaming-service",
         "oms-exchange-simulator",
-        "oms-price-service"
+        "oms-price-service",
+        "stack"
       ],
       "lock": "gradle"
     },
@@ -66,13 +67,17 @@
       "impacts": [
         "oms-core",
         "oms-streaming-service",
-        "oms-exchange-simulator"
+        "oms-exchange-simulator",
+        "stack"
       ],
       "lock": "gradle"
     },
     "oms-core": {
       "verify": [
         "./gradlew check"
+      ],
+      "impacts": [
+        "stack"
       ],
       "lock": "gradle",
       "heavy": true
@@ -87,11 +92,17 @@
       "verify": [
         "./gradlew check"
       ],
+      "impacts": [
+        "stack"
+      ],
       "lock": "gradle"
     },
     "oms-price-service": {
       "verify": [
         "./gradlew check"
+      ],
+      "impacts": [
+        "stack"
       ],
       "lock": "gradle"
     },
@@ -137,6 +148,30 @@
       "verify": [
         "npm run typecheck",
         "npm test"
+      ],
+      "impacts": [
+        "stack"
+      ],
+      "lock": "gradle"
+    },
+    "stack": {
+      "cwd": "mission-control",
+      "verify": [
+        "npm run verify:stack"
+      ],
+      "lock": "gradle",
+      "heavy": true,
+      "inputs": [
+        "docker-compose.yml",
+        "build.gradle",
+        "settings.gradle",
+        "gradlew",
+        "gradle",
+        "oms-contracts",
+        "oms-kafka-errors",
+        "oms-core",
+        "oms-exchange-simulator",
+        "oms-price-service"
       ]
     },
     "spec-tooling": {

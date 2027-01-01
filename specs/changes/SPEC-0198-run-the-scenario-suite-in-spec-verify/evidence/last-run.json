@@ -1,0 +1,154 @@
+{
+  "ranAt": "2027-01-01T09:49:52.167Z",
+  "result": "pass",
+  "queuedSeconds": 0,
+  "modules": [
+    "mission-control",
+    "stack",
+    "spec-tooling",
+    "oms-knowledge-base"
+  ],
+  "policy": {
+    "errors": [],
+    "warnings": [],
+    "scope": "changes since main (merge-base 960a8689)"
+  },
+  "commands": [
+    {
+      "module": "mission-control",
+      "command": "npm run typecheck",
+      "exitCode": 0,
+      "seconds": 17,
+      "log": "evidence/mission-control-1.log",
+      "ranAt": "2027-01-01T09:40:51.545Z",
+      "reused": true
+    },
+    {
+      "module": "mission-control",
+      "command": "npm test",
+      "exitCode": 0,
+      "seconds": 75,
+      "log": "evidence/mission-control-2.log",
+      "ranAt": "2027-01-01T09:40:51.545Z",
+      "reused": true
+    },
+    {
+      "module": "stack",
+      "command": "npm run verify:stack",
+      "exitCode": 0,
+      "seconds": 187,
+      "log": "evidence/stack-1.log",
+      "ranAt": "2027-01-01T09:42:24.069Z",
+      "reused": true
+    },
+    {
+      "module": "spec-tooling",
+      "command": "node --test",
+      "exitCode": 0,
+      "seconds": 213,
+      "log": "evidence/spec-tooling-1.log",
+      "ranAt": "2027-01-01T09:46:08.041Z"
+    },
+    {
+      "module": "spec-tooling",
+      "command": "node --test ../../tools/spec-hooks/check-hooks.test.mjs",
+      "exitCode": 0,
+      "seconds": 1,
+      "log": "evidence/spec-tooling-2.log",
+      "ranAt": "2027-01-01T09:46:08.041Z"
+    },
+    {
+      "module": "spec-tooling",
+      "command": "node --test ../../tools/ci-status/ci-status.test.mjs",
+      "exitCode": 0,
+      "seconds": 9,
+      "log": "evidence/spec-tooling-3.log",
+      "ranAt": "2027-01-01T09:46:08.041Z"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "node ../tools/okf-check/okf-check.mjs .",
+      "exitCode": 0,
+      "seconds": 2,
+      "log": "evidence/oms-knowledge-base-1.log",
+      "ranAt": "2027-01-01T09:46:08.046Z"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "npm --prefix ../tools/okf-check test",
+      "exitCode": 0,
+      "seconds": 7,
+      "log": "evidence/oms-knowledge-base-2.log",
+      "ranAt": "2027-01-01T09:46:08.046Z"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "node ../tools/okf-check/check-kb-refs.mjs ..",
+      "exitCode": 0,
+      "seconds": 2,
+      "log": "evidence/oms-knowledge-base-3.log",
+      "ranAt": "2027-01-01T09:46:08.046Z"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "node ../tools/docs-check/docs-check.mjs --root ..",
+      "exitCode": 0,
+      "seconds": 1,
+      "log": "evidence/oms-knowledge-base-4.log",
+      "ranAt": "2027-01-01T09:46:08.046Z"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "npm --prefix ../tools/docs-check test",
+      "exitCode": 0,
+      "seconds": 7,
+      "log": "evidence/oms-knowledge-base-5.log",
+      "ranAt": "2027-01-01T09:46:08.046Z"
+    }
+  ],
+  "moduleRuns": {
+    "mission-control": {
+      "fingerprint": "2f11c5d4dcdc4985",
+      "commands": [
+        "npm run typecheck",
+        "npm test"
+      ],
+      "result": "pass",
+      "ranAt": "2027-01-01T09:40:51.545Z",
+      "reused": true
+    },
+    "stack": {
+      "fingerprint": "857f58ab7fe8edc4",
+      "commands": [
+        "npm run verify:stack"
+      ],
+      "result": "pass",
+      "ranAt": "2027-01-01T09:42:24.069Z",
+      "reused": true
+    },
+    "spec-tooling": {
+      "fingerprint": "fa0abbed40c71fbf",
+      "commands": [
+        "node --test",
+        "node --test ../../tools/spec-hooks/check-hooks.test.mjs",
+        "node --test ../../tools/ci-status/ci-status.test.mjs"
+      ],
+      "result": "pass",
+      "ranAt": "2027-01-01T09:46:08.041Z",
+      "reused": false
+    },
+    "oms-knowledge-base": {
+      "fingerprint": "200a6e4d0ddf8c49",
+      "commands": [
+        "node ../tools/okf-check/okf-check.mjs .",
+        "npm --prefix ../tools/okf-check test",
+        "node ../tools/okf-check/check-kb-refs.mjs ..",
+        "node ../tools/docs-check/docs-check.mjs --root ..",
+        "npm --prefix ../tools/docs-check test"
+      ],
+      "result": "pass",
+      "ranAt": "2027-01-01T09:46:08.046Z",
+      "reused": false
+    }
+  }
+}

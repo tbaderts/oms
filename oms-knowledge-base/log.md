@@ -1,5 +1,11 @@
 # Knowledge Base Log
 
+## 2027-01-01
+
+`spec verify` runs the scenario suite (SPEC-0198). A ticket that changes the order flow or mission-control gets the module
+`stack`, which builds and starts the services, runs the scenarios and stops what it started. It needs Docker and takes about
+3 minutes: [Testing](delivery/testing.md#in-spec-verify).
+
 ## 2026-12-31
 
 Mission Control has a scenario suite: `npm run test:stack` drives single orders through the running stack and checks Kafka, the query
