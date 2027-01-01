@@ -1,0 +1,102 @@
+{
+  "ranAt": "2027-01-01T08:36:25.030Z",
+  "result": "pass",
+  "queuedSeconds": 0,
+  "modules": [
+    "mission-control",
+    "oms-knowledge-base"
+  ],
+  "policy": {
+    "errors": [],
+    "warnings": [],
+    "scope": "changes since main (merge-base 1f74c6a2)"
+  },
+  "commands": [
+    {
+      "module": "mission-control",
+      "command": "npm run typecheck",
+      "exitCode": 0,
+      "seconds": 12,
+      "log": "evidence/mission-control-1.log",
+      "ranAt": "2027-01-01T08:35:11.646Z"
+    },
+    {
+      "module": "mission-control",
+      "command": "npm test",
+      "exitCode": 0,
+      "seconds": 61,
+      "log": "evidence/mission-control-2.log",
+      "ranAt": "2027-01-01T08:35:11.646Z"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "node ../tools/okf-check/okf-check.mjs .",
+      "exitCode": 0,
+      "seconds": 2,
+      "log": "evidence/oms-knowledge-base-1.log",
+      "ranAt": "2027-01-01T08:31:11.137Z",
+      "reused": true
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "npm --prefix ../tools/okf-check test",
+      "exitCode": 0,
+      "seconds": 10,
+      "log": "evidence/oms-knowledge-base-2.log",
+      "ranAt": "2027-01-01T08:31:11.137Z",
+      "reused": true
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "node ../tools/okf-check/check-kb-refs.mjs ..",
+      "exitCode": 0,
+      "seconds": 4,
+      "log": "evidence/oms-knowledge-base-3.log",
+      "ranAt": "2027-01-01T08:31:11.137Z",
+      "reused": true
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "node ../tools/docs-check/docs-check.mjs --root ..",
+      "exitCode": 0,
+      "seconds": 2,
+      "log": "evidence/oms-knowledge-base-4.log",
+      "ranAt": "2027-01-01T08:31:11.137Z",
+      "reused": true
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "npm --prefix ../tools/docs-check test",
+      "exitCode": 0,
+      "seconds": 11,
+      "log": "evidence/oms-knowledge-base-5.log",
+      "ranAt": "2027-01-01T08:31:11.137Z",
+      "reused": true
+    }
+  ],
+  "moduleRuns": {
+    "mission-control": {
+      "fingerprint": "93799300bdff8211",
+      "commands": [
+        "npm run typecheck",
+        "npm test"
+      ],
+      "result": "pass",
+      "ranAt": "2027-01-01T08:35:11.646Z",
+      "reused": false
+    },
+    "oms-knowledge-base": {
+      "fingerprint": "046f2e2d55e7bd9a",
+      "commands": [
+        "node ../tools/okf-check/okf-check.mjs .",
+        "npm --prefix ../tools/okf-check test",
+        "node ../tools/okf-check/check-kb-refs.mjs ..",
+        "node ../tools/docs-check/docs-check.mjs --root ..",
+        "npm --prefix ../tools/docs-check test"
+      ],
+      "result": "pass",
+      "ranAt": "2027-01-01T08:31:11.137Z",
+      "reused": true
+    }
+  }
+}

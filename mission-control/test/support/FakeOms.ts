@@ -50,18 +50,18 @@ export class FakeOms {
   }
 
   /** A change of an order. */
-  publish(orderId: string, version: number, state: string, values: Values = {}): void {
+  publish(orderId: string, version: number, state: string, values: Values = {}, clOrdId = `C-${orderId}`): void {
     const order = { orderId, version, state, orderQty: 100, price: 85, cumQty: 0, leavesQty: 100, ...values };
     this.orders.set(orderId, order);
     this.events.set(orderId, [...(this.events.get(orderId) ?? []), { version, event: 'X', resultingState: state }]);
-    this.message(orderId, version, state, order);
+    this.message(orderId, version, state, order, clOrdId);
   }
 
   /** Only the Kafka message of a change. */
-  message(orderId: string, version: number, state: string, values: Values = {}): void {
+  message(orderId: string, version: number, state: string, values: Values = {}, clOrdId = `C-${orderId}`): void {
     const all = { orderQty: 100, price: 85, cumQty: 0, leavesQty: 100, ...values };
     const value = Object.fromEntries(Object.entries(all).map(([k, v]) => [k, typeof v === 'number' ? avroDecimal(v) : v]));
-    this.records.add({ topic: TOPICS.orders, partition: 0, offset: '0', key: orderId, headers: {}, value: { ...value, sessionId: 'S', clOrdId: `C-${orderId}`, orderId, version, state } });
+    this.records.add({ topic: TOPICS.orders, partition: 0, offset: '0', key: orderId, headers: {}, value: { ...value, sessionId: 'S', clOrdId, orderId, version, state } });
   }
 
   execution(orderId: string, execId: string, orderVersion: number, lastQty: number): void {

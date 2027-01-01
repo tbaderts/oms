@@ -59,19 +59,26 @@ export class OrderRecords {
     return [...new Set(this.orders.filter((o) => o.clOrdId === clOrdId).map((o) => o.orderId))];
   }
 
-  /** What `find` returns, tried now and after every record; undefined when the limit passes first. */
+  /**
+   * What `find` returns, tried now and after every record; undefined when the limit passes first. An error
+   * of `find` goes to the caller: thrown into the Kafka reader, it would end the reading for every scenario.
+   */
   until<T>(find: () => T | undefined, limitMs: number): Promise<T | undefined> {
-    return new Promise((resolve) => {
-      const end = (found: T | undefined) => {
+    return new Promise((resolve, reject) => {
+      const end = (settle: () => void) => {
         clearTimeout(timer);
         this.waiting.delete(check);
-        resolve(found);
+        settle();
       };
       const check = () => {
-        const found = find();
-        if (found !== undefined) end(found);
+        try {
+          const found = find();
+          if (found !== undefined) end(() => resolve(found));
+        } catch (e) {
+          end(() => reject(e as Error));
+        }
       };
-      const timer = setTimeout(() => end(undefined), limitMs);
+      const timer = setTimeout(() => end(() => resolve(undefined)), limitMs);
       this.waiting.add(check);
       check();
     });

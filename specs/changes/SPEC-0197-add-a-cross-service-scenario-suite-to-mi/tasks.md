@@ -39,37 +39,37 @@
   - test first: one case per service, a host that is not allowed, a hanging service, several problems at once; Mission Control not running, idle, busy, unclear
   - verify: `cd mission-control && npx vitest run test/server/stackPreflight.test.ts` passes
 - [x] **T-4** Create orders, send commands and wait for messages, with the failure text and the clean-up (AC-2)
-  - files: mission-control/test/stack/support/Scenario.ts, mission-control/test/server/stackScenario.test.ts
+  - files: mission-control/test/stack/support/ScenarioRun.ts, mission-control/test/server/stackScenario.test.ts
   - test first: the `reaches`, failure text and clean-up cases of the Test Strategy
   - verify: `cd mission-control && npx vitest run test/server/stackScenario.test.ts` passes
 - [x] **T-5** Check the consistency of an order at its end state (AC-7)
-  - files: mission-control/test/stack/support/Scenario.ts, mission-control/test/server/stackScenario.test.ts
+  - files: mission-control/test/stack/support/ScenarioRun.ts, mission-control/test/server/stackScenario.test.ts
   - test first: a gap, a wrong order, a differing quantity or state, a differing event log and a message after the end state each fail
   - verify: `cd mission-control && npx vitest run test/server/stackScenario.test.ts -t consistency` passes
 - [x] **T-6** Add the suite's configuration, global setup, `scenario()` and the command `test:stack` (AC-2, AC-3, AC-4)
   - files: mission-control/vitest.stack.config.ts, mission-control/test/stack/support/globalSetup.ts, mission-control/test/stack/support/scenario.ts, mission-control/test/fixtures/stack/, mission-control/test/server/stackSuite.test.ts, mission-control/package.json, mission-control/.gitignore, mission-control/tsconfig.json
   - test first: the three child-process tests of the Test Strategy
   - verify: `cd mission-control && npx vitest run test/server/stackSuite.test.ts` passes
-- [ ] **T-7** Add the fill, IOC and bust scenarios (AC-5, AC-7)
+- [x] **T-7** Add the fill, IOC and bust scenarios (AC-5, AC-7)
   - files: mission-control/test/stack/fills.scenario.ts
   - verify: on the compose stack, `cd mission-control && npm run test:stack -- test/stack/fills.scenario.ts` passes
-- [ ] **T-8** Add the cancel and replace scenarios (AC-5, AC-7)
+- [x] **T-8** Add the cancel and replace scenarios (AC-5, AC-7)
   - files: mission-control/test/stack/requests.scenario.ts
   - verify: on the compose stack, `cd mission-control && npm run test:stack -- test/stack/requests.scenario.ts` passes
-- [ ] **T-9** Add the venue reject and repeated client order id scenarios (AC-5, AC-6, AC-7)
+- [x] **T-9** Add the venue reject and repeated client order id scenarios (AC-5, AC-6, AC-7)
   - files: mission-control/test/stack/refusals.scenario.ts
   - verify: on the compose stack, `cd mission-control && npm run test:stack -- test/stack/refusals.scenario.ts` passes
 - [x] **T-10** Prove that `npm test` starts no scenario (AC-8)
   - files: mission-control/test/repo/stackSuite.test.ts
   - verify: `cd mission-control && npx vitest run test/repo/stackSuite.test.ts` passes
-- [ ] **T-11** Run the whole suite twice in a row on the compose stack (AC-1)
+- [x] **T-11** Run the whole suite twice in a row on the compose stack (AC-1)
   - verify: `cd mission-control && npm run test:stack && npm run test:stack` exits 0
 - [x] **T-12** Update the knowledge base and the README (AC-1)
   - files: the pages in design.md → Knowledge Base Updates, mission-control/README.md
   - verify: `node tools/okf-check/okf-check.mjs oms-knowledge-base` and `node tools/docs-check/docs-check.mjs` report no error
 - [x] **T-13** Type check and test the module (AC-8)
   - verify: `cd mission-control && npm run typecheck && npm test` passes
-- [ ] **T-14** Run the policy check
+- [x] **T-14** Run the policy check
   - verify: `node specs/tools/spec.mjs check` exits 0
 
 ## Notes

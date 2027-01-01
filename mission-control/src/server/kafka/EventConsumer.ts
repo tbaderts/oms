@@ -148,7 +148,7 @@ export class KafkaEventSource implements EventSource {
 
 /** Preflight: can the brokers be reached? */
 export async function checkKafka(brokers: string[], timeoutMs = 3000): Promise<string | null> {
-  const admin = new Kafka({ clientId: 'mission-control-preflight', brokers, logLevel: logLevel.NOTHING, connectionTimeout: timeoutMs, retry: { retries: 0 } }).admin();
+  const admin = new Kafka({ clientId: 'mission-control-preflight', brokers, logLevel: logLevel.NOTHING, connectionTimeout: timeoutMs, requestTimeout: timeoutMs, retry: { retries: 0 } }).admin();
   try {
     await withTimeout(admin.connect(), timeoutMs);
     await withTimeout(admin.describeCluster(), timeoutMs);
@@ -156,7 +156,8 @@ export async function checkKafka(brokers: string[], timeoutMs = 3000): Promise<s
   } catch (e) {
     return (e as Error).message;
   } finally {
-    await admin.disconnect().catch(() => {});
+    // Not awaited: it waits for an open request, which a broker that hangs never answers.
+    void admin.disconnect().catch(() => {});
   }
 }
 

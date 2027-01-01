@@ -2,15 +2,15 @@
 id: SPEC-0197
 title: Add a cross-service scenario suite to mission-control
 type: feature
-status: blocked
+status: done
 awaiting:
-autopilot: true
+autopilot: false
 modules: [mission-control, oms-knowledge-base]
 approvals: [proposal, design]
 owner: Toni Badertscher
 created: 2026-12-31
-blocked_from: implement
-blocked_reason: T-7, T-8, T-9 and T-11 need live runs on the compose stack, and its Docker VM is out of memory: 180 MB of 4.7 GB available, swap full, memory pressure 92 %, a Keycloak token takes 5 to 10 s, docker ps times out. Tried: three starts of the suite; its first check refused each because of Keycloak, and no command was sent. Everything else is implemented and green. Needed: the maintainer frees memory in the VM, for example by stopping grafana, loki, tempo, mimir, alloy, alert-sink, kafka-exporter, oms-ui, oms-query, oms-streaming-service and postgres-replica, which the suite does not need, or allows the agent to stop them. oms-core must be healthy and must not be in use by another session.
+blocked_from:
+blocked_reason:
 ---
 
 # SPEC-0197 — Add a cross-service scenario suite to mission-control
@@ -34,3 +34,10 @@ The maintainer is considering 'moving some testing related features from develop
 - 2026-12-31 14:53 — design → plan
 - 2026-12-31 14:54 — plan → implement
 - 2026-12-31 15:10 — blocked: T-7, T-8, T-9 and T-11 need live runs on the compose stack, and its Docker VM is out of memory: 180 MB of 4.7 GB available, swap full, memory pressure 92 %, a Keycloak token takes 5 to 10 s, docker ps times out. Tried: three starts of the suite; its first check refused each because of Keycloak, and no command was sent. Everything else is implemented and green. Needed: the maintainer frees memory in the VM, for example by stopping grafana, loki, tempo, mimir, alloy, alert-sink, kafka-exporter, oms-ui, oms-query, oms-streaming-service and postgres-replica, which the suite does not need, or allows the agent to stop them. oms-core must be healthy and must not be in use by another session.
+- 2027-01-01 08:12 — unblocked → implement
+- 2027-01-01 08:16 — implement → verify
+- 2027-01-01 08:32 — verify run: fail
+- 2027-01-01 08:34 — verify run: fail
+- 2027-01-01 08:36 — verify run: pass
+- 2027-01-01 08:37 — verify → done
+- 2027-01-01 08:37 — autopilot off

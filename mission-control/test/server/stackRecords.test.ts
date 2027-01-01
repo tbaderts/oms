@@ -57,4 +57,16 @@ describe('OrderRecords (SPEC-0197)', () => {
     expect((await r.until(live, 5000))?.version).toBe(2);
     expect(await r.until(() => r.snapshots('O9')[0], 20)).toBeUndefined();
   });
+
+  it('gives an error of the waiting check to its caller only, never to the Kafka reader', async () => {
+    const r = new OrderRecords('S', TOPICS);
+    await expect(r.until(() => r.executions('O1')[0].execId, 5000)).rejects.toThrow(TypeError);
+    const later = r.until(() => {
+      if (r.snapshots('O1').length) throw new Error('boom');
+      return undefined;
+    }, 5000);
+    expect(() => r.add(order(1, 'UNACK'))).not.toThrow();
+    await expect(later).rejects.toThrow('boom');
+    expect(() => r.add(order(2, 'LIVE'))).not.toThrow();
+  });
 });

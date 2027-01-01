@@ -15,7 +15,8 @@ scenario('a repeated client order id is refused', async (s) => {
 
   expect(again.status, JSON.stringify(again.body)).toBe(400);
   expect(await s.query(`/search?clOrdId=${first.clOrdId}`)).toMatchObject({ content: [{ orderId: first.orderId }] });
-  // A message of the refused order would have been published before those of a later order.
+  // The search above is the main proof. On Kafka, a message of the refused order would have been sent before
+  // those of a later order; with several partitions it could still arrive after them.
   const later = await s.create(fields);
   await later.reaches({ state: 'LIVE' });
   expect(s.orderIdsOnKafka(first.clOrdId)).toEqual([first.orderId]);

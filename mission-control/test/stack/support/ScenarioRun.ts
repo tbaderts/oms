@@ -76,8 +76,16 @@ export class ScenarioRun {
   async tryCreate(fields: Fields): Promise<CommandResponse> {
     const order = { sessionId: this.stack.records.sessionId, clOrdId: this.stack.newClOrdId(), account: ACCOUNT, symbol: SYMBOL, side: 'BUY', timeInForce: 'DAY', ...fields };
     const answer = await this.stack.oms.send({ type: 'OrderCreateCmd', apiVersion: '1.0.0', order });
-    if (answer.status === 201) this.orders.push(new ScenarioOrder(this.stack, String((answer.body as { id: unknown }).id), order.clOrdId));
+    const orderId = answer.status === 201 ? String((answer.body as { id: unknown }).id) : answer.status === null ? await this.createdAnyway(order.clOrdId) : undefined;
+    if (orderId) this.orders.push(new ScenarioOrder(this.stack, orderId, order.clOrdId));
     return answer;
+  }
+
+  /** The id of an order that oms-core created although its answer did not arrive, so that it is ended too. */
+  private async createdAnyway(clOrdId: string): Promise<string | undefined> {
+    const orderId = await this.stack.records.until(() => this.orderIdsOnKafka(clOrdId).find((id) => !this.orders.some((o) => o.orderId === id)), this.stack.limitMs);
+    if (!orderId) this.stack.warn(`no answer to the create of ${clOrdId}, and no message of a new order on Kafka: it may have been created later and still work`);
+    return orderId;
   }
 
   /** GET /api/query{path}, which must answer 200. */

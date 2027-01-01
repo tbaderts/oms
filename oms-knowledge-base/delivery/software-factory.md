@@ -4,7 +4,7 @@ title: "Software Factory"
 description: "The plan for running the OMS spec workflow with less and less supervision: the target picture, what is built today, the rules that hold at every stage, the missing building blocks (full-stack evidence, a branch and pull request per ticket, a runner script, an always-on host), the stages with their exit conditions, and the decisions."
 tags: [software-factory, autonomy, agents, spec-driven, mission-control, process]
 status: draft
-updated: "2026-12-31T15:06:08Z"
+updated: "2027-01-01T08:30:57Z"
 generated: { by: claude-code/claude-fable-5-2, at: "2026-12-19T18:00:00Z" }
 sources:
   - resource: "repo:specs/config.json"
@@ -38,7 +38,7 @@ The project is in stage 0, and stage 1 has started early ([Decisions made](#deci
 | Queue for verification runs that share a module | Built; its ticket is blocked on tests that have not run on Windows (SPEC-0158) |
 | One worktree per ticket | Pilot started, no result yet (SPEC-0159) |
 | Load run shaped like the target load | Blocked: needs a machine with more memory for Docker (SPEC-0144) |
-| Scenario suite on the running stack | Written; its first run on the stack is still open (SPEC-0197, [Testing](testing.md#scenario-suite-on-the-running-stack)) |
+| Scenario suite on the running stack | Built ([Testing](testing.md#scenario-suite-on-the-running-stack)) |
 | Simulator control API, fault injection, `stack` verify module | Not built |
 | GitHub review as approval, runner, notifications, scheduled reviews | Not built |
 

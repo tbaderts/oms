@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { App } from '../../src/ui/App';
 import { detail, series, summary } from './fixtures';
 
@@ -42,7 +42,8 @@ describe('App (SPEC-0196 AC-3)', () => {
   async function startRun() {
     fireEvent.click(screen.getByRole('button', { name: /start/i }));
     await screen.findByText('Waiting for the first snapshot…');
-    expect(FakeEventSource.last.url).toBe(`/mc/runs/${RUN}/stream`);
+    // The view opens the stream in an effect, which can run after its text is there.
+    await waitFor(() => expect(FakeEventSource.last?.url).toBe(`/mc/runs/${RUN}/stream`));
     FakeEventSource.last.emit('snapshot', { summary: summary({ runId: RUN }), series });
     expect(screen.getByTestId('progress')).toBeTruthy();
   }

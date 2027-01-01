@@ -64,7 +64,7 @@ mission-control/
     support/globalSetup.ts           runs checkStack, throws when there is a problem
     support/decimals.ts              Avro decimal → number
     support/OrderRecords.ts          what Kafka said about the run's orders; waiting
-    support/Scenario.ts              create, send, reaches, consistency, clean-up, failure text
+    support/ScenarioRun.ts              create, send, reaches, consistency, clean-up, failure text
     support/scenario.ts              the `scenario(name, body)` a scenario file calls
   test/fixtures/stack/               a scenario that fails on purpose, and its configuration
   test/server/stack*.test.ts         tests of the parts above, without a stack
@@ -79,7 +79,8 @@ The rest is test code and lives under `test/`, so the server's build does not co
 - `include: ['test/stack/**/*.scenario.ts']`, `globalSetup: test/stack/support/globalSetup.ts`;
 - `isolate: false` and `fileParallelism: false`: one worker runs the files in turn, so one Kafka reader and one HTTP
   client serve the suite. The scenarios get them from a fixture with `scope: 'worker'`;
-- `testTimeout: 120_000`, `retry: 0`. A retry would hide an intermittent fault between services;
+- `testTimeout: 600_000`, above the sum of a scenario's own limits, so that its text and clean-up always come first;
+- `retry: 0`. A retry would hide an intermittent fault between services;
 - reporters `default` and `json`; the report goes to `test-results/stack-report.json`, which `.gitignore` gets.
 
 `package.json`: `"test:stack": "vitest run --config vitest.stack.config.ts"`. One scenario:
@@ -156,7 +157,9 @@ After the body, `scenario` runs two steps:
 
 **Proof that the second order never appears.** Waiting for nothing proves little. The scenario checks the query API
 first: the search for the session and client order id finds one order. It then creates a further order and waits until
-that one is on Kafka. By then a message of the refused order would have been published before it. No message with the
+that one is on Kafka. oms-core publishes in the order of its
+outbox, so a message of the refused order would have been sent before. The search is the main proof: Kafka keeps the order
+only within a partition, and `oms_orders` can have several. No message with the
 repeated pair may name another order id.
 
 ### A failure (AC-2)
@@ -180,9 +183,9 @@ says so. The JSON report has the same text, and for each scenario its orders' id
 | What Changes | Where |
 |---|---|
 | `npm run test:stack` | `package.json`, `vitest.stack.config.ts` |
-| A scenario states what must follow | `support/Scenario.ts`, `support/scenario.ts` |
+| A scenario states what must follow | `support/ScenarioRun.ts`, `support/scenario.ts` |
 | The first scenarios | the three `*.scenario.ts` files |
-| A failure names everything | `support/Scenario.ts` |
+| A failure names everything | `support/ScenarioRun.ts` |
 | Two changed decisions | `delivery/software-factory.md` |
 
 ## Contract Changes
@@ -250,6 +253,12 @@ EXP, UNACK → REJ, and FILLED → LIVE after a bust.
 - **D9 — Changed during implementation: a check may take 10 s, not 5 s, and the two tokens are fetched one after the
   other.** With the whole stack in 4.7 GB of memory, Keycloak needed 2 to 4 s for one token and more than 5 s for two at
   once, so a healthy stack was refused. The suite still ends within the 15 s of AC-3.
+- **D10 — Added at the code review: a create without an answer is looked up.** oms-core may have created the order after
+  the client gave up. The suite waits for it on Kafka by its client order id, ends it, and warns when it finds none.
+- **D11 — Changed at the acceptance review: `checkKafka` keeps its limit when a broker accepts the connection and stays
+  silent.** It waited for kafkajs to disconnect, 30 s. Mission Control's own preflight uses the same function.
+- **D12 — Changed at the verification: `stackSuite.test.ts` runs in the part of `npm test` without parallel files.** It
+  starts child processes and has a time limit, so it would disturb other tests and be disturbed by them.
 - **No new dependency.** Vitest, kafkajs and undici are there. The Avro decimal takes a few lines.
 
 ## Risks & Mitigations

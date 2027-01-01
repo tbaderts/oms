@@ -13,7 +13,8 @@ export default defineConfig({
     isolate: false,
     fileParallelism: false,
     retry: 0,
-    testTimeout: 120_000,
+    // Only a last resort: every step has its own limit and a better message (30 s on Kafka, 15 s over HTTP).
+    testTimeout: 600_000,
     reporters: ['default', 'json'],
     outputFile: { json: 'test-results/stack-report.json' },
   },

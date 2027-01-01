@@ -142,6 +142,35 @@ describe('A scenario of the stack suite (SPEC-0197)', () => {
       expect(expired()).toEqual([]);
     });
 
+    it('finds and ends an order whose create got no answer', async () => {
+      oms.answers.OrderCreateCmd = { status: null, body: null, error: 'timeout after 15000 ms' };
+      const text = await failure(oms, async (s) => {
+        setTimeout(() => oms.publish('O7', 1, 'LIVE', {}, 'C1'), 5);
+        await limitOrder(s);
+      });
+      expect(text).toContain('timeout after 15000 ms');
+      expect(text).toContain('order O7 (clOrdId C1)\n  v1 LIVE');
+      expect(expired().map((e) => e.command.orderId)).toEqual(['O7']);
+    });
+
+    it('does not take the first order for a second one whose create got no answer', async () => {
+      const text = await failure(oms, async (s) => {
+        const first = await limitOrder(s);
+        oms.publish('O1', 1, 'LIVE', {}, first.clOrdId);
+        oms.answers.OrderCreateCmd = { status: null, body: null, error: 'timeout after 15000 ms' };
+        setTimeout(() => oms.publish('O8', 1, 'LIVE', {}, first.clOrdId), 5);
+        await s.create({ clOrdId: first.clOrdId, ordType: 'MARKET', orderQty: 1 });
+      });
+      expect(text.match(/^order O\d/gm)).toEqual(['order O1', 'order O8']);
+      expect(expired().map((e) => e.command.orderId)).toEqual(['O1', 'O8']);
+    });
+
+    it('warns when such an order cannot be found', async () => {
+      oms.answers.OrderCreateCmd = { status: null, body: null, error: 'timeout after 15000 ms' };
+      await failure(oms, async (s) => void (await limitOrder(s)));
+      expect(oms.warnings).toEqual([expect.stringMatching(/C1.*may have been created/)]);
+    });
+
     it('only warns when it fails', async () => {
       oms.answers.OrderExpireCmd = { status: 403, body: { detail: 'needs oms-ops' } };
       await runScenario(oms.stack(), 'x', async (s) => {

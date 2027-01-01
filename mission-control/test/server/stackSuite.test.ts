@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { createServer, type AddressInfo, type Socket } from 'node:net';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -68,6 +69,22 @@ describe('npm run test:stack (SPEC-0197)', () => {
     expect(output).toContain(`- exchange-simulator: ${gone}/actuator/health is unreachable`);
     expect(commands()).toEqual([]);
   });
+
+  it('a broker that accepts the connection and stays silent ends the suite in time as well', async () => {
+    const sockets: Socket[] = [];
+    const silent = createServer((socket) => void sockets.push(socket.on('error', () => {})));
+    await new Promise<void>((done) => silent.listen(0, '127.0.0.1', done));
+    try {
+      const { code, output, ms } = await vitest('vitest.stack.config.ts', env({ MC_KAFKA_BROKERS: `127.0.0.1:${(silent.address() as AddressInfo).port}` }));
+      expect(code).toBe(1);
+      expect(output).toMatch(/- broker: .*time/i);
+      expect(ms).toBeLessThan(15_000);
+      expect(commands()).toEqual([]);
+    } finally {
+      sockets.forEach((s) => s.destroy());
+      silent.close();
+    }
+  }, 60_000);
 
   it('an active load run ends the suite before any command', async () => {
     activeRun = 'run-7';
