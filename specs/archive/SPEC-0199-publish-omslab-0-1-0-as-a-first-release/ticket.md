@@ -40,3 +40,4 @@ OMSLab is a public showcase. Draft the ticket for the first release and the READ
 - 2027-01-01 10:47 — verify run: pass
 - 2027-01-01 10:48 — verify → done
 - 2027-01-01 10:48 — autopilot off
+- 2027-01-01 17:28 — archived
