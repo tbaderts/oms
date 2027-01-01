@@ -36,3 +36,4 @@ I think we need to query order and execution, but not the projection. the purpos
 - 2026-12-30 22:50 — verify run: fail
 - 2026-12-30 22:56 — verify run: pass
 - 2026-12-30 22:57 — verify → done
+- 2027-01-01 08:05 — archived

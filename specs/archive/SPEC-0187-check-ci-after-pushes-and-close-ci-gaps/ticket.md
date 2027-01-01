@@ -45,3 +45,4 @@ Create the spec ticket for the CI check after each push and the missing CI check
 - 2026-12-30 12:37 — autopilot switched off: no progress after 2 continuation prompts at stage verify
 - 2026-12-30 17:15 — verify run: pass
 - 2026-12-30 17:15 — verify → done
+- 2026-12-30 20:25 — archived

@@ -41,3 +41,4 @@ I'm not happy about the naming around txnr, version, eventid etc. we need to cle
 - 2026-12-31 11:29 — verify run: fail
 - 2026-12-31 12:18 — verify run: pass
 - 2026-12-31 12:19 — verify → done
+- 2027-01-01 08:05 — archived

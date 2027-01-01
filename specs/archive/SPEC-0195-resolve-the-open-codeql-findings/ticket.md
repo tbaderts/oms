@@ -39,3 +39,4 @@ Create a spec ticket for the CodeQL findings: assess the 13 open CodeQL alerts o
 - 2026-12-31 10:32 — verify run: pass
 - 2026-12-31 10:32 — verify → done
 - 2026-12-31 10:32 — autopilot off
+- 2027-01-01 08:06 — archived

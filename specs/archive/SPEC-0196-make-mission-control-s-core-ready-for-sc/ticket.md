@@ -37,3 +37,4 @@ The maintainer asked for an architecture review of mission-control, and is consi
 - 2026-12-31 14:23 — verify run: pass
 - 2026-12-31 14:24 — verify → done
 - 2026-12-31 14:24 — autopilot off
+- 2027-01-01 08:06 — archived

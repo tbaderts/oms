@@ -36,3 +36,4 @@ T-2 of the oms-core architecture review (specs/docs/oms-core-architecture-review
 - 2026-12-30 18:26 — verify run: pass
 - 2026-12-30 18:27 — verify run: pass
 - 2026-12-30 18:27 — verify → done
+- 2026-12-30 20:26 — archived

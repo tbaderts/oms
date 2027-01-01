@@ -35,3 +35,4 @@ T-1 of the oms-core architecture review (specs/docs/oms-core-architecture-review
 - 2026-12-30 12:54 — implement → verify
 - 2026-12-30 13:35 — verify run: pass
 - 2026-12-30 13:35 — verify → done
+- 2026-12-30 20:26 — archived
