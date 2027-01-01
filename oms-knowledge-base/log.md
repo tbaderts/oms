@@ -2,6 +2,12 @@
 
 ## 2027-01-01
 
+The ports of the local stack are reachable from the same computer only (SPEC-0201). Existing containers get the new ports when
+they are created again, which deletes what Kafka, Keycloak and the
+telemetry stores hold. How to do it, and access from
+another device or from containers outside the stack:
+[Who can reach the ports](infrastructure/local-docker-stack.md#who-can-reach-the-ports).
+
 A test can tell the simulated venue how to answer one order: reject, delay, fill a part, cancel the rest (SPEC-0200). The
 [control API](architecture/context/exchange-simulator.md#45-instructions-for-one-order) is off by default and on in the compose
 stack. The scenario suite uses it in four new scenarios.

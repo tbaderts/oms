@@ -4,7 +4,7 @@ title: "Observability"
 description: "How to watch the OMS: how services send traces, logs and metrics to the Grafana LGTM stack, useful queries, the dashboards, and every alert rule with its runbook."
 tags: [infrastructure, observability, telemetry, grafana, opentelemetry, logs, traces, metrics, alerting]
 status: stable
-updated: "2026-12-31T08:37:48Z"
+updated: "2027-01-01T17:37:57Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
   - resource: "repo:docker-compose.yml"
@@ -74,7 +74,8 @@ all three signals over OTLP/HTTP to Alloy.
   `/actuator/info` are open.
 
 The [Knowledge Server](../tools/knowledge-server.md) can export to the same Alloy when it is started with
-`OTLP_EXPORT_ENABLED=true`. It then sends to port 4318 of the host. Its `service.name` is `kb-server` and its
+`OTLP_EXPORT_ENABLED=true`. It then sends to port 4318 of the host; with Docker Engine on Linux it
+has to join the stack's network first ([Who can reach the ports](local-docker-stack.md#who-can-reach-the-ports)). Its `service.name` is `kb-server` and its
 `service.namespace` is `knowledge-server`.
 
 ### Resource attributes and labels
@@ -315,7 +316,7 @@ A dashboard drafted through the Grafana MCP server is kept by exporting its JSON
 
 **The Grafana MCP server** (`grafana-mcp`, `localhost:8096/mcp`, registered in `.mcp.json`) lets an AI
 assistant read dashboards and query Mimir, Loki and Tempo. It signs in as the local Grafana admin
-(`GF_SECURITY_ADMIN_PASSWORD`), so it can also change dashboards; its port is published on localhost only.
+(`GF_SECURITY_ADMIN_PASSWORD`), so it can also change dashboards.
 
 **The MCP server's trace search is unreliable.** The `grafana` MCP tool `search_tempo_traces`
 returned nothing on 2026-11-29 for queries that Tempo and Grafana's datasource proxy both answer.

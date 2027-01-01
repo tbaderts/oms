@@ -30,7 +30,7 @@ class ComposeTwoInstanceOptionTest {
         assertThat(second).as("the service " + SECOND).isNotNull();
         assertThat(second.get("profiles")).isEqualTo(List.of("two-instances"));
         assertThat(second.get("container_name")).isEqualTo(SECOND);
-        assertThat(second.get("ports")).isEqualTo(List.of("8095:8090"));
+        assertThat(second.get("ports")).isEqualTo(List.of("127.0.0.1:8095:8090"));
         assertThat(second.get("depends_on")).as("the first migrates the databases before the second connects")
                 .isEqualTo(Map.of("oms-core", Map.of("condition", "service_healthy")));
         assertThat(second.get("image")).isEqualTo(first.get("image"));

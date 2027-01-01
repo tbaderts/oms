@@ -219,6 +219,9 @@ tasks.named('test') {
 	// RequestTemplatesTest reads the request templates (SPEC-0145).
 	inputs.files(fileTree('../tools/api-templates') { include '*.http' }, 'rest.http')
 		.withPropertyName('requestTemplates').withPathSensitivity(PathSensitivity.RELATIVE)
+	// The Compose*Test classes read the local stack and its page (SPEC-0201).
+	inputs.files('../docker-compose.yml', '../oms-knowledge-base/infrastructure/local-docker-stack.md')
+		.withPropertyName('localStack').withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 def integrationTest = tasks.register('integrationTest', Test) {

@@ -13,6 +13,8 @@ x-auth-resource-server-env: &auth-resource-server-env
   OMS_AUTH_ISSUER_URI: http://localhost:8180/realms/oms
   OMS_AUTH_JWK_SET_URI: http://keycloak:8180/realms/oms/protocol/openid-connect/certs
 
+# Every published port is bound to 127.0.0.1: the stack runs with development passwords, and Docker opens a
+# port without an address on every network interface. ComposePublishedPortsTest in oms-core checks it (SPEC-0201).
 services:
 
   oms-core: &oms-core
@@ -57,7 +59,7 @@ services:
       # venues follow the shipped calendar (oms-core trading-calendar.yml; XNAS is the default venue).
       SPRING_APPLICATION_JSON: '{"oms":{"trading-calendar":{"venues":{"XSIM":{"zone":"America/New_York","end-of-day-time":"17:00","non-trading-days":[]}}}}}'
     ports:
-      - "8090:8090"
+      - "127.0.0.1:8090:8090"
     networks:
       - app-net
 
@@ -73,7 +75,7 @@ services:
       oms-core:
         condition: service_healthy
     ports:
-      - "8095:8090"
+      - "127.0.0.1:8095:8090"
 
   # The read-only query service (SPEC-0021): the oms-core image in profile "query" against the archive
   # replica. Serves /api/query/** (not the admin views), no commands; health DOWN above the replication
@@ -97,7 +99,7 @@ services:
       DB_PASSWORD: ${REPLICA_DB_PASSWORD:-changeme}
       CORS_ALLOWED_ORIGINS: http://localhost:8080,http://localhost:3000
     ports:
-      - "8093:8093"
+      - "127.0.0.1:8093:8093"
     networks:
       - app-net
     restart: on-failure
@@ -131,8 +133,8 @@ services:
       # Stream subscriptions carry the subscriber's token, validated with the same issuer and keys as
       # oms-core; the snapshot read forwards it, so oms-core applies the subscriber's accounts (SPEC-0105).
     ports:
-      - "8092:8092"   # HTTP
-      - "7000:7000"   # RSocket WebSocket
+      - "127.0.0.1:8092:8092"   # HTTP
+      - "127.0.0.1:7000:7000"   # RSocket WebSocket
     networks:
       - app-net
     healthcheck:
@@ -170,7 +172,7 @@ services:
       # Scenarios tell the venue how to answer a given order (SPEC-0200). Off outside this local stack.
       SIMULATOR_CONTROL_API_ENABLED: "true"
     ports:
-      - "8094:8094"
+      - "127.0.0.1:8094:8094"
     networks:
       - app-net
 
@@ -198,7 +200,7 @@ services:
       OMS_AUTH_AUTHORITY: http://localhost:8180/realms/oms
       OMS_AUTH_CLIENT_ID: oms-ui
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     networks:
       - app-net
 
@@ -229,7 +231,7 @@ services:
     volumes:
       - ./oms-core/keycloak:/opt/keycloak/data/import:ro
     ports:
-      - "8180:8180"
+      - "127.0.0.1:8180:8180"
     networks:
       - app-net
     healthcheck:
@@ -257,7 +259,7 @@ services:
     volumes:
       - price-data:/data
     ports:
-      - "8098:8098"
+      - "127.0.0.1:8098:8098"
     networks:
       - app-net
 
@@ -266,8 +268,8 @@ services:
     hostname: broker
     container_name: broker
     ports:
-      - "9092:9092"
-      - "9101:9101"
+      - "127.0.0.1:9092:9092"
+      - "127.0.0.1:9101:9101"
     environment:
       KAFKA_NODE_ID: 1
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: 'CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT'
@@ -306,7 +308,7 @@ services:
     depends_on:
       - broker
     ports:
-      - "8081:8081"
+      - "127.0.0.1:8081:8081"
     environment:
       SCHEMA_REGISTRY_HOST_NAME: schema-registry
       SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS: 'broker:29092'
@@ -322,7 +324,7 @@ services:
       - broker
       - schema-registry
     ports:
-      - "9021:9021"
+      - "127.0.0.1:9021:9021"
     environment:
       CONTROL_CENTER_BOOTSTRAP_SERVERS: 'broker:29092'
       CONTROL_CENTER_CONNECT_CONNECT-DEFAULT_CLUSTER: 'connect:8083'
@@ -351,7 +353,7 @@ services:
     volumes:
       - postgres:/data/postgres
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     networks:
       - app-net
     restart: unless-stopped
@@ -370,7 +372,7 @@ services:
     volumes:
       - postgres-replica:/data/postgres
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     networks:
       - app-net
     restart: unless-stopped
@@ -384,7 +386,7 @@ services:
     volumes:
       - pgadmin:/var/lib/pgadmin
     ports:
-      - "${PGADMIN_PORT:-5050}:80"
+      - "127.0.0.1:${PGADMIN_PORT:-5050}:80"
     networks:
       - app-net
     restart: unless-stopped
@@ -393,7 +395,7 @@ services:
     image: grafana/grafana:13.4.1
     container_name: grafana
     ports:
-      - 3000:3000
+      - "127.0.0.1:3000:3000"
     environment:
       - GF_SECURITY_ADMIN_PASSWORD=${GF_SECURITY_ADMIN_PASSWORD:-secret}
       # Where the OMS alert contact point sends notifications (SPEC-0100). Default: the local
@@ -424,7 +426,7 @@ services:
 
   # Grafana MCP server (SPEC-0038): lets an AI assistant search and read dashboards, query
   # Mimir/Loki/Tempo through Grafana and draft dashboards. Registered in .mcp.json as
-  # http://localhost:8096/mcp, published on loopback only: it signs in as the stack's Grafana admin.
+  # http://localhost:8096/mcp; it signs in as the stack's Grafana admin.
   grafana-mcp:
     image: grafana/mcp-grafana:2.10.0
     container_name: grafana-mcp
@@ -447,7 +449,7 @@ services:
     container_name: loki
     command: -config.file=/etc/loki/loki-config.yaml
     ports:
-      - 3100:3100
+      - "127.0.0.1:3100:3100"
     volumes:
       - ./oms-core/loki-config.yml:/etc/loki/loki-config.yaml
     networks:
@@ -474,9 +476,9 @@ services:
       - --server.http.listen-addr=0.0.0.0:12345
       - --storage.path=/var/lib/alloy/data
     ports:
-      - "4317:4317"     # OTLP gRPC
-      - "4318:4318"     # OTLP HTTP
-      - "12345:12345"   # Alloy UI / readiness
+      - "127.0.0.1:4317:4317"     # OTLP gRPC
+      - "127.0.0.1:4318:4318"     # OTLP HTTP
+      - "127.0.0.1:12345:12345"   # Alloy UI / readiness
     volumes:
       - ./oms-core/alloy-config.alloy:/etc/alloy/config.alloy:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
@@ -495,7 +497,7 @@ services:
     container_name: mimir
     command: -config.file=/etc/mimir/mimir-config.yaml
     ports:
-      - "9009:9009"
+      - "127.0.0.1:9009:9009"
     volumes:
       - ./oms-core/mimir-config.yml:/etc/mimir/mimir-config.yaml:ro
     networks:
@@ -509,7 +511,7 @@ services:
     container_name: tempo
     command: -config.file=/etc/tempo/tempo-config.yaml
     ports:
-      - "3200:3200"
+      - "127.0.0.1:3200:3200"
     volumes:
       - ./oms-core/tempo-config.yml:/etc/tempo/tempo-config.yaml
     networks:

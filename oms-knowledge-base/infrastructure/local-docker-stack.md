@@ -4,7 +4,7 @@ title: "Local Docker Stack"
 description: "The root docker-compose.yml: every OMS service and its infrastructure with ports, how to start, rebuild and reset it, the development users and clients of Keycloak, host-native runs and the smoke tests."
 tags: [infrastructure, docker, docker-compose, local-development]
 status: stable
-updated: "2027-01-01T10:14:56Z"
+updated: "2027-01-01T17:37:57Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
   - resource: "repo:docker-compose.yml"
@@ -49,7 +49,7 @@ docker compose up -d --remove-orphans         # after a service was removed (dro
 | | `postgres-replica` | 5433 | The archive replica: a logical replica of the order history that keeps rows archived from `postgres`. oms-core migrates it and subscribes it at start-up ([Retention and Archive](../architecture/concepts/retention-and-archive.md)) |
 | | `pgadmin` | 5050 (`PGADMIN_PORT`) | Database UI |
 | Observability | `grafana` | 3000 | admin / `$GF_SECURITY_ADMIN_PASSWORD` (default `secret`) |
-| | `grafana-mcp` | 8096 (localhost only) | Grafana MCP server, registered in `.mcp.json` as `grafana` |
+| | `grafana-mcp` | 8096 | Grafana MCP server, registered in `.mcp.json` as `grafana` |
 | | `alloy` | 4317 gRPC, 4318 HTTP, 12345 UI | The single telemetry agent; it also scrapes `kafka-exporter` and reads both databases with its built-in Postgres exporter, logging in with `POSTGRES_USER` / `POSTGRES_PASSWORD` and `REPLICA_DB_USER` / `REPLICA_DB_PASSWORD` from its environment, and has no `depends_on` on them so that it reports them down |
 | | `kafka-exporter` | none (in-network 9308) | Broker-side Kafka metrics (consumer-group lag, topics), scraped by Alloy. A container of its own so that an unreachable broker only restarts it, never Alloy |
 | | `loki`, `mimir`, `tempo` | 3100, 9009, 3200 | Logs, metrics, traces |
@@ -79,6 +79,37 @@ simulator ([Price Service](../architecture/context/price-service.md)).
   `docker cp closes.csv oms-price-service:/data/eod/`. It is picked up within a minute.
 - **Building:** like the simulator, the image copies the jar from `build/libs`, so run
   `./gradlew bootJar` in `oms-price-service` first.
+
+## Who can reach the ports
+
+**Only this computer.** Every published port is bound to `127.0.0.1`, because the stack runs with development
+passwords and some of its services ask for no token. A new port is written as
+`"127.0.0.1:<host>:<container>"`; `ComposePublishedPortsTest` in oms-core fails for any other address, and when
+the ports differ from the table above.
+
+- **Containers from before this rule** (SPEC-0201) keep their open ports until they are created again:
+  `docker compose up -d`, or `docker compose --profile two-instances up -d` if `oms-core-2` exists, which the
+  plain command leaves as it is. This **deletes the Kafka messages, the registered schemas, the stored logs,
+  metrics and traces, and what was added in Keycloak's admin console**, because those services have no volume.
+  Handle waiting dead letters first. The databases, `price-data`, Grafana and pgAdmin keep their data.
+- **Docker Engine before 28.0** on Linux lets computers on the same network segment reach ports on `127.0.0.1`.
+  Update it, or run the stack on a trusted network only.
+- **From another device,** open an SSH tunnel to the computer that runs the stack. The addresses stay
+  `localhost`, which oms-ui and its sign-in need:
+
+  ```bash
+  ssh -L 8080:localhost:8080 -L 8090:localhost:8090 -L 7000:localhost:7000 -L 8180:localhost:8180 <user>@<computer>
+  ```
+
+- **A container outside the stack,** such as the [Knowledge Server](../tools/knowledge-server.md), reaches the
+  ports through `host.docker.internal` with Docker Desktop. With Docker Engine on Linux that name is the
+  address of the Docker bridge, where the ports do not listen. Use the stack's network and service names
+  instead. For the telemetry of the Knowledge Server, set `OTLP_ENDPOINT=http://alloy:4318` in its `.env`,
+  start it, and then connect it, each time its container was created anew:
+
+  ```bash
+  docker network connect oms_app-net kb-server
+  ```
 
 ## Resetting the database
 
