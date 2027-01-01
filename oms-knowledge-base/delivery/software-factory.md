@@ -4,7 +4,7 @@ title: "Software Factory"
 description: "The plan for running the OMS spec workflow with less and less supervision: the target picture, what is built today, the rules that hold at every stage, the missing building blocks (full-stack evidence, a branch and pull request per ticket, a runner script, an always-on host), the stages with their exit conditions, and the decisions."
 tags: [software-factory, autonomy, agents, spec-driven, mission-control, process]
 status: draft
-updated: "2026-12-28T22:49:07Z"
+updated: "2026-12-31T15:06:08Z"
 generated: { by: claude-code/claude-fable-5-2, at: "2026-12-19T18:00:00Z" }
 sources:
   - resource: "repo:specs/config.json"
@@ -26,7 +26,7 @@ page.
 
 ## Implementation status
 
-The project is in stage 0. This table separates what exists from what is only planned.
+The project is in stage 0, and stage 1 has started early ([Decisions made](#decisions-made)). This table separates what exists from what is only planned.
 
 | Part | Status |
 |---|---|
@@ -38,7 +38,8 @@ The project is in stage 0. This table separates what exists from what is only pl
 | Queue for verification runs that share a module | Built; its ticket is blocked on tests that have not run on Windows (SPEC-0158) |
 | One worktree per ticket | Pilot started, no result yet (SPEC-0159) |
 | Load run shaped like the target load | Blocked: needs a machine with more memory for Docker (SPEC-0144) |
-| Scenario suite, simulator control API, fault injection, `stack` verify module | Not built |
+| Scenario suite on the running stack | Written; its first run on the stack is still open (SPEC-0197, [Testing](testing.md#scenario-suite-on-the-running-stack)) |
+| Simulator control API, fault injection, `stack` verify module | Not built |
 | GitHub review as approval, runner, notifications, scheduled reviews | Not built |
 
 ## Target picture
@@ -79,8 +80,8 @@ A stage may not weaken one of these rules without a decision recorded under
 | Tool | Role in the factory |
 |---|---|
 | Spec engine (`specs/tools/spec.mjs`) | The only place for workflow rules: stages, gates, approvals, verification |
-| [Developer Cockpit](../tools/developer-cockpit.md) | Development: tickets, documents, approvals, knowledge base |
-| [Mission Control](../tools/mission-control.md) | Testing: load runs today; scenarios, API testing and fault injection to come |
+| [Developer Cockpit](../tools/developer-cockpit.md) | Development: tickets, documents, approvals, knowledge base, and the API Explorer as manual console |
+| [Mission Control](../tools/mission-control.md) | Testing: load runs and scenarios today; fault injection to come |
 | [Knowledge Server](../tools/knowledge-server.md) | Gives agents the specifications and decisions |
 | [Observability stack](../infrastructure/observability.md) | Metrics, logs and traces that an agent can query |
 | GitHub | Pull requests, review as approval, checks that need no agent |
@@ -88,12 +89,13 @@ A stage may not weaken one of these rules without a decision recorded under
 ## Building block: full-stack evidence
 
 `spec verify` runs each module's own tests. Nothing in it starts the stack and drives an order through
-it. Mission control has an end-to-end script (`npm run e2e`), but it is not a verify command. Every
+it. Mission control has the scenario suite (`npm run test:stack`) and an end-to-end script for load runs
+(`npm run e2e`), but neither is a verify command. Every
 later stage rests on trusting the evidence, so this block comes first.
 
-- **Scenario suite in mission control.** A scenario lists commands to send and the order states, events
+- **Scenario suite in mission control** (built). A scenario sends commands and states the order states, events
   and executions to expect. The suite runs against the stack and exits non-zero on a failure. A ticket
-  that adds a feature adds its scenarios.
+  that changes what passes between two services adds its scenarios ([when to write one](testing.md#when-to-write-a-scenario)).
 - **Simulator control API.** The [exchange simulator](../architecture/context/exchange-simulator.md) has
   no control interface. A REST interface would let a scenario tell it to reject, delay, partially fill
   or cancel a given order.
@@ -147,14 +149,16 @@ The costs are estimates of 2026-12-19.
 
 ## Decisions made
 
-All were made on 2026-12-19.
+All were made on 2026-12-19, except where a row gives another date.
 
 | Decision | State |
 |---|---|
 | One branch per ticket, landed through a GitHub pull request | Not in force; SPEC-0159 pilots it |
 | A GitHub review by the maintainer counts as approval | Not in force; needs a spec-engine ticket |
-| The open tickets come before new factory tickets | In force (stage 0) |
-| The developer cockpit is for development, mission control for testing; API testing moves to mission control | Direction |
+| The open tickets come before new factory tickets | In force (stage 0), with the exception below |
+| Stage 1 starts while SPEC-0144, SPEC-0158 and SPEC-0159 are open (2026-12-31). Two wait for other machines and one is a pilot; none changes the scenario suite | In force |
+| The developer cockpit is for development, mission control for testing | In force |
+| Automated API testing is built in mission control. The API Explorer stays in the developer cockpit as the manual console (2026-12-31; before, all API testing was to move) | In force |
 | Every feature is verified end to end on the full stack | Direction; built in stage 1 |
 | No orchestration platform; the spec engine and a small runner script | Direction; built in stage 3 |
 

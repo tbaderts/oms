@@ -89,11 +89,15 @@ export class OmsClient {
     }
   }
 
-  /** GET /api/query/orders/{orderId}/events (read-only query API). */
-  async orderEvents(orderId: string): Promise<{ status: number; body: unknown }> {
-    const res = await this.authorized(`${this.baseUrl}/api/query/orders/${encodeURIComponent(orderId)}/events`, {});
+  /** GET /api/query{path} (read-only query API). Throws when no HTTP answer comes. */
+  async query(path: string): Promise<{ status: number; body: unknown }> {
+    const res = await this.authorized(`${this.baseUrl}/api/query${path}`, {});
     const text = await res.text();
     return { status: res.status, body: safeJson(text) ?? text };
+  }
+
+  orderEvents(orderId: string): Promise<{ status: number; body: unknown }> {
+    return this.query(`/orders/${encodeURIComponent(orderId)}/events`);
   }
 
   async close(): Promise<void> {

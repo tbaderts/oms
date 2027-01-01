@@ -69,6 +69,7 @@ export ANTHROPIC_API_KEY=…            # or MC_AI_PROVIDER=openai + OPENAI_API_
 |---|---|
 | `MC_PORT` | `8099` |
 | `MC_ALLOWED_HOSTS` | `localhost,127.0.0.1` (hosts a run may target) |
+| `MC_OMS_URL` / `MC_SIMULATOR_URL` / `MC_PRICE_SERVICE_URL` | `http://localhost:8090` / `:8094` / `:8098` (only `npm run test:stack`; a load run names its targets itself) |
 | `MC_KAFKA_BROKERS` | `localhost:9092` |
 | `MC_SCHEMA_REGISTRY_URL` | `http://localhost:8081` |
 | `MC_ORDER_TOPIC` / `MC_ORDER_EXECUTION_TOPIC` | `oms_orders` / `oms_order_executions` |
@@ -83,7 +84,7 @@ export ANTHROPIC_API_KEY=…            # or MC_AI_PROVIDER=openai + OPENAI_API_
 | `OMS_TOKEN_URI` | `http://localhost:8180/realms/oms/protocol/openid-connect/token` (oms-core's API needs a bearer token, SPEC-0097) |
 | `OMS_DEV_TOOLS_CLIENT_ID` / `OMS_DEV_TOOLS_CLIENT_SECRET` | `oms-dev-tools` / `dev-tools-secret` (the compose stack's dev client) |
 | `OMS_VENUE_DEV_CLIENT_ID` / `OMS_VENUE_DEV_SECRET` | `oms-venue-dev` / `dev-venue-secret` (for commands sent as the venue; no load run sends any) |
-| `OMS_OPS_DEV_CLIENT_ID` / `OMS_OPS_DEV_SECRET` | `oms-ops-dev` / `dev-ops-secret` (for commands sent as an operator; no load run sends any) |
+| `OMS_OPS_DEV_CLIENT_ID` / `OMS_OPS_DEV_SECRET` | `oms-ops-dev` / `dev-ops-secret` (for commands sent as an operator; only the scenarios send any) |
 | `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` | (unset: AI investigation is off, everything else works) |
 
 The server listens on 127.0.0.1 only. It accepts POSTs only with `Content-Type: application/json` and, when the request has an `Origin`, only from its own UI (port 8099 or the dev server on 5181), so a web page open in your browser cannot start a run. API clients such as `npm run e2e` send no Origin.
@@ -93,8 +94,12 @@ The server listens on 127.0.0.1 only. It accepts POSTs only with `Content-Type: 
 ```bash
 npm run typecheck
 npm test                                              # unit, server and component tests
+npm run test:stack                                    # scenarios against the live stack, no server needed
 npm run e2e -- --rate 20 --duration 60 --out run.json # against the live stack, server running
 ```
+
+`test:stack` sends single orders (fill, cancel, replace, reject, bust, …) and checks what follows. How to add and read a
+scenario: [Testing](../oms-knowledge-base/delivery/testing.md#scenario-suite-on-the-running-stack).
 
 `e2e` exits 0 only if every order was filled, every figure has one sample per order, nothing failed
 or stayed open, and the generator kept the rate.

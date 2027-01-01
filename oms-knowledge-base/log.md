@@ -2,6 +2,11 @@
 
 ## 2026-12-31
 
+Mission Control has a scenario suite: `npm run test:stack` drives single orders through the running stack and checks Kafka, the query
+API and the event log (SPEC-0197). When to add a scenario, and how, is on
+[Testing](delivery/testing.md#scenario-suite-on-the-running-stack). The [Software Factory](delivery/software-factory.md#decisions-made)
+records two changed decisions.
+
 **Breaking, and every database must be recreated:** the version of an order has one name (SPEC-0190). oms-core refuses to start on a
 database that holds orders; see [Resetting the database](infrastructure/local-docker-stack.md#resetting-the-database). The command API
 is 4.0.0, the query API 5.0.0, and all event topics and the `commands` topic have new schemas.

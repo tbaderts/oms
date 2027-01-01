@@ -2,11 +2,11 @@
 aliases: [oms-concepts/mission-control]
 type: Component
 title: "Mission Control"
-description: "Local load-test tool that creates orders over REST at a set rate, follows them on Kafka, charts their latency figures and lets an AI agent investigate a run."
+description: "Local test tool: load runs that create orders over REST at a set rate, follow them on Kafka and chart their latency, an AI agent that investigates a run, and the scenario suite on the running stack."
 tags: [mission-control, load-test, latency, kafka, testing, ai]
 status: stable
 version: "1.0"
-updated: "2026-12-31T13:37:07Z"
+updated: "2026-12-31T15:06:08Z"
 component: "mission-control"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T10:00:00Z" }
 sources:
@@ -32,6 +32,9 @@ order flow did.
 venue, is acknowledged and is filled through the outbox, Kafka and the
 [exchange simulator](../architecture/context/exchange-simulator.md). Timing the HTTP response therefore says little, so
 Mission Control follows every order on Kafka until it is terminal.
+
+**It also holds the scenario suite.** `npm run test:stack` sends single orders through the running stack and checks what
+follows. It needs no Mission Control server; see [Testing](../delivery/testing.md#scenario-suite-on-the-running-stack).
 
 **What it is.** A local Node server (port 8099, loopback only) and a browser UI.
 
@@ -223,8 +226,8 @@ script's usage, including the JVM options for the recording.
 
 ## 8. Limitations
 
-- **Create-only scenarios.** Cancels and replaces are not generated; the tool only observes what
-  the simulator does (accept, fill, reject, IOC cancel).
+- **Create-only load runs.** A load run generates no cancels and replaces; it only observes what
+  the simulator does (accept, fill, reject, IOC cancel). The scenario suite covers them, one order at a time.
 - **At most 200 orders/s.** The generator flags runs it could not keep up with, but does not
   correct for its own limits beyond that.
 - **The figures include Kafka delivery to Mission Control and decoding.** Mission Control and OMS

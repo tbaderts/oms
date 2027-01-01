@@ -15,5 +15,5 @@
     "allowImportingTsExtensions": false,
     "types": ["node", "vitest/globals"]
   },
-  "include": ["src/ui", "src/shared", "test", "vite.config.ts", "vitest.config.ts"]
+  "include": ["src/ui", "src/shared", "test", "vite.config.ts", "vitest.config.ts", "vitest.stack.config.ts"]
 }

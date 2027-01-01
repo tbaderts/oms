@@ -5,7 +5,7 @@ title: "Developer Cockpit"
 description: "Desktop workbench for the people who build the OMS: spec tickets, knowledge base, capability catalogue, storyboards, API explorer and service monitoring; what cockpit.yaml configures for the OMS."
 tags: [component, electron, tooling, spec-workflow, storyboards, monitoring]
 status: stable
-updated: "2026-12-28T23:12:25Z"
+updated: "2026-12-31T15:06:08Z"
 component: "developer-cockpit"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-29T12:00:00Z" }
 sources:
@@ -155,6 +155,9 @@ The **API Explorer** lists the operations of the two OpenAPI specs of oms-core. 
 body variant per command type. Requests are checked against the contract while they are edited. Findings are
 shown but do not stop a request; only invalid JSON or an unresolved variable does. Ready-made order and
 lifecycle requests are the `.http` templates in `tools/api-templates/`.
+
+It is the console for trying a request by hand. Automated checks of the running stack are scenarios in Mission Control
+([Testing](../delivery/testing.md#scenario-suite-on-the-running-stack)).
 
 ## Docker and Kubernetes
 

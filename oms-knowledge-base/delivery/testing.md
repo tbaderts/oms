@@ -2,11 +2,11 @@
 aliases: [oms-framework/testing-patterns]
 type: Specification
 title: "Testing"
-description: "How the OMS is tested: the unit and integration Gradle tasks, the tier guard, shared Testcontainers context worlds, waiting helpers, architecture tests, the event-log replay harness with golden fixtures, coverage, and the Vitest and Playwright suites of the user interfaces."
+description: "How the OMS is tested: the unit and integration Gradle tasks, the tier guard, shared Testcontainers context worlds, waiting helpers, architecture tests, the event-log replay harness with golden fixtures, coverage, the Vitest and Playwright suites of the user interfaces, and the scenario suite on the running stack."
 tags: [testing, junit, testcontainers, vitest, playwright, archunit, jacoco, replay]
 status: stable
 version: "2.0"
-updated: "2026-12-31T08:37:48Z"
+updated: "2026-12-31T15:06:08Z"
 sources:
   - resource: "repo:oms-core/build.gradle"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/testsupport/TestTierGuard.java"
@@ -20,6 +20,9 @@ sources:
   - resource: "repo:oms-ui/frontend/package.json"
   - resource: "repo:oms-ui/frontend/e2e/order-fill.spec.ts"
   - resource: "repo:mission-control/vitest.config.ts"
+  - resource: "repo:mission-control/vitest.stack.config.ts"
+  - resource: "repo:mission-control/test/stack/support/ScenarioRun.ts"
+  - resource: "repo:mission-control/test/stack/support/preflight.ts"
 ---
 # Testing
 
@@ -41,6 +44,7 @@ This table maps a change to the cheapest test that can prove it, with an existin
 | The shape of a stored event | Golden fixture and upcast test | `OrderEventSchemaVersionTest` |
 | An OpenAPI or Avro contract | Compatibility test in `oms-contracts` | `CommandCompatibilityTest` |
 | A React component or a UI service | Vitest with React Testing Library | `OrderHistory.test.tsx` |
+| What passes between oms-core, Kafka and the venue | [Scenario](#scenario-suite-on-the-running-stack), on a running stack | `requests.scenario.ts` |
 | The trader's journey through all services | Playwright, on a running stack | `order-fill.spec.ts` |
 
 The codebase uses neither Awaitility nor Spring's test slices (web, JPA or JSON only).
@@ -324,6 +328,67 @@ target and the order:
 
 The run stops at once when nothing answers at the base URL. A failure names the step and keeps a
 screenshot and a trace under `test-results/`.
+
+## Scenario suite on the running stack
+
+The scenarios in `mission-control/test/stack` send commands to the running stack and check what follows on Kafka
+and in the query API, with the exchange simulator as venue. Nothing is mocked. They cover a fill, an
+immediate-or-cancel order, a bust, a cancel, a replace, a venue reject and a repeated client order id.
+
+```bash
+cd mission-control
+npm run test:stack                 # all; exits non-zero when one fails
+npm run test:stack -- -t cancelled # those whose name contains the text
+```
+
+- **Services needed:** oms-core with PostgreSQL, the exchange simulator, the price service, Keycloak, the broker and the
+  Schema Registry. Leave the observability stack, oms-ui, oms-query and the streaming service off when memory is short.
+- **The first check** names every service that does not answer and sends no command then. It also refuses to start while
+  Mission Control has an active load run. Do not start a load run while the suite runs; nothing prevents it.
+- **Orders left behind:** each run leaves about eight finished orders of account `ACC-SMOKE`.
+- **Report:** `mission-control/test-results/stack-report.json`, with the order ids of each scenario.
+
+`npm test` never starts a scenario. Neither CI nor `spec verify` runs them yet.
+
+### When to write a scenario
+
+Write one when a change alters what passes between two services: a command, an event, or a step of an order's life at the
+venue. A rule inside one service belongs in a test of that service, which is faster and says more exactly what broke.
+
+### Adding a scenario
+
+Add it to the file with its topic, or to a new `test/stack/<topic>.scenario.ts`.
+
+```ts
+scenario('a resting limit order is replaced', async (s) => {
+  const order = await s.create({ ordType: 'LIMIT', price: s.restingPrice, orderQty: 100 });
+  await order.reaches({ state: 'LIVE' });
+  await order.send({ type: 'OrderReplaceRequestCmd', orderQty: 200, price: s.otherRestingPrice });
+  await order.reaches({ state: 'LIVE', orderQty: 200, price: s.otherRestingPrice, leavesQty: 200 });
+});
+```
+
+| Call | What it does |
+|---|---|
+| `s.create(fields)` | Creates a buy order for AAPL; `fields` add to the defaults or replace them |
+| `s.tryCreate(fields)` | The same, but returns the answer, for a create that must be refused |
+| `order.send(command, role)` | Sends a command for the order as `client` (default), `venue` or `ops` |
+| `order.reaches(values)` | Waits up to 30 s for the next message of the order with these values, after the one found last |
+| `order.executions(text, complete)` | Waits until `complete` accepts the order's executions; `text` says what is expected |
+| `s.query(path)` | Reads the query API |
+
+- **End with `reaches` for the end state.** The suite fails a scenario when a message follows the one found last.
+- **Use the prices of `s`.** They are relative to the current quote; a fixed price fails when the quote moves.
+- **Expect any number of fills.** The simulator splits an order at random.
+- **No clean-up is needed.** The suite expires an order that is still working, also after a failure.
+
+After each scenario the suite checks every order it created: the versions on Kafka have no gap, and the query API and the
+event log agree with the last message.
+
+### Reading a failure
+
+The text names the scenario, the expected and the last seen values, and every message of its orders. An order that stays
+UNACK has no answer from the venue. "No message on Kafka" points at oms-core or its outbox.
 
 ## Load and performance tests
 

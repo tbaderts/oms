@@ -1,0 +1,202 @@
+import { randomUUID } from 'node:crypto';
+import type { OmsRole } from '../../../src/server/oms/ClientCredentialsTokens';
+import type { CommandResponse, OmsClient } from '../../../src/server/oms/OmsClient';
+import type { ExecutionRecord, OrderRecords, OrderSnapshot } from './OrderRecords';
+import { SYMBOL } from './preflight';
+
+/** What a scenario works with; one for the whole suite. */
+export interface Stack {
+  oms: Pick<OmsClient, 'send' | 'query'>;
+  records: OrderRecords;
+  /** The last price of the instrument, read when the suite started. */
+  quote: number;
+  newClOrdId(): string;
+  /** Kafka records that could not be decoded so far. */
+  decodeErrors(): number;
+  /** How long an expectation may take. */
+  limitMs: number;
+  warn(text: string): void;
+}
+
+export type Expected = Partial<Omit<OrderSnapshot, 'orderId' | 'clOrdId'>>;
+type Fields = Record<string, unknown>;
+
+const ACCOUNT = 'ACC-SMOKE';
+const WORKING = ['UNACK', 'LIVE'];
+/** Compared between the query API and the last message; the version is compared before. */
+const COMPARED = ['state', 'orderQty', 'price', 'cumQty', 'leavesQty'] as const;
+
+/**
+ * Runs the body, then checks that Kafka, the query API and the event log agree on every order it
+ * created. At last, also after a failure, it ends the orders that still work. Any failure becomes one
+ * text with the scenario's name and the history of its orders (SPEC-0197 AC-2, AC-7).
+ */
+export async function runScenario(stack: Stack, name: string, body: (s: ScenarioRun) => Promise<void>): Promise<void> {
+  const run = new ScenarioRun(stack);
+  const decodeErrorsBefore = stack.decodeErrors();
+  try {
+    await body(run);
+    for (const order of run.orders) await order.checkConsistency();
+  } catch (e) {
+    const undecoded = stack.decodeErrors() - decodeErrorsBefore;
+    const lines = [`Scenario "${name}": ${(e as Error).message}`, ...run.orders.map((o) => o.history())];
+    if (undecoded) lines.push(`${undecoded} Kafka records could not be decoded`);
+    throw new ScenarioFailure(lines.join('\n'), { cause: e });
+  } finally {
+    for (const order of run.orders) await order.end();
+  }
+}
+
+export class ScenarioFailure extends Error {
+  override name = 'ScenarioFailure';
+}
+
+export class ScenarioRun {
+  readonly orders: ScenarioOrder[] = [];
+  /** Buy prices relative to the quote: two that rest at the venue, and one that it refuses. */
+  readonly restingPrice: number;
+  readonly otherRestingPrice: number;
+  readonly priceOutsideCollar: number;
+
+  constructor(private readonly stack: Stack) {
+    const cents = (factor: number) => Math.round(stack.quote * factor * 100) / 100;
+    this.restingPrice = cents(0.5);
+    this.otherRestingPrice = cents(0.6);
+    this.priceOutsideCollar = cents(1.5);
+  }
+
+  /** A new buy order, which oms-core must accept. */
+  async create(fields: Fields): Promise<ScenarioOrder> {
+    const answer = await this.tryCreate(fields);
+    if (answer.status !== 201) throw refused('OrderCreateCmd', 201, answer);
+    return this.orders.at(-1)!;
+  }
+
+  /** A create that oms-core may refuse; returns its answer. */
+  async tryCreate(fields: Fields): Promise<CommandResponse> {
+    const order = { sessionId: this.stack.records.sessionId, clOrdId: this.stack.newClOrdId(), account: ACCOUNT, symbol: SYMBOL, side: 'BUY', timeInForce: 'DAY', ...fields };
+    const answer = await this.stack.oms.send({ type: 'OrderCreateCmd', apiVersion: '1.0.0', order });
+    if (answer.status === 201) this.orders.push(new ScenarioOrder(this.stack, String((answer.body as { id: unknown }).id), order.clOrdId));
+    return answer;
+  }
+
+  /** GET /api/query{path}, which must answer 200. */
+  async query(path: string): Promise<unknown> {
+    return query(this.stack, path);
+  }
+
+  /** The ids of the orders that Kafka shows for a client order id. */
+  orderIdsOnKafka(clOrdId: string): string[] {
+    return this.stack.records.orderIdsOf(clOrdId);
+  }
+}
+
+export class ScenarioOrder {
+  /** How many messages `reaches` has gone through. */
+  private passed = 0;
+
+  constructor(
+    private readonly stack: Stack,
+    readonly orderId: string,
+    readonly clOrdId: string,
+  ) {}
+
+  /** A command for this order, which oms-core must accept. */
+  async send(command: { type: string; [field: string]: unknown }, role: OmsRole = 'client'): Promise<void> {
+    const answer = await this.command(command, role);
+    if (answer.status !== 200) throw refused(command.type, 200, answer);
+  }
+
+  /** The next message with all the expected values, after the one found last. */
+  async reaches(expected: Expected): Promise<OrderSnapshot> {
+    const keys = Object.keys(expected) as (keyof Expected)[];
+    const found = await this.stack.records.until(() => {
+      const at = this.messages().findIndex((m, i) => i >= this.passed && keys.every((k) => m[k] === expected[k]));
+      if (at < 0) return undefined;
+      this.passed = at + 1;
+      return this.messages()[at];
+    }, this.stack.limitMs);
+    if (found) return found;
+    const last = this.messages().at(-1);
+    throw new Error(`expected ${values(expected, keys)} ${this.within()}\nseen last: ${last ? values(last, keys) : 'nothing'}`);
+  }
+
+  /** The order's executions, as soon as they are complete. They come on a topic of their own, so they can be late. */
+  async executions(expectation: string, complete: (all: ExecutionRecord[]) => boolean): Promise<ExecutionRecord[]> {
+    const all = () => this.stack.records.executions(this.orderId);
+    const found = await this.stack.records.until(() => (complete(all()) ? all() : undefined), this.stack.limitMs);
+    if (!found) throw new Error(`expected executions ${expectation} ${this.within()}`);
+    return found;
+  }
+
+  /** Kafka, the query API and the event log must tell the same, and nothing may follow the end state (AC-7). */
+  async checkConsistency(): Promise<void> {
+    const path = `/orders/${encodeURIComponent(this.orderId)}`;
+    const api = (await query(this.stack, path)) as OrderSnapshot;
+    const arrived = await this.stack.records.until(() => this.messages().find((m) => m.version === api.version), this.stack.limitMs);
+    if (!arrived) throw new Error(`expected version ${api.version} of the query API on Kafka ${this.within()}`);
+
+    const versions = this.messages().map((m) => m.version);
+    const complete = Array.from({ length: Math.max(...versions) }, (_, i) => i + 1).join(', ');
+    if (versions.join(', ') !== complete) throw new Error(`expected versions ${complete} on Kafka in this order, seen ${versions.join(', ')}`);
+
+    const last = this.messages().at(-1)!;
+    const end = this.messages()[this.passed - 1];
+    if (end && end.version !== last.version) throw new Error(`expected nothing after version ${end.version}, seen version ${last.version}`);
+
+    const different = COMPARED.filter((k) => (api[k] ?? null) !== last[k]);
+    if (different.length) throw new Error(`the query API shows ${values(api, different)}, the last message ${values(last, different)}`);
+
+    const events = (await query(this.stack, `${path}/events`)) as { version: number; resultingState?: string }[];
+    const logged = events.map((e) => e.version).join(', ');
+    if (logged !== complete) throw new Error(`the event log has versions ${logged || 'none'}, Kafka ${complete}`);
+    const state = events.at(-1)!.resultingState;
+    if (state !== last.state) throw new Error(`the event log ends in state ${state}, the last message in ${last.state}`);
+  }
+
+  /** Expires the order when it still works. The venue would refuse a cancel after a bust (design D7). */
+  async end(): Promise<void> {
+    try {
+      const { state } = (await query(this.stack, `/orders/${encodeURIComponent(this.orderId)}`)) as OrderSnapshot;
+      if (!WORKING.includes(String(state))) return;
+      const answer = await this.command({ type: 'OrderExpireCmd', text: 'End of a scenario' }, 'ops');
+      if (answer.status !== 200) throw refused('OrderExpireCmd', 200, answer);
+    } catch (e) {
+      this.stack.warn(`order ${this.orderId} was not ended: ${(e as Error).message}`);
+    }
+  }
+
+  /** What Kafka showed of the order, one line per message. */
+  history(): string {
+    const messages = this.messages().map((m) => {
+      const state = [m.state, m.cancelState].filter(Boolean).join(' ');
+      return `  v${m.version} ${state}  qty ${m.orderQty} @ ${m.price ?? 'market'}  cum ${m.cumQty}  leaves ${m.leavesQty}${m.rejectReason ? `  "${m.rejectReason}"` : ''}`;
+    });
+    const executions = this.stack.records.executions(this.orderId).map((e) => `  execution ${e.execId} (v${e.orderVersion}, type ${e.execType})  ${e.lastQty} @ ${e.lastPx}`);
+    return [`order ${this.orderId} (clOrdId ${this.clOrdId})`, ...(messages.length ? messages : ['  no message on Kafka']), ...executions].join('\n');
+  }
+
+  private messages(): OrderSnapshot[] {
+    return this.stack.records.snapshots(this.orderId);
+  }
+
+  private command(command: { type: string; [field: string]: unknown }, role: OmsRole): Promise<CommandResponse> {
+    return this.stack.oms.send({ apiVersion: '1.0.0', ...command, orderId: this.orderId, commandId: randomUUID() }, role);
+  }
+
+  private within(): string {
+    return `within ${this.stack.limitMs / 1000} s`;
+  }
+}
+
+const values = (of: Partial<OrderSnapshot>, keys: readonly (keyof OrderSnapshot)[]) => keys.map((k) => `${k} ${of[k] ?? 'none'}`).join(', ');
+
+function refused(type: string, expected: number, { status, body, error }: CommandResponse): Error {
+  return new Error(`${type} was not accepted: expected HTTP ${expected}, seen ${status ?? 'no answer'} ${error ?? JSON.stringify(body)}`);
+}
+
+async function query({ oms }: Stack, path: string): Promise<unknown> {
+  const { status, body } = await oms.query(path);
+  if (status !== 200) throw new Error(`the query API answered ${status} for ${path}: ${JSON.stringify(body)}`);
+  return body;
+}

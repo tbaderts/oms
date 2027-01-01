@@ -56,6 +56,21 @@ describe('OmsClient bearer token (SPEC-0097)', () => {
     expect(idp.requests[0].body).toBe('grant_type=client_credentials');
   });
 
+  it('queries any path of the query API with the client token (SPEC-0197)', async () => {
+    const idp = await issuer();
+    const oms = await stub((_req, res) => json(res, 404, { type: 'urn:oms:error:not-found' }));
+    const client = new OmsClient(oms.url, { tokens: sameForAll({ tokenUri: `${idp.url}/token`, clientId: 'oms-dev-tools', clientSecret: 's3cret' }) });
+    try {
+      expect(await client.query('/search?clOrdId=C1')).toEqual({ status: 404, body: { type: 'urn:oms:error:not-found' } });
+      expect(oms.requests[0]).toMatchObject({ method: 'GET', url: '/api/query/search?clOrdId=C1', headers: { authorization: 'Bearer tok-1' } });
+      await oms.close();
+      servers.splice(servers.indexOf(oms), 1);
+      await expect(client.query('/search')).rejects.toThrow();
+    } finally {
+      await client.close();
+    }
+  });
+
   it('refetchesTheTokenOnceAfterA401', async () => {
     const idp = await issuer();
     const oms = await stub((req, res) => {
