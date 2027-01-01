@@ -86,7 +86,7 @@ jobs:
       matrix:
         include:
           - { module: oms-knowledge-base, run: "node tools/okf-check/okf-check.mjs oms-knowledge-base && npm --prefix tools/okf-check test && node tools/okf-check/check-kb-refs.mjs ." }
-          - { module: spec-tooling,       run: "cd specs/tools && node --test && node --test ../../tools/spec-hooks/check-hooks.test.mjs && node --test ../../tools/ci-status/ci-status.test.mjs" }
+          - { module: spec-tooling,       run: "cd specs/tools && node --test && node --test ../../tools/spec-hooks/check-hooks.test.mjs && node --test ../../tools/ci-status/ci-status.test.mjs && node --test ../../tools/release-check/release-check.test.mjs" }
           - { module: docs,               run: "npm ci --prefix tools/docs-check && node tools/docs-check/docs-check.mjs --root . && npm --prefix tools/docs-check test" }
     steps:
       - uses: actions/checkout@v7

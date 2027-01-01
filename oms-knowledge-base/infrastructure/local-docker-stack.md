@@ -4,7 +4,7 @@ title: "Local Docker Stack"
 description: "The root docker-compose.yml: every OMS service and its infrastructure with ports, how to start, rebuild and reset it, the development users and clients of Keycloak, host-native runs and the smoke tests."
 tags: [infrastructure, docker, docker-compose, local-development]
 status: stable
-updated: "2026-12-31T13:04:56Z"
+updated: "2027-01-01T10:14:56Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
   - resource: "repo:docker-compose.yml"
@@ -22,8 +22,9 @@ Cozystack as a candidate for a shared environment, are decided but not built
 ([ADR-006](../architecture/decisions/ADR-006-local-kubernetes-platform.md)).
 
 ```bash
-docker compose up -d                          # everything
-(cd oms-core && ./gradlew bootJar)            # first: the image copies the jar from build/libs
+./gradlew bootJarAll                          # first: the images copy the jars from build/libs
+docker compose up -d --build                  # everything
+(cd oms-core && ./gradlew bootJar)            # the same for one service
 docker compose up -d --build oms-core         # rebuild and restart one service
 docker compose --profile two-instances up -d   # with a second oms-core on port 8095
 docker compose up -d --remove-orphans         # after a service was removed (drops old containers)

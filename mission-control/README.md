@@ -24,7 +24,7 @@ Next to these it records the OMS's own checkpoint deltas from the `OrderMessage`
 Prerequisites:
 - Node 22+;
 - the root compose stack with oms-core, the exchange simulator, the broker and the Schema Registry
-  (`docker compose up -d` from the repository root).
+  (`./gradlew bootJarAll && docker compose up -d --build` from the repository root).
 
 ```bash
 npm install

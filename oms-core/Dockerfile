@@ -1,6 +1,5 @@
 FROM eclipse-temurin:25-jre AS build
-ARG JAR_FILE=build/libs/*-SNAPSHOT.jar
-COPY ${JAR_FILE} application.jar
+COPY build/libs/application.jar application.jar
 
 FROM eclipse-temurin:25-jre
 RUN apt-get update \

@@ -6,7 +6,7 @@ description: "Local test tool: load runs that create orders over REST at a set r
 tags: [mission-control, load-test, latency, kafka, testing, ai]
 status: stable
 version: "1.0"
-updated: "2027-01-01T08:55:00Z"
+updated: "2027-01-01T10:28:26Z"
 component: "mission-control"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T10:00:00Z" }
 sources:
@@ -189,7 +189,8 @@ All the tools are read-only. Tool calls and the answer stream into the UI.
 ## 6. Running It
 
 ```bash
-docker compose up -d            # from the repository root: oms-core, simulator, broker, registry
+./gradlew bootJarAll            # from the repository root: the images copy the jars
+docker compose up -d --build    # oms-core, simulator, broker, registry
 cd mission-control && npm install && npm run dev   # UI http://localhost:5181, API http://127.0.0.1:8099
 npm run e2e -- --rate 20 --duration 60             # scripted end-to-end check
 ```

@@ -81,7 +81,8 @@ to the backend appears in the blotter without a UI change.
 The whole stack, from the repository root:
 
 ```bash
-docker compose up -d                      # oms-ui on http://localhost:8080
+./gradlew bootJarAll                      # first: the other services' images copy their jars
+docker compose up -d --build              # oms-ui on http://localhost:8080
 docker compose up -d --build oms-ui       # rebuild only the UI
 ```
 
@@ -118,7 +119,8 @@ running stack:
 3. see its fill in the Executions blotter, all within 30 s.
 
 ```bash
-docker compose up -d                 # from the repository root
+./gradlew bootJarAll                 # from the repository root: the images copy the jars
+docker compose up -d --build
 cd oms-ui/frontend
 npx playwright install chromium      # once
 npm run e2e

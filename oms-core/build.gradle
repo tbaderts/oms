@@ -8,7 +8,7 @@ plugins {
 }
 
 group = 'org.omslab'
-version = '0.0.1-SNAPSHOT'
+version = '0.1.0'
 
 java {
 	toolchain {
@@ -197,6 +197,11 @@ def meteredSources = ['oms-streaming-service', 'oms-exchange-simulator', 'oms-pr
 def dashboardInputs = { Task task ->
 	task.inputs.dir('grafana').withPropertyName('grafanaProvisioning').withPathSensitivity(PathSensitivity.RELATIVE)
 	task.inputs.files(meteredSources).withPropertyName('meteredServiceSources').withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
+// The Dockerfile copies this file, whatever the version is (SPEC-0199).
+tasks.named('bootJar') {
+	archiveFileName = 'application.jar'
 }
 
 tasks.named('test') {

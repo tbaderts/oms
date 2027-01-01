@@ -86,6 +86,7 @@ Its callers:
 With the rest of the stack, from the repository root:
 
 ```bash
+(cd oms-price-service && ./gradlew bootJar)     # first: the image copies the jar
 docker compose up -d --build price-service
 ```
 

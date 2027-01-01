@@ -7,7 +7,7 @@ COPY . .
 # gradlew may be checked out with CRLF on Windows; Linux sh needs LF
 RUN sed -i 's/\r$//' gradlew && chmod +x gradlew \
     && ./gradlew bootJar --no-daemon \
-    && cp build/libs/*-SNAPSHOT.jar /application.jar
+    && cp build/libs/application.jar /application.jar
 
 FROM eclipse-temurin:25-jre
 RUN apt-get update \

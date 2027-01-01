@@ -2,14 +2,15 @@
 aliases: [delivery/release-and-deploy]
 type: Methodology
 title: "Continuous Integration and Delivery"
-description: "What runs automatically when the OMS changes and how it is built and deployed: the GitHub Actions workflows for build, spec gates and OpenWiki, the verify commands per module, Docker images, schema registration, versions, and what does not exist yet (image publishing, a deployment pipeline)."
+description: "What runs automatically when the OMS changes and how it is built and deployed: the GitHub Actions workflows for build, spec gates and OpenWiki, the verify commands per module, Docker images, schema registration, versions and how to make a release, and what does not exist yet (image publishing, a deployment pipeline)."
 tags: [ci, cd, github-actions, quality-gates, release, deploy, docker, versioning]
 status: stable
-updated: "2027-01-01T08:55:00Z"
+updated: "2027-01-01T10:28:26Z"
 sources:
   - resource: "repo:.github/workflows/build.yml"
   - resource: "repo:specs/tools/ci-workflow.test.mjs"
   - resource: "repo:tools/ci-status/ci-status.mjs"
+  - resource: "repo:tools/release-check/release-check.mjs"
   - resource: "repo:.github/workflows/spec-gates.yml"
   - resource: "repo:.github/workflows/openwiki-update.yml"
   - resource: "repo:.github/workflows/openwiki-wiki-publish.yml"
@@ -47,7 +48,7 @@ A failed Gradle job uploads its test reports as an artifact.
 | `npm` (Node 22) | oms-ui frontend | `npm test` and `npm run lint` |
 | `npm` | mission-control | `npm run typecheck && npm test` |
 | `node` (Node 22) | oms-knowledge-base | `okf-check` (errors fail it, warnings do not) and its tests, `check-kb-refs` |
-| `node` | spec-tooling | the tests of `specs/tools`, the hook check and the tests of `tools/ci-status` |
+| `node` | spec-tooling | the tests of `specs/tools`, the hook check, the tests of `tools/ci-status` and the [release check](#versions) |
 | `node` | docs | docs-check and its tests |
 | `integration` | oms-core | `./gradlew integrationTest`; not on push |
 
@@ -113,7 +114,7 @@ each setting says why, and a test holds the reason.
 | mission-control | `npm run typecheck`, `npm test` |
 | stack | `npm run verify:stack` in `mission-control`: the [scenarios on the running stack](testing.md#in-spec-verify) |
 | oms-knowledge-base | `okf-check` and its tests, `check-kb-refs`, docs-check and its tests |
-| spec-tooling | `node --test` in `specs/tools`, the hook check and the tests of `tools/ci-status` |
+| spec-tooling | `node --test` in `specs/tools`, the hook check, the tests of `tools/ci-status` and the [release check](#versions) |
 
 The knowledge base commands need `npm ci --prefix tools/okf-check` and
 `npm ci --prefix tools/docs-check` once per checkout.
@@ -124,8 +125,9 @@ The root `docker-compose.yml` builds and starts every Java service together with
 the schema registry, Keycloak and the observability stack. Mission control is not part of it. Ports and profiles are in
 [Local Docker stack](../infrastructure/local-docker-stack.md).
 
-Most Java Dockerfiles only copy the finished jar from `build/libs` into an `eclipse-temurin:25-jre`
-or `25-jre-alpine` image, so build the jar first:
+Most Java Dockerfiles only copy the finished `build/libs/application.jar` into an
+`eclipse-temurin:25-jre` or `25-jre-alpine` image, so build the jar first. Its name has no version;
+the jar's manifest holds it. Without a new `bootJar`, the image gets the jar of the last build.
 
 ```bash
 ./gradlew bootJarAll                    # the jars of all services
@@ -148,9 +150,47 @@ Two things must be in place before a new version of a service can work.
 
 ## Versions
 
-Every Gradle module has the version `0.0.1-SNAPSHOT`. There are no tags, release notes or published
-artifacts. Contracts change compatibly (policy P-04), so services can be deployed in any order once
+The seven Gradle modules always have the same version, each in its own `build.gradle`. `main` has a
+`-SNAPSHOT` version between releases. `CHANGELOG.md` in the repository root describes each release.
+`node tools/release-check/release-check.mjs` fails when the versions differ, or when a version without
+`-SNAPSHOT` has no dated entry in the changelog. `spec verify` and every push run its tests, which
+apply it to the repository.
+
+The API contracts have versions of their own. Contracts change compatibly (policy P-04), so services can be deployed in any order once
 the schemas are registered.
+
+## Making a release
+
+A release is a tag and a GitHub release. Nothing is published besides the source. The example makes
+0.2.0 from `0.2.0-SNAPSHOT`.
+
+1. Set the version in every module, and add the entry `## 0.2.0 — <date>` at the top of the changelog:
+
+   ```bash
+   sed -i "s/^version = '.*'/version = '0.2.0'/" oms-*/build.gradle
+   node tools/release-check/release-check.mjs     # prints: 7 modules at 0.2.0
+   ```
+
+2. Commit and push, note the commit, and wait until CI has passed for it:
+
+   ```bash
+   RELEASE=$(git rev-parse HEAD)                  # right after the commit: other sessions commit here too
+   node tools/ci-status/ci-status.mjs push "$RELEASE"
+   ```
+
+3. Tag exactly that commit, and create the GitHub release with its changelog entry as the text. The entry
+   has no relative links, because they do not work there:
+
+   ```bash
+   git tag -a v0.2.0 -m "OMSLab 0.2.0" "$RELEASE" && git push origin v0.2.0
+   awk '/^## /{p=0} /^## 0\.2\.0 /{p=1;next} p' <(git show "$RELEASE:CHANGELOG.md") > /tmp/notes.md
+   gh release create v0.2.0 --verify-tag --title "OMSLab 0.2.0" --notes-file /tmp/notes.md
+   ```
+
+   While the version is below 1.0, add `--prerelease` if the release should not be shown as the latest.
+4. Set the next version, `0.3.0-SNAPSHOT`, with the same `sed` command, then commit and push.
+
+A tag that others may have fetched is never moved. Correct a mistake with the next version.
 
 ## Known gaps
 
@@ -158,6 +198,6 @@ the schemas are registered.
   or required check.
 - **`spec-gates` rarely runs**, because it needs a pull request.
 - **No browser test in CI.** `npm run e2e` needs the compose stack, which CI does not start.
-- **No release process:** no tagging, no image publishing and no deployment pipeline or target
+- **A release is source only:** no image or Maven publishing, and no deployment pipeline or target
   beyond the local stack. The Kubernetes platform is a decision that is not built
   ([ADR-006](../architecture/decisions/ADR-006-local-kubernetes-platform.md)).

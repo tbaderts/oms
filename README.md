@@ -12,6 +12,10 @@
   <a href="#license">License</a>
 </p>
 
+> **Status: experimental.** OMSLab is a showcase and a place to learn. It trades only against a
+> simulated venue, and its APIs and data formats can change with every release. It is not for live
+> trading. What each release contains is in the [changelog](CHANGELOG.md).
+
 ## Overview
 
 OMSLab is an open-source order management system for securities trading, and a platform for
@@ -40,7 +44,7 @@ the live blotter, the dashboards.
 - **Real-time streaming.** RSocket over WebSocket sends a snapshot followed by live events,
   filtered and entitled per subscriber.
 - **Security.** OAuth2 bearer tokens come from Keycloak, with roles per command type and account
-  entitlements on every read.
+  entitlements on order and execution reads.
 - **A simulated venue** accepts and fills market orders at reference prices from a budgeted market
   data provider.
 - **Observability end to end.** OpenTelemetry traces, metrics and logs go to Grafana's LGTM stack,
@@ -86,13 +90,18 @@ Each module's README describes its architecture, features, configuration and how
 
 ## Quick start
 
-**Prerequisites:** Docker with Compose, JDK 25 and Node.js 22 (only to build outside Docker).
+**Prerequisites:** Docker with Compose and JDK 25. Node.js 22 is only needed for `mission-control`, the
+frontend's own commands and the repository's checks.
 
 ```bash
-# Build and start everything: the services, PostgreSQL with a replica, Kafka, Keycloak and the LGTM stack
-docker compose up -d
+# Build the jars first: the images copy them
+./gradlew bootJarAll
+
+# Build the images and start everything: the services, PostgreSQL with a replica, Kafka, Keycloak and the LGTM stack
+docker compose up -d --build
 
 # Rebuild and restart one service after a change
+(cd oms-core && ./gradlew bootJar)
 docker compose up -d --build oms-core
 ```
 

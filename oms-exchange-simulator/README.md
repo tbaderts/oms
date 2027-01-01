@@ -115,7 +115,9 @@ refused as `Unknown order`.
 With the rest of the stack, from the repository root:
 
 ```bash
-docker compose up -d                                   # everything
+./gradlew bootJarAll                                   # first: the images copy the jars
+docker compose up -d --build                           # everything
+(cd oms-exchange-simulator && ./gradlew bootJar)       # before a rebuild: the new jar
 docker compose up -d --build exchange-simulator        # rebuild only the simulator
 ```
 

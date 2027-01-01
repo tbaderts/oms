@@ -5,7 +5,7 @@ plugins {
 }
 
 group = 'org.omslab'
-version = '0.0.1-SNAPSHOT'
+version = '0.1.0'
 
 java {
     toolchain {
@@ -89,6 +89,11 @@ dependencies {
 
 test {
     useJUnitPlatform()
+}
+
+// The Dockerfile copies this file, whatever the version is (SPEC-0199).
+tasks.named('bootJar') {
+    archiveFileName = 'application.jar'
 }
 
 // SPEC-0107 AC-7: this service has no Spring Kafka at runtime; oms-kafka-errors must not bring it.

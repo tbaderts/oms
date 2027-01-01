@@ -179,7 +179,8 @@
       "verify": [
         "node --test",
         "node --test ../../tools/spec-hooks/check-hooks.test.mjs",
-        "node --test ../../tools/ci-status/ci-status.test.mjs"
+        "node --test ../../tools/ci-status/ci-status.test.mjs",
+        "node --test ../../tools/release-check/release-check.test.mjs"
       ],
       "inputs": [
         "specs/config.json",
@@ -198,6 +199,22 @@
         "tools/okf-check/package.json",
         "tools/spec-hooks",
         "tools/ci-status",
+        "tools/release-check",
+        "CHANGELOG.md",
+        "README.md",
+        "settings.gradle",
+        "oms-contracts/build.gradle",
+        "oms-kafka-errors/build.gradle",
+        "oms-core/build.gradle",
+        "oms-core/Dockerfile",
+        "oms-exchange-simulator/build.gradle",
+        "oms-exchange-simulator/Dockerfile",
+        "oms-price-service/build.gradle",
+        "oms-price-service/Dockerfile",
+        "oms-streaming-service/build.gradle",
+        "oms-streaming-service/Dockerfile",
+        "oms-ui/build.gradle",
+        "oms-ui/Dockerfile",
         "oms-knowledge-base/architecture/technical-debt/technical-debt-register.md",
         "oms-knowledge-base/delivery/ci-cd.md",
         "oms-knowledge-base/delivery/spec-driven-development.md",

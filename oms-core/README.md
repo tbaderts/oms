@@ -98,7 +98,9 @@ way is to run oms-core there too:
 
 ```bash
 cd ..
-docker compose up -d                       # everything, oms-core included
+./gradlew bootJarAll                       # first: the images copy the jars
+docker compose up -d --build               # everything, oms-core included
+(cd oms-core && ./gradlew bootJar)         # before a rebuild: the new jar
 docker compose up -d --build oms-core      # rebuild and restart only oms-core
 ```
 

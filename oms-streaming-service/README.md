@@ -109,7 +109,9 @@ The service needs Kafka, the Schema Registry, Keycloak and oms-core. The reposit
 
 ```bash
 cd ..
-docker compose up -d                                      # everything
+./gradlew bootJarAll                                      # first: the images copy the jars
+docker compose up -d --build                              # everything
+(cd oms-streaming-service && ./gradlew bootJar)           # before a rebuild: the new jar
 docker compose up -d --build streaming-service            # rebuild only this service
 ```
 

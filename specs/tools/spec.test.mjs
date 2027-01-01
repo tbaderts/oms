@@ -2443,15 +2443,19 @@ test('this repository declares the inputs of spec-tooling and oms-knowledge-base
   const { modules } = JSON.parse(NEW_CONFIG());
   // What the commands read outside the module's folders: change these lists with the tests that read the files.
   assert.deepEqual([...modules['spec-tooling'].inputs].sort(), [
-    '.claude/agents/spec-reviewer.md', '.claude/settings.json', '.claude/skills', '.github/workflows', '.gitignore', 'CLAUDE.md',
+    '.claude/agents/spec-reviewer.md', '.claude/settings.json', '.claude/skills', '.github/workflows', '.gitignore', 'CHANGELOG.md', 'CLAUDE.md', 'README.md',
+    'oms-contracts/build.gradle', 'oms-core/Dockerfile', 'oms-core/build.gradle', 'oms-exchange-simulator/Dockerfile', 'oms-exchange-simulator/build.gradle',
+    'oms-kafka-errors/build.gradle',
     'oms-knowledge-base/architecture/technical-debt/technical-debt-register.md', 'oms-knowledge-base/delivery/ci-cd.md',
     'oms-knowledge-base/delivery/reviewer-eval-reports', 'oms-knowledge-base/delivery/reviewer-eval.md', 'oms-knowledge-base/delivery/spec-driven-development.md',
-    'oms-ui/frontend/eslint.config.mjs', 'oms-ui/frontend/package.json', 'oms-ui/frontend/src',
+    'oms-price-service/Dockerfile', 'oms-price-service/build.gradle', 'oms-streaming-service/Dockerfile', 'oms-streaming-service/build.gradle',
+    'oms-ui/Dockerfile', 'oms-ui/build.gradle', 'oms-ui/frontend/eslint.config.mjs', 'oms-ui/frontend/package.json', 'oms-ui/frontend/src', 'settings.gradle',
     'specs/README.md', 'specs/config.json', 'specs/docs', 'specs/evals', 'specs/policies', 'specs/project.md', 'specs/templates',
-    'tools/ci-status', 'tools/okf-check/package.json', 'tools/spec-hooks',
+    'tools/ci-status', 'tools/okf-check/package.json', 'tools/release-check', 'tools/spec-hooks',
   ]);
-  assert.deepEqual(modules['spec-tooling'].verify, ['node --test', 'node --test ../../tools/spec-hooks/check-hooks.test.mjs', 'node --test ../../tools/ci-status/ci-status.test.mjs'],
-    'the registered hooks (SPEC-0165 AC-12) and the CI status command (SPEC-0187) are checked too');
+  assert.deepEqual(modules['spec-tooling'].verify, ['node --test', 'node --test ../../tools/spec-hooks/check-hooks.test.mjs', 'node --test ../../tools/ci-status/ci-status.test.mjs',
+    'node --test ../../tools/release-check/release-check.test.mjs'],
+    'the registered hooks (SPEC-0165 AC-12), the CI status command (SPEC-0187) and the release check (SPEC-0199) are checked too');
   assert.deepEqual([...modules['oms-knowledge-base'].inputs].sort(), [
     '.github/workflows', 'mission-control/scripts', 'mission-control/src', 'oms-contracts/src/main', 'oms-core/scripts', 'oms-core/src/main',
     'oms-exchange-simulator/src/main', 'oms-kafka-errors/src/main', 'oms-price-service/src/main', 'oms-streaming-service/src/main',

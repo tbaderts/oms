@@ -308,3 +308,8 @@ test('the added checks run on every push (SPEC-0187 AC-6)', () => {
     assert.ok(onPush.has(command), command);
   }
 });
+
+test('the release check runs on every push (SPEC-0199 AC-8)', () => {
+  const command = 'node --test tools/release-check/release-check.test.mjs';
+  assert.ok(pushCommands(workflow()).has(command), command);
+});

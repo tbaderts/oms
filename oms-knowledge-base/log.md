@@ -2,6 +2,10 @@
 
 ## 2027-01-01
 
+First release, 0.1.0 (SPEC-0199). All Gradle modules have one version, `CHANGELOG.md` describes each release, and a check
+holds both; the steps are on [Continuous Integration and Delivery](delivery/ci-cd.md#making-a-release). Each service's jar
+is now `build/libs/application.jar`.
+
 `spec verify` runs the scenario suite (SPEC-0198). A ticket that changes the order flow or mission-control gets the module
 `stack`, which builds and starts the services, runs the scenarios and stops what it started. It needs Docker and takes about
 3 minutes: [Testing](delivery/testing.md#in-spec-verify).

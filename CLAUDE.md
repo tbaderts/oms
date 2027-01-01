@@ -109,7 +109,8 @@ cd <module> && ./gradlew test --tests '<fully.qualified.ClassName>'
 cd oms-core && ./gradlew integrationTest --tests '<fully.qualified.ClassName>'
 cd oms-ui/frontend && npm test && npm run lint
 
-docker compose up -d                    # the whole stack, from the repository root
+./gradlew bootJarAll                    # the jars that the images copy; before every image build
+docker compose up -d --build            # the whole stack, from the repository root
 docker compose up -d --build oms-core   # rebuild and restart one service
 ```
 

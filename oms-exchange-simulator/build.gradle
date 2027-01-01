@@ -12,7 +12,7 @@ plugins {
 }
 
 group = 'org.omslab'
-version = '0.0.1-SNAPSHOT'
+version = '0.1.0'
 
 java {
 	toolchain {
@@ -61,6 +61,11 @@ dependencies {
 	testImplementation "org.testcontainers:junit-jupiter:${testcontainersVersion}"
 	testImplementation "org.testcontainers:kafka:${testcontainersVersion}"
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+// The Dockerfile copies this file, whatever the version is (SPEC-0199).
+tasks.named('bootJar') {
+	archiveFileName = 'application.jar'
 }
 
 tasks.named('test') {

@@ -4,7 +4,7 @@ title: "Service Template"
 description: "The shape every Java microservice in the OMS repository shares: Gradle composite build with oms-contracts, Java 25 and Spring Boot 4.1, configuration by environment variable, OTLP telemetry, actuator health, a two-stage Dockerfile and an entry in the root docker-compose.yml."
 tags: [pattern, microservice, template, spring-boot, gradle, docker]
 status: stable
-updated: "2026-12-28T23:05:09Z"
+updated: "2027-01-01T10:14:56Z"
 sources:
   - resource: "repo:oms-core/build.gradle"
   - resource: "repo:oms-core/settings.gradle"
@@ -33,7 +33,7 @@ oms-streaming-service, oms-exchange-simulator and oms-price-service follow it.
 | Kafka | Avro serdes with the Schema Registry, observation on, the rules of [Kafka Messaging](kafka-messaging.md); the error policy from the shared library: `includeBuild('../oms-kafka-errors')` in `settings.gradle` and `implementation 'org.omslab:oms-kafka-errors'`, never a copy of its classes | `oms-exchange-simulator/src/main/resources/application.yml` |
 | Telemetry | `logback-spring.xml` with the `OTEL` appender, `OpenTelemetryLogging`, the OTLP settings and the correlation log pattern ([Logging and Tracing](logging-and-tracing.md)) | oms-core |
 | Health | Spring Boot Actuator `/actuator/health`; the Dockerfile's `HEALTHCHECK` calls it | oms-core |
-| Container | Two-stage `Dockerfile` on `eclipse-temurin:25-jre`, copying the boot jar from `build/libs` | `oms-core/Dockerfile` |
+| Container | Two-stage `Dockerfile` on `eclipse-temurin:25-jre`, copying `build/libs/application.jar`; `bootJar` in `build.gradle` sets that fixed name | `oms-core/Dockerfile` |
 | Compose | A service in the root `docker-compose.yml` with `<<: *otlp-env`, its port, `depends_on` and the `app-net` network ([Local Docker Stack](../../infrastructure/local-docker-stack.md)) | the `exchange-simulator` entry |
 | Tests | JUnit 5; integration tests with Testcontainers ([Testing](../../delivery/testing.md)) | — |
 | Spec ticket | The module listed in `specs/config.json` with its `verify` command, so gates run its checks | `specs/config.json` |
