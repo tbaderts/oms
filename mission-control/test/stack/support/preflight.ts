@@ -2,6 +2,7 @@ import { checkKafka } from '../../../src/server/kafka/EventConsumer';
 import type { RoleTokens } from '../../../src/server/oms/ClientCredentialsTokens';
 import { checkRegistry } from '../../../src/server/run/Preflight';
 import type { StackConfig } from './stackConfig';
+import { instructionsUrl } from './VenueControl';
 
 /** The instrument every scenario trades. */
 export const SYMBOL = 'AAPL';
@@ -24,7 +25,7 @@ export async function checkStack(config: StackConfig, tokens: RoleTokens, { limi
   const askKafka = kafka ?? (() => checkKafka(config.kafkaBrokers, limitMs / 2));
   const problems = await Promise.all([
     named('oms-core', checkOmsCore(config, limitMs)),
-    named('exchange-simulator', checkHealth(config.simulatorUrl, limitMs)),
+    named('exchange-simulator', checkSimulator(config.simulatorUrl, limitMs)),
     named('price-service', readQuote(config.priceServiceUrl, limitMs).then(() => null)),
     named('keycloak', checkTokens(tokens)),
     named('broker', askKafka()),
@@ -60,6 +61,16 @@ async function checkOmsCore({ omsUrl, allowedHosts }: StackConfig, limitMs: numb
   const host = new URL(omsUrl).hostname;
   if (!allowedHosts.includes(host)) return `host ${host} of ${omsUrl} is not in MC_ALLOWED_HOSTS (${allowedHosts.join(', ')})`;
   return checkHealth(omsUrl, limitMs);
+}
+
+/** Scenarios tell the venue how to answer, which a simulator only takes when its control API is on (SPEC-0200). */
+async function checkSimulator(baseUrl: string, limitMs: number): Promise<string | null> {
+  const unhealthy = await checkHealth(baseUrl, limitMs);
+  if (unhealthy) return unhealthy;
+  const url = instructionsUrl(baseUrl);
+  const { status } = await get(url, limitMs);
+  if (status === 404) return 'its control API is off, start it with SIMULATOR_CONTROL_API_ENABLED=true';
+  return status === 200 ? null : `${url} answered ${status}`;
 }
 
 async function checkHealth(baseUrl: string, limitMs: number): Promise<string | null> {

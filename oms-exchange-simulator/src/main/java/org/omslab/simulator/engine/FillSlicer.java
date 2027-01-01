@@ -14,7 +14,7 @@ import java.util.List;
  */
 public final class FillSlicer {
 
-    static final int QUANTITY_SCALE = 8; // decimal(18,8), every quantity in the OMS (SPEC-0039)
+    public static final int QUANTITY_SCALE = 8; // decimal(18,8), every quantity in the OMS (SPEC-0039)
 
     private FillSlicer() {}
 

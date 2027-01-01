@@ -4,7 +4,7 @@ title: "Run the order lifecycle against a simulated venue"
 description: "A developer runs orders end to end without a real market, with the simulator as the venue."
 tags: [use-case, simulator, end-to-end, test]
 status: stable
-updated: "2026-12-28T23:02:13Z"
+updated: "2027-01-01T11:32:01Z"
 id: "UC-012"
 actors: [/capabilities/actors/developer.md, /capabilities/actors/venue.md]
 capability: "/capabilities/exchange-simulation.md"
@@ -45,3 +45,4 @@ Capability: [exchange-simulation](../exchange-simulation.md). Actors: [Developer
 - [FR-098 Refuse prices an exchange would refuse](../functional-requirements/FR-098-refuse-prices-an-exchange-would-refuse.md)
 - [FR-099 Fill at the price service's price](../functional-requirements/FR-099-fill-at-the-price-services-price.md)
 - [FR-100 Answer cancel and replace requests](../functional-requirements/FR-100-answer-cancel-and-replace-requests.md)
+- [FR-103 Instruct the venue for one order](../functional-requirements/FR-103-instruct-the-venue.md)

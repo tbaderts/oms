@@ -167,6 +167,8 @@ services:
       # Reference prices from the price service, as order entry shows them (SPEC-0079); when it cannot
       # be reached the simulator uses its static prices.
       SIMULATOR_PRICE_SERVICE_URL: http://price-service:8098
+      # Scenarios tell the venue how to answer a given order (SPEC-0200). Off outside this local stack.
+      SIMULATOR_CONTROL_API_ENABLED: "true"
     ports:
       - "8094:8094"
     networks:

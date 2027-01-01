@@ -25,13 +25,16 @@ describe('npm run test:stack (SPEC-0197)', () => {
   let server: StubServer;
   let activeRun: string | null;
   let gone: string;
+  let controlApi: number;
 
   /** Every HTTP service of the stack on one stub. There is no broker, so the suite never gets past its first check. */
   beforeEach(async () => {
     activeRun = null;
+    controlApi = 200;
     server = await stubHttp((req, res) => {
       if (req.url === '/mc/health') return json(res, 200, { status: 'UP', activeRun });
       if (req.url === '/token') return json(res, 200, { access_token: 'tok', expires_in: 300 });
+      if (req.url === '/api/simulator/instructions') return json(res, controlApi, []);
       json(res, 200, { status: 'UP', last: 170 });
     });
     const closed = await stubHttp(() => {});
@@ -67,6 +70,14 @@ describe('npm run test:stack (SPEC-0197)', () => {
     expect(ms).toBeLessThan(15_000);
     expect(output).toContain('The stack is not ready, no command was sent:');
     expect(output).toContain(`- exchange-simulator: ${gone}/actuator/health is unreachable`);
+    expect(commands()).toEqual([]);
+  });
+
+  it('a simulator whose control API is off ends the suite before any command (SPEC-0200 AC-7)', async () => {
+    controlApi = 404;
+    const { code, output } = await vitest('vitest.stack.config.ts', env());
+    expect(code).toBe(1);
+    expect(output).toContain('- exchange-simulator: its control API is off, start it with SIMULATOR_CONTROL_API_ENABLED=true');
     expect(commands()).toEqual([]);
   });
 

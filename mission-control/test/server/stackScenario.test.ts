@@ -52,6 +52,26 @@ describe('A scenario of the stack suite (SPEC-0197)', () => {
     });
   });
 
+  describe('instructions to the venue (SPEC-0200)', () => {
+    it('are sent before the create, for the same order', async () => {
+      await runScenario(oms.stack(), 'x', async (s) => {
+        await s.create({ ordType: 'MARKET', orderQty: 300 }, { fillQty: 100, cancelRest: true });
+        expect(oms.instructions).toEqual([{ sessionId: 'S', clOrdId: 'C1', fillQty: 100, cancelRest: true, createsBefore: 0 }]);
+        await s.create({ ordType: 'MARKET', orderQty: 300, clOrdId: 'C9' }, { delayMs: 5 });
+        expect(oms.instructions[1]).toEqual({ sessionId: 'S', clOrdId: 'C9', delayMs: 5, createsBefore: 1 });
+        await s.create({ ordType: 'MARKET', orderQty: 300 });
+        expect(oms.instructions).toHaveLength(2);
+        for (const { orderId } of s.orders) oms.publish(orderId, 1, 'REJ');
+      });
+    });
+
+    it('fail the scenario before the create when the simulator refuses them', async () => {
+      oms.instructionError = new Error('the exchange simulator refused the instruction');
+      expect(await failure(oms, async (s) => void (await s.create({ ordType: 'MARKET', orderQty: 1 }, { fillQty: -1 })))).toContain('refused the instruction');
+      expect(oms.sent).toEqual([]);
+    });
+  });
+
   describe('reaches', () => {
     it('finds a state that has passed, and takes no message twice', async () => {
       const text = await failure(oms, async (s) => {

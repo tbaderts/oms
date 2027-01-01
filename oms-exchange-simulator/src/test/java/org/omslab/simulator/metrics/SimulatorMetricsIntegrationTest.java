@@ -6,6 +6,7 @@ import static org.omslab.simulator.engine.TestOrders.order;
 import static org.omslab.simulator.engine.TestOrders.update;
 import static org.hamcrest.Matchers.greaterThan;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -23,6 +24,7 @@ import org.omslab.simulator.engine.ExchangeEngine;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
@@ -71,6 +73,16 @@ class SimulatorMetricsIntegrationTest extends AbstractKafkaIntegrationTest {
     @Test
     void prometheusEndpointIsGone() throws Exception {
         mockMvc().perform(get("/actuator/prometheus")).andExpect(status().isNotFound());
+    }
+
+    /** SPEC-0200 AC-7: this context does not set simulator.control-api.enabled. */
+    @Test
+    void controlApiIsOffByDefault() throws Exception {
+        mockMvc().perform(get("/api/simulator/instructions")).andExpect(status().isNotFound());
+        mockMvc().perform(post("/api/simulator/instructions")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"sessionId\":\"S1\",\"clOrdId\":\"C1\",\"delayMs\":1}"))
+                .andExpect(status().isNotFound());
     }
 
     private MockMvc mockMvc() {

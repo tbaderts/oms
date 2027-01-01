@@ -5,7 +5,7 @@ title: "Contract-first Code Generation"
 description: "How an API or message change flows from the OpenAPI and Avro sources in oms-contracts to generated models and interfaces, and the rules that keep every consumer compatible."
 tags: [pattern, openapi, avro, contracts, code-generation]
 status: stable
-updated: "2026-12-30T21:07:49Z"
+updated: "2027-01-01T11:32:01Z"
 sources:
   - resource: "repo:oms-contracts/build.gradle"
   - resource: "repo:oms-core/build.gradle"
@@ -28,9 +28,11 @@ P-01 to P-04 in `specs/policies/architecture-policies.md`). Decision:
 | Command API models | `oms-contracts/src/main/openapi/oms-cmd-api.yml` (+ `schema.yml`) | `org.omslab.common.model.cmd` | oms-contracts `openApiGenerateCmdModels` |
 | Query API models | `oms-contracts/src/main/openapi/oms-query-api.yml` (+ `schema.yml`) | `org.omslab.common.model.query` | oms-contracts `openApiGenerateQueryModels` |
 | Market data models | `oms-contracts/src/main/openapi/oms-marketdata-api.yml` | `org.omslab.common.model.marketdata` | oms-contracts `openApiGenerateMarketDataModels` |
+| Simulator control models | `oms-contracts/src/main/openapi/oms-simulator-api.yml` | `org.omslab.common.model.simulator` | oms-contracts `openApiGenerateSimulatorModels` |
 | Avro message classes | `oms-contracts/src/main/avro/*.avsc` | `org.omslab.common.model.msg` | the Avro Gradle plugin in oms-contracts |
 | API interfaces (`ExecuteApi`, `SearchApi`, `OrdersApi`, `ExecutionsApi`, `AdminApi`, `RedriveApi`, `InstrumentsApi`, `MeApi`) | the same two OpenAPI files | `oms-core/build/generated/` (`org.omslab.common.api`) | oms-core `openApiGenerateCmd`, `openApiGenerateQuery` |
 | `MarketDataApi` | `oms-marketdata-api.yml` | `build/generated/` of oms-price-service and oms-ui | `openApiGenerateMarketData` in each |
+| `VenueInstructionsApi` | `oms-simulator-api.yml` | `oms-exchange-simulator/build/generated/` | oms-exchange-simulator `openApiGenerateSimulator` |
 
 - oms-contracts publishes the models as a jar. Every service includes it in its composite build,
   so a service still builds on its own.
@@ -39,7 +41,8 @@ P-01 to P-04 in `specs/policies/architecture-policies.md`). Decision:
   `ExecutionQueryController implements ExecutionsApi`, `AdminController implements AdminApi`,
   `RedriveController implements RedriveApi`, `InstrumentQueryController implements InstrumentsApi` and
   `UserQueryController implements MeApi`. oms-price-service and oms-ui: `MarketDataController
-  implements MarketDataApi`. The streaming service and the simulator generate nothing.
+  implements MarketDataApi`. oms-exchange-simulator:
+  `VenueInstructionController implements VenueInstructionsApi`. The streaming service generates nothing.
 - A service module never has its own `src/main/openapi` or `src/main/avro`.
   `./gradlew check` in oms-contracts (`verifyContracts`) fails if one appears
   in oms-core, the streaming service, the simulator or oms-ui. It does not check oms-price-service.

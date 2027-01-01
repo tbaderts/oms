@@ -5,7 +5,7 @@ title: "Exchange Simulator"
 description: "The simulated venue: which order messages it answers with accept, fill, reject, cancel or replace commands, how it prices and splits fills, its settings, metrics and limits."
 tags: [component, exchange-simulator, fix, kafka, testing]
 status: stable
-updated: "2026-12-28T23:27:54Z"
+updated: "2027-01-01T11:32:01Z"
 component: "exchange-simulator"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-25T12:00:00Z" }
 sources:
@@ -18,6 +18,9 @@ sources:
   - resource: "repo:oms-exchange-simulator/src/main/java/org/omslab/simulator/marketdata/PriceServiceQuoteClient.java"
   - resource: "repo:oms-exchange-simulator/src/main/java/org/omslab/simulator/kafka/errors/KafkaErrorHandlingConfig.java"
   - resource: "repo:oms-exchange-simulator/src/main/java/org/omslab/simulator/kafka/CommandGateway.java"
+  - resource: "repo:oms-contracts/src/main/openapi/oms-simulator-api.yml"
+  - resource: "repo:oms-exchange-simulator/src/main/java/org/omslab/simulator/api/VenueInstructionController.java"
+  - resource: "repo:oms-exchange-simulator/src/test/java/org/omslab/simulator/engine/ExchangeEngineInstructionTest.java"
   - resource: "repo:oms-exchange-simulator/src/test/java/org/omslab/simulator/engine/ExchangeEngineTest.java"
   - resource: "repo:oms-exchange-simulator/src/test/java/org/omslab/simulator/engine/ExchangeEngineReplaceTest.java"
   - resource: "repo:oms-exchange-simulator/src/test/java/org/omslab/simulator/engine/ExchangeEngineLegTest.java"
@@ -37,7 +40,8 @@ its place among the services is in the [C4 Model](c4-model.md).
 ## 1. Role in the OMS
 
 The simulator is a separate service. It talks to oms-core only through Kafka and the shared contracts,
-exactly as a real venue adapter will. To test against a real venue, switch it off
+exactly as a real venue adapter will. A test can tell it how to answer a given order through a small
+[control API](#45-instructions-for-one-order), which is off by default. To test against a real venue, switch it off
 ([Market Adapter](market-adapter.md)).
 
 **It works market orders only.** An `OrderMessage` counts when its `leg` is MKT: a standalone market
@@ -201,6 +205,37 @@ request for an order with nothing open, a pending quantity below its filled quan
 order is refused (`Too late to replace` / `Unknown order`). A market order placed from a client order
 receives its client's price change this way.
 
+### 4.5 Instructions for one order
+
+With `simulator.control-api.enabled`, a test decides what the venue does with one order
+([FR-103](../../capabilities/functional-requirements/FR-103-instruct-the-venue.md)). It leaves the instruction
+**before** it creates the order, because the venue answers within milliseconds. The order is named by its
+`sessionId` and `clOrdId`; a market order placed from a client order has the client's `clOrdId` with `-1`, `-2`
+and so on.
+
+```bash
+curl -i localhost:8094/api/simulator/instructions -H 'Content-Type: application/json' \
+  -d '{"sessionId":"OMS-UI","clOrdId":"my-order-1","fillQty":100,"cancelRest":true}'
+```
+
+| Field | What the venue does |
+|---|---|
+| `rejectReason` | Rejects the order with this text. Goes with neither `fillQty` nor `cancelRest` |
+| `fillQty` | Accepts, fills this much in one execution at the reference price, and leaves the rest open. 0 fills nothing; more than the order fills it completely |
+| `cancelRest` | After that fill, cancels the rest without a request. Needs `fillQty` |
+| `delayMs` | Waits this long, at most 60 s, before it answers. Alone or with any of the others |
+
+- **Answers of the API:** 204 when it is kept; 400 for an instruction the venue could not follow; 409 when the venue has
+  already received the order; 404 for every path when the API is off; 500 when the venue does not answer within 10 s, and
+  then the instruction is not kept.
+- **Used once,** by the first order with that name. A second instruction for the same order replaces an unused one.
+  `GET /api/simulator/instructions` lists the unused ones. At most 1,000 are kept; the oldest is dropped first.
+- **The venue's own rules come first.** It still rejects an unknown symbol or a price outside the collar with its own
+  reason, and a limit order that cannot trade gets no fill. An immediate-or-cancel order never keeps a rest open.
+- **During a delay** other orders are answered as usual. If the OMS finishes the waiting order first, for example because it
+  expires, the venue never answers it. A cancel request that arrives meanwhile is answered after the accept and the fill.
+- **No login.** Turn the API on only where everyone who reaches port 8094 may steer the venue.
+
 ## 5. Configuration of the simulator
 
 | Property | Env var | Default |
@@ -218,6 +253,7 @@ receives its client's price change this way.
 | `simulator.random-fills.min-delay` / `.max-delay` | `SIMULATOR_FILL_DELAY_MIN` / `SIMULATOR_FILL_DELAY_MAX` | 50ms / 500ms (min ≤ max) |
 | `simulator.random-fills.price-ticks` | `SIMULATOR_PRICE_TICKS` | 2 (at least 0) |
 | `simulator.random-fills.seed` | `SIMULATOR_FILL_SEED` | empty: a different run each time |
+| `simulator.control-api.enabled` | `SIMULATOR_CONTROL_API_ENABLED` | false (compose: true): the [control API](#45-instructions-for-one-order) |
 | `simulator.last-mkt` | `SIMULATOR_LAST_MKT` | XSIM |
 | `simulator.order-topic` | `ORDER_TOPIC` | oms_orders |
 | `simulator.command-topic` | `COMMAND_TOPIC` | commands |
@@ -264,7 +300,8 @@ price service only.
 ## 7. Metrics and logs of the simulator
 
 - Counters in Mimir: `simulator_orders_received`, `simulator_acks`, `simulator_executions`,
-  `simulator_rejects`, `simulator_cancels`, `simulator_cancel_rejects`, `simulator_replaces`.
+  `simulator_rejects`, `simulator_cancels`, `simulator_cancel_rejects`, `simulator_replaces`, and
+  `simulator_instructions_used` for orders that took an instruction.
   Their current values are at `http://localhost:8094/actuator/metrics/{name}`, with dots
   in the name (`simulator.orders.received`).
 - `simulator_reference_price_lookups{source, outcome}`, one per reference price
@@ -292,7 +329,8 @@ The load suite, which measures the OMS with this simulator as the venue, is desc
   running leaves the extra quantity resting once the plan ends.
 - **In-memory state.** After a restart, or once more than `max-tracked-orders` newer orders have
   been seen, resting orders are forgotten, and cancel requests for them are refused as
-  `Unknown order`.
+  `Unknown order`. Unused instructions are lost, and an order whose answer was delayed stays UNACK until
+  oms-core expires it.
 - **No FIX session layer.** Only FIX semantics are modelled; there is no tag=value encoding,
   sequence numbers or session.
 - **Not covered:** busts and corrections, DAY/GTD expiry (oms-core expires orders), and FOK. Other TIFs behave

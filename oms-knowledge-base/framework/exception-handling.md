@@ -5,7 +5,7 @@ title: "Error Handling"
 description: "What a caller gets when a command or query fails: refusals versus faults, HTTP status codes, the problem types urn:oms:error:*, which errors to retry, and what a failed Kafka command leads to."
 tags: [error-handling, rfc7807, problem-details, http-status, retry]
 status: stable
-updated: "2026-12-28T23:22:21Z"
+updated: "2027-01-01T11:32:01Z"
 sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/api/GlobalExceptionHandler.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/api/CommandController.java"
@@ -100,7 +100,9 @@ The types oms-core sends, from `GlobalExceptionHandler` and `ProblemAuthenticati
 | `unsupported-event-schema-version` | 500 | A newer build wrote the event | `storedVersion`, `currentVersion` |
 | `kafka-unavailable` | 503 | An operator action needs Kafka and it does not answer | |
 
-oms-price-service and oms-ui use the same format in `PriceExceptionHandler` and `MarketDataExceptionHandler`.
+oms-price-service and oms-ui use the same format in `PriceExceptionHandler` and `MarketDataExceptionHandler`. So does
+the [control API of the exchange simulator](../architecture/context/exchange-simulator.md#45-instructions-for-one-order), which
+adds the type `order-already-received` (409).
 
 ## What a REST client should do
 

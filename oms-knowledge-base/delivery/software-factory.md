@@ -4,7 +4,7 @@ title: "Software Factory"
 description: "The plan for running the OMS spec workflow with less and less supervision: the target picture, what is built today, the rules that hold at every stage, the missing building blocks (full-stack evidence, a branch and pull request per ticket, a runner script, an always-on host), the stages with their exit conditions, and the decisions."
 tags: [software-factory, autonomy, agents, spec-driven, mission-control, process]
 status: draft
-updated: "2027-01-01T08:55:00Z"
+updated: "2027-01-01T11:32:01Z"
 generated: { by: claude-code/claude-fable-5-2, at: "2026-12-19T18:00:00Z" }
 sources:
   - resource: "repo:specs/config.json"
@@ -40,7 +40,8 @@ The project is in stage 0, and stage 1 has started early ([Decisions made](#deci
 | Load run shaped like the target load | Blocked: needs a machine with more memory for Docker (SPEC-0144) |
 | Scenario suite on the running stack | Built ([Testing](testing.md#scenario-suite-on-the-running-stack)) |
 | `stack` verify module: `spec verify` runs the scenarios | Built ([Testing](testing.md#in-spec-verify)) |
-| Simulator control API, fault injection | Not built |
+| Simulator control API | Built ([Exchange Simulator](../architecture/context/exchange-simulator.md#45-instructions-for-one-order)) |
+| Fault injection | Not built |
 | GitHub review as approval, runner, notifications, scheduled reviews | Not built |
 
 ## Target picture
@@ -96,10 +97,10 @@ later stage rests on trusting the evidence, so this block comes first.
 - **Scenario suite in mission control** (built). A scenario sends commands and states the order states, events
   and executions to expect. The suite runs against the stack and exits non-zero on a failure. A ticket
   that changes what passes between two services adds its scenarios ([when to write one](testing.md#when-to-write-a-scenario)).
-- **Simulator control API.** The [exchange simulator](../architecture/context/exchange-simulator.md) has
-  no control interface. A REST interface would let a scenario tell it to reject, delay, partially fill
-  or cancel a given order.
-- **Fault injection:** a broker outage, a slow or refusing venue, a held database lock.
+- **Simulator control API** (built). A scenario tells the
+  [exchange simulator](../architecture/context/exchange-simulator.md#45-instructions-for-one-order) to reject, delay, partially
+  fill or cancel a given order.
+- **Fault injection:** a broker outage, a held database lock, lost or repeated messages of the venue.
 - **Load runs against a baseline**, so that a ticket reports the difference it makes
   ([Load testing](../capabilities/load-testing.md)).
 - **A `stack` verify module** (built) in `specs/config.json`: a failing scenario fails `spec verify`.

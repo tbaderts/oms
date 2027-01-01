@@ -1,0 +1,106 @@
+openapi: 3.0.3
+info:
+  title: OMS Exchange Simulator Control API
+  version: 1.0.0
+  description: |
+    Tells the simulated venue how to answer one given order (SPEC-0200). Served by
+    oms-exchange-simulator, for tests only. It is off by default (`simulator.control-api.enabled`);
+    every path answers 404 then.
+
+    An instruction is left before the order is created, because the venue answers within milliseconds.
+    It is used by the first order with its sessionId and clOrdId, once. Instructions are kept in
+    memory, at most 1000; beyond that the oldest is dropped.
+paths:
+  /api/simulator/instructions:
+    post:
+      operationId: addInstruction
+      summary: Tell the venue how to answer an order that it has not received yet
+      tags:
+        - VenueInstructions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VenueInstruction'
+      responses:
+        '204':
+          description: Kept for the order. It replaces an unused instruction for the same order
+        '400':
+          description: >
+            A field breaks the contract (Problem+JSON, type urn:oms:error:validation-failed), or the
+            venue could not follow the instruction (type urn:oms:error:bad-request)
+        '409':
+          description: >
+            The venue has already received this order; the order is unaffected (Problem+JSON, type
+            urn:oms:error:order-already-received)
+        '500':
+          description: >
+            The venue did not answer within 10 seconds; the instruction is not kept (Problem+JSON, type
+            urn:oms:error:internal)
+    get:
+      operationId: getInstructions
+      summary: The instructions that no order has used yet, oldest first
+      tags:
+        - VenueInstructions
+      responses:
+        '200':
+          description: The unused instructions, possibly none
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/VenueInstruction'
+        '500':
+          description: The venue did not answer within 10 seconds (Problem+JSON, type urn:oms:error:internal)
+components:
+  schemas:
+    VenueInstruction:
+      type: object
+      description: >
+        What the venue does with one order. At least one of rejectReason, fillQty and a delayMs above
+        0 is needed. rejectReason goes with neither fillQty nor cancelRest, and cancelRest needs
+        fillQty. The venue's own rules come first: it still rejects an order that it would reject
+        without an instruction, and does not fill a limit order that cannot trade.
+      required:
+        - sessionId
+        - clOrdId
+      properties:
+        sessionId:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: Session of the order
+        clOrdId:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: >
+            Client order id of the order. A market order placed from a client order has the client's
+            id with -1, -2 and so on
+        rejectReason:
+          type: string
+          minLength: 1
+          maxLength: 255
+          pattern: '^\P{Cc}+$'
+          description: Reject the order with this text, one line without control characters
+        fillQty:
+          type: number
+          minimum: 0
+          maximum: 99999999999999
+          description: >
+            Fill this quantity in one execution at the reference price and leave the rest open; 0
+            fills nothing. More than the order's quantity fills the order completely. At most 8
+            decimals. An immediate-or-cancel order is cancelled instead of left open
+        cancelRest:
+          type: boolean
+          description: After the fill, cancel what is still open, without a cancel request. Left out, it is false
+        delayMs:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 60000
+          description: >
+            How long the venue waits before it answers the new order. It answers nothing about this
+            order meanwhile, and nothing at all if the OMS finishes the order first. Left out, it is 0

@@ -3,10 +3,13 @@ import type { OmsRole } from '../../../src/server/oms/ClientCredentialsTokens';
 import type { CommandResponse, OmsClient } from '../../../src/server/oms/OmsClient';
 import type { ExecutionRecord, OrderRecords, OrderSnapshot } from './OrderRecords';
 import { SYMBOL } from './preflight';
+import type { Instruction, OrderInstruction } from './VenueControl';
 
 /** What a scenario works with; one for the whole suite. */
 export interface Stack {
   oms: Pick<OmsClient, 'send' | 'query'>;
+  /** Tells the venue how to answer an order; fails when it does not take that. */
+  instruct(instruction: OrderInstruction): Promise<void>;
   records: OrderRecords;
   /** The last price of the instrument, read when the suite started. */
   quote: number;
@@ -65,16 +68,17 @@ export class ScenarioRun {
     this.priceOutsideCollar = cents(1.5);
   }
 
-  /** A new buy order, which oms-core must accept. */
-  async create(fields: Fields): Promise<ScenarioOrder> {
-    const answer = await this.tryCreate(fields);
+  /** A new buy order, which oms-core must accept. With an instruction, the venue answers it as that says. */
+  async create(fields: Fields, instruction?: Instruction): Promise<ScenarioOrder> {
+    const answer = await this.tryCreate(fields, instruction);
     if (answer.status !== 201) throw refused('OrderCreateCmd', 201, answer);
     return this.orders.at(-1)!;
   }
 
   /** A create that oms-core may refuse; returns its answer. */
-  async tryCreate(fields: Fields): Promise<CommandResponse> {
+  async tryCreate(fields: Fields, instruction?: Instruction): Promise<CommandResponse> {
     const order = { sessionId: this.stack.records.sessionId, clOrdId: this.stack.newClOrdId(), account: ACCOUNT, symbol: SYMBOL, side: 'BUY', timeInForce: 'DAY', ...fields };
+    if (instruction) await this.stack.instruct({ ...instruction, sessionId: order.sessionId, clOrdId: order.clOrdId });
     const answer = await this.stack.oms.send({ type: 'OrderCreateCmd', apiVersion: '1.0.0', order });
     const orderId = answer.status === 201 ? String((answer.body as { id: unknown }).id) : answer.status === null ? await this.createdAnyway(order.clOrdId) : undefined;
     if (orderId) this.orders.push(new ScenarioOrder(this.stack, orderId, order.clOrdId));

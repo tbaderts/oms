@@ -19,6 +19,7 @@ describe('checkStack (SPEC-0197 AC-3, AC-4)', () => {
     answers = {
       '/oms/actuator/health': (res) => json(res, 200, { status: 'UP' }),
       '/simulator/actuator/health': (res) => json(res, 200, { status: 'UP' }),
+      '/simulator/api/simulator/instructions': (res) => json(res, 200, []),
       '/prices/api/market-data/quotes/AAPL': (res) => json(res, 200, { symbol: 'AAPL', last: 170 }),
       '/token': (res) => json(res, 200, { access_token: 'tok', expires_in: 300 }),
       '/registry/subjects': (res) => json(res, 200, []),
@@ -67,6 +68,13 @@ describe('checkStack (SPEC-0197 AC-3, AC-4)', () => {
   it('lists every problem, also of services that are not there', async () => {
     const problems = await check({ omsUrl: closedPort, simulatorUrl: closedPort });
     expect(problems).toEqual([expect.stringMatching(/^oms-core: .*unreachable/), expect.stringMatching(/^exchange-simulator: .*unreachable/)]);
+  });
+
+  it('names the setting of a simulator whose control API is off (SPEC-0200 AC-7)', async () => {
+    answers['/simulator/api/simulator/instructions'] = (res) => json(res, 404, {});
+    expect(await check()).toEqual(['exchange-simulator: its control API is off, start it with SIMULATOR_CONTROL_API_ENABLED=true']);
+    answers['/simulator/api/simulator/instructions'] = (res) => json(res, 500, {});
+    expect(await check()).toEqual([expect.stringMatching(/^exchange-simulator: .*instructions answered 500/)]);
   });
 
   it('gives up on a service that hangs', async () => {

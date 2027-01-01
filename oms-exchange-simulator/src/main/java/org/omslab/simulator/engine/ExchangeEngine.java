@@ -1,19 +1,23 @@
 package org.omslab.simulator.engine;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 import org.omslab.common.model.msg.CancelState;
 import org.omslab.common.model.msg.OrderMessage;
 import org.omslab.common.model.msg.State;
+import org.omslab.common.model.simulator.VenueInstruction;
 import org.omslab.simulator.config.SimulatorProperties;
 import org.omslab.simulator.metrics.SimulatorMetrics;
 import org.slf4j.MDC;
@@ -45,6 +49,8 @@ import lombok.extern.slf4j.Slf4j;
  * <p>That is also what makes it idempotent: a redelivered order, or the OMS republishing the
  * order after applying the engine's own answers, triggers nothing. State is in memory only; after a
  * restart, cancel requests for earlier orders are refused as unknown.
+ *
+ * <p>A new order that the control API left an instruction for is answered as that says (SPEC-0200).
  */
 @Component
 @Slf4j
@@ -73,6 +79,9 @@ public class ExchangeEngine {
      * replay of their NewOrderSingle would then look new and be traded again.
      */
     private final Map<String, SimOrder> orders;
+
+    /** What the control API told the venue about orders still to come (SPEC-0200); engine-thread only. */
+    private final PendingInstructions instructions = new PendingInstructions();
 
     /** States after which nothing more happens to an order in the OMS (SPEC-0029). */
     private static final Set<State> FINAL_STATES =
@@ -103,15 +112,44 @@ public class ExchangeEngine {
         thread.execute(() -> withOrderContext(message.getOrderId(), () -> handle(message)));
     }
 
-    /** Waits until everything enqueued so far has been handled. Fills scheduled with a delay may still be pending. */
+    /**
+     * Keeps an instruction for an order that is still to come (SPEC-0200). It runs on the engine
+     * thread, so each order either finds its instruction or the instruction finds its order.
+     *
+     * @return false, without an effect, when the venue has already received the order
+     */
+    public boolean instruct(VenueInstruction instruction) {
+        return onEngineThread(() -> {
+            if (orders.values().stream().anyMatch(order -> order.isFor(instruction))) {
+                return false;
+            }
+            instructions.add(instruction);
+            return true;
+        });
+    }
+
+    /** The instructions that no order has used yet, oldest first. */
+    public List<VenueInstruction> pendingInstructions() {
+        return onEngineThread(instructions::all);
+    }
+
+    /** Waits until everything enqueued so far has been handled. Answers and fills scheduled with a delay may still be pending. */
     public void flush() {
+        onEngineThread(() -> null);
+    }
+
+    /** Runs the work after everything enqueued so far, and waits for its result. A caller who gives up takes the work back. */
+    private <T> T onEngineThread(Callable<T> work) {
+        Future<T> result = thread.submit(work);
         try {
-            thread.submit(() -> {}).get(10, TimeUnit.SECONDS);
+            return result.get(10, TimeUnit.SECONDS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new IllegalStateException("Interrupted while flushing the engine", e);
+            throw new IllegalStateException("Interrupted while waiting for the engine", e);
         } catch (ExecutionException | java.util.concurrent.TimeoutException e) {
-            throw new IllegalStateException("Engine did not drain", e);
+            throw new IllegalStateException("The engine did not answer", e);
+        } finally {
+            result.cancel(false);
         }
     }
 
@@ -134,7 +172,7 @@ public class ExchangeEngine {
         CancelState cancelState = message.getCancelState();
 
         if (known == null) {
-            SimOrder order = new SimOrder(orderId, message.getTransactTime());
+            SimOrder order = new SimOrder(message);
             orders.put(orderId, order);
             if (message.getState() == State.UNACK && cancelState != CancelState.PCXL && cancelState != CancelState.PMOD) {
                 newOrder(order, message);
@@ -160,6 +198,11 @@ public class ExchangeEngine {
             return;
         }
 
+        if (known.waiting) {
+            known.held = message;
+            return;
+        }
+
         if (cancelState == CancelState.PCXL && known.lastCancelState != CancelState.PCXL) {
             cancelRequest(known, message);
         } else if (cancelState == CancelState.PMOD && known.lastCancelState != CancelState.PMOD) {
@@ -172,12 +215,48 @@ public class ExchangeEngine {
         metrics.orderReceived();
         order.cause = Cause.of(message);
         order.instrument = Instrument.of(message);
+        VenueInstruction instruction = instructions.take(order.sessionId, order.clOrdId);
+        if (instruction != null) {
+            metrics.instructionUsed();
+            log.info("Order {} has an instruction: reject={}, fillQty={}, cancelRest={}, delayMs={}", order.orderId,
+                    instruction.getRejectReason() != null, instruction.getFillQty(), instruction.getCancelRest(), instruction.getDelayMs());
+            if (instruction.getDelayMs() != null && instruction.getDelayMs() > 0) {
+                order.waiting = true;
+                thread.schedule(
+                        () -> withOrderContext(order.orderId, () -> answerLate(order, message, instruction)),
+                        instruction.getDelayMs(),
+                        TimeUnit.MILLISECONDS);
+                return;
+            }
+        }
+        answer(order, message, instruction);
+    }
+
+    /** The answer after a delay, unless the OMS has finished the order, and then to what arrived meanwhile. */
+    private void answerLate(SimOrder order, OrderMessage message, VenueInstruction instruction) {
+        order.waiting = false;
+        if (order.done) {
+            return;
+        }
+        answer(order, message, instruction);
+        if (order.held != null) {
+            handle(order.held);
+            order.held = null;
+        }
+    }
+
+    /** Answers a new order, as the instruction says if there is one (SPEC-0200). The venue's own rules come first. */
+    private void answer(SimOrder order, OrderMessage message, VenueInstruction instruction) {
         Evaluation evaluation = evaluator.evaluate(message);
+        if (evaluation.accepted() && instruction != null && instruction.getRejectReason() != null) {
+            evaluation = Evaluation.reject(instruction.getRejectReason());
+        }
 
         if (!evaluation.accepted()) {
             order.done = true;
-            log.info("Rejecting order {}: {}", order.orderId, evaluation.rejectReason());
-            send(() -> sink.reject(order.cause, order.orderId, evaluation.rejectReason(), commandId(order.orderId, "REJ", message)), metrics::reject, "reject", order.orderId);
+            String reason = evaluation.rejectReason();
+            log.info("Rejecting order {}: {}", order.orderId, reason);
+            send(() -> sink.reject(order.cause, order.orderId, reason, commandId(order.orderId, "REJ", message)), metrics::reject, "reject", order.orderId);
             return;
         }
 
@@ -190,15 +269,29 @@ public class ExchangeEngine {
                 evaluation.fillPrice());
         send(() -> sink.accept(order.cause, order.orderId, commandId(order.orderId, "ACK", message)), metrics::ack, "accept", order.orderId);
 
+        boolean partial = instruction != null && instruction.getFillQty() != null;
         if (evaluation.marketable()) {
-            List<PlannedFill> plan = planner.plan(order.leavesQty, evaluation);
+            List<PlannedFill> plan = partial
+                    ? instructedPlan(instruction, order, evaluation)
+                    : planner.plan(order.leavesQty, evaluation);
             log.info("Planned {} fills for order {}", plan.size(), order.orderId);
             executePlan(order, plan, 0);
-        } else if (evaluation.ioc()) {
+        }
+        // Fills of the planner can still be scheduled; an instructed one is done by now.
+        boolean nothingScheduled = partial || !evaluation.marketable();
+        boolean cancelRest = partial && Boolean.TRUE.equals(instruction.getCancelRest());
+        if (order.isOpen() && nothingScheduled && (cancelRest || evaluation.ioc())) {
             order.done = true;
-            send(() -> sink.cancel(order.cause, order.orderId, "IOC order not marketable", commandId(order.orderId, "CXL", message)), metrics::cancel, "cancel", order.orderId);
+            String reason = cancelRest ? "Cancelled by the venue" : evaluation.marketable() ? "IOC order not fully traded" : "IOC order not marketable";
+            send(() -> sink.cancel(order.cause, order.orderId, reason, commandId(order.orderId, "CXL", message)), metrics::cancel, "cancel", order.orderId);
         }
         // Otherwise the order rests until a cancel request arrives.
+    }
+
+    /** At most one execution, at the reference price: the instructed quantity, or the whole order if that is less. */
+    private static List<PlannedFill> instructedPlan(VenueInstruction instruction, SimOrder order, Evaluation evaluation) {
+        BigDecimal qty = instruction.getFillQty().setScale(FillSlicer.QUANTITY_SCALE).min(order.leavesQty);
+        return qty.signum() > 0 ? List.of(new PlannedFill(qty, evaluation.fillPrice(), Duration.ZERO)) : List.of();
     }
 
     /**

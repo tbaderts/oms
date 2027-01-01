@@ -21,17 +21,18 @@ carries an explicit exception for this directory.
 
 | Artifact | Contents |
 | --- | --- |
-| Generated models | `org.omslab.common.model.cmd`, `.query`, `.marketdata`, `.msg` |
+| Generated models | `org.omslab.common.model.cmd`, `.query`, `.marketdata`, `.simulator`, `.msg` |
 | Raw specs | `META-INF/oms-contracts/openapi/`, `META-INF/oms-contracts/avro/` in the same jar |
 
-Model classes only. API interfaces are each service's own business: oms-core, oms-price-service and
-oms-ui generate the servlet interfaces they implement from these specs, and a reactive service could
+Model classes only. API interfaces are each service's own business: oms-core, oms-price-service,
+oms-exchange-simulator and oms-ui generate the servlet interfaces they implement from these specs, and a reactive service could
 generate reactive ones from the same source without this module having an opinion.
 
 ## Layout
 
 ```text
-src/main/openapi/     oms-cmd-api.yml, oms-query-api.yml, oms-marketdata-api.yml, schema.yml
+src/main/openapi/     oms-cmd-api.yml, oms-query-api.yml, oms-marketdata-api.yml,
+                      oms-simulator-api.yml, schema.yml
 src/main/avro/        38 .avsc files -> org.omslab.common.model.msg
 src/registry/java/    SchemaRegistrar, run by `registerSchemas`; not in the published jar
 ```
@@ -44,7 +45,7 @@ src/registry/java/    SchemaRegistrar, run by `registerSchemas`; not in the publ
 | oms-price-service | models + specs | `MarketDataApi` (servlet) |
 | oms-ui | models + specs | `MarketDataApi` (servlet), which it forwards |
 | oms-streaming-service | models | nothing |
-| oms-exchange-simulator | models | nothing |
+| oms-exchange-simulator | models + specs | `VenueInstructionsApi` (servlet) |
 
 Each consumer's `settings.gradle` has `includeBuild('../oms-contracts')`, so a module still builds
 on its own with `cd <module> && ./gradlew build`. The root composite picks it up transitively.

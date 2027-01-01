@@ -4,7 +4,7 @@ title: "Exchange Simulation"
 description: "A simulated venue that accepts, fills, rejects, cancels and replaces market orders, so the whole order lifecycle runs without a real market."
 tags: [exchange-simulator, simulated-venue, test-market, fills, tick-size, price-collar]
 status: stable
-updated: "2026-12-28T23:02:15Z"
+updated: "2027-01-01T11:32:01Z"
 maturity: "implemented"
 commands: []
 features: []
@@ -48,6 +48,11 @@ from `oms_orders` and answers with commands, as a venue adapter would.
 - **`random`:** a random number of fills around the reference price, at random intervals. This is the default
   of the compose stack.
 
+## How a test decides the venue's answer
+
+A test can tell the venue how to answer one order: reject it with a given reason, fill only part of it, cancel the rest,
+or answer late. All other orders are answered as above. The API for this is off by default.
+
 ## Actors and use cases of exchange simulation
 
 - [UC-012 Run the order lifecycle against a simulated venue](use-cases/UC-012-simulate-venue.md): [Venue](actors/venue.md), [Developer](actors/developer.md)
@@ -61,6 +66,7 @@ from `oms_orders` and answers with commands, as a venue adapter would.
 - [FR-058 Fill orders the way an exchange does](functional-requirements/FR-058-simulate-exchange-like-fills.md)
 - [FR-029 Drive the OMS lifecycle over Kafka](functional-requirements/FR-029-drive-oms-lifecycle.md)
 - [FR-100 Answer cancel and replace requests](functional-requirements/FR-100-answer-cancel-and-replace-requests.md)
+- [FR-103 Instruct the venue for one order](functional-requirements/FR-103-instruct-the-venue.md)
 
 ## Interfaces and details of exchange simulation
 

@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.time.Instant;
 
 import org.omslab.common.model.msg.CancelState;
+import org.omslab.common.model.msg.OrderMessage;
+import org.omslab.common.model.simulator.VenueInstruction;
 
 /**
  * The venue's view of one order. Only ever touched from the engine thread, so it needs no
@@ -17,11 +19,18 @@ final class SimOrder {
      * fills' execIds (SPEC-0087); may be null. A redelivered message carries the same value.
      */
     final Instant transactTime;
+    /** The client's name of the order, which an instruction gives (SPEC-0200); may be null. */
+    final String sessionId;
+    final String clOrdId;
     BigDecimal cumQty = BigDecimal.ZERO;
     BigDecimal leavesQty = BigDecimal.ZERO;
     int fills;
     /** Nothing more will trade: filled, cancelled, rejected, or never accepted by this venue. */
     boolean done;
+    /** An instruction delays the answer to this order (SPEC-0200), and that is still to come. */
+    boolean waiting;
+    /** The latest message that arrived while the order was waiting, or null; handled after the answer. */
+    OrderMessage held;
     /** The cancel state last seen from the OMS; a change into PCXL is a new cancel request. */
     CancelState lastCancelState;
     /** What the order trades, echoed on every fill (SPEC-0069). */
@@ -29,9 +38,15 @@ final class SimOrder {
     /** The new-order message, which the accept, the fills and an IOC cancel answer (SPEC-0025). */
     Cause cause;
 
-    SimOrder(String orderId, Instant transactTime) {
-        this.orderId = orderId;
-        this.transactTime = transactTime;
+    SimOrder(OrderMessage message) {
+        this.orderId = message.getOrderId();
+        this.transactTime = message.getTransactTime();
+        this.sessionId = message.getSessionId();
+        this.clOrdId = message.getClOrdId();
+    }
+
+    boolean isFor(VenueInstruction instruction) {
+        return instruction.getSessionId().equals(sessionId) && instruction.getClOrdId().equals(clOrdId);
     }
 
     boolean isOpen() {

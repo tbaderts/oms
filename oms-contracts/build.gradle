@@ -142,8 +142,19 @@ tasks.register('openApiGenerateMarketDataModels', org.openapitools.generator.gra
     configOptions = modelGeneratorOptions
 }
 
+// The control API of the exchange simulator (SPEC-0200).
+tasks.register('openApiGenerateSimulatorModels', org.openapitools.generator.gradle.plugin.tasks.GenerateTask) {
+    generatorName = "spring"
+    inputSpec = "$projectDir/src/main/openapi/oms-simulator-api.yml".toString()
+    outputDir = layout.buildDirectory.dir("generated").get().asFile.toString()
+    modelPackage = "org.omslab.common.model.simulator"
+    apiPackage = "org.omslab.common.api"
+    globalProperties = [models: ""]
+    configOptions = modelGeneratorOptions
+}
+
 tasks.named('compileJava') {
-    dependsOn 'openApiGenerateCmdModels', 'openApiGenerateQueryModels', 'openApiGenerateMarketDataModels'
+    dependsOn 'openApiGenerateCmdModels', 'openApiGenerateQueryModels', 'openApiGenerateMarketDataModels', 'openApiGenerateSimulatorModels'
 }
 
 sourceSets.main.java.srcDirs += layout.buildDirectory.dir("generated/src/main/java")

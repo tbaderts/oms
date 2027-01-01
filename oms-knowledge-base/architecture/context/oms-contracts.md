@@ -5,7 +5,7 @@ title: "oms-contracts"
 description: "The library with the only copy of the OpenAPI specs and Avro schemas: what each file defines, which model packages are generated, which service uses what, and the checks that protect compatibility."
 tags: [component, contracts, library, openapi, avro, schema-registry]
 status: stable
-updated: "2026-12-30T07:50:11Z"
+updated: "2027-01-01T11:32:01Z"
 component: "oms-contracts"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -13,6 +13,7 @@ sources:
   - resource: "repo:oms-contracts/src/main/openapi/oms-cmd-api.yml"
   - resource: "repo:oms-contracts/src/main/openapi/oms-query-api.yml"
   - resource: "repo:oms-contracts/src/main/openapi/oms-marketdata-api.yml"
+  - resource: "repo:oms-contracts/src/main/openapi/oms-simulator-api.yml"
   - resource: "repo:oms-contracts/src/main/avro/CommandHeader.avsc"
   - resource: "repo:oms-contracts/src/test/java/org/omslab/common/contracts/CommandCompatibilityTest.java"
 relations:
@@ -32,6 +33,7 @@ commands and Kafka messages. It is not a service. Why there is one module for al
 | `openapi/oms-cmd-api.yml` | the command endpoint and the redrive operations | [Command API](../../domain/interfaces/command-api.md) |
 | `openapi/oms-query-api.yml` | order, execution and history reads, the admin views | [Query API](../../domain/interfaces/query-api.md) |
 | `openapi/oms-marketdata-api.yml` | instrument search, the whole instrument listing, and quotes | [Market Data API](../../domain/interfaces/market-data-api.md) |
+| `openapi/oms-simulator-api.yml` | instructions that tell the simulated venue how to answer an order | [Exchange Simulator](exchange-simulator.md#45-instructions-for-one-order) |
 | `openapi/schema.yml` | types that the specs share | |
 | `avro/*Cmd.avsc`, `avro/CommandHeader.avsc` | the commands on the topic `commands` | [Message API](../../domain/interfaces/message-api.md) |
 | `avro/OrderMessage.avsc`, `Execution.avsc`, `OrderExecution.avsc` | the published events | [Message API](../../domain/interfaces/message-api.md) |
@@ -41,10 +43,10 @@ The four quote schemas (`Quote.avsc`, `QuoteRequest.avsc` and their commands) ha
 
 ## What the library publishes
 
-- **Models generated from OpenAPI:** `org.omslab.common.model.cmd`, `.query` and `.marketdata`.
+- **Models generated from OpenAPI:** `org.omslab.common.model.cmd`, `.query`, `.marketdata` and `.simulator`.
 - **Models generated from Avro:** `org.omslab.common.model.msg`.
-- **The files themselves**, under `META-INF/oms-contracts/` in the jar. oms-core, oms-price-service and
-  oms-ui generate their own API interfaces from them; the library holds models only.
+- **The files themselves**, under `META-INF/oms-contracts/` in the jar. oms-core, oms-price-service,
+  oms-exchange-simulator and oms-ui generate their own API interfaces from them; the library holds models only.
 - **Test fixtures:** `filters/filter-cases.json`, with which oms-core and the streaming service prove
   that they read filters the same way.
 

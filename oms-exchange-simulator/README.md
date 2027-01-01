@@ -7,7 +7,7 @@ fills, rejects or cancels each order, and confirms or refuses cancel and replace
 | | |
 | --- | --- |
 | HTTP port | `8094` |
-| HTTP API | none: actuator only; it is reached through Kafka |
+| HTTP API | `/api/simulator/instructions`, for tests and off by default; orders arrive through Kafka |
 | Stack | Java 25, Spring Boot 4.1, Spring Kafka, Avro |
 | Talks to | Kafka + Schema Registry (in and out), oms-price-service (reference prices) |
 | Package | `org.omslab.simulator` |
@@ -89,6 +89,9 @@ exactly as a real venue adapter would. To test against a real venue, switch it o
   - A replace request is confirmed if the new quantity is at least what has already filled.
   - A request that comes too late, or names an unknown order, is refused with
     `OrderCancelRejectCmd`.
+- **Instructions for one order** (SPEC-0200). With `SIMULATOR_CONTROL_API_ENABLED=true`, as in compose, a test tells the
+  venue beforehand to reject, delay, partly fill or cancel a given order. The fields are in
+  [Exchange Simulator](../oms-knowledge-base/architecture/context/exchange-simulator.md#45-instructions-for-one-order).
 - **Live or end-of-day prices.** These come from oms-price-service when
   `SIMULATOR_PRICE_SERVICE_URL` is set. The simulator has no market data key of its own.
 - **Observability.**
@@ -163,6 +166,7 @@ first. Docker compose sets the variable.
 | `simulator.random-fills.min-delay` / `.max-delay` | `SIMULATOR_FILL_DELAY_MIN` / `SIMULATOR_FILL_DELAY_MAX` | `50ms` / `500ms` |
 | `simulator.random-fills.price-ticks` | `SIMULATOR_PRICE_TICKS` | `2` |
 | `simulator.random-fills.seed` | `SIMULATOR_FILL_SEED` | empty (a different run each time) |
+| `simulator.control-api.enabled` | `SIMULATOR_CONTROL_API_ENABLED` | `false` (compose: `true`) |
 | `simulator.last-mkt` | `SIMULATOR_LAST_MKT` | `XSIM` |
 | `simulator.order-topic` | `ORDER_TOPIC` | `oms_orders` |
 | `simulator.command-topic` | `COMMAND_TOPIC` | `commands` |

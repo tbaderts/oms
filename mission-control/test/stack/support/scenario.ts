@@ -7,6 +7,7 @@ import { OrderRecords } from './OrderRecords';
 import { readQuote } from './preflight';
 import { runScenario, type ScenarioRun, type Stack } from './ScenarioRun';
 import { loadStackConfig } from './stackConfig';
+import { instructVenue } from './VenueControl';
 
 declare module 'vitest' {
   interface TaskMeta {
@@ -57,6 +58,7 @@ export const scenario = scenariosOn(async () => {
   await kafka.start(`mission-control-stack-${runId}`, (record) => records.add(record));
   const stack: Stack = {
     oms,
+    instruct: (instruction) => instructVenue(config.simulatorUrl, instruction),
     records,
     quote,
     newClOrdId: () => `stack-${runId}-${++orders}`,

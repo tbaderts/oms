@@ -3,12 +3,14 @@
  *
  * Consumes OMS orders from Kafka, evaluates them against static reference prices, and answers with
  * the commands a venue's execution reports translate to (ack, fills, reject, cancel, cancel reject).
- * It talks to oms-core only through Kafka and the shared contracts in oms-contracts.
+ * It talks to oms-core only through Kafka and the shared contracts in oms-contracts. Tests can steer
+ * it through a small REST API, which is off by default (SPEC-0200).
  */
 plugins {
 	id 'java'
 	id 'org.springframework.boot' version '4.1.0'
 	id 'io.spring.dependency-management' version '1.1.7'
+	id 'org.openapi.generator' version '7.24.0'
 }
 
 group = 'org.omslab'
@@ -44,6 +46,8 @@ dependencies {
 	// The same artifacts and versions oms-core uses; nothing new to the repository.
 	implementation 'org.springframework.boot:spring-boot-starter-actuator'
 	implementation 'org.springframework.boot:spring-boot-starter-web'
+	// Enforces the limits that the contract of the control API sets (SPEC-0200).
+	implementation 'org.springframework.boot:spring-boot-starter-validation'
 	implementation 'org.springframework.boot:spring-boot-starter-kafka'
 	implementation 'io.confluent:kafka-avro-serializer:7.9.9'
 	// Traces, metrics and logs over OTLP (SPEC-0033), as in oms-core.
@@ -71,6 +75,37 @@ tasks.named('bootJar') {
 tasks.named('test') {
 	useJUnitPlatform()
 }
+
+// ---------------------------------------------------------------------------
+// The interface of the control API (SPEC-0200), VenueInstructionsApi; its model comes from
+// oms-contracts, as in oms-price-service.
+// ---------------------------------------------------------------------------
+
+def contractsSpecDir = findProperty('omsContractsSpecDir') ?: "$projectDir/../oms-contracts/src/main/openapi"
+
+tasks.register('openApiGenerateSimulator', org.openapitools.generator.gradle.plugin.tasks.GenerateTask) {
+	generatorName = "spring"
+	inputSpec = "$contractsSpecDir/oms-simulator-api.yml".toString()
+	outputDir = layout.buildDirectory.dir("generated").get().asFile.toString()
+	apiPackage = "org.omslab.common.api"
+	modelPackage = "org.omslab.common.model.simulator"
+	globalProperties = [apis: ""]
+	configOptions = [
+		interfaceOnly: "true",
+		useSpringBoot4: "true",
+		skipDefaultInterface: "true",
+		// one interface per tag (VenueInstructionsApi), not per first path segment ("/api")
+		useTags: "true",
+		enumPropertyNaming: "original",
+		modelNameSuffix: ""
+	]
+}
+
+tasks.named('compileJava') {
+	dependsOn 'openApiGenerateSimulator'
+}
+
+sourceSets.main.java.srcDirs += layout.buildDirectory.dir("generated/src/main/java")
 
 // SPEC-0168 AC-2: metrics leave over OTLP only, so no Prometheus registry may come back.
 tasks.register('verifyNoPrometheus') {

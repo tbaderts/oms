@@ -23,6 +23,9 @@ export class FakeOms {
   /** Answers of command types; the default is a success. */
   answers: Record<string, CommandResponse> = {};
   decodeErrors = 0;
+  /** What the venue was told, and how many orders had been created before that. */
+  readonly instructions: Values[] = [];
+  instructionError?: Error;
   private count = 0;
 
   stack(limitMs = 40): Stack {
@@ -39,6 +42,10 @@ export class FakeOms {
           const id = path.split('/')[2];
           return path.endsWith('/events') ? { status: 200, body: this.events.get(id) ?? [] } : this.orders.has(id) ? { status: 200, body: this.orders.get(id) } : { status: 404, body: {} };
         },
+      },
+      instruct: async (instruction) => {
+        if (this.instructionError) throw this.instructionError;
+        this.instructions.push({ ...instruction, createsBefore: this.count });
       },
       records: this.records,
       quote: 170,

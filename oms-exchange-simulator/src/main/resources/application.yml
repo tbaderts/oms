@@ -73,6 +73,10 @@ simulator:
     # Set to repeat a run exactly; empty means different executions every run.
     seed: ${SIMULATOR_FILL_SEED:}
   last-mkt: ${SIMULATOR_LAST_MKT:XSIM}
+  # The REST API through which a test tells the venue how to answer a given order (SPEC-0200). It has
+  # no login, so it is off unless turned on, as docker-compose does.
+  control-api:
+    enabled: ${SIMULATOR_CONTROL_API_ENABLED:false}
   # Reference prices come from the price service (SPEC-0079), which owns market data: a live quote or
   # the last end-of-day close. Its answers are cached for quote-ttl; after an outage it is left alone
   # for provider-backoff. Without a URL only the static reference-prices below are used.

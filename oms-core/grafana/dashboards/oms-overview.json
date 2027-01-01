@@ -2465,6 +2465,16 @@
           "expr": "sum(rate(simulator_replaces{service_name=\"oms-exchange-simulator\"}[$__rate_interval]))",
           "legendFormat": "replaces",
           "range": true
+        },
+        {
+          "refId": "H",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "sum(rate(simulator_instructions_used{service_name=\"oms-exchange-simulator\"}[$__rate_interval]))",
+          "legendFormat": "instructions used",
+          "range": true
         }
       ]
     },

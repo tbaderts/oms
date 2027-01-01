@@ -6,7 +6,7 @@ description: "How the OMS is tested: the unit and integration Gradle tasks, the 
 tags: [testing, junit, testcontainers, vitest, playwright, archunit, jacoco, replay]
 status: stable
 version: "2.0"
-updated: "2027-01-01T08:55:00Z"
+updated: "2027-01-01T11:32:01Z"
 sources:
   - resource: "repo:oms-core/build.gradle"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/testsupport/TestTierGuard.java"
@@ -333,7 +333,8 @@ screenshot and a trace under `test-results/`.
 
 The scenarios in `mission-control/test/stack` send commands to the running stack and check what follows on Kafka
 and in the query API, with the exchange simulator as venue. Nothing is mocked. They cover a fill, an
-immediate-or-cancel order, a bust, a cancel, a replace, a venue reject and a repeated client order id.
+immediate-or-cancel order, a bust, a cancel, a replace, a venue reject and a repeated client order id. Four more tell
+the venue what to do: reject with a given reason, fill a part, cancel the rest, and answer late.
 
 ```bash
 cd mission-control
@@ -344,8 +345,9 @@ npm run test:stack -- -t cancelled # those whose name contains the text
 - **Services needed:** oms-core with PostgreSQL, the exchange simulator, the price service, Keycloak, the broker and the
   Schema Registry. Leave the observability stack, oms-ui, oms-query and the streaming service off when memory is short.
 - **The first check** names every service that does not answer and sends no command then. It also refuses to start while
-  Mission Control has an active load run. Do not start a load run while the suite runs; nothing prevents it.
-- **Orders left behind:** each run leaves about eight finished orders of account `ACC-SMOKE`.
+  Mission Control has an active load run, or while the [control API](../architecture/context/exchange-simulator.md#45-instructions-for-one-order)
+  of the simulator is off. Compose turns it on. Do not start a load run while the suite runs; nothing prevents it.
+- **Orders left behind:** each run leaves about 13 finished orders of account `ACC-SMOKE`.
 - **Report:** `mission-control/test-results/stack-report.json`, with the order ids of each scenario.
 
 `npm test` never starts a scenario, and CI does not run them.
@@ -412,7 +414,8 @@ scenario('a resting limit order is replaced', async (s) => {
 | Call | What it does |
 |---|---|
 | `s.create(fields)` | Creates a buy order for AAPL; `fields` add to the defaults or replace them |
-| `s.tryCreate(fields)` | The same, but returns the answer, for a create that must be refused |
+| `s.create(fields, instruction)` | The same, and the venue answers the order as the instruction says: `rejectReason`, `fillQty`, `cancelRest`, `delayMs` |
+| `s.tryCreate(fields)` | Like `s.create`, but returns the answer, for a create that must be refused |
 | `order.send(command, role)` | Sends a command for the order as `client` (default), `venue` or `ops` |
 | `order.reaches(values)` | Waits up to 30 s for the next message of the order with these values, after the one found last |
 | `order.executions(text, complete)` | Waits until `complete` accepts the order's executions; `text` says what is expected |
@@ -420,7 +423,9 @@ scenario('a resting limit order is replaced', async (s) => {
 
 - **End with `reaches` for the end state.** The suite fails a scenario when a message follows the one found last.
 - **Use the prices of `s`.** They are relative to the current quote; a fixed price fails when the quote moves.
-- **Expect any number of fills.** The simulator splits an order at random.
+- **Expect any number of fills.** The simulator splits an order at random, unless an instruction gives `fillQty`.
+- **Do not race the venue.** For a partly filled or an unanswered order, use an instruction instead of sending the next
+  command quickly.
 - **No clean-up is needed.** The suite expires an order that is still working, also after a failure.
 
 After each scenario the suite checks every order it created: the versions on Kafka have no gap, and the query API and the

@@ -20,6 +20,7 @@ public class SimulatorMetrics {
     private final Counter cancels;
     private final Counter cancelRejects;
     private final Counter replaces;
+    private final Counter instructionsUsed;
 
     private final MeterRegistry registry;
 
@@ -32,6 +33,7 @@ public class SimulatorMetrics {
         cancels = counter(registry, "simulator.cancels", "Orders cancelled (ExecType=4)");
         cancelRejects = counter(registry, "simulator.cancel.rejects", "Cancel requests refused (35=9)");
         replaces = counter(registry, "simulator.replaces", "Orders replaced (ExecType=5)");
+        instructionsUsed = counter(registry, "simulator.instructions.used", "Orders answered as the control API instructed");
     }
 
     private static Counter counter(MeterRegistry registry, String name, String description) {
@@ -60,6 +62,11 @@ public class SimulatorMetrics {
 
     public void replace() {
         replaces.increment();
+    }
+
+    /** An order took its instruction (SPEC-0200). Counted when the order arrives, before any delay. */
+    public void instructionUsed() {
+        instructionsUsed.increment();
     }
 
     public void cancelReject() {
