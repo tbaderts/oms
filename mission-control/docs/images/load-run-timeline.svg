@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600" viewBox="0 0 1200 600" role="img" aria-label="The life of one order in a load run: due, sent, created, seen as UNACK, LIVE, partly filled and FILLED on Kafka, with a bar for each of the five latency figures and for the three OMS checkpoint deltas">
+  <defs>
+    <marker id="m-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
+    <marker id="m-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#15803D"/></marker>
+    <style>
+      text { font-family: "Segoe UI", Inter, Helvetica, Arial, sans-serif; fill: #0F172A; }
+      .h1 { font-size: 20px; font-weight: 700; }
+      .sub { font-size: 13px; fill: #475569; }
+      .sec { font-size: 12px; font-weight: 700; letter-spacing: .06em; fill: #166534; }
+      .t { font-size: 14px; font-weight: 600; }
+      .m { font-size: 11.5px; fill: #475569; }
+      .c { font-family: Consolas, "Cascadia Mono", monospace; font-size: 11.5px; fill: #1E293B; }
+      .w { fill: #FFFFFF; }
+      .r { fill: #B91C1C; }
+    </style>
+  </defs>
+  <rect width="1200" height="600" fill="#FFFFFF"/>
+  <rect x="0.5" y="0.5" width="1199" height="599" rx="10" fill="none" stroke="#E2E8F0"/>
+
+  <text x="30" y="40" class="h1">One order in a load run</text>
+  <text x="30" y="61" class="sub">Five figures on Mission Control&#x27;s clock, all from the moment the order was due; three checkpoint deltas on the clock of the OMS</text>
+  
+  <!-- events -->
+  <path d="M230,176 H1160" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#m-slate)"/>
+  <text x="30" y="180" class="t">Time</text>
+  <path d="M250,176 V428" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="3 4" fill="none"/>
+  <circle cx="250" cy="176" r="7" fill="#0F172A"/>
+  <text x="250" y="112" class="t" text-anchor="middle">Due</text>
+  <text x="250" y="130" class="m" text-anchor="middle">sent on schedule,</text>
+  <text x="250" y="145" class="m" text-anchor="middle">not after an answer</text>
+  <path d="M390,176 V428" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="3 4" fill="none"/>
+  <circle cx="390" cy="176" r="7" fill="#15803D"/>
+  <text x="390" y="112" class="t" text-anchor="middle">201</text>
+  <text x="390" y="130" class="m" text-anchor="middle">oms-core has</text>
+  <text x="390" y="145" class="m" text-anchor="middle">created the order</text>
+  <path d="M510,176 V428" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="3 4" fill="none"/>
+  <circle cx="510" cy="176" r="7" fill="#15803D"/>
+  <text x="510" y="112" class="t" text-anchor="middle">UNACK</text>
+  <text x="510" y="130" class="m" text-anchor="middle">released towards</text>
+  <text x="510" y="145" class="m" text-anchor="middle">the venue</text>
+  <path d="M690,176 V428" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="3 4" fill="none"/>
+  <circle cx="690" cy="176" r="7" fill="#15803D"/>
+  <text x="690" y="112" class="t" text-anchor="middle">LIVE</text>
+  <text x="690" y="130" class="m" text-anchor="middle">the venue has</text>
+  <text x="690" y="145" class="m" text-anchor="middle">accepted it</text>
+  <path d="M850,176 V428" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="3 4" fill="none"/>
+  <circle cx="850" cy="176" r="7" fill="#15803D"/>
+  <text x="850" y="112" class="t" text-anchor="middle">First execution</text>
+  <text x="850" y="130" class="m" text-anchor="middle">the first</text>
+  <text x="850" y="145" class="m" text-anchor="middle">part is filled</text>
+  <path d="M1110,176 V428" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="3 4" fill="none"/>
+  <circle cx="1110" cy="176" r="7" fill="#15803D"/>
+  <text x="1110" y="112" class="t" text-anchor="middle">FILLED</text>
+  <text x="1110" y="130" class="m" text-anchor="middle">nothing</text>
+  <text x="1110" y="145" class="m" text-anchor="middle">left open</text>
+  <text x="322" y="200" class="m" text-anchor="middle">REST</text>
+  <text x="1000" y="200" class="m" text-anchor="middle">seen on Kafka: oms_orders, oms_order_executions</text>
+  
+  <!-- figures -->
+  <text x="30" y="232" class="sec">MISSION CONTROL</text>
+  <text x="30" y="263" class="t">Time to OMS ack</text>
+  <rect x="250" y="246" width="140" height="24" rx="5" fill="#15803D" fill-opacity="0.45"/>
+  <text x="30" y="299" class="t">Time to market</text>
+  <rect x="250" y="282" width="260" height="24" rx="5" fill="#15803D" fill-opacity="0.58"/>
+  <text x="30" y="335" class="t">Time to order live</text>
+  <rect x="250" y="318" width="440" height="24" rx="5" fill="#15803D" fill-opacity="0.7"/>
+  <text x="30" y="371" class="t">Time to first fill</text>
+  <rect x="250" y="354" width="600" height="24" rx="5" fill="#15803D" fill-opacity="0.85"/>
+  <text x="30" y="407" class="t">Time to filled</text>
+  <rect x="250" y="390" width="860" height="24" rx="5" fill="#15803D" fill-opacity="1"/>
+  
+  <!-- deltas -->
+  <path d="M30,444 H1170" stroke="#E2E8F0" fill="none"/>
+  <text x="30" y="468" class="sec">OMS CHECKPOINTS</text>
+  <text x="250" y="468" class="m">from the times that oms-core writes into each OrderMessage, without Kafka delivery to Mission Control</text>
+  <text x="30" y="498" class="t">OMS ack</text>
+  <rect x="300" y="482" width="50" height="22" rx="5" fill="#475569"/>
+  <text x="362" y="497" class="m">received → acknowledged</text>
+  <text x="30" y="530" class="t">OMS to market</text>
+  <rect x="300" y="514" width="180" height="22" rx="5" fill="#475569"/>
+  <text x="492" y="529" class="m">received → sent to the venue</text>
+  <text x="30" y="562" class="t">Market round trip</text>
+  <rect x="480" y="546" width="160" height="22" rx="5" fill="#475569"/>
+  <text x="652" y="561" class="m">sent to the venue → answer of the venue</text>
+  <text x="30" y="588" class="m">Not to scale. UNACK can be seen before the 201 arrives.</text>
+</svg>

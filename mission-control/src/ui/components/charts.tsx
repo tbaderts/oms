@@ -3,16 +3,24 @@ import { FIGURE_LABELS, type Figure, type FigureStats, type SeriesPoint } from '
 import { fmtMs } from '../api';
 
 const INITIAL = { width: 560, height: 220 };
-const AXIS = { stroke: '#94a3b8', fontSize: 11 };
-const GRID = '#334155';
-export const COLORS = { p50: '#38bdf8', p95: '#f59e0b', p99: '#f43f5e', submitted: '#38bdf8', completed: '#22c55e' };
+// Spread into the parts of a chart, because Recharts draws in greys of its own whatever is not set.
+const AXIS = { stroke: 'var(--color-text-muted)', tick: { fill: 'var(--color-text-muted)', fontSize: 11 } };
+const GRID = 'var(--color-border)';
+const TOOLTIP = {
+  contentStyle: { backgroundColor: 'var(--color-surface-overlay)', border: '1px solid var(--color-border-strong)', fontSize: 'var(--text-xs)' },
+  // The marker under the mouse: a line in line charts, a bar behind the bars.
+  cursor: { stroke: 'var(--color-border-hover)', fill: 'var(--color-hover)' },
+};
+const LINE = { type: 'monotone', dot: false, activeDot: { stroke: 'var(--color-surface)' }, isAnimationActive: false } as const;
+const LEGEND = { fontSize: 'var(--text-xs)' };
+const COLORS = { p50: 'var(--color-info)', p95: 'var(--color-warning)', p99: 'var(--color-danger)', submitted: 'var(--color-info)', completed: 'var(--color-accent)' };
 
 function Panel({ title, testId, children, readout }: { title: string; testId: string; children: React.ReactNode; readout?: React.ReactNode }) {
   return (
-    <section data-testid={testId} className="rounded-lg border border-slate-800 bg-slate-900 p-3">
+    <section data-testid={testId} className="panel">
       <header className="mb-2 flex items-baseline justify-between gap-2">
-        <h3 className="text-sm font-medium text-slate-200">{title}</h3>
-        {readout && <div className="text-xs text-slate-400">{readout}</div>}
+        <h3 className="panel-title">{title}</h3>
+        {readout && <div className="text-xs text-text-muted">{readout}</div>}
       </header>
       <div className="h-[220px] w-full">{children}</div>
     </section>
@@ -31,12 +39,12 @@ export function ThroughputChart({ series }: { series: SeriesPoint[] }) {
       <ResponsiveContainer initialDimension={INITIAL}>
         <LineChart data={series}>
           <CartesianGrid stroke={GRID} strokeDasharray="3 3" />
-          <XAxis dataKey="t" tick={AXIS} unit="s" />
-          <YAxis tick={AXIS} allowDecimals={false} />
-          <Tooltip contentStyle={{ background: '#0f172a', border: '1px solid #334155' }} />
-          <Legend />
-          <Line type="monotone" dataKey="submitted" stroke={COLORS.submitted} dot={false} isAnimationActive={false} />
-          <Line type="monotone" dataKey="completed" stroke={COLORS.completed} dot={false} isAnimationActive={false} />
+          <XAxis dataKey="t" {...AXIS} unit="s" />
+          <YAxis {...AXIS} allowDecimals={false} />
+          <Tooltip {...TOOLTIP} />
+          <Legend wrapperStyle={LEGEND} />
+          <Line {...LINE} dataKey="submitted" stroke={COLORS.submitted} />
+          <Line {...LINE} dataKey="completed" stroke={COLORS.completed} />
         </LineChart>
       </ResponsiveContainer>
     </Panel>
@@ -55,12 +63,12 @@ export function LatencyChart({ figure, series, stats }: { figure: Figure; series
       <ResponsiveContainer initialDimension={INITIAL}>
         <LineChart data={data}>
           <CartesianGrid stroke={GRID} strokeDasharray="3 3" />
-          <XAxis dataKey="t" tick={AXIS} unit="s" />
-          <YAxis tick={AXIS} unit="ms" />
-          <Tooltip contentStyle={{ background: '#0f172a', border: '1px solid #334155' }} formatter={(v: number) => fmtMs(v)} />
-          <Legend />
+          <XAxis dataKey="t" {...AXIS} unit="s" />
+          <YAxis {...AXIS} unit="ms" />
+          <Tooltip {...TOOLTIP} formatter={(v: number) => fmtMs(v)} />
+          <Legend wrapperStyle={LEGEND} />
           {(['p50', 'p95', 'p99'] as const).map((k) => (
-            <Line key={k} type="monotone" dataKey={k} stroke={COLORS[k]} dot={false} connectNulls isAnimationActive={false} />
+            <Line key={k} {...LINE} dataKey={k} stroke={COLORS[k]} connectNulls />
           ))}
         </LineChart>
       </ResponsiveContainer>
@@ -88,10 +96,10 @@ export function StateBars({ counts }: { counts: Record<string, number> }) {
       <ResponsiveContainer initialDimension={INITIAL}>
         <BarChart data={data}>
           <CartesianGrid stroke={GRID} strokeDasharray="3 3" />
-          <XAxis dataKey="state" tick={AXIS} />
-          <YAxis tick={AXIS} allowDecimals={false} />
-          <Tooltip contentStyle={{ background: '#0f172a', border: '1px solid #334155' }} />
-          <Bar dataKey="count" fill="#38bdf8" isAnimationActive={false} />
+          <XAxis dataKey="state" {...AXIS} />
+          <YAxis {...AXIS} allowDecimals={false} />
+          <Tooltip {...TOOLTIP} />
+          <Bar dataKey="count" fill="var(--color-info)" isAnimationActive={false} />
         </BarChart>
       </ResponsiveContainer>
     </Panel>
@@ -108,10 +116,10 @@ export function Histogram({ title, stats, testId }: { title: string; stats: Figu
       <ResponsiveContainer initialDimension={INITIAL}>
         <BarChart data={data}>
           <CartesianGrid stroke={GRID} strokeDasharray="3 3" />
-          <XAxis dataKey="le" tick={AXIS} interval="preserveStartEnd" />
-          <YAxis tick={AXIS} allowDecimals={false} />
-          <Tooltip contentStyle={{ background: '#0f172a', border: '1px solid #334155' }} />
-          <Bar dataKey="count" fill="#a78bfa" isAnimationActive={false} />
+          <XAxis dataKey="le" {...AXIS} interval="preserveStartEnd" />
+          <YAxis {...AXIS} allowDecimals={false} />
+          <Tooltip {...TOOLTIP} />
+          <Bar dataKey="count" fill="var(--color-violet)" isAnimationActive={false} />
         </BarChart>
       </ResponsiveContainer>
     </Panel>

@@ -2457,7 +2457,8 @@ test('this repository declares the inputs of spec-tooling and oms-knowledge-base
     'node --test ../../tools/release-check/release-check.test.mjs'],
     'the registered hooks (SPEC-0165 AC-12), the CI status command (SPEC-0187) and the release check (SPEC-0199) are checked too');
   assert.deepEqual([...modules['oms-knowledge-base'].inputs].sort(), [
-    '.github/workflows', 'mission-control/scripts', 'mission-control/src', 'oms-contracts/src/main', 'oms-core/scripts', 'oms-core/src/main',
+    '.github/workflows', 'mission-control/README.md', 'mission-control/docs', 'mission-control/public', 'mission-control/scripts', 'mission-control/src',
+    'oms-contracts/src/main', 'oms-core/scripts', 'oms-core/src/main',
     'oms-exchange-simulator/src/main', 'oms-kafka-errors/src/main', 'oms-price-service/src/main', 'oms-streaming-service/src/main',
     'oms-ui/frontend/src', 'openwiki', 'specs/config.json', 'specs/templates', 'tools/api-templates', 'tools/docs-check', 'tools/okf-check',
   ]);

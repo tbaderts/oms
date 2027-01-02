@@ -10,10 +10,10 @@ export function FigureTable({ summary }: { summary: RunSummary }) {
     ...DELTAS.map((d) => ({ key: d, label: DELTA_LABELS[d], s: summary.deltas[d], group: 'OMS checkpoints' })),
   ];
   return (
-    <table className="w-full text-sm" data-testid="figure-table">
-      <thead className="text-left text-slate-400">
+    <table className="data-table" data-testid="figure-table">
+      <thead>
         <tr>
-          <th className="py-1">Figure</th>
+          <th>Figure</th>
           <th>count</th>
           <th>p50</th>
           <th>p95</th>
@@ -23,8 +23,8 @@ export function FigureTable({ summary }: { summary: RunSummary }) {
       </thead>
       <tbody>
         {rows.map(({ key, label, s, group }) => (
-          <tr key={key} data-testid={`row-${key}`} className="border-t border-slate-800" title={group}>
-            <td className="py-1">{label}</td>
+          <tr key={key} data-testid={`row-${key}`} title={group}>
+            <td>{label}</td>
             <td>{s.count}</td>
             <td>{fmtMs(s.p50)}</td>
             <td>{fmtMs(s.p95)}</td>

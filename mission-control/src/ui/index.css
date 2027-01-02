@@ -1,1 +1,115 @@
 @import 'tailwindcss';
+
+/* The look of oms-ui (SPEC-0207). Each value is the oms-ui token of the same name, from
+   oms-ui/frontend/src/theme/_tokens.scss; test/repo/theme.test.ts compares them. Tailwind's own
+   colours, type sizes and corners are removed, so a class can only use these. */
+@theme static {
+  --color-*: initial;
+  --color-bg: #0e1318;
+  --color-surface: #141a21;
+  --color-surface-raised: #1a222b;
+  --color-surface-overlay: #212b36;
+  --color-text: #d5dce4;
+  --color-text-muted: #8c99a8;
+  --color-text-strong: #f2f5f8;
+  --color-text-on-accent: #06140c;
+  --color-accent: #22c55e;
+  --color-accent-hover: #3fd477;
+  --color-accent-active: #16a34a;
+  --color-success: #4ade80;
+  --color-success-bg: rgba(74, 222, 128, 0.14);
+  --color-warning: #f5b544;
+  --color-warning-bg: rgba(245, 181, 68, 0.14);
+  --color-danger: #f87171;
+  --color-danger-bg: rgba(248, 113, 113, 0.14);
+  --color-info: #60a5fa;
+  --color-info-bg: rgba(96, 165, 250, 0.14);
+  --color-violet: #c4a5fd;
+  --color-border: #273240;
+  --color-border-strong: #364354;
+  --color-border-hover: #46556a;
+  --color-input-bg: #1a222b;
+  --color-input-border: #364354;
+  --color-hover: #1c2530;
+  --color-selection: #16362a;
+  --color-focus-ring: rgba(34, 197, 94, 0.45);
+
+  --text-*: initial;
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-md: 0.875rem;
+  --text-lg: 1rem;
+
+  --radius-*: initial;
+  --radius-sm: 3px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', 'Roboto', 'Helvetica Neue', sans-serif;
+  --font-mono: 'Cascadia Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+}
+
+@layer base {
+  body {
+    background: var(--color-bg);
+    color: var(--color-text);
+    color-scheme: dark;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 1px;
+  }
+
+  ::selection {
+    background: var(--color-selection);
+    color: var(--color-text-strong);
+  }
+}
+
+@layer components {
+  .panel {
+    @apply rounded-lg border border-border bg-surface p-4;
+  }
+
+  .panel-title {
+    @apply text-md font-semibold text-text-strong;
+  }
+
+  .button {
+    @apply rounded-md border border-border-strong px-3 py-1.5 text-sm font-semibold text-text hover:border-border-hover hover:bg-hover disabled:opacity-40;
+  }
+
+  .button-primary {
+    @apply border-accent bg-accent text-text-on-accent hover:border-accent-hover hover:bg-accent-hover active:bg-accent-active;
+  }
+
+  .button-danger {
+    @apply border-danger bg-danger-bg text-danger hover:border-danger hover:bg-danger-bg;
+  }
+
+  .field {
+    @apply flex flex-col gap-1 text-xs text-text-muted;
+  }
+
+  .input {
+    @apply rounded-sm border border-input-border bg-input-bg px-2 py-1.5 text-md text-text placeholder:text-text-muted focus:border-accent disabled:opacity-40;
+  }
+
+  .data-table {
+    @apply w-full text-left text-sm;
+  }
+
+  .data-table th {
+    @apply py-2 pr-4 text-xs font-semibold text-text-muted;
+  }
+
+  .data-table td {
+    @apply border-t border-border py-2 pr-4;
+  }
+}

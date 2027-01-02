@@ -4,7 +4,7 @@ title: "Design System"
 description: "The visual language of the OMS UI: design tokens in theme/_tokens.scss (surfaces, text, brand accent, status tones, borders, spacing, shape, type), their TypeScript mirror for AG Grid, and the tests that enforce token use and contrast."
 tags: [ui, design-system, tokens, accessibility, ag-grid]
 status: stable
-updated: "2026-12-28T23:12:25Z"
+updated: "2027-01-02T11:31:28Z"
 sources:
   - resource: "repo:oms-ui/frontend/src/theme/_tokens.scss"
   - resource: "repo:oms-ui/frontend/src/theme/tokens.ts"
@@ -130,7 +130,11 @@ Enum values are badges with the metamodel's label. The colour comes from the mea
 
 ## Other apps
 
-No other application uses these tokens. The [KB Explorer](../tools/kb-explorer.md) has tokens of its
+[Mission Control](../tools/mission-control.md#9-look-of-the-ui) has the same look. It builds without oms-ui, so it repeats the
+tokens it needs, under the same names, in `mission-control/src/ui/index.css`. Its test `test/repo/theme.test.ts` fails when a
+value differs: **when you change a token here, change it there too.** A ticket for oms-ui alone does not run that test; CI does.
+
+The [KB Explorer](../tools/kb-explorer.md) has tokens of its
 own (`--kb-*`), which are not synchronised with oms-ui.
 
 ## Adding a token

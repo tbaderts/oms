@@ -24,18 +24,18 @@ export function StackFiguresSection({ summary: s }: { summary: RunSummary }) {
     ['commandLagMax', 'Command topic lag, largest', f.commandLagMax === null ? NO_DATA : String(f.commandLagMax)],
   ];
   return (
-    <section data-testid="stack-figures" className="rounded-lg border border-slate-800 bg-slate-900 p-3">
-      <h3 className="mb-1 text-sm font-medium">Stack figures while sending</h3>
+    <section data-testid="stack-figures" className="panel">
+      <h3 className="panel-title mb-2">Stack figures while sending</h3>
       {tooShort && (
-        <p data-testid="stack-window-note" className="mb-1 text-sm text-amber-300">
+        <p data-testid="stack-window-note" className="mb-1 text-sm text-warning">
           The run sent orders for less than {shortest} s, two metric export intervals, so figures are missing.
         </p>
       )}
-      <table className="w-full text-sm">
+      <table className="data-table">
         <tbody>
           {rows.map(([key, label, text]) => (
-            <tr key={key} className="border-t border-slate-800">
-              <td className="py-1">{label}</td>
+            <tr key={key}>
+              <td>{label}</td>
               <td data-testid={`stack-${key}`}>{text}</td>
             </tr>
           ))}
@@ -52,8 +52,8 @@ export function SpreadSection({ summary: s }: { summary: RunSummary }) {
   if (targets.length < 2 && accounts.length < 2) return null;
   const sent = accounts.map((a) => a.sent);
   return (
-    <section data-testid="spread" className="rounded-lg border border-slate-800 bg-slate-900 p-3 text-sm">
-      <h3 className="mb-1 font-medium">Spread</h3>
+    <section data-testid="spread" className="panel text-sm">
+      <h3 className="panel-title mb-2">Spread</h3>
       <ul>
         {targets.map((t) => (
           <li key={t.baseUrl}>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { AiStatus } from '../shared/types';
 import { api, investigate, stopInvestigation, useRunStream, type RunDetail, type RunListItem } from './api';
+import { MissionControlLogo } from './components/MissionControlLogo';
 import { Investigate } from './views/Investigate';
 import { LiveRun } from './views/LiveRun';
 import { RunLauncher } from './views/RunLauncher';
@@ -52,25 +53,33 @@ export function App() {
   };
 
   const tab = (kind: View['kind'], label: string, onClick: () => void) => (
-    <button onClick={onClick} className={`rounded px-3 py-1 text-sm ${view.kind === kind ? 'bg-slate-700' : 'hover:bg-slate-800'}`}>
+    <button
+      onClick={onClick}
+      aria-current={view.kind === kind ? 'page' : undefined}
+      className={`-mb-px border-b-2 px-2 py-3 text-md font-medium ${view.kind === kind ? 'border-accent text-text-strong' : 'border-transparent text-text-muted hover:text-text'}`}
+    >
       {label}
     </button>
   );
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      <header className="flex items-center gap-4 border-b border-slate-800 px-4 py-2">
-        <h1 className="font-semibold">Mission Control</h1>
-        <nav className="flex gap-1">
-          {tab('launch', 'New run', () => setView({ kind: 'launch' }))}
-          {tab('runs', 'Runs', () => {
-            refreshRuns();
-            setView({ kind: 'runs' });
-          })}
-          {liveId && tab('live', 'Live', () => undefined)}
-        </nav>
+    <div className="min-h-screen">
+      <header className="flex h-14 items-center gap-4 border-b border-border bg-surface px-6">
+        <h1 className="text-text-strong">
+          <MissionControlLogo className="h-9" />
+        </h1>
+        <span className="h-6 w-px bg-border-strong" aria-hidden="true" />
+        <span className="text-lg font-medium text-text-muted">Load runs</span>
       </header>
-      <main className="space-y-4 p-4">
+      <nav className="flex gap-2 border-b border-border px-6">
+        {tab('launch', 'New run', () => setView({ kind: 'launch' }))}
+        {tab('runs', 'Runs', () => {
+          refreshRuns();
+          setView({ kind: 'runs' });
+        })}
+        {liveId && tab('live', 'Live', () => undefined)}
+      </nav>
+      <main className="space-y-4 p-6">
         {view.kind === 'launch' && (
           <RunLauncher
             onStart={async (config) => {
@@ -87,7 +96,7 @@ export function App() {
               <Investigate runId={view.runId} status={aiStatus} investigate={investigate} onStop={(id) => void stopInvestigation(id).catch(() => undefined)} />
             </>
           ) : (
-            <p className="text-sm text-slate-400">Waiting for the first snapshot…</p>
+            <p className="text-sm text-text-muted">Waiting for the first snapshot…</p>
           ))}
         {view.kind === 'result' &&
           (detail ? (
@@ -99,11 +108,11 @@ export function App() {
               )}
             </>
           ) : loadError ? (
-            <p role="alert" className="text-sm text-rose-300">
+            <p role="alert" className="text-sm text-danger">
               The run cannot be shown. {loadError}
             </p>
           ) : (
-            <p className="text-sm text-slate-400">Loading run…</p>
+            <p className="text-sm text-text-muted">Loading run…</p>
           ))}
       </main>
     </div>

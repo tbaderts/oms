@@ -137,6 +137,9 @@
         "oms-exchange-simulator/src/main",
         "oms-price-service/src/main",
         "oms-ui/frontend/src",
+        "mission-control/README.md",
+        "mission-control/docs",
+        "mission-control/public",
         "mission-control/src",
         "mission-control/scripts",
         "tools/api-templates",
@@ -151,6 +154,11 @@
       ],
       "impacts": [
         "stack"
+      ],
+      "inputs": [
+        "oms-contracts/src/main/openapi/oms-simulator-api.yml",
+        "oms-knowledge-base/tools/mission-control.md",
+        "oms-ui/frontend/src/theme/_tokens.scss"
       ],
       "lock": "gradle"
     },

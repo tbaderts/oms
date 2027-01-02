@@ -2,6 +2,10 @@
 
 ## 2027-01-02
 
+Mission Control has a logo, and its UI looks like oms-ui (SPEC-0207). It repeats the design tokens, and a test compares them:
+[Look of the UI](tools/mission-control.md#9-look-of-the-ui). Its README explains load runs, the scenario suite, the faults and the
+stack verification with illustrations.
+
 The scenario suite injects faults (SPEC-0202): the venue repeats, loses, reorders or exceeds an answer, busts or corrects a fill; the
 broker stops; an order is locked. `spec verify` runs them for every ticket that changes the order flow.
 [Testing](delivery/testing.md#faults) says what they prove and how each fault ends.

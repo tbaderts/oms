@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="654" viewBox="0 0 1200 654" role="img" aria-label="Mission Control: a browser UI and scripts call a local server that sends orders to oms-core, follows them on Kafka and lets an AI agent investigate a run; the scenario suite works without the server and also instructs the exchange simulator">
+  <defs>
+    <marker id="m-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
+    <marker id="m-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#15803D"/></marker>
+    <style>
+      text { font-family: "Segoe UI", Inter, Helvetica, Arial, sans-serif; fill: #0F172A; }
+      .h1 { font-size: 20px; font-weight: 700; }
+      .sub { font-size: 13px; fill: #475569; }
+      .sec { font-size: 12px; font-weight: 700; letter-spacing: .06em; fill: #166534; }
+      .t { font-size: 14px; font-weight: 600; }
+      .m { font-size: 11.5px; fill: #475569; }
+      .c { font-family: Consolas, "Cascadia Mono", monospace; font-size: 11.5px; fill: #1E293B; }
+      .w { fill: #FFFFFF; }
+      .r { fill: #B91C1C; }
+    </style>
+  </defs>
+  <rect width="1200" height="654" fill="#FFFFFF"/>
+  <rect x="0.5" y="0.5" width="1199" height="653" rx="10" fill="none" stroke="#E2E8F0"/>
+
+  <text x="30" y="40" class="h1">mission-control</text>
+  <text x="30" y="61" class="sub">Load runs with live latency, AI investigation of a run, and the scenario suite: three ways to ask the running stack how it behaves</text>
+  
+  <!-- callers -->
+  <rect x="30" y="84" width="210" height="150" rx="10" fill="#DCFCE7" stroke="#15803D" stroke-width="1.5"/>
+  <text x="46" y="108" class="t">Browser UI</text>
+  <text x="46" y="125" class="m">React, Tailwind, Recharts;</text>
+  <text x="46" y="142" class="m">the look of oms-ui</text>
+  <text x="46" y="159" class="m"></text>
+  <text x="46" y="176" class="m">New run · Runs · Live ·</text>
+  <text x="46" y="193" class="m">result and investigation</text>
+  <rect x="30" y="266" width="210" height="76" rx="10" fill="#DCFCE7" stroke="#15803D" stroke-width="1.5"/>
+  <text x="46" y="290" class="t">Scripts</text>
+  <text x="46" y="307" class="c">npm run e2e</text>
+  <text x="46" y="324" class="c">scripts/target-run.mjs</text>
+  <path d="M246,160 H294" stroke="#15803D" stroke-width="1.6" fill="none" marker-end="url(#m-green)" marker-start="url(#m-green)"/>
+  <path d="M240,304 H270 V182 H294" stroke="#15803D" stroke-width="1.6" fill="none" marker-end="url(#m-green)"/>
+  
+  <!-- server -->
+  <rect x="300" y="84" width="500" height="362" rx="10" fill="#F0FDF4" stroke="#15803D" stroke-width="1.5"/>
+  <text x="320" y="106" class="sec">LOCAL SERVER · 127.0.0.1:8099</text>
+  <rect x="320" y="124" width="210" height="72" rx="10" fill="#FFFFFF" stroke="#15803D"/>
+  <text x="336" y="148" class="t">HTTP API</text>
+  <text x="336" y="165" class="m">start, stop and list runs;</text>
+  <text x="336" y="182" class="m">live figures as an event stream</text>
+  <rect x="320" y="226" width="210" height="116" rx="10" fill="#15803D"/>
+  <text x="336" y="250" class="t w">Load run</text>
+  <text x="336" y="270" class="m" style="fill:#DCFCE7">generator: sends on schedule,</text>
+  <text x="336" y="287" class="m" style="fill:#DCFCE7">waits for no answer</text>
+  <text x="336" y="304" class="m" style="fill:#DCFCE7">tracker: follows every order</text>
+  <text x="336" y="321" class="m" style="fill:#DCFCE7">statistics, stack figures</text>
+  <rect x="320" y="368" width="210" height="62" rx="10" fill="#FFFFFF" stroke="#15803D"/>
+  <text x="336" y="392" class="t">Run store</text>
+  <text x="336" y="409" class="c">data/&lt;runId&gt;/</text>
+  <rect x="570" y="124" width="210" height="76" rx="10" fill="#FFFFFF" stroke="#15803D"/>
+  <text x="586" y="148" class="t">AI investigation</text>
+  <text x="586" y="165" class="m">an agent with five</text>
+  <text x="586" y="182" class="m">read-only tools</text>
+  <rect x="570" y="226" width="210" height="116" rx="10" fill="#FFFFFF" stroke="#15803D"/>
+  <text x="586" y="250" class="t">oms-core client</text>
+  <text x="586" y="267" class="m">fetches a token,</text>
+  <text x="586" y="284" class="m">sends commands,</text>
+  <text x="586" y="301" class="m">reads order events</text>
+  <rect x="570" y="368" width="210" height="62" rx="10" fill="#FFFFFF" stroke="#15803D"/>
+  <text x="586" y="392" class="t">Kafka reader</text>
+  <text x="586" y="409" class="m">decodes Avro, never commits</text>
+  <path d="M425,196 V220" stroke="#15803D" stroke-width="1.6" fill="none" marker-end="url(#m-green)"/>
+  <path d="M425,342 V362" stroke="#15803D" stroke-width="1.6" fill="none" marker-end="url(#m-green)"/>
+  <path d="M530,160 H564" stroke="#15803D" stroke-width="1.6" fill="none" marker-end="url(#m-green)"/>
+  <path d="M530,284 H564" stroke="#15803D" stroke-width="1.6" fill="none" marker-end="url(#m-green)"/>
+  <path d="M570,398 H550 V320 H536" stroke="#15803D" stroke-width="1.6" fill="none" marker-end="url(#m-green)"/>
+  
+  <!-- the stack -->
+  <rect x="900" y="84" width="270" height="50" rx="10" fill="#F1F5F9" stroke="#334155" stroke-width="1.5"/>
+  <text x="916" y="108" class="t">AI provider</text>
+  <text x="916" y="125" class="m">Anthropic, OpenAI or a local model</text>
+  <rect x="900" y="148" width="270" height="50" rx="10" fill="#F1F5F9" stroke="#334155" stroke-width="1.5"/>
+  <text x="916" y="172" class="t">Mimir and Loki</text>
+  <text x="916" y="189" class="m">metrics, logs and the stack figures</text>
+  <rect x="900" y="226" width="270" height="50" rx="10" fill="#F1F5F9" stroke="#334155" stroke-width="1.5"/>
+  <text x="916" y="250" class="t">Keycloak :8180</text>
+  <text x="916" y="267" class="m">bearer token</text>
+  <rect x="900" y="290" width="270" height="54" rx="10" fill="#F1F5F9" stroke="#334155" stroke-width="1.5"/>
+  <text x="916" y="314" class="t">oms-core :8090</text>
+  <text x="916" y="331" class="m">command and query API</text>
+  <rect x="900" y="376" width="270" height="54" rx="10" fill="#F1F5F9" stroke="#334155" stroke-width="1.5"/>
+  <text x="916" y="400" class="t">Kafka and Schema Registry</text>
+  <text x="916" y="417" class="c">oms_orders, oms_order_executions</text>
+  <rect x="900" y="490" width="270" height="76" rx="10" fill="#F1F5F9" stroke="#334155" stroke-width="1.5"/>
+  <text x="916" y="514" class="t">oms-exchange-simulator :8094</text>
+  <text x="916" y="531" class="m">the venue: accepts, fills, rejects;</text>
+  <text x="916" y="548" class="m">answers one order as instructed</text>
+  <path d="M780,140 H840 V109 H894" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#m-slate)"/>
+  <path d="M780,173 H894" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#m-slate)"/>
+  <path d="M780,251 H894" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#m-slate)"/>
+  <path d="M780,317 H894" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#m-slate)"/>
+  <path d="M900,403 H786" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#m-slate)"/>
+  <path d="M1035,344 V370" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#m-slate)" marker-start="url(#m-slate)"/>
+  <path d="M1035,430 V484" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#m-slate)" marker-start="url(#m-slate)"/>
+  <rect x="900" y="590" width="270" height="48" rx="10" fill="#F1F5F9" stroke="#334155" stroke-width="1.5"/>
+  <text x="916" y="614" class="t">oms-price-service :8098</text>
+  <text x="916" y="631" class="m">quotes</text>
+  <path d="M1035,566 V584" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#m-slate)"/>
+  <path d="M800,598 H894" stroke="#15803D" stroke-width="1.6" fill="none" marker-end="url(#m-green)"/>
+  <text x="847" y="590" class="m" text-anchor="middle">quote</text>
+  
+  <!-- scenario suite -->
+  <rect x="30" y="484" width="770" height="122" rx="10" fill="#F0FDF4" stroke="#15803D" stroke-width="1.5"/>
+  <text x="50" y="506" class="sec">SCENARIO SUITE · npm run test:stack · needs no server</text>
+  <rect x="50" y="520" width="230" height="70" rx="10" fill="#FFFFFF" stroke="#15803D"/>
+  <text x="66" y="544" class="t">Scenarios</text>
+  <text x="66" y="561" class="m">one or a few orders each: fill,</text>
+  <text x="66" y="578" class="m">cancel, replace, reject, bust, …</text>
+  <rect x="300" y="520" width="230" height="70" rx="10" fill="#FFFFFF" stroke="#15803D"/>
+  <text x="316" y="544" class="t">Checks after each scenario</text>
+  <text x="316" y="561" class="m">Kafka, query API and event log</text>
+  <text x="316" y="578" class="m">tell the same story</text>
+  <rect x="550" y="520" width="230" height="70" rx="10" fill="#FFFFFF" stroke="#15803D"/>
+  <text x="566" y="544" class="t">Faults</text>
+  <text x="566" y="561" class="m">venue answers, broker outage,</text>
+  <text x="566" y="578" class="m">locked order</text>
+  <path d="M800,536 H894" stroke="#15803D" stroke-width="1.6" fill="none" marker-end="url(#m-green)"/>
+  <text x="847" y="528" class="m" text-anchor="middle">instructions</text>
+  <path d="M675,484 V436" stroke="#15803D" stroke-width="1.6" fill="none" marker-end="url(#m-green)" stroke-dasharray="5 4"/>
+  <text x="688" y="470" class="m">the same client and reader</text>
+</svg>

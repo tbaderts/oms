@@ -2,11 +2,11 @@
 aliases: [oms-concepts/mission-control]
 type: Component
 title: "Mission Control"
-description: "Local test tool: load runs that create orders over REST at a set rate, follow them on Kafka and chart their latency, an AI agent that investigates a run, and the scenario suite on the running stack."
-tags: [mission-control, load-test, latency, kafka, testing, ai]
+description: "The test bench for the running stack: load runs that create orders over REST at a set rate, follow them on Kafka and chart their latency, an AI agent that investigates a run, and a scenario suite that also injects faults."
+tags: [mission-control, load-test, latency, kafka, testing, scenarios, fault-injection, ai]
 status: stable
 version: "1.0"
-updated: "2027-01-02T08:11:41Z"
+updated: "2027-01-02T11:31:28Z"
 component: "mission-control"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T10:00:00Z" }
 sources:
@@ -18,6 +18,10 @@ sources:
   - resource: "repo:mission-control/src/server/run/StackFigures.ts"
   - resource: "repo:mission-control/scripts/target-run.mjs"
   - resource: "repo:mission-control/test/server/api.test.ts"
+  - resource: "repo:mission-control/test/stack/support/ScenarioRun.ts"
+  - resource: "repo:mission-control/test/stack/support/StackFaults.ts"
+  - resource: "repo:mission-control/test/stack/support/StackVerification.ts"
+  - resource: "repo:mission-control/src/ui/index.css"
 relations:
   dependsOn: [/architecture/context/oms-core.md, /architecture/context/exchange-simulator.md]
 ---
@@ -33,12 +37,11 @@ venue, is acknowledged and is filled through the outbox, Kafka and the
 [exchange simulator](../architecture/context/exchange-simulator.md). Timing the HTTP response therefore says little, so
 Mission Control follows every order on Kafka until it is terminal.
 
-**It also holds the scenario suite.** `npm run test:stack` sends single orders through the running stack and checks what
-follows. It needs no Mission Control server; see [Testing](../delivery/testing.md#scenario-suite-on-the-running-stack).
-`npm run verify:stack` also builds and starts the services first and stops them afterwards; `spec verify`
-[runs it](../delivery/testing.md#in-spec-verify).
+**It also holds the scenario suite** (§8), which sends single orders through the running stack, injects faults and checks
+what follows. It needs no Mission Control server.
 
-**What it is.** A local Node server (port 8099, loopback only) and a browser UI.
+**What it is.** A local Node server (port 8099, loopback only) and a browser UI. Illustrations of its parts, of an order in a
+load run and of the scenario suite are in `mission-control/README.md`.
 
 **How it relates to the JUnit load suite.** The suite (`LoadSuiteRunnerTest`, see
 [Exchange Simulator](../architecture/context/exchange-simulator.md)) is the fixed-shape baseline. Mission Control is the tool for:
@@ -227,7 +230,56 @@ The preset needs the compose profile `two-instances` and `SIMULATOR_FILL_MODEL=f
 ([Local Docker Stack](../infrastructure/local-docker-stack.md#two-instances-and-jvm-options)). `--help` prints each
 script's usage, including the JVM options for the recording.
 
-## 8. Limitations
+## 8. Scenario Suite
+
+`npm run test:stack` runs the scenarios in `mission-control/test/stack`. Each sends one or a few orders and names the states
+they must reach. The suite is there because a change can pass every test of its own service and still break what passes
+between two of them.
+
+- **It uses the real services.** Commands go to oms-core over REST, the exchange simulator is the venue, and the answers are read
+  from Kafka with the same client and reader as a load run.
+- **It can steer the venue.** An [instruction](../architecture/context/exchange-simulator.md#45-instructions-for-one-order)
+  says how the venue answers one order, so that a partly filled or an unanswered order is no matter of luck.
+- **It checks more than each scenario asks for.** After each one, the messages on Kafka have no gap, and the query API and the
+  event log agree with the last message.
+
+[Testing](../delivery/testing.md#scenario-suite-on-the-running-stack) has the rules: what it needs, when and how to add a
+scenario, and how to read a failure.
+
+### Faults
+
+Some scenarios break something on purpose, to prove that no order is lost or counted twice:
+
+- **The venue answers wrongly:** it repeats, loses, reorders, exceeds, busts or corrects an answer.
+- **The broker is down** for about 15 s, while single orders and a small load run go on.
+- **An order is locked** in the database.
+
+The suite ends every fault itself, also after a failure or an interruption.
+[What the scenarios prove](../delivery/testing.md#faults) for each fault.
+
+### Stack Verification
+
+`npm run verify:stack` builds the services from the checkout, starts what the scenarios need, runs them and stops what it
+started. `spec verify` runs it, as the module `stack`, for every ticket that changes the order flow or Mission Control:
+[In spec verify](../delivery/testing.md#in-spec-verify).
+
+## 9. Look of the UI
+
+The UI follows the [design system](../ui/design-system.md#other-apps) of oms-ui: the same colours, font, type sizes and
+corners, the same header and tab bar. `mission-control/src/ui/index.css` repeats the tokens as the theme of Tailwind and
+removes Tailwind's own, so a class cannot bring in another colour.
+
+The logo is a console screen that shows the rising steps of the OMSLab flask. The name is drawn as outlines in the letters of
+the OMSLab logo. These files repeat the drawing, and a test in `tools/docs-check` compares them, so change them together:
+
+| File in `mission-control/` | Use |
+|---|---|
+| `src/ui/components/MissionControlLogo.tsx` | The header of the UI |
+| `docs/images/banner.svg` | The banner of the README |
+| `docs/images/logo-dark.svg`, `logo-light.svg` | The logo for dark and for light backgrounds |
+| `public/favicon.svg` | The browser tab. A simplified mark, with heavier lines and two steps, stays readable at 16 pixels |
+
+## 10. Limitations
 
 - **Create-only load runs.** A load run generates no cancels and replaces; it only observes what
   the simulator does (accept, fill, reject, IOC cancel). The scenario suite covers them, one order at a time.
@@ -239,8 +291,9 @@ script's usage, including the JVM options for the recording.
   should run on the same host so both clocks agree. Only the checkpoint deltas are pure OMS time.
 - **Mission Control's own metrics are not exported to Grafana.**
 
-## 9. Related Documents
+## 11. Related Documents
 
+- [Testing](../delivery/testing.md#scenario-suite-on-the-running-stack): the rules of the scenario suite.
 - [Exchange Simulator](../architecture/context/exchange-simulator.md): the venue in every run.
 - [Performance Measurements](../architecture/performance-measurements.md#load-suite): the JUnit load suite and the measured baselines.
 - [Order SLA Monitoring](../capabilities/order-sla-monitoring.md): the OMS-side checkpoints.

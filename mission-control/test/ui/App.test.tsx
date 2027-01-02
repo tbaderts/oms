@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { App } from '../../src/ui/App';
 import { detail, series, summary } from './fixtures';
 
@@ -36,6 +36,7 @@ function serve(routes: Record<string, { status?: number; body: unknown }>) {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  Reflect.deleteProperty(FakeEventSource, 'last'); // a later test waits for a stream of its own
 });
 
 describe('App (SPEC-0196 AC-3)', () => {
@@ -72,5 +73,34 @@ describe('App (SPEC-0196 AC-3)', () => {
     FakeEventSource.last.emit('done', null);
     expect((await screen.findByRole('alert')).textContent).toContain('Run not found');
     expect(screen.queryByText('Loading run…')).toBeNull();
+  });
+});
+
+describe('App header (SPEC-0207 AC-5)', () => {
+  it('shows the logo on every view and marks the active tab', async () => {
+    serve({
+      'GET /mc/runs': { body: [] },
+      'GET /mc/ai/status': { body: { available: true, provider: 'anthropic' } },
+      'POST /mc/runs': { status: 201, body: { runId: RUN } },
+      [`GET /mc/runs/${RUN}`]: { body: detail({ runId: RUN }) },
+    });
+    render(<App />);
+    const header = () => within(screen.getAllByRole('banner')[0]).getAllByRole('img').map((e) => e.getAttribute('aria-label'));
+    const active = () => screen.queryAllByRole('button', { current: 'page' }).map((e) => e.textContent);
+    expect([header(), active()]).toEqual([['Mission Control'], ['New run']]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Runs' }));
+    await screen.findByText('No runs yet.');
+    expect([header(), active()]).toEqual([['Mission Control'], ['Runs']]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'New run' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start run' }));
+    await screen.findByText('Waiting for the first snapshot…');
+    await waitFor(() => expect(FakeEventSource.last?.url).toBe(`/mc/runs/${RUN}/stream`));
+    expect([header(), active()]).toEqual([['Mission Control'], ['Live']]);
+
+    FakeEventSource.last.emit('done', { summary: detail({ runId: RUN }).summary, series });
+    await screen.findByTestId('result-header');
+    expect(header()).toEqual(['Mission Control']);
   });
 });

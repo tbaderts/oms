@@ -66,11 +66,11 @@ export function Investigate({ runId, status, investigate, onStop }: { runId: str
   };
 
   return (
-    <section className="space-y-3 rounded-lg border border-slate-800 bg-slate-900 p-3">
-      <h3 className="text-sm font-medium">Investigate with AI {status?.model && <span className="text-slate-500">({status.provider} · {status.model})</span>}</h3>
-      {!available && <p className="text-sm text-amber-300">{status?.reason ?? 'AI provider status unknown.'}</p>}
+    <section className="panel space-y-3">
+      <h3 className="panel-title">Investigate with AI {status?.model && <span className="text-text-muted">({status.provider} · {status.model})</span>}</h3>
+      {!available && <p className="text-sm text-warning">{status?.reason ?? 'AI provider status unknown.'}</p>}
       <textarea
-        className="h-24 w-full rounded border border-slate-700 bg-slate-950 p-2 text-sm"
+        className="input h-24 w-full"
         placeholder="Ask about this run…"
         value={prompt}
         disabled={!available || busy}
@@ -78,7 +78,7 @@ export function Investigate({ runId, status, investigate, onStop }: { runId: str
       />
       <div className="flex flex-wrap gap-2">
         <button
-          className="rounded bg-sky-700 px-3 py-1 text-sm hover:bg-sky-600 disabled:opacity-40"
+          className="button button-primary"
           disabled={!available || busy || !prompt.trim()}
           onClick={ask}
         >
@@ -86,7 +86,7 @@ export function Investigate({ runId, status, investigate, onStop }: { runId: str
         </button>
         {busy && (
           <button
-            className="rounded bg-slate-700 px-3 py-1 text-sm"
+            className="button"
             onClick={() => {
               if (invId.current) onStop?.(invId.current);
               abort.current?.abort();
@@ -98,7 +98,7 @@ export function Investigate({ runId, status, investigate, onStop }: { runId: str
         {available &&
           !busy &&
           SUGGESTIONS.map((s) => (
-            <button key={s} className="rounded border border-slate-700 px-2 py-1 text-xs text-slate-300 hover:bg-slate-800" onClick={() => setPrompt(s)}>
+            <button key={s} className="button text-xs font-normal" onClick={() => setPrompt(s)}>
               {s.split('?')[0]}?
             </button>
           ))}
@@ -106,17 +106,17 @@ export function Investigate({ runId, status, investigate, onStop }: { runId: str
       {tools.length > 0 && (
         <ol className="space-y-1 text-xs">
           {tools.map((t) => (
-            <li key={t.id} data-testid={`tool-${t.id}`} className="rounded bg-slate-950 p-2 font-mono">
-              <div className="text-sky-300">
+            <li key={t.id} data-testid={`tool-${t.id}`} className="rounded-md bg-bg p-2 font-mono">
+              <div className="text-info">
                 {t.name}({JSON.stringify(t.input)})
               </div>
-              {t.output !== undefined ? <div className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap text-slate-400">{t.output}</div> : <div className="text-slate-500">…</div>}
+              {t.output !== undefined ? <div className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap text-text-muted">{t.output}</div> : <div className="text-text-muted">…</div>}
             </li>
           ))}
         </ol>
       )}
       {error && (
-        <p role="alert" className="text-sm text-rose-300">
+        <p role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}
@@ -125,7 +125,7 @@ export function Investigate({ runId, status, investigate, onStop }: { runId: str
           {answer}
         </div>
       )}
-      {note && <p className="text-xs text-slate-400">{note}</p>}
+      {note && <p className="text-xs text-text-muted">{note}</p>}
     </section>
   );
 }

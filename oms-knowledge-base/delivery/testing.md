@@ -6,7 +6,7 @@ description: "How the OMS is tested: the unit and integration Gradle tasks, the 
 tags: [testing, junit, testcontainers, vitest, playwright, archunit, jacoco, replay]
 status: stable
 version: "2.0"
-updated: "2027-01-02T08:11:41Z"
+updated: "2027-01-02T11:31:28Z"
 sources:
   - resource: "repo:oms-core/build.gradle"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/testsupport/TestTierGuard.java"
@@ -335,7 +335,7 @@ The scenarios in `mission-control/test/stack` send commands to the running stack
 and in the query API, with the exchange simulator as venue. Nothing is mocked. They cover a fill, an
 immediate-or-cancel order, a bust, a cancel, a replace, a venue reject and a repeated client order id. Four more tell
 the venue what to do: reject with a given reason, fill a part, cancel the rest, and answer late. Eight more cause a
-[fault](#faults).
+[fault](#faults). `mission-control/README.md` has an illustration.
 
 ```bash
 cd mission-control

@@ -2,7 +2,7 @@
 // gone, the knowledge base is clean, and CI runs docs-check.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -19,9 +19,12 @@ test('the repository passes docs-check', () => {
 });
 
 test('legacy locations are gone', () => {
-  for (const gone of ['docs', 'ARCHITECTURE-REVIEW.md', 'mission-control/docs']) {
+  for (const gone of ['docs', 'ARCHITECTURE-REVIEW.md']) {
     assert.equal(existsSync(at(gone)), false, `${gone} still exists`);
   }
+  // Its documents are in the knowledge base. Only the images of the README are here (SPEC-0207).
+  const left = readdirSync(at('mission-control/docs'), { recursive: true }).map((f) => f.replaceAll('\\', '/'));
+  assert.deepEqual(left.filter((f) => !/^images(\/[\w-]+\.svg)?$/.test(f)), []);
 });
 
 test('knowledge base has no errors, deprecated documents or archive', () => {
@@ -165,4 +168,58 @@ test('the placeholder package name is gone', () => {
   const files = git('ls-files', '--cached', '--others', '--exclude-standard').filter((f) => existsSync(at(f)));
   const found = [...git('grep', '--untracked', '-lIiE', '-e', old), ...files.filter((f) => new RegExp(old, 'i').test(f))];
   assert.deepEqual([...new Set(found)].sort().slice(0, 20), []);
+});
+
+// ---- Mission Control (SPEC-0207) ----
+
+const MC = 'mission-control';
+const MC_IMAGES = `${MC}/docs/images`;
+const MC_MARK = [
+  'M15 10H49A7 7 0 0 1 56 17V39A7 7 0 0 1 49 46H15A7 7 0 0 1 8 39V17A7 7 0 0 1 15 10ZM23 56H41',
+  'M18 36H27V28H37V20H46',
+];
+const MC_SMALL_MARK = [
+  'M15 13H49A5 5 0 0 1 54 18V39A5 5 0 0 1 49 44H15A5 5 0 0 1 10 39V18A5 5 0 0 1 15 13ZM23 54H41',
+  'M20 34H32V24H44',
+];
+const MC_LOGOS = [`${MC_IMAGES}/logo-dark.svg`, `${MC_IMAGES}/logo-light.svg`]; // one per page colour, so transparent
+const MC_FAVICON = `${MC}/public/favicon.svg`;
+
+test('the Mission Control logo is the same drawing everywhere, and simplified in the favicon', () => {
+  const name = drawn(MC_LOGOS[0]).slice(2);
+  assert.ok(name.length === 2 && name.every((d) => d.length > 1000), 'the logo has no outlined name');
+  for (const f of [`${MC}/src/ui/components/MissionControlLogo.tsx`, `${MC_IMAGES}/banner.svg`, ...MC_LOGOS]) {
+    assert.deepEqual(drawn(f), [...MC_MARK, ...name], `${f} draws another logo`);
+  }
+  assert.deepEqual(drawn(MC_FAVICON), MC_SMALL_MARK);
+});
+
+const completeImage = (f) => {
+  const svg = readFileSync(at(f), 'utf8');
+  const problems = svgProblems(svg).filter((p) => !MC_LOGOS.includes(f) || !p.startsWith('no background'));
+  assert.deepEqual(problems, [], f);
+  assert.match(svg, /<title>[^<]+<\/title>|<svg\b[^>]*\saria-label="[^"]+"/, `${f} has no title or label`);
+  assert.doesNotMatch(svg, /\b(href|src|on\w+)\s*=|url\((?!#)|@import|<(image|script|foreignObject)\b/i, `${f} loads something`);
+};
+
+test('the Mission Control brand files are complete and load nothing', () => {
+  for (const f of [`${MC_IMAGES}/banner.svg`, ...MC_LOGOS, MC_FAVICON]) completeImage(f);
+});
+
+test('the Mission Control images are complete and load nothing', () => {
+  for (const f of ['mission-control-architecture', 'load-run-timeline', 'scenario-suite']) completeImage(`${MC_IMAGES}/${f}.svg`);
+});
+
+test('the Mission Control README opens with its banner and has three illustrations', () => {
+  const readme = readFileSync(at(`${MC}/README.md`), 'utf8');
+  const images = [
+    ...[...readme.matchAll(/<img\b[^>]*>/g)].map((m) => ({ at: m.index, src: attr(m[0], 'src'), alt: attr(m[0], 'alt') })),
+    ...[...readme.matchAll(/!\[([^\]]*)\]\(([^)]+)\)/g)].map((m) => ({ at: m.index, src: m[2], alt: m[1] })),
+  ].sort((a, b) => a.at - b.at);
+  assert.equal(images[0]?.src, 'docs/images/banner.svg');
+  assert.ok(new Set(images.slice(1).map((i) => i.src).filter((s) => s.endsWith('.svg'))).size >= 3, 'fewer than three illustrations');
+  for (const { src, alt } of images) {
+    assert.ok(alt?.trim().length > 10, `${src} has no alternative text`);
+    assert.ok(existsSync(at(`${MC}/${src}`)), `${src} does not exist`);
+  }
 });

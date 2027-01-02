@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="690" viewBox="0 0 1200 690" role="img" aria-label="The scenario suite: verify:stack builds, starts, waits, runs and stops; a scenario sends commands to oms-core, instructs the venue and checks Kafka, the query API and the event log; faults are caused at the venue, at the broker and in the database">
+  <defs>
+    <marker id="m-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
+    <marker id="m-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#15803D"/></marker>
+    <style>
+      text { font-family: "Segoe UI", Inter, Helvetica, Arial, sans-serif; fill: #0F172A; }
+      .h1 { font-size: 20px; font-weight: 700; }
+      .sub { font-size: 13px; fill: #475569; }
+      .sec { font-size: 12px; font-weight: 700; letter-spacing: .06em; fill: #166534; }
+      .t { font-size: 14px; font-weight: 600; }
+      .m { font-size: 11.5px; fill: #475569; }
+      .c { font-family: Consolas, "Cascadia Mono", monospace; font-size: 11.5px; fill: #1E293B; }
+      .w { fill: #FFFFFF; }
+      .r { fill: #B91C1C; }
+    </style>
+  </defs>
+  <rect width="1200" height="690" fill="#FFFFFF"/>
+  <rect x="0.5" y="0.5" width="1199" height="689" rx="10" fill="none" stroke="#E2E8F0"/>
+
+  <text x="30" y="40" class="h1">The scenario suite</text>
+  <text x="30" y="61" class="sub">Single orders through the real services, nothing mocked; npm run verify:stack also builds and starts the stack</text>
+  
+  <!-- verify:stack -->
+  <text x="30" y="92" class="sec">npm run verify:stack</text>
+  <rect x="30" y="104" width="212" height="54" rx="10" fill="#DCFCE7" stroke="#15803D" stroke-width="1.5"/>
+  <text x="46" y="127" class="t">1 Build</text>
+  <text x="46" y="145" class="m">jars and images of the checkout</text>
+  <path d="M242,131 H258" stroke="#15803D" stroke-width="1.6" fill="none" marker-end="url(#m-green)"/>
+  <rect x="262" y="104" width="212" height="54" rx="10" fill="#DCFCE7" stroke="#15803D" stroke-width="1.5"/>
+  <text x="278" y="127" class="t">2 Start</text>
+  <text x="278" y="145" class="m">the services that are needed</text>
+  <path d="M474,131 H490" stroke="#15803D" stroke-width="1.6" fill="none" marker-end="url(#m-green)"/>
+  <rect x="494" y="104" width="212" height="54" rx="10" fill="#DCFCE7" stroke="#15803D" stroke-width="1.5"/>
+  <text x="510" y="127" class="t">3 Wait</text>
+  <text x="510" y="145" class="m">until every one is ready</text>
+  <path d="M706,131 H722" stroke="#15803D" stroke-width="1.6" fill="none" marker-end="url(#m-green)"/>
+  <rect x="726" y="104" width="212" height="54" rx="10" fill="#15803D"/>
+  <text x="742" y="127" class="t w">4 Run</text>
+  <text x="742" y="145" class="c" style="fill:#DCFCE7">npm run test:stack</text>
+  <path d="M938,131 H954" stroke="#15803D" stroke-width="1.6" fill="none" marker-end="url(#m-green)"/>
+  <rect x="958" y="104" width="212" height="54" rx="10" fill="#DCFCE7" stroke="#15803D" stroke-width="1.5"/>
+  <text x="974" y="127" class="t">5 Stop</text>
+  <text x="974" y="145" class="m">only what it started</text>
+  
+  <!-- one scenario -->
+  <text x="30" y="200" class="sec">ONE SCENARIO</text>
+  <rect x="30" y="246" width="210" height="104" rx="10" fill="#15803D"/>
+  <text x="46" y="270" class="t w">Scenario</text>
+  <text x="46" y="290" class="m" style="fill:#DCFCE7">sends commands, waits for</text>
+  <text x="46" y="307" class="m" style="fill:#DCFCE7">each state, then checks that</text>
+  <text x="46" y="324" class="m" style="fill:#DCFCE7">all sources agree</text>
+  <rect x="350" y="246" width="210" height="104" rx="10" fill="#F1F5F9" stroke="#334155" stroke-width="1.5"/>
+  <text x="366" y="270" class="t">oms-core</text>
+  <text x="366" y="287" class="m">state machine, event log,</text>
+  <text x="366" y="304" class="m">outbox</text>
+  <rect x="670" y="246" width="210" height="104" rx="10" fill="#F1F5F9" stroke="#334155" stroke-width="1.5"/>
+  <text x="686" y="270" class="t">Kafka broker</text>
+  <text x="686" y="287" class="c">oms_orders</text>
+  <text x="686" y="304" class="c">oms_order_executions</text>
+  <text x="686" y="321" class="c">commands</text>
+  <rect x="990" y="246" width="180" height="104" rx="10" fill="#F1F5F9" stroke="#334155" stroke-width="1.5"/>
+  <text x="1006" y="270" class="t">Exchange simulator</text>
+  <text x="1006" y="287" class="m">the venue</text>
+  <rect x="350" y="388" width="210" height="40" rx="10" fill="#F1F5F9" stroke="#334155" stroke-width="1.5"/>
+  <text x="366" y="412" class="t">PostgreSQL</text>
+  <path d="M240,272 H344" stroke="#15803D" stroke-width="1.6" fill="none" marker-end="url(#m-green)"/>
+  <text x="292" y="264" class="m" text-anchor="middle">commands</text>
+  <path d="M350,326 H246" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#m-slate)"/>
+  <text x="298" y="344" class="m" text-anchor="middle">query API</text>
+  <path d="M560,272 H664" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#m-slate)"/>
+  <text x="612" y="264" class="m" text-anchor="middle">orders</text>
+  <path d="M670,326 H566" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#m-slate)"/>
+  <text x="618" y="344" class="m" text-anchor="middle">answers</text>
+  <path d="M880,272 H984" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#m-slate)"/>
+  <path d="M990,326 H886" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#m-slate)"/>
+  <path d="M455,350 V382" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#m-slate)" marker-start="url(#m-slate)"/>
+  <path d="M775,246 V216 H135 V240" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#m-slate)"/>
+  <text x="455" y="209" class="m" text-anchor="middle">every message of the order</text>
+  <path d="M135,350 V452 H1080 V356" stroke="#15803D" stroke-width="1.6" fill="none" marker-end="url(#m-green)"/>
+  <text x="720" y="444" class="m" text-anchor="middle">instruction: how the venue answers this one order</text>
+  <circle cx="1170" cy="246" r="12" fill="#DC2626"/>
+  <text x="1170" y="251" class="t w" text-anchor="middle">A</text>
+  <circle cx="880" cy="246" r="12" fill="#DC2626"/>
+  <text x="880" y="251" class="t w" text-anchor="middle">B</text>
+  <circle cx="560" cy="388" r="12" fill="#DC2626"/>
+  <text x="560" y="393" class="t w" text-anchor="middle">C</text>
+  
+  <!-- faults -->
+  <text x="30" y="490" class="sec">FAULTS, EACH ENDED BY THE SUITE ITSELF</text>
+  <rect x="30" y="504" width="560" height="160" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5"/>
+  <circle cx="56" cy="528" r="12" fill="#DC2626"/>
+  <text x="56" y="533" class="t w" text-anchor="middle">A</text>
+  <text x="78" y="533" class="t">The venue answers wrongly</text>
+  <text x="46" y="562" class="c">REPEAT_ANSWERS</text>
+  <text x="182" y="562" class="m">every answer twice</text>
+  <text x="46" y="586" class="c">LOSE_ACCEPT</text>
+  <text x="182" y="586" class="m">accepts, says nothing *</text>
+  <text x="46" y="610" class="c">LOSE_FILL</text>
+  <text x="182" y="610" class="m">fills, says nothing</text>
+  <text x="46" y="634" class="c">FILL_BEFORE_ACCEPT</text>
+  <text x="182" y="634" class="m">fill first</text>
+  <text x="326" y="562" class="c">OVERFILL</text>
+  <text x="426" y="562" class="m">more than the order</text>
+  <text x="326" y="586" class="c">BUST_FILL</text>
+  <text x="426" y="586" class="m">takes the fill back</text>
+  <text x="326" y="610" class="c">CORRECT_FILL</text>
+  <text x="426" y="610" class="m">changes its quantity</text>
+  <text x="326" y="634" class="m">* offered by the venue, not yet in a scenario</text>
+  <rect x="610" y="504" width="270" height="160" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5"/>
+  <circle cx="636" cy="528" r="12" fill="#DC2626"/>
+  <text x="636" y="533" class="t w" text-anchor="middle">B</text>
+  <text x="658" y="533" class="t">The broker is down</text>
+  <text x="626" y="562" class="m">stopped for about 15 s, then started again</text>
+  <text x="626" y="582" class="m">by a process of its own</text>
+  <text x="626" y="602" class="m">→ orders are taken meanwhile and filled</text>
+  <text x="626" y="622" class="m">    afterwards; no service needs a restart</text>
+  <rect x="900" y="504" width="270" height="160" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5"/>
+  <circle cx="926" cy="528" r="12" fill="#DC2626"/>
+  <text x="926" y="533" class="t w" text-anchor="middle">C</text>
+  <text x="948" y="533" class="t">The order is locked</text>
+  <text x="916" y="562" class="m">in the database, for 60 s at most</text>
+  <text x="916" y="582" class="m">→ a request gets 409 after 3 s</text>
+  <text x="916" y="602" class="m">→ the answer of the venue is retried</text>
+  <text x="916" y="622" class="m">    until it is applied</text>
+</svg>
