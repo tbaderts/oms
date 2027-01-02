@@ -1,4 +1,4 @@
-import { runScenario, type ScenarioRun } from '../stack/support/ScenarioRun';
+import { runScenario, type ScenarioOrder, type ScenarioRun } from '../stack/support/ScenarioRun';
 import { FakeOms } from '../support/FakeOms';
 
 const limitOrder = (s: ScenarioRun) => s.create({ ordType: 'LIMIT', price: s.restingPrice, orderQty: 100 });
@@ -123,6 +123,38 @@ describe('A scenario of the stack suite (SPEC-0197)', () => {
     });
   });
 
+  describe('dead letters (SPEC-0202)', () => {
+    /** An order that is finished, with this many dead letters. */
+    const withDeadLetters = (count: number, body: (order: ScenarioOrder) => Promise<unknown>) =>
+      failure(oms, async (s) => {
+        const order = await limitOrder(s);
+        oms.publish('O1', 1, 'REJ');
+        for (let i = 0; i < count; i++) oms.deadLetter('O1', String(7 + i));
+        await order.reaches({ state: 'REJ' });
+        await body(order);
+      });
+
+    it('one that the scenario did not ask for fails it', async () => {
+      const text = await withDeadLetters(1, async () => {});
+      expect(text).toContain('expected 0 dead letters, seen 1');
+      expect(text).toContain('  dead letter dead/0/7');
+      oms = new FakeOms();
+      expect(await withDeadLetters(2, (order) => order.deadLetters(1))).toContain('expected 1 dead letters, seen 2');
+    });
+
+    it('are waited for, and redriven by their position', async () => {
+      expect(await withDeadLetters(2, async (order) => order.redrive((await order.deadLetters(2))[1]))).toBe('');
+      expect(oms.redriven).toEqual([{ topic: 'dead', partition: 0, offset: '8' }]);
+      oms = new FakeOms();
+      expect(await withDeadLetters(0, (order) => order.deadLetters(1))).toContain('expected 1 dead letters within 0.04 s, seen 0');
+    });
+
+    it('a refused redrive fails the scenario', async () => {
+      oms.answers.redrive = { status: 422, body: { detail: 'Redrive the earlier one first' } };
+      expect(await withDeadLetters(1, async (order) => order.redrive((await order.deadLetters(1))[0]))).toMatch(/redrive was not accepted: expected HTTP 200, seen 422.*earlier one/);
+    });
+  });
+
   it('waits for executions, which come on another topic', async () => {
     await runScenario(oms.stack(5000), 'x', async (s) => {
       const order = await limitOrder(s);
@@ -189,6 +221,18 @@ describe('A scenario of the stack suite (SPEC-0197)', () => {
       oms.answers.OrderCreateCmd = { status: null, body: null, error: 'timeout after 15000 ms' };
       await failure(oms, async (s) => void (await limitOrder(s)));
       expect(oms.warnings).toEqual([expect.stringMatching(/C1.*may have been created/)]);
+    });
+
+    it('releases a held order first (SPEC-0202)', async () => {
+      oms.answers.OrderExpireCmd = { status: 409, body: { type: 'urn:oms:error:key-held' } };
+      await failure(oms, async (s) => {
+        await limitOrder(s);
+        oms.publish('O1', 1, 'LIVE');
+        throw new Error('boom');
+      });
+      expect(oms.released).toEqual(['O1']);
+      expect(expired()).toHaveLength(2);
+      expect(oms.warnings).toEqual(['order O1 was held by a dead letter at the end of its scenario; the hold was released']);
     });
 
     it('only warns when it fails', async () => {

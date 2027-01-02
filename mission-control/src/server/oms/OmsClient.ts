@@ -65,11 +65,21 @@ export class OmsClient {
     return { ok: false, status, message: '201 without an order id', body };
   }
 
-  /** POST /api/command/execute. */
-  private async execute(command: unknown, role: OmsRole): Promise<{ status: number | null; text: string; error?: string }> {
+  /** Sends a dead-lettered command back to its topic, in the role `ops` (SPEC-0202). Never throws. */
+  async redrive({ topic, partition, offset }: { topic: string; partition: number; offset: string }): Promise<CommandResponse> {
+    const { status, text, error } = await this.post(`/admin/dead-letters/${encodeURIComponent(topic)}/records/${partition}/${offset}/redrive`, undefined, 'ops');
+    return error === undefined ? { status, body: safeJson(text) ?? text } : { status, body: null, error };
+  }
+
+  private execute(command: unknown, role: OmsRole) {
+    return this.post('/execute', command, role);
+  }
+
+  /** POST /api/command{path}. */
+  private async post(path: string, body: unknown, role: OmsRole): Promise<{ status: number | null; text: string; error?: string }> {
     try {
-      const init = { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(command) };
-      const res = await this.authorized(`${this.baseUrl}/api/command/execute`, init, role);
+      const init = body === undefined ? { method: 'POST' } : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) };
+      const res = await this.authorized(`${this.baseUrl}/api/command${path}`, init, role);
       return { status: res.status, text: await res.text() };
     } catch (e) {
       const err = e as Error;

@@ -2,6 +2,10 @@
 
 ## 2027-01-02
 
+The scenario suite injects faults (SPEC-0202): the venue repeats, loses, reorders or exceeds an answer, busts or corrects a fill; the
+broker stops; an order is locked. `spec verify` runs them for every ticket that changes the order flow.
+[Testing](delivery/testing.md#faults) says what they prove and how each fault ends.
+
 An id that comes again with other content is no longer taken for a repeat (SPEC-0205). A fill under a used `execId` or `commandId`
 with another quantity, price or execution was acknowledged and lost; now it is dead-lettered and its order held. REST answers such a
 command with the new problem type `conflicting-repeat`. What is compared:

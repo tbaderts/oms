@@ -1,11 +1,12 @@
 import { randomBytes } from 'node:crypto';
 import { test } from 'vitest';
-import { KafkaEventSource } from '../../../src/server/kafka/EventConsumer';
+import { checkKafka, KafkaEventSource } from '../../../src/server/kafka/EventConsumer';
 import { roleTokens } from '../../../src/server/oms/ClientCredentialsTokens';
 import { OmsClient } from '../../../src/server/oms/OmsClient';
 import { OrderRecords } from './OrderRecords';
 import { readQuote } from './preflight';
 import { runScenario, type ScenarioRun, type Stack } from './ScenarioRun';
+import { StackFaults } from './StackFaults';
 import { loadStackConfig } from './stackConfig';
 import { instructVenue } from './VenueControl';
 
@@ -50,14 +51,15 @@ export const scenario = scenariosOn(async () => {
   const config = loadStackConfig();
   // Random, so that a run never meets the orders of another.
   const runId = randomBytes(5).toString('hex');
-  const records = new OrderRecords(`stack-${runId}`, config.topics);
+  const records = new OrderRecords(`stack-${runId}`, config.topics, config.deadLetterTopic);
   const quote = await readQuote(config.priceServiceUrl);
-  const kafka = new KafkaEventSource({ brokers: config.kafkaBrokers, registryUrl: config.registryUrl, topics: config.topics });
+  const kafka = new KafkaEventSource({ brokers: config.kafkaBrokers, registryUrl: config.registryUrl, topics: [config.topics.orders, config.topics.executions, config.deadLetterTopic] });
   const oms = new OmsClient(config.omsUrl, { timeoutMs: 15_000, connections: 4, tokens: roleTokens(process.env) });
   let orders = 0;
   await kafka.start(`mission-control-stack-${runId}`, (record) => records.add(record));
   const stack: Stack = {
     oms,
+    faults: new StackFaults({ ...config, brokerProblem: () => checkKafka(config.kafkaBrokers) }),
     instruct: (instruction) => instructVenue(config.simulatorUrl, instruction),
     records,
     quote,

@@ -6,6 +6,7 @@ import java.time.Instant;
 import org.omslab.common.model.msg.CancelState;
 import org.omslab.common.model.msg.OrderMessage;
 import org.omslab.common.model.simulator.VenueInstruction;
+import org.omslab.common.model.simulator.VenueInstruction.FaultEnum;
 
 /**
  * The venue's view of one order. Only ever touched from the engine thread, so it needs no
@@ -27,6 +28,8 @@ final class SimOrder {
     int fills;
     /** Nothing more will trade: filled, cancelled, rejected, or never accepted by this venue. */
     boolean done;
+    /** What goes wrong with the answer to this order (SPEC-0202), or null. */
+    FaultEnum fault;
     /** An instruction delays the answer to this order (SPEC-0200), and that is still to come. */
     boolean waiting;
     /** The latest message that arrived while the order was waiting, or null; handled after the answer. */

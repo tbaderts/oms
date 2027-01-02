@@ -10,7 +10,8 @@ import java.math.BigDecimal;
  * header is built (SPEC-0025).
  *
  * <p>Every answer has a stable {@code commandId}, so a replayed event produces the same id and
- * oms-core refuses the answer as a duplicate. A fill's id is derived from its {@code execId}; every
+ * oms-core refuses the answer as a duplicate. The id of a fill, bust or correction is derived from its
+ * {@code execId}; every
  * other id is derived from the order's version in the OMS message being answered.
  */
 public interface CommandSink {
@@ -29,6 +30,12 @@ public interface CommandSink {
             BigDecimal cumQty,
             BigDecimal leavesQty,
             String commandId);
+
+    /** ExecutionReport ExecType=H (Trade Cancel): the execution is taken off the order (SPEC-0202). */
+    void bust(Cause cause, String orderId, String execId, String commandId);
+
+    /** ExecutionReport ExecType=G (Trade Correct): execution {@code execId} replaces {@code execRefId} (SPEC-0202). */
+    void correct(Cause cause, String orderId, String execRefId, String execId, BigDecimal lastQty, BigDecimal lastPx, String commandId);
 
     /** ExecutionReport ExecType=8 (Rejected). */
     void reject(Cause cause, String orderId, String reason, String commandId);

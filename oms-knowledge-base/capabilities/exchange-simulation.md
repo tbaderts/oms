@@ -4,7 +4,7 @@ title: "Exchange Simulation"
 description: "A simulated venue that accepts, fills, rejects, cancels and replaces market orders, so the whole order lifecycle runs without a real market."
 tags: [exchange-simulator, simulated-venue, test-market, fills, tick-size, price-collar]
 status: stable
-updated: "2027-01-01T11:32:01Z"
+updated: "2027-01-02T08:11:41Z"
 maturity: "implemented"
 commands: []
 features: []
@@ -51,7 +51,8 @@ from `oms_orders` and answers with commands, as a venue adapter would.
 ## How a test decides the venue's answer
 
 A test can tell the venue how to answer one order: reject it with a given reason, fill only part of it, cancel the rest,
-or answer late. All other orders are answered as above. The API for this is off by default.
+or answer late. It can also make the venue misbehave: repeat or lose an answer, send the fill before the accept, report more than
+the order, bust or correct the fill. All other orders are answered as above. The API for this is off by default.
 
 ## Actors and use cases of exchange simulation
 
@@ -76,5 +77,5 @@ or answer late. All other orders are answered as above. The API for this is off 
 ## Known gaps of exchange simulation
 
 - It fills only MARKET and LIMIT orders, not stop orders.
-- It never busts or corrects a trade.
+- It busts or corrects a trade only when a test tells it to.
 - FILL_OR_KILL has no rule of its own.

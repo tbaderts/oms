@@ -48,7 +48,12 @@ class VenueInstructionControllerTest {
         "\"fillQty\":0.00000001",
         "\"fillQty\":100.000000000",
         "\"fillQty\":100,\"cancelRest\":true,\"delayMs\":60000",
-        "\"delayMs\":1"
+        "\"delayMs\":1",
+        "\"fault\":\"LOSE_FILL\"",
+        "\"fault\":\"LOSE_ACCEPT\",\"fillQty\":0",
+        "\"fault\":\"REPEAT_ANSWERS\",\"rejectReason\":\"no capacity\"",
+        "\"fault\":\"REPEAT_ANSWERS\",\"fillQty\":100,\"cancelRest\":true",
+        "\"fault\":\"CORRECT_FILL\",\"correctedQty\":200,\"fillQty\":100,\"delayMs\":5"
     })
     void takesAnInstructionTheVenueCanFollow(String actions) throws Exception {
         when(engine.instruct(any())).thenReturn(true);
@@ -76,6 +81,7 @@ class VenueInstructionControllerTest {
         "{\"sessionId\":\"S1\",\"clOrdId\":\"C1\",\"fillQty\":1e999999}    | fillQty",
         "{\"sessionId\":\"S1\",\"clOrdId\":\"C1\",\"delayMs\":60001}       | delayMs",
         "{\"sessionId\":\"S1\",\"clOrdId\":\"C1\",\"delayMs\":-1}          | delayMs",
+        "{\"sessionId\":\"S1\",\"clOrdId\":\"C1\",\"fault\":\"CORRECT_FILL\",\"correctedQty\":0} | correctedQty",
         "{\"sessionId\":\"S1\",\"clOrdId\":\"C1\",\"rejectReason\":\"\"}   | rejectReason",
         "{\"sessionId\":\"S1\",\"clOrdId\":\"C1\",\"rejectReason\":\"a\\nb\"} | rejectReason"
     })
@@ -85,13 +91,23 @@ class VenueInstructionControllerTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '|', quoteCharacter = '`', value = {
-        "`\"cancelRest\":false`                            | One of rejectReason, fillQty and delayMs",
-        "`\"delayMs\":0`                                   | One of rejectReason, fillQty and delayMs",
+        "`\"cancelRest\":false`                            | One of rejectReason, fillQty, fault and delayMs",
+        "`\"delayMs\":0`                                   | One of rejectReason, fillQty, fault and delayMs",
         "`\"rejectReason\":\"no\",\"fillQty\":1`           | rejectReason goes with",
         "`\"rejectReason\":\"no\",\"cancelRest\":true`     | rejectReason goes with",
         "`\"cancelRest\":true`                             | cancelRest needs fillQty",
         "`\"fillQty\":0.000000001`                         | more than 8 decimals",
-        "`\"fillQty\":1e-999999`                           | more than 8 decimals"
+        "`\"fillQty\":1e-999999`                           | more than 8 decimals",
+        "`\"fault\":\"LOSE_FILL\",\"rejectReason\":\"no\"`  | rejectReason goes with no fault but",
+        "`\"fault\":\"LOSE_FILL\",\"fillQty\":1,\"cancelRest\":true` | cancelRest goes with no fault but",
+        "`\"fault\":\"LOSE_FILL\",\"fillQty\":0`            | LOSE_FILL needs a fillQty above 0",
+        "`\"fault\":\"FILL_BEFORE_ACCEPT\",\"fillQty\":0`   | FILL_BEFORE_ACCEPT needs a fillQty above 0",
+        "`\"fault\":\"BUST_FILL\",\"fillQty\":0`            | BUST_FILL needs a fillQty above 0",
+        "`\"fault\":\"CORRECT_FILL\",\"fillQty\":0,\"correctedQty\":1` | CORRECT_FILL needs a fillQty above 0",
+        "`\"fault\":\"OVERFILL\",\"fillQty\":1`             | OVERFILL goes without fillQty",
+        "`\"fault\":\"CORRECT_FILL\"`                       | CORRECT_FILL needs correctedQty",
+        "`\"fillQty\":1,\"correctedQty\":1`                | CORRECT_FILL needs correctedQty",
+        "`\"fault\":\"CORRECT_FILL\",\"correctedQty\":0.000000001` | correctedQty has more than 8 decimals"
     })
     void refusesAnInstructionTheVenueCouldNotFollow(String actions, String detail) throws Exception {
         refused("{" + ORDER + "," + actions + "}", "bad-request").andExpect(jsonPath("$.detail", Matchers.containsString(detail)));
@@ -101,6 +117,7 @@ class VenueInstructionControllerTest {
     void refusesABodyThatIsNotReadable() throws Exception {
         refused("{", "bad-request");
         refused("{" + ORDER + ",\"fillQty\":\"many\"}", "bad-request");
+        refused("{" + ORDER + ",\"fault\":\"EXPLODE\"}", "bad-request");
     }
 
     @Test

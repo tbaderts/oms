@@ -47,6 +47,14 @@ describe('OrderRecords (SPEC-0197)', () => {
     expect(r.executions('O1').map((e) => [e.execId, e.orderVersion, e.execType])).toEqual([['E1', 3, null], ['E1', 4, 'H']]);
   });
 
+  it('keeps dead letters by the order they were keyed with, without repeats (SPEC-0202)', () => {
+    const r = new OrderRecords('S', TOPICS, 'dead');
+    const dead = (key: string, offset: string) => ({ ...record('dead', { orderId: key }), key, offset });
+    for (const again of [dead('O1', '4'), dead('O1', '4'), dead('O2', '5'), dead('O1', '6')]) r.add(again);
+    expect(r.deadLetters('O1').map((d) => [d.topic, d.partition, d.offset])).toEqual([['dead', 0, '4'], ['dead', 0, '6']]);
+    expect(r.deadLetters('O9')).toEqual([]);
+  });
+
   it('waits until a record brings a match, or the limit passes', async () => {
     const r = new OrderRecords('S', TOPICS);
     const live = () => r.snapshots('O1').find((s) => s.state === 'LIVE');

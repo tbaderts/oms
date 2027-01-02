@@ -63,6 +63,7 @@ class FakeStack implements Tools {
     if (call.startsWith('compose stop')) services.forEach((s) => this.running.delete(s));
     return { code: 0, output: call.startsWith('compose logs') ? 'the last words of the service' : '' };
   }
+  outageOver = async () => void this.calls.push('the outage is over');
   deleteJars = async () => void this.calls.push('delete the jars');
   waitForTurn = async () => {};
   brokerProblem = async () => {
@@ -234,6 +235,13 @@ describe('The stack in spec verify (SPEC-0198)', () => {
       expect(stack.calls.filter((c) => /\b(down|rm|kill|prune)\b| -v\b|--volumes/.test(c))).toEqual([]);
     });
 
+    it('waits for the guard of a broker outage first, or that would start the broker again (SPEC-0202 AC-9)', async () => {
+      const stack = new FakeStack();
+      stack.interruptAt = 'test:stack';
+      expect(await verifyStack(stack)).toBe(130);
+      expect(stack.at('the outage is over')).toBeLessThan(stack.at('compose stop'));
+    });
+
     it('a service that the scenarios do not need may have any settings', async () => {
       const stack = new FakeStack(before);
       stack.otherSettings.add('grafana');
@@ -375,6 +383,32 @@ esac`);
     expect(output).toContain('The stack is in use');
     expect(calls().indexOf('stopped')).toBeLessThan(calls().lastIndexOf('gradlew'));
   }, 40_000);
+
+  it('interrupted during a broker outage: stops the broker only after its guard has started it (SPEC-0202 AC-9)', async () => {
+    const marker = join(dir, 'root/mission-control/test-results/broker-down');
+    mkdirSync(join(marker, '..'), { recursive: true });
+    writeFileSync(marker, '');
+    const { child, done } = start();
+    await vi.waitFor(() => expect(calls()).toContain('--no-build postgres postgres-replica '), { timeout: 15_000 });
+    process.kill(-child.pid!, 'SIGINT');
+    await new Promise((r) => setTimeout(r, 1_500));
+    expect(calls()).not.toContain('stop -t 30');
+    rmSync(marker);
+    expect((await done).code).toBe(130);
+    expect(calls()).toContain('stop -t 30');
+  }, 30_000);
+
+  it('says when the guard of a broker outage could not start the broker (SPEC-0202 AC-9)', async () => {
+    const marker = join(dir, 'root/mission-control/test-results/broker-down');
+    mkdirSync(join(marker, '..'), { recursive: true });
+    writeFileSync(marker, 'port is taken');
+    const { child, done } = start();
+    await vi.waitFor(() => expect(calls()).toContain('--no-build postgres postgres-replica '), { timeout: 15_000 });
+    process.kill(-child.pid!, 'SIGINT');
+    const { output } = await done;
+    expect(output).toContain('port is taken');
+    expect(existsSync(marker)).toBe(false);
+  }, 30_000);
 
   it('a killed run does not hold the next one', async () => {
     const first = start();

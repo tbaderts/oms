@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -23,6 +24,8 @@ import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.apache.kafka.common.serialization.StringSerializer;
 import org.junit.jupiter.api.Test;
+import org.omslab.common.model.msg.ExecutionBustCmd;
+import org.omslab.common.model.msg.ExecutionCorrectCmd;
 import org.omslab.common.model.msg.ExecutionCreateCmd;
 import org.omslab.common.model.msg.OrderAcceptCmd;
 import org.omslab.common.model.msg.OrderMessage;
@@ -86,6 +89,37 @@ class VenueInstructionIntegrationTest extends AbstractKafkaIntegrationTest {
         instruct(clOrdId)
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.type").value("urn:oms:error:order-already-received"));
+    }
+
+    /** SPEC-0202 AC-5: the bust and the correction as oms-core reads them. */
+    @Test
+    void aBustAndACorrectionNameTheFill() throws Exception {
+        String clOrdId = UUID.randomUUID().toString();
+        OrderMessage busted = order("B-" + clOrdId, "S1", "B-" + clOrdId);
+        OrderMessage corrected = order("C-" + clOrdId, "S1", "C-" + clOrdId);
+        send("{\"sessionId\":\"S1\",\"clOrdId\":\"B-" + clOrdId + "\",\"fault\":\"BUST_FILL\"}").andExpect(status().isNoContent());
+        send("{\"sessionId\":\"S1\",\"clOrdId\":\"C-" + clOrdId + "\",\"fault\":\"CORRECT_FILL\",\"correctedQty\":40}").andExpect(status().isNoContent());
+
+        Map<String, List<Object>> commands = commandsFor(List.of(busted, corrected), 6);
+
+        List<Object> bustedOrder = commands.get(busted.getOrderId());
+        String bustedFill = assertInstanceOf(ExecutionCreateCmd.class, bustedOrder.get(1)).getExecution().getExecId();
+        ExecutionBustCmd bust = assertInstanceOf(ExecutionBustCmd.class, bustedOrder.get(2));
+        assertEquals(busted.getOrderId(), bust.getOrderId());
+        assertEquals(bustedFill, bust.getExecutionId());
+        assertEquals("BUST-" + bustedFill, bust.getHeader().getCommandId());
+
+        List<Object> correctedOrder = commands.get(corrected.getOrderId());
+        String correctedFill = assertInstanceOf(ExecutionCreateCmd.class, correctedOrder.get(1)).getExecution().getExecId();
+        ExecutionCorrectCmd correction = assertInstanceOf(ExecutionCorrectCmd.class, correctedOrder.get(2));
+        assertEquals(corrected.getOrderId(), correction.getOrderId());
+        assertEquals(correctedFill, correction.getExecRefId());
+        assertEquals(0, new BigDecimal("40").compareTo(correction.getLastQty()));
+        assertEquals("CORRECT-" + correction.getExecId(), correction.getHeader().getCommandId());
+
+        mvc().perform(get("/actuator/metrics/simulator.faults").param("tag", "fault:BUST_FILL"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.measurements[0].value").value(1.0));
     }
 
     /** The limits hold in the running application too, where Spring wraps the controller. */

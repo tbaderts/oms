@@ -49,7 +49,8 @@ results, and the OMS works that out itself.
 | Expired | `C` | `OrderExpireCmd` | EXP |
 | OrderCancelReject | 35=9 | `OrderCancelRejectCmd` | cancelState REJ |
 
-The simulator sends no bust, correction or expiry. Those come from operations over the
+The simulator sends no expiry, and a bust or correction only when a
+[test tells it to](../../architecture/context/exchange-simulator.md#45-instructions-for-one-order). Otherwise those come from operations over the
 [Command API](../interfaces/command-api.md) (role `oms-ops`), and expiry also from the OMS's own poll. The state
 changes are on [Order Lifecycle](order-lifecycle.md).
 

@@ -27,7 +27,7 @@ const engine = new RunEngine({
   store,
   log,
   topics: config.topics,
-  eventSource: () => new KafkaEventSource({ brokers: config.kafkaBrokers, registryUrl: config.registryUrl, topics: config.topics, log }),
+  eventSource: () => new KafkaEventSource({ brokers: config.kafkaBrokers, registryUrl: config.registryUrl, topics: [config.topics.orders, config.topics.executions], log }),
   client: (baseUrl, timeoutMs) => new OmsClient(baseUrl, { timeoutMs, tokens }),
   figures: (window) => stackFigures(config.mimirUrl, window, config.figures),
   figuresSettleMs: config.figures.settleMs,

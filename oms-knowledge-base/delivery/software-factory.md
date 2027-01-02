@@ -4,7 +4,7 @@ title: "Software Factory"
 description: "The plan for running the OMS spec workflow with less and less supervision: the target picture, what is built today, the rules that hold at every stage, the missing building blocks (full-stack evidence, a branch and pull request per ticket, a runner script, an always-on host), the stages with their exit conditions, and the decisions."
 tags: [software-factory, autonomy, agents, spec-driven, mission-control, process]
 status: draft
-updated: "2027-01-01T11:32:01Z"
+updated: "2027-01-02T08:11:41Z"
 generated: { by: claude-code/claude-fable-5-2, at: "2026-12-19T18:00:00Z" }
 sources:
   - resource: "repo:specs/config.json"
@@ -41,7 +41,7 @@ The project is in stage 0, and stage 1 has started early ([Decisions made](#deci
 | Scenario suite on the running stack | Built ([Testing](testing.md#scenario-suite-on-the-running-stack)) |
 | `stack` verify module: `spec verify` runs the scenarios | Built ([Testing](testing.md#in-spec-verify)) |
 | Simulator control API | Built ([Exchange Simulator](../architecture/context/exchange-simulator.md#45-instructions-for-one-order)) |
-| Fault injection | Not built |
+| Fault injection | Built ([Testing](testing.md#faults)) |
 | GitHub review as approval, runner, notifications, scheduled reviews | Not built |
 
 ## Target picture
@@ -83,7 +83,7 @@ A stage may not weaken one of these rules without a decision recorded under
 |---|---|
 | Spec engine (`specs/tools/spec.mjs`) | The only place for workflow rules: stages, gates, approvals, verification |
 | [Developer Cockpit](../tools/developer-cockpit.md) | Development: tickets, documents, approvals, knowledge base, and the API Explorer as manual console |
-| [Mission Control](../tools/mission-control.md) | Testing: load runs and scenarios today; fault injection to come |
+| [Mission Control](../tools/mission-control.md) | Testing: load runs, scenarios and fault injection |
 | [Knowledge Server](../tools/knowledge-server.md) | Gives agents the specifications and decisions |
 | [Observability stack](../infrastructure/observability.md) | Metrics, logs and traces that an agent can query |
 | GitHub | Pull requests, review as approval, checks that need no agent |
@@ -100,7 +100,8 @@ later stage rests on trusting the evidence, so this block comes first.
 - **Simulator control API** (built). A scenario tells the
   [exchange simulator](../architecture/context/exchange-simulator.md#45-instructions-for-one-order) to reject, delay, partially
   fill or cancel a given order.
-- **Fault injection:** a broker outage, a held database lock, lost or repeated messages of the venue.
+- **Fault injection** (built): a broker outage, a held database lock, lost, repeated or wrong messages of the venue
+  ([Faults](testing.md#faults)).
 - **Load runs against a baseline**, so that a ticket reports the difference it makes
   ([Load testing](../capabilities/load-testing.md)).
 - **A `stack` verify module** (built) in `specs/config.json`: a failing scenario fails `spec verify`.

@@ -39,6 +39,14 @@ class VenueInstructionContractTest {
         assertEquals(60_000, constraint("getDelayMs", Max.class).value());
     }
 
+    /** SPEC-0202 AC-10. */
+    @Test
+    void aCorrectedQuantityIsAboveZero() throws Exception {
+        assertEquals("0", constraint("getCorrectedQty", DecimalMin.class).value());
+        assertFalse(constraint("getCorrectedQty", DecimalMin.class).inclusive());
+        assertEquals("9999999999", constraint("getCorrectedQty", DecimalMax.class).value());
+    }
+
     @Test
     void rejectReasonIsOneLine() throws Exception {
         assertEquals(255, constraint("getRejectReason", Size.class).max());
@@ -53,6 +61,7 @@ class VenueInstructionContractTest {
         VenueInstruction instruction = VenueInstruction.builder().sessionId("S").clOrdId("C").build();
         assertNull(instruction.getCancelRest());
         assertNull(instruction.getDelayMs());
+        assertNull(instruction.getFault());
         assertNull(new VenueInstruction("S", "C").getCancelRest());
     }
 

@@ -6,7 +6,7 @@ description: "How the OMS is tested: the unit and integration Gradle tasks, the 
 tags: [testing, junit, testcontainers, vitest, playwright, archunit, jacoco, replay]
 status: stable
 version: "2.0"
-updated: "2027-01-01T11:32:01Z"
+updated: "2027-01-02T08:11:41Z"
 sources:
   - resource: "repo:oms-core/build.gradle"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/testsupport/TestTierGuard.java"
@@ -334,7 +334,8 @@ screenshot and a trace under `test-results/`.
 The scenarios in `mission-control/test/stack` send commands to the running stack and check what follows on Kafka
 and in the query API, with the exchange simulator as venue. Nothing is mocked. They cover a fill, an
 immediate-or-cancel order, a bust, a cancel, a replace, a venue reject and a repeated client order id. Four more tell
-the venue what to do: reject with a given reason, fill a part, cancel the rest, and answer late.
+the venue what to do: reject with a given reason, fill a part, cancel the rest, and answer late. Eight more cause a
+[fault](#faults).
 
 ```bash
 cd mission-control
@@ -347,7 +348,9 @@ npm run test:stack -- -t cancelled # those whose name contains the text
 - **The first check** names every service that does not answer and sends no command then. It also refuses to start while
   Mission Control has an active load run, or while the [control API](../architecture/context/exchange-simulator.md#45-instructions-for-one-order)
   of the simulator is off. Compose turns it on. Do not start a load run while the suite runs; nothing prevents it.
-- **Orders left behind:** each run leaves about 13 finished orders of account `ACC-SMOKE`.
+- **Nobody else should use the stack meanwhile.** The suite stops the broker for about 15 s and locks an order.
+- **Left behind:** each run leaves 43 finished orders of account `ACC-SMOKE`, and 4 dead letters in
+  `commands.oms-core.DLT`.
 - **Report:** `mission-control/test-results/stack-report.json`, with the order ids of each scenario.
 
 `npm test` never starts a scenario, and CI does not run them.
@@ -356,7 +359,7 @@ npm run test:stack -- -t cancelled # those whose name contains the text
 
 `spec verify` runs all scenarios, as the module `stack`, for every ticket that changes oms-contracts, oms-kafka-errors,
 oms-core, oms-exchange-simulator, oms-price-service or mission-control. The ticket does not have to name it. It takes
-about 3 minutes when nothing has to be compiled. By hand, the same is:
+about 4 minutes when nothing has to be compiled. By hand, the same is:
 
 ```bash
 cd mission-control
@@ -414,12 +417,18 @@ scenario('a resting limit order is replaced', async (s) => {
 | Call | What it does |
 |---|---|
 | `s.create(fields)` | Creates a buy order for AAPL; `fields` add to the defaults or replace them |
-| `s.create(fields, instruction)` | The same, and the venue answers the order as the instruction says: `rejectReason`, `fillQty`, `cancelRest`, `delayMs` |
+| `s.create(fields, instruction)` | The same, and the venue answers the order as the instruction says: `rejectReason`, `fillQty`, `cancelRest`, `delayMs`, `fault`, `correctedQty` |
 | `s.tryCreate(fields)` | Like `s.create`, but returns the answer, for a create that must be refused |
 | `order.send(command, role)` | Sends a command for the order as `client` (default), `venue` or `ops` |
 | `order.reaches(values)` | Waits up to 30 s for the next message of the order with these values, after the one found last |
+| `order.trySend(command, role)` | Like `order.send`, but returns the answer, for a command that must be refused |
+| `order.deadLetters(count)` | Waits until oms-core has given up this many commands for the order, and returns them |
+| `order.redrive(deadLetter)` | Hands one back to oms-core, as an operator does |
 | `order.executions(text, complete)` | Waits until `complete` accepts the order's executions; `text` says what is expected |
 | `s.query(path)` | Reads the query API |
+| `s.faults.brokerDown(body)` | Stops the broker while `body` runs |
+| `s.faults.orderLocked(orderId, body)` | Locks the order in the database while `body` runs |
+| `s.faults.releaseHold(orderId)` | Gives up the dead letters that hold an order, so that it takes commands again |
 
 - **End with `reaches` for the end state.** The suite fails a scenario when a message follows the one found last.
 - **Use the prices of `s`.** They are relative to the current quote; a fixed price fails when the quote moves.
@@ -429,7 +438,22 @@ scenario('a resting limit order is replaced', async (s) => {
 - **No clean-up is needed.** The suite expires an order that is still working, also after a failure.
 
 After each scenario the suite checks every order it created: the versions on Kafka have no gap, and the query API and the
-event log agree with the last message.
+event log agree with the last message. A dead letter that the scenario did not wait for with `deadLetters` fails it.
+
+### Faults
+
+| Fault | Caused by | What the scenarios prove |
+|---|---|---|
+| The venue repeats, loses, reorders, exceeds, busts or corrects an answer | `fault` in the [instruction](../architecture/context/exchange-simulator.md#45-instructions-for-one-order) | Nothing counts twice; a refused answer is kept for an operator and can be redriven |
+| Broker outage | `s.faults.brokerDown` | Orders are taken during the outage and filled after it, no service needs a restart, and a load run completes |
+| Locked order | `s.faults.orderLocked` | A request gets 409 after 3 s; the venue's answer is retried until it is applied |
+
+- **A fault of the stack ends with the suite,** also after a failure, Ctrl-C or `kill`. A process of its own starts the broker
+  again, and PostgreSQL drops the lock when the session ends, or after 60 s.
+- **If the broker stays down,** for example after the computer was switched off: `docker compose start broker`.
+- **Only on this repository's containers.** When the suite's settings name another broker or oms-core, these scenarios fail
+  before they touch anything.
+- **Keep an outage in one scenario.** It costs about a minute, and no other scenario can run meanwhile.
 
 ### Reading a failure
 

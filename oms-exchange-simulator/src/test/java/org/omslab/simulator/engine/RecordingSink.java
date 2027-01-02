@@ -45,6 +45,17 @@ public class RecordingSink implements CommandSink {
     }
 
     @Override
+    public synchronized void bust(Cause cause, String orderId, String execId, String commandId) {
+        sent.add(new Sent("BUST", orderId, execId, null, null, null, commandId, cause, null));
+    }
+
+    /** {@code text} is the corrected execution's id. */
+    @Override
+    public synchronized void correct(Cause cause, String orderId, String execRefId, String execId, BigDecimal lastQty, BigDecimal lastPx, String commandId) {
+        sent.add(new Sent("CORRECT", orderId, execId, lastQty, lastPx, execRefId, commandId, cause, null));
+    }
+
+    @Override
     public synchronized void reject(Cause cause, String orderId, String reason, String commandId) {
         sent.add(new Sent("REJECT", orderId, null, null, null, reason, commandId, cause, null));
     }

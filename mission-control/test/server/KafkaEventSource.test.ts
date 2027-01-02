@@ -19,7 +19,7 @@ describe('KafkaEventSource (SPEC-0196 AC-4)', () => {
 
   beforeEach(() => {
     broker = new FakeBroker({ [TOPICS.orders]: 3, [TOPICS.executions]: 1 });
-    source = new KafkaEventSource({ brokers: [], registryUrl: registry.url, topics: TOPICS, joinTimeoutMs: 200, kafka: broker.kafka() });
+    source = new KafkaEventSource({ brokers: [], registryUrl: registry.url, topics: Object.values(TOPICS), joinTimeoutMs: 200, kafka: broker.kafka() });
     received = [];
   });
   afterEach(async () => source.stop());

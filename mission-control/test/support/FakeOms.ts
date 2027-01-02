@@ -2,6 +2,7 @@ import type { CommandResponse } from '../../src/server/oms/OmsClient';
 import type { OmsRole } from '../../src/server/oms/ClientCredentialsTokens';
 import { OrderRecords } from '../stack/support/OrderRecords';
 import type { Stack } from '../stack/support/ScenarioRun';
+import type { StackFaults } from '../stack/support/StackFaults';
 import { TOPICS } from './InMemoryEventSource';
 
 type Values = Record<string, unknown>;
@@ -19,10 +20,13 @@ export class FakeOms {
   readonly orders = new Map<string, Values>();
   readonly events = new Map<string, Values[]>();
   readonly warnings: string[] = [];
-  readonly records = new OrderRecords('S', TOPICS);
+  readonly records = new OrderRecords('S', TOPICS, 'dead');
+  readonly redriven: { topic: string; partition: number; offset: string }[] = [];
   /** Answers of command types; the default is a success. */
   answers: Record<string, CommandResponse> = {};
   decodeErrors = 0;
+  /** Orders whose hold was given up. */
+  readonly released: string[] = [];
   /** What the venue was told, and how many orders had been created before that. */
   readonly instructions: Values[] = [];
   instructionError?: Error;
@@ -38,6 +42,10 @@ export class FakeOms {
           if (answer) return answer;
           return command.type === 'OrderCreateCmd' ? { status: 201, body: { id: `O${++this.count}` } } : { status: 200, body: {} };
         },
+        redrive: async ({ topic, partition, offset }) => {
+          this.redriven.push({ topic, partition, offset });
+          return this.answers.redrive ?? { status: 200, body: {} };
+        },
         query: async (path) => {
           const id = path.split('/')[2];
           return path.endsWith('/events') ? { status: 200, body: this.events.get(id) ?? [] } : this.orders.has(id) ? { status: 200, body: this.orders.get(id) } : { status: 404, body: {} };
@@ -47,6 +55,13 @@ export class FakeOms {
         if (this.instructionError) throw this.instructionError;
         this.instructions.push({ ...instruction, createsBefore: this.count });
       },
+      // stackFaults.test.ts has the tests of the class itself
+      faults: {
+        releaseHold: async (orderId: string) => {
+          this.released.push(orderId);
+          delete this.answers.OrderExpireCmd;
+        },
+      } as unknown as StackFaults,
       records: this.records,
       quote: 170,
       newClOrdId: () => `C${++n}`,
@@ -69,6 +84,10 @@ export class FakeOms {
     const all = { orderQty: 100, price: 85, cumQty: 0, leavesQty: 100, ...values };
     const value = Object.fromEntries(Object.entries(all).map(([k, v]) => [k, typeof v === 'number' ? avroDecimal(v) : v]));
     this.records.add({ topic: TOPICS.orders, partition: 0, offset: '0', key: orderId, headers: {}, value: { ...value, sessionId: 'S', clOrdId, orderId, version, state } });
+  }
+
+  deadLetter(orderId: string, offset: string): void {
+    this.records.add({ topic: 'dead', partition: 0, offset, key: orderId, headers: {}, value: { orderId } });
   }
 
   execution(orderId: string, execId: string, orderVersion: number, lastQty: number): void {

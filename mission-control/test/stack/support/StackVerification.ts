@@ -31,6 +31,8 @@ export interface Tools {
   deleteJars(): Promise<void>;
   /** Why a load run keeps the stack busy, or null. */
   activeRun(): Promise<string | null>;
+  /** Waits until a broker outage of the scenarios is over, also when they were interrupted. */
+  outageOver(): Promise<void>;
   /** Why the broker does not answer, or null. */
   brokerProblem(): Promise<string | null>;
   /** One line `<service>: <problem>` for each service that is not ready. `secrets`: those of the development clients. */
@@ -145,6 +147,7 @@ export async function verifyStack(tools: Tools): Promise<number> {
 
   /** Stops what did not run before and starts what did, also after an interruption. Never removes anything. */
   const restore = async (before: string[]): Promise<boolean> => {
+    await tools.outageOver(); // or the broker would be started after it was stopped here
     const started = NEEDED.filter((s) => !before.includes(s));
     const kept = NEEDED.filter((s) => before.includes(s));
     let restored = true;

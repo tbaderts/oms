@@ -6,6 +6,8 @@ export interface StackConfig extends Pick<AppConfig, 'kafkaBrokers' | 'registryU
   simulatorUrl: string;
   priceServiceUrl: string;
   missionControlUrl: string;
+  /** Where oms-core puts the commands it cannot apply. */
+  deadLetterTopic: string;
 }
 
 export function loadStackConfig(env: NodeJS.ProcessEnv = process.env): StackConfig {
@@ -19,5 +21,6 @@ export function loadStackConfig(env: NodeJS.ProcessEnv = process.env): StackConf
     simulatorUrl: env.MC_SIMULATOR_URL || 'http://localhost:8094',
     priceServiceUrl: env.MC_PRICE_SERVICE_URL || 'http://localhost:8098',
     missionControlUrl: `http://127.0.0.1:${port}`,
+    deadLetterTopic: env.MC_DEAD_LETTER_TOPIC || 'commands.oms-core.DLT',
   };
 }

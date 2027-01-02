@@ -1,9 +1,10 @@
 openapi: 3.0.3
 info:
   title: OMS Exchange Simulator Control API
-  version: 1.0.0
+  version: 1.1.0
   description: |
-    Tells the simulated venue how to answer one given order (SPEC-0200). Served by
+    Tells the simulated venue how to answer one given order (SPEC-0200), or what goes wrong with the
+    answer (SPEC-0202). Served by
     oms-exchange-simulator, for tests only. It is off by default (`simulator.control-api.enabled`);
     every path answers 404 then.
 
@@ -59,10 +60,11 @@ components:
     VenueInstruction:
       type: object
       description: >
-        What the venue does with one order. At least one of rejectReason, fillQty and a delayMs above
-        0 is needed. rejectReason goes with neither fillQty nor cancelRest, and cancelRest needs
-        fillQty. The venue's own rules come first: it still rejects an order that it would reject
-        without an instruction, and does not fill a limit order that cannot trade.
+        What the venue does with one order. At least one of rejectReason, fillQty, fault and a delayMs
+        above 0 is needed. rejectReason goes with neither fillQty nor cancelRest, and cancelRest needs
+        fillQty. Of the faults, only REPEAT_ANSWERS goes with rejectReason or cancelRest. The venue's own
+        rules come first: it still rejects an order that it would reject without an instruction, and does
+        not fill a limit order that cannot trade.
       required:
         - sessionId
         - clOrdId
@@ -104,3 +106,29 @@ components:
           description: >
             How long the venue waits before it answers the new order. It answers nothing about this
             order meanwhile, and nothing at all if the OMS finishes the order first. Left out, it is 0
+        fault:
+          type: string
+          enum:
+            - REPEAT_ANSWERS
+            - LOSE_ACCEPT
+            - LOSE_FILL
+            - FILL_BEFORE_ACCEPT
+            - OVERFILL
+            - BUST_FILL
+            - CORRECT_FILL
+          description: >
+            What goes wrong with the answer to the new order. REPEAT_ANSWERS: every message is sent
+            twice, with the same ids. LOSE_ACCEPT, LOSE_FILL: the venue accepts or fills the order, but
+            does not say so. FILL_BEFORE_ACCEPT: the fill is sent first. OVERFILL: one fill of twice the
+            order's quantity; goes without fillQty. BUST_FILL: the fill is busted right after it.
+            CORRECT_FILL: its quantity is corrected to correctedQty right after it. After a bust or
+            correction the venue refuses every cancel request. All but the first two and OVERFILL need a
+            fill: one of fillQty, which must be above 0 then, or of the whole order when that is left
+            out. An order that the venue does not fill is answered normally
+        correctedQty:
+          type: number
+          minimum: 0
+          exclusiveMinimum: true
+          maximum: 9999999999
+          description: The quantity CORRECT_FILL corrects the fill to. Needed there, and only there. At most 8 decimals,
+            and no more than the command to the OMS can carry

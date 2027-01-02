@@ -2475,6 +2475,16 @@
           "expr": "sum(rate(simulator_instructions_used{service_name=\"oms-exchange-simulator\"}[$__rate_interval]))",
           "legendFormat": "instructions used",
           "range": true
+        },
+        {
+          "refId": "I",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "oms-mimir"
+          },
+          "expr": "sum by (fault) (rate(simulator_faults{service_name=\"oms-exchange-simulator\"}[$__rate_interval]))",
+          "legendFormat": "fault {{fault}}",
+          "range": true
         }
       ]
     },

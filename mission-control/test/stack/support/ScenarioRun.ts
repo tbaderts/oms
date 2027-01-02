@@ -1,13 +1,16 @@
 import { randomUUID } from 'node:crypto';
 import type { OmsRole } from '../../../src/server/oms/ClientCredentialsTokens';
 import type { CommandResponse, OmsClient } from '../../../src/server/oms/OmsClient';
-import type { ExecutionRecord, OrderRecords, OrderSnapshot } from './OrderRecords';
+import type { DeadLetter, ExecutionRecord, OrderRecords, OrderSnapshot } from './OrderRecords';
 import { SYMBOL } from './preflight';
+import type { StackFaults } from './StackFaults';
 import type { Instruction, OrderInstruction } from './VenueControl';
 
 /** What a scenario works with; one for the whole suite. */
 export interface Stack {
-  oms: Pick<OmsClient, 'send' | 'query'>;
+  oms: Pick<OmsClient, 'send' | 'query' | 'redrive'>;
+  /** Breaks a part of the stack for a while (SPEC-0202). */
+  faults: StackFaults;
   /** Tells the venue how to answer an order; fails when it does not take that. */
   instruct(instruction: OrderInstruction): Promise<void>;
   records: OrderRecords;
@@ -61,6 +64,10 @@ export class ScenarioRun {
   readonly otherRestingPrice: number;
   readonly priceOutsideCollar: number;
 
+  get faults(): StackFaults {
+    return this.stack.faults;
+  }
+
   constructor(private readonly stack: Stack) {
     const cents = (factor: number) => Math.round(stack.quote * factor * 100) / 100;
     this.restingPrice = cents(0.5);
@@ -106,6 +113,8 @@ export class ScenarioRun {
 export class ScenarioOrder {
   /** How many messages `reaches` has gone through. */
   private passed = 0;
+  /** How many dead letters the scenario has asked for. Any other is a failure. */
+  private expectedDeadLetters = 0;
 
   constructor(
     private readonly stack: Stack,
@@ -115,22 +124,22 @@ export class ScenarioOrder {
 
   /** A command for this order, which oms-core must accept. */
   async send(command: { type: string; [field: string]: unknown }, role: OmsRole = 'client'): Promise<void> {
-    const answer = await this.command(command, role);
+    const answer = await this.trySend(command, role);
     if (answer.status !== 200) throw refused(command.type, 200, answer);
   }
 
   /** The next message with all the expected values, after the one found last. */
-  async reaches(expected: Expected): Promise<OrderSnapshot> {
+  async reaches(expected: Expected, limitMs = this.stack.limitMs): Promise<OrderSnapshot> {
     const keys = Object.keys(expected) as (keyof Expected)[];
     const found = await this.stack.records.until(() => {
       const at = this.messages().findIndex((m, i) => i >= this.passed && keys.every((k) => m[k] === expected[k]));
       if (at < 0) return undefined;
       this.passed = at + 1;
       return this.messages()[at];
-    }, this.stack.limitMs);
+    }, limitMs);
     if (found) return found;
     const last = this.messages().at(-1);
-    throw new Error(`expected ${values(expected, keys)} ${this.within()}\nseen last: ${last ? values(last, keys) : 'nothing'}`);
+    throw new Error(`expected ${values(expected, keys)} ${this.within(limitMs)}\nseen last: ${last ? values(last, keys) : 'nothing'}`);
   }
 
   /** The order's executions, as soon as they are complete. They come on a topic of their own, so they can be late. */
@@ -139,6 +148,21 @@ export class ScenarioOrder {
     const found = await this.stack.records.until(() => (complete(all()) ? all() : undefined), this.stack.limitMs);
     if (!found) throw new Error(`expected executions ${expectation} ${this.within()}`);
     return found;
+  }
+
+  /** Waits until so many commands of the order, in all, are on the dead-letter topic. */
+  async deadLetters(count: number): Promise<DeadLetter[]> {
+    this.expectedDeadLetters = count;
+    const all = () => this.stack.records.deadLetters(this.orderId);
+    const found = await this.stack.records.until(() => (all().length >= count ? all() : undefined), this.stack.limitMs);
+    if (!found) throw new Error(`expected ${count} dead letters ${this.within()}, seen ${all().length}`);
+    return found;
+  }
+
+  /** Sends a dead letter back to oms-core, as an operator does. */
+  async redrive(deadLetter: DeadLetter): Promise<void> {
+    const answer = await this.stack.oms.redrive(deadLetter);
+    if (answer.status !== 200) throw refused('The redrive', 200, answer);
   }
 
   /** Kafka, the query API and the event log must tell the same, and nothing may follow the end state (AC-7). */
@@ -164,6 +188,9 @@ export class ScenarioOrder {
     if (logged !== complete) throw new Error(`the event log has versions ${logged || 'none'}, Kafka ${complete}`);
     const state = events.at(-1)!.resultingState;
     if (state !== last.state) throw new Error(`the event log ends in state ${state}, the last message in ${last.state}`);
+
+    const dead = this.stack.records.deadLetters(this.orderId).length;
+    if (dead !== this.expectedDeadLetters) throw new Error(`expected ${this.expectedDeadLetters} dead letters, seen ${dead}`);
   }
 
   /** Expires the order when it still works. The venue would refuse a cancel after a bust (design D7). */
@@ -171,7 +198,13 @@ export class ScenarioOrder {
     try {
       const { state } = (await query(this.stack, `/orders/${encodeURIComponent(this.orderId)}`)) as OrderSnapshot;
       if (!WORKING.includes(String(state))) return;
-      const answer = await this.command({ type: 'OrderExpireCmd', text: 'End of a scenario' }, 'ops');
+      const expire = () => this.trySend({ type: 'OrderExpireCmd', text: 'End of a scenario' }, 'ops');
+      let answer = await expire();
+      if ((answer.body as { type?: string } | null)?.type === 'urn:oms:error:key-held') {
+        await this.stack.faults.releaseHold(this.orderId);
+        this.stack.warn(`order ${this.orderId} was held by a dead letter at the end of its scenario; the hold was released`);
+        answer = await expire();
+      }
       if (answer.status !== 200) throw refused('OrderExpireCmd', 200, answer);
     } catch (e) {
       this.stack.warn(`order ${this.orderId} was not ended: ${(e as Error).message}`);
@@ -185,19 +218,21 @@ export class ScenarioOrder {
       return `  v${m.version} ${state}  qty ${m.orderQty} @ ${m.price ?? 'market'}  cum ${m.cumQty}  leaves ${m.leavesQty}${m.rejectReason ? `  "${m.rejectReason}"` : ''}`;
     });
     const executions = this.stack.records.executions(this.orderId).map((e) => `  execution ${e.execId} (v${e.orderVersion}, type ${e.execType})  ${e.lastQty} @ ${e.lastPx}`);
-    return [`order ${this.orderId} (clOrdId ${this.clOrdId})`, ...(messages.length ? messages : ['  no message on Kafka']), ...executions].join('\n');
+    const dead = this.stack.records.deadLetters(this.orderId).map((d) => `  dead letter ${d.topic}/${d.partition}/${d.offset}`);
+    return [`order ${this.orderId} (clOrdId ${this.clOrdId})`, ...(messages.length ? messages : ['  no message on Kafka']), ...executions, ...dead].join('\n');
   }
 
   private messages(): OrderSnapshot[] {
     return this.stack.records.snapshots(this.orderId);
   }
 
-  private command(command: { type: string; [field: string]: unknown }, role: OmsRole): Promise<CommandResponse> {
+  /** A command for this order that oms-core may refuse; returns its answer. */
+  trySend(command: { type: string; [field: string]: unknown }, role: OmsRole = 'client'): Promise<CommandResponse> {
     return this.stack.oms.send({ apiVersion: '1.0.0', ...command, orderId: this.orderId, commandId: randomUUID() }, role);
   }
 
-  private within(): string {
-    return `within ${this.stack.limitMs / 1000} s`;
+  private within(limitMs = this.stack.limitMs): string {
+    return `within ${limitMs / 1000} s`;
   }
 }
 

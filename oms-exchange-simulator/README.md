@@ -90,7 +90,7 @@ exactly as a real venue adapter would. To test against a real venue, switch it o
   - A request that comes too late, or names an unknown order, is refused with
     `OrderCancelRejectCmd`.
 - **Instructions for one order** (SPEC-0200). With `SIMULATOR_CONTROL_API_ENABLED=true`, as in compose, a test tells the
-  venue beforehand to reject, delay, partly fill or cancel a given order. The fields are in
+  venue beforehand to reject, delay, partly fill or cancel a given order, or to answer it wrongly (SPEC-0202). The fields are in
   [Exchange Simulator](../oms-knowledge-base/architecture/context/exchange-simulator.md#45-instructions-for-one-order).
 - **Live or end-of-day prices.** These come from oms-price-service when
   `SIMULATOR_PRICE_SERVICE_URL` is set. The simulator has no market data key of its own.

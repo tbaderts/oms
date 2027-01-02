@@ -9,6 +9,8 @@ import java.util.concurrent.ExecutionException;
 
 import org.apache.avro.specific.SpecificRecord;
 import org.omslab.common.model.msg.Execution;
+import org.omslab.common.model.msg.ExecutionBustCmd;
+import org.omslab.common.model.msg.ExecutionCorrectCmd;
 import org.omslab.common.model.msg.ExecutionCreateCmd;
 import org.omslab.common.model.msg.OrderAcceptCmd;
 import org.omslab.common.model.msg.OrderCancelCmd;
@@ -95,6 +97,16 @@ public class CommandGateway implements CommandSink {
                         .setTransactTime(Instant.now())
                         .build();
         send(orderId, new ExecutionCreateCmd(headers.build(cause, commandId), execution));
+    }
+
+    @Override
+    public void bust(Cause cause, String orderId, String execId, String commandId) {
+        send(orderId, new ExecutionBustCmd(headers.build(cause, commandId), execId, orderId));
+    }
+
+    @Override
+    public void correct(Cause cause, String orderId, String execRefId, String execId, BigDecimal lastQty, BigDecimal lastPx, String commandId) {
+        send(orderId, new ExecutionCorrectCmd(headers.build(cause, commandId), orderId, execRefId, execId, scaled(lastQty), scaled(lastPx), Instant.now()));
     }
 
     @Override

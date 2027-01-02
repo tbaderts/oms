@@ -68,7 +68,7 @@ It holds the OMS guidance that used to be written into the skills (SPEC-0086).
   `build/test-results/integrationTest/` (check for `<failure>` and `<skipped>`).
 - `spec verify` can take several minutes (Testcontainers). A contracts change also verifies
   oms-core, oms-streaming-service, oms-exchange-simulator and oms-price-service (`impacts`). A change to the order flow
-  or to mission-control also runs the scenarios on the running stack (module `stack`, about 3 minutes, needs Docker):
+  or to mission-control also runs the scenarios on the running stack (module `stack`, about 4 minutes, needs Docker):
   `oms-knowledge-base/delivery/testing.md`, "In `spec verify`".
 
 ## Correctness hazards to check in review

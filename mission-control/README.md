@@ -73,6 +73,7 @@ export ANTHROPIC_API_KEY=…            # or MC_AI_PROVIDER=openai + OPENAI_API_
 | `MC_KAFKA_BROKERS` | `localhost:9092` |
 | `MC_SCHEMA_REGISTRY_URL` | `http://localhost:8081` |
 | `MC_ORDER_TOPIC` / `MC_ORDER_EXECUTION_TOPIC` | `oms_orders` / `oms_order_executions` |
+| `MC_DEAD_LETTER_TOPIC` | `commands.oms-core.DLT` (only `npm run test:stack`) |
 | `MC_MIMIR_URL` | `http://localhost:9009/prometheus` |
 | `MC_LOKI_URL` | `http://localhost:3100` |
 | `MC_DATA_DIR` | `./data` |
@@ -99,8 +100,8 @@ npm run verify:stack                                  # builds and starts the se
 npm run e2e -- --rate 20 --duration 60 --out run.json # against the live stack, server running
 ```
 
-`test:stack` sends single orders (fill, cancel, replace, reject, bust, …) and checks what follows. How to add and read a
-scenario: [Testing](../oms-knowledge-base/delivery/testing.md#scenario-suite-on-the-running-stack). `spec verify` runs
+`test:stack` sends single orders (fill, cancel, replace, reject, bust, …) and checks what follows. It also causes faults: it stops
+the broker for about 15 s, locks an order, and lets the venue answer wrongly. How to add and read a scenario: [Testing](../oms-knowledge-base/delivery/testing.md#scenario-suite-on-the-running-stack). `spec verify` runs
 `verify:stack`: [In spec verify](../oms-knowledge-base/delivery/testing.md#in-spec-verify).
 
 `e2e` exits 0 only if every order was filled, every figure has one sample per order, nothing failed

@@ -1,3 +1,6 @@
+/** What goes wrong with the venue's answer (SPEC-0202); each is described in oms-simulator-api.yml. */
+export type Fault = 'REPEAT_ANSWERS' | 'LOSE_ACCEPT' | 'LOSE_FILL' | 'FILL_BEFORE_ACCEPT' | 'OVERFILL' | 'BUST_FILL' | 'CORRECT_FILL';
+
 /** What the venue does with one order (oms-contracts, oms-simulator-api.yml). */
 export interface Instruction {
   /** Reject the order with this text. */
@@ -8,6 +11,9 @@ export interface Instruction {
   cancelRest?: boolean;
   /** Answer the new order only after this time. */
   delayMs?: number;
+  fault?: Fault;
+  /** What CORRECT_FILL corrects the fill to. */
+  correctedQty?: number;
 }
 
 /** The order is named by what its client chose, because the venue answers before its orderId is known. */

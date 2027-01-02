@@ -18,6 +18,7 @@ import org.omslab.common.model.msg.CancelState;
 import org.omslab.common.model.msg.OrderMessage;
 import org.omslab.common.model.msg.State;
 import org.omslab.common.model.simulator.VenueInstruction;
+import org.omslab.common.model.simulator.VenueInstruction.FaultEnum;
 import org.omslab.simulator.config.SimulatorProperties;
 import org.omslab.simulator.metrics.SimulatorMetrics;
 import org.slf4j.MDC;
@@ -50,7 +51,8 @@ import lombok.extern.slf4j.Slf4j;
  * order after applying the engine's own answers, triggers nothing. State is in memory only; after a
  * restart, cancel requests for earlier orders are refused as unknown.
  *
- * <p>A new order that the control API left an instruction for is answered as that says (SPEC-0200).
+ * <p>A new order that the control API left an instruction for is answered as that says (SPEC-0200),
+ * also with a fault in the answer (SPEC-0202).
  */
 @Component
 @Slf4j
@@ -86,6 +88,10 @@ public class ExchangeEngine {
     /** States after which nothing more happens to an order in the OMS (SPEC-0029). */
     private static final Set<State> FINAL_STATES =
             EnumSet.of(State.FILLED, State.CXL, State.REJ, State.EXP, State.CLOSED);
+
+    /** The faults for which an order fills in one execution (SPEC-0202). */
+    private static final Set<FaultEnum> ONE_FILL =
+            EnumSet.of(FaultEnum.LOSE_FILL, FaultEnum.FILL_BEFORE_ACCEPT, FaultEnum.OVERFILL, FaultEnum.BUST_FILL, FaultEnum.CORRECT_FILL);
 
     public ExchangeEngine(
             OrderEvaluator evaluator,
@@ -218,8 +224,12 @@ public class ExchangeEngine {
         VenueInstruction instruction = instructions.take(order.sessionId, order.clOrdId);
         if (instruction != null) {
             metrics.instructionUsed();
-            log.info("Order {} has an instruction: reject={}, fillQty={}, cancelRest={}, delayMs={}", order.orderId,
-                    instruction.getRejectReason() != null, instruction.getFillQty(), instruction.getCancelRest(), instruction.getDelayMs());
+            log.info("Order {} has an instruction: reject={}, fillQty={}, cancelRest={}, delayMs={}, fault={}", order.orderId,
+                    instruction.getRejectReason() != null, instruction.getFillQty(), instruction.getCancelRest(), instruction.getDelayMs(), instruction.getFault());
+            order.fault = instruction.getFault();
+            if (order.fault != null) {
+                metrics.fault(order.fault.getValue());
+            }
             if (instruction.getDelayMs() != null && instruction.getDelayMs() > 0) {
                 order.waiting = true;
                 thread.schedule(
@@ -256,7 +266,7 @@ public class ExchangeEngine {
             order.done = true;
             String reason = evaluation.rejectReason();
             log.info("Rejecting order {}: {}", order.orderId, reason);
-            send(() -> sink.reject(order.cause, order.orderId, reason, commandId(order.orderId, "REJ", message)), metrics::reject, "reject", order.orderId);
+            sendAnswer(order, () -> sink.reject(order.cause, order.orderId, reason, commandId(order.orderId, "REJ", message)), metrics::reject, "reject");
             return;
         }
 
@@ -267,30 +277,72 @@ public class ExchangeEngine {
                 evaluation.marketable(),
                 evaluation.ioc(),
                 evaluation.fillPrice());
-        send(() -> sink.accept(order.cause, order.orderId, commandId(order.orderId, "ACK", message)), metrics::ack, "accept", order.orderId);
+        boolean fillFirst = order.fault == FaultEnum.FILL_BEFORE_ACCEPT && evaluation.marketable();
+        if (!fillFirst) {
+            accept(order, message);
+        }
 
-        boolean partial = instruction != null && instruction.getFillQty() != null;
+        boolean oneFill = instruction != null && (instruction.getFillQty() != null || ONE_FILL.contains(order.fault));
         if (evaluation.marketable()) {
-            List<PlannedFill> plan = partial
+            List<PlannedFill> plan = oneFill
                     ? instructedPlan(instruction, order, evaluation)
                     : planner.plan(order.leavesQty, evaluation);
             log.info("Planned {} fills for order {}", plan.size(), order.orderId);
             executePlan(order, plan, 0);
+            if (!plan.isEmpty()) {
+                undoFill(order, instruction, plan.getFirst().price());
+            }
+        }
+        if (fillFirst) {
+            accept(order, message);
         }
         // Fills of the planner can still be scheduled; an instructed one is done by now.
-        boolean nothingScheduled = partial || !evaluation.marketable();
-        boolean cancelRest = partial && Boolean.TRUE.equals(instruction.getCancelRest());
+        boolean nothingScheduled = oneFill || !evaluation.marketable();
+        boolean cancelRest = oneFill && Boolean.TRUE.equals(instruction.getCancelRest());
         if (order.isOpen() && nothingScheduled && (cancelRest || evaluation.ioc())) {
             order.done = true;
             String reason = cancelRest ? "Cancelled by the venue" : evaluation.marketable() ? "IOC order not fully traded" : "IOC order not marketable";
-            send(() -> sink.cancel(order.cause, order.orderId, reason, commandId(order.orderId, "CXL", message)), metrics::cancel, "cancel", order.orderId);
+            sendAnswer(order, () -> sink.cancel(order.cause, order.orderId, reason, commandId(order.orderId, "CXL", message)), metrics::cancel, "cancel");
         }
         // Otherwise the order rests until a cancel request arrives.
     }
 
-    /** At most one execution, at the reference price: the instructed quantity, or the whole order if that is less. */
+    private void accept(SimOrder order, OrderMessage message) {
+        if (order.fault == FaultEnum.LOSE_ACCEPT) {
+            log.info("The accept of order {} gets lost, as instructed", order.orderId);
+            return;
+        }
+        sendAnswer(order, () -> sink.accept(order.cause, order.orderId, commandId(order.orderId, "ACK", message)), metrics::ack, "accept");
+    }
+
+    /** Busts or corrects the one fill of the order when its fault says so (SPEC-0202). The venue works the order no further. */
+    private void undoFill(SimOrder order, VenueInstruction instruction, BigDecimal price) {
+        String execId = ExecIds.of(order.orderId, order.transactTime, order.fills);
+        if (order.fault == FaultEnum.BUST_FILL) {
+            order.done = true;
+            log.info("Busting execution {} of order {}", execId, order.orderId);
+            send(() -> sink.bust(order.cause, order.orderId, execId, "BUST-" + execId), () -> {}, "bust", order.orderId);
+        } else if (order.fault == FaultEnum.CORRECT_FILL) {
+            order.done = true;
+            String correcting = ExecIds.of(order.orderId, order.transactTime, order.fills + 1);
+            BigDecimal qty = instruction.getCorrectedQty();
+            log.info("Correcting execution {} of order {}: execId={}, lastQty={}", execId, order.orderId, correcting, qty);
+            send(() -> sink.correct(order.cause, order.orderId, execId, correcting, qty, price, "CORRECT-" + correcting), () -> {}, "correction", order.orderId);
+        }
+    }
+
+    /** Sends a part of the answer to a new order, twice when the order's fault says so (SPEC-0202). */
+    private void sendAnswer(SimOrder order, Runnable action, Runnable count, String what) {
+        send(action, count, what, order.orderId);
+        if (order.fault == FaultEnum.REPEAT_ANSWERS) {
+            send(action, count, what, order.orderId);
+        }
+    }
+
+    /** At most one execution, at the reference price: the instructed quantity, or the whole order if that is less or none is given. */
     private static List<PlannedFill> instructedPlan(VenueInstruction instruction, SimOrder order, Evaluation evaluation) {
-        BigDecimal qty = instruction.getFillQty().setScale(FillSlicer.QUANTITY_SCALE).min(order.leavesQty);
+        BigDecimal instructed = instruction.getFillQty();
+        BigDecimal qty = instructed == null ? order.leavesQty : instructed.setScale(FillSlicer.QUANTITY_SCALE).min(order.leavesQty);
         return qty.signum() > 0 ? List.of(new PlannedFill(qty, evaluation.fillPrice(), Duration.ZERO)) : List.of();
     }
 
@@ -334,10 +386,17 @@ public class ExchangeEngine {
         }
 
         String execId = ExecIds.of(order.orderId, order.transactTime, order.fills);
-        BigDecimal cum = order.cumQty;
+        if (order.fault == FaultEnum.LOSE_FILL) {
+            log.info("Fill {} of order {} gets lost, as instructed: lastQty={}", execId, order.orderId, qty);
+            return;
+        }
+        // An overfill is the order's only fill, so what was traded in all is doubled as well.
+        BigDecimal times = order.fault == FaultEnum.OVERFILL ? BigDecimal.TWO : BigDecimal.ONE;
+        BigDecimal last = qty.multiply(times);
+        BigDecimal cum = order.cumQty.multiply(times);
         BigDecimal leaves = order.leavesQty;
-        log.info("Filling order {}: execId={}, lastQty={}, lastPx={}, leaves={}", order.orderId, execId, qty, price, leaves);
-        send(() -> sink.fill(order.cause, order.orderId, order.instrument, execId, qty, price, cum, leaves, fillCommandId(execId)), metrics::execution, "fill", order.orderId);
+        log.info("Filling order {}: execId={}, lastQty={}, lastPx={}, leaves={}", order.orderId, execId, last, price, leaves);
+        sendAnswer(order, () -> sink.fill(order.cause, order.orderId, order.instrument, execId, last, price, cum, leaves, fillCommandId(execId)), metrics::execution, "fill");
     }
 
     private void cancelRequest(SimOrder order, OrderMessage request) {

@@ -67,7 +67,8 @@ export interface EventSource {
 export interface KafkaOptions {
   brokers: string[];
   registryUrl: string;
-  topics: Topics;
+  /** The names of the topics to read. */
+  topics: string[];
   joinTimeoutMs?: number;
   log?: Logger;
   /** Tests pass a stand-in; the default connects to `brokers`. */
@@ -75,7 +76,7 @@ export interface KafkaOptions {
 }
 
 /**
- * The kafkajs consumer of oms_orders and oms_order_executions (design D3).
+ * The kafkajs consumer of the given topics (design D3).
  *
  * kafkajs looks up the latest offsets only after it has announced the group join, so a record
  * published in between would be skipped. The end offsets are therefore read first, and the consumer
@@ -115,7 +116,7 @@ export class KafkaEventSource implements EventSource {
     });
     joined.catch(() => {}); // awaited below, unless connecting fails first
     await consumer.connect();
-    await consumer.subscribe({ topics: [this.o.topics.orders, this.o.topics.executions], fromBeginning: false });
+    await consumer.subscribe({ topics: this.o.topics, fromBeginning: false });
     await consumer.run({
       autoCommit: false,
       eachMessage: async (received) => {
@@ -132,8 +133,7 @@ export class KafkaEventSource implements EventSource {
     const admin = this.kafka.admin();
     try {
       await admin.connect();
-      const topics = [this.o.topics.orders, this.o.topics.executions];
-      const offsets = await Promise.all(topics.map(async (topic) => (await admin.fetchTopicOffsets(topic)).map(({ partition, high }) => ({ topic, partition, offset: high }))));
+      const offsets = await Promise.all(this.o.topics.map(async (topic) => (await admin.fetchTopicOffsets(topic)).map(({ partition, high }) => ({ topic, partition, offset: high }))));
       return offsets.flat();
     } finally {
       await admin.disconnect().catch(() => {});

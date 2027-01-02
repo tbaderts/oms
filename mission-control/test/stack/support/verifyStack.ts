@@ -1,18 +1,19 @@
-import { spawn, spawnSync } from 'node:child_process';
-import { readdir, rm } from 'node:fs/promises';
+import { spawn } from 'node:child_process';
+import { rmSync } from 'node:fs';
+import { readdir, readFile, rm } from 'node:fs/promises';
 import { createServer } from 'node:net';
-import { basename, dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { checkKafka } from '../../../src/server/kafka/EventConsumer';
 import { roleTokens } from '../../../src/server/oms/ClientCredentialsTokens';
+import { brokerMarker, composeOptions, ROOT } from './compose';
 import { checkNoActiveRun, checkStack } from './preflight';
 import { loadStackConfig } from './stackConfig';
 import { verifyStack, type Result, type Tools } from './StackVerification';
 
 // `npm run verify:stack`, the verify command of the module `stack` in specs/config.json (SPEC-0198).
 // An argument names another repository root; only the tests give one.
-const root = process.argv[2] ?? resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
+const root = process.argv[2] ?? ROOT;
 const windows = process.platform === 'win32';
 
 const interruption = new AbortController();
@@ -20,24 +21,9 @@ for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(signal
 // A closed terminal must not end the restore with a write error.
 for (const stream of [process.stdout, process.stderr]) stream.on('error', () => {});
 
-const git = spawnSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir', '--git-dir'], { cwd: root, encoding: 'utf8' });
-/** The git directory of the main checkout, and of this one. */
-const [common, own] = git.status === 0 ? git.stdout.trim().split(/\r?\n/) : [];
-const checkout = common ? dirname(common) : root;
-
 // The scenarios must meet the containers started here with their normal settings, whatever this shell was used for before.
 const FOREIGN = /^(MC_(?!PORT$)|SIMULATOR_|OMS_TOKEN_URI$|OMS_CORE_JAVA_TOOL_OPTIONS$)/;
 for (const name of Object.keys(process.env).filter((n) => FOREIGN.test(n))) delete process.env[name];
-
-/**
- * There is one set of containers, and Compose names their project after the folder of the main checkout. A worktree
- * also takes the .env files and mounted folders from there: with its own, Compose would recreate containers
- * that run, and leave them bound to a folder that goes away.
- */
-function composeOptions(): Tools['compose'] {
-  const project = ['-p', basename(checkout).toLowerCase().replace(/[^a-z0-9_-]/g, '').replace(/^[_-]+/, '')];
-  return { build: project, run: common === own ? project : [...project, '--project-directory', checkout, '-f', join(root, 'docker-compose.yml')] };
-}
 
 /**
  * Whoever uses the stack listens on a local port. The system gives it to one process, and takes it back however that
@@ -58,6 +44,20 @@ function listen(port: number): Promise<boolean> {
     server.once('error', (e: NodeJS.ErrnoException) => (e.code === 'EADDRINUSE' ? done(false) : failed(e)));
     server.listen(port, '127.0.0.1', () => done(true));
   });
+}
+
+/** After an interruption, the guard of a broker outage may still be about to start the broker (SPEC-0202). */
+async function outageOver(): Promise<void> {
+  const marker = brokerMarker(root);
+  // null when it is gone: the guard can delete it at any moment.
+  const text = () => readFile(marker, 'utf8').catch(() => null);
+  let failure = await text();
+  for (let waited = 0; failure === '' && waited < 60; waited++) {
+    await sleep(1_000);
+    failure = await text();
+  }
+  if (failure) console.error(`After an outage in this run or an earlier one, the broker could not be started: ${failure}. If it does not run: docker compose start broker`);
+  rmSync(marker, { force: true });
 }
 
 async function deleteJars(): Promise<void> {
@@ -97,11 +97,12 @@ function run(program: string, args: string[], { show = false, finish = false, en
 }
 
 const tools: Tools = {
-  compose: composeOptions(),
+  compose: composeOptions(root),
   signal: interruption.signal,
   run,
   waitForTurn,
   deleteJars,
+  outageOver,
   activeRun: () => checkNoActiveRun(loadStackConfig().missionControlUrl, 10_000),
   brokerProblem: () => checkKafka(loadStackConfig().kafkaBrokers, 5_000).catch((e: Error) => e.message),
   notReady: (secrets) => checkStack(loadStackConfig(), roleTokens({ ...process.env, ...secrets })),

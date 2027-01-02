@@ -69,6 +69,15 @@ public class SimulatorMetrics {
         instructionsUsed.increment();
     }
 
+    /** An order took an instruction with a fault (SPEC-0202). */
+    public void fault(String fault) {
+        Counter.builder("simulator.faults")
+                .description("Orders whose answer the control API made go wrong, by fault")
+                .tag("fault", fault)
+                .register(registry)
+                .increment();
+    }
+
     public void cancelReject() {
         cancelRejects.increment();
     }

@@ -26,22 +26,31 @@ export interface ExecutionRecord {
   lastPx: number | null;
 }
 
+/** A command of an order that oms-core could not apply, and where it stands on the dead-letter topic (SPEC-0202). */
+export type DeadLetter = Pick<KafkaRecord, 'topic' | 'partition' | 'offset' | 'value'>;
+
 const text = (v: unknown): string | null => (v === null || v === undefined ? null : String(v));
 
 /** What Kafka said about the orders of one session, without repeats (SPEC-0197). */
 export class OrderRecords {
   private readonly orders: OrderSnapshot[] = [];
   private readonly fills: ExecutionRecord[] = [];
+  /** By the order they were keyed with. */
+  private readonly dead = new Map<string, DeadLetter[]>();
   private readonly waiting = new Set<() => void>();
 
   constructor(
     readonly sessionId: string,
     private readonly topics: Topics,
+    private readonly deadLetterTopic?: string,
   ) {}
 
-  add({ topic, value }: KafkaRecord): void {
-    if (value.sessionId !== this.sessionId) return;
-    if (topic === this.topics.orders) this.addOrder(value);
+  add(record: KafkaRecord): void {
+    const { topic, value } = record;
+    // A command names no session, so the dead letters of all orders are kept.
+    if (topic === this.deadLetterTopic) this.addDeadLetter(record);
+    else if (value.sessionId !== this.sessionId) return;
+    else if (topic === this.topics.orders) this.addOrder(value);
     else if (topic === this.topics.executions) this.addExecution(value);
     for (const check of [...this.waiting]) check();
   }
@@ -53,6 +62,11 @@ export class OrderRecords {
 
   executions(orderId: string): ExecutionRecord[] {
     return this.fills.filter((e) => e.orderId === orderId);
+  }
+
+  /** Oldest first: the commands of an order share a partition. */
+  deadLetters(orderId: string): DeadLetter[] {
+    return this.dead.get(orderId) ?? [];
   }
 
   orderIdsOf(clOrdId: string): string[] {
@@ -82,6 +96,11 @@ export class OrderRecords {
       this.waiting.add(check);
       check();
     });
+  }
+
+  private addDeadLetter({ topic, partition, offset, key, value }: KafkaRecord): void {
+    const ofOrder = this.deadLetters(key ?? '');
+    if (!ofOrder.some((d) => d.partition === partition && d.offset === offset)) this.dead.set(key ?? '', [...ofOrder, { topic, partition, offset, value }]);
   }
 
   private addOrder(v: Record<string, unknown>): void {

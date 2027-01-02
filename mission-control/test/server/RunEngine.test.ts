@@ -5,6 +5,10 @@ import { RunEngine, RunRefusedError, ActiveRunError, type EngineDeps } from '../
 import { RunStore } from '../../src/server/run/RunStore';
 import { OmsClient } from '../../src/server/oms/OmsClient';
 import { systemClock } from '../../src/server/clock';
+import { SchemaRegistry } from '@kafkajs/confluent-schema-registry';
+import { KafkaEventSource, type EventSource } from '../../src/server/kafka/EventConsumer';
+import { FakeBroker } from '../support/FakeBroker';
+import { fullRecord, stubRegistry } from '../support/stubRegistry';
 import type { StackFigures } from '../../src/shared/types';
 import { InMemoryEventSource, TOPICS, execEvent, orderEvent } from '../support/InMemoryEventSource';
 import { json, stubHttp, type StubServer } from '../support/stubHttp';
@@ -47,7 +51,7 @@ describe('RunEngine (AC-5, AC-6, AC-7)', () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  function engine(source: InMemoryEventSource, preflight = async () => null as { check: string; detail: string } | null, over: Partial<EngineDeps> = {}) {
+  function engine(source: EventSource, preflight = async () => null as { check: string; detail: string } | null, over: Partial<EngineDeps> = {}) {
     return new RunEngine({
       clock: systemClock,
       store: new RunStore(dir),
@@ -83,6 +87,37 @@ describe('RunEngine (AC-5, AC-6, AC-7)', () => {
     executionsAppliedRate: 20,
     commandLagMax: 0,
   };
+
+  it('a run survives a lost broker connection (SPEC-0202 AC-8)', async () => {
+    const registry = await stubRegistry();
+    const encoder = new SchemaRegistry({ host: registry.url });
+    const broker = new FakeBroker({ [TOPICS.orders]: 3, [TOPICS.executions]: 1 });
+    let n = 0;
+    oms = await stubHttp(async (req, res) => {
+      const { sessionId, clOrdId } = JSON.parse(req.body).order;
+      const id = `O${++n}`;
+      const partition = n % 3;
+      for (const [i, state] of ['UNACK', 'LIVE', 'FILLED'].entries()) {
+        const message = await encoder.encode(registry.ids.OrderMessage, fullRecord('OrderMessage', { sessionId, clOrdId, orderId: id, version: i + 1, state }));
+        broker.publish(TOPICS.orders, partition, message);
+      }
+      json(res, 201, { id });
+    });
+    try {
+      const source = new KafkaEventSource({ brokers: [], registryUrl: registry.url, topics: Object.values(TOPICS), kafka: broker.kafka() });
+      const eng = engine(source);
+      const { runId } = await eng.start({ omsBaseUrl: oms.url, rate: 20, durationSec: 1, completionTimeoutSec: 5 });
+      setTimeout(() => broker.lose(), 300);
+      setTimeout(() => broker.restore(), 1_500); // after the last order was sent
+      await eng.idle();
+
+      const { summary } = (await new RunStore(dir).get(runId))!;
+      expect(summary).toMatchObject({ status: 'COMPLETED', sent: 20, created: 20, incomplete: [], stateCounts: { FILLED: 20 } });
+      expect(summary.endedAt! - summary.startedAt).toBeGreaterThanOrEqual(1_400);
+    } finally {
+      await registry.close();
+    }
+  }, 15_000);
 
   it('counts create errors, venue rejects and incomplete orders and continues', async () => {
     const source = new InMemoryEventSource();

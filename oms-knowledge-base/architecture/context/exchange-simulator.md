@@ -225,6 +225,29 @@ curl -i localhost:8094/api/simulator/instructions -H 'Content-Type: application/
 | `fillQty` | Accepts, fills this much in one execution at the reference price, and leaves the rest open. 0 fills nothing; more than the order fills it completely |
 | `cancelRest` | After that fill, cancels the rest without a request. Needs `fillQty` |
 | `delayMs` | Waits this long, at most 60 s, before it answers. Alone or with any of the others |
+| `fault` | Gives a wrong answer, see below |
+| `correctedQty` | The quantity after the correction. Needed by `CORRECT_FILL`, refused otherwise |
+
+A `fault` makes the venue misbehave, so that a test sees what the OMS makes of it:
+
+| `fault` | What the venue does | What oms-core does |
+|---|---|---|
+| `REPEAT_ANSWERS` | Sends every answer twice, with the same ids | Applies each once |
+| `LOSE_ACCEPT` | Accepts the order without saying so | The fills are refused and kept as dead letters |
+| `LOSE_FILL` | Fills the order without saying so | The order stays LIVE; a cancel request is refused as too late |
+| `FILL_BEFORE_ACCEPT` | Sends the fill first | Refuses the fill, and then holds the accept; both wait for a redrive |
+| `OVERFILL` | Reports one fill of twice the order's quantity | Refuses it and holds the order |
+| `BUST_FILL` | Busts the fill right after it | Takes the fill off; a filled order is LIVE again |
+| `CORRECT_FILL` | Corrects the quantity of the fill to `correctedQty` right after it | Replaces the fill |
+
+- **With other fields:** every fault goes with `delayMs`. Only `REPEAT_ANSWERS` goes with `rejectReason` or `cancelRest`.
+  `OVERFILL` takes no `fillQty`.
+- **How much is filled:** without `fillQty` the whole order, in one execution. Only `REPEAT_ANSWERS` and `LOSE_ACCEPT` follow the
+  fill model then.
+- **No fill, no fault:** an order that the venue rejects or does not fill is answered as usual.
+- **After a bust or a correction** the venue refuses every cancel request for the order.
+- **A refused answer** is a dead letter that holds the order until someone acts:
+  [A refused fact of the venue](../../infrastructure/observability.md#a-refused-fact-of-the-venue).
 
 - **Answers of the API:** 204 when it is kept; 400 for an instruction the venue could not follow; 409 when the venue has
   already received the order; 404 for every path when the API is off; 500 when the venue does not answer within 10 s, and
@@ -302,7 +325,7 @@ price service only.
 
 - Counters in Mimir: `simulator_orders_received`, `simulator_acks`, `simulator_executions`,
   `simulator_rejects`, `simulator_cancels`, `simulator_cancel_rejects`, `simulator_replaces`, and
-  `simulator_instructions_used` for orders that took an instruction.
+  `simulator_instructions_used` for orders that took an instruction. `simulator_faults{fault}` counts those with a fault.
   Their current values are at `http://localhost:8094/actuator/metrics/{name}`, with dots
   in the name (`simulator.orders.received`).
 - `simulator_reference_price_lookups{source, outcome}`, one per reference price
@@ -334,7 +357,8 @@ The load suite, which measures the OMS with this simulator as the venue, is desc
   oms-core expires it.
 - **No FIX session layer.** Only FIX semantics are modelled; there is no tag=value encoding,
   sequence numbers or session.
-- **Not covered:** busts and corrections, DAY/GTD expiry (oms-core expires orders), and FOK. Other TIFs behave
+- **Busts and corrections** only when a [test asks for one](#45-instructions-for-one-order).
+- **Not covered:** DAY/GTD expiry (oms-core expires orders), and FOK. Other TIFs behave
   like DAY.
 
 ## Related documents

@@ -6,7 +6,7 @@ description: "Local test tool: load runs that create orders over REST at a set r
 tags: [mission-control, load-test, latency, kafka, testing, ai]
 status: stable
 version: "1.0"
-updated: "2027-01-01T10:28:26Z"
+updated: "2027-01-02T08:11:41Z"
 component: "mission-control"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T10:00:00Z" }
 sources:
@@ -231,6 +231,8 @@ script's usage, including the JVM options for the recording.
 
 - **Create-only load runs.** A load run generates no cancels and replaces; it only observes what
   the simulator does (accept, fill, reject, IOC cancel). The scenario suite covers them, one order at a time.
+- **A broker outage does not end a run.** Mission Control reads on when the broker is back, and the run completes if the orders
+  do within the completion timeout. The latencies then include the outage.
 - **At most 200 orders/s.** The generator flags runs it could not keep up with, but does not
   correct for its own limits beyond that.
 - **The figures include Kafka delivery to Mission Control and decoding.** Mission Control and OMS

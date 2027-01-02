@@ -71,6 +71,20 @@ describe('OmsClient bearer token (SPEC-0097)', () => {
     }
   });
 
+  it('redrives a dead letter in the role ops, and returns a refusal (SPEC-0202)', async () => {
+    const idp = await issuer();
+    const oms = await stub((_req, res) => json(res, 422, { type: 'urn:oms:error:not-redrivable' }));
+    const ops = new ClientCredentialsTokens({ tokenUri: `${idp.url}/token`, clientId: 'oms-ops-dev', clientSecret: 's' });
+    const never = new ClientCredentialsTokens({ tokenUri: 'http://127.0.0.1:1', clientId: 'x', clientSecret: 'x' });
+    const client = new OmsClient(oms.url, { tokens: { client: never, venue: never, ops } });
+    try {
+      expect(await client.redrive({ topic: 'commands.oms-core.DLT', partition: 2, offset: '41' })).toEqual({ status: 422, body: { type: 'urn:oms:error:not-redrivable' } });
+      expect(oms.requests[0]).toMatchObject({ method: 'POST', url: '/api/command/admin/dead-letters/commands.oms-core.DLT/records/2/41/redrive', headers: { authorization: 'Bearer tok-1' } });
+    } finally {
+      await client.close();
+    }
+  });
+
   it('refetchesTheTokenOnceAfterA401', async () => {
     const idp = await issuer();
     const oms = await stub((req, res) => {

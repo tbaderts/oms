@@ -13,6 +13,8 @@ export default defineConfig({
     isolate: false,
     fileParallelism: false,
     retry: 0,
+    // Vitest's own value, test, gives kafkajs other retry times than Mission Control has (SPEC-0202).
+    env: { NODE_ENV: 'production' },
     // Only a last resort: every step has its own limit and a better message (30 s on Kafka, 15 s over HTTP).
     testTimeout: 600_000,
     reporters: ['default', 'json'],

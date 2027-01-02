@@ -24,6 +24,7 @@ export class FakeBroker {
   /** Every offset commit fails. */
   failCommits = false;
   connected = 0;
+  private lost = false;
   private join: () => void = () => {};
 
   constructor(topics: Record<string, number>) {
@@ -33,6 +34,17 @@ export class FakeBroker {
   publish(topic: string, partition: number, value: Buffer): void {
     const log = this.logs.get(topic)![partition];
     log.push({ offset: String(log.length), key: null, value, headers: {} });
+  }
+
+  /** The connection is lost: nothing is delivered. */
+  lose(): void {
+    this.lost = true;
+  }
+
+  /** It is back: kafkajs starts its consumer again, which joins the group and has forgotten its positions. */
+  restore(): void {
+    this.lost = false;
+    this.join();
   }
 
   /** The group joins again, as after a rebalance. */
@@ -79,7 +91,7 @@ export class FakeBroker {
         running = true;
         this.join();
         const fetch = async () => {
-          for (const topic of topics) {
+          for (const topic of this.lost ? [] : topics) {
             for (const [partition, log] of this.logs.get(topic)!.entries()) {
               const at = `${topic}/${partition}`;
               if (!next.has(at)) next.set(at, log.length); // "latest" is looked up only now
