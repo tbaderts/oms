@@ -438,8 +438,8 @@ class ExchangeWorkflowIntegrationTest extends AbstractKafkaPostgresIntegrationTe
     }
 
     // SPEC-0018 AC-5: over Kafka, a command whose commandId the order already applied is refused and
-    // acknowledged: no second effect, no retry and nothing dead-lettered. The second duplicate is a
-    // different lifecycle command reusing the id, which is refused too.
+    // acknowledged: no second effect, no retry and nothing dead-lettered. Another command under the same id
+    // is no duplicate (SPEC-0205, ConflictingRepeatIntegrationTest).
     @Test
     void duplicateCommandId_overKafka_isAcknowledgedNotDeadLettered() throws Exception {
         String orderId = createOrder(OrdType.LIMIT, "165.00", "100", null);
@@ -459,9 +459,8 @@ class ExchangeWorkflowIntegrationTest extends AbstractKafkaPostgresIntegrationTe
                 consumerFactory.createConsumer("it-" + UUID.randomUUID(), null, null, fromStart)) {
             dlt.subscribe(List.of("commands.DLT"));
 
-            // One key, one partition: the sentinel is consumed strictly after both duplicates.
+            // One key, one partition: the sentinel is consumed strictly after the duplicate.
             send(key, new OrderCancelRequestCmd(TestCommands.header("CK-1"), orderId));
-            send(key, new OrderCancelCmd(TestCommands.header("CK-1"), orderId, null));
             send(key, accept(sentinel));
             awaitUntil(() -> state(sentinel) == State.LIVE, "sentinel LIVE");
 

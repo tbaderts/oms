@@ -5,7 +5,7 @@ title: "Validation"
 description: "How oms-core validates commands: request checks, string lengths, expected version, the ordered create rules in OrderRules with the pre-trade limits, the validation tasks of the other commands, and how to add a rule."
 tags: [validation, business-rules, pre-trade-limits, order-rules, decimals]
 status: stable
-updated: "2026-12-31T08:37:48Z"
+updated: "2027-01-02T08:23:28Z"
 sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/validation/OrderRules.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/validation/OrderRule.java"
@@ -45,7 +45,7 @@ The checks run in this order.
 | Role of the caller | REST | 403 `forbidden` |
 | `CommandStringLimits`: strings longer than the contract allows | Every entry point | Caught by the first layer |
 | Held tree (`HeldKeys`): an earlier command waits as a dead letter | Every command except a redrive | 409 `key-held` |
-| Repeat check | Commands on an existing order | 409 `duplicate-command` |
+| Repeat check | Commands on an existing order | 409 `duplicate-command`, or `conflicting-repeat` when the [content differs](../architecture/concepts/idempotence.md#same-id-other-content) |
 | `CheckExpectedOrderVersionTask`: the order moved on since the sender looked | Commands with `expectedOrderVersion` | 400 |
 | Business rules of the pipeline | Every command | 400; 404 for a placement on an unknown client order |
 

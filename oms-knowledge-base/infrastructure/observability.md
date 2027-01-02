@@ -4,7 +4,7 @@ title: "Observability"
 description: "How to watch the OMS: how services send traces, logs and metrics to the Grafana LGTM stack, useful queries, the dashboards, and every alert rule with its runbook."
 tags: [infrastructure, observability, telemetry, grafana, opentelemetry, logs, traces, metrics, alerting]
 status: stable
-updated: "2027-01-02T06:10:00Z"
+updated: "2027-01-02T08:08:37Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
   - resource: "repo:docker-compose.yml"
@@ -502,6 +502,10 @@ The OMS and the venue disagree about that order.
    hold (above, step 3) and then have the sender send it again without the version, or book it. Sent before the
    release, the new one is held behind the old one. A fact refused for a string that is too long
    (`Validation failed: … size must be between …`) is refused on every redrive as well: treat it the same way.
+   So is one that reuses an id (`commandId … was already applied to order … with other content: lastQty 50 -> 60`,
+   or `execId …`, or `… was already used by another command on order …`). The first value is the OMS's, the second the
+   venue's. Ask the venue's operator which is right. If the OMS is wrong, correct the fill with an `ExecutionCorrectCmd`; if it
+   is a trade of its own, have the venue send it under a new id. Either way release the hold first.
 4. Act within the dead-letter topic's retention (the broker default, seven days). After that the
    `REFUSED` command-log row remains, with the reason and the command as JSON.
 

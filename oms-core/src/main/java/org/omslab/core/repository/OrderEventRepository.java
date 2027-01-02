@@ -46,8 +46,17 @@ public interface OrderEventRepository extends JpaRepository<OrderEvent, Long> {
     /** The entries about one execution of the order, in version order (SPEC-0044). */
     List<OrderEvent> findByOrderIdAndExecIdOrderByVersionAsc(String orderId, String execId);
 
-    /** Whether the order has already applied a command with this commandId. */
-    boolean existsByOrderIdAndCommandId(String orderId, String commandId);
+    /**
+     * The command with this commandId that the order has already applied, as its stored JSON: empty when
+     * there is none, an empty string when its event stores no command.
+     *
+     * <p>Not the entity: a command this build cannot map would fail the lookup (SPEC-0205).
+     */
+    @Query(nativeQuery = true, value = """
+            SELECT coalesce(cast(e.command AS text), '')
+            FROM order_events e
+            WHERE e.order_id = :orderId AND e.command_id = :commandId""")
+    Optional<String> findCommandJson(@Param("orderId") String orderId, @Param("commandId") String commandId);
 
     /** The latest event at or below a target version — the basis for replay. */
     Optional<OrderEvent> findFirstByOrderIdAndVersionLessThanEqualOrderByVersionDesc(

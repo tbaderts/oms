@@ -118,6 +118,28 @@ class PipelineResultsTest {
         assertFalse(PipelineResults.isDuplicate(other, new OrderTaskContext()));
     }
 
+    /**
+     * SPEC-0205 AC-2: the unique key on the order the command names is a race of two copies; on another
+     * order of the tree the id belongs to another command.
+     */
+    @Test
+    void anIdOnAnotherOrderIsAConflict() {
+        PipelineResult raced = failedWith(new TaskExecutionException(
+                "RippleToParentTask", "failed", new DuplicateCommandException("ORD-1", "C-1")));
+
+        ProcessorResult repeat = PipelineResults.refused(raced, new OrderTaskContext(), "ORD-1", "failed").build();
+        assertTrue(repeat.isDuplicate());
+        assertEquals(null, repeat.getConflict());
+        assertEquals("Duplicate command C-1 for order ORD-1", repeat.getErrorMessage());
+
+        ProcessorResult conflict = PipelineResults.refused(raced, new OrderTaskContext(), "ORD-2", "failed").build();
+        assertFalse(conflict.isSuccess());
+        assertFalse(conflict.isDuplicate());
+        assertEquals("ORD-2", conflict.getOrderId());
+        assertEquals("commandId C-1 was already used by another command on order ORD-1", conflict.getErrorMessage());
+        assertEquals(new RepeatConflict("commandId", "C-1", conflict.getErrorMessage()), conflict.getConflict());
+    }
+
     private static PipelineResult failedWith(Exception exception) {
         return new PipelineResult(
                 "test", List.of(TaskResult.failed("task", exception)), false, Duration.ZERO);

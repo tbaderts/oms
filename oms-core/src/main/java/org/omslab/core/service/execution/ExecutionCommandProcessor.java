@@ -174,14 +174,7 @@ public class ExecutionCommandProcessor {
     private ProcessorResult createResult(
             PipelineResult result, OrderTaskContext context, Execution reported) {
         if (!result.isSuccess()) {
-            return ProcessorResult.builder()
-                    .success(false)
-                    .duplicate(PipelineResults.isDuplicate(result, context))
-                    .alreadyApplied(context.isAlreadyApplied())
-                    // The order the command names.
-                    .orderId(reported.getOrderId())
-                    .errorMessage(PipelineResults.refusalReason(result, context, "Execution processing failed"))
-                    .build();
+            return PipelineResults.refused(result, context, reported.getOrderId(), "Execution processing failed").build();
         }
         return ProcessorResult.builder()
                 .success(true)

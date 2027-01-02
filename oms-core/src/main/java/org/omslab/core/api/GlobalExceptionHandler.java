@@ -245,6 +245,23 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     /**
+     * A command that reuses an id of the order with other content (SPEC-0205). A type of its own, so that
+     * the sender does not take it for a command that was applied. The repeated id is named by its field.
+     */
+    @ExceptionHandler(org.omslab.core.service.ConflictingRepeatException.class)
+    public ProblemDetail handleConflictingRepeat(
+            org.omslab.core.service.ConflictingRepeatException ex, WebRequest request) {
+        log.atLevel(levelOf(Level.WARN, request)).log("Conflicting repeat: {}", ex.getMessage());
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        problem.setType(URI.create("urn:oms:error:conflicting-repeat"));
+        problem.setTitle("Conflicting Repeat");
+        problem.setProperty("orderId", ex.getOrderId());
+        problem.setProperty(ex.getConflict().idName(), ex.getConflict().id());
+        problem.setProperty("timestamp", Instant.now());
+        return problem;
+    }
+
+    /**
      * A unique-constraint violation here means a duplicate command, not a server fault — most often
      * a redelivered order with a clOrdId already seen on the session. Previously this escaped as a
      * 500 "An unexpected error occurred", which told the caller nothing actionable.

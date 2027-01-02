@@ -235,10 +235,14 @@ class ExecutionBustIntegrationTest extends AbstractOrderTreeIntegrationTest {
         String k = "K-" + java.util.UUID.randomUUID();
         assertEquals(200, postCommand(bustJson("ExecutionBustCmd", s.id(), s.e1(), k)).getStatus());
 
-        MockHttpServletResponse again = postCommand(bustJson("ExecutionBustCmd", s.id(), s.e2(), k));
+        MockHttpServletResponse again = postCommand(bustJson("ExecutionBustCmd", s.id(), s.e1(), k));
+        // A bust of another execution under the same id was never applied (SPEC-0205).
+        MockHttpServletResponse other = postCommand(bustJson("ExecutionBustCmd", s.id(), s.e2(), k));
 
         assertEquals(409, again.getStatus(), again.getContentAsString());
         assertTrue(again.getContentAsString().contains("duplicate-command"), again.getContentAsString());
+        assertEquals(409, other.getStatus(), other.getContentAsString());
+        assertTrue(other.getContentAsString().contains("conflicting-repeat"), other.getContentAsString());
         assertEquals(1, events(s.id()).stream().filter(e -> e.getEvent() == Event.EXEC_BUST).count());
         assertEquals(ExecutionStatus.APPLIED, execution(s.id(), s.e2()).getStatus());
     }

@@ -185,8 +185,8 @@ class EventSourcingIntegrationTest extends AbstractKafkaOffIntegrationTest {
     }
 
     /**
-     * SPEC-0046 AC-6: a fill command whose commandId the order already applied is refused as a
-     * duplicate, even with a different execId, and changes nothing.
+     * SPEC-0046 AC-6: a fill command that the order already applied is refused as a duplicate. With
+     * another execId it is a conflict (SPEC-0205). Neither changes anything.
      */
     @Test
     void fillWithRepeatedCommandId_isRefusedAsDuplicate() {
@@ -197,10 +197,14 @@ class EventSourcingIntegrationTest extends AbstractKafkaOffIntegrationTest {
         long eventsBefore = orderEventRepository.count();
         long outboxBefore = outboxRepository.count();
 
-        var repeat = executionCommandProcessor.process(execution("EX-F2", "4.0000"), fillCommand("F-1", "EX-F2"));
+        var repeat = executionCommandProcessor.process(execution("EX-F1", "4.0000"), fillCommand("F-1", "EX-F1"));
+        var conflict = executionCommandProcessor.process(execution("EX-F2", "4.0000"), fillCommand("F-1", "EX-F2"));
 
         assertFalse(repeat.isSuccess());
         assertTrue(repeat.isDuplicate(), "refused as a duplicate, not as any other failure");
+        assertFalse(conflict.isSuccess());
+        assertFalse(conflict.isDuplicate());
+        assertEquals("F-1", conflict.getConflict().id());
         assertEquals(1L, executionRepository.count());
         assertEquals(eventsBefore, orderEventRepository.count());
         assertEquals(outboxBefore, outboxRepository.count());

@@ -5,7 +5,7 @@ title: "Message API"
 description: "The Kafka topics the OMS consumes and publishes and the Avro schemas on them: keys, ordering, command header, order and execution messages, sequence numbers, decimal precision, subjects and registration."
 tags: [kafka, topics, events, avro, schemas, contracts]
 status: stable
-updated: "2026-12-31T08:37:48Z"
+updated: "2027-01-02T08:23:28Z"
 covers: ["kafka:oms_orders", "kafka:oms_executions", "kafka:oms_order_executions", "kafka:commands", "avro:CommandHeader", "avro:CommandResult", "avro:CommandStatus", "avro:OrderCreateCmd", "avro:OrderAcceptCmd", "avro:OrderRejectCmd", "avro:OrderCancelCmd", "avro:OrderCancelRequestCmd", "avro:OrderCancelRejectCmd", "avro:OrderExpireCmd", "avro:OrderCloseCmd", "avro:OrderPlaceCmd", "avro:OrderReplaceRequestCmd", "avro:OrderReplaceCmd", "avro:ExecutionCreateCmd", "avro:ExecutionBustCmd", "avro:ExecutionWhackCmd", "avro:ExecutionCorrectCmd", "avro:QuoteCreateCmd", "avro:QuoteRequestCreateCmd", "avro:Order", "avro:OrderMessage", "avro:OrderNotice", "avro:NoticeSeverity", "avro:Execution", "avro:OrderExecution", "avro:Quote", "avro:QuoteRequest", "avro:State", "avro:CancelState", "avro:Side", "avro:OrdType", "avro:TimeInForce", "avro:PriceType", "avro:ExecInst", "avro:HandlInst", "avro:PositionEffect", "avro:SecurityIDSource"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T10:00:00Z" }
 sources:
@@ -83,7 +83,7 @@ name is the command type, and the first field of every command is `header`, a `C
 
 | Field | Type | Meaning |
 |---|---|---|
-| `commandId` | string | Identity of the command, stored in `order_events.command_id`. A command whose id the order already has is refused as a duplicate |
+| `commandId` | string | Identity of the command, stored in `order_events.command_id`. A command whose id the order already has is refused: as a duplicate, or as a [conflict](../../architecture/concepts/idempotence.md#same-id-other-content) when its content differs |
 | `correlationId` | optional string | The root order the command belongs to |
 | `causationId` | optional string | The `eventId` of the order event that caused it, as text |
 | `sentAt` | `timestamp-micros` | When the producer sent it |

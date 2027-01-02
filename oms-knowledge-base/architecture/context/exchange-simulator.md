@@ -5,7 +5,7 @@ title: "Exchange Simulator"
 description: "The simulated venue: which order messages it answers with accept, fill, reject, cancel or replace commands, how it prices and splits fills, its settings, metrics and limits."
 tags: [component, exchange-simulator, fix, kafka, testing]
 status: stable
-updated: "2027-01-01T11:32:01Z"
+updated: "2027-01-02T08:11:41Z"
 component: "exchange-simulator"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-25T12:00:00Z" }
 sources:
@@ -126,8 +126,9 @@ When Kafka replays a new order after a restart, the simulator accepts it again u
 oms-core acknowledges the repeated accept as a duplicate. The fills depend on the fill model:
 - **`fixed`:** the plan is the same, so every fill is a duplicate.
 - **`random`:** the simulator draws a new plan. A fill number that oms-core already has is a
-  duplicate, whatever its new quantity. A further one is new: it is applied, or dead-lettered when it
-  exceeds the open quantity. An order interrupted between two fills can end underfilled or held.
+  duplicate only with the same quantity and price. With others it is a
+  [conflict](../concepts/idempotence.md#same-id-other-content): dead-lettered, and it holds the order tree. A
+  further one is new: it is applied, or dead-lettered when it exceeds the open quantity. An order interrupted between two fills can end underfilled or held.
 - **Changed reference price:** the repeated accept can become a reject. It has an id of its own, so it is
   no duplicate. An order that is still LIVE becomes REJ. On a finished order the reject is refused,
   dead-lettered, and holds the order tree

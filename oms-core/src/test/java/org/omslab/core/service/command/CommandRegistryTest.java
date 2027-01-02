@@ -179,6 +179,28 @@ class CommandRegistryTest {
         assertEquals(false, new CommandDispatch.Refused("ORD-1", "no", false, "C-1", "no", true).isRepeat());
     }
 
+    /** SPEC-0205: every type of command on an order passes a conflict on, and it is no repeat. */
+    @Test
+    void aConflictIsPassedOnAndIsNoRepeat() {
+        var conflict = new org.omslab.core.service.RepeatConflict("commandId", "C-1", "other content");
+        var result = ProcessorResult.builder().success(false).orderId("ORD-1").errorMessage("other content").conflict(conflict).build();
+        lenient().when(orderMapper.toExecution(any())).thenReturn(Execution.builder().execId("EX-1").orderId("ORD-1").build());
+        lenient().when(fill.process(any(), any())).thenReturn(result);
+        lenient().when(place.process(any(), any())).thenReturn(result);
+        lenient().when(lifecycle.process(any(), any())).thenReturn(result);
+        lenient().when(executionLifecycle.process(any(), any())).thenReturn(result);
+
+        for (Command command : CommandSamples.all()) {
+            if (command instanceof org.omslab.common.model.cmd.OrderCreateCmd) {
+                continue;
+            }
+            var refused = assertInstanceOf(
+                    CommandDispatch.Refused.class, registry.find(command).orElseThrow().handle(command, REST));
+            assertEquals(conflict, refused.conflict(), command.getClass().getSimpleName());
+            assertEquals(false, refused.isRepeat(), command.getClass().getSimpleName());
+        }
+    }
+
     /** SPEC-0135: an entry cannot be built without deciding what becomes of its refusal. */
     @Test
     void missingRefusal_isNamedWithTheType() {

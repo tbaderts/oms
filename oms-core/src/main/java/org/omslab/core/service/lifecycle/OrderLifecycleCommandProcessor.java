@@ -153,14 +153,11 @@ public class OrderLifecycleCommandProcessor {
         if (!result.isSuccess()) {
             // A refusal is rolled back and answered; a fault is thrown on (SPEC-0134).
             PipelineResults.rollBackAndRethrowFault(result);
-            log.debug("{} refused for orderId={}: {}", action, orderId, context.getErrorMessage());
-            return ProcessorResult.builder()
-                    .success(false)
-                    .duplicate(PipelineResults.isDuplicate(result, context))
-                    .orderId(orderId)
+            ProcessorResult refused = PipelineResults.refused(result, context, orderId, "Lifecycle command failed")
                     .action(action)
-                    .errorMessage(errorMessage(context, result))
                     .build();
+            log.debug("{} refused for orderId={}: {}", action, orderId, refused.getErrorMessage());
+            return refused;
         }
 
         log.debug(
@@ -193,9 +190,5 @@ public class OrderLifecycleCommandProcessor {
                 publishOrderEventTask,
                 fanOutToChildrenTask,
                 rippleToParentTask);
-    }
-
-    private static String errorMessage(OrderTaskContext context, PipelineResult result) {
-        return PipelineResults.refusalReason(result, context, "Lifecycle command failed");
     }
 }

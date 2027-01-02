@@ -6,7 +6,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.util.List;
 
+import org.omslab.core.service.ConflictingRepeatException;
 import org.omslab.core.service.DuplicateCommandException;
+import org.omslab.core.service.RepeatConflict;
 import org.omslab.core.service.command.KeyHeldException;
 import org.omslab.core.service.command.RecordPosition;
 import org.omslab.core.support.CommandPathLog;
@@ -72,6 +74,28 @@ class GlobalExceptionHandlerTest {
         assertThat(command.getType()).isEqualTo(fill.getType());
         assertThat(command.getDetail()).isEqualTo("Command C-1 was already applied to order ORD-1");
         assertThat(command.getProperties()).containsEntry("orderId", "ORD-1").containsEntry("commandId", "C-1");
+    }
+
+    /** SPEC-0205 AC-7: the problem names the order and the repeated id, by its own field. */
+    @Test
+    void aConflictingRepeatIsItsOwnProblem() {
+        GlobalExceptionHandler handler = new GlobalExceptionHandler();
+        ServletWebRequest request = new ServletWebRequest(new MockHttpServletRequest());
+
+        ProblemDetail fill = handler.handleConflictingRepeat(new ConflictingRepeatException(
+                "ORD-1", RepeatConflict.ofContent(RepeatConflict.EXEC_ID, "E-1", "ORD-1", "lastQty 50 -> 60")), request);
+        assertThat(fill.getStatus()).isEqualTo(409);
+        assertThat(fill.getType()).hasToString("urn:oms:error:conflicting-repeat");
+        assertThat(fill.getTitle()).isEqualTo("Conflicting Repeat");
+        assertThat(fill.getDetail()).isEqualTo("execId E-1 was already applied to order ORD-1 with other content: lastQty 50 -> 60");
+        assertThat(fill.getProperties()).containsEntry("orderId", "ORD-1").containsEntry("execId", "E-1")
+                .containsKey("timestamp").doesNotContainKey("commandId");
+
+        ProblemDetail command = handler.handleConflictingRepeat(
+                new ConflictingRepeatException("ORD-2", RepeatConflict.onAnotherOrder("C-1", "ORD-1")), request);
+        assertThat(command.getDetail()).isEqualTo("commandId C-1 was already used by another command on order ORD-1");
+        assertThat(command.getProperties()).containsEntry("orderId", "ORD-2").containsEntry("commandId", "C-1")
+                .doesNotContainKey("execId");
     }
 
     /** The lines at INFO or above while the request, answered 500, is handled. */

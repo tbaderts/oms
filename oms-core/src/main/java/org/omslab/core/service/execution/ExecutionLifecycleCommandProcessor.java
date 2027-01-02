@@ -114,16 +114,12 @@ public class ExecutionLifecycleCommandProcessor {
         if (!result.isSuccess()) {
             // A refusal is rolled back and answered; a fault is thrown on (SPEC-0134).
             PipelineResults.rollBackAndRethrowFault(result);
-            String reason = PipelineResults.refusalReason(result, context, action + " failed");
-            log.debug("{} of execution {} refused for order {}: {}", action, execId, orderId, reason);
-            return ProcessorResult.builder()
-                    .success(false)
-                    .duplicate(PipelineResults.isDuplicate(result, context))
-                    .orderId(orderId)
+            ProcessorResult refused = PipelineResults.refused(result, context, orderId, action + " failed")
                     .resultId(execId)
                     .action(action)
-                    .errorMessage(reason)
                     .build();
+            log.debug("{} of execution {} refused for order {}: {}", action, execId, orderId, refused.getErrorMessage());
+            return refused;
         }
 
         String resultExecId = correction != null ? correction.execId() : execId;

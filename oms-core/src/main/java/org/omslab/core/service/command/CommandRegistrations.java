@@ -241,7 +241,7 @@ public class CommandRegistrations {
         // A stored execId is a repeat, which the Kafka listener acknowledges (SPEC-0135).
         return new CommandDispatch.Refused(
                 result.getOrderId(), reason, result.isDuplicate(), OrderEventAppender.commandIdOf(fill), message,
-                false, result.isAlreadyApplied());
+                false, result.isAlreadyApplied(), result.getConflict());
     }
 
     private static CommandDispatch placed(OrderPlaceCommandProcessor processor, OrderPlaceCmd command, CommandOrigin origin) {
@@ -257,7 +257,7 @@ public class CommandRegistrations {
         return new CommandDispatch.Refused(
                 result.getOrderId(), result.getErrorMessage(), result.isDuplicate(),
                 OrderEventAppender.commandIdOf(command), "Placement refused: " + result.getErrorMessage(),
-                result.isNotFound());
+                result.isNotFound()).because(result.getConflict());
     }
 
     private static CommandDispatch executionLifecycle(
@@ -269,7 +269,8 @@ public class CommandRegistrations {
                     result.getAction() + " applied to order " + result.getOrderId() + ", execution " + result.getResultId(),
                     false, CommandFacts.of(command, result));
         }
-        return refused(command, result.getOrderId(), result.getErrorMessage(), result.isDuplicate(), result.getErrorMessage());
+        return refused(command, result.getOrderId(), result.getErrorMessage(), result.isDuplicate(), result.getErrorMessage())
+                .because(result.getConflict());
     }
 
     private static CommandDispatch lifecycle(OrderLifecycleCommandProcessor processor, Command command, CommandOrigin origin) {
@@ -284,7 +285,8 @@ public class CommandRegistrations {
                     false, CommandFacts.of(command, result));
         }
         return refused(command, result.getOrderId(), result.getErrorMessage(), result.isDuplicate(),
-                accept ? "Order acceptance failed: " + result.getErrorMessage() : result.getErrorMessage());
+                accept ? "Order acceptance failed: " + result.getErrorMessage() : result.getErrorMessage())
+                .because(result.getConflict());
     }
 
     private static CommandDispatch.Refused refused(

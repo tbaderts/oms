@@ -6,7 +6,7 @@ description: "How a FIX execution report becomes an OMS command, how a fill is v
 tags: [executions, fills, execution-report, bust, trade-correction, fix]
 status: stable
 version: "2.0"
-updated: "2026-12-31T08:37:48Z"
+updated: "2027-01-02T08:11:41Z"
 sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/execution/ExecutionCommandProcessor.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/execution/ExecutionLifecycleCommandProcessor.java"
@@ -60,8 +60,8 @@ list in its `pipeline()` method is the only place that sets the order; `CommandP
 
 | # | Task | What it does |
 |---|---|---|
-| 1 | `DeduplicateCommandTask` | Refuses a `commandId` that the order already applied |
-| 2 | `DeduplicateExecutionTask` | Refuses an `execId` that the order already has |
+| 1 | `DeduplicateCommandTask` | Refuses a `commandId` that the order already applied: a repeat, or a conflict when the content differs |
+| 2 | `DeduplicateExecutionTask` | Refuses an `execId` that the order already has: a repeat, or a conflict when quantity or price differs |
 | 3 | `CheckExpectedOrderVersionTask` | Compares the expected order version, if one is given |
 | 4 | `ValidateExecutionTask` | Checks the fill, see below |
 | 5 | `CalculateOrderQuantitiesTask` | `cumQty`, `leavesQty`, `notional`, `avgPx`; refuses an overfill |
@@ -90,7 +90,8 @@ The venue's `cumQty` and `leavesQty` are ignored. The OMS computes its own, and 
 
 **A repeated fill** is recognised before it is validated, so it is a duplicate whatever state the order has by
 then. The unique key `(order_id, execid)` is the safety net. Over Kafka a repeat is acknowledged. Any other refused
-fill is kept on the dead-letter topic, because the trade did happen
+fill, one that reuses an id with [other content](../../architecture/concepts/idempotence.md#same-id-other-content)
+included, is kept on the dead-letter topic, because the trade did happen
 ([Kafka Messaging](../../architecture/patterns/kafka-messaging.md)).
 
 ## Bust, whack and correction compared

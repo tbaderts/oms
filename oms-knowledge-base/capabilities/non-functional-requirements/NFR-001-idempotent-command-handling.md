@@ -5,7 +5,7 @@ title: "Idempotent command handling"
 description: "A command delivered more than once has exactly one effect."
 tags: [non-functional, reliability, idempotence]
 status: stable
-updated: "2026-12-28T23:11:09Z"
+updated: "2027-01-02T08:08:37Z"
 id: "NFR-001"
 priority: "must"
 implementation: "implemented"
@@ -49,6 +49,8 @@ A repeat is refused and changes nothing. The mechanism, and what a caller is tol
 - `DuplicateCommandIntegrationTest`: a repeated fill, cancel request and acceptance each answer 409 and write no
   event. For the cancel request also when two deliveries race past the lookup.
 - `EventSourcingIntegrationTest`: a fill with a repeated `execId` or `commandId` adds no execution, event or outbox row.
+- `ConflictingRepeatIntegrationTest`: over Kafka the same command again is acknowledged without effect, and other
+  content under a used id is not taken for a repeat.
 - `PersistOrderTaskTest`: a second create with the same key is refused.
 
 ## Known gaps

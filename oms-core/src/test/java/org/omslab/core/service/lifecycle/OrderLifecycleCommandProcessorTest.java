@@ -75,7 +75,10 @@ class OrderLifecycleCommandProcessorTest {
                 new OrderLifecycleCommandProcessor(
                         new TaskOrchestrator(),
                         new LoadOrderTask(new org.omslab.core.service.tree.TreeLock(orderRepository)),
-                        new DeduplicateCommandTask(orderEventRepository),
+                        new DeduplicateCommandTask(
+                                orderEventRepository,
+                                new org.omslab.core.service.command.CommandContent(tools.jackson.databind.json.JsonMapper.builder().build()),
+                                org.mockito.Mockito.mock(org.omslab.core.repository.ExecutionRepository.class)),
                         new org.omslab.core.service.command.tasks.CheckExpectedOrderVersionTask(),
                         new ValidateLifecycleActionTask(new org.omslab.common.state.OrderStateMachines(), orderRepository),
                         new ApplyLifecycleActionTask(
@@ -139,7 +142,8 @@ class OrderLifecycleCommandProcessorTest {
     @Test
     void accept_repeatedCommandId_refusedAsDuplicate() {
         givenOrder(order(State.UNACK, null, "100", "0", "100"));
-        when(orderEventRepository.existsByOrderIdAndCommandId(ORDER_ID, "A-1")).thenReturn(true);
+        when(orderEventRepository.findCommandJson(ORDER_ID, "A-1"))
+                .thenReturn(java.util.Optional.of("{\"type\":\"OrderAcceptCmd\",\"orderId\":\"" + ORDER_ID + "\"}"));
 
         ProcessorResult result = processor.process(
                 new OrderAcceptCmd().type("OrderAcceptCmd").commandId("A-1").orderId(ORDER_ID), Instant.now());
@@ -481,7 +485,8 @@ class OrderLifecycleCommandProcessorTest {
     @Test
     void duplicateCommandId_refusedWithoutWrites() {
         givenOrder(order(State.LIVE, CancelState.REJ, "100", "0", "100"));
-        when(orderEventRepository.existsByOrderIdAndCommandId(ORDER_ID, "CR-1")).thenReturn(true);
+        when(orderEventRepository.findCommandJson(ORDER_ID, "CR-1"))
+                .thenReturn(java.util.Optional.of("{\"type\":\"OrderCancelRequestCmd\",\"orderId\":\"" + ORDER_ID + "\"}"));
 
         ProcessorResult result =
                 processor.process(
@@ -493,10 +498,30 @@ class OrderLifecycleCommandProcessorTest {
         verifyNothingWritten();
     }
 
+    /** SPEC-0205 AC-5: the order applied the id with another command, so this one is refused, and not as a repeat. */
+    @Test
+    void usedCommandIdOfAnotherCommand_isAConflict() {
+        givenOrder(order(State.LIVE, CancelState.REJ, "100", "0", "100"));
+        when(orderEventRepository.findCommandJson(ORDER_ID, "CR-1"))
+                .thenReturn(java.util.Optional.of("{\"type\":\"OrderAcceptCmd\",\"orderId\":\"" + ORDER_ID + "\"}"));
+
+        ProcessorResult result =
+                processor.process(
+                        new OrderCancelRequestCmd().type("OrderCancelRequestCmd").commandId("CR-1").orderId(ORDER_ID),
+                        Instant.now());
+
+        assertFalse(result.isSuccess());
+        assertFalse(result.isDuplicate());
+        assertEquals("CR-1", result.getConflict().id());
+        assertEquals("commandId CR-1 was already applied to order " + ORDER_ID
+                + " with other content: type OrderAcceptCmd -> OrderCancelRequestCmd", result.getErrorMessage());
+        verifyNothingWritten();
+    }
+
     @Test
     void newCommandId_isApplied() {
         givenOrder(order(State.LIVE, CancelState.REJ, "100", "0", "100"));
-        when(orderEventRepository.existsByOrderIdAndCommandId(ORDER_ID, "CR-2")).thenReturn(false);
+        when(orderEventRepository.findCommandJson(ORDER_ID, "CR-2")).thenReturn(java.util.Optional.empty());
 
         ProcessorResult result =
                 processor.process(
@@ -512,7 +537,7 @@ class OrderLifecycleCommandProcessorTest {
         givenOrder(order(State.LIVE, null, "100", "0", "100"));
 
         assertTrue(processor.process(new OrderCancelCmd().type("OrderCancelCmd").orderId(ORDER_ID), Instant.now()).isSuccess());
-        verify(orderEventRepository, never()).existsByOrderIdAndCommandId(any(), any());
+        verify(orderEventRepository, never()).findCommandJson(any(), any());
     }
 
     // ----------------------------------------------------------------------------------------

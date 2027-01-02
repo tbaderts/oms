@@ -7,6 +7,7 @@ import org.omslab.common.api.ExecuteApi;
 import org.omslab.common.model.cmd.Command;
 import org.omslab.common.model.cmd.CommandResult;
 import org.omslab.common.model.cmd.CommandStatus;
+import org.omslab.core.service.ConflictingRepeatException;
 import org.omslab.core.service.DuplicateCommandException;
 import org.omslab.core.service.command.CommandDispatch;
 import org.omslab.core.service.command.CommandDispatcher;
@@ -43,7 +44,8 @@ import lombok.RequiredArgsConstructor;
  *   <li>applied: 201 when it created an order or an execution, 200 otherwise;
  *   <li>refused: 400 (a problem detail when the type's registry entry names a problem type), 404
  *       for a placement on an unknown order, or 409 {@code urn:oms:error:duplicate-command} when the order already applied
- *       the command's commandId or the fill it reports (SPEC-0145);
+ *       the command's commandId or the fill it reports (SPEC-0145), or 409 {@code urn:oms:error:conflicting-repeat} when that id
+ *       came with other content (SPEC-0205);
  *   <li>unsupported type: 501 (defensive: a type without a registry entry is already refused with 403);
  *   <li>an exception: whatever {@link GlobalExceptionHandler} makes of it (409 for a concurrent
  *       modification, 400 for a bad argument, 500 otherwise).
@@ -115,6 +117,11 @@ public class CommandController implements ExecuteApi {
                     .status(applied.created() ? HttpStatus.CREATED : HttpStatus.OK)
                     // The version the command produced, for read-your-writes (SPEC-0050).
                     .body(result(applied.resultId(), CommandStatus.OK, applied.message()).orderVersion(applied.orderVersion()));
+            // It reuses an id of the order with other content, so it was not applied (SPEC-0205).
+            case CommandDispatch.Refused refused when refused.conflict() != null -> {
+                markLogged();
+                throw new ConflictingRepeatException(refused.orderId(), refused.conflict());
+            }
             // The order already applied it: by its commandId, or the fill by its execId (SPEC-0145).
             case CommandDispatch.Refused refused when refused.isRepeat() -> {
                 markLogged();

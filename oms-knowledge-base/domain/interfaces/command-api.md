@@ -5,7 +5,7 @@ title: "Command API"
 description: "POST /api/command/execute: every command type with its effect, required role and answer, plus command ids and repeats, expected version, string lengths, authentication, and the operator redrive calls."
 tags: [api, commands, rest, roles, authentication, redrive]
 status: stable
-updated: "2027-01-02T06:10:00Z"
+updated: "2027-01-02T08:08:37Z"
 covers: ["openapi:/execute", "openapi:/admin/outbox/messages/{id}/redrive", "openapi:/admin/dead-letters/{topic}/records/{partition}/{offset}/redrive", "http:/api/command"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -87,6 +87,8 @@ Use a new `commandId` for each command and the same one for each retry.
 
 - **A repeat changes nothing.** It answers 409 `duplicate-command`. A client that got no answer sends the same
   body again: a success and this 409 both mean the command is applied.
+- **Another command under a used id is not a repeat.** It answers 409 `conflicting-repeat` and was not applied;
+  the `detail` names [what differs](../../architecture/concepts/idempotence.md#same-id-other-content).
 - **A repeated fill** is recognised by its order and execution id as well, whatever its `commandId`.
 - **A create needs no `commandId`.** `sessionId` and `clOrdId` identify it. A resent create answers 400 with a
   `CommandResult` that names the duplicate.
@@ -129,11 +131,12 @@ busts, whacks and corrections answer a problem detail instead, and so does every
 and problem types, and how to react to them, are on
 [Error Handling](../../framework/exception-handling.md#answers-to-a-command).
 
-Three 409 answers differ:
+Four 409 answers differ:
 
 | Problem type | Was this command applied? | What to do |
 |---|---|---|
 | `duplicate-command` | Yes, earlier | Nothing |
+| `conflicting-repeat` | No. Another command with this id was | Find out which one is right |
 | `concurrent-modification` | No | Send it again |
 | `key-held` | Not by this request; an earlier send may have been | Wait until an operator has redriven the command named in `heldBehind`, then send it again |
 

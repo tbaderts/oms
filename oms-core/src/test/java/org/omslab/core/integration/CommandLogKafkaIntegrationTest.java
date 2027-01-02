@@ -169,7 +169,7 @@ class CommandLogKafkaIntegrationTest extends AbstractFillFlowIntegrationTest {
         assertEquals(1, deadLetterCount(orderId, TIMEOUT), "dead-lettered once");
     }
 
-    /** AC-6 over Kafka: a repeated fill commandId is acknowledged as a refusal; nothing is applied. */
+    /** AC-6 over Kafka: a repeated fill is acknowledged as a refusal; nothing is applied. */
     @Test
     void duplicateFillCommandIdOnKafkaIsAcknowledged() throws Exception {
         String orderId = createLiveOrder();
@@ -177,20 +177,19 @@ class CommandLogKafkaIntegrationTest extends AbstractFillFlowIntegrationTest {
         double refusedBefore = consumed("ExecutionCreateCmd", "refused");
 
         send(orderId, fillCmd(commandId, orderId + "-E1", orderId));
-        send(orderId, fillCmd(commandId, orderId + "-E2", orderId));
-        send(orderId, fillCmd("F-SENTINEL-" + UUID.randomUUID(), orderId + "-E3", orderId));
-        awaitUntil(() -> executionCount(orderId) == 2 && hasExecution(orderId, orderId + "-E3"),
+        send(orderId, fillCmd(commandId, orderId + "-E1", orderId));
+        send(orderId, fillCmd("F-SENTINEL-" + UUID.randomUUID(), orderId + "-E2", orderId));
+        awaitUntil(() -> executionCount(orderId) == 2 && hasExecution(orderId, orderId + "-E2"),
                 orderId + " sentinel fill applied");
 
-        assertFalse(hasExecution(orderId, orderId + "-E2"), "the duplicate was not applied");
         assertEquals(refusedBefore + 1, consumed("ExecutionCreateCmd", "refused"));
         List<CommandLogEntry> entries = entries(orderId, commandId);
         assertEquals(List.of(CommandOutcome.APPLIED, CommandOutcome.REFUSED),
                 entries.stream().map(CommandLogEntry::getOutcome).toList());
         assertTrue(entries.getLast().getReason().contains("Duplicate"), entries.getLast().getReason());
-        // Nothing written for the duplicate: only E1 and E3 have fill events, and the outbox rows of a
+        // Nothing written for the duplicate: E1 and E2 have one fill event each, and the outbox rows of a
         // fill are staged only with its event, in the same transaction.
-        assertEquals(List.of(orderId + "-E1", orderId + "-E3"), events(orderId).stream()
+        assertEquals(List.of(orderId + "-E1", orderId + "-E2"), events(orderId).stream()
                 .filter(e -> e.getEvent() == Event.PARTIAL_FILL || e.getEvent() == Event.FILL)
                 .map(OrderEvent::getExecId)
                 .toList());

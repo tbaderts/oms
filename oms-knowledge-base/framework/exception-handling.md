@@ -5,7 +5,7 @@ title: "Error Handling"
 description: "What a caller gets when a command or query fails: refusals versus faults, HTTP status codes, the problem types urn:oms:error:*, which errors to retry, and what a failed Kafka command leads to."
 tags: [error-handling, rfc7807, problem-details, http-status, retry]
 status: stable
-updated: "2027-01-01T11:32:01Z"
+updated: "2027-01-02T08:08:37Z"
 sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/api/GlobalExceptionHandler.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/api/CommandController.java"
@@ -90,6 +90,7 @@ The types oms-core sends, from `GlobalExceptionHandler` and `ProblemAuthenticati
 | `forbidden` | 403 | The role is missing | |
 | `not-found` | 404 | Unknown order, or one the reader may not see; unknown outbox message or dead letter | |
 | `duplicate-command` | 409 | The order already applied this command, or already has the fill's `execId` | `orderId`, `commandId` |
+| `conflicting-repeat` | 409 | The `commandId` or `execId` was already used with other content. This command was not applied | `orderId`, and `commandId` or `execId` |
 | `key-held` | 409 | The order's tree waits behind a dead-lettered command | `orderId`, `heldBehind` |
 | `concurrent-modification` | 409 | Another command was faster, or a lock timed out | `retryable: true` |
 | `invalid-state-transition` | 409 | A state check outside a pipeline stopped the change; inside a pipeline it is a fault and answers `internal` | |
@@ -112,6 +113,7 @@ How to react to an answer, or to none.
 |---|---|
 | No answer, or 500 | Send the same body again with the same `commandId`. A success or `duplicate-command` both mean it is applied |
 | `concurrent-modification` | Send it again; nothing was stored |
+| `conflicting-repeat` | Not applied. Find out which of the two commands is right; do not send it again under a new id unchecked |
 | `key-held` | Wait for the operator, then send it again |
 | Any other 4xx | Do not repeat it; correct the command |
 

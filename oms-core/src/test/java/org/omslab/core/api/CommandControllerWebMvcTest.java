@@ -300,6 +300,27 @@ class CommandControllerWebMvcTest {
                 .andExpect(jsonPath("$.orderId").value("ORD-204"));
     }
 
+    /** SPEC-0205 AC-7: also for a type whose refusals are a 400 problem of their own. */
+    @Test
+    void conflictingRepeatIs409() throws Exception {
+        when(executionLifecycleCommandProcessor.process(any(), any()))
+                .thenReturn(ProcessorResult.builder()
+                        .success(false)
+                        .conflict(new org.omslab.core.service.RepeatConflict("commandId", "C-1", "what differs"))
+                        .orderId("ORD-205")
+                        .errorMessage("what differs")
+                        .build());
+
+        mockMvc.perform(post("/api/command/execute")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"ExecutionBustCmd\",\"orderId\":\"ORD-205\",\"executionId\":\"E-1\",\"commandId\":\"C-1\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.type").value("urn:oms:error:conflicting-repeat"))
+                .andExpect(jsonPath("$.detail").value("what differs"))
+                .andExpect(jsonPath("$.commandId").value("C-1"))
+                .andExpect(jsonPath("$.orderId").value("ORD-205"));
+    }
+
     /** One body per command type but the create, each valid except that {@code %s} takes the place of its commandId. */
     static java.util.stream.Stream<String> commandsButTheCreate() {
         String order = "\"orderId\":\"ORD-1\"";

@@ -58,6 +58,42 @@ public final class PipelineResults {
     }
 
     /**
+     * The refused result of a command on the order {@code orderId}, once {@link #rollBackAndRethrowFault}
+     * has returned: whether it is a repeat or a conflict, and why it was refused. Processors add what
+     * is their own.
+     */
+    public static ProcessorResult.ProcessorResultBuilder refused(
+            PipelineResult result, OrderTaskContext context, String orderId, String fallback) {
+        RepeatConflict conflict = conflict(result, context, orderId);
+        return ProcessorResult.builder()
+                .success(false)
+                .orderId(orderId)
+                .conflict(conflict)
+                .duplicate(conflict == null && isDuplicate(result, context))
+                .alreadyApplied(context.isAlreadyApplied())
+                .errorMessage(conflict != null ? conflict.reason() : refusalReason(result, context, fallback));
+    }
+
+    /**
+     * The id the command reuses with other content, or null (SPEC-0205): marked by a dedup lookup, or
+     * found by the unique {@code (order_id, command_id)} on <em>another</em> order than the one the command
+     * names, whose event the command would have added too. There is nothing to compare then: a command
+     * that was applied has its id on the order it names, and the lookup there found none.
+     */
+    private static RepeatConflict conflict(PipelineResult result, OrderTaskContext context, String orderId) {
+        if (context.getConflict() != null) {
+            return context.getConflict();
+        }
+        for (TaskResult taskResult : result.getTaskResults()) {
+            DuplicateCommandException duplicate = causeOf(taskResult, DuplicateCommandException.class);
+            if (duplicate != null && !duplicate.getOrderId().equals(orderId)) {
+                return RepeatConflict.onAnotherOrder(duplicate.getCommandId(), duplicate.getOrderId());
+            }
+        }
+        return null;
+    }
+
+    /**
      * Why a failed pipeline refused its command: the reason a task marked on the context, or, for a
      * duplicate the unique constraint caught, the duplicate's own message rather than the generic
      * failure of the task that hit it; else the first failed task's message.

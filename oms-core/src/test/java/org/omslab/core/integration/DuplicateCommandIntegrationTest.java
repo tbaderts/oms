@@ -51,26 +51,60 @@ class DuplicateCommandIntegrationTest extends AbstractKafkaOffIntegrationTest {
         mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext).build();
     }
 
-    /** AC-6 over REST: the same commandId with a new execId is a duplicate, not a second fill. */
+    /**
+     * SPEC-0205 AC-7, AC-8: an id of the order on a command with other content is not "already applied". The
+     * 409 has a type of its own and names the repeated id.
+     */
     @Test
-    void duplicateFillCommandIdOverRestIs409() throws Exception {
+    void conflictsOverRestAre409ConflictingRepeat() throws Exception {
         String orderId = accept(createOrder(), "A-" + UUID.randomUUID()).orderId();
         String commandId = "F-" + UUID.randomUUID();
-        execute(fill(orderId, commandId, orderId + "-E1")).andExpect(status().isCreated());
+        String newId = "F-" + UUID.randomUUID();
+        String execId = orderId + "-E1";
+        execute(fill(orderId, commandId, execId, 50, 170)).andExpect(status().isCreated());
+        String replaceId = "R-" + UUID.randomUUID();
+        execute(replaceRequest(orderId, replaceId, 165)).andExpect(status().isOk());
+
+        // A used execId with another quantity or price.
+        assertConflict(orderId, newId, fill(orderId, newId, execId, 40, 170), "execId", execId, "lastQty 50 -> 40");
+        assertConflict(orderId, newId, fill(orderId, newId, execId, 50, 171), "execId", execId, "lastPx 170 -> 171");
+        // A used commandId with another fill, another type or another value.
+        assertConflict(orderId, commandId, fill(orderId, commandId, orderId + "-E2", 50, 170), "commandId", commandId, "execId " + execId);
+        assertConflict(orderId, commandId, acceptCmd(orderId, commandId), "commandId", commandId,
+                "type ExecutionCreateCmd -> OrderAcceptCmd");
+        assertConflict(orderId, replaceId, replaceRequest(orderId, replaceId, 166), "commandId", replaceId, "price 165 -> 166");
+
+        // The true repeats still say that they were applied.
+        for (String repeat : List.of(fill(orderId, commandId, execId, 50, 170), fill(orderId, newId, execId, 50, 170),
+                replaceRequest(orderId, replaceId, 165))) {
+            execute(repeat).andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.type").value("urn:oms:error:duplicate-command"));
+        }
+    }
+
+    private void assertConflict(
+            String orderId, String commandId, String body, String idName, String id, String difference) throws Exception {
+        Order before = orderRepository.findByOrderId(orderId).orElseThrow();
         long executions = executionRepository.count();
         int events = events(orderId).size();
         long outbox = outboxRepository.count();
 
-        execute(fill(orderId, commandId, orderId + "-E2"))
+        String detail = JsonPath.read(execute(body)
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.type").value("urn:oms:error:duplicate-command"))
-                .andExpect(jsonPath("$.commandId").value(commandId))
-                .andExpect(jsonPath("$.orderId").value(orderId));
+                .andExpect(jsonPath("$.type").value("urn:oms:error:conflicting-repeat"))
+                .andExpect(jsonPath("$.orderId").value(orderId))
+                .andExpect(jsonPath("$." + idName).value(id))
+                .andReturn().getResponse().getContentAsString(), "$.detail");
 
+        assertTrue(detail.startsWith(idName + " " + id) && detail.contains(difference), detail);
+        assertEquals(before.getVersion(), orderRepository.findByOrderId(orderId).orElseThrow().getVersion());
         assertEquals(executions, executionRepository.count(), "no second execution");
         assertEquals(events, events(orderId).size(), "no event");
         assertEquals(outbox, outboxRepository.count(), "nothing staged");
-        assertRefusedAsDuplicate(orderId, commandId);
+        CommandLogEntry last = commandLogRepository.findByOrderIdOrderByReceivedAtAscIdAsc(orderId).getLast();
+        assertEquals(commandId, last.getCommandId());
+        assertEquals(CommandOutcome.REFUSED, last.getOutcome());
+        assertEquals(detail, last.getReason());
     }
 
     /** AC-7: a repeated lifecycle command is the same typed 409 (it was a 400 before SPEC-0046). */
@@ -108,8 +142,8 @@ class DuplicateCommandIntegrationTest extends AbstractKafkaOffIntegrationTest {
         // LIVE/REJ again, so the state allows another cancel request; only the commandId gives it away.
         execute("{\"type\":\"OrderCancelRejectCmd\",\"commandId\":\"" + java.util.UUID.randomUUID() + "\",\"apiVersion\":\"1.0.0\",\"orderId\":\"" + orderId + "\"}")
                 .andExpect(status().isOk());
-        org.mockito.Mockito.doReturn(false)
-                .when(orderEventRepository).existsByOrderIdAndCommandId(orderId, commandId);
+        org.mockito.Mockito.doReturn(java.util.Optional.empty())
+                .when(orderEventRepository).findCommandJson(orderId, commandId);
         int events = events(orderId).size();
 
         execute(cancelRequest)
@@ -173,10 +207,19 @@ class DuplicateCommandIntegrationTest extends AbstractKafkaOffIntegrationTest {
                 + "\",\"commandId\":\"" + commandId + "\"}";
     }
 
+    private static String replaceRequest(String orderId, String commandId, int price) {
+        return "{\"type\":\"OrderReplaceRequestCmd\",\"apiVersion\":\"1.0.0\",\"orderId\":\"" + orderId
+                + "\",\"commandId\":\"" + commandId + "\",\"price\":" + price + "}";
+    }
+
     private static String fill(String orderId, String commandId, String execId) {
+        return fill(orderId, commandId, execId, 100, 170);
+    }
+
+    private static String fill(String orderId, String commandId, String execId, int lastQty, int lastPx) {
         return "{\"type\":\"ExecutionCreateCmd\",\"apiVersion\":\"1.0.0\",\"commandId\":\"" + commandId + "\","
                 + "\"execution\":{\"symbol\":\"AAPL\",\"execId\":\"" + execId + "\",\"orderId\":\"" + orderId + "\","
-                + "\"lastQty\":100,\"lastPx\":170,\"execType\":\"F\"}}";
+                + "\"lastQty\":" + lastQty + ",\"lastPx\":" + lastPx + ",\"execType\":\"F\"}}";
     }
 
     private ResultActions execute(String body) throws Exception {

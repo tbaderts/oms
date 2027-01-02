@@ -4,7 +4,7 @@ title: "Event Log"
 description: "The order_events table: how OrderEventAppender appends an event, how versions and command ids stay unique, monthly partitions, append-only rules, who reads the log and the check that it matches the orders."
 tags: [event-log, event-sourcing, order-events, partitioning, reconciliation, audit]
 status: stable
-updated: "2026-12-31T08:37:48Z"
+updated: "2027-01-02T08:23:28Z"
 generated: { by: claude-code/claude-opus-5-6, at: "2026-12-28T22:52:13Z" }
 sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OrderEventAppender.java"
@@ -53,7 +53,7 @@ enforced on the small table `order_event_keys`. Triggers on `order_events` keep 
 | Constraint | Protects against | Result |
 |---|---|---|
 | `uq_order_events_order_id_version` | Two writers taking the same version | Concurrency failure: the loser rolls back and can be retried |
-| `uq_order_events_order_id_command_id` | The same command applied twice | `DuplicateCommandException`: the command is refused as a repeat |
+| `uq_order_events_order_id_command_id` | The same command applied twice | `DuplicateCommandException`: the command is refused as a repeat, or as a [conflict](../architecture/concepts/idempotence.md#same-id-other-content) when another order of the tree holds the id |
 
 The order row is normally locked before the append, so these constraints are the second line of defence. See
 [Transaction Handling](../architecture/patterns/transaction-handling.md) and

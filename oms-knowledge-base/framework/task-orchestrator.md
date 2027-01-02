@@ -5,7 +5,7 @@ title: "Task Orchestrator and Pipelines"
 description: "The task pipeline framework and the five command pipelines of oms-core: which task runs in which order for create, place, lifecycle, fill and bust commands, refusals versus faults, tracing, and how to add a task."
 tags: [task-orchestration, pipeline, command-processing, tasks, observability]
 status: stable
-updated: "2026-12-31T08:37:48Z"
+updated: "2027-01-02T08:08:37Z"
 sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/common/orchestration/TaskOrchestrator.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/common/orchestration/TaskPipeline.java"
@@ -111,7 +111,8 @@ A failed pipeline is either a refusal or a fault, and the difference decides eve
 | Kafka | Not retried | Retried or dead-lettered |
 
 A `DuplicateCommandException` is the exception to the rule: it counts as a refusal, because the command was
-already applied.
+already applied. When it names another order than the command does, it is a
+[conflict](../architecture/concepts/idempotence.md#same-id-other-content). `PipelineResults.refused` tells the two apart.
 
 The orchestrator catches what a task throws and puts it in the result. So every processor calls
 `PipelineResults.rollBackAndRethrowFault(result)` first when a pipeline did not succeed. It marks the
@@ -130,6 +131,7 @@ A processor answers the dispatcher with a `ProcessorResult`.
 | `success` | The command was applied |
 | `duplicate` | The order had already applied this command id |
 | `alreadyApplied` | The fact was already stored, for example a fill with a known execution id |
+| `conflict` | The id that the command reuses with other content |
 | `notFound` | The order does not exist (placement only) |
 | `orderId`, `resultId`, `orderVersion` | What was created or changed, and the version of the order after it |
 | `errorMessage` | Why it was refused |

@@ -10,6 +10,7 @@ import org.omslab.common.model.Order;
 import org.omslab.common.model.State;
 import org.omslab.common.model.cmd.Command;
 import org.omslab.common.orchestration.TaskContext;
+import org.omslab.core.service.RepeatConflict;
 import org.omslab.core.service.lifecycle.LifecycleAction;
 
 import lombok.Getter;
@@ -85,6 +86,9 @@ public class OrderTaskContext extends TaskContext {
     /** Whether the fill was refused because its {@code (orderId, execId)} is already stored (SPEC-0135). */
     private boolean alreadyApplied;
 
+    /** The id this command reuses with other content, when it was refused for that (SPEC-0205); null otherwise. */
+    private RepeatConflict conflict;
+
     public OrderTaskContext() {
         super();
         this.validationPassed = true;
@@ -128,6 +132,15 @@ public class OrderTaskContext extends TaskContext {
     public void markAlreadyApplied(String errorMessage) {
         markValidationFailed(errorMessage);
         this.alreadyApplied = true;
+    }
+
+    /**
+     * Marks the command as reusing an id with other content (SPEC-0205). A validation failure, so the
+     * pipeline stops and nothing is written, and no repeat: the command was never applied.
+     */
+    public void markConflict(RepeatConflict conflict) {
+        markValidationFailed(conflict.reason());
+        this.conflict = conflict;
     }
 
     /**

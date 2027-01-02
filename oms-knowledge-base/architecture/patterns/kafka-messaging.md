@@ -4,7 +4,7 @@ title: "Kafka Messaging"
 description: "Kafka consumer and producer setup in every OMS service, with the shared error policy: which exceptions are retried and for how long, dead-letter topics and their headers, order trees held behind a dead letter, and how an operator redrives a message."
 tags: [pattern, kafka, consumer, producer, retry, error-handling, dead-letter, dlt, redrive, held-keys, outbox]
 status: stable
-updated: "2027-01-02T06:10:00Z"
+updated: "2027-01-02T08:08:37Z"
 sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/config/CommandListener.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/config/KafkaConsumerConfig.java"
@@ -187,7 +187,8 @@ A cancelled statement and an empty connection pool fall under rule 3
    | the other nine | `FINAL` | acknowledged |
 
    A `KEPT` type reports a fact of the venue. It happened, whether the OMS can apply it or not, so an
-   operator must see it (`VenueFactRefusedException`). It is redriven when the cause is gone.
+   operator must see it (`VenueFactRefusedException`). One that reuses an id with
+   [other content](../concepts/idempotence.md#same-id-other-content) is such a fact too. It is redriven when the cause is gone.
 5. **Failures follow the [error policy](#error-policy-every-consumer-and-producer).** A fill for an unknown
    order is a failure that cannot succeed, so it is dead-lettered at once.
 

@@ -2,6 +2,11 @@
 
 ## 2027-01-02
 
+An id that comes again with other content is no longer taken for a repeat (SPEC-0205). A fill under a used `execId` or `commandId`
+with another quantity, price or execution was acknowledged and lost; now it is dead-lettered and its order held. REST answers such a
+command with the new problem type `conflicting-repeat`. What is compared:
+[Same id, other content](architecture/concepts/idempotence.md#same-id-other-content).
+
 An order id is used once (SPEC-0204). A create that brings the `orderId` of a current or archived order is refused: 400 over REST
 instead of a retryable 409, and acknowledged over Kafka instead of retried without end. See
 [Refuse a used order id](capabilities/functional-requirements/FR-104-refuse-a-used-order-id.md). Databases keep their orders in the upgrade.

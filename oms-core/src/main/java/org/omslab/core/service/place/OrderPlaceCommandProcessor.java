@@ -73,15 +73,11 @@ public class OrderPlaceCommandProcessor {
         if (!result.isSuccess()) {
             // A refusal is rolled back and answered; a fault is thrown on (SPEC-0134).
             PipelineResults.rollBackAndRethrowFault(result);
-            String reason = PipelineResults.refusalReason(result, context, "Placement failed");
-            log.debug("OrderPlaceCmd refused for client order {}: {}", command.getOrderId(), reason);
-            return ProcessorResult.builder()
-                    .success(false)
-                    .duplicate(PipelineResults.isDuplicate(result, context))
+            ProcessorResult refused = PipelineResults.refused(result, context, command.getOrderId(), "Placement failed")
                     .notFound(context.<Boolean>get(PlaceOrderTask.NOT_FOUND).orElse(false))
-                    .orderId(command.getOrderId())
-                    .errorMessage(reason)
                     .build();
+            log.debug("OrderPlaceCmd refused for client order {}: {}", command.getOrderId(), refused.getErrorMessage());
+            return refused;
         }
 
         String marketOrderId = context.getOrder().getOrderId();

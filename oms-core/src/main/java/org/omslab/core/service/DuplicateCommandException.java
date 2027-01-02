@@ -10,7 +10,8 @@ import lombok.Getter;
  * REST answers it with 409 ({@code urn:oms:error:duplicate-command}); the Kafka listener
  * acknowledges it. Raised by the appender when the unique {@code (order_id, command_id)} catches a
  * race the dedup lookup could not see, and at the REST edge for a refusal the lookup marked as a
- * duplicate.
+ * duplicate. When it names another order than the command does, {@link PipelineResults#refused} makes it a
+ * {@link RepeatConflict} (SPEC-0205).
  */
 @Getter
 public class DuplicateCommandException extends RuntimeException {

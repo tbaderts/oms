@@ -23,6 +23,9 @@ public class ProcessorResult {
     /** Refused because the fill's {@code (orderId, execId)} is already stored: a repeat (SPEC-0135). */
     boolean alreadyApplied;
 
+    /** Refused because it reuses an id with other content: no repeat (SPEC-0205). Null otherwise. */
+    RepeatConflict conflict;
+
     /** Refused because the order the command names does not exist (placement answers 404, SPEC-0022). */
     boolean notFound;
 

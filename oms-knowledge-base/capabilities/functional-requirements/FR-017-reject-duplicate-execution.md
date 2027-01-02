@@ -5,7 +5,7 @@ title: "Reject duplicate executions"
 description: "A fill whose execId the order already has is refused and changes nothing."
 tags: [functional, execution-processing, duplicate-fill, idempotence]
 status: stable
-updated: "2026-12-28T23:02:11Z"
+updated: "2027-01-02T08:08:37Z"
 id: "FR-017"
 priority: "must"
 implementation: "implemented"
@@ -17,6 +17,7 @@ sources:
   - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/EventSourcingIntegrationTest.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/execution/tasks/DeduplicateExecutionTask.java"
   - resource: "repo:oms-core/src/test/java/org/omslab/core/service/execution/tasks/DeduplicateExecutionTaskTest.java"
+  - resource: "repo:oms-core/src/test/java/org/omslab/core/integration/ConflictingRepeatIntegrationTest.java"
 ---
 # Reject duplicate executions
 
@@ -25,7 +26,8 @@ The `execId` identifies a fill on its order. A fill that repeats a stored `execI
 `uq_executions_order_id_execid` guards it under concurrency.
 
 - **REST** answers `409` with `urn:oms:error:duplicate-command`; **Kafka** acknowledges the record.
-- Only the `execId` is compared. A fill that reuses one with another quantity or price is treated as
-  the same fill.
+- **Another quantity or price under a stored `execId`** is not the same fill. It is refused too, but **REST**
+  answers `409` with `urn:oms:error:conflicting-repeat`, and over **Kafka** it is
+  [kept for an operator](FR-068-keep-refused-venue-facts-for-an-operator.md).
 
 Capability: [execution-processing](../execution-processing.md).

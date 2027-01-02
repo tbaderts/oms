@@ -428,7 +428,8 @@ public class OrderEventAppender {
      *       retry), as Hibernate's {@code @Version} check did before.
      *   <li>{@code (order_id, command_id)}: the command was already applied to the order, and two
      *       deliveries raced past the dedup lookup. Reported as the same duplicate-command refusal the
-     *       lookup gives (SPEC-0046).
+     *       lookup gives (SPEC-0046). On another order of the tree than the command names it is a conflict
+     *       instead: another command used the id there (SPEC-0205).
      * </ul>
      */
     private static boolean violates(DataIntegrityViolationException e, String constraint) {

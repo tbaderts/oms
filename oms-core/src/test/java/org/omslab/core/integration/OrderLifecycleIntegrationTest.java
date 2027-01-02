@@ -151,8 +151,8 @@ class OrderLifecycleIntegrationTest extends AbstractKafkaOffIntegrationTest {
         assertNull(rejectEvent.getCommandId());
     }
 
-    // SPEC-0018 AC-5: a commandId the order has already applied is refused over REST with 400 FAILED
-    // naming it, whatever lifecycle command reuses it, and the order and its log stay unchanged.
+    // SPEC-0018 AC-5: a commandId the order has already applied is refused over REST, naming it,
+    // whatever lifecycle command reuses it, and the order and its log stay unchanged.
     @Test
     void duplicateCommandId_isRefusedOverRestAndLeavesOrderUnchanged() throws Exception {
         accept();
@@ -172,11 +172,13 @@ class OrderLifecycleIntegrationTest extends AbstractKafkaOffIntegrationTest {
         String cancelReusingId =
                 "{\"type\":\"OrderCancelCmd\",\"apiVersion\":\"1.0.0\",\"orderId\":\"" + ORDER_ID
                         + "\",\"commandId\":\"C-AC5\"}";
-        for (String duplicate : new String[] {cancelRequest, cancelReusingId}) {
-            mockMvc.perform(post("/api/command/execute").contentType(MediaType.APPLICATION_JSON).content(duplicate))
+        // SPEC-0205: another command under the id is a conflict, not a duplicate.
+        for (var refused : java.util.Map.of(
+                cancelRequest, "urn:oms:error:duplicate-command", cancelReusingId, "urn:oms:error:conflicting-repeat").entrySet()) {
+            mockMvc.perform(post("/api/command/execute").contentType(MediaType.APPLICATION_JSON).content(refused.getKey()))
                     // SPEC-0046: a duplicate is a typed 409 on every path (was 400).
                     .andExpect(status().isConflict())
-                    .andExpect(jsonPath("$.type").value("urn:oms:error:duplicate-command"))
+                    .andExpect(jsonPath("$.type").value(refused.getValue()))
                     .andExpect(jsonPath("$.commandId").value("C-AC5"));
 
             Order after = orderRepository.findByOrderId(ORDER_ID).orElseThrow();
