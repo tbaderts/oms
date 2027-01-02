@@ -106,3 +106,4 @@ Part of [the parent section](../index.md). Back to the [knowledge base index](..
 - [FR-101 Exchange orders with a real venue over FIX](FR-101-exchange-orders-with-a-real-venue-over-fix.md) — Market orders go to a real venue over FIX, and its execution reports come back as commands. *(not-implemented)*
 - [FR-102 Republish events from the event log](FR-102-republish-events-from-the-event-log.md) — A downstream system that lost data can be sent the events of an order or a trade date again. *(not-implemented)*
 - [FR-103 Instruct the venue for one order](FR-103-instruct-the-venue.md) — A test can tell the simulated venue beforehand to reject, delay, partly fill or cancel one given order. *(implemented)*
+- [FR-104 Refuse a used order id](FR-104-refuse-a-used-order-id.md) — A create that brings the order id of a current or archived order is refused for good, and the first order is unchanged. *(implemented)*

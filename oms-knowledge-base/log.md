@@ -1,5 +1,14 @@
 # Knowledge Base Log
 
+## 2027-01-02
+
+An order id is used once (SPEC-0204). A create that brings the `orderId` of a current or archived order is refused: 400 over REST
+instead of a retryable 409, and acknowledged over Kafka instead of retried without end. See
+[Refuse a used order id](capabilities/functional-requirements/FR-104-refuse-a-used-order-id.md). Databases keep their orders in the upgrade.
+
+A command that arrives while the schema registry cannot be reached is retried for two minutes before it is dead-lettered
+([Consuming](architecture/patterns/kafka-messaging.md#consuming-oms-core-commands)). TD-35 and TD-36 are closed.
+
 ## 2027-01-01
 
 The ports of the local stack are reachable from the same computer only (SPEC-0201). Existing containers get the new ports when

@@ -36,7 +36,10 @@ import lombok.extern.jackson.Jacksonized;
     uniqueConstraints = {
         @UniqueConstraint(
             name = "uq_orders_session_cl_ord_id",
-            columnNames = {"session_id", "cl_ord_id"})
+            columnNames = {"session_id", "cl_ord_id"}),
+        @UniqueConstraint(
+            name = "uq_orders_order_id",
+            columnNames = {"order_id"})
     })
 @SuperBuilder(toBuilder = true)
 @NoArgsConstructor

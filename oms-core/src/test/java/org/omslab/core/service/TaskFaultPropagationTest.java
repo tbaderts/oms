@@ -66,7 +66,7 @@ class TaskFaultPropagationTest {
     void persistOrderTask() {
         when(orders.saveAndFlush(any())).thenThrow(timeout);
 
-        assertThrownAsItself(new PersistOrderTask(orders), orderContext());
+        assertThrownAsItself(new PersistOrderTask(orders, mock(org.omslab.core.service.command.UsedOrderIds.class)), orderContext());
     }
 
     @Test

@@ -4,7 +4,7 @@ title: "Submit a new order"
 description: "A trader or client system sends a new order to the OMS, which checks it, gives it an id and sends it towards the market."
 tags: [use-case, new-order, create, order-entry]
 status: stable
-updated: "2026-12-28T23:22:01Z"
+updated: "2027-01-02T06:10:00Z"
 id: "UC-001"
 actors: [/capabilities/actors/trader.md, /capabilities/actors/client-system.md]
 capability: "/capabilities/order-capture.md"
@@ -34,6 +34,7 @@ Capability: [order-capture](../order-capture.md). Actors: [Trader](../actors/tra
 - The REST request breaks the contract, for example it has no `order`: `400`, and the command log has no row.
 - A MARKET order cannot be priced: it is refused.
 - The client order id is already used in the session: the order is refused as a duplicate. This also catches a command that is delivered twice.
+- The order brings an `orderId` that a current or archived order has: the order is refused.
 - The order is a client order (`leg` CLI): it becomes LIVE and stays in the OMS (UC-025).
 - Processing fails for a technical reason: Kafka retries, then dead-letters the command.
 
@@ -47,6 +48,7 @@ Capability: [order-capture](../order-capture.md). Actors: [Trader](../actors/tra
 - [FR-002 Validate new orders](../functional-requirements/FR-002-validate-new-orders.md)
 - [FR-003 Record order creation as an event](../functional-requirements/FR-003-record-order-creation.md)
 - [FR-004 Reject duplicate client order ids](../functional-requirements/FR-004-reject-duplicate-client-order-id.md)
+- [FR-104 Refuse a used order id](../functional-requirements/FR-104-refuse-a-used-order-id.md)
 - [FR-050 Refuse commands sent against a stale version](../functional-requirements/FR-050-refuse-stale-version-commands.md)
 - [FR-057 Enforce pre-trade limits per account](../functional-requirements/FR-057-enforce-pre-trade-limits.md)
 - [NFR-001 Idempotent command handling](../non-functional-requirements/NFR-001-idempotent-command-handling.md)

@@ -4,7 +4,7 @@ title: "Idempotence"
 description: "How the OMS makes sure that a command, fill or message that arrives twice takes effect once: the identity and unique key at each layer, what the sender of a duplicate is told, and what a Kafka consumer must do."
 tags: [idempotence, duplicate, retry, at-least-once, command-id, deduplication]
 status: stable
-updated: "2026-12-31T08:37:48Z"
+updated: "2027-01-02T06:10:00Z"
 generated: { by: claude-code/claude-opus-5-6, at: "2026-12-28T22:46:49Z" }
 sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/command/CommandDispatcher.java"
@@ -33,11 +33,15 @@ This table lists what identifies a repeat at each layer.
 | Layer | Identity | Lookup | Guaranteed by |
 |---|---|---|---|
 | Create | `(sessionId, clOrdId)` | `PersistOrderTask` | `uq_orders_session_cl_ord_id` |
+| Create that brings its own `orderId` | `orderId` | `PersistOrderTask`, with `UsedOrderIds` | `uq_orders_order_id`; for archived orders the key of `archived_order_ids` |
 | Every other command | `(orderId, commandId)` | `DeduplicateCommandTask` | `uq_order_events_order_id_command_id`, on `order_event_keys` |
 | Fill, in addition | `(orderId, execId)` | `DeduplicateExecutionTask` | `uq_executions_order_id_execid` |
 | Outbox to Kafka | none | the row is deleted after the broker's acknowledgement | nothing: a crash in between publishes the message again |
 | Kafka producer | the client's sequence numbers | the broker | `enable.idempotence`; covers the client's own resends only |
 | Streaming service | `(orderId, version)` | `LateVersionFilter`, in memory | nothing after a restart; each subscription's snapshot judges the message then |
+
+An `orderId` is used once, whatever else the create says. Its check comes after the one on the `clOrdId`, so an
+order resent unchanged is told that its `clOrdId` is a duplicate.
 
 The unique key `(order_id, version)` on the event log is not a duplicate check. It catches a lost
 race between two different commands, which is
@@ -84,6 +88,7 @@ state ([optimistic check](../patterns/transaction-handling.md#optimistic-check))
 | Command | REST | Kafka |
 |---|---|---|
 | Create | 400 with a `CommandResult` of status `FAILED`: "Duplicate order for sessionId=… and clOrdId=…" | acknowledged |
+| Create with a used `orderId` | 400 with a `CommandResult` of status `FAILED`: "orderId … is already used by another order" | acknowledged |
 | Every other command | 409 `urn:oms:error:duplicate-command` | acknowledged |
 
 **No answer received?** Send the same command again with the same `commandId`, or the same create
@@ -128,8 +133,11 @@ reach a subscription without a filter, and the subscriber updates its row by key
 
 - **Only the id is compared.** A fill that reuses an `execId` with another quantity or price is
   acknowledged as already applied.
-- **Archiving frees the ids.** An archived order leaves the primary with its keys, so its `clOrdId`
-  can be used again ([Retention and Archive](retention-and-archive.md)).
+- **Archiving frees the `clOrdId`.** An archived order leaves the primary with its keys, so its `clOrdId`
+  can be used again. Its `orderId` cannot ([Retention and Archive](retention-and-archive.md#archiving-closed-orders)).
 
-Tests: `DuplicateCommandIntegrationTest`, `DeduplicateExecutionTaskTest`, `LateVersionFilterTest`.
-Requirement: [FR-010](../../capabilities/functional-requirements/FR-010-deduplicate-lifecycle-commands.md).
+Tests: `DuplicateCommandIntegrationTest`, `DeduplicateExecutionTaskTest`, `LateVersionFilterTest`,
+`OrderIdReuseIntegrationTest`, `ArchivedOrderIdIntegrationTest`.
+Requirements: [FR-004](../../capabilities/functional-requirements/FR-004-reject-duplicate-client-order-id.md),
+[FR-010](../../capabilities/functional-requirements/FR-010-deduplicate-lifecycle-commands.md),
+[FR-104](../../capabilities/functional-requirements/FR-104-refuse-a-used-order-id.md).

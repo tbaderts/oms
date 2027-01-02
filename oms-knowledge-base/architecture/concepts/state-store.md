@@ -5,7 +5,7 @@ title: "State Store"
 description: "Which PostgreSQL tables oms-core keeps its state in (orders, executions, order_events, command_log, outbox), what one command writes, and how the read-only query service runs on the replica."
 tags: [state-store, persistence, tables, postgresql, replica, query-service]
 status: stable
-updated: "2026-12-31T08:37:48Z"
+updated: "2027-01-02T06:10:00Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/service/OrderEventAppender.java"
@@ -40,6 +40,7 @@ What each table holds and where it is described.
 | Command log | `command_log` | Every command and its outcome | [Command Log](../../domain/model/command-log.md) |
 | Outbox | `outbox` | Messages to publish, deleted once sent | [Outbox Message](../../domain/model/outbox-message.md) |
 | Held trees | `held_command_keys` | Order trees that wait behind a dead-lettered command | [Kafka Messaging](../patterns/kafka-messaging.md#held-behind-a-dead-letter) |
+| Archived ids | `archived_order_ids` | The ids of archived orders, which no new order may use | [Retention and Archive](retention-and-archive.md#archiving-closed-orders) |
 | Reference data and limits | `instrument` and others | Tradable instruments, accounts, pre-trade limits | [Reference Data](../../domain/model/reference-data.md) |
 
 The database holds open orders and orders closed within the retention period. Older ones are on the replica only

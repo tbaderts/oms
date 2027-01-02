@@ -194,7 +194,7 @@ class ProcessorFaultTest {
                         "orders_order_qty_check"));
         when(orders.saveAndFlush(any())).thenThrow(violation);
         var built = MockedProcessors.build(
-                OrderCreateCommandProcessor.class, new TaskOrchestrator(), new PersistOrderTask(orders));
+                OrderCreateCommandProcessor.class, new TaskOrchestrator(), new PersistOrderTask(orders, mock(org.omslab.core.service.command.UsedOrderIds.class)));
         when(built.dependency(OrderMapper.class).toOrder(any()))
                 .thenReturn(Order.builder().sessionId("SES-1").clOrdId("CL-1").build());
         OrderCreateCmd command =

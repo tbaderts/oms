@@ -4,7 +4,7 @@ title: "Kafka Messaging"
 description: "Kafka consumer and producer setup in every OMS service, with the shared error policy: which exceptions are retried and for how long, dead-letter topics and their headers, order trees held behind a dead letter, and how an operator redrives a message."
 tags: [pattern, kafka, consumer, producer, retry, error-handling, dead-letter, dlt, redrive, held-keys, outbox]
 status: stable
-updated: "2026-12-28T23:37:59Z"
+updated: "2027-01-02T06:10:00Z"
 sources:
   - resource: "repo:oms-core/src/main/java/org/omslab/core/config/CommandListener.java"
   - resource: "repo:oms-core/src/main/java/org/omslab/core/config/KafkaConsumerConfig.java"
@@ -151,7 +151,9 @@ why it is exempt. The test finds every class with a Kafka client and fails on an
 | Retryable | everything else, `IllegalStateException` and broker timeouts included |
 
 A serialization or Avro error caused by an `IOException` is retryable: the schema registry could not be
-reached, and the data may be fine.
+reached, and the data may be fine. Reading a cut-off record raises an `IOException` too, so a service that
+decodes with the plain deserializer retries such a record before it is dead-lettered. oms-core tells the two apart
+([below](#consuming-oms-core-commands)).
 
 ### Order of the rules in oms-core
 
@@ -170,8 +172,9 @@ A cancelled statement and an empty connection pool fall under rule 3
 ## Consuming (oms-core `commands`)
 
 1. **Decode.** `CommandListener` decodes the bytes, and `CommandRegistry` maps the record to its
-   command model. A record that cannot be decoded, or a type without a registry entry, is dead-lettered
-   as it arrived.
+   command model. A record that is no Avro, is damaged or names an unknown schema id, or a type without a
+   registry entry, is dead-lettered as it arrived. When the schema registry cannot be reached and the schema is not
+   cached yet, the record is retried under rule 3 and its partition waits (`CommandDecoder`).
 2. **Dispatch.** `CommandDispatcher.dispatch` runs the command in
    [one transaction](transaction-handling.md#the-command-path) and logs
    [one line](logging-and-tracing.md#one-line-per-command-spec-0141).

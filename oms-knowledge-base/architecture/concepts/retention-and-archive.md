@@ -4,7 +4,7 @@ title: "Retention and Archive"
 description: "How oms-core keeps its database to a retention window: order_events partitioned by month, closed orders archived after verifying a logical replica holds them, and emptied partitions dropped. The replica keeps the full history."
 tags: [retention, archive, partitioning, replica, state-store, cqrs]
 status: stable
-updated: "2026-12-30T21:07:49Z"
+updated: "2027-01-02T06:10:00Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-17T12:00:00Z" }
 sources:
   - resource: "repo:oms-core/src/main/resources/db/changelog/017-partition-order-events.yaml"
@@ -96,10 +96,8 @@ regulatory periods) is out of scope.
   would stop replication for every table, and with it archiving.
   - `uq_orders_session_cl_ord_id` is therefore dropped **on the replica only** (changelog
     `018-replica-relaxed-keys`). A precondition skips it on any database that publishes
-    `oms_history`, so a Liquibase run without contexts can't apply it to the primary. Every other natural key there contains the order id. The ids
-    that oms-core assigns are never reused, but a create may bring its own, and nothing refuses the id of an
-    archived order: its first event would clash on the replica and stop replication
-    ([TD-35](../technical-debt/technical-debt-register.md#open-debt)).
+    `oms_history`, so a Liquibase run without contexts can't apply it to the primary. Every other natural key there contains the order id. An order id
+    is never used twice, also after archiving ([below](#archiving-closed-orders)).
   - **Rewrite rows in place, never delete and re-insert them.** An update replicates by row id; a
     delete does not replicate, so a re-inserted row arrives as a second copy. A row deleted only on the
     primary stays on the replica, and its order fails verification (`replica-mismatch`) until it is resolved by
@@ -126,7 +124,8 @@ For each order:
    (`oms.retention.require-analytics=false`). Turning it on with an implementation needs no
    archiver change.
 3. **Delete.** In one transaction, lock the order and re-check that it is still `CLOSED` at the
-   version verified. Then delete its rows from every history table. The replica keeps them.
+   version verified. Then write its id to `archived_order_ids` and delete its rows from every history
+   table. The replica keeps them.
 
 **Failures** keep every row and are retried on later runs. The job remembers them (in memory, up to
 10,000 orders) and fills each batch with never-failed orders first, then the failed ones by fewest
@@ -145,6 +144,11 @@ reason. Other meters: `oms.retention.archived`, and the gauge `oms.retention.eli
 
 A create reusing an archived order's `(session_id, cl_ord_id)` is no longer refused as a duplicate:
 that pair is unique among retained orders only. The replica then holds both orders.
+
+**An archived order's id stays used.** A create that brings it is refused, because its first event would clash on
+the replica and stop replication. oms-core finds the id in `archived_order_ids` on the primary, so the replica need
+not be reachable. The table keeps one small row per archived order for good, is not replicated, and does not know
+the orders that were archived before changelog 040. Rolling 040 back drops the table and forgets the ids.
 
 ### Known gap: orphaned log rows
 

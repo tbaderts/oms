@@ -533,6 +533,18 @@ class CommandListenerTest {
         verify(orderLifecycleCommandProcessor, never()).process(any(), any());
     }
 
+    /** SPEC-0204 AC-8: the schema registry is away. The failure keeps its type, and the attempt is counted. */
+    @Test
+    void registryOutage_isCountedAndRethrownAsItself() {
+        var outage = new org.apache.kafka.common.errors.TimeoutException("registry unavailable");
+        when(commandDecoder.decode(any(), any())).thenThrow(outage);
+
+        assertEquals(outage, assertThrows(org.apache.kafka.common.errors.TimeoutException.class,
+                () -> commandListener.consume(new ConsumerRecord<>("commands", 0, 0L, "K", new byte[] {1}))));
+
+        assertEquals(1.0, consumed("undecodable", "failed"));
+    }
+
     /** One record of each registered type, its fields set from the setters' types. */
     static Stream<SpecificRecord> registeredRecords() {
         return Stream.of(

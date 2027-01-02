@@ -1,0 +1,106 @@
+{
+  "ranAt": "2027-01-02T07:08:14.974Z",
+  "result": "pass",
+  "queuedSeconds": 0,
+  "modules": [
+    "oms-core",
+    "stack",
+    "oms-knowledge-base"
+  ],
+  "policy": {
+    "errors": [],
+    "warnings": [],
+    "scope": "changes since main (merge-base 14f6deed)"
+  },
+  "commands": [
+    {
+      "module": "oms-core",
+      "command": "./gradlew check",
+      "exitCode": 0,
+      "seconds": 1923,
+      "log": "evidence/oms-core-1.log",
+      "ranAt": "2027-01-02T06:33:09.972Z"
+    },
+    {
+      "module": "stack",
+      "command": "npm run verify:stack",
+      "exitCode": 0,
+      "seconds": 182,
+      "log": "evidence/stack-1.log",
+      "ranAt": "2027-01-02T07:05:13.243Z"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "node ../tools/okf-check/okf-check.mjs .",
+      "exitCode": 0,
+      "seconds": 1,
+      "log": "evidence/oms-knowledge-base-1.log",
+      "ranAt": "2027-01-02T06:33:09.976Z"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "npm --prefix ../tools/okf-check test",
+      "exitCode": 0,
+      "seconds": 8,
+      "log": "evidence/oms-knowledge-base-2.log",
+      "ranAt": "2027-01-02T06:33:09.976Z"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "node ../tools/okf-check/check-kb-refs.mjs ..",
+      "exitCode": 0,
+      "seconds": 3,
+      "log": "evidence/oms-knowledge-base-3.log",
+      "ranAt": "2027-01-02T06:33:09.976Z"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "node ../tools/docs-check/docs-check.mjs --root ..",
+      "exitCode": 0,
+      "seconds": 2,
+      "log": "evidence/oms-knowledge-base-4.log",
+      "ranAt": "2027-01-02T06:33:09.976Z"
+    },
+    {
+      "module": "oms-knowledge-base",
+      "command": "npm --prefix ../tools/docs-check test",
+      "exitCode": 0,
+      "seconds": 9,
+      "log": "evidence/oms-knowledge-base-5.log",
+      "ranAt": "2027-01-02T06:33:09.976Z"
+    }
+  ],
+  "moduleRuns": {
+    "oms-core": {
+      "fingerprint": "2172b98c9997690a",
+      "commands": [
+        "./gradlew check"
+      ],
+      "result": "pass",
+      "ranAt": "2027-01-02T06:33:09.972Z",
+      "reused": false
+    },
+    "stack": {
+      "fingerprint": "2bb23730c36f4dcb",
+      "commands": [
+        "npm run verify:stack"
+      ],
+      "result": "pass",
+      "ranAt": "2027-01-02T07:05:13.243Z",
+      "reused": false
+    },
+    "oms-knowledge-base": {
+      "fingerprint": "d44f360ed4416e27",
+      "commands": [
+        "node ../tools/okf-check/okf-check.mjs .",
+        "npm --prefix ../tools/okf-check test",
+        "node ../tools/okf-check/check-kb-refs.mjs ..",
+        "node ../tools/docs-check/docs-check.mjs --root ..",
+        "npm --prefix ../tools/docs-check test"
+      ],
+      "result": "pass",
+      "ranAt": "2027-01-02T06:33:09.976Z",
+      "reused": false
+    }
+  }
+}

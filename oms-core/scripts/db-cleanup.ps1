@@ -2,8 +2,9 @@
 #
 # Truncates the transactional tables: orders, executions, the event log (order_events with its
 # partitions and order_event_keys), the outbox (dead letters included) and the command log.
-# Keeps the reference data (account, account_limit, instrument), the Liquibase tables and
-# replication_heartbeat.
+# Keeps the reference data (account, account_limit, instrument), the Liquibase tables,
+# replication_heartbeat and archived_order_ids. The ids of the orders it truncates are not recorded
+# there: a create that brings one of them is accepted, and clashes on a replica that kept the order.
 #
 # Sequences are NOT reset, on purpose. Publication oms_history replicates inserts and updates only
 # (SPEC-0052), so the archive replica keeps every row the primary truncates. If ids started again

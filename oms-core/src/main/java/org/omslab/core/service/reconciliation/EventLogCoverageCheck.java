@@ -35,11 +35,11 @@ public class EventLogCoverageCheck {
     /**
      * An order whose keys do not fit its row.
      *
-     * @param orderVersion the version on the order row; null when there is no row, or more than one
+     * @param orderVersion the version on the order row; null when there is no row
      */
     public record Finding(String orderId, Long orderVersion, long highestVersion, long lowestVersion, long keys) {
 
-        /** The row is not at the latest event, is missing, or is there twice. */
+        /** The row is not at the latest event, or is missing. */
         public boolean inconsistent() {
             return orderVersion == null || orderVersion != highestVersion;
         }
@@ -62,7 +62,6 @@ public class EventLogCoverageCheck {
     /**
      * The row's version is a subquery, not a join: until orders is first analysed, the planner takes it
      * for one row, whatever its size, and may join it by reading all of it for every order.
-     * No constraint keeps order_id unique in orders, so two rows count as a finding instead of failing the run.
      */
     private static final String CHECK = """
             WITH changed AS (
@@ -70,7 +69,7 @@ public class EventLogCoverageCheck {
               WHERE recorded_at >= ? AND recorded_at < ?
             ), checked AS (
               SELECT c.order_id,
-                     (SELECT CASE count(*) WHEN 1 THEN max(version) END FROM orders WHERE order_id = c.order_id) AS order_version,
+                     (SELECT version FROM orders WHERE order_id = c.order_id) AS order_version,
                      k.max_version, k.min_version, k.n
               FROM changed c
               CROSS JOIN LATERAL (

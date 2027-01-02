@@ -4,7 +4,7 @@ title: "Order Capture"
 description: "Taking a new order into the OMS: checking its fields, instrument, account and pre-trade limits (fat-finger and credit check), giving it an id and recording it."
 tags: [order-capture, new-order, order-validation, pre-trade-limits, fat-finger]
 status: stable
-updated: "2026-12-28T23:22:01Z"
+updated: "2027-01-02T06:10:00Z"
 maturity: "implemented"
 commands: ["OrderCreateCmd"]
 features: ["openapi:/execute"]
@@ -28,7 +28,7 @@ One transaction does all of this, or nothing:
 
 1. **Check** the order rules, then the pre-trade limits of the account. The first rule that fails refuses
    the order with a reason.
-2. **Identify** it: an OMS `orderId`, and the root of its order tree.
+2. **Identify** it: an OMS `orderId`, unless the create brings an unused one, and the root of its order tree.
 3. **Set the start values:** the state, `leavesQty` = `orderQty`, and the time at which the order expires.
 4. **Record** the order, its first event and the message for Kafka.
 
@@ -59,6 +59,7 @@ created directly under a client order: the rule `no-market-order-under-client-or
 - [FR-057 Enforce pre-trade limits per account](functional-requirements/FR-057-enforce-pre-trade-limits.md)
 - [FR-003 Record order creation as an event](functional-requirements/FR-003-record-order-creation.md)
 - [FR-004 Reject duplicate client order ids](functional-requirements/FR-004-reject-duplicate-client-order-id.md)
+- [FR-104 Refuse a used order id](functional-requirements/FR-104-refuse-a-used-order-id.md)
 - [FR-050 Refuse commands sent against a stale version](functional-requirements/FR-050-refuse-stale-version-commands.md)
 - [NFR-001 Idempotent command handling](non-functional-requirements/NFR-001-idempotent-command-handling.md)
 - [NFR-015 Waits are bounded](non-functional-requirements/NFR-015-waits-are-bounded.md)

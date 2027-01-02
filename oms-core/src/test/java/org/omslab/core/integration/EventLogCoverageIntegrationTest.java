@@ -174,18 +174,6 @@ class EventLogCoverageIntegrationTest extends AbstractOrderTreeIntegrationTest {
         assertThat(warnings()).containsExactly("Event log inconsistent for order COV-2: orderVersion=null highestVersion=3 keys=3");
     }
 
-    /** No constraint keeps order_id unique in orders: a second row is a finding, and the run goes on. */
-    @Test
-    void anOrderWithTwoRowsIsInconsistent() {
-        orders(3, 3);
-        jdbc.update("insert into orders (id, order_id, version) values (nextval('order_seq'), 'COV-2', 3)");
-
-        EventLogCoverageCheck.Coverage run = check(jdbc, Duration.ofMinutes(5)).run();
-
-        assertThat(run.covered()).isEqualTo(3);
-        assertThat(run.findings()).containsExactly(new EventLogCoverageCheck.Finding("COV-2", null, 3, 1, 3));
-    }
-
     /** AC-4: a second run reads the overlap again, and nothing older. */
     @Test
     void anOrderNotChangedSinceTheLastRunIsNotRead() {

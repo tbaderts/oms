@@ -5,7 +5,7 @@ title: "Order"
 description: "The fields of the Order entity with their FIX tags: identity, instrument, price, quantities, state, notices and timestamps, plus its version, database ids and the mapping to commands, messages and DTOs."
 tags: [order, entity, aggregate, mapstruct, fix]
 status: stable
-updated: "2026-12-31T08:37:48Z"
+updated: "2027-01-02T06:10:00Z"
 entity: "Order"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -96,9 +96,9 @@ There is one `Order` for all asset classes, with no subclass per class.
   So every write of an order must append an event.
 - **One order per client id.** The unique key `uq_orders_session_cl_ord_id` on `(session_id, cl_ord_id)` refuses a
   second create ([FR-004](../../capabilities/functional-requirements/FR-004-reject-duplicate-client-order-id.md)).
-- **`order_id` has no unique key.** A create that brings the `orderId` of a stored order fails only on event version 1,
-  as a concurrency failure: 409 `retryable` over REST, although a retry cannot succeed. Over Kafka it is retried
-  without end and blocks its partition. Found in the code, not tested.
+- **An order id is used once.** The unique key `uq_orders_order_id` refuses a create that brings the `orderId` of a
+  stored order; `archived_order_ids` does the same for an archived one
+  ([FR-104](../../capabilities/functional-requirements/FR-104-refuse-a-used-order-id.md)).
 
 ## Database ids are not in commit order
 

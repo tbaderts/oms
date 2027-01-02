@@ -1,5 +1,9 @@
 package org.omslab.core.config;
 
+import java.io.EOFException;
+import java.io.IOException;
+
+import org.apache.avro.InvalidNumberEncodingException;
 import org.apache.avro.specific.SpecificRecord;
 import org.apache.kafka.common.errors.SerializationException;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -30,6 +34,8 @@ public class CommandDecoder {
     /**
      * @throws UndecodableCommandException if the bytes are not an Avro command record this service
      *     has a class for
+     * @throws SerializationException if the schema registry could not be reached, which a retry may
+     *     cure (SPEC-0204)
      */
     public SpecificRecord decode(String topic, byte[] value) {
         if (value == null || value.length == 0) {
@@ -39,6 +45,9 @@ public class CommandDecoder {
         try {
             decoded = deserializer.deserialize(topic, value);
         } catch (SerializationException e) {
+            if (registryUnreachable(e)) {
+                throw e;
+            }
             throw new UndecodableCommandException("Undecodable command record on " + topic + ": " + e.getMessage(), e);
         }
         if (decoded instanceof SpecificRecord command) {
@@ -46,6 +55,22 @@ public class CommandDecoder {
         }
         throw new UndecodableCommandException(
                 "Not a command record on " + topic + ": " + (decoded == null ? "null" : decoded.getClass().getName()), null);
+    }
+
+    /**
+     * Whether an I/O error caused the failure, other than the two that reading damaged bytes raises: a
+     * body that ends too early and a malformed number. An answer of the registry, such as an unknown
+     * schema id, is not an I/O error.
+     */
+    private static boolean registryUnreachable(SerializationException e) {
+        for (Throwable cause = e.getCause(); cause != null; cause = cause.getCause()) {
+            if (cause instanceof IOException
+                    && !(cause instanceof EOFException)
+                    && !(cause instanceof InvalidNumberEncodingException)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @PreDestroy

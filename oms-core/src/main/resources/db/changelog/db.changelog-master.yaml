@@ -77,3 +77,5 @@ databaseChangeLog:
       file: db/changelog/038-drop-order-execution-projection.yaml
   - include:
       file: db/changelog/039-order-version-names.yaml
+  - include:
+      file: db/changelog/040-order-id-used-once.yaml

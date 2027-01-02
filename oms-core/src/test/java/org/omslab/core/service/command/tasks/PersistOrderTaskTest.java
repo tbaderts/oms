@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.sql.SQLException;
@@ -15,6 +16,7 @@ import org.omslab.common.model.Order;
 import org.omslab.common.orchestration.TaskResult;
 import org.omslab.core.model.OrderTaskContext;
 import org.omslab.core.repository.OrderRepository;
+import org.omslab.core.service.command.UsedOrderIds;
 import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,6 +30,9 @@ class PersistOrderTaskTest {
 
     @Mock
     private OrderRepository orderRepository;
+
+    @Mock
+    private UsedOrderIds usedOrderIds;
 
     @InjectMocks
     private PersistOrderTask task;
@@ -89,6 +94,46 @@ class PersistOrderTaskTest {
 
         assertSame(other, assertThrows(DataIntegrityViolationException.class, () -> task.execute(context)));
         assertTrue(context.isValid(), "not reported as a validation failure");
+    }
+
+    // SPEC-0204 AC-4: an archived order is not in orders any more, so the lookup alone finds its id.
+    @Test
+    void usedOrderId_isRefusedBeforeTheInsert() throws Exception {
+        Order order = Order.builder().sessionId("SESSION-5").clOrdId("CL-5").orderId("ORD-5").build();
+        OrderTaskContext context = new OrderTaskContext(order);
+        when(usedOrderIds.isUsed("ORD-5")).thenReturn(true);
+
+        assertUsedOrderIdRefused(task.execute(context), context);
+        verify(orderRepository, never()).saveAndFlush(order);
+    }
+
+    // SPEC-0204 AC-5: a concurrent create with the same orderId, which the lookup cannot see.
+    @Test
+    void orderIdConstraintViolationIsRefused() throws Exception {
+        Order order = Order.builder().sessionId("SESSION-5").clOrdId("CL-5").orderId("ORD-5").build();
+        OrderTaskContext context = new OrderTaskContext(order);
+        when(orderRepository.saveAndFlush(order)).thenThrow(violation("uq_orders_order_id"));
+
+        assertUsedOrderIdRefused(task.execute(context), context);
+    }
+
+    private static void assertUsedOrderIdRefused(TaskResult result, OrderTaskContext context) {
+        assertEquals(TaskResult.Status.FAILED, result.getStatus());
+        assertEquals("orderId ORD-5 is already used by another order", result.getMessage());
+        assertTrue(result.getException().isEmpty(), "a refusal carries no exception");
+        assertFalse(context.isValid());
+    }
+
+    // SPEC-0204 AC-6: an id that the OMS generated is new, so a normal create pays for no lookup.
+    @Test
+    void generatedIdIsNotLookedUp() throws Exception {
+        Order order = Order.builder().sessionId("SESSION-6").clOrdId("CL-6").orderId("ORD-6").build();
+        OrderTaskContext context = new OrderTaskContext(order);
+        context.setGeneratedOrderId("ORD-6");
+        when(orderRepository.saveAndFlush(order)).thenReturn(order);
+
+        assertEquals(TaskResult.Status.SUCCESS, task.execute(context).getStatus());
+        verifyNoInteractions(usedOrderIds);
     }
 
     private static DataIntegrityViolationException violation(String constraint) {

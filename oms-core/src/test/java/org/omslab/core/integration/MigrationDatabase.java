@@ -45,6 +45,9 @@ final class MigrationDatabase {
      */
     static final String BEFORE_ORDER_VERSION_NAMES = "before-039-order-version-names";
 
+    /** After changelog 039, before an order id became unique (SPEC-0204). */
+    static final String BEFORE_ORDER_ID_USED_ONCE = "before-040-order-id-used-once";
+
     static final String CHANGELOG = "db/changelog/db.changelog-master.yaml";
 
     /** The changelog without 039, for upgrades that {@code ReplicaSchema} runs: it has no tag to stop at. */

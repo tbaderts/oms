@@ -5,7 +5,7 @@ title: "C4 Model"
 description: "The architecture diagrams of the OMS: system context, containers with ports, the component list, Kafka topics with producers and consumers, storage and replication, and the round trip of an order."
 tags: [architecture, c4, system-context, containers, components, kafka, diagrams]
 status: stable
-updated: "2026-12-30T21:07:49Z"
+updated: "2027-01-02T06:10:00Z"
 generated: { by: claude/claude-opus-5-5, at: "2026-12-01T12:00:00Z" }
 sources:
   - resource: "repo:docker-compose.yml"
@@ -271,7 +271,7 @@ flowchart LR
   primary ([Retention and Archive](../concepts/retention-and-archive.md)).
 - **Replicated:** `orders`, `order_events`, `order_event_keys`, `executions`, `command_log`,
   `replication_heartbeat` and the instruments (`symbol`, `name`, `active`).
-- **Not replicated:** the outbox, the reference tables `account` and `account_limit`,
+- **Not replicated:** the outbox, the reference tables `account` and `account_limit`, `archived_order_ids`,
   and `held_command_keys`, which a dead-lettered command fills to stop later commands of the same
   order tree. All tables are described in [State Store](../concepts/state-store.md).
 

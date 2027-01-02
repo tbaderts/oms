@@ -68,7 +68,7 @@ public class CommandListener {
     static final String OUTCOME_FAILED = "failed";
     /** Not applied, because an earlier command of its order's tree is a dead letter (SPEC-0149). */
     static final String OUTCOME_HELD = "held";
-    /** The type tag of a record that could not be decoded, so has no type. */
+    /** The type tag of a record that could not be decoded, so has no type: one count per attempt. */
     static final String UNDECODABLE = "undecodable";
 
     @KafkaListener(
@@ -83,7 +83,8 @@ public class CommandListener {
         SpecificRecord command;
         try {
             command = commandDecoder.decode(record.topic(), record.value());
-        } catch (UndecodableCommandException e) {
+        } catch (RuntimeException e) {
+            // Bad bytes, or the schema registry is away (SPEC-0204): counted per attempt.
             count(UNDECODABLE, OUTCOME_FAILED);
             throw e;
         }

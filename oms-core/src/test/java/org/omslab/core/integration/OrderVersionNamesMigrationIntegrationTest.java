@@ -33,6 +33,8 @@ import liquibase.resource.ClassLoaderResourceAccessor;
 class OrderVersionNamesMigrationIntegrationTest {
 
     private static final String BEFORE = MigrationDatabase.BEFORE_ORDER_VERSION_NAMES;
+    /** 039 alone: a rollback would undo later changelogs before 039 can refuse it. */
+    private static final String AFTER = MigrationDatabase.BEFORE_ORDER_ID_USED_ONCE;
 
     private static final Map<String, String> ROW_IN = Map.of(
             "orders", "insert into orders (id, order_id, tx_nr) values (1, 'OLD-1', 3)",
@@ -102,7 +104,7 @@ class OrderVersionNamesMigrationIntegrationTest {
     void rollbackRestoresTheOldNames() {
         List<String> before = structure(db.jdbc());
 
-        db.migrateToHead();
+        db.migrateTo(AFTER);
         List<String> after = structure(db.jdbc());
         assertThat(after).isNotEqualTo(before);
         db.jdbc().update("insert into orders (id, order_id, version) values (1, 'NEW-1', 3)");
@@ -118,7 +120,7 @@ class OrderVersionNamesMigrationIntegrationTest {
         db.jdbc().update("delete from order_events");
         assertThat(db.jdbc().queryForObject("select count(*) from order_event_keys", Long.class)).isZero();
 
-        db.migrateToHead();
+        db.migrateTo(AFTER);
         assertThat(structure(db.jdbc())).isEqualTo(after);
         db.rollBackTo(BEFORE);
     }
@@ -129,7 +131,7 @@ class OrderVersionNamesMigrationIntegrationTest {
         String indexes = "select count(*) from pg_indexes where tablename like 'order\\_events%' and indexdef like '%root_order_id%'";
         assertThat(db.jdbc().queryForObject(indexes, Integer.class)).as("before: the table and its partitions").isGreaterThan(1);
 
-        db.migrateToHead();
+        db.migrateTo(AFTER);
 
         assertThat(db.jdbc().queryForObject(indexes, Integer.class)).isZero();
         assertThat(db.jdbc().queryForObject("select count(*) from information_schema.columns "

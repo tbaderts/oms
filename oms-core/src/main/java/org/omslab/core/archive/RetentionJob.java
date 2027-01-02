@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import org.omslab.core.service.command.UsedOrderIds;
 import org.omslab.core.service.leadership.Leadership;
 import org.omslab.core.service.leadership.Role;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,8 +38,8 @@ import lombok.extern.slf4j.Slf4j;
  *   <li>the archive replica must hold its complete history, row for row ({@link ReplicaVerifier});</li>
  *   <li>the {@link ArchivePreconditions} must not refuse it;</li>
  *   <li>then, in one transaction that locks the order and re-checks it is still CLOSED at the version
- *       verified, its rows are deleted from every history table. The replica does not replicate
- *       deletes, so it keeps them.</li>
+ *       verified, its id is kept as used ({@link UsedOrderIds}, SPEC-0204) and its rows are deleted
+ *       from every history table. The replica does not replicate deletes, so it keeps them.</li>
  * </ol>
  * A failed order keeps every row, is counted in {@code oms.retention.failures} with its reason, logged
  * at WARN with its id, and retried on a later run, after the orders that never failed, so failing
@@ -56,6 +57,7 @@ public class RetentionJob {
             List.of("command_log", "executions", "order_event_keys", "order_events", "orders");
 
     private final JdbcTemplate jdbc;
+    private final UsedOrderIds usedOrderIds;
     private final TransactionTemplate tx;
     private final Leadership leadership;
     private final Optional<ReplicaVerifier> verifier;
@@ -109,6 +111,7 @@ public class RetentionJob {
             int batchSize,
             boolean registerGauge) {
         this.jdbc = jdbc;
+        this.usedOrderIds = new UsedOrderIds(jdbc);
         this.tx = new TransactionTemplate(transactionManager);
         this.leadership = leadership;
         this.verifier = verifier;
@@ -219,6 +222,7 @@ public class RetentionJob {
                 if (!"CLOSED".equals(locked.get("state")) || !version.equals(((Number) locked.get("version")).longValue())) {
                     return false;
                 }
+                usedOrderIds.recordArchived(orderId);
                 for (String table : DELETE_ORDER) {
                     jdbc.update("delete from " + table + " where order_id = ?", orderId);
                 }

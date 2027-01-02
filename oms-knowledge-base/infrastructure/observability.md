@@ -4,7 +4,7 @@ title: "Observability"
 description: "How to watch the OMS: how services send traces, logs and metrics to the Grafana LGTM stack, useful queries, the dashboards, and every alert rule with its runbook."
 tags: [infrastructure, observability, telemetry, grafana, opentelemetry, logs, traces, metrics, alerting]
 status: stable
-updated: "2027-01-01T17:37:57Z"
+updated: "2027-01-02T06:10:00Z"
 generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T12:00:00Z" }
 sources:
   - resource: "repo:docker-compose.yml"
@@ -696,11 +696,11 @@ or its hold cannot be written because Kafka or the database is away.
    command-log row), leads to
    [Database waits](#database-waits-lock-statement-and-pool-timeouts).
 3. The type `undecodable` is a record that could not be read as a command. It has no command-log
-   row: look at it on the dead-letter topic. The record can be a valid command: when the schema registry cannot be
-   reached and oms-core has not read the schema before, for example after a restart, each command is dead-lettered
-   at once. The exception message then contains `Error retrieving Avro value schema for id …`: bring the registry
-   back, then redrive. When the registry accepts the connection but does not answer in time, the commands are
-   retried first, and `oms_commands_consumed` does not count these attempts.
+   row. The record can be a valid command: when the schema registry is away and oms-core has not read the schema
+   before, for example after a restart, the command is retried for two minutes (`KAFKA_RETRY_FOR`) and each attempt
+   is counted. If the registry is back by then, nothing is lost. After that the command is on the dead-letter topic,
+   and its exception message names the schema registry or the schema id: bring the registry back, then redrive.
+   Any other record of this type was dead-lettered at once: look at it on the dead-letter topic.
    A type that oms-core does not process, such as `QuoteCreateCmd`, has no command-log row either.
 4. Redrive the dead-lettered records once the cause is gone.
 
@@ -812,7 +812,7 @@ path, or a bug did. The audit trail of these orders cannot be trusted until it i
 1. **Find the orders.** The alert does not name them; the oms-core log does, at WARN:
    `{service_name="oms-core"} |~ "Event log (inconsistent|gap)"`. A line is one of
    - `… order <id>: orderVersion=… highestVersion=… keys=…`, from the check of every changed order. `orderVersion=null`: no
-     `orders` row has this id, or more than one;
+     `orders` row has this id;
    - `… the row differs from its latest event in {…}`, `… the order has no events`, `running notional …` or
      `missing versions [...]`, from the sample.
 

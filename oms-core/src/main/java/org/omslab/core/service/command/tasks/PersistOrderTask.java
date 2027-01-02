@@ -8,9 +8,11 @@ import org.omslab.common.orchestration.TaskResult;
 import org.omslab.core.model.OrderTaskContext;
 import org.omslab.core.repository.OrderRepository;
 import org.omslab.core.service.ConstraintViolations;
+import org.omslab.core.service.command.UsedOrderIds;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -18,17 +20,18 @@ import lombok.extern.slf4j.Slf4j;
  * order is in a valid state.
  */
 @Component
+@RequiredArgsConstructor
 @Slf4j
 public class PersistOrderTask implements ConditionalTask<OrderTaskContext> {
 
     /** The unique constraint that makes a create idempotent (changelog 002). */
     public static final String SESSION_CL_ORD_ID_CONSTRAINT = "uq_orders_session_cl_ord_id";
 
-    private final OrderRepository orderRepository;
+    /** The unique index that lets one order have an id (changelog 040). */
+    public static final String ORDER_ID_CONSTRAINT = "uq_orders_order_id";
 
-    public PersistOrderTask(OrderRepository orderRepository) {
-        this.orderRepository = orderRepository;
-    }
+    private final OrderRepository orderRepository;
+    private final UsedOrderIds usedOrderIds;
 
     @Override
     public TaskResult execute(OrderTaskContext context) {
@@ -40,21 +43,30 @@ public class PersistOrderTask implements ConditionalTask<OrderTaskContext> {
         // escape the processor entirely and be reported to the client as a 500.
         if (orderRepository.existsBySessionIdAndClOrdId(order.getSessionId(), order.getClOrdId())) {
             log.debug("Idempotence check failed: {}", duplicate(order));
-            return refuseDuplicate(context, order);
+            return refuse(context, duplicate(order));
+        }
+
+        // An id that the sender chose may belong to an order already, or to an archived one, which only
+        // this check finds (SPEC-0204). An id generated in this run is new.
+        if (context.getGeneratedOrderId() == null && usedOrderIds.isUsed(order.getOrderId())) {
+            return refuse(context, usedOrderId(order));
         }
 
         Order savedOrder;
         try {
             savedOrder = orderRepository.saveAndFlush(order);
         } catch (DataIntegrityViolationException e) {
-            // Only the unique (session_id, cl_ord_id) means a duplicate. Any other violation is a
+            // A concurrent create with the same ids got there first. Any other violation is a
             // fault of the insert: it leaves the task as it is, for the orchestrator to log and
             // the processor to throw on (SPEC-0134).
-            if (!ConstraintViolations.names(e, SESSION_CL_ORD_ID_CONSTRAINT)) {
-                throw e;
+            if (ConstraintViolations.names(e, SESSION_CL_ORD_ID_CONSTRAINT)) {
+                log.debug("Idempotence constraint violation: {}", duplicate(order));
+                return refuse(context, duplicate(order));
             }
-            log.debug("Idempotence constraint violation: {}", duplicate(order));
-            return refuseDuplicate(context, order);
+            if (ConstraintViolations.names(e, ORDER_ID_CONSTRAINT)) {
+                return refuse(context, usedOrderId(order));
+            }
+            throw e;
         }
 
         // Update context with persisted order (now has database ID)
@@ -72,14 +84,17 @@ public class PersistOrderTask implements ConditionalTask<OrderTaskContext> {
         return TaskResult.success(getName(), "Order persisted with ID: " + savedOrder.getId());
     }
 
-    private TaskResult refuseDuplicate(OrderTaskContext context, Order order) {
-        String message = duplicate(order);
+    private TaskResult refuse(OrderTaskContext context, String message) {
         context.markValidationFailed(message);
         return TaskResult.failed(getName(), message);
     }
 
     private static String duplicate(Order order) {
         return "Duplicate order for sessionId=" + order.getSessionId() + " and clOrdId=" + order.getClOrdId();
+    }
+
+    private static String usedOrderId(Order order) {
+        return "orderId " + order.getOrderId() + " is already used by another order";
     }
 
     @Override

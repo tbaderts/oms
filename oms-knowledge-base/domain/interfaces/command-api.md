@@ -5,7 +5,7 @@ title: "Command API"
 description: "POST /api/command/execute: every command type with its effect, required role and answer, plus command ids and repeats, expected version, string lengths, authentication, and the operator redrive calls."
 tags: [api, commands, rest, roles, authentication, redrive]
 status: stable
-updated: "2026-12-31T08:37:48Z"
+updated: "2027-01-02T06:10:00Z"
 covers: ["openapi:/execute", "openapi:/admin/outbox/messages/{id}/redrive", "openapi:/admin/dead-letters/{topic}/records/{partition}/{offset}/redrive", "http:/api/command"]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:30:00Z" }
 sources:
@@ -90,6 +90,8 @@ Use a new `commandId` for each command and the same one for each retry.
 - **A repeated fill** is recognised by its order and execution id as well, whatever its `commandId`.
 - **A create needs no `commandId`.** `sessionId` and `clOrdId` identify it. A resent create answers 400 with a
   `CommandResult` that names the duplicate.
+- **A create may bring its own `orderId`**, as long as no order has had it, archived orders included. A used one
+  answers 400 with a `CommandResult` that names it. Without one the OMS assigns it.
 - **A missing or blank `commandId`** on any other command answers 400 `validation-failed`. Nothing is
   dispatched or logged.
 
